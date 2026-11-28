@@ -15149,20 +15149,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         html = bx.innerHTML; } catch (e) {}
       return { title: ttl, body: html ? '<div class="cb-sh">' + html + "</div>" : '<span class="small">Pas encore assez de données.</span>' };
     },
-    // 3.48.4 (Yann) : chercher un joueur sans quitter l'écran : une feuille par le bas, puis sa fiche face-à-face (retour possible)
-    pSearch: function () {
-      var q = UI.psQ || "", hits = UI.psHits, body = "";
-      body += '<div class="sbar sbf ps-bar">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) + '<input id="ps-q" type="search" value="' + esc(q) + '" placeholder="Prénom et nom" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button class="sb-go ready" data-a="psFind"' + (UI.psBusy ? " disabled" : "") + ">" + (UI.psBusy ? "…" : "Chercher") + "</button></div>";
-      if (!NATIVE) body += '<span class="small">La recherche sur Ten\'Up se fait depuis l\'appli Android ou iPhone.</span>';
-      if (UI.psBusy) body += '<span class="tq-none">Recherche sur Ten\'Up…</span>';
-      else if (hits && hits.length) body += '<span class="tq-lab">Sur Ten\'Up · ' + plural(hits.length, "joueur") + "</span>" + hits.slice(0, 8).map(function (h, j) { var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return '<button class="tq-row" data-a="psPick" data-v="' + j + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc([h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (h.rank ? '<span class="tq-rk">' + esc(T.normRank(h.rank) || h.rank) + "</span>" : "") + "</button>"; }).join("");
-      else if (hits) body += '<span class="tq-none">Personne sur Ten\'Up avec ce nom. Vérifie l\'orthographe.</span>';
-      if (!hits && !UI.psBusy) {
-        var known = oppIndex().filter(function (o) { return o.oid; }).sort(function (a, b) { return (b.last || "") < (a.last || "") ? -1 : 1; }).slice(0, 6);
-        if (known.length) body += '<span class="tq-lab">Tes derniers adversaires</span>' + known.map(function (x) { return '<button class="tq-row" data-a="plOpen" data-v="' + esc(x.oid) + '"><span class="tq-av">' + esc(initials(x.name)) + '</span><span class="grow"><b>' + esc(nameCase(x.name)) + "</b><small>" + esc([x.v ? x.v + " V" : "", x.d ? x.d + " D" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (x.rank ? '<span class="tq-rk">' + esc(x.rank) + "</span>" : "") + "</button>"; }).join("");
-      }
-      return { title: "Préparer un adversaire", body: body };
-    },
     // 3.45.2 (Yann) : « Tes tournois » : chaque chiffre expliqué dans une vraie fiche, en clair et en image
     tsx: function (k) {
       var X = tourStats(); if (!X.G.length) return null;
@@ -23119,21 +23105,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       DBL_KEYS.forEach(function (k) { if (m[k] !== undefined) d[k] = m[k]; });
       d.noted = true; save(); UI.draft = null; toast("Double annoté."); go("palmares");
     },
-    psOpen: function () { UI.psQ = ""; UI.psHits = null; UI.sheet = { k: "pSearch" }; render(); setTimeout(function () { var i = document.getElementById("ps-q"); if (i) i.focus(); }, 400); }, // 4.42.4 : le clavier attend que la feuille soit montée (sinon il s'ouvre par-dessus)
-    psFind: function () {
-      var inp = document.getElementById("ps-q"); if (inp) UI.psQ = inp.value;
-      var tries = nameSplits(String(UI.psQ || "").trim());
-      if (!tries.length) { toast("Tape son prénom et son nom en entier, ex. : Julien Moreau."); return; }
-      if (!NATIVE) return;
-      UI.psBusy = true; render();
-      tenupQuery("searchMany", { list: [{ tries: tries }], cfg: S.tenup.searchCfg || null }).then(function (r0) {
-        UI.psBusy = false; if (r0 && r0.cfg) S.tenup.searchCfg = r0.cfg;
-        var it = r0 && !r0.error && r0.many ? r0.many[0] : null;
-        if (!it || (it.error && !it.hits.length)) { toast(tuMaint(r0) || tuMaint(it) ? TU_MAINT : "Ten'Up n'a pas répondu."); render(); return; }
-        UI.psHits = it.hits; render();
-      });
-    },
-    psPick: function (el) { var h = (UI.psHits || [])[+el.dataset.v]; if (!h) return; UI.sheet = null; UI.psHits = null; openScout(h); },
+    // 4.42.4 (Yann : « pourquoi ça a encore été réécrit ») : plus de feuille à part, la recherche de l'écran Joueurs, champ prêt (comme le widget)
+    psOpen: function () { UI.faf = { q: "" }; UI.fafHits = null; UI.fafErr = null; UI.fafFocus = true; go("faf"); },
     mOppClr: function () { var d = UI.draft; if (!d) return; d.opp = ""; delete d.oid; delete d._tuName; delete d._tuInfo; UI.mHits = null; render(); setTimeout(function () { var i = document.getElementById("m-opp"); if (i) i.focus(); }, 50); },
     mTuFind: function () {
       var d = UI.draft; if (!d) return; var inp = document.getElementById("m-opp"); if (inp) d.opp = inp.value;
@@ -23732,7 +23705,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   app.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.tq && UI.trR) { ev.preventDefault(); if (nameSplits(UI.trR.q || "").length && NATIVE) { ev.target.blur(); A.trFind(); } } });
   app.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.dataset && ev.target.dataset.ff) { ev.preventDefault(); ev.target.blur(); UI.fafLocal = null; fafSearch(null); } });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "tz-cp") { ev.preventDefault(); ev.target.blur(); A.tzCp(); } }); // 4.9.2 : Entrée valide le code postal et ferme le clavier
-  app.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "ps-q") { ev.preventDefault(); ev.target.blur(); A.psFind(); } });
   app.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "kid-q") { ev.preventDefault(); ev.target.blur(); A.kidFind(); } }); // 4.15
   app.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.id === "m-opp" && ev.target.parentNode && ev.target.parentNode.classList.contains("sbf")) { ev.preventDefault(); ev.target.blur(); A.mTuFind(); } });
 
