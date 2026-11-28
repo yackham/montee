@@ -1963,16 +1963,27 @@
     todo.forEach(function (o) { chain = chain.then(function () { return tenupQuery("player", o.hit).then(function (r) { if (r && !r.error) { try { scoutStore(o.id, o.hit, r, true); any = true; } catch (e) {} } }); }); });
     chain.then(function () { UI.paBusy = false; if (any) { save(); if (route() === "" || route() === "accueil") render(); } }, function () { UI.paBusy = false; });
   }
-  // 4.35.0 (Yann, piste C validée le 28/11/2026) : la carte de fin de tournoi prend vie. Illustration à gauche
-  // (feuille de match si sorti sans passer de tour, coupe sinon), où et contre qui, puis le mot qui relance :
-  // le bilan après une défaite (mêmes règles que le récap) ou les chiffres du tournoi. Toute la carte ouvre le récap.
+  // 4.35.0 (Yann, piste C validée le 28/11/2026) : la carte de fin de tournoi prend vie. Ace à gauche, avec l'humeur
+  // de ton parcours (maquette validée 28/11 22 h 15, exception à « Ace une fois par écran » acceptée) : sorti d'entrée
+  // = compatissant (une larme), 1 tour = content, 2 tours = joie, 3 tours ou 100 pts = en feu (flammes). Fini sur une
+  // victoire : on ne sait pas si c'était la finale, message générique « en feu ». Puis où et contre qui, et le mot qui
+  // relance : bilan après une défaite (mêmes règles que le récap) ou chiffres du tournoi. Toute la carte ouvre le récap.
+  function trFinMood(t) {
+    var rs = t.rounds || [], nv = rs.filter(function (r) { return r.res === "V"; }).length, lost = rs.some(function (r) { return r.res === "D"; });
+    if (nv && !lost) return { k: "fire", m: "fier", t: "Tu es en feu, continue comme ça !" };
+    if (nv >= 3 || trPtsSum(t) >= 100) return { k: "fire", m: "fier", t: "Tu étais en feu !" };
+    if (nv === 2) return { k: "joy", m: "joie", t: "Beau parcours !" };
+    if (nv === 1) return { k: "ok", m: "rebond", t: "Ton tournoi est fini" };
+    return lost ? { k: "sad", m: "decue", t: "Pas cette fois." } : { k: "ok", m: "repos", t: "Ton tournoi est fini" };
+  }
   function tourFinHtml(t) {
     var rs = t.rounds || [], won = rs.filter(function (r) { return r.res === "V"; }), nv = won.length, lost = rs.filter(function (r) { return r.res === "D"; })[0];
-    var ill = window.MonteeIll && MonteeIll.vig ? MonteeIll.vig(nv ? "records" : "revanche") : "";
+    var md = trFinMood(t), FL = '<svg class="trf-fl" viewBox="0 0 70 62" aria-hidden="true"><path d="M10 62 C2 44 14 36 12 18 C22 30 24 22 26 8 C34 24 30 34 38 30 C40 20 44 14 46 4 C56 22 50 34 60 30 C62 40 68 48 60 62 Z" fill="#FF8A2A" opacity=".85"/><path d="M18 62 C14 50 22 44 22 32 C30 42 34 34 36 24 C42 38 40 46 50 42 C54 50 54 56 50 62 Z" fill="#FFC23A" opacity=".8"/><path d="M26 62 C24 54 30 50 32 42 C36 50 40 50 44 46 C46 54 44 58 42 62 Z" fill="#FFF0A0" opacity=".9"/></svg>';
+    var ace = '<span class="trf-i trf-ace trf-' + md.k + '" aria-hidden="true">' + (md.k === "fire" ? FL : "") + coBall("trf:" + t.id, md.m) + (md.k === "sad" ? '<span class="trf-tear"></span>' : "") + "</span>";
     var sub = "";
     if (lost) { var li = rs.indexOf(lost), mx = trMx(lost), rk = trRk(lost), ns = mx && !mx.wo ? setsOf(mx.score).length : 0;
       sub = (nv ? "Sorti au " + trLab(li) + ", " : trLab(li) + ", ") + esc(paAgo(mx && mx.date || lost.day || t.endedAt)) + (lost.opp && lost.opp.name ? (nv ? ", par " : " · ") + esc(trNm(lost.opp.name)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") : "") + (!nv && ns ? " en " + ns + " sets" : ""); }
-    else sub = esc(paAgo(t.endedAt));
+    else { var lw = won[won.length - 1], lm = lw ? trMx(lw) : null; sub = nv ? plural(nv, "victoire") + (nv > 1 ? " d'affilée" : "") + " · dernier match " + esc(paAgo(lm && lm.date || lw.day || t.endedAt)) : esc(paAgo(t.endedAt)); }
     var foot = "";
     if (nv) { var pts = trPtsSum(t), best = won.map(trRk).filter(function (k) { return E.idx(k) != null; }).sort(function (a, b) { return E.idx(b) - E.idx(a); })[0];
       var ks = [[String(nv), "tour" + (nv > 1 ? "s" : "") + " passé" + (nv > 1 ? "s" : ""), ""]];
@@ -1980,8 +1991,8 @@
       if (best) ks.push(['<span class="rk-tag">' + esc(best) + "</span>", "ta plus belle", ""]);
       foot = '<span class="trf-k">' + ks.map(function (k) { return '<span><b class="' + k[2].trim() + '">' + k[0] + "</b><small>" + k[1] + "</small></span>"; }).join("") + "</span>"; }
     else { var al = afterLoss(); if (al.ad >= 4) foot = '<span class="trf-q">Après une défaite, tu as gagné ton match suivant <b class="' + (al.av / al.ad >= 0.5 ? "trf-ok" : "") + '">' + al.av + " fois sur " + al.ad + "</b>.</span>"; }
-    return '<a class="card trh trf" href="#/tournoi/' + esc(t.id) + '"><span class="eyebrow">' + esc(t.name) + '</span><span class="trf-r">' + (ill ? '<span class="trf-i" aria-hidden="true">' + ill + "</span>" : "") +
-      '<span class="trf-t"><b>' + (nv ? "Ton tournoi est fini" : "Pas cette fois.") + "</b><small>" + sub + '</small></span><i class="jj-chev">' + I.next + "</i></span>" + foot + "</a>";
+    return '<a class="card trh trf" href="#/tournoi/' + esc(t.id) + '"><span class="eyebrow">' + esc(t.name) + '</span><span class="trf-r">' + ace +
+      '<span class="trf-t"><b>' + md.t + "</b><small>" + sub + '</small></span><i class="jj-chev">' + I.next + "</i></span>" + foot + "</a>";
   }
   // 4.3 (Yann, maquette validée le 24/11/2026) : « Mes épreuves » en vraie ligne sous « Ce qui arrive » (avant : petit lien en haut à droite)
   function tourHomeHtml() {
@@ -11316,13 +11327,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { var j = c.indexOf(">") + 1; c = c.slice(0, j) + line + c.slice(j); }
     var k = c.indexOf(">") + 1; return c.slice(0, k) + peek + c.slice(k);
   }
-  // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé)
+  // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.35.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
   function aceOnce(root) {
     var sc = root.querySelector ? root.querySelector("#app .screen") || root.querySelector(".screen") : null; if (!sc) return;
     var seen = false, keep = sc.querySelector(".ace-prio .ace-peek .cbl-b");
     Array.prototype.forEach.call(sc.querySelectorAll(".ace-off, .ace-gone"), function (el) { el.classList.remove("ace-off", "ace-gone"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill")) return;
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace")) return;
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }

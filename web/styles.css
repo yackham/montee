@@ -2853,7 +2853,15 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 /* 4.35.0 (Yann, piste C validée le 28/11) : carte de fin de tournoi de l'accueil, illustration + mot qui relance */
 .trf { gap: 12px; text-decoration: none; color: inherit; }
 .trf-r { display: flex; align-items: center; gap: 14px; }
-.trf-i { width: 56px; height: 56px; flex: none; border-radius: 16px; overflow: hidden; } .trf-i svg { width: 56px; height: 56px; display: block; }
+.trf-i { width: 56px; height: 56px; flex: none; position: relative; display: flex; align-items: center; justify-content: center; }
+.trf-i .cbl-b { position: relative; z-index: 1; display: block; }
+.trf-fl { position: absolute; left: 50%; bottom: 0; width: 70px; height: 62px; transform: translateX(-50%); z-index: 0; overflow: visible; }
+.trf-fl path { transform-origin: 50% 100%; transform-box: fill-box; animation: trfFl .5s ease-in-out infinite alternate; }
+.trf-fl path:nth-child(2) { animation-duration: .38s; animation-delay: .1s; } .trf-fl path:nth-child(3) { animation-duration: .45s; animation-delay: .2s; }
+@keyframes trfFl { from { transform: scaleY(.86) scaleX(1.04); } to { transform: scaleY(1.08) scaleX(.95); } }
+.trf-tear { position: absolute; left: 13px; top: 30px; width: 5px; height: 8px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #9CC8F0; opacity: 0; z-index: 2; animation: trfTear 2.8s ease-in 1.6s 2; }
+@keyframes trfTear { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 60% { opacity: .9; transform: translateY(12px); } 70%, 100% { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .trf-fl path { animation: none; } .trf-tear { display: none; } }
 .trf-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .trf-t b { font-size: 18px; font-weight: 800; } .trf-t small { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .trf-ok { color: var(--n-ok, var(--gazon)); }
 .trf-q { font-size: 14.5px; line-height: 1.4; padding-top: 12px; border-top: 1px solid var(--line); } .trf-q b { font-weight: 800; }
