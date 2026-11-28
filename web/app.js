@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.42.1",
+    VERSION: "4.42.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -17650,7 +17650,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<a class="ob-ev evr" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et" style="--c:' + (k === "off" ? "var(--terre)" : "var(--ft-to)") + '">' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? (o.from === o.to ? "Pas dispo de la journée" : "Pas dispo jusqu'au " + fdate(o.to)) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
   }
   DET.off = function () { // une indispo ou d'autres horaires, sur une période
-    var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: "", days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
+    var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: E.iso(today()), days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
     if (o.k === "hr") { if (!UI.hbd || !UI.hbd.ag) UI.hbd = { ag: 1, play: true, slots: o.slots, also: {} }; o.slots = UI.hbd.slots; if (!o.slots.length) { o.slots = UI.hbd.slots = [{ from: "18:00", to: "22:00" }]; UI.hbd.play = true; } }
     var b = '<div class="seg hb-seg2"><button data-a="agKind" data-v="off" class="' + (o.k === "off" ? "on" : "") + '">Je ne joue pas</button><button data-a="agKind" data-v="hr" class="' + (o.k === "hr" ? "on" : "") + '">Autres horaires</button></div>' +
       '<div class="ob-dates ag-dates"><label><span class="ob-lbl">Du</span><input type="date" class="ob-date" data-off="from" value="' + esc(o.from) + '" min="' + esc(E.iso(today())) + '"></label><label><span class="ob-lbl">Au</span><input type="date" class="ob-date" data-off="to" value="' + esc(o.to) + '" min="' + esc(o.from) + '"></label></div>';
@@ -23507,7 +23507,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (el.dataset.md === "tb0" || el.dataset.md === "tb1") { UI.mdTb = UI.mdTb || ["", ""]; UI.mdTb[el.dataset.md === "tb0" ? 0 : 1] = el.value; return; }
     if (el.dataset.kp === "add") { UI.kpAddT = el.value; return; } // 4.13
     if (el.dataset.kp === "txt") { UI.kpTxt = UI.kpTxt || {}; UI.kpTxt[el.dataset.v] = el.value; return; }
-    if (el.dataset.off) { UI.offDraft = UI.offDraft || {}; UI.offDraft[el.dataset.off] = el.value; } // 3.94
+    if (el.dataset.off) { UI.offDraft = UI.offDraft || {}; UI.offDraft[el.dataset.off] = el.value; // 3.94
+      if (el.dataset.off === "from" && el.value) { var oT = app.querySelector('[data-off="to"]'); if (oT) { oT.min = el.value; if (!oT.value || oT.value < el.value) { oT.value = el.value; UI.offDraft.to = el.value; } } } } // 4.42.2 : Au suit Du
     if (el.dataset.pz && UI.pzDraft) UI.pzDraft[el.dataset.pz] = el.value;
     if (el.dataset.f === "profile.name") { S.profile.name = el.value.trim().slice(0, 30); save(); }
     else if (el.dataset.f === "profile.licence") { S.profile.licence = el.value.replace(/\s+/g, "").toUpperCase().slice(0, 12); save(); }
