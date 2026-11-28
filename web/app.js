@@ -1971,6 +1971,7 @@
   function trFinMood(t) {
     var rs = t.rounds || [], nv = rs.filter(function (r) { return r.res === "V"; }).length, lost = rs.some(function (r) { return r.res === "D"; });
     if (nv && !lost) return { k: "fire", m: "fier", t: "Tu es en feu !" }; // Yann 28/11 22 h 40 : une seule ligne
+    if (nv >= 4) return { k: "hero", m: "joie", t: "Héroïque !" }; // Yann 28/11 22 h 52 : sorti au 5e tour ou plus, Ace en cape
     if (nv >= 3 || trPtsSum(t) >= 100) return { k: "fire", m: "fier", t: "Tu étais en feu !" };
     if (nv === 2) return { k: "joy", m: "joie", t: "Beau parcours !" };
     if (nv === 1) return { k: "ok", m: "rebond", t: "Ton tournoi est fini" };
@@ -1979,7 +1980,9 @@
   function tourFinHtml(t) {
     var rs = t.rounds || [], won = rs.filter(function (r) { return r.res === "V"; }), nv = won.length, lost = rs.filter(function (r) { return r.res === "D"; })[0];
     var md = trFinMood(t), FL = '<svg class="trf-fl" viewBox="0 0 70 62" aria-hidden="true"><path d="M10 62 C2 44 14 36 12 18 C22 30 24 22 26 8 C34 24 30 34 38 30 C40 20 44 14 46 4 C56 22 50 34 60 30 C62 40 68 48 60 62 Z" fill="#FF8A2A" opacity=".85"/><path d="M18 62 C14 50 22 44 22 32 C30 42 34 34 36 24 C42 38 40 46 50 42 C54 50 54 56 50 62 Z" fill="#FFC23A" opacity=".8"/><path d="M26 62 C24 54 30 50 32 42 C36 50 40 50 44 46 C46 54 44 58 42 62 Z" fill="#FFF0A0" opacity=".9"/></svg>';
-    var ace = '<span class="trf-i trf-ace trf-' + md.k + '" aria-hidden="true">' + (md.k === "fire" ? FL : "") + coBall("trf:" + t.id, md.m) + (md.k === "sad" ? '<span class="trf-tear"></span>' : "") + "</span>";
+    var STAR = function (c, x, y, d) { return '<svg class="trf-st" style="left:' + x + "px;top:" + y + "px;animation-delay:" + d + 's" viewBox="0 0 12 12"><path d="M6 0 7.2 4.8 12 6 7.2 7.2 6 12 4.8 7.2 0 6 4.8 4.8Z" fill="' + c + '"/></svg>'; };
+    var CAPE = '<svg class="trf-cape" viewBox="0 0 78 50" aria-hidden="true"><path d="M24 4Q39 9 54 4L64 40Q52 35 39 41Q26 35 14 40Z" fill="#E0503A"/></svg>' + STAR("#F2C230", -6, 2, 0) + STAR("#FFF0A0", 50, -4, 0.45) + STAR("#F2C230", 54, 40, 0.9);
+    var ace = '<span class="trf-i trf-ace trf-' + md.k + '" aria-hidden="true">' + (md.k === "fire" ? FL : md.k === "hero" ? CAPE : "") + coBall("trf:" + t.id, md.m) + (md.k === "sad" ? '<span class="trf-tear"></span>' : "") + "</span>";
     var sub = "";
     if (lost) { var li = rs.indexOf(lost), mx = trMx(lost), rk = trRk(lost), ns = mx && !mx.wo ? setsOf(mx.score).length : 0;
       sub = (nv ? "Sorti au " + trLab(li) + ", " : trLab(li) + ", ") + esc(paAgo(mx && mx.date || lost.day || t.endedAt)) + (lost.opp && lost.opp.name ? (nv ? ", par " : " · ") + esc(trNm(lost.opp.name)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") : "") + (!nv && ns ? " en " + ns + " sets" : ""); }
