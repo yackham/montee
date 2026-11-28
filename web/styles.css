@@ -7834,6 +7834,8 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ff-jjb svg { width: 18px; height: 18px; }
 .ff-jjb:active { transform: scale(.98); }
 .ff-rvp .rv2-more > span:first-child { flex: 1; text-align: left; }
+/* 4.34.1 : pastille « La revanche » lisible (AA) dans tous les thèmes : la terre tirée vers l'encre du thème */
+.ff-oh .id-pill.c-terre { color: color-mix(in srgb, var(--terre) 80%, var(--ink)) !important; }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ

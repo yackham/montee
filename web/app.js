@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.34.0",
+    VERSION: "4.34.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9397,7 +9397,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.33.2 (Yann, maquette validée le 28/11) : les onglets collés à l'en-tête, « La revanche » rangée en tête de l'onglet Plan de jeu
     if (!isMe) { var rvH = ""; try { rvH = revancheHtml(id, pr, rows, mine, od); } catch (e) {}
       if (rvH && mixed) s = s.replace('<div class="seg pl-tabs"', rvH + '<div class="seg pl-tabs"');
-      else if (rvH && tab === "plan" && !(D && od)) s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann) ; 4.34.0 : avec ses chances, la revanche est dans la carte « La revanche »
+      else if (rvH && tab === "plan" && !(D && od && od.k !== "impossible" && od.k !== "abyssal")) s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann) ; 4.34.0 : avec ses chances, la revanche est dans la carte « La revanche » (4.34.1 : sauf cartes « impossible » / « abyssal », qui n'ont pas de revanche)
     s += '<p class="small">Les conseils ne s\'affichent que s\'ils s\'appuient sur au moins 5 matchs. Ten\'Up ne donne ni la durée ni la surface de ses matchs : le plan se base sur ses scores et son calendrier. Lu le ' + esc(fdate(p.at)) + ' · <button class="linkbtn" data-a="scoutReload" data-v="' + esc(id) + '" style="padding:0;min-height:0;font-size:inherit">actualiser</button></p>';
     return s + "</div>";
   };
