@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.42.3",
+    VERSION: "4.42.5",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -17661,15 +17661,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function agCtx(v) { // les périodes et les tournois d'une feuille « Ce que ça change »
     v = String(v || ""); var P, L;
-    if (v === "new") { P = UI.offDraft ? [UI.offDraft] : []; }
+    var rm = null; // 4.42.5 : période modifiée (ancienne version) ou supprimée, ses jours qui ne sont plus couverts reviennent aux créneaux habituels
+    if (v === "new") { P = UI.offDraft ? [UI.offDraft] : []; rm = UI.offDraft && UI.offDraft.old || null; }
+    else if (v === "rm") { rm = UI.agRm; if (!rm) return null; var L0 = agToursAll().filter(function (t) { return agBack(t, rm).length; }); if (!L0.length) return null; return { P: [rm], L: L0, rm: rm, del: true, id: v }; }
     else if (v.indexOf("t:") === 0) { var t0 = agToursAll().filter(function (x) { return x.id === v.slice(2); })[0]; if (!t0) return null; P = agPers().filter(function (o) { return agPerDays(o, t0).length; }); L = [t0]; }
     else P = agPers().filter(function (o) { return o.id === v; });
     if (!P.length) return null;
-    L = L || agToursAll().filter(function (t) { return P.some(function (o) { return agPerDays(o, t).length; }); });
-    return { P: P, L: L, isNew: v === "new", id: v };
+    L = L || agToursAll().filter(function (t) { return P.some(function (o) { return agPerDays(o, t).length; }) || (rm && agBack(t, rm).length); });
+    return { P: P, L: L, rm: rm, isNew: v === "new", id: v };
   }
-  function agWhat(t, P) { // ce qui change pour ce tournoi, en une phrase
+  function agBack(t, rm) { // jours du tournoi que la période retirée couvrait et qu'aucune autre ne couvre : tes créneaux habituels reviennent
+    var P = agPers().filter(function (o) { return o.id !== rm.id; }); return agPerDays(rm, t).filter(function (iso) { return !agWantDay(t, iso, P); });
+  }
+  function agWhat(t, P, rm) { // ce qui change pour ce tournoi, en une phrase
     var by = {}; P.forEach(function (o) { var d = agPerDays(o, t); if (!d.length) return; var k = agK(o) === "off" ? "pas dispo" : agSlots(o.slots || []); (by[k] = by[k] || []).push.apply(by[k], d); });
+    if (rm) { var bk = agBack(t, rm).filter(function (iso) { return !P.some(function (o) { return agPerDays(o, t).indexOf(iso) >= 0; }); }); if (bk.length) by["tes créneaux habituels reviennent"] = bk; }
     var all = agDays(t.from, t.to || t.from), n = 0, txt = Object.keys(by).map(function (k) { var d = by[k].sort(); n += d.length; return cap1(agRange(d)) + " : " + k; }).join(" · ");
     return txt + (n && n < all.length ? " · le reste ne change pas" : "");
   }
@@ -17684,18 +17690,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         return ok ? row(t, true, "") : '<div class="ob-ev ag-tr">' + obDay(t.from) + '<span class="grow"><span class="evr-et" style="--c:var(--ft-to)">' + evIc("to") + "<span>Tournoi</span></span><b>" + esc(t.name) + '</b><span class="ag-what">' + esc(R.why[t.id] || "Ten'Up n'a pas pris ce tournoi : rien n'a changé pour lui.") + '</span><button class="ag-retry" data-a="agRetry" data-v="' + esc(t.id) + '"' + (UI.agRun ? " disabled" : "") + ">" + (UI.agRun ? "Envoi…" : "Réessayer " + I.next) + "</button></span></div>"; }).join("") + "</div>";
       return { title: R.ok.length === R.L.length ? "C'est à jour" : R.ok.length ? "Presque à jour" : "Pas mis à jour", sub: "Relu sur Ten'Up juste après l'envoi.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col"><button class="btn balle" data-a="sheetClose">OK</button></div>' };
     }
-    if (mod.length && can) b += '<div class="kp-enc"><div class="kp-eh"><span>Tes tournois sur Ten\'Up</span><b>' + mod.length + "</b></div>" + mod.map(function (t) { return row(t, sel[t.id] !== false, agWhat(t, C.P)); }).join("") + "</div>";
+    if (mod.length && can) b += '<div class="kp-enc"><div class="kp-eh"><span>Tes tournois sur Ten\'Up</span><b>' + mod.length + "</b></div>" + mod.map(function (t) { return row(t, sel[t.id] !== false, C.del ? cap1(agRange(agBack(t, C.rm))) + " : tes créneaux habituels reviennent" : agWhat(t, C.P, C.rm)); }).join("") + "</div>";
     if (fix.length) b += '<div class="kp-enc"><div class="kp-eh"><span>Pas modifiable sur Ten\'Up</span><b>' + fix.length + "</b></div>" + fix.map(function (t) { return row(t, false, tzDispo((t.ins.more || {}).dispoLim).txt + " : seul le juge-arbitre peut changer tes dispos", " ag-dim"); }).join("") + "</div>";
-    var oth = []; try { obUpcoming(183).forEach(function (x) { if (/^t/.test(x.k || "")) return; if (C.P.some(function (o) { return x.d >= o.from && x.d <= o.to && (agK(o) === "off" || (o.days || []).indexOf(agWd(x.d)) >= 0); })) oth.push(x); }); } catch (e) {}
+    var oth = []; if (!C.del) try { obUpcoming(183).forEach(function (x) { if (/^t/.test(x.k || "")) return; if (C.P.some(function (o) { return x.d >= o.from && x.d <= o.to && (agK(o) === "off" || (o.days || []).indexOf(agWd(x.d)) >= 0); })) oth.push(x); }); } catch (e) {}
     if (oth.length) b += '<div class="kp-enc"><div class="kp-eh"><span>Aussi pendant ces dates</span><b>' + oth.length + "</b></div>" + oth.slice(0, 6).map(function (z) { var e = obEv(z); e.sub = z.ty === "eq" ? "Ten'Up ne change rien ici : pense à prévenir ton capitaine" : /^r/.test(z.k || "") ? "Ton match est fixé : seul le juge-arbitre peut le déplacer" : e.sub; e.href = ""; return evRowHtml(e).replace(/<a /, "<div ").replace(/<\/a>$/, "</div>"); }).join("") + "</div>";
-    if (!C.L.length && !oth.length) b += '<p class="small ag-none">Aucun tournoi ni rendez-vous pendant ces dates pour l\'instant. Si tu t\'inscris à un tournoi qui tombe dessus, Montée te le signale dans l\'Agenda.</p>';
+    if (!C.L.length && !oth.length && !C.del) b += '<p class="small ag-none">Aucun tournoi ni rendez-vous pendant ces dates pour l\'instant. Si tu t\'inscris à un tournoi qui tombe dessus, Montée te le signale dans l\'Agenda.</p>';
     if (nOn) { var me = S.tenup.me || {}, nm = [me.prenom, me.nom ? String(me.nom).charAt(0) + "." : ""].filter(Boolean).join(" "); if (nm) b += '<p class="ag-acc">' + P_CAL + "<span>Envoyé sur ton compte Ten'Up : <b>" + esc(nm) + "</b></span></p>"; }
     var btn = nOn ? '<button class="btn balle" data-a="agGo" data-v="' + esc(C.id) + '"' + (UI.agRun ? " disabled" : "") + ">" + (UI.agRun ? "Envoi à Ten'Up…" : nOn > 1 ? "Mettre à jour mes " + nOn + " tournois" : "Mettre à jour mon tournoi") + "</button>" + (C.isNew ? '<button class="btn hb-later" data-a="agSave">Seulement dans mon agenda</button>' : "")
       : C.isNew ? '<button class="btn balle" data-a="agSave">Ajouter à mon agenda</button>' : "";
-    if (!C.isNew && C.id.indexOf("t:") !== 0) btn += '<button class="btn hb-later" data-a="agDel" data-v="' + esc(C.id) + '">Retirer de mon agenda</button>';
-    return { title: "Ce que ça change", sub: mod.length && can ? "Tes dispos de ces dates, tournoi par tournoi. Ce que tu as déjà changé pour un tournoi est gardé." : "Tes rendez-vous de ces dates.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col">' + btn + "</div>" };
+    if (C.del) { btn = (nOn ? btn.replace(/Mettre à jour mes /, "Remettre mes ").replace("Mettre à jour mon tournoi", "Remettre mon tournoi") : "") + '<button class="btn hb-later" data-a="sheetClose">Laisser Ten\'Up tel quel</button>';
+      return { title: "Remettre tes dispos ?", sub: "C'est retiré de ton agenda. Sur Ten'Up, ces dates restent comme tu les avais mises.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col">' + btn + "</div>" }; }
+    var own = !C.isNew && C.id.indexOf("t:") !== 0, oK = own && agK(C.P[0]) === "off";
+    // 4.42.5 (Yann : « je peux plus supprimer une indispo ») : Modifier en haut à droite, Supprimer en bas, dans le flux de la période
+    if (own) btn += '<button class="linkbtn tr-del" data-a="agDel" data-v="' + esc(C.id) + '" style="align-self:center">' + (oK ? "Supprimer cette indispo" : "Supprimer ces horaires") + "</button>";
+    return { title: "Ce que ça change", hd: own ? '<button class="linkbtn tq-hm" data-a="agEdit" data-v="' + esc(C.id) + '">' + PEN_IC + "Modifier</button>" : "", sub: mod.length && can ? "Tes dispos de ces dates, tournoi par tournoi. Ce que tu as déjà changé pour un tournoi est gardé." : "Tes rendez-vous de ces dates.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col">' + btn + "</div>" };
   };
-  function agTourRun(t) { // un tournoi : relire, garder ses jours particuliers, appliquer toutes tes périodes, envoyer, relire
+  function agTourRun(t, rm) { // un tournoi : relire, garder ses jours particuliers, appliquer toutes tes périodes, envoyer, relire
     var m = t.ins.more = t.ins.more || {}, from = t.from, to = t.to || t.from, P = agPers();
     return tenupQuery("dispos", { t: t.tuid, from: from, to: to }).then(function (r) {
       dzLog("lecture-agenda", { t: t.tuid, err: r && r.error || null, gen: r && r.gen, days: r && r.days, raw: r && r.raw });
@@ -17704,6 +17714,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var amb = (r.days || []).filter(function (g) { return dzAmb(g, t, r.src) && !agWantDay(t, g.date, P); }).map(function (g) { return g.date; });
       if (amb.length) { m.dz = { gen: r.gen, pgen: r.pgen, days: r.days, map: r.map, src: r.src, at: Date.now() }; return { why: "Ten'Up ne dit pas clairement si tu es dispo " + agRange(amb) + " : ouvre ses indispos pour choisir." }; }
       (r.days || []).forEach(function (g) { var sl = g.slots.map(function (z) { return { from: z.from, to: z.to }; }); if (!T.dzSame(sl, T.dzGenSlots(r.gen, g.date, r.map))) ex[g.date] = sl; });
+      if (rm) agBack(t, rm).forEach(function (iso) { delete ex[iso]; }); // 4.42.5 : jours libérés = créneaux habituels
       days.forEach(function (iso) { var w = agWantDay(t, iso, P); if (w) ex[iso] = w; want[iso] = ex[iso] || T.dzGenSlots(r.gen, iso, r.map); });
       var body = T.dzBody(r.gen, ex, r.map, hbUuid); dzLog("envoi-agenda", { t: t.tuid, body: body });
       return tenupQuery("dispoSave", { t: t.tuid, body: body, from: from, to: to }).then(function (s) {
@@ -17716,12 +17727,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }, function () { return { why: "Ten'Up n'a pas répondu. Rien n'a changé pour ce tournoi." }; });
   }
   function agStore() { // la période en brouillon rejoint l'Agenda
-    var o = UI.offDraft; if (!o) return null; var x = { id: uid(), k: o.k, from: o.from, to: o.to, done: {} }; if (o.k === "hr") { x.days = o.days.slice().sort(); x.slots = T.slotsMerge(o.slots).slots.map(function (z) { return { from: z.from, to: z.to }; }); }
-    S.off = (S.off || []).concat([x]); UI.offDraft = null; UI.hbd = null; save(); return x;
+    var o = UI.offDraft; if (!o) return null; var x = { id: o.eid || uid(), k: o.k, from: o.from, to: o.to, done: {} }; if (o.k === "hr") { x.days = o.days.slice().sort(); x.slots = T.slotsMerge(o.slots).slots.map(function (z) { return { from: z.from, to: z.to }; }); }
+    var i = o.eid ? (S.off || []).map(function (z) { return z.id; }).indexOf(o.eid) : -1; S.off = (S.off || []).slice(); if (i >= 0) S.off[i] = x; else S.off.push(x);
+    UI.offDraft = null; UI.hbd = null; save(); return x;
   }
-  function agRunAll(id, L) {
-    var R = { id: id, L: L, ok: [], why: {} }; UI.agRun = true; render();
-    return L.reduce(function (p, t) { return p.then(function () { return agTourRun(t).then(function (x) { if (x && x.ok) { R.ok.push(t.id); agPers().forEach(function (o) { if (agPerDays(o, t).length) { o.done = o.done || {}; o.done[t.id] = Date.now(); } }); } else R.why[t.id] = x && x.why; }); }); }, Promise.resolve()).then(function () {
+  function agRunAll(id, L, rm) {
+    var R = { id: id, L: L, ok: [], why: {}, rm: rm || null }; UI.agRun = true; render();
+    return L.reduce(function (p, t) { return p.then(function () { return agTourRun(t, rm).then(function (x) { if (x && x.ok) { R.ok.push(t.id); agPers().forEach(function (o) { if (agPerDays(o, t).length) { o.done = o.done || {}; o.done[t.id] = Date.now(); } }); } else R.why[t.id] = x && x.why; }); }); }, Promise.resolve()).then(function () {
       UI.agRun = false; UI.agRes = R; save(); haptic(R.ok.length === L.length ? "success" : "warning"); render(); });
   }
 
@@ -22040,11 +22052,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     agTog: function (el) { UI.agSel = UI.agSel || {}; UI.agSel[el.dataset.v] = UI.agSel[el.dataset.v] === false; render(); },
     agSave: function () { if (!agStore()) return; UI.sheet = null; haptic("success"); toast("Ajouté à ton agenda."); render(); },
     agGo: function (el) { if (UI.agRun) return; var v = el.dataset.v, C = agCtx(v); if (!C) return; var sel = UI.agSel || {}, L = C.L.filter(function (t) { return agModif(t) && sel[t.id] !== false; }); if (!L.length) return;
-      if (v === "new") { var x = agStore(); if (!x) return; v = x.id; UI.sheet = { k: "agc", v: v }; }
-      agRunAll(v, L); },
+      var rm = C.rm; if (v === "new") { var x = agStore(); if (!x) return; v = x.id; UI.sheet = { k: "agc", v: v }; }
+      agRunAll(v, L, rm); },
     agRetry: function (el) { var R = UI.agRes, t = agToursAll().filter(function (x) { return x.id === el.dataset.v; })[0]; if (!R || !t || UI.agRun) return; UI.agRun = true; render();
-      agTourRun(t).then(function (x) { UI.agRun = false; if (x && x.ok) { R.ok.push(t.id); delete R.why[t.id]; agPers().forEach(function (o) { if (agPerDays(o, t).length) { o.done = o.done || {}; o.done[t.id] = Date.now(); } }); } else R.why[t.id] = x && x.why; save(); render(); }); },
-    agDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); UI.sheet = null; toast("Retiré de ton agenda. Ten'Up garde tes dispos telles quelles."); render(); },
+      agTourRun(t, R.rm).then(function (x) { UI.agRun = false; if (x && x.ok) { R.ok.push(t.id); delete R.why[t.id]; agPers().forEach(function (o) { if (agPerDays(o, t).length) { o.done = o.done || {}; o.done[t.id] = Date.now(); } }); } else R.why[t.id] = x && x.why; save(); render(); }); },
+    agDel: function (el) { // 4.42.5 : supprimer, Annuler dans le toast commun, puis proposer de remettre les tournois Ten'Up concernés
+      var L0 = S.off || [], i = L0.map(function (o) { return o.id; }).indexOf(el.dataset.v); if (i < 0) return; var o = L0[i];
+      S.off = L0.filter(function (z) { return z !== o; }); save(); UI.agRm = o; UI.agRes = null; UI.agSel = {};
+      var C = NATIVE && S.tenup.linked && !S.tenup.expired ? agCtx("rm") : null; UI.sheet = C && C.L.some(agModif) ? { k: "agc", v: "rm" } : null; haptic("success");
+      toastUndo(agK(o) === "off" ? "Indispo supprimée." : "Horaires supprimés.", "agUndo"); render(); },
+    agUndo: function () { var o = UI.agRm; if (!o || UI.agRun || (UI.agRes && UI.agRes.id === "rm")) return; S.off = (S.off || []).concat([o]); UI.agRm = null; if (UI.sheet && UI.sheet.k === "agc" && UI.sheet.v === "rm") UI.sheet = null; save(); render(); },
+    agEdit: function (el) { var o = (S.off || []).filter(function (z) { return z.id === el.dataset.v; })[0]; if (!o) return; var k = agK(o);
+      UI.offDraft = { eid: o.id, old: JSON.parse(JSON.stringify(o)), k: k, from: o.from, to: o.to, days: (o.days || [1, 2, 3, 4, 5]).slice(), slots: (o.slots || [{ from: "18:00", to: "22:00" }]).map(function (z) { return { from: z.from, to: z.to }; }) };
+      UI.hbd = k === "hr" ? { ag: 1, play: true, slots: UI.offDraft.slots, also: {} } : null; UI.agRes = null; UI.sheet = { k: "off", v: 1, back: "agc" }; render(); },
     offLab: function (el) { UI.offDraft = UI.offDraft || {}; UI.offDraft.lab = el.dataset.v; render(); },
     offSave: function () {
       var o = UI.offDraft || {}; ["from", "to"].forEach(function (k) { var i = app.querySelector('[data-off="' + k + '"]'); if (i && i.value) o[k] = i.value; });
