@@ -12108,7 +12108,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // L'écran d'Ace : les sujets en tuiles, puis une réponse en gros texte, ses chiffres et les suites (maquette v2 validée)
   function aceHtml() {
     var c = ctx(), Q = coQs(c), q = UI.ace.q || "", name = S.profile.name || "", ask = q ? Q.filter(function (x) { return x[1] === q; })[0] : null;
-    // 4.35.0 (Yann, maquette validée le 28/11) : barre flottante ; le ✕ ferme en GARDANT le fil (bulle « Continuer avec Ace ») ; la bulle + démarre une nouvelle conversation, seul bouton qui efface
+    // 4.36.0 (Yann, maquette validée le 28/11) : barre flottante ; le ✕ ferme en GARDANT le fil (bulle « Continuer avec Ace ») ; la bulle + démarre une nouvelle conversation, seul bouton qui efface
     var top = function (mid, nw) { return '<div class="ace-top">' + mid + (nw ? '<button class="ace-x ace-new" data-a="aceNew" aria-label="Nouvelle conversation">' + I.chatPlus + "</button>" : "") + '<button class="ace-x" data-a="aceHide" aria-label="Fermer">' + I.cross + "</button></div>"; };
     var fresh = ask && UI.aceFresh; UI.aceFresh = 0; // 4.3 : Ace « écrit » puis répond, seulement quand on vient de poser la question
     var s = '<div class="ace" role="dialog" aria-modal="true" aria-label="Ace, ton coach"><div class="ace-in">'; // 4.21 : l'animation « fraîche » ne vise que le dernier échange du fil
@@ -22305,8 +22305,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ace: function (el) { if (el.classList.contains("ace-peek")) { S.aceTap = 1; haptic("light"); } var m = coMem(); if (UI.coHomeId && (el.classList.contains("ace-hd") || el.classList.contains("ace-hcg") || el.classList.contains("hd-bub") || (el.classList.contains("hd-id") && !el.classList.contains("hd-sp")))) m.op[UI.coHomeId] = Date.now(); if (el.dataset.v || !(UI.aceT && UI.aceT.t.length)) aceAsk(el.dataset.v || ""); else aceResume(); Array.prototype.forEach.call(document.querySelectorAll(".wow-bub"), function (b) { b.remove(); }); save(); render(); haptic("light"); },
     aceQ: function (el) { aceAsk(el.dataset.v || ""); render(); },
     aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ de la bulle « Continuer avec Ace » finit la conversation
-    aceHide: function () { aceKeep(); UI.ace = null; render(); haptic("light"); }, // 4.35.0 : le ✕ de la barre ferme Ace sans effacer le fil
-    aceNew: function () { UI.aceT = null; UI.ace = { q: "" }; UI.aceRest = 0; render(); haptic("light"); var ae = document.querySelector(".ace"); if (ae) ae.scrollTop = 0; }, // 4.35.0 : nouvelle conversation
+    aceHide: function () { aceKeep(); UI.ace = null; render(); haptic("light"); }, // 4.36.0 : le ✕ de la barre ferme Ace sans effacer le fil
+    aceNew: function () { UI.aceT = null; UI.ace = { q: "" }; UI.aceRest = 0; render(); haptic("light"); var ae = document.querySelector(".ace"); if (ae) ae.scrollTop = 0; }, // 4.36.0 : nouvelle conversation
     aceTickle: function (el) { var b = el.querySelector(".cbl-b > div"); if (b && window.Balle && Balle.play2 && !b._busy) { haptic("light"); Balle.play2(b, "rire", 1300, b._base); } }, // 4.4 : on touche Ace, il rit
     aceBack: function () { aceResume(); render(); haptic("light"); },
     aceLk: function (el) { UI.aceLk = UI.aceLk === el.dataset.v ? null : el.dataset.v; render(); haptic("light"); },
