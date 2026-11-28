@@ -7929,6 +7929,10 @@ button.ag-tr { appearance: none; border: 0; border-bottom: 1px solid var(--line)
 .ag-tr.ag-dim > .ob-d, .ag-tr.ag-dim b, .ag-tr.ag-dim .evr-et { opacity: .6; }
 .ag-acc { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); margin: -8px 2px 0; } .ag-acc svg { width: 16px; height: 16px; flex: none; } .ag-acc b { color: var(--ink); font-size: inherit; font-weight: 800; }
 .ag-none { margin: 0; }
+/* 4.42 (Yann, capture iPhone du 28/11) : le champ date d'iOS débordait de sa colonne (Au coupé à droite, date centrée) : même correctif que .tn-dd */
+.ob-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ob-dates label { min-width: 0; }
+.ob-date { display: block; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; text-align: left; font-size: 16px; line-height: 1.2; }
+.ob-date::-webkit-date-and-time-value { text-align: left; }
 .ag-retry { appearance: none; border: 0; background: none; font: inherit; padding: 0; margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; color: var(--acc-ink); } .ag-retry svg { width: 15px; height: 15px; }
 .ag-tr.ob-ev > .grow, .ag-f .ob-ev > .grow { display: flex; flex-direction: column; min-width: 0; }
 /* 4.40 (Yann, maquette validée le 28/11) : Ta saison en euros. Double jauge inscriptions (balle) / cordages (terre), l'inscription la plus
