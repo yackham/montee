@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.41.0",
+    VERSION: "4.41.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -732,6 +732,8 @@
   // 4.8.0 (Yann : petits clignotements au chargement de Mes épreuves et de Ta saison) : on retient le dernier geste ;
   // une mise à jour qui arrive toute seule (synchro Ten'Up, équipes, club) ne rejoue plus l'apparition des blocs ajoutés
   ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, function () { UI.lastTap = Date.now(); }, true); });
+  // 4.41.1 (Yann : « tous les écrans blink ») : retoucher l'onglet déjà choisi (Matchs, Toi, Ma poule…) relançait l'arrivée de tout son contenu
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-a]"); UI.tapOn = b && (b.classList.contains("on") || b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true") ? b : null; }, true);
   document.addEventListener("click", function (e) {
     if (!curVT || e.target !== document.documentElement) return;
     var v = curVT, x = e.clientX, y = e.clientY; e.preventDefault(); e.stopPropagation();
@@ -798,12 +800,17 @@
     if (document.startViewTransition && !rm && from !== r && dir !== "tab") {
       de.dataset.vt = dir;
       try {
-        var vt = curVT = document.startViewTransition(show), end = function () { if (curVT === vt) { curVT = null; delete de.dataset.vt; } };
+        var vt = curVT = document.startViewTransition(show), end = function () { if (curVT === vt) { curVT = null; vtStill(); delete de.dataset.vt; } };
         vt.finished.then(end, end); vt.ready.catch(function () {}); vt.updateCallbackDone.catch(function () {});
       } catch (e) { delete de.dataset.vt; show(); }
     } else { delete de.dataset.vt; show(); }
     if (y) requestAnimationFrame(function () { window.scrollTo(0, y); }); // après la mise en page (images, graphiques)
   });
+
+  // 4.41.1 (Yann : « encore des blinks en naviguant ») : pendant la glissade, l'apparition de l'écran est coupée (:root[data-vt]) ;
+  // en retirant data-vt à la fin, le navigateur relançait cette apparition (opacité 0 → 1) : tout l'écran clignotait juste après chaque glissade.
+  // L'écran arrivé par glissade garde donc « mx-vt » (classe mx… : conservée par les mises à jour sur place).
+  function vtStill() { Array.prototype.forEach.call(document.querySelectorAll("#app > .screen"), function (s) { s.classList.add("mx-vt"); }); }
 
   function handleImportHash() {
     var t = "";
@@ -940,7 +947,10 @@
     if (SK && !(UI.sheet && /^kid/.test(UI.sheet.k || ""))) html = html.slice(0, kvFrom) + kidVoice(html.slice(kvFrom));
     if (UI.ace) html += SK ? kidVoiceAce(aceHtml()) : aceHtml(); // 3.73 : Ace, le coach ; 4.28.1 (Yann) : sur le profil de ton enfant, Ace parle de lui à la 3e personne
     else if (parts[0] === "" && S.onboarded && S.matches.length && !S.aceSeen && !UI.sheet && !UI.notesOpen && !UI.qaSheet && !UI.actPlus) html += aceIntroHtml();
-    if (!UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen) html += SK ? kidVoiceAce(aceContHtml()) : aceContHtml(); // 4.21 : la conversation avec Ace reste ouverte
+    var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen;
+    // 4.41.1 (Yann : « blinks ») : la barre « Continuer avec Ace » monte seulement quand elle apparaît, pas à chaque changement de page
+    if (acOn) { var acH = aceContHtml(); if (!UI.acOn) acH = acH.replace('class="ace-cont"', 'class="ace-cont ace-cont-in"'); html += SK ? kidVoiceAce(acH) : acH; } // 4.21 : la conversation avec Ace reste ouverte
+    UI.acOn = !!acOn;
     if (!UI.sheet && !UI.leaveAsk && notesDue()) html += notesHtml();
     document.body.classList.toggle("has-pill", html.indexOf('class="mm-pill"') >= 0);
     document.body.classList.toggle("has-acec", html.indexOf('class="ace-cont"') >= 0);
@@ -1429,7 +1439,7 @@
   // Un onglet qu'on choisit : ses cartes arrivent l'une après l'autre (8 premières, 70 ms d'écart). Même langage que l'arrivée d'un écran.
   function mxRe(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function mxTabIn(btn) {
-    if (mRM() || !btn) return;
+    if (mRM() || !btn || UI.tapOn === btn) return; // 4.41.1 : onglet déjà ouvert, rien ne rejoue
     var bar = document.querySelector('[data-a="' + btn.dataset.a + '"]'), seg = bar && bar.closest(".seg, [role=tablist]"); if (!seg) return;
     var n = 0;
     for (var e = seg.nextElementSibling; e && n < 8; e = e.nextElementSibling) {
@@ -22062,7 +22072,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     gEdit: function (el) { UI.gEdit = el.dataset.v; render(); },
     gDone: function () { UI.gEdit = null; render(); },
     // 3.54.1 (Yann) : changer d'onglet ne remonte plus en haut de la fiche : les onglets restent là où tu les as touchés
-    plTab: function (el) { var y0 = el.getBoundingClientRect().top; UI.plTab = el.dataset.v; render(); var t = document.querySelector(".pl-tabs"); if (t) { var y1 = t.getBoundingClientRect().top; window.scrollTo(0, Math.max(0, window.scrollY + y1 - y0)); } try { mxTabIn(el); ffMotion(true); } catch (e) {} },
+    plTab: function (el) { var y0 = el.getBoundingClientRect().top; UI.plTab = el.dataset.v; render(); var t = document.querySelector(".pl-tabs"); if (t) { var y1 = t.getBoundingClientRect().top; window.scrollTo(0, Math.max(0, window.scrollY + y1 - y0)); } if (UI.tapOn !== el) try { mxTabIn(el); ffMotion(true); } catch (e) {} },
     dfToggle: function (el) { UI.dfOpen = UI.dfOpen || {}; var k = el.getAttribute("data-id"); UI.dfOpen[k] = !UI.dfOpen[k]; render(); },
     rvToggle: function (el) { UI.rvOpen = UI.rvOpen || {}; var k = el.getAttribute("data-id"); UI.rvOpen[k] = !UI.rvOpen[k]; render(); },
     oppGame: function (el) {
