@@ -741,34 +741,33 @@
     var go2 = function () { var el = document.elementFromPoint(x, y); el = el && el.closest ? el.closest("a,button,label,summary,[data-a],input,select,textarea") || el : null; if (el && el !== document.documentElement) { if (el.click) el.click(); else el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y })); } };
     v.finished.then(go2, go2);
   }, true);
-  // 4.4.8 (Yann, vidéo du 24/11) : sur iPhone, toucher « Courbes » pendant que la page Activité s'anime ne réagissait pas pendant plusieurs secondes :
-  // iOS retient (ou perd) le clic quand la page bouge encore sous le doigt. Les onglets partent donc au lever du doigt, sans attendre ce clic.
+  // 4.4.8 (Yann, vidéo du 24/11) puis 4.18.2 : sur iPhone, iOS retient (ou perd) le clic tant que la page s'anime sous le doigt
+  // (chiffres qui défilent, barres qui se remplissent, cartes qui arrivent). C'était corrigé pour la barre d'onglets et les sélecteurs d'onglets seulement.
+  // 4.42.6 (Yann : « tuile pas cliquable tant que les animations de cette page se jouent… c'est aussi le cas pour toutes les autres tuiles ») :
+  // TOUT ce qui se touche (data-a, liens, boutons) part au lever du doigt, avec la même cible et la même position que le vrai clic ;
+  // le clic d'iOS qui suit, s'il arrive, est ignoré pour ne pas compter deux fois. Les champs, cases, listes et dépliants gardent le clic natif.
+  var TAP_SEL = "[data-a], a[href], button", TAP_NO = "input, select, textarea, label, summary, [contenteditable], [data-hbh], [data-tap-natif], a[target], a[download], a[href^=\"http\"], a[href^=\"mailto:\"], a[href^=\"tel:\"], a[href^=\"sms:\"]"; // liens externes : clic natif (fenêtre, appel, mail)
   (function () {
-    var tg = null, x0 = 0, y0 = 0, sup = 0;
-    document.addEventListener("touchstart", function (e) { var a = e.touches.length === 1 && e.target.closest ? e.target.closest(".tabbar a.tab") : null; tg = a; if (a) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true, capture: true });
+    var tg = null, t0 = null, x0 = 0, y0 = 0, at = 0, sup = 0, lastScroll = 0;
+    var pick = function (t) { if (!t || !t.closest) return null; var el = t.closest(TAP_SEL); if (!el || t.closest(TAP_NO) || el.disabled || el.getAttribute("aria-disabled") === "true") return null; return el; };
+    window.addEventListener("scroll", function () { lastScroll = Date.now(); }, { passive: true, capture: true });
+    document.addEventListener("touchstart", function (e) {
+      tg = null; if (e.touches.length !== 1) return;
+      if (Date.now() - lastScroll < 120) return; // un toucher qui arrête un défilement lancé n'est pas un clic (comme iOS)
+      t0 = e.target; tg = pick(t0); if (tg) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; at = Date.now(); }
+    }, { passive: true, capture: true });
     document.addEventListener("touchmove", function (e) { if (tg && (Math.abs(e.touches[0].clientX - x0) > 10 || Math.abs(e.touches[0].clientY - y0) > 10)) tg = null; }, { passive: true, capture: true });
     document.addEventListener("touchcancel", function () { tg = null; }, { passive: true, capture: true });
     document.addEventListener("touchend", function (e) {
-      var a = tg; tg = null; if (!a) return;
-      var h = a.getAttribute("href") || "#/"; e.preventDefault(); sup = Date.now();
-      if ((location.hash || "#/") !== h) location.hash = h;
+      var el = tg, t = t0; tg = null; t0 = null;
+      if (!el || !el.isConnected || Date.now() - at > 700) return; // appui long : comportement natif
+      e.preventDefault(); sup = Date.now();
+      var ae = document.activeElement; if (ae && ae !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.blur) ae.blur(); // le clavier se ferme comme avec le vrai clic
+      var tgt = t && t.isConnected && el.contains(t) ? t : el;
+      tgt.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, clientX: x0, clientY: y0, screenX: x0, screenY: y0 }));
     }, { passive: false, capture: true });
-    document.addEventListener("click", function (e) { if (sup && Date.now() - sup < 800 && e.target.closest && e.target.closest(".tabbar a.tab")) { e.preventDefault(); e.stopPropagation(); } }, true);
-  })();
-  // 4.18.2 (Yann : « je peux pas cliquer de suite sur l'onglet Entraînements au chargement ») : même cause que 4.4.8, iOS retient le clic
-  // tant que la page s'anime (pastilles des jours, chiffres qui défilent). Les onglets Matchs / Entraînements (et les autres sélecteurs d'onglets)
-  // partent donc eux aussi au lever du doigt ; le clic d'iOS qui suit, s'il arrive, est ignoré pour ne pas compter deux fois.
-  (function () {
-    var SEL = '.seg button[data-a$="Tab"]', tg = null, x0 = 0, y0 = 0, sup = 0, own = false;
-    document.addEventListener("touchstart", function (e) { var b = e.touches.length === 1 && e.target.closest ? e.target.closest(SEL) : null; tg = b && !b.disabled ? b : null; if (tg) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true, capture: true });
-    document.addEventListener("touchmove", function (e) { if (tg && (Math.abs(e.touches[0].clientX - x0) > 10 || Math.abs(e.touches[0].clientY - y0) > 10)) tg = null; }, { passive: true, capture: true });
-    document.addEventListener("touchcancel", function () { tg = null; }, { passive: true, capture: true });
-    document.addEventListener("touchend", function (e) {
-      var b = tg; tg = null; if (!b || !b.isConnected) return;
-      e.preventDefault(); sup = Date.now(); own = true;
-      try { b.click(); } finally { own = false; }
-    }, { passive: false, capture: true });
-    document.addEventListener("click", function (e) { if (!own && sup && Date.now() - sup < 800 && e.target.closest && e.target.closest(SEL)) { e.preventDefault(); e.stopPropagation(); } }, true);
+    // le clic d'iOS qui suit (vrai clic, isTrusted) : ignoré
+    document.addEventListener("click", function (e) { if (e.isTrusted && sup && Date.now() - sup < 800 && Math.abs(e.clientX - x0) < 30 && Math.abs(e.clientY - y0) < 30) { e.preventDefault(); e.stopPropagation(); } }, true); // même endroit que le toucher déjà parti
   })();
   window.addEventListener("hashchange", function () {
     if (location.hash.indexOf("#import=") === 0) return handleImportHash();
