@@ -5287,7 +5287,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // (match de poule, tour de tournoi, programmer un match) : un encart doux, des lignes à plat (libellé à gauche, valeur calée à droite)
   function tqRow(l, r, cls) { return '<div class="tq-er' + (cls ? " " + cls : "") + '"><span class="tq-el2">' + l + "</span>" + r + "</div>"; }
   function tqHostRow(v, act) { return tqRow("Qui reçoit ?", '<span class="tq-hp">' + [["me", "Chez toi"], ["him", "Chez lui"]].map(function (h) { return '<button class="tq-pill' + (v === h[0] ? " on" : "") + '" data-a="' + act + '" data-v="' + h[0] + '">' + (h[0] === "me" ? HOME_IC + " " : "") + h[1] + "</button>"; }).join("") + "</span>"); }
-  function tqDateRow(t, day, dA) { return tqRow("Date du match", '<span class="tq-dt"><span class="tn-dd' + (day ? " v" : "") + '"><input type="date" ' + dA + ' value="' + esc(day || "") + '" min="' + trDayMin(t) + '" aria-label="Date du match"><em>Pas encore fixée ›</em></span></span>'); }
+  function tqDateRow(t, day, dA, lab, mn) { lab = lab || "Date du match"; return tqRow(lab, '<span class="tq-dt"><span class="tn-dd' + (day ? " v" : "") + '"><input type="date" ' + dA + ' value="' + esc(day || "") + '" min="' + (mn || trDayMin(t)) + '" aria-label="' + lab + '"><em>Pas encore fixée ›</em></span></span>'); }
   // 4.26.4 (Yann : « les deux Pas encore fixée n'ont pas le même look ») : l'heure vide s'affiche comme la date vide (lien vert « Pas encore fixée › »)
   function tqTimeRow(time, tA) { return tqRow("Heure", '<span class="tq-dt"><span class="tn-dd' + (time ? " v" : "") + '">' + hSelM(tA + ' data-fx="1" aria-label="Heure du match"', time, "Pas encore fixée") + "<em>Pas encore fixée ›</em></span></span>"); }
   function trPoolFoot(t, R) {
@@ -17650,10 +17650,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<a class="ob-ev evr" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et" style="--c:' + (k === "off" ? "var(--terre)" : "var(--ft-to)") + '">' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? (o.from === o.to ? "Pas dispo de la journée" : "Pas dispo jusqu'au " + fdate(o.to)) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
   }
   DET.off = function () { // une indispo ou d'autres horaires, sur une période
-    var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: "", days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
+    var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: E.iso(today()), days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
     if (o.k === "hr") { if (!UI.hbd || !UI.hbd.ag) UI.hbd = { ag: 1, play: true, slots: o.slots, also: {} }; o.slots = UI.hbd.slots; if (!o.slots.length) { o.slots = UI.hbd.slots = [{ from: "18:00", to: "22:00" }]; UI.hbd.play = true; } }
     var b = '<div class="seg hb-seg2"><button data-a="agKind" data-v="off" class="' + (o.k === "off" ? "on" : "") + '">Je ne joue pas</button><button data-a="agKind" data-v="hr" class="' + (o.k === "hr" ? "on" : "") + '">Autres horaires</button></div>' +
-      '<div class="ob-dates ag-dates"><label><span class="ob-lbl">Du</span><input type="date" class="ob-date" data-off="from" value="' + esc(o.from) + '" min="' + esc(E.iso(today())) + '"></label><label><span class="ob-lbl">Au</span><input type="date" class="ob-date" data-off="to" value="' + esc(o.to) + '" min="' + esc(o.from) + '"></label></div>';
+      // 4.42.2 (Yann : « réutilise les composants qui fonctionnent ») : même champ date que la saisie d'un match (tqDateRow, encart .tq-enc)
+      '<div class="tq-enc">' + tqDateRow(null, o.from, 'data-off="from" data-fx="1"', "Du", E.iso(today())) + tqDateRow(null, o.to, 'data-off="to" data-fx="1"', "Au", o.from || E.iso(today())) + "</div>";
     if (o.k === "hr") b += '<div class="ag-blk"><span class="ag-lbl">Quels jours</span><div class="hb-days">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { var on = o.days.indexOf(k) >= 0; return '<button class="chip hb-dc' + (on ? " on" : "") + '" data-a="agWd" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + hbDayName(k) + '">' + "LMMJVSD"[k - 1] + "</button>"; }).join("") + "</div></div>" +
       '<div class="ag-blk"><span class="ag-lbl">Ces jours-là, je peux jouer</span><div class="tz-sh dz-sh hb-day ag-day">' + hbFrise(o.slots, true) + hbChrono(o.slots, true) + '<button class="dz-add" data-a="hbAdd">+ Ajouter un créneau</button></div></div>';
     return { title: "Une indispo ou d'autres horaires", sub: "Sur une période. Tes tournois de ces dates suivent d'un coup.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col"><button class="btn balle" data-a="agNext">Voir ce que ça change</button></div>' };
@@ -23507,7 +23508,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (el.dataset.md === "tb0" || el.dataset.md === "tb1") { UI.mdTb = UI.mdTb || ["", ""]; UI.mdTb[el.dataset.md === "tb0" ? 0 : 1] = el.value; return; }
     if (el.dataset.kp === "add") { UI.kpAddT = el.value; return; } // 4.13
     if (el.dataset.kp === "txt") { UI.kpTxt = UI.kpTxt || {}; UI.kpTxt[el.dataset.v] = el.value; return; }
-    if (el.dataset.off) { UI.offDraft = UI.offDraft || {}; UI.offDraft[el.dataset.off] = el.value; } // 3.94
+    if (el.dataset.off) { UI.offDraft = UI.offDraft || {}; UI.offDraft[el.dataset.off] = el.value; // 3.94
+      if (el.dataset.off === "from" && el.value) { var oT = app.querySelector('[data-off="to"]'); if (oT) { oT.min = el.value; if (!oT.value || oT.value < el.value) { oT.value = el.value; UI.offDraft.to = el.value; if (oT.parentNode) oT.parentNode.classList.add("v"); } } } } // 4.42.2 : Au part de Du
     if (el.dataset.pz && UI.pzDraft) UI.pzDraft[el.dataset.pz] = el.value;
     if (el.dataset.f === "profile.name") { S.profile.name = el.value.trim().slice(0, 30); save(); }
     else if (el.dataset.f === "profile.licence") { S.profile.licence = el.value.replace(/\s+/g, "").toUpperCase().slice(0, 12); save(); }
