@@ -7836,6 +7836,9 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ff-rvp .rv2-more > span:first-child { flex: 1; text-align: left; }
 /* 4.34.1 : pastille « La revanche » lisible (AA) dans tous les thèmes : la terre tirée vers l'encre du thème */
 .ff-oh .id-pill.c-terre { color: color-mix(in srgb, var(--terre) 80%, var(--ink)) !important; }
+/* 4.34.1 (Yann : en Dur les 3 repères se fondent dans le fond) : thèmes sombres colorés, repères un ton plus clair */
+:is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi { background: color-mix(in srgb, var(--card) 86%, var(--ink)); }
+:is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi :is(.k, .v small) { color: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
