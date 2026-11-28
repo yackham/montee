@@ -7800,6 +7800,41 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .wpp-sc { margin: 0 0 4px; }
 .ace-fp { margin-left: 6px; }
 .ace-a .aw { white-space: nowrap; } /* un score « 2-6 » ne se coupe plus en fin de ligne */
+/* 4.34.0 (Yann, maquette validée le 28/11) : fiche Face-à-face, en-tête à plat avec 3 repères ; carte « Le match » / « La revanche » avec Ace dedans */
+.pl-head.pl-hd2 { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 2px 4px 0; }
+.pl-hd2 .pl-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-hd2 .pl-n { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.pl-hd2 .small { font-size: 15px; color: var(--muted); }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-hd2 .pl-n { color: var(--page-ink); }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-hd2 .small { color: var(--page-muted); }
+.pl-kpis { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-kpis.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pl-kpis.n1 { grid-template-columns: minmax(0, 1fr); }
+.pl-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 11px; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); font: inherit; text-align: left; }
+button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } button.pl-kpi:active { transform: scale(.97); }
+.pl-kpi .k { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pl-kpi .v { display: flex; align-items: baseline; gap: 4px; font-size: 21px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.pl-kpi .v small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.pl-kpi .v .rk-tag { font-size: inherit; font-weight: inherit; }
+.pl-kpi .v.old { color: var(--terre); } :root[data-theme="nuit"] .pl-kpi .v.old { color: var(--n-ko2, var(--terre)); }
+.pl-kpi .v.top { align-items: center; color: var(--gazon); } :root[data-theme="nuit"] .pl-kpi .v.top { color: var(--n-ok, #6FCF97); }
+.pl-kpi .v.top svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ff-o2 { gap: 14px; }
+.ff-o2 .ff-oh { min-height: 28px; }
+.ff-last { font-size: 14px; font-weight: 600; color: var(--muted); text-align: right; }
+.ff-last.v { color: var(--gazon); } :root[data-theme="nuit"] .ff-last.v { color: var(--n-ok, #6FCF97); }
+.ff-o2 .row1 > div:last-child { gap: 2px; }
+.ff-k { font-size: 14px; color: var(--muted); }
+.ff-ace { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 18px; background: var(--chip); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.38; font-weight: 500; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ff-ace > span { flex: 1; min-width: 0; }
+.ff-ace .cbl-b.sm { flex: none; }
+.ff-ace > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.ff-ace:active { transform: scale(.985); }
+.ff-rvp { display: flex; flex-direction: column; gap: 8px; }
+.ff-jjb { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; border: 0; border-radius: 27px; background: var(--balle); color: var(--on-balle); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
+.ff-jjb svg { width: 18px; height: 18px; }
+.ff-jjb:active { transform: scale(.98); }
+.ff-rvp .rv2-more > span:first-child { flex: 1; text-align: left; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -7890,4 +7925,5 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .qa.an .an-t.on::after { background: var(--card); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } /* le tampon « Confidentiel » : fond doux, plus de cadre */
 /* Garde-fou : tests/sans-contour.test.js refuse tout nouveau trait ou anneau sur un bouton, une tuile ou une puce. */
+
 

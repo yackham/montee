@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.33.3",
+    VERSION: "4.34.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7191,6 +7191,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (n.bl >= 3 || (sv && sv.bpFaced - sv.bpSaved >= 3)) tips.push(["Tes jeux de service", "Tu avais perdu ton service " + (n.bl || (sv.bpFaced - sv.bpSaved)) + " fois : sers plus sur son point faible."]);
     return tips.slice(0, 3);
   }
+  // 4.34.0 : dans la carte « La revanche » : ton plan pour la revanche, à déplier (Montée+)
+  function revPlanHtml(id, L) {
+    var tips = revTips(L); if (!tips.length) return "";
+    var open = !!((UI.rvOpen || {})[id]), lock = PLUS_LOCK();
+    if (!open) return '<button class="rv2-more" data-a="rvToggle" data-id="' + esc(id) + '"><span>Ton plan · ' + plural(tips.length, "consigne") + '</span><span class="ch-plus">Montée+</span>' + I.next + "</button>";
+    return '<span class="ch-h">Ton plan pour la revanche</span><ol class="rv2-pl' + (lock ? " ch-blur" : "") + '">' + tips.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + "</ol>" +
+      (lock ? mpPill("plan", "Préparer ma revanche") : "") + '<button class="rv2-more up" data-a="rvToggle" data-id="' + esc(id) + '"><span>Replier</span>' + I.next + "</button>";
+  }
   function revancheHtml(id, pr, rows, mine, od) {
     if (!mine || !mine.length || mine[0].result !== "D") return "";
     var L = mine[0], d = L.date ? E.parseDate(L.date) : null, first = String(pr.prenom || "").toLowerCase().replace(/(^|[\s-])\S/g, function (x) { return x.toUpperCase(); }) || "Il", pl = planOf(id), lock = PLUS_LOCK();
@@ -8013,7 +8021,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     // 3.49 (Davy) : pas deux fois le même bilan : la phrase sous l'anneau le donne déjà
     if (D.xHim.n >= 3 && !/il est \d+ V/.test(od.txt || "")) parts.push("contre les " + lab(D.me) + " il est " + D.xHim.v + " V – " + (D.xHim.n - D.xHim.v) + " D");
-    var lm = D.mine[0]; if (lm) parts.push((lm.result === "V" ? "tu l'as battu" : "il t'a battu") + " en " + MOIS_L[E.parseDate(lm.date).getMonth()]);
+    // 4.34.0 : votre dernier match est écrit en haut de la carte (« La revanche » / « Le match »), plus dans la phrase
+    var lm = D.mine[0];
     // 3.47 : « …, mais … » ne prend jamais de « et » devant (plus de « et mais »)
     parts = parts.slice(0, 3); var why = parts.reduce(function (acc, t, i) { return !i ? t : acc + (/^mais /.test(t) ? ", " : i === parts.length - 1 ? " et " : ", ") + t; }, ""); why = why.charAt(0).toUpperCase() + why.slice(1) + ".";
     var p = Math.round(od.p * 100), ring = '<div class="ff-ring ff-ball">' + oddsBall(od.p, 92) + "</div>";
@@ -8033,7 +8042,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (bd) bd = '<details class="ff-bdd"><summary>D\'où vient ce ' + (od.p < 0.05 || od.p > 0.95 ? window.MonteeWidgetArt.ballLab(od.p, true) : p + " %") + '</summary><div class="ff-bd"><span class="bh">On part de 50 %</span>' + bd + "</div></details>";
     // 3.50 (Davy : « tourne autour de son revers » → « va l'embêter revers ») : ce que tes notes disent, en tête du match
     var nd = (D.noteDer || []).filter(function (x) { return x.p && !x.own; })[0], ndH = nd ? '<div class="ff-nd"><span class="nk">D\'après ta note</span><b>' + esc(nd.p.t) + '</b>' + noteHtml(nd.q) + "</div>" : "";
-    return '<div class="card ff-odds"><span class="eyebrow id-pill c-dur">Le match</span><div class="row1">' + ring + '<div><span class="h">' + esc(od.head) + '</span><span class="small">' + esc(why) + '</span></div></div><span class="p">' + esc(od.txt) + "</span>" + ndH + bd + "</div>";
+    // 4.34.0 (Yann, maquette validée le 28/11) : « La revanche » quand il t'a battu, votre dernier résultat à droite ; la phrase « pourquoi » passe à Ace (ffPlanTab)
+    D.ffWhy = why;
+    var rev = lm && lm.result === "D", eb = rev ? '<span class="eyebrow id-pill c-terre">La revanche</span>' : '<span class="eyebrow id-pill c-dur">Le match</span>';
+    var last = lm ? '<span class="ff-last ' + (lm.result === "V" ? "v" : "d") + '">' + (lm.result === "V" ? "Victoire" : "Défaite") + (lm.score ? " " + esc(lm.score) : "") + (lm.date ? " · " + esc(fdate(lm.date)) : "") + "</span>" : '<span class="ff-last">Premier match</span>';
+    return '<div class="card ff-odds ff-o2"><div class="ff-oh">' + eb + last + '</div><div class="row1">' + ring + '<div><span class="ff-k">Tes chances aujourd\'hui</span><span class="h">' + esc(od.head) + '</span></div></div><span class="p">' + esc(od.txt) + "</span><!--FFACE-->" + ndH + bd + "</div>";
   }
   function ffBandCard(D) {
     var me = D.me, band = D.hp.filter(function (m) { var o = E.idx(m.oppRank); return o >= me - 1 && o <= me + 1; }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
@@ -9182,9 +9195,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Le match : tes chances + le rapport de force par secteur, dans la même carte
     var oc = ffOddsCard(D), tg = D.few || (od && (od.k === "impossible" || od.k === "abyssal")) ? "" : tugHtml(sectorsOf(R)), di = oc.indexOf('<details class="ff-bdd">');
     var plain = od && ["impossible", "abyssal", "monde"].indexOf(od.k) < 0;
-    if (jjB) oc = oc.replace('<span class="eyebrow id-pill c-dur">Le match</span>', '<div class="ff-oh"><span class="eyebrow id-pill c-dur">Le match</span>' + jjB + "</div>");
-    // 4.2.4 (passe 2) : Ace se pose sur « Le match » avec un mot qui dit ses chances
-    if (od && od.p != null && od.p >= 0.2) { var ffB = ffAceLine(D);
+    if (oc.indexOf("<!--FFACE-->") >= 0) {
+      // 4.34.0 (Yann, maquette validée le 28/11) : Ace parle DANS la carte (une seule fois), le plan de revanche à déplier, puis « Je joue contre lui » en grand
+      var lm0 = (D.mine || [])[0], rvP = lm0 && lm0.result === "D" ? revPlanHtml(route().split("/")[1], lm0) : "";
+      var aceR = '<button class="ff-ace" data-a="ace" data-v="' + esc(D.name ? "vs:" + nameKey(D.name) : "") + '" aria-label="Demander à Ace">' + coBall("ff:row", od.p >= 0.4 ? "joie" : "concentree", "sm") + "<span>" + esc(D.ffWhy || ffAceLine(D)) + "</span>" + I.next + "</button>";
+      oc = oc.replace("<!--FFACE-->", aceR);
+      if (rvP) oc = oc.replace(/<\/div>$/, '<div class="ff-rvp">' + rvP + "</div></div>");
+      if (jjB) oc = oc.replace(/<\/div>$/, '<button class="ff-jjb" data-a="jjAsk">' + JJ_BOLT + "Je joue contre lui</button></div>");
+    } else if (jjB) oc = oc.replace('<span class="eyebrow id-pill c-dur">Le match</span>', '<div class="ff-oh"><span class="eyebrow id-pill c-dur">Le match</span>' + jjB + "</div>");
+    // 4.2.4 (passe 2) : Ace se pose sur « Le match » avec un mot qui dit ses chances (cartes « impossible » / « abyssal »)
+    if (oc.indexOf('class="ff-ace"') < 0 && od && od.p != null && od.p >= 0.2) { var ffB = ffAceLine(D);
       oc = oc.replace('<div class="card ff-odds">', '<div class="card ff-odds id-dock ff-say">' + acePeek(D.name ? "vs:" + nameKey(D.name) : "") + coBall("ff:" + ffB, od.p >= 0.4 ? "joie" : "concentree") + '<span class="ace-bub">' + ffB + "</span></span>"); }
     if (plain) { oc = oc.replace(/<span class="p">[^<]*<\/span>/, ""); s = oc + s; }
     else s = (di >= 0 ? oc.slice(0, di) + tg + oc.slice(di) : oc.replace(/<\/div>$/, tg + "</div>")) + s;
@@ -9287,12 +9307,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     n2.forEach(function (x) { if (!notes.some(function (y) { return y.text === x.text && y.date === x.date; })) notes.push(x); });
     // 3.47 (Yann) : son classement en pastille sur l'avatar ; « ↘ ancien » et « joue au niveau » seulement s'il y a un écart (ligne posée plus bas, une fois ses chances calculées)
     var hRk = pr.classement ? esc(T.normRank(pr.classement) || pr.classement) : "", hTop = !isMe && pr.meilleur && E.idx(T.normRank(pr.meilleur)) != null && E.idx(T.normRank(pr.meilleur)) === E.idx(T.normRank(pr.classement));
-    s += '<div class="pl-head pl-card">' + (hRk ? '<span class="pl-wm" aria-hidden="true">' + hRk + "</span>" : "") + '<span class="grow"><span class="pl-top"><span class="pl-n">' + esc(name) + '</span>' + (hRk ? '<b class="rk-tag pl-tagrk">' + hRk + "</b>" : "") + '</span><span class="small">' + esc([clubCase ? clubCase(pr.club || "") : pr.club, pr.age ? pr.age + " ans" : "", plural(played.length, "match", "matchs") + " cette saison"].filter(Boolean).join(" · ")) + "</span><!--PLRK--><span class=\"pl-chips\">" + (hTop ? '<span class="pl-c top"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="t">Au plus haut</span></span>' : "") +
-      ([
-        (hisG.hand || hisG.backhand) && [hisG.hand ? '<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V12m0-6a1.5 1.5 0 0 1 3 0v6.5m0-3.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.3 15.4a1.6 1.6 0 0 1 2.5-2L8 15.5"/></svg>' : '<svg viewBox="0 0 24 24"><ellipse cx="14.5" cy="9.5" rx="5.5" ry="6.5" transform="rotate(40 14.5 9.5)"/><path d="M10.5 14.5 4 21"/></svg>', [hisG.hand && gameLabel("hand", hisG.hand), hisG.backhand && ({ "1": "1 main", "2": "2 mains" }[hisG.backhand] || gameLabel("backhand", hisG.backhand))].filter(Boolean).join(" · ")],
-
-        hisG.style && ['<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>', { fond: "Attaquant", contre: "Contreur", filet: "Filet", service: "Gros service", poly: "Polyvalent" }[hisG.style]]
-      ].filter(function (x) { return x && x[1]; }).map(function (x) { return "<span class=\"pl-c\">" + x[0] + "<span class=\"t\">" + esc(x[1]) + "</span></span>"; }).join("")) + "</span></span></div>";
+    // 4.34.0 (Yann, maquette validée le 28/11) : en-tête à plat : nom, club · âge · jeu, puis 3 repères (classé, ancien ou meilleur, saison). Plus de réglette ni de filigrane :
+    // le niveau joué (« il joue plutôt 15/4 ») est dit par Ace dans « Le match ».
+    var hBest = isMe ? null : pastBest(pr, p.past);
+    var hGame = [[hisG.hand && gameLabel("hand", hisG.hand), hisG.backhand && ({ "1": "revers 1 main", "2": "revers 2 mains" }[hisG.backhand] || gameLabel("backhand", hisG.backhand))].filter(Boolean).join(", "),
+      hisG.style && { fond: "Attaquant", contre: "Contreur", filet: "Filet", service: "Gros service", poly: "Polyvalent" }[hisG.style]].filter(Boolean).join(" · ");
+    var kp = [];
+    if (hRk) kp.push('<div class="pl-kpi"><span class="k">Classé</span><span class="v"><b class="rk-tag">' + hRk + "</b></span></div>");
+    if (hBest) kp.push('<button class="pl-kpi" data-a="plTab" data-v="pal"><span class="k">Ancien</span><span class="v old">' + esc(lab(hBest.b)) + (hBest.y ? "<small>(" + hBest.y + ")</small>" : hBest.before ? "<small>(avant " + hBest.before + ")</small>" : "") + "</span></button>");
+    else if (hTop) kp.push('<div class="pl-kpi"><span class="k">Meilleur</span><span class="v top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Actuel</span></div>');
+    kp.push('<button class="pl-kpi" data-a="plTab" data-v="pal"><span class="k">Saison</span><span class="v">' + played.length + "<small>" + (played.length > 1 ? "matchs" : "match") + "</small></span></button>");
+    s += '<div class="pl-head pl-hd2"><div class="pl-id"><span class="pl-n">' + esc(name) + '</span><span class="small">' + esc([clubCase ? clubCase(pr.club || "") : pr.club, pr.age ? pr.age + " ans" : "", hGame].filter(Boolean).join(" · ")) + '</span></div><div class="pl-kpis n' + kp.length + '">' + kp.join("") + "</div></div>";
     var tab = UI.plTab === "stats" || UI.plTab === "pal" ? UI.plTab : "plan";
     // Fil de navigation de fiche en fiche (depuis un palmarès) : un retour arrière tronque le fil
     var trail = UI.plTrail || [], ti = trail.map(function (x) { return String(x.id); }).indexOf(String(id));
@@ -9368,11 +9393,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (mixed) s = s.replace(/<button data-a="plTab" data-v="plan" class="[^"]*"[^>]*>Plan de jeu<\/button>/, "").replace('data-v="stats" class="' + (tab === "pal" ? "" : ""), 'data-v="stats" class="' + (tab === "pal" ? "" : "on"));
     if (mixed) s = s.replace('<div class="seg pl-tabs"', '<div class="card ff-mixed"><span class="eyebrow">' + (her ? "Joueuse" : "Joueur") + '</span><span>Les classements ' + (her ? "femmes" : "hommes") + ' et ' + (her ? "hommes" : "femmes") + ' ne se comparent pas : pas de pronostic ni de plan de jeu. ' + (her ? "Son" : "Son") + ' palmarès et ses stats restent là.</span></div><div class="seg pl-tabs"');
     if (her) s = feminize(s);
-    s = s.replace("<!--PLRK-->", prl.line); if (prl.sc) s = s.replace('<div class="seg pl-tabs"', prl.sc + '<div class="seg pl-tabs"');
+    if (prl.sc) s = s.replace('<div class="seg pl-tabs"', prl.sc + '<div class="seg pl-tabs"');
     // 4.33.2 (Yann, maquette validée le 28/11) : les onglets collés à l'en-tête, « La revanche » rangée en tête de l'onglet Plan de jeu
     if (!isMe) { var rvH = ""; try { rvH = revancheHtml(id, pr, rows, mine, od); } catch (e) {}
       if (rvH && mixed) s = s.replace('<div class="seg pl-tabs"', rvH + '<div class="seg pl-tabs"');
-      else if (rvH && tab === "plan") s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann)
+      else if (rvH && tab === "plan" && !(D && od)) s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann) ; 4.34.0 : avec ses chances, la revanche est dans la carte « La revanche »
     s += '<p class="small">Les conseils ne s\'affichent que s\'ils s\'appuient sur au moins 5 matchs. Ten\'Up ne donne ni la durée ni la surface de ses matchs : le plan se base sur ses scores et son calendrier. Lu le ' + esc(fdate(p.at)) + ' · <button class="linkbtn" data-a="scoutReload" data-v="' + esc(id) + '" style="padding:0;min-height:0;font-size:inherit">actualiser</button></p>';
     return s + "</div>";
   };
