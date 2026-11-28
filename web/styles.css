@@ -2850,6 +2850,29 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .ml.mlp .ml-i, .ml.mlp .ml-r { color: var(--acc-ink, var(--gazon)); font-weight: 800; }
 /* 3.44 : tournoi */
 .trh { gap: 8px; }
+/* 4.38.0 (Yann, piste C validée le 28/11) : carte de fin de tournoi de l'accueil, illustration + mot qui relance */
+.trf { gap: 12px; text-decoration: none; color: inherit; }
+.trf-r { display: flex; align-items: center; gap: 14px; }
+.trf-i { width: 56px; height: 56px; flex: none; position: relative; display: flex; align-items: center; justify-content: center; }
+.trf-i .cbl-b { position: relative; z-index: 1; display: block; }
+.trf-fl { position: absolute; left: 50%; bottom: 0; width: 70px; height: 62px; transform: translateX(-50%); z-index: 0; overflow: visible; }
+.trf-fl path { transform-origin: 50% 100%; transform-box: fill-box; animation: trfFl .5s ease-in-out infinite alternate; }
+.trf-fl path:nth-child(2) { animation-duration: .38s; animation-delay: .1s; } .trf-fl path:nth-child(3) { animation-duration: .45s; animation-delay: .2s; }
+@keyframes trfFl { from { transform: scaleY(.86) scaleX(1.04); } to { transform: scaleY(1.08) scaleX(.95); } }
+.trf-tear { position: absolute; left: 13px; top: 30px; width: 5px; height: 8px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #9CC8F0; opacity: 0; z-index: 2; animation: trfTear 2.8s ease-in 1.6s 2; }
+@keyframes trfTear { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 60% { opacity: .9; transform: translateY(12px); } 70%, 100% { opacity: 0; transform: translateY(14px); } }
+.trf-cape { position: absolute; left: 50%; top: 16px; width: 88px; height: 54px; transform: translateX(-50%); z-index: 0; overflow: visible; }
+.trf-cape path { transform-origin: 39px 4px; animation: trfCape .9s ease-in-out infinite alternate; }
+@keyframes trfCape { from { transform: skewX(-6deg) scaleY(.96); } to { transform: skewX(6deg) scaleY(1.04); } }
+.trf-st { position: absolute; width: 12px; height: 12px; z-index: 2; animation: trfTw 1.4s ease-in-out infinite; }
+@keyframes trfTw { 0%, 100% { transform: scale(.3) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .trf-fl path, .trf-cape path { animation: none; } .trf-st { animation: none; opacity: .9; } .trf-tear { display: none; } }
+.trf-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .trf-t b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .trf-t small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.trf-ok { color: var(--n-ok, var(--gazon)); } .trf-sc { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trf-q { font-size: 14.5px; line-height: 1.4; padding-top: 12px; border-top: 1px solid var(--line); } .trf-q b { font-weight: 800; }
+.trf-k { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-top: 12px; border-top: 1px solid var(--line); }
+.trf-k > span { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; min-width: 0; } .trf-k > span + span { border-left: 1px solid var(--line); padding-left: 12px; }
+.trf-k b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; } .trf-k b .rk-tag { font-size: inherit; } .trf-k small { font-size: 12px; color: var(--muted); line-height: 1.25; }
 .trh-r { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; } .trh-r > span { flex: 1; display: flex; flex-direction: column; } .trh-r b { font-size: 16px; } .trh-r small { font-size: 12.5px; color: var(--muted); }
 
   
@@ -7839,6 +7862,10 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 /* 4.34.1 (Yann : en Dur les 3 repères se fondent dans le fond) : thèmes sombres colorés, repères un ton plus clair */
 :is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi { background: color-mix(in srgb, var(--card) 86%, var(--ink)); }
 :is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi :is(.k, .v small) { color: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
+/* 4.36.0 (Yann, maquette validée le 28/11) : conversation d'Ace, barre flottante en verre dépoli (visible au défilement), ✕ qui garde le fil, bulle + = nouvelle conversation */
+.ace-top { position: sticky; top: var(--sat); z-index: 3; margin: -8px calc(-1 * var(--s4)) -8px; padding: 8px var(--s4); }
+.ace.ace-sc .ace-top { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.ace-new svg { width: 20px; height: 20px; }
 
 /* 4.36 (Yann, maquettes validées le 28/11) : Ce qui arrive (3 prochains) et Ta saison partagent la même ligne de rendez-vous (evRowHtml) */
 .evr { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); --c: var(--ft-li); }
