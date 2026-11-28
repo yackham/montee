@@ -3236,7 +3236,7 @@ button.ts-t { border: 0; font: inherit; color: var(--ink); text-align: left; }
 .pl-r.tap { cursor: pointer; }
 
 .pl-age { font-weight: 500; white-space: nowrap; }
-.sheet.big.tq-sheet:has(.tq-sb) { height: 88vh; height: 88dvh; }
+.sheet.big.tq-sheet:has(.tq-sb), .sheet.big:has(.ps-bar) { height: 88vh; height: 88dvh; } /* 4.42.4 : les feuilles de recherche (Préparer un adversaire, Ajouter un enfant) aussi : le champ en haut, au-dessus du clavier */
 .ins-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: -12px; font-size: 13px; color: var(--muted); }
 .ins-go { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 700; flex: none; }
 .ins-go.busy svg { animation: insSpin 1s linear infinite; }

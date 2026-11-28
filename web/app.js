@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.42.3",
+    VERSION: "4.42.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -22887,7 +22887,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.15 : le profil de ton enfant
     kidAddOpen: function () {
       if (PLUS_LOCK() && (SP.kids || []).length >= KID_FREE) { UI.sheet = null; go("soutenir"); toast("Avec Montée+, suis jusqu'à " + KID_MAX + " enfants ou proches."); return; }
-      UI.kidQ = { q: "" }; UI.sheet = { k: "kidAdd" }; render(); setTimeout(function () { var i = document.getElementById("kid-q"); if (i) i.focus(); }, 80);
+      UI.kidQ = { q: "" }; UI.sheet = { k: "kidAdd" }; render(); setTimeout(function () { var i = document.getElementById("kid-q"); if (i) i.focus(); }, 400); // 4.42.4 : idem Préparer un adversaire
     },
     kidFind: function () {
       var Q = UI.kidQ || (UI.kidQ = { q: "" }), inp = document.getElementById("kid-q"); if (inp) Q.q = inp.value;
@@ -23119,7 +23119,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       DBL_KEYS.forEach(function (k) { if (m[k] !== undefined) d[k] = m[k]; });
       d.noted = true; save(); UI.draft = null; toast("Double annoté."); go("palmares");
     },
-    psOpen: function () { UI.psQ = ""; UI.psHits = null; UI.sheet = { k: "pSearch" }; render(); setTimeout(function () { var i = document.getElementById("ps-q"); if (i) i.focus(); }, 80); },
+    psOpen: function () { UI.psQ = ""; UI.psHits = null; UI.sheet = { k: "pSearch" }; render(); setTimeout(function () { var i = document.getElementById("ps-q"); if (i) i.focus(); }, 400); }, // 4.42.4 : le clavier attend que la feuille soit montée (sinon il s'ouvre par-dessus)
     psFind: function () {
       var inp = document.getElementById("ps-q"); if (inp) UI.psQ = inp.value;
       var tries = nameSplits(String(UI.psQ || "").trim());
