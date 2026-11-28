@@ -7864,7 +7864,7 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 :is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi { background: color-mix(in srgb, var(--card) 86%, var(--ink)); }
 :is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi :is(.k, .v small) { color: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
 /* 4.36.0 (Yann, maquette validée le 28/11) : conversation d'Ace, barre flottante en verre dépoli (visible au défilement), ✕ qui garde le fil, bulle + = nouvelle conversation */
-/* 4.42.2 (capture de Yann sur iPhone) : la barre couvre aussi la zone de l'heure, le texte ne passe plus au-dessus */
+/* 4.42.3 (capture de Yann sur iPhone) : la barre couvre aussi la zone de l'heure, le texte ne passe plus au-dessus */
 .ace-top { position: sticky; top: 0; z-index: 3; margin: calc(-8px - var(--sat)) calc(-1 * var(--s4)) -8px; padding: calc(8px + var(--sat)) var(--s4) 8px; }
 .ace.ace-sc .ace-top { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
 .ace-new svg { width: 20px; height: 20px; }
