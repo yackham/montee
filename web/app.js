@@ -2502,6 +2502,8 @@
     s += '<h1>Tes indispos</h1><p class="lead" style="margin-top:-8px">' + esc(t.name) + " · " + esc(fdate(t.from)) + (t.to && t.to !== t.from ? " – " + esc(fdate(t.to)) : "") + "</p>";
     s += '<p class="small dz-lim' + (Dl.ok ? "" : " tz-mute") + '">' + esc(Dl.txt) + "</p>";
     dzLoad(t);
+    var agC = agConflicts(t); // 4.42 (Yann, 28/11) : une indispo de l'Agenda que ce tournoi ne suit pas encore, la même alerte que dans l'Agenda
+    if (agC.length) { var agOff = agC.every(function (iso) { return !(agWantDay(t, iso) || []).length; }); s += '<div class="card ob-c ag-enc"><button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + (agOff ? "Ton indispo de l'Agenda" : "Tes horaires de l'Agenda") + '</span><span class="s">' + esc((agOff ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(agC)) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button></div>"; }
     if (!D) return s + '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : NATIVE && S.tenup.linked ? "Lecture de tes dispos sur Ten'Up…" : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>";
     var can = Dl.ok && !!D.map, E1 = dzEd(t), n = Object.keys(E1).length;
     var hbOk = NATIVE && S.tenup.linked; // 4.10 : les créneaux habituels se changent depuis Montée, pour tous les tournois
@@ -17635,7 +17637,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous)
     var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o);
-    return '<a class="ob-ev evr" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et" style="--c:' + (k === "off" ? "var(--terre)" : "var(--ft-to)") + '">' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? "Pas dispo jusqu'au " + fdate(o.to) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
+    return '<a class="ob-ev evr" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et" style="--c:' + (k === "off" ? "var(--terre)" : "var(--ft-to)") + '">' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? (o.from === o.to ? "Pas dispo de la journée" : "Pas dispo jusqu'au " + fdate(o.to)) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
   }
   DET.off = function () { // une indispo ou d'autres horaires, sur une période
     var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: "", days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
