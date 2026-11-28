@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.40.0",
+    VERSION: "4.41.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1799,7 +1799,7 @@
     plans().filter(function (x) { return dGap(x.day) >= 0 && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
       out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
     });
-    try { var c = ctx(), pr = c.proj; if (pr && pr.release && E.iso(pr.release) >= td && pr.status !== "top" && S.matches.length) out.push({ d: E.iso(pr.release), rel: 1, href: "#/projection", title: "Sortie du classement", sub: (tuStale() ? "projection au " + fdate(S.tenup.lastImport) : pr.status === "descente" ? "risque : " + lab(pr.projected) : S.ahead ? "tu passes " + S.ahead.rank : "projection : " + lab(pr.projected)), st: (function () { var hb = pr.status === "descente" ? pr.here : pr.status === "montee" ? (pr.steps.filter(function (x) { return x.calc === pr.projected; })[0] || pr.next) : pr.next; return hb ? hb.total + " / " + hb.norme + " pts" : ""; })() }); } catch (e) {} // 3.57 (audit parcours P1) : le même bilan que la carte de la sortie (avant : 44 / 360 ici, 74 / 335 dessous)
+    var R0 = evRelItem(); if (R0) out.push({ d: R0.d, rel: 1, href: "#/projection", title: "Sortie du classement", sub: R0.title.replace(/^Projection /, "projection : ").replace(/^Risque : /, "risque : ").replace(/^Tu passes /, "tu passes "), st: R0.bar ? R0.bar[0] + " / " + R0.bar[1] + " pts" : "" }); // 4.41 : même calcul que Ta saison (evRelItem) // 3.57 (audit parcours P1) : le même bilan que la carte de la sortie (avant : 44 / 360 ici, 74 / 335 dessous)
     // 3.59 (Yann, maquette B4) : un badge tout juste obtenu (3 jours), sinon celui qui est presque à toi
     try { var G = badgesData(), bf = G.fresh, bn = G.near;
       if (bf) out.push({ d: td, bd: 1, href: "#/badges", eye: "Badge obtenu", title: bf.t, sub: "", st: "", bot: '<span class="grow">' + (bf.x > 1 ? bf.x + "e fois · " : "") + "voir tes badges</span><b>›</b>" });
@@ -1813,6 +1813,33 @@
     bd: svg('<circle cx="12" cy="9" r="6"/><path d="M8.5 13.8 7 22l5-3 5 3-1.5-8.2"/>', 2.4),
     li: svg('<circle cx="12" cy="12" r="9"/><path d="M5.5 5.8c3.2 3.4 3.2 9 0 12.4M18.5 5.8c-3.2 3.4-3.2 9 0 12.4"/>', 2.2) // une balle : match libre ou homologué
   };
+  // 4.41 (Yann, maquettes validées le 28/11) : une seule ligne de rendez-vous pour l'accueil (Ce qui arrive) et l'écran Ta saison :
+  // le jour à gauche, une petite étiquette de type (picto + couleur du type), le titre, le détail ; la sortie avec sa barre de points
+  function evIc(ty) { return { eq: TEAM_IC, so: FR_REL, po: FT_IC.po, to: FT_IC.to, li: FT_IC.li }[ty] || FT_IC.li; }
+  function evRowHtml(o) {
+    var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
+    return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '">' + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + esc(o.title) + "</b>" +
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + OB_NX + "</a>";
+  }
+  // La sortie du classement qui vient (même calcul que la carte Sortie) : « Projection 15/2 » et les points du bilan visé
+  function evRelItem() {
+    try { var c = ctx(), pr = c.proj; if (!pr || !pr.release || pr.status === "top" || !S.matches.length || E.iso(pr.release) < E.iso(today())) return null;
+      var hb = pr.status === "descente" ? pr.here : pr.status === "montee" ? (pr.steps.filter(function (x) { return x.calc === pr.projected; })[0] || pr.next) : pr.next;
+      return { d: E.iso(pr.release), title: tuStale() ? "Projection au " + fdate(S.tenup.lastImport) : pr.status === "descente" ? "Risque : " + lab(pr.projected) : S.ahead ? "Tu passes " + S.ahead.rank : "Projection " + lab(pr.projected), bar: hb ? [hb.total, hb.norme] : null };
+    } catch (e) { return null; }
+  }
+  function evRel(d, R) { return evRowHtml({ d: d, ty: "so", eye: "Sortie du classement", title: R && R.d === d ? R.title : "Nouveau classement", bar: R && R.d === d ? R.bar : null, href: "#/projection" }); }
+  // Un rendez-vous de la frise (friseItems) en ligne
+  function evFromFrise(z) {
+    var parts = String(z.sub || "").split(" · "), ty = z.team ? "eq" : z.t ? ((/^Poule/.test(z.sub || "") || (z.t.fmt === "poule" && z.todo)) ? "po" : "to") : "li";
+    var eye = z.team ? "Équipe" : z.todo ? (ty === "po" ? "Poule · " : "") + (z.sub || "") : ty === "to" ? "Tournoi · " + parts.shift() : ty === "po" ? (parts.shift(), "Poule") : cap1(parts.shift() || "Match");
+    if (z.team) parts.shift();
+    var sub = z.todo ? (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") : parts.join(" · ");
+    if (z.time) sub = z.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") + (sub ? " · " + sub : "");
+    if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
+    return evRowHtml({ d: z.d, ty: ty, eye: eye, title: z.title, sub: sub, dim: z.dim, href: z.href });
+  }
+  var FR_LIST = true; // 4.36
   var FR_TICKETS = true; // 3.57 : « Ce qui arrive » en billets de convocation, prêt mais en attente de l'avis de Yann (true pour l'activer)
   function friseHtml() {
     var L = friseItems(); if (!L.length) return "";
@@ -1849,6 +1876,12 @@
         '<span class="ft-m"><em>' + (z.bd ? "" : '<span class="ft-ic">' + tyIc + "</span>") + '<span class="ft-et">' + esc(eye || "") + "</span></em><b>" + esc(title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span></span>" +
         (bot ? '<span class="ft-perf"></span><span class="ft-bot">' + bot + "</span>" : "") + "</span></a>";
     };
+    // 4.41 (Yann, 28/11) : les 3 prochains rendez-vous en lignes (comme Ta saison) et « Tout voir » qui ouvre Ta saison
+    if (FR_LIST) {
+      var R = evRelItem(), D = L.filter(function (z) { return !z.bd; }).slice(0, 3);
+      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' +
+        D.map(function (z) { return z.rel ? evRel(z.d, R) : evFromFrise(z); }).join("") + paLineHtml() + "</div></div>";
+    }
     return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><span class="ob-frt"><button class="ob-calb' + (calChanged().length ? " dot" : "") + '" data-a="calOpen" aria-label="Ajouter tes dates à l\'agenda du téléphone">' + P_CAL_ADD + '<span>Agenda</span></button></span></div><div class="fr-s">' + L.map(FR_TICKETS ? tick : col).join("") + "</div>" + paLineHtml() + "</div>"; // 4.5.0 : « Tes prochains adversaires » sous la frise // 4.4.6 : « Mes épreuves » est dans la carte profil
   }
   // ---------- 4.5.0 (Yann, maquette validée le 24/11/2026) : « Tes prochains adversaires » ----------
@@ -2340,7 +2373,7 @@
   function meTilesHtml() {
     var L = obUpcoming(183), n = L.length, nx = L[0], x = nx && E.parseDate(nx.d), P = S.tz || {}, sh = P.lat && S.tzr && S.tzr.list ? tzShown().length : null;
     var dots = ""; for (var i = 0; i < Math.min(6, Math.max(n, 1)); i++) dots += "<i" + (i < n ? "" : ' class="o"') + "></i>";
-    var a = '<a class="met-t" href="#/saison"><span class="met-k">Ta saison</span>' + (nx ? '<span class="met-d"><b>' + dN(x) + "</b><span>" + esc(MOIS[x.getMonth()]) + '</span></span><span class="met-s">Ta prochaine date, un ' + esc(JOURS[x.getDay()]) + '</span><span class="met-dots">' + dots + '</span><span class="met-s met-s0">' + plural(n, "date", "dates") + " d'ici 6 mois</span>"
+    var a = '<a class="met-t" href="#/saison"><span class="met-k">Agenda</span>' + (nx ? '<span class="met-d"><b>' + dN(x) + "</b><span>" + esc(MOIS[x.getMonth()]) + '</span></span><span class="met-s">Ta prochaine date, un ' + esc(JOURS[x.getDay()]) + '</span><span class="met-dots">' + dots + '</span><span class="met-s met-s0">' + plural(n, "date", "dates") + " d'ici 6 mois</span>"
       : '<span class="met-d"><b class="met-b0">Libre</b></span><span class="met-s">Rien de prévu d\'ici 6 mois. Tes épreuves, ton équipe et tes indispos arriveront ici.</span>') + "</a>";
     var b = '<a class="met-t" href="#/trouver">' + coBall("mxtz", "repos", "sm") + '<span class="met-k">Tournois</span>' + (sh != null ? '<span class="met-n">' + sh + '</span><span class="met-s">pour toi autour de ' + esc(P.city || "chez toi") + ", à " + (P.km || 40) + " km</span>"
       : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", à " + (P.km || 40) + " km" : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
@@ -5866,7 +5899,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // la barre de profil devient une carte avec Mes épreuves et Ma saison en pied (avant : ligne « Mes épreuves » sous Ce qui arrive)
     var nEp = 0; try { nEp = toursOn().length; } catch (e) {}
     // 4.20.2 (Yann, 26/11 ; Davy ne voyait pas que la carte mène au profil) : « Mon profil » devient une entrée nommée du pied, la carte garde ses couleurs ; sur le profil d'un enfant : Profils, Sa saison, Ses matchs (son palmarès)
-    var hdFt = '<div class="hd-ft hd-ft3">' + (SK ? '<button data-a="goProfil"><i>' + svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 2.2) + "</i>Profils</button>" : '<button data-a="goProfil"><i>' + I.user + "</i>Mon profil</button>") + '<button data-a="goSeasonCard"><i>' + svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 2.2) + "</i>Ma saison</button>" + (SK ? '<button data-a="hdGo" data-h="#/palmares"><i>' + I.list + "</i>Ses matchs</button>" : '<button data-a="hdGo" data-h="#/tournoi"><i>' + TOUR_IC + "</i>Mes épreuves" + (nEp ? '<span class="hd-n">' + nEp + "</span>" : "") + "</button>") + "</div>"; // 4.17 : ses tournois restent dans son compte Ten'Up // 4.5.1 (Yann) : Mes épreuves à droite, sous le pouce
+    var hdFt = '<div class="hd-ft' + (SK ? " hd-ft3" : "") + '">' + (SK ? '<button data-a="goProfil"><i>' + svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 2.2) + "</i>Profils</button>" : '<button data-a="goProfil"><i>' + I.user + "</i>Mon profil</button>") + (SK ? '<button data-a="goSeasonCard"><i>' + svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 2.2) + "</i>Ma saison</button>" : "") + (SK ? '<button data-a="hdGo" data-h="#/palmares"><i>' + I.list + "</i>Ses matchs</button>" : '<button data-a="hdGo" data-h="#/tournoi"><i>' + TOUR_IC + "</i>Mes épreuves" + (nEp ? '<span class="hd-n">' + nEp + "</span>" : "") + "</button>") + "</div>"; // 4.17 : ses tournois restent dans son compte Ten'Up // 4.5.1 (Yann) : Mes épreuves à droite, sous le pouce // 4.41 (Yann, 28/11) : deux entrées, Mon profil et Mes épreuves ; ta saison s'ouvre par « Tout voir » de Ce qui arrive
     var aceH0 = aceHd(!!wkH0); if (!spK || !zA) zL = "", zA = UI.coHomeA || ' data-a="ace" data-v=""'; // sans moment fort : le conseil d'Ace du jour ; sans conseil : la conversation avec Ace (jamais le profil)
     s += '<div class="topbar hd"><div class="hd-col"><div class="hd-dr">' + aceH0 + (S.demo ? dl0 : "") + '<button class="act-ic hd-gear" data-a="goReglages" aria-label="Réglages">' + I.gear + "</button></div>" + '<div class="hd-r hd-pc"><div class="hd-id' + (S.ahead ? " up" : "") + (spK ? " hd-sp" + (UI.hdShn === spH ? "" : (UI.hdShn = spH, " shn")) : "") + '"' + (spK ? ' style="--c:' + spK.c + ";--cf:" + (spK.c.indexOf("gazon") > 0 ? "var(--card)" : "var(--on-balle, #16181c)") + '"' : "") + (zA ? zA + ' role="button" tabindex="0" aria-label="' + (zL || "Parler avec Ace") + '"' : "") + ">" + (spK ? av0.replace(/<\/span>$/, '<span class="hd-bd">' + svg(spK.i, 3) + "</span></span>") + '<span class="hd-t">' + spH + "</div>" + (jm ? hdDepH() : "") + hdFt + "</div></div></div>" : av0 +
       '<span class="hd-t"><b>' + esc(hiT) + "</b><small>" + (rk0 ? '<span class="rk-tag">' + esc(rk0) + "</span>" + (S.ahead && S.ahead.release ? '<span class="hd-ah">' + aheadDay() + "</span>" : "") : "") + syMini() + "</small></span></div>" + hdFt + "</div></div></div>");
@@ -5894,10 +5927,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="linkbtn" data-a="demo">Essayer avec un exemple</button></div>';
       return s + "</div>" + tabbar("home");
     }
+    var sjH = "", todayTd = "";
     if (p.status === "top") {
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
-    else s += watchInHtml() + relDayHtml(c) + goalSortieHtml(c) + wkH0 + plusMomentHtml(c) + freshHtml(c) + courbesRings(c) + trialCardHtml() + tourHomeHtml() + planHomeHtml() + sjHomeHtml() + heroHtml(c); // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
+    else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
+      var hero0 = heroHtml(c); sjH = sjHomeHtml();
+      s += watchInHtml() + relDayHtml(c) + goalSortieHtml(c) + wkH0 + plusMomentHtml(c) + freshHtml(c) + courbesRings(c) + trialCardHtml() + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
+    } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
     var trI = trialInfo(); if (trI && trI.left <= 3 && !trI.T.recapSeen && !UI.sheet && !UI.notesOpen) { trI.T.recapSeen = 1; save(); UI.sheet = { k: "trialEnd" }; } // 3.57 (P4) : J-3, ton mois Montée+
@@ -6014,7 +6051,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           return vis.map(function (k) { return '<div class="td3-i">' + (k === "rate" && !moreOn("rate") ? rateCardHtml(true) || B[k] : B[k]) + "</div>"; }).join("") +
             (rest.length ? moreBtn("td", cap1(rest.map(function (k) { return TDN[k] || k; }).join(", ")), rest.length > 1 ? rest.length + " autres" : "1 autre") : "");
         })() + "</div>";
-        tdK.forEach(function (k) { B[k] = ""; }); B[tdK[0] === "pay" || tdK[0] === "notif" ? "sync" : tdK[0]] = tdH;
+        tdK.forEach(function (k) { B[k] = ""; }); if (SK) B[tdK[0] === "pay" || tdK[0] === "notif" ? "sync" : tdK[0]] = tdH; else todayTd = tdH; // 4.41 : À faire rejoint la séance dans « Aujourd'hui »
       }
       B.backup = ""; B.pay = ""; B.notif = "";
     }
@@ -6026,10 +6063,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     X.checkin = ciAsk(); // 3.55 (Yann) : check-in d'avant-match
     whyHome(X, c); // 3.55 (Yann) : pourquoi tu joues
     if (X.rebond && S.rebond && S.rebond.quiet >= E.iso(today())) { B.defendAl = ""; B.drops = ""; }
+    if (!SK) { // 4.41 (Yann, 28/11) : les sections de l'accueil
+      var hidH = prefsOf("home").hidden;
+      s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
+      var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sjH || todayTd;
+      s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : "");
+      B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
+      var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
+      B.semaine = ""; B.week = ""; B.weekEnd = sm4 || wk4 ? '<h2 class="h3sec">Cette semaine</h2>' + sm4 + wk4 : "";
+    }
     if (SK) { // 4.17 (Yann) : sur son profil, seulement le suivi des points (son classement, son temps de match, ses points à défendre)
       var kB = { tiles: 1, week: 1, defendAl: 1, drops: 1 }; Object.keys(B).forEach(function (k) { if (!kB[k]) B[k] = ""; }); X = {};
       s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
-    } else s += homeLayout(B, X);
+    } else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd || "") + '<a class="linkbtn perso-btn3"');
     s += '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>';
     return s + "</div>" + tabbar("home");
   };
@@ -10578,6 +10624,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (page === "home" && S.prefs.home && !S.prefs.homeV329) { S.prefs.homeV329 = 1; S.prefs.home.order = []; }
     // 4.1 (Yann, audit densité) : « Cette semaine » répète le haut d'Activité : masquée par défaut, une seule fois (on peut la remettre)
     if (page === "home" && !S.prefs.homeV41) { S.prefs.homeV41 = 1; S.prefs.home = S.prefs.home || { order: [], hidden: [] }; S.prefs.home.hidden = S.prefs.home.hidden || []; if (S.prefs.home.hidden.indexOf("semaine") < 0) S.prefs.home.hidden.push("semaine"); }
+    if (page === "home" && !S.prefs.homeV435) { S.prefs.homeV435 = 1; if (S.prefs.home && S.prefs.home.hidden) S.prefs.home.hidden = S.prefs.home.hidden.filter(function (k) { return k !== "semaine"; }); } // 4.41 (Yann, 28/11) : « Cette semaine » revient, en fin d'accueil
     var pr = S.prefs[page] || { order: [], hidden: [] }, ids = BLOCKS[page].map(function (x) { return x[0]; });
     var order = pr.order.filter(function (k) { return ids.indexOf(k) >= 0; });
     ids.forEach(function (k, i) { if (order.indexOf(k) < 0) order.splice(Math.min(i, order.length), 0, k); });
@@ -10694,7 +10741,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="tj3-ch' + (lastP >= 0 ? " lit" : "") + '" style="height:' + H + 'px">' + cols + (T.avg ? '<i class="tj3-avg" style="top:' + y.toFixed(0) + 'px"></i><span class="tj3-al" style="top:' + Math.max(0, y - 17).toFixed(0) + 'px">moy. ' + fmtDur(Math.round(T.avg)) + "</span>" : "") + "</div>" +
       '<div class="tj3-lb tj3-du">' + durs + '</div><div class="tj3-lb">' + labs + "</div>";
   }
-  function tempsHtml() {
+  function tempsHtml(tj) { // 4.41 (Yann) : sous « Cette semaine », la carte s'appelle Temps de jeu
     var T = tempsWeeks(), cur = T.W[7], tot = cur.m + cur.t, avg = T.avg;
     if (!tot && !avg) return "";
     var habit = function () { var m = Math.round(T.avgM), t = Math.round(T.avgT); return [t ? plural(t, "séance", "séances") : "", m ? plural(m, "match", "matchs") : ""].filter(Boolean).join(" et "); };
@@ -10707,7 +10754,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else {
       var dow = (today().getDay() + 6) % 7 + 1, exp = avg * dow / 7, r = exp ? tot / exp : 1, pc = avg ? Math.round(tot * 100 / avg) : 100;
       var pill = !avg ? "" : r >= 1.3 ? ["au-dessus de ton rythme", "var(--gazon)"] : r >= 0.85 ? ["dans ton rythme", "var(--gazon)"] : ["un peu en dessous", "var(--bleu3)"];
-      top = '<div class="tj3-top"><span><span class="eyebrow">Cette semaine</span><b class="tj3-v">' + fmtDur(Math.round(tot)) + "</b></span>" + (pill ? '<span class="tj3-pill" style="color:' + pill[1] + ";background:color-mix(in srgb," + pill[1] + ' 16%,transparent)">' + pill[0] + "</span>" : "") + "</div>" +
+      top = '<div class="tj3-top"><span><span class="eyebrow">' + (tj ? "Temps de jeu" : "Cette semaine") + '</span><b class="tj3-v">' + fmtDur(Math.round(tot)) + "</b></span>" + (pill ? '<span class="tj3-pill" style="color:' + pill[1] + ";background:color-mix(in srgb," + pill[1] + ' 16%,transparent)">' + pill[0] + "</span>" : "") + "</div>" +
         (avg ? '<div>' + ballBar(Math.min(100, pc), pc + " % de ta moyenne", "var(--gazon)") + '<div class="tj3-bl"><span>' + JOURS[today().getDay()].toLowerCase() + " · " + pc + " % de ta moyenne</span><span>" + fmtDur(Math.round(avg)) + "</span></div></div>" : "");
     }
     var foot = !tot ? (avg ? '<span class="tj3-lg"><span><i style="background:var(--gazon)"></i>matchs</span>' + (SK ? "" : '<span><i style="background:var(--balle)"></i>entraînements</span>') + '</span><span class="tj3-f">D\'habitude, <b>' + fmtDur(Math.round(avg)) + "</b> par semaine" + (habit() ? " : " + habit() : "") + ".</span>" : "") :
@@ -11136,14 +11183,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     line = esc(line).replace(/^(Il manque )([^:]+)/, '<b>$1<span class="c-acc">$2</span></b>').replace(/^(Tu as les points|tu as déjà les points)/i, "<b>$1</b>");
     // 4.2 (Yann, piste B « Balle et Ace » validée le 23/11/2026) : les victoires à aller chercher en balles vides, Ace posé sur la carte
     var nK = p.status !== "montee" && p.status !== "descente" && !(p.gap === 0 && p.needWin) && typeof ez !== "undefined" && ez && ez.k <= 4 ? ez.k : 0, peek = "";
+    // 4.41 (Yann, maquette validée le 28/11) : Ace dans la carte, à la place de la phrase : il dit ce qu'il reste à aller chercher (plus de bulle au-dessus du titre)
     if (nK) {
-      line += idSlots(nK);
-      peek = acePeek("up") + coBall("h3:" + E.iso(p.release) + ":" + nK, "joie") + '<span class="ace-bub">' + (nK > 1 ? "Plus que " + nK + " balles !" : "Plus qu'une balle !") + "</span></span>";
+      var pk = pisteLabel(ez).split(" contre "), pk0 = nK === 1 ? "une victoire" : pk.shift(), pk1 = nK === 1 ? "contre un " + lab(Math.min(ez.top, one ? one.top : ez.top)) + " ou mieux" : "contre " + pk.join(" contre ");
+      line = '<span class="h3-ace" role="button" tabindex="0" data-a="ace" data-v="up" aria-label="Demander à Ace">' + coBall("h3:" + E.iso(p.release) + ":" + nK, "joie", "xs") + "</span><span><b>Encore " + esc(pk0) + "</b> " + esc(pk1) + " et tu montes. Il manque <b><span class=\"c-acc\">" + plural(p.gap, "pt", "pts") + "</span></b>.</span>";
     }
-    return pre + '<button class="card hero h3 h3c id-dock ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
+    return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
       '<span class="sr-only">' + num + " sur " + of + " points pour " + esc(tgt) + '</span><span class="h3-num" aria-hidden="true"><b>' + num + '</b><span>/ ' + of + " pts pour <b>" + esc(tgt) + "</b></span></span>" + gauge +
-      '<span class="h3-line">' + line + "</span><!--COND--></button>";
+      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + line + "</span><!--COND--></button>";
   }
 
 
@@ -17477,7 +17525,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function saisonRowHtml() {
     var L = obUpcoming(183), n = L.length, nx = L[0];
     var sub = nx ? "Prochaine date : " + esc(obDayLab(nx.d).toLowerCase()) + " · " + plural(n, "date", "dates") + " d'ici 6 mois" : "Tes épreuves, ton équipe, tes indispos et les sorties";
-    return '<a class="card ob-st" href="#/saison"><span class="ob-sti">' + P_CAL + '</span><span class="grow"><b>Ta saison, mois par mois</b><small>' + sub + "</small></span>" + I.next + "</a>";
+    return '<a class="card ob-st" href="#/saison"><span class="ob-sti">' + P_CAL + '</span><span class="grow"><b>Ton agenda, mois par mois</b><small>' + sub + "</small></span>" + I.next + "</a>";
   }
   function saisonAlerts(L, offs) {
     var A = [], td = today();
@@ -17499,14 +17547,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var days = 183, L = obUpcoming(days), rel = obReleases(days), td = E.iso(today()), lock = PLUS_LOCK();
     var offs = (S.off || []).filter(function (o) { return o && o.to >= td; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
     var A = saisonAlerts(L, offs);
-    var s = '<div class="screen">' + topbar("Ta saison", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
+    var R1 = evRelItem();
+    var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
     if (L.length) { var nCh = calChanged().length; s += '<div class="ob-btns col ob-calcta"><button class="btn balle" data-a="calOpen">' + P_CAL + "<span>" + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " : mets ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + "</span></button></div>"; }
     if (A.length && !lock) s += obAce("repos", A.map(function (a) { return "<b>" + esc(a.t) + ".</b> " + esc(a.s); }).join(" "));
     var nM = 0;
     for (var k = 0; k < 6; k++) {
       var m0 = new Date(today().getFullYear(), today().getMonth() + k, 1), mk = E.iso(m0).slice(0, 7);
-      var ev = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).map(function (z) { return { d: z.d, h: '<a class="ob-ev" href="' + z.href + '">' + obDay(z.d) + '<span class="grow"><b>' + esc(z.title) + "</b><small>" + esc([z.time ? obTimeLab(z.time) : "", z.sub].filter(Boolean).join(" · ")) + "</small></span>" + OB_NX + "</a>" }; });
-      rel.filter(function (d) { return d.slice(0, 7) === mk; }).forEach(function (d) { ev.push({ d: d, h: '<a class="ob-ev" href="#/projection">' + obDay(d) + '<span class="grow"><b>Sortie du classement</b></span><span class="ob-tag ok">Sortie</span></a>' }); });
+      // 4.41 (Yann, 28/11) : la même ligne que Ce qui arrive (evRowHtml) : étiquette de type, titre, détail ; la sortie avec sa barre
+      var ev = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).map(function (z) { return { d: z.d, h: evRowHtml(obEv(z)) }; });
+      rel.filter(function (d) { return d.slice(0, 7) === mk; }).forEach(function (d) { ev.push({ d: d, h: evRel(d, R1) }); });
       offs.filter(function (o) { return o.from.slice(0, 7) === mk || (k === 0 && o.from < mk); }).forEach(function (o) { ev.push({ d: o.from < td ? td : o.from, h: '<div class="ob-ev">' + obDay(o.from < td ? td : o.from) + '<span class="grow"><b>' + esc(o.lab || "Pas dispo") + "</b><small>jusqu'au " + esc(fdate(o.to)) + ' · ajouté par toi</small></span><button class="ob-x" data-a="offDel" data-v="' + esc(o.id) + '" aria-label="Retirer">✕</button></div>' }); });
       var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length; nM += nm;
       var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? pwX(a.s) : esc(a.s)) + " " + obPl() + "</span></div>"; }).join("");
@@ -17519,6 +17569,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!nM && !offs.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
     return s + "</div>";
   };
+  function obEv(z) {
+    var ty = z.ty || "li", t = String(z.title || ""), eye = { po: "Poule", to: "Tournoi", eq: "Équipe", li: "Match" }[ty] || "Match", parts = t.split(" · ");
+    if (ty === "po" && / · poule$/.test(t)) { t = t.replace(/ · poule$/, ""); }
+    else if (ty === "to" && parts.length > 1) { eye = "Tournoi · " + parts.pop(); t = parts.join(" · "); }
+    return { d: z.d, ty: ty, eye: eye, title: t, sub: [z.time ? obTimeLab(z.time) : "", z.sub].filter(Boolean).join(" · "), href: z.href };
+  }
   function obDay(d) { var x = E.parseDate(d); return '<span class="ob-d">' + JOURS[x.getDay()].slice(0, 3) + ".<b>" + x.getDate() + "</b></span>"; }
   DET.off = function () {
     var o = UI.offDraft || (UI.offDraft = { lab: "Vacances", from: E.iso(today()), to: "" });
@@ -17609,7 +17665,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var EU_TY = { to: ["Tournoi", FT_IC.to], tmc: ["TMC", svg('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>', 2.4)], po: ["Indivs", FT_IC.po] };
   var EU_TK = svg('<path d="M3 7a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V5H3z"/><path d="M14 5v12" stroke-dasharray="2 2.4"/>', 2.2);
   function euDay(d) { var x = E.parseDate(d); return '<span class="ob-d">' + MOIS[x.getMonth()] + "<b>" + x.getDate() + "</b></span>"; }
-  function euEye(k, ic, lab) { return '<span class="eu-eb ' + k + '">' + ic + esc(lab) + "</span>"; }
+  function euEye(k, ic, lab) { return '<span class="evr-et ' + k + '">' + ic + "<span>" + esc(lab) + "</span></span>"; } // 4.41 : même étiquette que Ce qui arrive et l'Agenda (.evr-et)
   DET.eu = function () {
     var D = euData(), A = function (x) { return x ? "≈&nbsp;" : ""; };
     var pI = D.tot ? Math.round(D.eIns / D.tot * 100) : 0;
@@ -20966,8 +21022,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.33.0" : "4.33.0", // 4.33 : nouveauté de la montre seulement
+    v: IOS ? "4.41.0" : "4.41.0", // 4.41 : l'accueil réorganisé (Yann, 28/11)
     pages: [
+      // 4.41 (Yann, 28/11/2026, maquettes validées) : l'accueil plus simple à lire
+      { hero: true, title: "Montée 4.41", text: "Un accueil qui se lit d'un coup d'œil : ce qui arrive, ton classement, ta journée, puis ta semaine." },
+      { tag: "Amélioré", tone: "bleu", title: "Ce qui arrive, en clair", vis: "ca441", text: "Tes 3 prochains rendez-vous, avec leur type en couleur : poule, tournoi, équipe, sortie du classement. « Tout voir » ouvre ta saison, d'où tu ajoutes tes dates à ton calendrier." },
       // 4.32 (Yann, 28/11/2026, maquettes validées) : le match en direct sur le téléphone, saisi au changement de côté
       { hero: true, title: "Montée 4.32", text: "Pas de montre ? Ton téléphone suffit : au changement de côté, tu dis qui a gagné les jeux, et Ace te dit quoi faire pour la suite." },
       { tag: "Nouveau", tone: "rose", title: "Un match en direct", vis: "md432", text: "Touche + puis « Un match en direct ». Qui sert en premier, puis deux touches à chaque changement de côté. À la fin : la courbe du match, tes jeux de service tenus, tes breaks et le bilan d'Ace." },
@@ -21244,6 +21303,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
+    if (k === "ca441") { var caR = function (j, n, c, e, t, u) { return '<span style="display:flex;gap:12px;align-items:center;padding:9px 0;border-top:' + (n !== "6" ? "1px solid rgba(255,255,255,.1)" : "0") + '"><span style="width:36px;text-align:center;font-size:11px;font-weight:700;color:#9AA0A8;line-height:1.15">' + j + '<b style="display:block;font-size:17px;color:#F2F3F5">' + n + '</b></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:' + c + '">' + e + '</span><b style="font-size:14px;color:#F2F3F5">' + t + '</b><span style="font-size:11.5px;color:#9AA0A8">' + u + "</span></span></span>"; };
+      return nvc('<span style="display:block;background:#23262C;border-radius:18px;padding:4px 14px">' + caR("dim.", "6", "#F0A35E", "Équipe", "TC Exemple 1 – US Plaine 2", "à domicile · Division 2") + caR("mar.", "8", "#8FB2FF", "Tournoi · 2e tour", "Open du TC Exemple", "18 h · Thomas M. · 15/2") + caR("jeu.", "10", "#D4E64A", "Poule", "Indivs 3e série", "contre Julien Moreau") + "</span>"); }
     if (k === "hd45") return nvc('<span style="display:flex;gap:12px;align-items:center;padding:4px 0 12px">' + nvAv("A", "#F2F3F5").replace("color:#F2F3F5", "color:#121212").replace(/34px/g, "44px").replace("17px", "22px") + '<span style="display:flex;flex-direction:column"><b style="font-size:19px">Salut Alex</b><span style="font-size:13px;font-weight:700"><i style="display:inline-block;width:8px;height:8px;border-radius:4px;background:#D4E64A;margin-right:6px"></i>15/2</span></span></span><span style="display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.1);margin:0 -16px -14px"><span style="display:flex;align-items:center;justify-content:center;height:46px;font-weight:700;font-size:14px">Ma saison</span><span style="display:flex;align-items:center;justify-content:center;gap:8px;height:46px;font-weight:700;font-size:14px;position:relative"><i style="position:absolute;left:0;top:11px;width:1px;height:24px;background:rgba(255,255,255,.22)"></i>Mes épreuves<em style="font-style:normal;width:22px;height:22px;border-radius:11px;background:#D4E64A;color:#121212;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">2</em></span></span>');
     if (k === "ep44") return nvc('<span style="display:flex;flex-direction:column;gap:7px">' + [["V", "1er tour", "Théo SIMON · 15/3", "+20", "var(--gazon)"], ["V", "2e tour", "Julien MOREAU · 15/3", "+20", "var(--gazon)"], ["3", "3e tour · demain 20:30", "Thomas DURAND · 15/1", "34 %", "var(--terre)"]].map(function (r, i) { return '<span style="display:flex;gap:10px;align-items:center"><span style="width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;' + (r[0] === "V" ? "background:var(--gazon);color:#fff" : "background:var(--balle);color:var(--on-balle)") + '">' + r[0] + '</span><span style="flex:1;display:flex;flex-direction:column"><small style="font-size:10px;font-weight:900;letter-spacing:.06em;opacity:.6;text-transform:uppercase">' + r[1] + '</small><b style="font-size:13px">' + r[2] + '</b></span><b style="font-size:13px;color:' + r[4] + '">' + r[3] + "</b></span>"; }).join("") + "</span>");
     // 3.51 : visuels des nouveautés (couleurs fixes : l'écran Quoi de neuf est toujours sombre) (équipes, impact, feuille de match, widget face-à-face, notifications)

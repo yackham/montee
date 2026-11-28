@@ -7867,6 +7867,37 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ace.ace-sc .ace-top { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
 .ace-new svg { width: 20px; height: 20px; }
 
+/* 4.41 (Yann, maquettes validées le 28/11) : Ce qui arrive (3 prochains) et Ta saison partagent la même ligne de rendez-vous (evRowHtml) */
+.evr { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); --c: var(--ft-li); }
+:root[data-theme="nuit"] .evr { --ft-po: var(--balle); --ft-to: var(--n-info, #8FB2FF); --ft-eq: var(--n-eq, #F0A35E); --ft-so: var(--n-ok2, #6FC28F); --ft-li: var(--muted); }
+:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .evr { --ft-po: #4F5800; --ft-to: #24479A; --ft-eq: #864410; }
+:root[data-theme="terre"] .evr { --ft-po: #434B00; --ft-to: #1F3F8A; --ft-eq: #73390B; --ft-so: #0F4A2D; }
+:root[data-skin]:not([data-skin="retro"]) .evr { --ft-po: #EEF59A; --ft-to: #C2D4FF; --ft-eq: #FFC796; --ft-so: #A9E8C0; }
+.evr-po { --c: var(--ft-po); } .evr-to { --c: var(--ft-to); } .evr-eq { --c: var(--ft-eq); } .evr-so { --c: var(--ft-so); }
+.evr-et { display: flex; align-items: center; gap: 5px; min-width: 0; margin-bottom: 1px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c); white-space: nowrap; }
+.evr-et > span { overflow: hidden; text-overflow: ellipsis; }
+.evr-et svg { flex: none; width: 13px; height: 13px; }
+.evr .grow b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evr .grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evr-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.evr-bar i { flex: 1; height: 6px; border-radius: 3px; background: var(--chip); position: relative; overflow: hidden; }
+.evr-bar u { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--balle); }
+.evr-bar b { color: var(--ink); }
+.evr.dim { opacity: .6; }
+.fr .fr-t { align-items: center; }
+.fr-all { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--acc-ink, var(--gazon)); text-decoration: none; white-space: nowrap; }
+.fr-all svg { width: 15px; height: 15px; }
+.evl.ob-cl { margin: 0; }
+.evl .ob-ev:last-of-type { border-bottom: 0; }
+.evl .card.pa-l { background: none !important; box-shadow: none !important; border-radius: 0; margin: 0; padding: 12px 0; width: 100%; border-top: 1px solid var(--line); }
+/* La carte Sortie : Ace dans la carte, à la place de la phrase */
+.h3-line.h3-al { display: flex; align-items: center; gap: 10px; }
+:root[data-theme="nuit"] .sem3-ic.sm-d { background: var(--n-ko2, #F0915F) !important; color: #121212 !important; } /* 4.41 : « D » lisible dans Cette semaine en thème sombre (comme .tc-r i.d) */
+.h3-ace { flex: none; display: flex; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.h3-ace:active .cbl-b { transform: scale(.94); }
+/* Aujourd'hui : la séance du jour puis À faire, dans un seul encart */
+.td3.tdy > .card.sj { background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0; }
+.td3.tdy > .td3-h { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
 /* 4.40 (Yann, maquette validée le 28/11) : Ta saison en euros. Double jauge inscriptions (balle) / cordages (terre), l'inscription la plus
    rentable en avant, lignes datées comme « Ta saison » avec l'étiquette du type (mêmes couleurs que « Ce qui arrive »), durée des cordages */
 .eu-sh { display: flex; flex-direction: column; --eu-ins: var(--balle); --eu-rs: var(--terre); }
@@ -7886,16 +7917,15 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .eu-best .kp-eh { color: color-mix(in srgb, var(--balle) 55%, var(--ink)); }
 a.eu-best { display: block; color: inherit; text-decoration: none; }
 .eu-best { padding-bottom: 16px; }
-.eu-best .eu-eb { --c: var(--ft-to); margin-top: 6px; }
-.eu-best .eu-eb.tmc { --c: var(--gazon); } .eu-best .eu-eb.po { --c: var(--ft-po); }
+.eu-best .evr-et { --c: var(--ft-to); margin-top: 6px; }
+.eu-best .evr-et.tmc { --c: var(--gazon); } .eu-best .evr-et.po { --c: var(--ft-po); }
 .eu-bn { display: block; font-family: Sora, inherit; font-size: 20px; font-weight: 800; line-height: 1.25; margin: 2px 0 12px; }
 .eu-cups { display: flex; flex-wrap: wrap; gap: 8px; }
 .eu-cups i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: color-mix(in srgb, var(--balle) 60%, var(--ink)); background: color-mix(in srgb, var(--balle) 24%, transparent); }
 .eu-cups svg { width: 18px; height: 18px; }
 .eu-ev { padding: 12px 0; }
 .eu-sh .kp-enc > .eu-ev:last-child { border-bottom: 0; }
-.eu-eb { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 80%, var(--ink)); margin-bottom: 2px; }
-.eu-eb svg { width: 14px; height: 14px; flex: none; }
+.eu-sh .evr-et { color: color-mix(in srgb, var(--c) 80%, var(--ink)); } /* 4.41 : une seule étiquette de type (.evr-et), partagée avec Ce qui arrive et l'Agenda */
 .eu-w { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin-top: 5px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 13px; font-weight: 800; color: color-mix(in srgb, var(--gazon) 70%, var(--ink)); background: color-mix(in srgb, var(--gazon) 18%, transparent); }
 .eu-w svg { width: 14px; height: 14px; }
 .eu-px { flex: none; font-size: 14px; font-weight: 700; color: var(--muted); }
@@ -7995,5 +8025,6 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .qa.an .an-t.on::after { background: var(--card); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } /* le tampon « Confidentiel » : fond doux, plus de cadre */
 /* Garde-fou : tests/sans-contour.test.js refuse tout nouveau trait ou anneau sur un bouton, une tuile ou une puce. */
+
 
 
