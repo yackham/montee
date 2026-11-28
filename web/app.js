@@ -1970,7 +1970,7 @@
   // relance : bilan après une défaite (mêmes règles que le récap) ou chiffres du tournoi. Toute la carte ouvre le récap.
   function trFinMood(t) {
     var rs = t.rounds || [], nv = rs.filter(function (r) { return r.res === "V"; }).length, lost = rs.some(function (r) { return r.res === "D"; });
-    if (nv && !lost) return { k: "fire", m: "fier", t: "Tu es en feu, continue comme ça !" };
+    if (nv && !lost) return { k: "fire", m: "fier", t: "Tu es en feu !" }; // Yann 28/11 22 h 40 : une seule ligne
     if (nv >= 3 || trPtsSum(t) >= 100) return { k: "fire", m: "fier", t: "Tu étais en feu !" };
     if (nv === 2) return { k: "joy", m: "joie", t: "Beau parcours !" };
     if (nv === 1) return { k: "ok", m: "rebond", t: "Ton tournoi est fini" };
@@ -1983,13 +1983,14 @@
     var sub = "";
     if (lost) { var li = rs.indexOf(lost), mx = trMx(lost), rk = trRk(lost), ns = mx && !mx.wo ? setsOf(mx.score).length : 0;
       sub = (nv ? "Sorti au " + trLab(li) + ", " : trLab(li) + ", ") + esc(paAgo(mx && mx.date || lost.day || t.endedAt)) + (lost.opp && lost.opp.name ? (nv ? ", par " : " · ") + esc(trNm(lost.opp.name)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") : "") + (!nv && ns ? " en " + ns + " sets" : ""); }
-    else { var lw = won[won.length - 1], lm = lw ? trMx(lw) : null; sub = nv ? plural(nv, "victoire") + (nv > 1 ? " d'affilée" : "") + " · dernier match " + esc(paAgo(lm && lm.date || lw.day || t.endedAt)) : esc(paAgo(t.endedAt)); }
+    else { var lw = won[won.length - 1], lm = lw ? trMx(lw) : null, lrk = lw ? trRk(lw) : ""; // tours passés + le dernier match (quand, qui, score)
+      sub = nv ? plural(nv, "tour") + " passé" + (nv > 1 ? "s" : "") + " · dernier match " + esc(paAgo(lm && lm.date || lw.day || t.endedAt)) + (lw.opp && lw.opp.name ? ", " + esc(trNm(lw.opp.name)) + (lrk ? ' <span class="rk-tag">' + esc(lrk) + "</span>" : "") : "") + (lm && !lm.wo && lm.score ? ' <span class="trf-sc">' + esc(lm.score) + "</span>" : "") : esc(paAgo(t.endedAt)); }
     var foot = "";
     if (nv) { var pts = trPtsSum(t), best = won.map(trRk).filter(function (k) { return E.idx(k) != null; }).sort(function (a, b) { return E.idx(b) - E.idx(a); })[0];
-      var ks = [[String(nv), "tour" + (nv > 1 ? "s" : "") + " passé" + (nv > 1 ? "s" : ""), ""]];
+      var ks = lost ? [[String(nv), "tour" + (nv > 1 ? "s" : "") + " passé" + (nv > 1 ? "s" : ""), ""]] : []; // sans défaite, les tours sont déjà écrits sous le titre (une info = une représentation)
       if (pts) ks.push(["+" + pts, "pts au bilan", " trf-ok"]);
       if (best) ks.push(['<span class="rk-tag">' + esc(best) + "</span>", "ta plus belle", ""]);
-      foot = '<span class="trf-k">' + ks.map(function (k) { return '<span><b class="' + k[2].trim() + '">' + k[0] + "</b><small>" + k[1] + "</small></span>"; }).join("") + "</span>"; }
+      if (ks.length) foot = '<span class="trf-k">' + ks.map(function (k) { return '<span><b class="' + k[2].trim() + '">' + k[0] + "</b><small>" + k[1] + "</small></span>"; }).join("") + "</span>"; }
     else { var al = afterLoss(); if (al.ad >= 4) foot = '<span class="trf-q">Après une défaite, tu as gagné ton match suivant <b class="' + (al.av / al.ad >= 0.5 ? "trf-ok" : "") + '">' + al.av + " fois sur " + al.ad + "</b>.</span>"; }
     return '<a class="card trh trf" href="#/tournoi/' + esc(t.id) + '"><span class="eyebrow">' + esc(t.name) + '</span><span class="trf-r">' + ace +
       '<span class="trf-t"><b>' + md.t + "</b><small>" + sub + '</small></span><i class="jj-chev">' + I.next + "</i></span>" + foot + "</a>";
