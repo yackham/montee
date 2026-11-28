@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.34.0",
+    VERSION: "4.35.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1963,13 +1963,32 @@
     todo.forEach(function (o) { chain = chain.then(function () { return tenupQuery("player", o.hit).then(function (r) { if (r && !r.error) { try { scoutStore(o.id, o.hit, r, true); any = true; } catch (e) {} } }); }); });
     chain.then(function () { UI.paBusy = false; if (any) { save(); if (route() === "" || route() === "accueil") render(); } }, function () { UI.paBusy = false; });
   }
+  // 4.35.0 (Yann, piste C validée le 28/11/2026) : la carte de fin de tournoi prend vie. Illustration à gauche
+  // (feuille de match si sorti sans passer de tour, coupe sinon), où et contre qui, puis le mot qui relance :
+  // le bilan après une défaite (mêmes règles que le récap) ou les chiffres du tournoi. Toute la carte ouvre le récap.
+  function tourFinHtml(t) {
+    var rs = t.rounds || [], won = rs.filter(function (r) { return r.res === "V"; }), nv = won.length, lost = rs.filter(function (r) { return r.res === "D"; })[0];
+    var ill = window.MonteeIll && MonteeIll.vig ? MonteeIll.vig(nv ? "records" : "revanche") : "";
+    var sub = "";
+    if (lost) { var li = rs.indexOf(lost), mx = trMx(lost), rk = trRk(lost), ns = mx && !mx.wo ? setsOf(mx.score).length : 0;
+      sub = (nv ? "Sorti au " + trLab(li) + ", " : trLab(li) + ", ") + esc(paAgo(mx && mx.date || lost.day || t.endedAt)) + (lost.opp && lost.opp.name ? (nv ? ", par " : " · ") + esc(trNm(lost.opp.name)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") : "") + (!nv && ns ? " en " + ns + " sets" : ""); }
+    else sub = esc(paAgo(t.endedAt));
+    var foot = "";
+    if (nv) { var pts = trPtsSum(t), best = won.map(trRk).filter(function (k) { return E.idx(k) != null; }).sort(function (a, b) { return E.idx(b) - E.idx(a); })[0];
+      var ks = [[String(nv), "tour" + (nv > 1 ? "s" : "") + " passé" + (nv > 1 ? "s" : ""), ""]];
+      if (pts) ks.push(["+" + pts, "pts au bilan", " trf-ok"]);
+      if (best) ks.push(['<span class="rk-tag">' + esc(best) + "</span>", "ta plus belle", ""]);
+      foot = '<span class="trf-k">' + ks.map(function (k) { return '<span><b class="' + k[2].trim() + '">' + k[0] + "</b><small>" + k[1] + "</small></span>"; }).join("") + "</span>"; }
+    else { var al = afterLoss(); if (al.ad >= 4) foot = '<span class="trf-q">Après une défaite, tu as gagné ton match suivant <b class="' + (al.av / al.ad >= 0.5 ? "trf-ok" : "") + '">' + al.av + " fois sur " + al.ad + "</b>.</span>"; }
+    return '<a class="card trh trf" href="#/tournoi/' + esc(t.id) + '"><span class="eyebrow">' + esc(t.name) + '</span><span class="trf-r">' + (ill ? '<span class="trf-i" aria-hidden="true">' + ill + "</span>" : "") +
+      '<span class="trf-t"><b>' + (nv ? "Ton tournoi est fini" : "Pas cette fois.") + "</b><small>" + sub + '</small></span><i class="jj-chev">' + I.next + "</i></span>" + foot + "</a>";
+  }
   // 4.3 (Yann, maquette validée le 24/11/2026) : « Mes épreuves » en vraie ligne sous « Ce qui arrive » (avant : petit lien en haut à droite)
   function tourHomeHtml() {
     // épreuve finie depuis moins de 3 jours : le récap, pas de prochain match
     var fin = toursAll().filter(function (t) { return tourOver(t) && (t.rounds || []).length && t.endedAt && dGap(t.endedAt) >= -3; })[0];
     var finH = "";
-    if (fin) { var nv = fin.rounds.filter(function (r) { return r.res === "V"; }).length;
-      finH = '<a class="card trh" href="#/tournoi/' + esc(fin.id) + '"><span class="eyebrow">' + esc(fin.name) + '</span><span class="trh-r"><span><b>' + (nv ? "Ton parcours : " + plural(nv, "tour") + " passé" + (nv > 1 ? "s" : "") : "Pas cette fois.") + "</b><small>Le récap de ton épreuve</small></span><i class=\"jj-chev\">" + I.next + "</i></span></a>"; }
+    if (fin) finH = tourFinHtml(fin);
     var on = toursAll().filter(function (x) { return !tourOver(x) && !x.wait && (!x.from || dGap(x.from) <= 10 || (x.rounds || []).length || (x.pool || []).length); }).sort(function (a, b) { return (a.from || "") < (b.from || "") ? -1 : 1; });
     return finH + friseHtml();
   }
@@ -3339,18 +3358,24 @@
     }
     return s;
   }
+  // 4.35.0 : calculs partagés par le récap et la carte de fin de tournoi de l'accueil (un seul calcul)
+  function trPtsSum(t) { return (t.rounds || []).reduce(function (a, r) { return a + (r.res === "V" && r.pts ? r.pts : 0); }, 0); }
+  function afterLoss() { // après une défaite, combien de fois le match suivant est gagné
+    var after = S.matches.filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), ad = 0, av = 0;
+    after.forEach(function (m, k) { if (m.result === "D" && after[k + 1]) { ad++; if (after[k + 1].result === "V") av++; } });
+    return { ad: ad, av: av };
+  }
   // Récap : après la défaite (ou la fin), plus de prochain match proposé
   function recapHtml(t) {
     var rs = t.rounds || [], nv = rs.filter(function (r) { return r.res === "V"; }).length, lost = rs.filter(function (r) { return r.res === "D"; })[0];
     var expR = 0, pr = 1; rs.forEach(function (r) { var p = trRoundP(r); if (p == null) return; pr *= p / 100; expR += pr; });
-    var pts = rs.reduce(function (a, r) { return a + (r.res === "V" && r.pts ? r.pts : 0); }, 0), c = ctx(), gap = c.proj.gap, tgt = lab(Math.min((c.cur < 0 ? 0 : c.cur) + 1, E.MAX_CALC));
+    var pts = trPtsSum(t), c = ctx(), gap = c.proj.gap, tgt = lab(Math.min((c.cur < 0 ? 0 : c.cur) + 1, E.MAX_CALC));
     var tile = function (b, l, col) { return '<div class="rc-t"><b style="color:' + (col || "var(--ink)") + '">' + b + "</b><span>" + l + "</span></div>"; };
     var tiles = [];
     if (nv) tiles.push(tile(plural(nv, "tour"), "passé" + (nv > 1 ? "s" : "") + " · un " + esc(lab(c.cur < 0 ? 0 : c.cur)) + " en passe " + Math.round(expR), nv >= Math.round(expR) ? "var(--gazon)" : null));
     if (pts) tiles.push(tile("+" + pts, "pts au bilan", "var(--gazon)"));
     if (lost) { var lp = trRoundP(lost); if (lp != null) tiles.push(tile(lp + " %", "tes chances au " + trLab(rs.indexOf(lost)))); }
-    var after = S.matches.filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), ad = 0, av = 0;
-    after.forEach(function (m, k) { if (m.result === "D" && after[k + 1]) { ad++; if (after[k + 1].result === "V") av++; } });
+    var al = afterLoss(), ad = al.ad, av = al.av;
     var s = '<span class="eyebrow rc-e">' + (nv ? "Ton tournoi est fini" : esc(t.name) + " · " + trLab(0)) + "</span><h1>" + (nv ? esc(t.name) : "Pas cette fois.") + "</h1>";
     if (tiles.length) s += '<div class="rc-ts">' + tiles.join("") + "</div>";
     s += '<div class="card tq-path">' + trPath(t, true) + "</div>";

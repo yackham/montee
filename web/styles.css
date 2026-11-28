@@ -2850,6 +2850,16 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .ml.mlp .ml-i, .ml.mlp .ml-r { color: var(--acc-ink, var(--gazon)); font-weight: 800; }
 /* 3.44 : tournoi */
 .trh { gap: 8px; }
+/* 4.35.0 (Yann, piste C validée le 28/11) : carte de fin de tournoi de l'accueil, illustration + mot qui relance */
+.trf { gap: 12px; text-decoration: none; color: inherit; }
+.trf-r { display: flex; align-items: center; gap: 14px; }
+.trf-i { width: 56px; height: 56px; flex: none; border-radius: 16px; overflow: hidden; } .trf-i svg { width: 56px; height: 56px; display: block; }
+.trf-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .trf-t b { font-size: 18px; font-weight: 800; } .trf-t small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.trf-ok { color: var(--n-ok, var(--gazon)); }
+.trf-q { font-size: 14.5px; line-height: 1.4; padding-top: 12px; border-top: 1px solid var(--line); } .trf-q b { font-weight: 800; }
+.trf-k { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-top: 12px; border-top: 1px solid var(--line); }
+.trf-k > span { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; min-width: 0; } .trf-k > span + span { border-left: 1px solid var(--line); padding-left: 12px; }
+.trf-k b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; } .trf-k b .rk-tag { font-size: inherit; } .trf-k small { font-size: 12px; color: var(--muted); line-height: 1.25; }
 .trh-r { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; } .trh-r > span { flex: 1; display: flex; flex-direction: column; } .trh-r b { font-size: 16px; } .trh-r small { font-size: 12.5px; color: var(--muted); }
 
   
