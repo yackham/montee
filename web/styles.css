@@ -7191,6 +7191,7 @@ select.tsel { -webkit-appearance: none; appearance: none; font-family: inherit; 
 .tz-fav.on svg { fill: currentColor; }
 .tz-fav:active { transform: scale(.9); }
 .sh-head .tz-fav { margin: 0 6px 0 auto; padding: 10px; }
+.sh-head .tq-hm { margin: 0 4px 0 auto; align-self: center; } /* 4.42.5 : « Modifier » calé à droite du titre, avant la croix */
 .tz-sub { color: var(--muted); }
 .tz-favs { margin-top: 12px; }
 .tz-favs .blk-h { padding: 14px 16px 2px; }
