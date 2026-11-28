@@ -2850,7 +2850,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .ml.mlp .ml-i, .ml.mlp .ml-r { color: var(--acc-ink, var(--gazon)); font-weight: 800; }
 /* 3.44 : tournoi */
 .trh { gap: 8px; }
-/* 4.35.0 (Yann, piste C validée le 28/11) : carte de fin de tournoi de l'accueil, illustration + mot qui relance */
+/* 4.38.0 (Yann, piste C validée le 28/11) : carte de fin de tournoi de l'accueil, illustration + mot qui relance */
 .trf { gap: 12px; text-decoration: none; color: inherit; }
 .trf-r { display: flex; align-items: center; gap: 14px; }
 .trf-i { width: 56px; height: 56px; flex: none; position: relative; display: flex; align-items: center; justify-content: center; }
@@ -7857,6 +7857,15 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ff-jjb svg { width: 18px; height: 18px; }
 .ff-jjb:active { transform: scale(.98); }
 .ff-rvp .rv2-more > span:first-child { flex: 1; text-align: left; }
+/* 4.34.1 : pastille « La revanche » lisible (AA) dans tous les thèmes : la terre tirée vers l'encre du thème */
+.ff-oh .id-pill.c-terre { color: color-mix(in srgb, var(--terre) 80%, var(--ink)) !important; }
+/* 4.34.1 (Yann : en Dur les 3 repères se fondent dans le fond) : thèmes sombres colorés, repères un ton plus clair */
+:is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi { background: color-mix(in srgb, var(--card) 86%, var(--ink)); }
+:is([data-skin="dur"], [data-skin="moquette"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi :is(.k, .v small) { color: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
+/* 4.36.0 (Yann, maquette validée le 28/11) : conversation d'Ace, barre flottante en verre dépoli (visible au défilement), ✕ qui garde le fil, bulle + = nouvelle conversation */
+.ace-top { position: sticky; top: var(--sat); z-index: 3; margin: -8px calc(-1 * var(--s4)) -8px; padding: 8px var(--s4); }
+.ace.ace-sc .ace-top { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+.ace-new svg { width: 20px; height: 20px; }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ

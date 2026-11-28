@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.35.0",
+    VERSION: "4.38.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -383,6 +383,7 @@
     check: svg('<path d="M5 12l5 5 9-10"/>', 2.8),
     lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 2),
     cross: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4),
+    chatPlus: svg('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M12 8.5v7M8.5 12h7"/>', 2.2),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     // 3.57 (Yann) : pictos tennis
     tenup: svg('<path d="M20 8a8.5 8.5 0 0 0-15-1.5M4 16a8.5 8.5 0 0 0 15 1.5"/><path d="M20 3v5h-5M4 21v-5h5"/><circle cx="12" cy="12" r="2.6"/>'),
@@ -1963,7 +1964,7 @@
     todo.forEach(function (o) { chain = chain.then(function () { return tenupQuery("player", o.hit).then(function (r) { if (r && !r.error) { try { scoutStore(o.id, o.hit, r, true); any = true; } catch (e) {} } }); }); });
     chain.then(function () { UI.paBusy = false; if (any) { save(); if (route() === "" || route() === "accueil") render(); } }, function () { UI.paBusy = false; });
   }
-  // 4.35.0 (Yann, piste C validée le 28/11/2026) : la carte de fin de tournoi prend vie. Ace à gauche, avec l'humeur
+  // 4.38.0 (Yann, piste C validée le 28/11/2026) : la carte de fin de tournoi prend vie. Ace à gauche, avec l'humeur
   // de ton parcours (maquette validée 28/11 22 h 15, exception à « Ace une fois par écran » acceptée) : sorti d'entrée
   // = compatissant (une larme), 1 tour = content, 2 tours = joie, 3 tours ou 100 pts = en feu (flammes). Fini sur une
   // victoire : on ne sait pas si c'était la finale, message générique « en feu ». Puis où et contre qui, et le mot qui
@@ -3373,7 +3374,7 @@
     }
     return s;
   }
-  // 4.35.0 : calculs partagés par le récap et la carte de fin de tournoi de l'accueil (un seul calcul)
+  // 4.38.0 : calculs partagés par le récap et la carte de fin de tournoi de l'accueil (un seul calcul)
   function trPtsSum(t) { return (t.rounds || []).reduce(function (a, r) { return a + (r.res === "V" && r.pts ? r.pts : 0); }, 0); }
   function afterLoss() { // après une défaite, combien de fois le match suivant est gagné
     var after = S.matches.filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }), ad = 0, av = 0;
@@ -9437,7 +9438,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.33.2 (Yann, maquette validée le 28/11) : les onglets collés à l'en-tête, « La revanche » rangée en tête de l'onglet Plan de jeu
     if (!isMe) { var rvH = ""; try { rvH = revancheHtml(id, pr, rows, mine, od); } catch (e) {}
       if (rvH && mixed) s = s.replace('<div class="seg pl-tabs"', rvH + '<div class="seg pl-tabs"');
-      else if (rvH && tab === "plan" && !(D && od)) s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann) ; 4.34.0 : avec ses chances, la revanche est dans la carte « La revanche »
+      else if (rvH && tab === "plan" && !(D && od && od.k !== "impossible" && od.k !== "abyssal")) s = s.replace('>Palmarès</button></div>', '>Palmarès</button></div>' + rvH); } // 3.48 (Yann) ; 4.34.0 : avec ses chances, la revanche est dans la carte « La revanche » (4.34.1 : sauf cartes « impossible » / « abyssal », qui n'ont pas de revanche)
     s += '<p class="small">Les conseils ne s\'affichent que s\'ils s\'appuient sur au moins 5 matchs. Ten\'Up ne donne ni la durée ni la surface de ses matchs : le plan se base sur ses scores et son calendrier. Lu le ' + esc(fdate(p.at)) + ' · <button class="linkbtn" data-a="scoutReload" data-v="' + esc(id) + '" style="padding:0;min-height:0;font-size:inherit">actualiser</button></p>';
     return s + "</div>";
   };
@@ -11331,7 +11332,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { var j = c.indexOf(">") + 1; c = c.slice(0, j) + line + c.slice(j); }
     var k = c.indexOf(">") + 1; return c.slice(0, k) + peek + c.slice(k);
   }
-  // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.35.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
+  // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.38.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
   function aceOnce(root) {
     var sc = root.querySelector ? root.querySelector("#app .screen") || root.querySelector(".screen") : null; if (!sc) return;
     var seen = false, keep = sc.querySelector(".ace-prio .ace-peek .cbl-b");
@@ -12147,7 +12148,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // L'écran d'Ace : les sujets en tuiles, puis une réponse en gros texte, ses chiffres et les suites (maquette v2 validée)
   function aceHtml() {
     var c = ctx(), Q = coQs(c), q = UI.ace.q || "", name = S.profile.name || "", ask = q ? Q.filter(function (x) { return x[1] === q; })[0] : null;
-    var top = function (mid) { return '<div class="ace-top">' + mid + '<button class="ace-x" data-a="aceClose" aria-label="Fermer">' + I.cross + "</button></div>"; };
+    // 4.36.0 (Yann, maquette validée le 28/11) : barre flottante ; le ✕ ferme en GARDANT le fil (bulle « Continuer avec Ace ») ; la bulle + démarre une nouvelle conversation, seul bouton qui efface
+    var top = function (mid, nw) { return '<div class="ace-top">' + mid + (nw ? '<button class="ace-x ace-new" data-a="aceNew" aria-label="Nouvelle conversation">' + I.chatPlus + "</button>" : "") + '<button class="ace-x" data-a="aceHide" aria-label="Fermer">' + I.cross + "</button></div>"; };
     var fresh = ask && UI.aceFresh; UI.aceFresh = 0; // 4.3 : Ace « écrit » puis répond, seulement quand on vient de poser la question
     var s = '<div class="ace" role="dialog" aria-modal="true" aria-label="Ace, ton coach"><div class="ace-in">'; // 4.21 : l'animation « fraîche » ne vise que le dernier échange du fil
     if (!ask) {
@@ -12169,7 +12171,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else {
       if (!UI.aceT || !UI.aceT.t.length || UI.aceT.t[UI.aceT.t.length - 1].q !== q) aceAsk(q);
       var T = UI.aceT.t, nQ = T.length, an = null, lastQ = null;
-      s += top('<span class="ace-ctx"><span>Toi et Ace' + (nQ > 1 ? ' <small class="ace-ctx-n">· ' + nQ + " questions</small>" : "") + "</span></span>");
+      s += top('<span class="ace-ctx"><span>Toi et Ace' + (nQ > 1 ? ' <small class="ace-ctx-n">· ' + nQ + " questions</small>" : "") + "</span></span>", true);
       UI.aceVis = UI.aceVis || {};
       T.forEach(function (t, i) {
         UI.ace.q = t.q; // coQs lit la question en cours (sujet « vs: » ajouté seulement pour elle)
@@ -20352,7 +20354,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   (function () {
     var f = document.createElement("div"); f.className = "sb-fade"; f.setAttribute("aria-hidden", "true"); document.body.appendChild(f);
     document.addEventListener("scroll", function (e) { var t = e.target === document ? document.scrollingElement : e.target; if (!t || !t.classList) return;
-      if (t !== document.scrollingElement && !t.classList.contains("ace")) return; f.classList.toggle("on", (t.scrollTop || 0) > 8); }, { passive: true, capture: true });
+      if (t !== document.scrollingElement && !t.classList.contains("ace")) return; f.classList.toggle("on", (t.scrollTop || 0) > 8); if (t.classList.contains("ace")) t.classList.toggle("ace-sc", (t.scrollTop || 0) > 8); }, { passive: true, capture: true });
   })();
 
   // ---------- Réglages ----------
@@ -22342,7 +22344,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     more: function (el) { UI.more = UI.more || {}; UI.more[el.getAttribute("data-v")] = 1; render(); }, // 4.1 : « N autres › », partout le même
     ace: function (el) { if (el.classList.contains("ace-peek")) { S.aceTap = 1; haptic("light"); } var m = coMem(); if (UI.coHomeId && (el.classList.contains("ace-hd") || el.classList.contains("ace-hcg") || el.classList.contains("hd-bub") || (el.classList.contains("hd-id") && !el.classList.contains("hd-sp")))) m.op[UI.coHomeId] = Date.now(); if (el.dataset.v || !(UI.aceT && UI.aceT.t.length)) aceAsk(el.dataset.v || ""); else aceResume(); Array.prototype.forEach.call(document.querySelectorAll(".wow-bub"), function (b) { b.remove(); }); save(); render(); haptic("light"); },
     aceQ: function (el) { aceAsk(el.dataset.v || ""); render(); },
-    aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ (fil ou bulle) est la seule fin de la conversation
+    aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ de la bulle « Continuer avec Ace » finit la conversation
+    aceHide: function () { aceKeep(); UI.ace = null; render(); haptic("light"); }, // 4.36.0 : le ✕ de la barre ferme Ace sans effacer le fil
+    aceNew: function () { UI.aceT = null; UI.ace = { q: "" }; UI.aceRest = 0; render(); haptic("light"); var ae = document.querySelector(".ace"); if (ae) ae.scrollTop = 0; }, // 4.36.0 : nouvelle conversation
     aceTickle: function (el) { var b = el.querySelector(".cbl-b > div"); if (b && window.Balle && Balle.play2 && !b._busy) { haptic("light"); Balle.play2(b, "rire", 1300, b._base); } }, // 4.4 : on touche Ace, il rit
     aceBack: function () { aceResume(); render(); haptic("light"); },
     aceLk: function (el) { UI.aceLk = UI.aceLk === el.dataset.v ? null : el.dataset.v; render(); haptic("light"); },
