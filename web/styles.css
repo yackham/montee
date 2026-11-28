@@ -7934,10 +7934,6 @@ button.ag-tr { appearance: none; border: 0; border-bottom: 1px solid var(--line)
 .ob-dates { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ob-dates label { min-width: 0; }
 .ob-date { display: block; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; text-align: left; font-size: 16px; line-height: 1.2; }
 .ob-date::-webkit-date-and-time-value { text-align: left; }
-/* 4.42.2 : date centrée verticalement sur iOS (la valeur se collait en haut du champ) */
-.ob-date { height: 44px; min-height: 44px; line-height: 44px; padding-top: 0; padding-bottom: 0; }
-.ob-date::-webkit-date-and-time-value { margin: 0; line-height: 44px; }
-.ob-date::-webkit-datetime-edit { padding: 0; line-height: 44px; }
 .ag-retry { appearance: none; border: 0; background: none; font: inherit; padding: 0; margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; color: var(--acc-ink); } .ag-retry svg { width: 15px; height: 15px; }
 .ag-tr.ob-ev > .grow, .ag-f .ob-ev > .grow { display: flex; flex-direction: column; min-width: 0; }
 /* 4.40 (Yann, maquette validée le 28/11) : Ta saison en euros. Double jauge inscriptions (balle) / cordages (terre), l'inscription la plus
