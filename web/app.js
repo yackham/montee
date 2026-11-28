@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.38.0",
+    VERSION: "4.40.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -17565,16 +17565,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- 9 · Ta saison en euros (Activité) ----------
   function euData() {
     var from = E.iso(new Date(today().getFullYear() - 1, today().getMonth(), today().getDate())), td = E.iso(today());
-    var rs = []; (S.rackets || []).forEach(function (r) { (r.restrings || []).filter(Boolean).forEach(function (d) { if (d > from && d <= td) rs.push({ d: d, r: r.name || "Ta raquette" }); }); });
+    // 4.40 (Yann) : chaque cordage avec sa durée, d'un recordage au suivant (ou à la casse), et les heures jouées (même calcul que « Combien tiennent tes cordages »)
+    var rs = []; (S.rackets || []).forEach(function (r) { cordSegments(r).forEach(function (x) { if (x.from > from && x.from <= td) rs.push({ d: x.from, r: r.name || "Ta raquette", seg: x, end: x.bd || x.to || td }); }); });
     var ins = toursAll().filter(function (t) { var d = t.from || t.to || ""; return t.ins && t.ins.fee > 0 && !t.wait && d > from && d <= td; }).map(function (t) {
       var w = (t.rounds || []).concat(t.pool || []).filter(function (r) { return r.res === "V"; }).length; return { t: t, fee: +t.ins.fee, w: w }; });
     // 4.2.6 (Davy, Yann) : Ten'Up ne liste que les inscriptions à venir ; un tournoi déjà joué n'y est plus. On le compte à partir
     // de tes matchs de tournoi (épreuve rattachée ou nom de l'homologation), au prix approximatif OB_INS_EUR.
     var nC = function (x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); };
-    var priced = ins.map(function (x) { return x.t; }), seenT = {};
+    var priced = ins.map(function (x) { return x.t; }), seenT = {}, waitT = toursAll().filter(function (t) { return t.wait; });
     var covered = function (m) { return priced.some(function (t) { return m.tour === t.id || (m.comp && nC(m.comp) === nC(t.name)) || (!m.tour && t.from && m.date >= t.from && m.date <= (t.to || t.from)); }); };
     (S.matches || []).filter(function (m) { return m && m.date > from && m.date <= td && m.kind === "tournoi" && (m.result === "V" || m.result === "D") && (m.tour || m.comp) && !covered(m); }).forEach(function (m) {
       var t = m.tour && tourOf(m.tour), k = t ? "t:" + t.id : "c:" + nC(m.comp);
+      // 4.40 (Yann) : une liste d'attente ne compte pas, même si un match y est rattaché
+      if ((t && t.wait) || (!t && waitT.some(function (w) { return nC(w.name) === nC(m.comp) && w.from && m.date >= w.from && m.date <= (w.to || w.from); }))) return;
       var x = seenT[k] || (seenT[k] = { t: t || { id: "", name: m.comp, from: m.date }, fee: OB_INS_EUR, w: 0, approx: true, d: m.date });
       if (m.date < x.d) x.d = m.date; if (m.result === "V" && !m.wo) x.w++;
     });
@@ -17583,7 +17586,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var nM = (S.matches || []).concat(S.doubles || []).filter(function (m) { return m && m.date && m.date > from && !m.wo && (m.result === "V" || m.result === "D"); }).length;
     var eRs = rs.length * OB_RS_EUR, eIns = ins.reduce(function (a, x) { return a + x.fee; }, 0);
     var best = ins.filter(function (x) { return x.w; }).sort(function (a, b) { return a.fee / a.w - b.fee / b.w; })[0] || null;
-    return { rs: rs.sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ins: ins, eRs: eRs, eIns: eIns, tot: eRs + eIns, nM: nM, best: best, approx: !!rs.length || ins.some(function (x) { return x.approx; }) };
+    var done = rs.filter(function (x) { return x.seg.end !== "cur"; });
+    var life = done.length ? { d: done.reduce(function (a, x) { return a + euDays(x.d, x.end); }, 0) / done.length, min: done.reduce(function (a, x) { return a + x.seg.min; }, 0) / done.length } : null;
+    return { rs: rs.sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ins: ins, eRs: eRs, eIns: eIns, tot: eRs + eIns, nM: nM, best: best, life: life, approx: !!rs.length || ins.some(function (x) { return x.approx; }) };
   }
   function euCardHtml() {
     var D = euData(); if (!D.tot) return "";
@@ -17596,15 +17601,36 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var h = ""; try { h = chancesHtml(ctx()); } catch (e) { h = ""; } if (!h) return null;
     return { title: "Tes chances", body: h.replace('class="card ch-card"', 'class="ch-card ch-flat"') };
   };
+  // 4.40 (Yann, maquette validée le 28/11) : la double jauge inscriptions / cordages, l'inscription la plus rentable en avant,
+  // des lignes datées comme « Ta saison » (date à gauche, étiquette du type au-dessus du nom), la durée de chaque cordage
+  function euDays(a, b) { return Math.max(0, Math.round((E.parseDate(b) - E.parseDate(a)) / 864e5)); }
+  function euDur(n) { if (n < 14) return plural(n, "jour"); if (n < 63) return Math.round(n / 7) + " sem."; var m = Math.round(n / 30.4 * 2) / 2; return String(m).replace(".", ",") + " mois"; }
+  function euKind(t, name) { var n = name || (t && t.name) || ""; return (t && (t.kind === "champ" || t.kind === "indiv" || t.fmt === "poule")) || /\bindivs?\b|individuel|championnat/i.test(n) ? "po" : (t && t.tmc) || /\bTMC\b/i.test(n) ? "tmc" : "to"; }
+  var EU_TY = { to: ["Tournoi", FT_IC.to], tmc: ["TMC", svg('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>', 2.4)], po: ["Indivs", FT_IC.po] };
+  var EU_TK = svg('<path d="M3 7a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V5H3z"/><path d="M14 5v12" stroke-dasharray="2 2.4"/>', 2.2);
+  function euDay(d) { var x = E.parseDate(d); return '<span class="ob-d">' + MOIS[x.getMonth()] + "<b>" + x.getDate() + "</b></span>"; }
+  function euEye(k, ic, lab) { return '<span class="eu-eb ' + k + '">' + ic + esc(lab) + "</span>"; }
   DET.eu = function () {
-    var D = euData();
-    var mx = Math.max(D.eRs, D.eIns), bar = function (l, v) { return v ? '<div><span class="n">' + l + '</span><em><i style="width:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i></em><b>' + v + "&nbsp;€</b></div>" : ""; };
-    return { title: "Ta saison en euros", sub: "Sur tes 12 derniers mois : " + (D.approx ? "environ " : "") + D.tot + " € en tout" + (D.nM ? ", soit " + Math.round(D.tot / D.nM) + " € par match joué" : "") + ".", body:
-      '<span class="ob-bars">' + bar("Recordages · " + D.rs.length, D.eRs) + bar("Inscriptions · " + D.ins.length, D.eIns) + "</span>" +
-      (D.best ? '<div class="ob-r"><span class="grow"><small>Ton inscription la plus rentable</small><b>' + esc(D.best.t.name || "Ton tournoi") + " : " + plural(D.best.w, "victoire") + " pour " + (D.best.approx ? "≈&nbsp;" : "") + D.best.fee + "&nbsp;€</b></span></div>" : "") +
-      (D.ins.length ? '<span class="ob-lbl">Inscriptions · ' + (D.approx ? "≈ " : "") + D.eIns + " €</span>" + '<div class="ob-list">' + D.ins.map(function (x) { var tg = x.t.id ? "a" : "div"; return "<" + tg + ' class="ob-r"' + (x.t.id ? ' href="#/tournoi/' + esc(x.t.id) + '"' : "") + '><span class="grow"><small>' + esc(fdate(x.t.from || x.t.to)) + "</small><b>" + esc(x.t.name || "Tournoi") + "</b>" + (x.w || x.approx ? "<small>" + [x.w ? plural(x.w, "victoire") : "", x.approx ? "prix approximatif" : ""].filter(Boolean).join(" · ") + "</small>" : "") + '</span><b class="ob-eur">' + (x.approx ? "≈&nbsp;" : "") + x.fee + "&nbsp;€</b></" + tg + ">"; }).join("") + "</div>" : "") +
-      (D.rs.length ? '<span class="ob-lbl">Recordages · ≈ ' + D.eRs + " €</span>" + '<div class="ob-list">' + D.rs.map(function (x) { return '<div class="ob-r"><span class="grow"><small>' + esc(fdate(x.d)) + "</small><b>" + esc(x.r) + '</b><small>prix approximatif</small></span><b class="ob-eur">≈&nbsp;' + OB_RS_EUR + "&nbsp;€</b></div>"; }).join("") + "</div>" : "") +
-      '<span class="ob-foot">Un recordage compte environ ' + OB_RS_EUR + " € (≈) : 12 € le cordage et 10 € la pose. Les inscriptions sont celles que Ten'Up indique. " + (D.approx ? "Un tournoi déjà joué n'y figure plus, avec son prix : Montée le compte environ " + OB_INS_EUR + " € (≈). " : "") + "Rien ne sort de ton téléphone.</span>" };
+    var D = euData(), A = function (x) { return x ? "≈&nbsp;" : ""; };
+    var pI = D.tot ? Math.round(D.eIns / D.tot * 100) : 0;
+    var col = function (k, ic, lab, v, n) { return '<div><span class="eu-pt ' + k + '">' + ic + "</span><span><small>" + lab + "</small><b>" + (v ? A(D.approx) + v + "&nbsp;€" : "0&nbsp;€") + "</b><small>" + n + "</small></span></div>"; };
+    var h = '<div class="eu-sh"><div class="kp-enc eu-sum"><div class="eu-bar" aria-hidden="true">' + (D.eIns ? '<i class="ins" style="width:' + pI + '%"></i>' : "") + (D.eRs ? '<i class="rs" style="width:' + (100 - pI) + '%"></i>' : "") + "</div>" +
+      '<div class="eu-two">' + col("ins", EU_TK, "Inscriptions", D.eIns, plural(D.ins.length, "tournoi")) + col("rs", I.racket, "Cordages", D.eRs, plural(D.rs.length, "recordage")) + "</div></div>";
+    if (D.best) { var b = D.best, k = euKind(b.t.id ? b.t : null, b.t.name), tg = b.t.id ? "a" : "div", nc = Math.min(b.w, 8); // la piste « billet » choisie par Yann : le tournoi et une coupe par victoire
+      h += "<" + tg + ' class="kp-enc eu-best"' + (b.t.id ? ' href="#/tournoi/' + esc(b.t.id) + '"' : "") + '><div class="kp-eh"><span>Ton inscription la plus rentable</span></div>' +
+        euEye(k, EU_TY[k][1], EU_TY[k][0] + " · " + fdate(b.t.from || b.t.to)) + '<b class="eu-bn">' + esc(b.t.name || "Ton tournoi") + "</b>" +
+        '<span class="eu-cups" role="img" aria-label="' + plural(b.w, "victoire") + '">' + new Array(nc + 1).join("<i>" + TZ_CUP + "</i>") + "</span></" + tg + ">"; }
+    if (D.ins.length) h += '<div class="kp-enc"><div class="kp-eh"><span><i class="eu-dot ins"></i>Inscriptions · ' + D.ins.length + "</span><b>" + A(D.approx) + D.eIns + "&nbsp;€</b></div>" +
+      D.ins.map(function (x) { var tg = x.t.id ? "a" : "div", k = euKind(x.t.id ? x.t : null, x.t.name);
+        return "<" + tg + ' class="ob-ev eu-ev"' + (x.t.id ? ' href="#/tournoi/' + esc(x.t.id) + '"' : "") + ">" + euDay(x.t.from || x.t.to) + '<span class="grow">' + euEye(k, EU_TY[k][1], EU_TY[k][0]) + "<b>" + esc(x.t.name || "Tournoi") + "</b>" +
+          (x.w ? '<span class="eu-w">' + TZ_CUP + plural(x.w, "victoire") + "</span>" : "<small>Pas de victoire</small>") + '</span><span class="eu-px">' + A(x.approx) + x.fee + "&nbsp;€</span></" + tg + ">"; }).join("") + "</div>";
+    if (D.rs.length) h += '<div class="kp-enc"><div class="kp-eh"><span><i class="eu-dot rs"></i>Cordages · ' + D.rs.length + "</span><b>≈&nbsp;" + D.eRs + "&nbsp;€</b></div>" +
+      (D.life ? '<span class="eu-avg">Un cordage te tient en moyenne <b>' + euDur(Math.round(D.life.d)) + "</b>" + (D.life.min >= 60 ? " (" + Math.round(D.life.min / 60) + " h de jeu)" : "") + ".</span>" : "") +
+      D.rs.map(function (x) { var g = x.seg, cur = g.end === "cur", hj = g.min >= 60 ? Math.round(g.min / 60) + "\u00a0h de jeu" : g.min > 0 ? g.min + "\u00a0min de jeu" : "";
+        return '<div class="ob-ev eu-ev">' + euDay(x.d) + '<span class="grow">' + euEye("rs", I.racket, x.r) + "<b>" + esc(cordKey(g)) + "</b><small>" + esc([cur ? "jusqu'à aujourd'hui" : "jusqu'au " + fdate(x.end), hj].filter(Boolean).join(" · ")) + "</small></span>" +
+          '<span class="eu-dur ' + (cur ? "cur" : g.end === "broken" ? "br" : "") + '"><b>' + euDur(euDays(x.d, x.end)) + "</b><small>" + (cur ? "en cours" : g.end === "broken" ? "cassé" : "a tenu") + "</small></span></div>"; }).join("") + "</div>";
+    h += '<span class="ob-foot">Seuls comptent les tournois où tu es vraiment inscrit : une liste d\'attente ne compte pas. Ten\'Up donne le prix des inscriptions à venir ; ' + "un tournoi déjà joué n'y figure plus : Montée le compte environ " + OB_INS_EUR + " € (≈). Un recordage compte environ " + OB_RS_EUR + " € (≈) : 12 € le cordage et 10 € la pose. La durée d'un cordage va d'un recordage au suivant (ou à la casse) ; les heures viennent de tes matchs et entraînements. Rien ne sort de ton téléphone.</span></div>";
+    return { title: "Ta saison en euros", sub: "Sur tes 12 derniers mois : " + (D.approx ? "environ " : "") + D.tot + " € en tout" + (D.nM ? ", soit " + Math.round(D.tot / D.nM) + " € par match joué" : "") + ".", body: h };
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
@@ -18240,7 +18266,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ev.forEach(function (e) { if (e.o.date >= from && (!to || e.o.date < to)) min += e.min; });
       var br = (r.breaks || []).filter(function (b) { return b.date >= from && (!to || b.date < to); })[0];
       var info = (r.rsInfo || {})[from] || (br && br.string ? { string: br.string, type: br.type } : null) || { string: r.string || "", type: stringType(r), tension: r.tension, tensionCross: r.tensionCross };
-      out.push({ r: r, from: from, to: to, min: br && br.min ? br.min : min, end: br ? "broken" : to ? "done" : "cur", string: info.string || "", type: info.type || "", t: fmtTension(info) });
+      out.push({ r: r, from: from, to: to, bd: br ? br.date : null, min: br && br.min ? br.min : min, end: br ? "broken" : to ? "done" : "cur", string: info.string || "", type: info.type || "", t: fmtTension(info) });
     });
     return out;
   }
