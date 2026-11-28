@@ -7861,15 +7861,14 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .eu-pt svg, .eu-ty svg { width: 18px; height: 18px; }
 .eu-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: var(--c); }
 .eu-best .kp-eh { color: color-mix(in srgb, var(--balle) 55%, var(--ink)); }
-.eu-bh { display: flex; align-items: center; gap: 12px; padding: 8px 0 6px; }
-.eu-medal { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: color-mix(in srgb, var(--balle) 60%, var(--ink)); background: color-mix(in srgb, var(--balle) 24%, transparent); }
-.eu-medal svg { width: 28px; height: 28px; }
-.eu-bh > span:last-child { display: flex; align-items: baseline; gap: 8px; }
-.eu-bh b { font-family: Sora, inherit; font-size: 34px; font-weight: 800; line-height: 1; }
-.eu-bh small { font-size: 15px; font-weight: 700; color: var(--muted); }
-.eu-bt { display: flex; gap: 10px; align-items: center; padding: 10px 0 14px; border-top: 1px solid var(--line); margin-top: 6px; color: inherit; text-decoration: none; }
-.eu-bt .grow { display: flex; flex-direction: column; min-width: 0; }
-.eu-bt b { font-size: 15px; } .eu-bt small { font-size: 13px; color: var(--muted); font-weight: 600; }
+a.eu-best { display: block; color: inherit; text-decoration: none; }
+.eu-best { padding-bottom: 16px; }
+.eu-best .eu-eb { --c: var(--ft-to); margin-top: 6px; }
+.eu-best .eu-eb.tmc { --c: var(--gazon); } .eu-best .eu-eb.po { --c: var(--ft-po); }
+.eu-bn { display: block; font-family: Sora, inherit; font-size: 20px; font-weight: 800; line-height: 1.25; margin: 2px 0 12px; }
+.eu-cups { display: flex; flex-wrap: wrap; gap: 8px; }
+.eu-cups i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: color-mix(in srgb, var(--balle) 60%, var(--ink)); background: color-mix(in srgb, var(--balle) 24%, transparent); }
+.eu-cups svg { width: 18px; height: 18px; }
 .eu-ev { padding: 12px 0; }
 .eu-sh .kp-enc > .eu-ev:last-child { border-bottom: 0; }
 .eu-eb { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 80%, var(--ink)); margin-bottom: 2px; }

@@ -17546,9 +17546,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var nM = (S.matches || []).concat(S.doubles || []).filter(function (m) { return m && m.date && m.date > from && !m.wo && (m.result === "V" || m.result === "D"); }).length;
     var eRs = rs.length * OB_RS_EUR, eIns = ins.reduce(function (a, x) { return a + x.fee; }, 0);
     var best = ins.filter(function (x) { return x.w; }).sort(function (a, b) { return a.fee / a.w - b.fee / b.w; })[0] || null;
-    var nW = ins.reduce(function (a, x) { return a + x.w; }, 0), done = rs.filter(function (x) { return x.seg.end !== "cur"; });
+    var done = rs.filter(function (x) { return x.seg.end !== "cur"; });
     var life = done.length ? { d: done.reduce(function (a, x) { return a + euDays(x.d, x.end); }, 0) / done.length, min: done.reduce(function (a, x) { return a + x.seg.min; }, 0) / done.length } : null;
-    return { rs: rs.sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ins: ins, eRs: eRs, eIns: eIns, tot: eRs + eIns, nM: nM, best: best, perW: nW ? Math.round(eIns / nW) : 0, life: life, approx: !!rs.length || ins.some(function (x) { return x.approx; }) };
+    return { rs: rs.sort(function (a, b) { return a.d < b.d ? 1 : -1; }), ins: ins, eRs: eRs, eIns: eIns, tot: eRs + eIns, nM: nM, best: best, life: life, approx: !!rs.length || ins.some(function (x) { return x.approx; }) };
   }
   function euCardHtml() {
     var D = euData(); if (!D.tot) return "";
@@ -17576,10 +17576,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var col = function (k, ic, lab, v, n) { return '<div><span class="eu-pt ' + k + '">' + ic + "</span><span><small>" + lab + "</small><b>" + (v ? A(D.approx) + v + "&nbsp;€" : "0&nbsp;€") + "</b><small>" + n + "</small></span></div>"; };
     var h = '<div class="eu-sh"><div class="kp-enc eu-sum"><div class="eu-bar" aria-hidden="true">' + (D.eIns ? '<i class="ins" style="width:' + pI + '%"></i>' : "") + (D.eRs ? '<i class="rs" style="width:' + (100 - pI) + '%"></i>' : "") + "</div>" +
       '<div class="eu-two">' + col("ins", EU_TK, "Inscriptions", D.eIns, plural(D.ins.length, "tournoi")) + col("rs", I.racket, "Cordages", D.eRs, plural(D.rs.length, "recordage")) + "</div></div>";
-    if (D.best) { var b = D.best, k = euKind(b.t.id ? b.t : null, b.t.name), tg = b.t.id ? "a" : "div";
-      h += '<div class="kp-enc eu-best"><div class="kp-eh"><span>Ton inscription la plus rentable</span></div>' +
-        '<div class="eu-bh"><span class="eu-medal">' + TZ_CUP + "</span><span><b>" + A(b.approx) + Math.round(b.fee / b.w) + "&nbsp;€</b><small>la victoire</small></span></div>" +
-        "<" + tg + ' class="eu-bt"' + (b.t.id ? ' href="#/tournoi/' + esc(b.t.id) + '"' : "") + '><span class="eu-ty ' + k + '">' + EU_TY[k][1] + '</span><span class="grow"><b>' + esc(b.t.name || "Ton tournoi") + "</b><small>" + plural(b.w, "victoire") + " pour " + A(b.approx) + b.fee + "&nbsp;€" + (D.perW ? " · ta moyenne : " + A(D.approx) + D.perW + "&nbsp;€ la victoire" : "") + "</small></span></" + tg + "></div>"; }
+    if (D.best) { var b = D.best, k = euKind(b.t.id ? b.t : null, b.t.name), tg = b.t.id ? "a" : "div", nc = Math.min(b.w, 8); // la piste « billet » choisie par Yann : le tournoi et une coupe par victoire
+      h += "<" + tg + ' class="kp-enc eu-best"' + (b.t.id ? ' href="#/tournoi/' + esc(b.t.id) + '"' : "") + '><div class="kp-eh"><span>Ton inscription la plus rentable</span></div>' +
+        euEye(k, EU_TY[k][1], EU_TY[k][0] + " · " + fdate(b.t.from || b.t.to)) + '<b class="eu-bn">' + esc(b.t.name || "Ton tournoi") + "</b>" +
+        '<span class="eu-cups" role="img" aria-label="' + plural(b.w, "victoire") + '">' + new Array(nc + 1).join("<i>" + TZ_CUP + "</i>") + "</span></" + tg + ">"; }
     if (D.ins.length) h += '<div class="kp-enc"><div class="kp-eh"><span><i class="eu-dot ins"></i>Inscriptions · ' + D.ins.length + "</span><b>" + A(D.approx) + D.eIns + "&nbsp;€</b></div>" +
       D.ins.map(function (x) { var tg = x.t.id ? "a" : "div", k = euKind(x.t.id ? x.t : null, x.t.name);
         return "<" + tg + ' class="ob-ev eu-ev"' + (x.t.id ? ' href="#/tournoi/' + esc(x.t.id) + '"' : "") + ">" + euDay(x.t.from || x.t.to) + '<span class="grow">' + euEye(k, EU_TY[k][1], EU_TY[k][0]) + "<b>" + esc(x.t.name || "Tournoi") + "</b>" +
