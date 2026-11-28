@@ -7898,6 +7898,39 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 /* Aujourd'hui : la séance du jour puis À faire, dans un seul encart */
 .td3.tdy > .card.sj { background: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0; }
 .td3.tdy > .td3-h { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+/* 4.42 (Yann, maquettes validées le 28/11) : tes dispos dans l'Agenda. Un titre est collé à ce qu'il annonce (8 px), 24 px entre deux blocs */
+.ag-enc { margin: 0 0 14px; } .ag-enc .kp-eh { padding-top: 0; }
+.ag-enc .dz-o { padding: 13px 0; } .ag-enc .dz-o > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.ag-enc .dz-o .s { font-size: 14px; color: var(--muted); }
+.ag-ic { --c: var(--gazon); flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); color: color-mix(in srgb, var(--c) 80%, var(--ink)); }
+.ag-ic svg { width: 19px; height: 19px; }
+.ag-add .t { color: var(--acc-ink); }
+.dz-o.ag-al { align-items: flex-start; background: color-mix(in srgb, var(--terre) 12%, transparent); border-radius: 16px; padding: 12px 14px; margin: 4px 0; }
+.dz-o.ag-al + .dz-o { border-top: 0; }
+.ag-al .ag-ic { margin-top: 2px; } .ag-al .t { font-size: 15px; } .ag-al .s { color: var(--ink); opacity: .8; }
+.ag-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-weight: 800; font-size: 14px; color: color-mix(in srgb, var(--terre) 75%, var(--ink)); }
+.ag-go svg { width: 15px; height: 15px; }
+.ag-f { display: flex; flex-direction: column; gap: 24px; }
+.ag-f .ob-dates { margin: 0; } .ag-f .ob-lbl { margin: 0 0 8px; } .ag-f .ob-date { margin-top: 0; }
+.ag-blk { display: flex; flex-direction: column; gap: 8px; }
+.ag-lbl { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ag-day .hb-fr { padding-top: 0; }
+.ag-f .kp-enc { margin-top: 0; }
+.ag-rec { --c: var(--terre); display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--c) 12%, transparent); }
+.ag-rec .ag-ic { --c: inherit; } .ag-rec b { display: block; } .ag-rec small { color: var(--muted); font-size: 13.5px; }
+.ag-rec + .ag-rec { margin-top: -16px; }
+button.ag-tr { appearance: none; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; width: 100%; text-align: left; }
+.ag-f .kp-enc .ob-ev:last-child { border-bottom: 0; }
+.ag-tr .grow { display: flex; flex-direction: column; min-width: 0; }
+.ag-tg { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 900; font-size: 15px; background: color-mix(in srgb, var(--gazon) 22%, transparent); color: color-mix(in srgb, var(--gazon) 75%, var(--ink)); }
+.ag-tg.off { background: color-mix(in srgb, var(--ink) 8%, transparent); color: transparent; }
+.ag-what { display: block; font-size: 13.5px; margin-top: 3px; font-weight: 700; color: color-mix(in srgb, var(--terre) 70%, var(--ink)); }
+.ag-what.ag-wf { color: var(--muted); font-weight: 600; }
+.ag-tr.ag-dim > .ob-d, .ag-tr.ag-dim b, .ag-tr.ag-dim .evr-et { opacity: .6; }
+.ag-acc { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); margin: -8px 2px 0; } .ag-acc svg { width: 16px; height: 16px; flex: none; } .ag-acc b { color: var(--ink); font-size: inherit; font-weight: 800; }
+.ag-none { margin: 0; }
+.ag-retry { appearance: none; border: 0; background: none; font: inherit; padding: 0; margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; color: var(--acc-ink); } .ag-retry svg { width: 15px; height: 15px; }
+.ag-tr.ob-ev > .grow, .ag-f .ob-ev > .grow { display: flex; flex-direction: column; min-width: 0; }
 /* 4.40 (Yann, maquette validée le 28/11) : Ta saison en euros. Double jauge inscriptions (balle) / cordages (terre), l'inscription la plus
    rentable en avant, lignes datées comme « Ta saison » avec l'étiquette du type (mêmes couleurs que « Ce qui arrive »), durée des cordages */
 .eu-sh { display: flex; flex-direction: column; --eu-ins: var(--balle); --eu-rs: var(--terre); }
