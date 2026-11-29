@@ -8068,3 +8068,8 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 
 
 
+
+/* 4.42.8 (contrastes avant build) : « Supprimer cette indispo » est dans une feuille claire : en Terre/Dur, encre de carte, pas l'encre blanche de la page */
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .sh-body .tr-del { color: var(--terre-dark); text-shadow: none; }
+/* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
+:root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
