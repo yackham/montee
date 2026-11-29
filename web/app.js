@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.43.1",
+    VERSION: "4.44.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2209,7 +2209,16 @@
   }
 
   // ---- Le sélecteur : recherche Ten'Up, puis UN SEUL calcul (tzEval) pour le tri, la ligne, la feuille et le conseil d'Ace ----
-  function tzPrefs() { S.tz = S.tz || {}; if (!S.tz.km) S.tz.km = 40; if (!S.tz.wk) S.tz.wk = 8; return S.tz; }
+  // 4.44.0 : les crans de la jauge du rayon (Ten'Up : jauge de distance) et le niveau des tournois
+  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300];
+  function tzKmIdx(km) { var i = 0; TZ_KMS.forEach(function (v, k) { if (v <= (km || 40)) i = k; }); return i; }
+  function tzLvl(P) { var l = P.lvl || "all"; return l === "all" && P.km > 150 ? "up" : l; } // plus loin que 150 km : ton niveau et + au moins
+  function tzLvlOk(v, lvl) {
+    if (lvl === "cash") return v.t.eps == null || (v.t.cash || 0) + (v.t.lots || 0) >= 1000; // fiche pas encore lue : gardé, elle le dira
+    if (lvl === "up") { var e = v.ep || {}, cur = curIdx(); if (!e.max || cur < 0) return true; var mx = E.idx(T.normRank(e.max)); return mx == null || mx >= cur + 2; }
+    return true;
+  }
+  function tzPrefs() { S.tz = S.tz || {}; if (!S.tz.km) S.tz.km = 40; if (!S.tz.lvl) S.tz.lvl = "all"; if (!S.tz.wk) S.tz.wk = 8; return S.tz; }
   function tzKm(a, b) { if (!a || !b || !a.lat || !b.lat) return null; var R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r; var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) * Math.sin(dg / 2); return Math.round(2 * R * Math.asin(Math.sqrt(x)) * 1.25); } // 1,25 : la route, pas le vol d'oiseau
   // Ton point de départ : un code postal, situé une fois (service public geo.api.gouv.fr, sans compte), gardé sur le téléphone
   function tzHome(cp) {
@@ -2343,7 +2352,7 @@
     // 4.43.1 (Yann : « je devrais voir Seloncourt et voir que j'y suis en liste d'attente ») : un tournoi où tu es déjà inscrit
     // ou en liste d'attente reste dans la liste (tzLine le dit), mais n'est jamais le conseil d'Ace (tzBest)
     return L.filter(function (t) { return t.from >= td && !tzYouth(t); })
-      .map(tzEval).filter(function (v) { return (v.ep || tzMine(v.t.id)) && (v.km == null || v.km <= P.km * 1.25); });
+      .map(tzEval).filter(function (v) { var me = tzMine(v.t.id); return (v.ep || me) && (v.km == null || v.km <= P.km * 1.25) && (me || tzLvlOk(v, tzLvl(P))); });
   }
   // 4.11 (Yann) : le filtre Tous / Tournois / TMC / Indivs ; la liste, le conseil d'Ace et sa conversation suivent le même filtre
   function tzShown() { var K = tzPrefs().kind || "all"; return tzAll().filter(function (v) { return K === "all" || tzKindOf(v) === K; }); }
@@ -2695,10 +2704,14 @@
   var DET_TZF = function () { // 4.6.0 (Yann) : où et quand chercher ; les mêmes réglages que la recherche Ten'Up (ville, rayon, dates)
     var P = tzPrefs(), b = "", seg = function (k, vals, cur, f) { return '<div class="seg tz-fs">' + vals.map(function (v) { return '<button data-a="tzSet" data-k="' + k + '" data-v="' + v + '" class="' + (v === cur ? "on" : "") + '">' + f(v) + "</button>"; }).join("") + "</div>"; };
     b += tzRow("D'où tu pars", '<span class="tz-fc">' + esc(P.city ? P.city + " · " + P.cp : "Pas encore choisi") + '</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Autre code postal" value=""><button class="btn small" data-a="tzCp">Changer</button></div>', "");
-    b += tzRow("Jusqu'à", seg("km", [20, 40, 80, 150], P.km, function (v) { return v + " km"; }), "");
+    // 4.44.0 (maquette validée par Yann le 30/11 : « une jauge comme sur Ten'Up ») : le rayon à la jauge, de 10 à 300 km
+    var ki = tzKmIdx(P.km);
+    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + TZ_KMS[ki] + " km</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>300 km</span></span>' +
+      '<span class="small tz-fn">Au-delà de 150 km, seulement les tournois de ton niveau et au-dessus, sinon il y en aurait des centaines.</span>', "");
     var to = new Date(today().getTime() + P.wk * 7 * 864e5);
     b += tzRow("Période", seg("wk", [4, 8, 12], P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
-    b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes", "");
+    b += tzRow("Niveau", seg("lvl", ["all", "up", "cash"], tzLvl(P), function (v) { return v === "all" ? "Tous" : v === "up" ? "Ton niveau et +" : "Dotés"; }) + '<span class="small tz-fn">Ton niveau et + : ouverts au moins jusqu\'à ton classement plus 2 échelons. Dotés : 1 000 € et plus.</span>', "");
+    b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes ou en liste d'attente", "");
     return { title: "Où et quand", sub: "La recherche passe par Ten'Up, avec ton compte.", body: '<div class="tz-sh">' + b + '</div><button class="btn primary" data-a="tzGo">Voir les tournois</button>' };
   };
   var DET_TZ = function (id) {
@@ -23425,7 +23438,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     dzSave: function (el) { var t = (S.tours || []).filter(function (x) { return x.id === el.dataset.v; })[0]; if (t) dzSaveRun(t); },
     dzSaveHere: function () { var e = editCtx(); if (e && e.dz) dzSaveRun(e.dz, function (ok) { if (ok) back(); }); }, // depuis « Tu n'as pas enregistré » : on part une fois enregistré
     tzWhere: function () { UI.sheet = { k: "tzf" }; render(); },
-    tzSet: function (el) { var P = tzPrefs(); P[el.dataset.k] = +el.dataset.v; save(); render(); },
+    tzSet: function (el) { var P = tzPrefs(), k = el.dataset.k; P[k] = k === "lvl" ? el.dataset.v : +el.dataset.v; save(); render(); },
     tzGo: function () { UI.sheet = null; tzSearch(true); render(); },
     persoReset: function (el) { S.prefs = S.prefs || {}; delete S.prefs[el.dataset.p]; save(); render(); toast("Affichage d'origine rétabli."); },
     nativeRepair: function () {
@@ -23541,6 +23554,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }, true);
   app.addEventListener("input", function (ev) {
     var el = ev.target;
+    if (el.dataset.tzkm) { var kv = TZ_KMS[+el.value] || 40, P0 = tzPrefs(); P0.km = kv; save(); el.style.setProperty("--p", Math.round(+el.value * 100 / (TZ_KMS.length - 1)) + "%"); var kl = document.getElementById("tz-kmv"); if (kl) kl.textContent = kv + " km";
+      Array.prototype.forEach.call(document.querySelectorAll('[data-a="tzSet"][data-k="lvl"]'), function (x) { x.classList.toggle("on", x.dataset.v === tzLvl(P0)); }); return; } // 4.44.0 : au-delà de 150 km, « Ton niveau et + » s'allume tout de suite
     if (el.dataset.ci && UI.ci) { UI.ci[el.dataset.ci] = +el.value; if (el.dataset.ci === "sl") UI.ci.src = false; var lb = document.getElementById("ci-v-" + el.dataset.ci); if (lb) lb.textContent = ciWord(el.dataset.ci, +el.value); var sr = el.dataset.ci === "sl" && el.parentNode.querySelector(".ci-src"); if (sr) sr.remove(); return; }
     if (el.tagName === "TEXTAREA") growTa(el);
     if (el.dataset.md === "opp") { UI.mdNew = UI.mdNew || {}; UI.mdNew.opp = el.value; return; } // 4.32.0
