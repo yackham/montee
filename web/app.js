@@ -2370,19 +2370,16 @@
   }
   function tzFavOf(id) { var n = tuNum(id); return ((S.tzFav && S.tzFav.list) || []).filter(function (f) { return tuNum(f.id) === n; })[0] || null; }
   function tzFind(id) { var n = tuNum(id); return ((S.tzr && S.tzr.list) || []).filter(function (x) { return tuNum(x.id) === n; })[0] || null; }
-  // 4.43.1 (Yann : « cliqué sur le cœur sans faire exprès, plus possible de le remettre ») : un favori retiré reste dans la liste,
-  // cœur vide, jusqu'à la fermeture de l'app, pour pouvoir le remettre d'un toucher
-  function tzFavGone() { var G = UI.tzFavOff || {}; return Object.keys(G).filter(function (k) { return !tzFavOf(k); }).map(function (k) { return G[k]; }); }
   function tzFavT(f) { // un favori hors de ta recherche : un tournoi en forme Montée, complété par sa fiche à l'ouverture
     UI.tzFavT = UI.tzFavT || {}; return UI.tzFavT[f.id] || (UI.tzFavT[f.id] = { id: f.id, name: f.name, from: f.from, to: f.to, club: f.club, city: "", online: f.online, payOnline: f.payOnline, eps: null }); }
   function tzFavHtml() { // Mes épreuves : tes favoris à venir, sans lancer de recherche
-    var td = E.iso(today()), L = ((S.tzFav && S.tzFav.list) || []).concat(tzFavGone()).filter(function (f) { return (f.to || f.from) >= td; });
+    var td = E.iso(today()), L = ((S.tzFav && S.tzFav.list) || []).filter(function (f) { return (f.to || f.from) >= td; });
     if (!L.length) return "";
     // 4.11.1 (Yann : « pas rater la date d'inscription ») : la fiche de chaque favori est lue (clôture) ; ceux qui ferment dans 14 jours passent devant
     var V = L.map(function (f) { return tzEval(tzFind(f.id) || tzFavT(f)); }), soon = function (v) { return v.close != null && v.close <= 14 ? v.close : 999; };
     V.sort(function (a, b) { return soon(a) - soon(b) || (a.t.from < b.t.from ? -1 : 1); });
     tzFavFiches(V);
-    return '<div class="blk tz-list tz-favs"><div class="blk-h"><span class="eyebrow">Tes favoris</span><span class="small">' + (L.length - tzFavGone().length) + "</span></div>" + V.map(function (v) { return tzLine(v, true); }).join("") + "</div>";
+    return '<div class="blk tz-list tz-favs"><div class="blk-h"><span class="eyebrow">Tes favoris</span><span class="small">' + L.length + "</span></div>" + V.map(function (v) { return tzLine(v, true); }).join("") + "</div>";
   }
   function tzFavFiches(V) { // une lecture légère par favori pas encore lu, au rythme d'un humain
     if (UI.tzFavFi) return; UI.tzFi = UI.tzFi || {}; var todo = V.filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; }).slice(0, 10); if (!todo.length) return;
@@ -2710,7 +2707,7 @@
     return { title: "Où et quand", sub: "La recherche passe par Ten'Up, avec ton compte.", body: '<div class="tz-sh">' + b + '</div><button class="btn primary" data-a="tzGo">Voir les tournois</button>' };
   };
   var DET_TZ = function (id) {
-    var fv = tzFavOf(id) || (UI.tzFavOff || {})[tuNum(id)], t = tzFind(id) || (fv && tzFavT(fv)); if (!t) return null;
+    var fv = tzFavOf(id), t = tzFind(id) || (fv && tzFavT(fv)); if (!t) return null;
     var mine = tzMine(id), v = tzEval(t), e = v.ep, plus = isSup(), best = tzBest(), open = plus || (best && best.t.id === id), num = tuNum(t.id), b = "";
     // 4.11.1 (maquette « fiche v2 » validée par Yann le 25/11) : l'essentiel en 4 cases, la phrase d'Ace, puis le pratique
     var cell = function (l, v1, s1, cls) { return '<div class="tzv-c"><span class="tzv-l">' + l + '</span><span class="tzv-v' + (cls ? " " + cls : "") + '">' + v1 + '</span><span class="tzv-s">' + s1 + "</span></div>"; };
@@ -23467,15 +23464,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     tzKind: function (el) { tzPrefs().kind = el.dataset.v || "all"; save(); render(); haptic("light"); },
     tzMineGo: function (el) { UI.sheet = null; location.hash = "#/tournoi/" + el.dataset.v; render(); },
     tzFav: function (el) { // 4.11 : le cœur, le même que sur Ten'Up ; affiché tout de suite, puis vérifié en relisant tes favoris
-      var id = el.dataset.v, f = tzFavOf(id), g = (UI.tzFavOff || {})[tuNum(id)], t = tzFind(id) || (UI.tzFavT || {})[tuNum(id)] || g || {}; haptic("light");
+      var id = el.dataset.v, f = tzFavOf(id), t = tzFind(id) || (UI.tzFavT || {})[tuNum(id)] || {}; haptic("light");
       if (!NATIVE || !S.tenup.linked) { toast("Relie Ten'Up pour garder tes favoris"); return; }
       if (f && !f.fid) { tzFavs(true); toast("Un instant, Ten'Up enregistre ton favori"); return; }
       var L = (S.tzFav && S.tzFav.list) || [], before = L.slice();
       S.tzFav = { at: (S.tzFav || {}).at || 0, list: f ? L.filter(function (x) { return x !== f; }) : L.concat([{ id: tuNum(id), fid: "", name: t.name || "Tournoi", from: t.from || "", to: t.to || "", club: t.club || "", online: !!t.online, payOnline: !!t.payOnline }]) }; render();
       tenupQuery(f ? "favDel" : "favSet", f ? { fid: f.fid } : { t: tuNum(id) }).then(function (r) {
-        if (r && r.list) { UI.tzFavOff = UI.tzFavOff || {}; if (f) UI.tzFavOff[tuNum(id)] = f; else delete UI.tzFavOff[tuNum(id)];
-          S.tzFav = { at: Date.now(), list: r.list }; save(); render(); try { scheduleOuvNotif(); } catch (e) {}
-          if (f) toastAct("Retiré de tes favoris, sur Ten'Up aussi", "tzFav", "Annuler", id, true); else toast("Dans tes favoris, sur Ten'Up aussi", true); }
+        if (r && r.list) { S.tzFav = { at: Date.now(), list: r.list }; save(); render(); try { scheduleOuvNotif(); } catch (e) {} toast(f ? "Retiré de tes favoris" : "Dans tes favoris, sur Ten'Up aussi", true); }
         else { S.tzFav = { at: (S.tzFav || {}).at || 0, list: before }; render(); toast("Ten'Up n'a pas répondu, réessaie"); }
       });
     },
