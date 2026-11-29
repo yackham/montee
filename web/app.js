@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.42.8",
+    VERSION: "4.43.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -773,7 +773,7 @@
     if (location.hash.indexOf("#import=") === 0) return handleImportHash();
     // 4.21 (Yann) : quitter Ace par un lien garde toute la conversation (bulle « Continuer avec Ace » sur toutes les pages, jusqu'au ✕)
     aceKeep();
-    var r = route(); UI.sheet = null; UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
+    var r = route(); UI.sheet = UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : null; UI.tzOpenNx = null; UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = null; UI.plHost = null;
     if (!/^tournoi\//.test(r)) { UI.trR = null; UI.trHits = null; }
@@ -2357,7 +2357,7 @@
   function tzFavs(force) {
     if (!NATIVE || !S.tenup.linked || S.tenup.expired || offline() || UI.tzFavBusy) return;
     if (!force && S.tzFav && Date.now() - (S.tzFav.at || 0) < 30 * 6e4) return;
-    UI.tzFavBusy = true; tenupQuery("favs", {}).then(function (r) { UI.tzFavBusy = false; if (!r || r.error || !r.list) return; S.tzFav = { at: Date.now(), list: r.list }; save(); render(); });
+    UI.tzFavBusy = true; tenupQuery("favs", {}).then(function (r) { UI.tzFavBusy = false; if (!r || r.error || !r.list) return; S.tzFav = { at: Date.now(), list: r.list }; save(); render(); try { scheduleOuvNotif(); } catch (e) {} });
   }
   function tzFavOf(id) { var n = tuNum(id); return ((S.tzFav && S.tzFav.list) || []).filter(function (f) { return tuNum(f.id) === n; })[0] || null; }
   function tzFind(id) { var n = tuNum(id); return ((S.tzr && S.tzr.list) || []).filter(function (x) { return tuNum(x.id) === n; })[0] || null; }
@@ -2376,7 +2376,7 @@
     if (UI.tzFavFi) return; UI.tzFi = UI.tzFi || {}; var todo = V.filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; }).slice(0, 10); if (!todo.length) return;
     UI.tzFavFi = true; var ch = Promise.resolve();
     todo.forEach(function (v) { UI.tzFi[v.t.id] = 1; ch = ch.then(function () { return tzFiche(v.t, true); }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }); });
-    ch.then(function () { UI.tzFavFi = false; save(); if (route() === "tournoi" && !UI.sheet) render(); });
+    ch.then(function () { UI.tzFavFi = false; save(); try { scheduleOuvNotif(); } catch (e) {} if (route() === "tournoi" && !UI.sheet) render(); });
   }
   // 4.11.1 (maquette validée par Yann le 25/11) : Ta saison et Trouver un tournoi, en deux tuiles côte à côte
   function meTilesHtml() {
@@ -2413,7 +2413,7 @@
       ((t.surf || []).length ? '<span class="tz-sf" aria-label="' + esc(t.surf.join(", ")) + '">' + t.surf.map(surfPic).join("") + "</span>" : "") + (tot ? '<span class="tz-cup">' + TZ_CUP + tot + " €</span>" : "");
     var mine = tzMine(t.id); // 4.11.2 (Yann) : un favori où tu es déjà : on le dit, au lieu de pousser à l'inscription
     var hot = mine ? '<span class="tz-v">' + (mine.wait ? "Tu es en liste d'attente" : "Tu es inscrit") + "</span>" : v.clash.length ? '<span class="tz-w">' + esc("En même temps : " + v.clash[0].t) + "</span>"
-      : v.ins ? '<span class="tz-w">' + esc(v.ins.txt) + "</span>"
+      : v.ins ? '<span class="tz-w">' + esc(v.ins.k === "soon" && tzOuvOn(t.id) ? v.ins.txt.replace(/^Inscriptions à partir du/, "Ouverture le") + " · rappel prévu" : v.ins.txt) + "</span>"
       : v.close != null && v.close <= 7 ? '<span class="tz-w">' + esc(v.close === 0 ? "Inscriptions closes ce soir" : "Inscriptions closes dans " + plural(v.close, "jour")) + "</span>"
       : v.thr || v.rel ? '<span class="tz-v">' + (open ? esc(v.thr ? "Avant que des points sortent (" + fdate(E.iso(v.thr.rel)) + ")" : "Compte pour la sortie du " + fdate(E.iso(v.rel))) : pwX("Avant que des points sortent")) + "</span>" : "";
     return '<button class="row tz-t" data-a="tzOpen" data-v="' + esc(t.id) + '">' + tzBillet(t.from) + '<span class="grow"><span class="t">' + esc(t.name) + '</span><span class="s">' + esc(sub) + "</span>" + (ln ? '<span class="tz-ln">' + ln + "</span>" : "") + hot + "</span>" + tzHeart(t.id) + "</button>";
@@ -2712,15 +2712,19 @@
       : "tes victoires compteront à la sortie du " + dS(E.nextRelease(E.parseDate(t.to || t.from)));
     var say = v.clash.length ? "Attention, ça tombe en même temps que " + v.clash.map(function (x) { return x.t.replace(/^Indispo : /, "ton indispo : "); }).join(" et ") + "."
       : "Rien d'autre ces jours-là, et " + (open ? esc(when) : pwX("tes victoires compteront à la sortie du 2 déc.")) + ".";
+    if (/\.\.$/.test(say)) say = say.slice(0, -1); // « 6 avr.. » : la date abrégée porte déjà son point
     b += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(t.id) + '">' + coBall("tzv" + t.id, v.clash.length ? "concentree" : "repos", "sm") + '<span class="tzv-bub">' + (v.clash.length ? esc(say) : say) + "</span></div>";
-    var pr = tzLieu(t, [t.club, t.city].filter(Boolean).map(insCase).join(", ")) + tzJa(t, num) + tzMoreRows(t, tzRow, true); // la surface est déjà dans la case « Courts »
+    var soon = v.ins && v.ins.k === "soon" && e && e.open ? fdate(e.open).replace(/ \d{4}$/, "") : "", ouv = soon && tzOuvOn(t.id);
+    // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : le rappel de l'ouverture des inscriptions, pour les favoris
+    var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "") : soon && NATIVE && S.tenup.linked && !tzFavOf(t.id) ? tzRow("Rappel", "Mets-le en favori pour être prévenu de l'ouverture", "") : "") +
+      tzLieu(t, [t.club, t.city].filter(Boolean).map(insCase).join(", ")) + tzJa(t, num) + tzMoreRows(t, tzRow, true); // la surface est déjà dans la case « Courts »
     if (t.payReq) pr += tzRow("Paiement", "En ligne, obligatoire pour être inscrit", ""); else if (t.payOnline) pr += tzRow("Paiement", "En ligne ou sur place", "");
     if (e && !e.wait && e.fmt === "tmc") pr += tzRow("Format", "TMC : plusieurs matchs, même si tu perds le premier", ""); else if (t.kind === "indiv") pr += tzRow("Format", "Indivs : une poule, puis un tableau", "");
     if ((!t.ja || !t.ja.name || t.eps == null) && !(UI.tzFi || {})[t.id] && NATIVE && S.tenup.linked) { UI.tzFi = UI.tzFi || {}; UI.tzFi[t.id] = 1; setTimeout(function () { tzFiche(t); }, 600); } // 4.6.0 : épreuves et juge-arbitre en direct (Yann)
     return { title: t.name, hd: tzHeart(t.id), sub: [fdate(t.from) + (t.to && t.to !== t.from ? " – " + fdate(t.to) : ""), t.club ? insCase(t.club) : ""].filter(Boolean).join(" · "),
       body: b + '<div class="tzv-h">Pratique</div><div class="tz-sh blk tz-blk tz-c">' + pr + "</div>" + // 4.26.4 (Yann) : la section Pratique dans un encart, comme les autres sections (open ? "" : '<div class="pa-cta"><span><b>Avec Montée+</b> : le bon moment pour chaque tournoi : avant la sortie du classement, avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Essayer 1 mois offert ›</button></div>') +
         '<div class="tz-cta">' + (mine ? '<button class="btn primary" data-a="tzMineGo" data-v="' + esc(mine.id) + '">' + (mine.wait ? "Tu es en liste d'attente : voir" : "Tu es inscrit : voir") + '</button>' /* 4.26.4 (Yann) : plus de phrase sous le bouton */
-          : '<button class="btn primary" data-a="tzTu" data-v="/tournoi/' + esc(num) + '" data-t="S\'inscrire">S\'inscrire sur Ten\'Up</button><p class="small tz-foot">Ten\'Up s\'ouvre dans Montée avec ta connexion : tu choisis ton épreuve, tes indispos et tu paies sur Ten\'Up. Ton inscription arrive ensuite dans Mes épreuves.</p>') + "</div>" }; // 4.26.4 (Yann) : le bouton reste visible en bas de la feuille
+          : '<button class="btn primary" data-a="tzTu" data-v="/tournoi/' + esc(num) + '" data-t="S\'inscrire">S\'inscrire sur Ten\'Up' + (soon ? " dès le " + soon : "") + '</button><p class="small tz-foot">' + (ouv ? "Le tournoi est dans tes favoris : Montée t'envoie un rappel la veille et le jour de l'ouverture, pour t'inscrire parmi les premiers." : 'Ten\'Up s\'ouvre dans Montée avec ta connexion : tu choisis ton épreuve, tes indispos et tu paies sur Ten\'Up. Ton inscription arrive ensuite dans Mes épreuves.') + '</p>') + "</div>" }; // 4.26.4 (Yann) : le bouton reste visible en bas de la feuille
   };
   var REFRESH_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
   function agoLab(ts) { var m = Math.round((Date.now() - ts) / 6e4); return m < 2 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : m < 1440 ? "il y a " + Math.round(m / 60) + " h" : "il y a " + plural(Math.round(m / 1440), "jour"); }
@@ -19453,15 +19457,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mo = syMoments().join(","); UI.syMomK = mo; // 4.5.0 (B1)
     Tenup.setState({ state: JSON.stringify(st), script: bgScript, moments: mo }).catch(function () {});
     scheduleReleaseNotif();
+    try { scheduleOuvNotif(); } catch (e) {}
     try { lmNotif(); } catch (e) {} // 4.17 : les montées du club
     try { scheduleTeamsNotif(); schedulePoolNotif(); } catch (e) {}
     try { scheduleCoachNotif(); } catch (e) {}
   }
   // 3.49 (maquette validée) : chaque notification se règle dans Réglages › Notifications
-  var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, seance: 1 };
+  var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} }
+  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
   function aceRemSync() {
     if (!NATIVE || !S.notif || !LN) return;
@@ -19529,6 +19534,33 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     LN.cancel({ notifications: [{ id: 1001 }, { id: 1002 }, { id: 1003 }, { id: 1004 }] }).catch(function () {}).then(function () {
       if (list.length) return LN.schedule({ notifications: list });
     }).catch(function () {});
+  }
+  // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : l'ouverture des inscriptions de tes tournois favoris,
+  // la veille à 19 h et le jour J (à l'heure donnée par Ten'Up, sinon 8 h). Notifications locales, ids 2500 à 2519 (10 favoris).
+  // La date vient de la fiche publique de TON épreuve (tzEp) ; gardée dans S.tzOuv pour ne pas perdre un rappel avant la relecture des fiches.
+  function tzOuvOn(id) { return NATIVE && !!LN && !!S.notif && np("ouv") && !SK && !!tzFavOf(id); }
+  function scheduleOuvNotif() {
+    if (SK || !NATIVE || !LN || !S.tenup.linked) return;
+    var td = E.iso(today()), favs = (S.tzFav && S.tzFav.list) || [], O = S.tzOuv = S.tzOuv || {}, keep = {};
+    if (S.tzFav) { tzFavs(false); tzFavFiches(favs.map(function (f) { return { t: tzFind(f.id) || tzFavT(f) }; })); }
+    favs.forEach(function (f) {
+      var k = String(tuNum(f.id)), t = tzFind(f.id) || tzFavT(f), ep = t.eps != null ? tzEp(t) : undefined;
+      if (ep) O[k] = { o: ep.open || "", h: ep.openH || "", n: t.name || f.name || "Tournoi", e: ep.name || "", r: tzRange(ep) };
+      else if (ep === null) delete O[k]; // fiche lue : pas d'épreuve pour toi
+      if (O[k]) keep[k] = 1;
+    });
+    if (S.tzFav) Object.keys(O).forEach(function (k) { if (!keep[k] || !O[k].o || O[k].o < td) delete O[k]; });
+    var now = new Date(), list = [], cancel = [];
+    for (var i = 2500; i < 2520; i++) cancel.push({ id: i });
+    if (S.notif && np("ouv")) Object.keys(O).filter(function (k) { return O[k].o > td; }).sort(function (a, b) { return O[a].o < O[b].o ? -1 : 1; }).slice(0, 10).forEach(function (k, i) {
+      var x = O[k], d = E.parseDate(x.o), hm = (x.h || "08:00").split(":"), eve = new Date(d.getTime()), jj = new Date(d.getTime());
+      eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0); jj.setHours(+hm[0], +hm[1] || 0, 0, 0);
+      var ep = [((x.e || "").replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), x.r].filter(Boolean).join(", "), url = { url: "montee://open/tournoi?tz=" + k };
+      if (eve > now) list.push({ id: 2500 + 2 * i, title: "Inscriptions demain : " + x.n, body: (ep ? "Ton épreuve (" + ep + ")" : "Ton épreuve") + " ouvre demain" + (x.h ? " à " + coHour(x.h) : "") + " sur Ten'Up. Inscris-toi tôt pour éviter la liste d'attente.", schedule: { at: eve }, extra: url });
+      if (jj > now) list.push({ id: 2501 + 2 * i, title: "C'est ouvert : " + x.n, body: "Les inscriptions sont ouvertes. Touche pour t'inscrire depuis Montée.", schedule: { at: jj }, extra: url });
+    });
+    var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, +n.schedule.at]; })); if (key === UI.ouvKey) return; UI.ouvKey = key; save();
+    LN.cancel({ notifications: cancel }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
   }
   // 3.69 : rencontre par équipes (la veille à 19 h, ou le jour même à 9 h) : contre qui, à domicile ou à l'extérieur, où en est ton équipe
   var lastTeamNotifKey = "";
@@ -20340,7 +20372,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var tb = /(^|&)tab=(\w+)/.exec(qs); if (tb) UI.fafTab = tb[2]; // widget « Joueurs suivis » // widget « Points à défendre » : droit sur sa courbe
       // 3.81 : widget Ace : l'accueil, puis Ace ouvert sur la question du moment
       if (pth[0] === "ace") { go(""); try { var av = aceNow().v || ""; aceAsk(av); render(); } catch (e) {} return; }
-      go(pth[0] || ""); return;
+      var tzo = /(^|&)tz=(\d+)/.exec(qs); // 4.43.0 : rappel d'ouverture des inscriptions : la fiche du tournoi
+      if (tzo && location.hash !== "#/" + pth[0]) UI.tzOpenNx = tzo[2]; else if (tzo) UI.sheet = { k: "tz", v: tzo[2] }; go(pth[0] || ""); return;
     }
     var q = {}; (m[2].split("?")[1] || "").split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ""); });
     if (q.id && q.d) { A.slotYes({ dataset: { id: q.id, d: q.d } }); go(""); }
@@ -21148,7 +21181,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var grp = function (h, rows) { return '<h2 class="nf-gh">' + h + '</h2><div class="nf-grp' + (S.notif ? "" : " off") + '">' + rows.join("") + "</div>"; };
     s += grp("Tes matchs", [row("hom", "Match homologué", "Résultat, points gagnés, ce qu'il te manque"), row("poule", "Ta poule et ton tableau", "Un match joué dans ta poule, ton prochain adversaire connu"), row("avant", "Avant tes matchs", "La veille de tes matchs, et le jour J l'heure de partir" + (lock ? " · ta revanche et tes adversaires qui bougent avec Montée+" : ", avec ta revanche s'il t'a battu, et tes adversaires qui bougent")), row("apres", "Après tes matchs", "Le lendemain, 9 h : note le score et ton ressenti"), row("eq", "Tes rencontres par équipes", "La veille : contre qui, domicile ou extérieur, ta place au classement")]);
     s += grp("Ton classement", [row("sortie", "Sortie du classement", "La veille et le jour J, les points à défendre"), row("coach", "Ace", "Le lundi : ta semaine et le match qui compte. Avec Montée+ : tes chances qui bougent et tes consignes remplies"), row("jalons", "Jalons de saison", "Records, paliers de victoires, une fois par mois au plus")]);
-    var oth = [row("fol", "Joueurs suivis", "Chacun de leurs résultats sur Ten'Up, et quand ils montent"), row("insc", "Inscriptions", "Liste d'attente : tu passes au tableau"), row("club", "Les montées du club", "Le matin de la sortie, les joueurs du club qui devraient monter"), row("seance", "Séance du jour", "Le jour de ton créneau, 1 h 30 avant. En « Tout », aussi les jours sans match, à 9 h")];
+    var oth = [row("fol", "Joueurs suivis", "Chacun de leurs résultats sur Ten'Up, et quand ils montent"), row("insc", "Inscriptions", "Liste d'attente : tu passes au tableau"), row("ouv", "Ouverture des inscriptions", "Tes tournois favoris : la veille au soir et le jour où les inscriptions ouvrent"), row("club", "Les montées du club", "Le matin de la sortie, les joueurs du club qui devraient monter"), row("seance", "Séance du jour", "Le jour de ton créneau, 1 h 30 avant. En « Tout », aussi les jours sans match, à 9 h")];
     if (HC_OK && hcOn()) oth.push('<label class="nf-row"><span class="nf-r"><b>Séances de la montre</b><small>Une nouvelle séance à enregistrer</small></span><input type="checkbox" role="switch" data-a="hcNotify"' + (S.health.notify !== false ? " checked" : "") + (S.notif ? "" : " disabled") + "></label>");
     s += grp("Les autres", oth);
     var lv = np("lvl"), LV = { ess: "Tes matchs, ta poule et ton classement, rien d'autre.", norm: "En plus, 3 autres par semaine au plus (copains, jalons…) : on garde les plus importantes.", tout: "Tout ce que tu as activé, sans limite." };
@@ -21160,8 +21193,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.42.0" : "4.42.0", // 4.42 : tes dispos dans l'Agenda (Yann, 28/11)
+    v: IOS ? "4.43.0" : "4.43.0", // 4.43 : le rappel de l'ouverture des inscriptions (Yann, 29/11)
     pages: [
+      // 4.43 (Yann, 29/11/2026, maquette validée) : demande d'un testeur, s'inscrire parmi les premiers
+      { hero: true, title: "Montée 4.43", text: "Tes tournois favoris ne t'échappent plus : Montée te rappelle quand les inscriptions ouvrent." },
+      { tag: "Nouveau", tone: "rose", title: "L'ouverture des inscriptions", vis: "ouv443", text: "Un tournoi en favori n'ouvre pas encore ses inscriptions ? Montée te prévient la veille au soir et le jour J, pour t'inscrire parmi les premiers et éviter la liste d'attente. Réglages › Notifications." },
       // 4.42 (Yann, 28/11/2026, maquettes validées) : une indispo ou d'autres horaires sur une période, tes tournois suivent d'un coup
       { hero: true, title: "Montée 4.42", text: "Vacances, blessure, soirées seulement : dis-le une fois dans l'Agenda, tes tournois suivent." },
       { tag: "Nouveau", tone: "rose", title: "Tes dispos, dans l'Agenda", vis: "ag442", text: "Une indispo ou d'autres horaires sur une période : Montée te montre les tournois concernés et met leurs dispos à jour sur Ten'Up d'un coup. Si un tournoi ne suit pas tes indispos, l'Agenda te le signale." },
@@ -21366,7 +21402,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["awa433", "md432", "cv430", "ace430", "wp428"] : ["md432", "avm428", "ann427", "pl427", "ms425"]; // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
+      var PHARES = IOS ? ["ouv443", "ag442", "ca441", "awa433", "md432"] : ["ouv443", "ag442", "ca441", "md432", "avm428"]; // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -21444,6 +21480,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
+    if (k === "ouv443") { var ouR = function (h, t, u) { return '<span style="display:flex;gap:10px;align-items:flex-start;background:rgba(242,243,245,.92);color:#15171B;border-radius:16px;padding:10px 12px;margin-top:8px"><span style="width:30px;height:30px;flex:none;border-radius:8px;background:#1F5C3E;display:grid;place-items:center;color:#D4E64A;font-weight:900">M</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">' + t + '</b><span style="font-size:11.5px;color:#5B6068">' + h + '</span></span><span style="font-size:12.5px;line-height:1.3">' + u + "</span></span></span>"; };
+      return nvc('<span class="nv-k" style="color:#F0915F">INSCRIPTIONS LE 19 DÉC.</span>' + ouR("19:00", "Inscriptions demain : Open de Valfleur", "Ton épreuve ouvre demain sur Ten'Up. Inscris-toi tôt pour éviter la liste d'attente.") + ouR("8:00", "C'est ouvert : Open de Valfleur", "Touche pour t'inscrire depuis Montée.")); }
     if (k === "ag442") { var agR = function (ic, c, t, u, x) { return '<span style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:' + (x ? "1px solid rgba(255,255,255,.1)" : "0") + '"><span style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:' + c + '29;color:' + c + ';font-weight:900">' + ic + '</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><b style="font-size:14px;color:#F2F3F5">' + t + '</b><span style="font-size:11.5px;color:#9AA0A8">' + u + "</span></span></span>"; };
       return nvc('<span style="display:block;background:#23262C;border-radius:18px;padding:4px 14px"><span style="display:block;font-size:10px;font-weight:800;letter-spacing:.06em;color:#9AA0A8;padding-top:10px">TES DISPOS</span>' + agR("!", "#F0915F", "Open de Noël du TC Exemple", "Ten'Up te croit dispo le 21 et le 22 déc.", 0) + agR("+", "#D4E64A", "Une indispo ou d'autres horaires", "Sur une période : tes tournois suivent d'un coup", 1) + "</span>"); }
     if (k === "ca441") { var caR = function (j, n, c, e, t, u) { return '<span style="display:flex;gap:12px;align-items:center;padding:9px 0;border-top:' + (n !== "6" ? "1px solid rgba(255,255,255,.1)" : "0") + '"><span style="width:36px;text-align:center;font-size:11px;font-weight:700;color:#9AA0A8;line-height:1.15">' + j + '<b style="display:block;font-size:17px;color:#F2F3F5">' + n + '</b></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:' + c + '">' + e + '</span><b style="font-size:14px;color:#F2F3F5">' + t + '</b><span style="font-size:11.5px;color:#9AA0A8">' + u + "</span></span></span>"; };
@@ -23318,7 +23356,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var L = (S.tzFav && S.tzFav.list) || [], before = L.slice();
       S.tzFav = { at: (S.tzFav || {}).at || 0, list: f ? L.filter(function (x) { return x !== f; }) : L.concat([{ id: tuNum(id), fid: "", name: t.name || "Tournoi", from: t.from || "", to: t.to || "", club: t.club || "", online: !!t.online, payOnline: !!t.payOnline }]) }; render();
       tenupQuery(f ? "favDel" : "favSet", f ? { fid: f.fid } : { t: tuNum(id) }).then(function (r) {
-        if (r && r.list) { S.tzFav = { at: Date.now(), list: r.list }; save(); render(); toast(f ? "Retiré de tes favoris" : "Dans tes favoris, sur Ten'Up aussi", true); }
+        if (r && r.list) { S.tzFav = { at: Date.now(), list: r.list }; save(); render(); try { scheduleOuvNotif(); } catch (e) {} toast(f ? "Retiré de tes favoris" : "Dans tes favoris, sur Ten'Up aussi", true); }
         else { S.tzFav = { at: (S.tzFav || {}).at || 0, list: before }; render(); toast("Ten'Up n'a pas répondu, réessaie"); }
       });
     },
@@ -23756,6 +23794,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var u = ev && ev.notification && ev.notification.extra && ev.notification.extra.url, mm = u && /joueur\/(\w+)/.exec(u);
         if (mm) { var f = (S.follow || {})[mm[1]]; if (f && f.hit) openScout(f.hit); }
         var mt = u && /tournoi\/(\w+)/.exec(u); if (mt && tourOf(mt[1])) go("tournoi/" + mt[1]);
+        if (u && /open\/tournoi\?tz=\d+/.test(u)) widgetAction(u); // 4.43.0 : rappel d'ouverture des inscriptions : Mes épreuves, puis la fiche du tournoi
         if (u && /open\/coach/.test(u)) go(PLUS_LOCK() ? "courbes" : "coach");
         if (u && /open\/seance/.test(u)) go("seance");
         if (u && /open\/montees/.test(u)) go("montees"); // 4.17
