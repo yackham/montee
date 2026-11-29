@@ -546,6 +546,9 @@ final class TenupConnectViewController: UIViewController {
 // Lecture silencieuse (WKWebView invisible), avec délai maximum.
 enum TenupSilentRefresh {
     private static var current: TenupFetcher?
+    private static var stopCurrent: (() -> Void)?
+    /// 4.42.7 : iOS a coupé la vérification : la page cachée s'arrête aussi (avant, elle continuait et gênait le passage suivant)
+    static func cancel() { DispatchQueue.main.async { stopCurrent?() } }
 
     /// early (4.18.1, arrière-plan) : le script part dès que la page Ten'Up arrive, sans attendre ses images,
     /// publicités et scripts (le site complet ne finissait jamais de charger dans le temps laissé par iOS).
@@ -562,9 +565,10 @@ enum TenupSilentRefresh {
                 fetcher.onResult = nil
                 fetcher.stop()
                 fetcher.webView.removeFromSuperview()
-                if current === fetcher { current = nil }
+                if current === fetcher { current = nil; stopCurrent = nil }
                 completion(text)
             }
+            stopCurrent = { finish("MONTEE-ERR annulée") }
             var retried = false
             fetcher.onResult = { text in
                 // Lancé tôt, le script peut être coupé par une redirection de la page : on le relance une fois sur la page suivante
@@ -660,6 +664,9 @@ final class NativeTenup {
             DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { n.end("MONTEE-ERR délai dépassé [direct]") }
         }
     }
+
+    /// 4.42.7 : iOS a coupé la vérification : la lecture en cours s'arrête aussi
+    static func cancel() { DispatchQueue.main.async { current?.end("MONTEE-ERR annulée") } }
 
     func end(_ text: String) {
         if ended { return }
@@ -1591,9 +1598,14 @@ enum MonteeBackground {
             task.setTaskCompleted(success: ok)
             return true
         }
+        let started = Date()
         task.expirationHandler = {
             if complete(false) {
-                log("interrompu")
+                // 4.42.7 : au bout de combien de secondes iOS a coupé, et la lecture en cours est arrêtée
+                // (avant, elle continuait, se faisait « remplacer » par le passage suivant et notait un faux refus de Ten'Up)
+                log("interrompu:\(Int(Date().timeIntervalSince(started)))")
+                NativeTenup.cancel()
+                TenupSilentRefresh.cancel()
                 DispatchQueue.main.async { completed = true; busy = false }
             }
         }
@@ -1628,6 +1640,7 @@ enum MonteeBackground {
             }
         }
         NativeTenup.run(script: script, timeout: min(18, timeout - 4)) { direct in
+            if signaled || completed { return } // 4.42.7 : passage déjà coupé par iOS : rien à noter de plus
             if direct.hasPrefix("MONTEE1") || direct.contains("maintenance") { finish(direct); return }
             log("direct-ko:" + directWhy(direct))
             // 4.31.2 : la page Ten'Up cachée (navigateur complet) seulement pendant une vérification longue,
