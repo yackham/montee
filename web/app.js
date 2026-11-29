@@ -2266,8 +2266,8 @@
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
   function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
-    var a = t.from, b = t.to || t.from, out = [];
-    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
+    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : ""; // 4.43.1 : pas de collision avec soi-même
+    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
     (S.off || []).forEach(function (o) { if (o.k !== "hr" && o.from <= b && o.to >= a) out.push({ d: o.from, t: "Indispo" + (o.lab ? " : " + o.lab : ""), ty: "off" }); });
     return out;
   }
@@ -2280,7 +2280,7 @@
     var forRel = end && end < E.iso(rel) ? rel : null, forThr = thr && end && end < E.iso(thr.rel) ? thr : null;
     var cl = (ep && ep.close) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
     var close = cl && cl >= E.iso(today()) ? dGap(cl) : null, ins = tzInsSt(t, ep, cl, close);
-    var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0);
+    var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0) - (tzMine(t.id) ? 150 : 0); // 4.43.1 : déjà inscrit ou en attente : en bas des conseillés
     return { t: t, ep: ep, km: km, clash: clash, rel: forRel, thr: forThr, close: close, cl: cl, ins: ins, score: score };
   }
   // 4.11.1 (Yann : « savoir si on peut encore s'inscrire ou si c'est liste d'attente, sans ouvrir la fiche ») :
@@ -2340,12 +2340,14 @@
   }
   function tzAll() {
     var P = tzPrefs(), L = (S.tzr && S.tzr.list) || [], td = E.iso(today());
-    return L.filter(function (t) { return t.from >= td && !tzYouth(t) && !(toursAll().some(function (x) { return x.tuid && tuNum(x.tuid) === tuNum(t.id); })); })
-      .map(tzEval).filter(function (v) { return v.ep && (v.km == null || v.km <= P.km * 1.25); });
+    // 4.43.1 (Yann : « je devrais voir Seloncourt et voir que j'y suis en liste d'attente ») : un tournoi où tu es déjà inscrit
+    // ou en liste d'attente reste dans la liste (tzLine le dit), mais n'est jamais le conseil d'Ace (tzBest)
+    return L.filter(function (t) { return t.from >= td && !tzYouth(t); })
+      .map(tzEval).filter(function (v) { return (v.ep || tzMine(v.t.id)) && (v.km == null || v.km <= P.km * 1.25); });
   }
   // 4.11 (Yann) : le filtre Tous / Tournois / TMC / Indivs ; la liste, le conseil d'Ace et sa conversation suivent le même filtre
   function tzShown() { var K = tzPrefs().kind || "all"; return tzAll().filter(function (v) { return K === "all" || tzKindOf(v) === K; }); }
-  function tzBest(L) { return (L || tzShown()).slice().sort(function (a, b) { return b.score - a.score; }).filter(function (x) { return !x.clash.length; })[0] || null; }
+  function tzBest(L) { return (L || tzShown()).slice().sort(function (a, b) { return b.score - a.score; }).filter(function (x) { return !x.clash.length && !tzMine(x.t.id); })[0] || null; }
   function tzFicheAuto() { // 4.11 : les fiches (épreuves, classements, surface, dotation) de toute la liste, en lecture légère, au rythme d'un humain
     if (UI.tzFiBusy) return; UI.tzFi = UI.tzFi || {};
     var todo = tzAll().sort(function (a, b) { return b.score - a.score; }).slice(0, 30).filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; });
@@ -11861,7 +11863,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (t) { var lim = (t.ins.more || {}).dispoLim, tn = (t.name || "Ton tournoi").trim(); L.push({ q: "dv-dz", ask: "Je suis dispo quand pour « " + tn + " » ?", ic: DV_CAL, t: "Tes dispos", s: tn + (lim ? " · à changer avant le " + fdate(lim) : " · " + fdate(t.from)) }); }
       if (all || !S.hbSeen) L.push({ q: "dv-hb", ask: "Je suis dispo quand, d'habitude ?", ic: I.clock, t: "Tes créneaux habituels", s: "Tes heures, pour tous tes tournois" });
       if (!(S.tours || []).some(function (x) { return (x.to || x.from) >= td && x.from <= in30; })) {
-        var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown() : []; } catch (e) {}
+        var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown().filter(function (v) { return !tzMine(v.t.id); }) : []; } catch (e) {}
         L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, sans collision" });
       }
     }
@@ -11892,7 +11894,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
     if (q === "dv-tz") {
-      var L = []; try { L = tzShown().slice().sort(function (a, b) { return b.score - a.score; }); } catch (e) {} if (!L.length) return null; var P = tzPrefs();
+      var L = []; try { L = tzShown().filter(function (v) { return !tzMine(v.t.id); }).sort(function (a, b) { return b.score - a.score; }); } catch (e) {} if (!L.length) return null; var P = tzPrefs();
       A.push(plural(L.length, "tournoi") + " ouvert" + (L.length > 1 ? "s" : "") + " à ton classement autour de " + esc(P.city || "chez toi") + ". Voici ceux qui collent le mieux à ta saison.");
       XH += acCard("Pour toi", L.slice(0, 3).map(function (v) { return acRow({ l: esc(v.t.name), s: esc(fdate(v.t.from)) + (v.km != null ? " · " + Math.round(v.km) + " km" : "") + (v.clash.length ? " · collision" : ""), sheet: ["tz", v.t.id] }); }).join(""));
       F.push([L.length > 3 ? "Les " + L.length + " tournois" : "Trouver un tournoi", null, "#/trouver"]);
