@@ -7981,6 +7981,41 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .tz-rg { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; margin: 18px 0 10px; background: linear-gradient(90deg, var(--gazon) 0 var(--p, 50%), var(--line) var(--p, 50%) 100%); }
 .tz-rg::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border-radius: 50%; background: var(--gazon); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .tz-rg::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--gazon); }
+/* ===== 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné » et « Tes moments clés » (fiche du match, Ace) ===== */
+.card.kw { gap: 12px; }
+.kw-say { display: flex; gap: 12px; align-items: flex-start; }
+.kw-say p { margin: 0; font-size: 17px; line-height: 1.4; }
+.kw-enc { margin-top: 0; padding: 2px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+.kw-sph { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+.kw-sph b { font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kw-spt { display: flex; gap: 3px; height: 12px; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.kw-spt i:first-child { background: var(--gazon); } .kw-spt i:last-child { background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.kw-b { display: flex; flex-direction: column; gap: 5px; }
+.kw-bh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14.5px; }
+.kw-bh small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.kw-bv { font-size: 18px; font-weight: 800; flex: none; font-variant-numeric: tabular-nums; } .kw-bv.big { font-size: 22px; } .kw-bv small { font-size: 12px; }
+.kw-bv.r { color: var(--terre-dark); } .kw-bv.g { color: var(--gazon-dark); }
+.kw-bt { display: block; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.kw-bt i { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--ink) 40%, transparent); }
+.kw-bt i.r { background: var(--terre); } .kw-bt i.g { background: var(--gazon); }
+.kw-rs { display: flex; flex-direction: column; }
+.kw-rh, .kw-kl { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.kw-rs .acr:first-of-type { border-top: 0; }
+.kw-go { border: 0; border-radius: 999px; min-height: 48px; padding: 12px 16px; background: var(--balle); color: var(--on-balle, #15170F); font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+.kw-ks { display: flex; flex-direction: column; gap: 10px; }
+.kw-kr { display: flex; align-items: center; gap: 10px; }
+.kw-kl { width: 58px; flex: none; letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 12px; line-height: 1.25; }
+.kw-kl b { display: block; color: var(--ink); font-size: 13.5px; }
+.kw-kd { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0; }
+.kw-kd i, .kw-lg i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 24%, transparent); display: inline-flex; align-items: center; justify-content: center; font: 900 8.5px/1 var(--font, sans-serif); font-style: normal; color: var(--card); }
+.kw-kd i.w, .kw-lg i.w { background: var(--gazon); } .kw-kd i.f, .kw-lg i.f { background: var(--terre); }
+.kw-kd i.f { width: 13px; height: 13px; margin: -1px; }
+.kw-kn { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; } .kw-kn.r { color: var(--terre-dark); }
+.kw-lg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); padding-top: 2px; } .kw-lg i { width: 9px; height: 9px; margin-right: 5px; vertical-align: -1px; }
+.kw-p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.acd.kw-pr { gap: 12px; } .acd.kw-pr p { margin: 0; color: var(--muted); }
+
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

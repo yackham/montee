@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.0",
+    VERSION: "4.44.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11969,7 +11969,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function wpAce(m, A, said) {
     var W = wpOf(m);
     if (!W) { var gB = glBilan(m); return gB ? '<div class="acd wp-wbl">' + wpBilanHtml(m, gB) + '<button class="acr wbl-more" data-a="sheet" data-k="mdg" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Les chiffres du match</b><small>jeux tenus, breaks, set par set</small></span>' + WP_GO + "</button></div>" : ""; } // 4.32.0 : saisi au changement de côté
-    var lk = PLUS_LOCK() && !mdmMatch(m);
+    var lk = PLUS_LOCK() && !mdmMatch(m), Y = W.why;
+    if (Y && Y.key) { // 4.44.0 : le coach dit ce qui s'est passé, le prouve, puis ce qu'on fait (le bilan)
+      A.push((said ? "" : "<b>" + esc(Y.say) + "</b> ") + wpWhyFacts(W, true));
+      var kf = W.rows.filter(function (r) { return r.id === "kfirst" && r.bad; })[0];
+      if (kf && m.result !== "V") A.push("Et sur ces points-là, <b>ta 1re balle ne passe plus</b>. Regarde :"); // le détail est dans « À corriger », juste dessous
+      var bh0 = wpBilanHtml(m);
+      return wpProofHtml(m, W) + (bh0 ? '<div class="acd wp-wbl">' + bh0 + wpMoreRow(m) + "</div>" : "");
+    }
     if (said && W.turn) { A.push(esc(W.turn.d)); A.push("<b>" + esc(W.say) + "</b> " + esc(W.facts)); }
     else A.push(said ? cap1(esc(W.facts)) : "<b>" + esc(W.say) + "</b> " + esc(W.facts));
     var bh = wpBilanHtml(m); // 4.31.0 : le bilan d'Ace (le même que sur la fiche), les chiffres un toucher plus loin
@@ -12062,7 +12069,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var m = coLastPlayed("D", 60); mood = "decue";
       if (m) {
         var o = E.idx(T.normRank(m.oppRank || "")), tightL = tightScore(m.score), Wl0 = wpOf(m);
-        A.push("<b>" + (Wl0 ? esc((Wl0.turn ? Wl0.turn.head : Wl0.say).replace(/\.$/, "")) : tightL ? "Ça s'est joué à rien" : "Il a été plus solide ce jour-là") + "</b> (" + esc(m.score || "score non noté") + ")" + (o != null ? (o > cur ? ", contre un joueur mieux classé que toi : ce n'est pas une contre-perf." : o === cur ? ", contre un joueur de ton classement." : ", contre un joueur moins bien classé : ça arrive, et une seule ne fait pas une saison.") : "."));
+        A.push("<b>" + (Wl0 ? esc((Wl0.why && Wl0.why.key ? Wl0.why.say : Wl0.turn ? Wl0.turn.head : Wl0.say).replace(/\.$/, "")) : tightL ? "Ça s'est joué à rien" : "Il a été plus solide ce jour-là") + "</b> (" + esc(m.score || "score non noté") + ")" + (o != null ? (o > cur ? ", contre un joueur mieux classé que toi : ce n'est pas une contre-perf." : o === cur ? ", contre un joueur de ton classement." : ", contre un joueur moins bien classé : ça arrive, et une seule ne fait pas une saison.") : "."));
         var wpX = wpAce(m, A, true); // 4.28.0 : compté à la montre, les faits du match juste après
         if (o != null) { var same = knownMatches(false).filter(function (x) { return !x.wo && (x.result === "V" || x.result === "D") && E.idx(T.normRank(x.oppRank || "")) === o; }), wv = same.filter(function (x) { return x.result === "V"; }).length; if (same.length >= 3) A.push("Contre les " + esc(lab(o)) + ", tu en es à <b>" + wv + " sur " + same.length + "</b> : " + (wv * 2 >= same.length ? "tu sais les battre." : "c'est ton prochain palier à passer.")); }
         var nm3 = null; try { nm3 = coUpMatches(30)[0]; } catch (e) {} mood = "rebond"; // 4.4 : un coup de mou, puis il rebondit (la piste de montée n'est plus répétée ici)
@@ -13464,6 +13471,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function lossAceHtml(m) {
     if (m.result !== "D" || m.wo) return "";
+    var W0 = wpOf(m); if (W0 && W0.why) return ""; // 4.44.0 : « Pourquoi tu as perdu » en tête de la fiche
     var last = null; try { last = coLastPlayed("D", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var tight = tightScore(m.score), W = wpOf(m);
     var o = E.idx(T.normRank(m.oppRank || "")), cur = null; try { cur = ctx().cur; } catch (e) {}
@@ -16776,14 +16784,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ace: "Sur ton service, tu as sauvé " + bS.won + " balles de break sur " + bS.n + " : c'est là que les jeux sont partis." });
     else if (bC.n >= 4 && bC.pct >= 60) rows.push({ id: "bp", w: 1.6, bad: false, l: "Balles de break converties", s: "au retour", v: bC.won + "/" + bC.n, cl: "g",
       ace: "Au retour, tu as converti " + bC.won + " balles de break sur " + bC.n + " : quand l'occasion arrive, tu la prends." });
+    // 4.44.0 (Yann, 29/11) : les points clés. Ta 1re balle dessus, tes doubles fautes dessus (calcul : MonteePlay.read → key)
+    var K = P.key, fk = wpPc(K.first.key.inn, K.first.key.n), fo = wpPc(K.first.ord.inn, K.first.ord.n);
+    if (K.first.key.n >= 8 && fo - fk >= 10) rows.push({ id: "kfirst", w: 3.5, bad: true, g: K.cost.first, l: "Tes 1res balles sur les points clés", s: fk + " % passées, " + fo + " % le reste du match", v: K.cost.first ? plural(K.cost.first, "jeu", "jeux") : fk + " %", cl: "r",
+      ace: "Sur les points clés, ta 1re balle ne passe plus : " + fk + " %, contre " + fo + " % le reste du match." + (K.kSec.n >= 4 ? " Sur 2e balle, tu ne prends que " + K.kSec.won + " de ces points sur " + K.kSec.n + "." : "") });
+    else if (K.first.key.n >= 8 && fk - fo >= 10 && won) rows.push({ id: "kfirst", w: 3.5, bad: false, g: 0, l: "Tes 1res balles sur les points clés", s: fk + " % passées, " + fo + " % le reste du match", v: fk + " %", cl: "g",
+      ace: "Sur les points clés, ta 1re balle passe encore mieux : " + fk + " %, contre " + fo + " % le reste du match." });
+    if (K.df.key >= 2) rows.push({ id: "kdf", w: 3.2, bad: true, g: K.cost.df, l: plural(K.df.key, "double faute", "doubles fautes") + " sur des points clés", s: "30-30, égalités, balles de break", v: K.cost.df ? plural(K.cost.df, "jeu", "jeux") : String(K.df.key), cl: "r",
+      ace: plural(K.df.key, "double faute", "doubles fautes") + " sur des points clés" + (K.cost.df ? ", dans " + plural(K.cost.df, "jeu de service perdu", "jeux de service perdus") : "") + "." });
+    var run = rows.filter(function (r) { return r.id === "run" && r.bad; })[0]; if (run) { run.g = P.run.games; if (P.run.games) run.v = plural(P.run.games, "jeu", "jeux"); }
     rows = rows.sort(function (a, b) { return b.w - a.w; }).slice(0, 3);
     // Pour la suite : une seule consigne, tirée de ce qui a le plus coûté (règles de coach, rien d'inventé sur tes coups)
-    var NX = { first: "Soigne le 1er point de tes jeux de service : 1re au corps, une balle de plus.", rally: "Les échanges longs te coûtent : prends l'initiative plus tôt.",
+    var NX = { kfirst: "Sur un point clé, 1re à 80 % au corps : moins vite, mais elle passe.", kdf: "Sur un point clé, ta 2e avec de l'effet et de la marge, au centre : pas de double faute.", first: "Soigne le 1er point de tes jeux de service : 1re au corps, une balle de plus.", rally: "Les échanges longs te coûtent : prends l'initiative plus tôt.",
       set: "Quand la fatigue arrive, garde ta routine de service : même rythme, même cible.", hot: "Sur les points chauds de ton service, joue ta 1re la plus sûre.", run: "Après deux points perdus, ralentis : routine, respiration, une cible simple.",
       bp: "Sur balle de break, joue ta 1re la plus sûre : au corps, avec de la marge." };
     var bad = rows.filter(function (r) { return r.bad; })[0], next = bad ? NX[bad.id] : sd <= -8 && !won ? "Ton service d'abord : 1re au corps, une balle de plus." : rd <= -8 && !won ? "Au retour : de la marge, en profondeur, au centre." : "";
     if (next && rows.some(function (r) { return r.id === "rally" && !r.bad; })) next += " Le long échange, c'est ton terrain.";
-    return { P: P, head: head, say: say, facts: facts, rows: rows, next: next, turn: wpTurnTx(P, won) };
+    var why = wpWhyOf(P, won, rows);
+    if (why && why.key) { say = why.say; head = why.head; } // une seule explication : la bulle, la conversation et la carte disent la même chose
+    return { P: P, head: head, say: say, facts: facts, rows: rows, next: next, turn: wpTurnTx(P, won), why: why };
+  }
+  // 4.44.0 (Yann, 29/11 : « qu'il arrive à me faire comprendre que j'ai perdu parce qu'il y a eu trop de fautes à des moments clés »)
+  // Le verdict d'Ace : les points pour toi et pour lui, les points clés contre les autres, et les raisons classées par jeux coûtés.
+  function wpWhyOf(P, won, rows) {
+    var K = P.key; if (!K || K.all.n < 12 || K.ord.n < 12) return null;
+    var me = P.all.won, him = P.n - me, close = Math.abs(me - him) <= Math.max(4, Math.round(P.n * 0.04)), gap = K.ord.pct - K.all.pct;
+    var lostK = K.seq.filter(function (x) { return !x.w; }), lostF = lostK.filter(function (x) { return x.f; }).length;
+    var faults = lostK.length >= 6 && lostF * 100 >= lostK.length * 35, say = null, head = null, key = false;
+    if (!won && gap >= 8) { key = true;
+      say = close ? "Tu as joué presque à égalité. Tu as perdu les points qui comptent" : "Il a pris plus de points, et surtout ceux qui comptent";
+      head = "<i>" + say + "</i>" + (faults ? ", surtout sur tes fautes de service." : "."); say += faults ? ", surtout sur tes fautes de service." : "."; }
+    else if (won && gap <= -8) { key = true;
+      say = close ? "Un match à quelques points. Tu as gagné ceux qui comptent." : "Tu as été plus fort, et surtout sur les points qui comptent.";
+      head = "<em>" + say + "</em>"; }
+    var R = rows.filter(function (r) { return won ? !r.bad : r.bad; }).sort(function (a, b) { return (b.g || 0) - (a.g || 0) || b.w - a.w; }).slice(0, 3);
+    return { key: key, say: say, head: head, me: me, him: him, close: close, gap: gap, kp: K.all.pct, op: K.ord.pct, R: R, lostF: lostF };
   }
   // 4.30.0 : le tournant, en mots (calcul : MonteePlay.read → turn)
   function wpTurnTx(P, won) {
@@ -16805,6 +16840,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // À corriger (ce qui a le plus coûté), À garder (la vraie force du jour), Ton prochain match (consigne, objectif chiffré, exercice).
   // L'objectif se mesure sur le prochain match à la montre, avec le même calcul (MonteePlay.read) : rien n'est envoyé, rien ne sonne
   var WP_GOAL = {
+    kfirst: { l: "6 premières balles sur 10 sur les points clés", of: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? { ok: x.inn * 10 >= x.n * 6, v: x.inn + " sur " + x.n } : null; } },
+    kdf: { l: "aucune double faute sur un point clé", of: function (P) { var x = P.key; return x && x.first.key.n >= 6 ? { ok: !x.df.key, v: x.df.key ? plural(x.df.key, "double faute", "doubles fautes") : "aucune" } : null; } },
     first: { l: "6 premiers points sur 10 dans tes jeux de service", of: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? { ok: w * 10 >= n * 6, v: w + " sur " + n } : null; } },
     hot: { l: "1 point chaud sur 2 à ton service", of: function (P) { var x = P.hot.srv; return x.n >= 5 ? { ok: x.won * 2 >= x.n, v: x.won + " sur " + x.n } : null; } },
     bp: { l: "1 balle de break sur 2 sauvée", of: function (P) { var x = P.bp.saved; return x.n >= 3 ? { ok: x.won * 2 >= x.n, v: x.won + " sur " + x.n } : null; } },
@@ -17011,10 +17048,61 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     L.last = last; }
   function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; // le même constat de tout le match ne revient pas deux changements de côté de suite
     var st = mdState(); L.cueAt = Date.now(); L.cueLen = st.setOver ? 120 : 90; save(); render(); clearInterval(mdTimer); mdTimer = setInterval(mdTick, 1000); }
+  // 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné », en tête de la fiche. Une phrase, deux images qui la prouvent,
+  // les raisons classées par jeux coûtés. Puis tes moments clés, dans l'ordre. Gratuit : c'est ce match.
+  function wpWhyFacts(W, ace) {
+    var Y = W.why, K = W.P.key;
+    return Y.me + " points pour toi, " + Y.him + " pour lui" + (Y.close ? (ace ? " : presque rien." : ".") : ".") + " Sur les " + K.all.n + " points qui comptaient, tu en prends " + Y.kp + " %" + (ace ? "." : ", contre " + Y.op + " % des autres.");
+  }
+  function kwBar(l, s, pct, cl, big) {
+    return '<div class="kw-b"><div class="kw-bh"><span><b>' + l + "</b>" + (s ? " <small>" + s + "</small>" : "") + '</span><b class="kw-bv' + (big ? " big" : "") + (cl ? " " + cl : "") + '">' + (pct == null ? "–" : pct) + '<small>%</small></b></div><span class="kw-bt" aria-hidden="true"><i class="' + (cl || "") + '" style="width:' + Math.max(0, Math.min(100, pct || 0)) + '%"></i></span></div>';
+  }
+  function kwSplit(a, b) {
+    return '<div class="kw-sp" role="img" aria-label="' + a + " points pour toi, " + b + ' pour lui"><div class="kw-sph"><span><b>' + a + "</b> pour toi</span><span>pour lui <b>" + b + '</b></span></div><span class="kw-spt"><i style="flex:' + a + '"></i><i style="flex:' + b + '"></i></span></div>';
+  }
+  function kwEnc(h, r, body) { return '<div class="kp-enc kw-enc"><div class="kp-eh"><span>' + h + "</span><b>" + (r || "") + "</b></div>" + body + "</div>"; }
+  function wpKeyBars(K, gapLab, key) {
+    var won = K.all.pct > K.ord.pct; return kwEnc(key ? "Là où ça s'est joué" : "Les points clés", gapLab, kwBar("Points ordinaires", plural(K.ord.n, "point"), K.ord.pct, "") + kwBar("Points clés", "30-30, égalités, balles de break, tie-breaks", K.all.pct, won ? "g" : "r", 1));
+  }
+  function wpWhyHtml(m, W) {
+    var Y = W.why; if (!Y) return "";
+    var won = m.result === "V", K = W.P.key, d = Math.abs(Y.gap);
+    var verdict = Y.key ? "<b>" + esc(Y.say.replace(/, surtout.*$/, "").replace(/\.$/, "")) + "</b>" + (/, surtout/.test(Y.say) ? esc(Y.say.slice(Y.say.indexOf(", surtout"))) : ".") : "<b>" + esc(W.say) + "</b> " + esc(W.facts);
+    var rows = Y.R.map(function (r, i) { return acRow({ sq: String(i + 1), l: esc(r.l), s: esc(r.s), v: esc(r.v || ""), cl: won ? "g" : "r", sheet: ["wpl", m.id + ":" + r.id] }).replace('class="acr-sq r"', 'class="acr-sq ' + (won ? "g" : "r") + '"'); }).join("");
+    return '<div class="card kw"><div class="wp-h"><span class="eyebrow">' + (won ? "Pourquoi tu as gagné" : "Pourquoi tu as perdu") + '</span><span class="small">' + plural(W.P.n, "point") + "</span></div>" +
+      '<div class="kw-say">' + coBall("wy:" + m.id, won ? "joie" : "reflexion", "sm") + "<p>" + verdict + "</p></div>" +
+      kwEnc("Les points", "", kwSplit(Y.me, Y.him)) + wpKeyBars(K, d >= 3 ? plural(d, "point") + " d'écart" : "comme les autres", Y.key) +
+      (rows ? '<div class="kw-rs"><span class="kw-rh">' + (won ? "Ce qui t'a fait gagner" : "Ce qui t'a coûté le match") + "</span>" + rows + "</div>" : "") +
+      '<button class="kw-go" data-a="ace" data-v="mx:pourquoi:' + esc(m.id) + '">' + (won ? "On en parle" : "Ce qu'on fait maintenant") + "</button></div>";
+  }
+  // Tes moments clés, dans l'ordre, set par set : gagné, perdu, perdu sur ta faute de service
+  function wpKeyHtml(m, W) {
+    var K = W.P.key; if (!K || K.all.n < 12) return "";
+    var by = W.P.sets.map(function (x, i) { return K.seq.filter(function (k) { return k.set === i; }); });
+    var worst = null; by.forEach(function (L, i) { if (L.length < 5) return; var w = L.filter(function (k) { return k.w; }).length, p = w / L.length; if (!worst || p < worst.p) worst = { i: i, w: w, n: L.length, p: p, f: L.filter(function (k) { return k.f; }).length }; });
+    var best = null; by.forEach(function (L, i) { if (L.length < 5) return; var w = L.filter(function (k) { return k.w; }).length, p = w / L.length; if (!best || p > best.p) best = { i: i, w: w, n: L.length, p: p }; });
+    var won = m.result === "V", pick = won ? best : worst;
+    var say = pick ? "<b>Au " + wpSetN(pick.i) + ", " + plural(pick.w, "moment clé gagné", "moments clés gagnés") + " sur " + pick.n + "</b>" + (!won && pick.f ? ", dont " + plural(pick.f, "perdu", "perdus") + " sur une faute de service." : ".") : "";
+    var lab = function (k) { return k.w ? "gagné" : k.f ? (k.df ? "double faute" : "perdu sur 1re manquée") : "perdu"; };
+    return '<div class="card kw"><div class="wp-h"><span class="eyebrow">Tes moments clés, dans l\'ordre</span><span class="small">' + K.all.won + " gagnés sur " + K.all.n + "</span></div>" +
+      '<div class="kw-ks">' + by.map(function (L, i) { var x = W.P.sets[i], w = L.filter(function (k) { return k.w; }).length;
+        return '<div class="kw-kr" role="img" aria-label="' + esc(wpSetN(i) + " : " + w + " moments clés gagnés sur " + L.length + ". " + L.map(lab).join(", ")) + '"><span class="kw-kl">' + wpSetN(i).replace(" set", "") + " set<b>" + x.me + "-" + x.him + '</b></span><span class="kw-kd">' + L.map(function (k) { return '<i class="' + (k.w ? "w" : k.f ? "f" : "") + '">' + (k.f ? "F" : "") + "</i>"; }).join("") + '</span><b class="kw-kn' + (L.length >= 5 && w / L.length < 0.4 ? " r" : "") + '">' + w + "/" + L.length + "</b></div>"; }).join("") +
+      '<div class="kw-lg"><span><i class="w"></i>gagné</span><span><i></i>perdu</span><span><i class="f"></i>perdu sur ta faute de service</span></div></div>' +
+      (say ? '<p class="kw-p">' + say + "</p>" : "") + "</div>";
+  }
+  // La preuve, dans la conversation d'Ace : ta 1re balle selon le moment, sinon les points clés contre les autres
+  function wpProofHtml(m, W) {
+    var K = W.P.key, kf = W.rows.filter(function (r) { return r.id === "kfirst"; })[0];
+    if (kf) { var fk = wpPc(K.first.key.inn, K.first.key.n), fo = wpPc(K.first.ord.inn, K.first.ord.n);
+      return '<div class="acd kw-pr"><span class="acd-h">Ta 1re balle, selon le moment</span>' + kwBar("Points ordinaires", plural(K.first.ord.n, "service"), fo, fo >= fk ? "g" : "r") + kwBar("Points clés", plural(K.first.key.n, "service"), fk, fk >= fo ? "g" : "r", 1) +
+        (K.kIn.n >= 4 && K.kSec.n >= 4 ? '<p class="small">Quand ta 1re passe sur un point clé, tu le gagnes ' + Math.round(K.kIn.won * 10 / K.kIn.n) + " fois sur 10. Sur 2e balle : " + Math.round(K.kSec.won * 10 / K.kSec.n) + " fois sur 10.</p>" : "") + "</div>";
+    }
+    return '<div class="acd kw-pr"><span class="acd-h">Là où ça s\'est joué</span>' + kwBar("Points ordinaires", plural(K.ord.n, "point"), K.ord.pct, "") + kwBar("Points clés", plural(K.all.n, "point"), K.all.pct, K.all.pct > K.ord.pct ? "g" : "r", 1) + "</div>";
+  }
   function wpHtml(m) {
     var W = wpOf(m); if (!W) return "";
     var lk = PLUS_LOCK() && !mdmMatch(m); // 4.31.0 (Yann : « que le gratuit ne se dise pas que j'abuse ») : ce match en entier est gratuit ; Montée+ = tes matchs dans le temps
-    var s = '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div><b class="sv2-h">' + W.head + "</b>" + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
+    var s = (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
     s += wpBilanHtml(m) + wpMoreRow(m); // 4.31.0 : le bilan d'Ace d'abord, les chiffres (jeux, lignes, sections) dans la feuille
     var hL = wpHist(m, 6); if (!lk && hL.length >= 3) s += '<div class="wp-h wp-h2"><span class="eyebrow">Ton service, match après match</span><span class="small">' + hL.length + ' matchs</span></div>' + wpTrend(hL, m) + '<button class="acr" data-a="ace" data-v="mx:pareil:' + esc(m.id) + '"><span class="acr-l"><b>C\'est pareil sur mes derniers matchs ?</b><small>ce qui revient, ce qui progresse</small></span>' + WP_GO + '</button>';
     if (lk && hL.length >= 3) s += acLock("<b>C'est pareil sur tes derniers matchs ?</b> Ace compare ce match à tes " + (hL.length - 1) + " autres à la montre : ce qui revient, ce qui progresse. Avec Montée+.", "wp");
@@ -17037,8 +17125,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hS = P.hot.srv, hR = P.hot.ret, oS = { n: P.srv.n - hS.n, pct: P.srv.n - hS.n ? Math.round((P.srv.won - hS.won) * 100 / (P.srv.n - hS.n)) : null }, oR = { n: P.ret.n - hR.n, pct: P.ret.n - hR.n ? Math.round((P.ret.won - hR.won) * 100 / (P.ret.n - hR.n)) : null };
     sec.hot = hS.n + hR.n ? enc("Les points chauds", pts({ n: hS.n + hR.n }), row("Chauds, sur ton service", pts(hS), hS) + row("Les autres, sur ton service", pts(oS), oS, "y") + row("Chauds, sur son service", pts(hR), hR) + row("Les autres, sur son service", pts(oR), oR, "y"),
       "Points chauds : balles de break, 30-30, égalité et avantages (hors tie-break).") : "";
+    var Kx = P.key, kIn = { n: Kx.first.key.n, pct: wpPc(Kx.first.key.inn, Kx.first.key.n) }, oIn = { n: Kx.first.ord.n, pct: wpPc(Kx.first.ord.inn, Kx.first.ord.n) };
+    sec.kfirst = Kx.all.n ? enc("Les points clés", pts(Kx.all), row("Points clés gagnés", pts(Kx.all), Kx.all) + row("Les autres points gagnés", pts(Kx.ord), Kx.ord, "y") +
+      row("1res passées, points clés", plural(kIn.n, "service"), kIn, kIn.pct >= 60 ? "g" : "r") + row("1res passées, les autres", plural(oIn.n, "service"), oIn, "y") +
+      (Kx.kSec.n ? row("Points clés joués sur 2e balle", pts(Kx.kSec), Kx.kSec) : "") + acRow({ l: "Doubles fautes sur des points clés", s: "sur " + Kx.df.all + " dans le match", v: String(Kx.df.key), cl: Kx.df.key ? "r" : "g" }),
+      "Points clés : 30-30, égalités, avantages, balles de break et tie-breaks. Faute de service : ta 1re manquée, ou ta double faute. Jeux coûtés : tes jeux de service perdus où un point clé est parti sur une double faute, sinon sur une 1re manquée.") : "";
     sec.run = enc("Les séries", plural(P.n, "point"), acRow({ l: "Points perdus d'affilée", s: P.run.n ? "au " + wpSetN(P.run.set) + ", à partir de " + P.run.g[0] + "-" + P.run.g[1] : "", v: String(P.run.n), cl: "r" }) + acRow({ l: "Points gagnés d'affilée", s: P.runW.n ? "au " + wpSetN(P.runW.set) + ", à partir de " + P.runW.g[0] + "-" + P.runW.g[1] : "", v: String(P.runW.n), cl: "g" }));
-    var order = [q[1]].concat(["first", "rally", "set", "hot", "run"].filter(function (k) { return k !== q[1]; }));
+    var q1 = q[1] === "kdf" ? "kfirst" : q[1], order = [q1].concat(["kfirst", "first", "rally", "set", "hot", "run"].filter(function (k) { return k !== q1; }));
     var r0 = W.rows.filter(function (r) { return r.id === q[1]; })[0];
     return { title: r0 ? r0.l : "Ton match, point par point", sub: "Contre " + (m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "ton adversaire") + ", compté à ta montre", body: (r0 ? '<p class="wp-say">' + esc(r0.ace) + "</p>" : q[1] === "all" ? '<div class="kp-enc wp-enc"><div class="kp-eh"><span>Les jeux</span><b>' + P.sets.map(function (x) { return x.me + "-" + x.him; }).join(" ") + "</b></div>" + wpFrise(P) + "</div>" + (W.rows.length ? '<div class="kp-enc wp-enc"><div class="kp-eh"><span>Ce que dit ta montre</span><b></b></div>' + W.rows.map(function (r, i) { return acRow({ sq: String(i + 1), l: esc(r.l), s: esc(r.s), v: esc(r.v), bar: r.bar, cl: r.cl }).replace('class="acr-sq r"', 'class="acr-sq ' + (r.cl === "g" ? "g" : "r") + '"'); }).join("") + "</div>" : "") : "") + order.map(function (k) { return sec[k] || ""; }).join("") };
   };
@@ -17152,18 +17245,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       L.map(function (z, i) { return '<text x="' + x(i) + '" y="' + (H + 2) + '" text-anchor="middle" class="wcv-tx">' + (z === m ? "ce match" : esc(z.date.slice(8, 10).replace(/^0/, "") + "/" + z.date.slice(5, 7).replace(/^0/, ""))) + "</text>"; }).join("") + "</svg></div>";
   }
   // Les questions qu'un joueur se pose après son match, seulement celles où Ace a du vrai à dire, la plus utile d'abord
-  var WP_Q = { bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
+  var WP_Q = { pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
   function wpQLab(topic, m) { return (m && m.result === "V" && WP_Q[topic + "_v"]) || WP_Q[topic] || ""; }
   function wpQs(m, skip) {
     var W = wpOf(m); if (!W) return [];
     var P = W.P, won = m.result === "V", L = ["bascule", "service", "retour", "tete", "physique", "garde", "travaille", "pareil", "rejoue"];
     var has = { bascule: !!W.turn, service: P.srv.n >= 10, retour: P.ret.n >= 10, tete: P.hot.srv.n + P.hot.ret.n >= 8, physique: P.sets.length >= 2, garde: true, travaille: !won || !!W.next, pareil: wpHist(m, 6).length >= 3, rejoue: !won && !!m.opp && !isAnon(m.opp) };
-    var bad = W.rows.filter(function (r) { return r.bad; })[0], top = bad ? { first: "service", bp: "service", hot: "tete", run: "tete", set: "physique", rally: "travaille" }[bad.id] : null;
+    var bad = W.rows.filter(function (r) { return r.bad; })[0], top = bad ? { kfirst: "service", kdf: "service", first: "service", bp: "service", hot: "tete", run: "tete", set: "physique", rally: "travaille" }[bad.id] : null;
     if (top) L = ["bascule", top].concat(L.filter(function (t) { return t !== "bascule" && t !== top; }));
     return L.filter(function (t) { return has[t] && t !== skip; }).map(function (t) { return [wpQLab(t, m), "mx:" + t + ":" + m.id, null, null, t === "pareil" ? "plus" : null]; });
   }
   // Ce qu'on travaille, tiré de ce qui a le plus coûté (règles de coach ; rien sur tes coups, la montre ne les voit pas)
   var WP_DRILL = {
+    kfirst: ["Le jeu qui part de 30-30", "Sers 10 jeux à l'entraînement en partant de 30-30 : ta routine complète, 1re à 80 % au corps. Compte ceux que tu tiens.", "rout"],
+    kdf: ["La 2e balle sous pression", "Sers 20 deuxièmes balles en annonçant un score chaud (30-40, égalité) : de l'effet, de la marge, au centre. Compte celles qui passent.", "rout"],
     first: ["Le jeu qui part de 15-0", "Sers 10 jeux à l'entraînement en jouant le 1er point comme une balle de break : 1re au corps, une balle de plus. Compte ceux que tu tiens.", "rout"],
     bp: ["Le jeu qui part de 15-30", "Sers 10 jeux en partant de 15-30 : 1re au corps, une balle de plus. Compte ceux que tu tiens.", "rout"],
     hot: ["Le jeu qui part de 30-30", "Sers 10 jeux en partant de 30-30, ta routine complète avant chaque 1re. Compte ceux que tu tiens.", "rout"],
@@ -17181,7 +17276,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hS = P.hot.srv, oS = { n: P.srv.n - hS.n, won: P.srv.won - hS.won }; oS.pct = wpPc(oS.won, oS.n);
     var hR = P.hot.ret, oR = { n: P.ret.n - hR.n, won: P.ret.won - hR.won }; oR.pct = wpPc(oR.won, oR.n);
     var rowOf = function (id) { return W.rows.filter(function (r) { return r.id === id; })[0]; };
-    if (topic === "bascule") {
+    if (topic === "pourquoi") { // 4.44.0 : le verdict, sa preuve, puis le bilan (constat, pourquoi, ce qu'on fait)
+      mood = won ? "joie" : "reflexion"; XH += wpAce(m, A, false);
+    } else if (topic === "bascule") {
       var T = W.turn; mood = won ? "joie" : "reflexion";
       if (T) { A.push("<b>" + esc(T.head) + ".</b> " + esc(T.d)); A.push(won ? "Regarde la courbe : à partir du point jaune, l'écart ne fait que grandir pour toi." : "Regarde la courbe : à partir du point jaune, l'écart se creuse."); }
       else A.push("<b>Pas de vrai tournant :</b> le match s'est joué au fil des jeux, sans un moment qui fait tout basculer.");
@@ -17243,7 +17340,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       mood = "concentree";
       var bad = W.rows.filter(function (r) { return r.bad; })[0], key = bad ? bad.id : P.srv.pct < 55 ? "srv" : "ret", D = WP_DRILL[key] || WP_DRILL.srv;
       var why = bad ? esc(bad.id === "first" ? cap1(bad.ace.slice(bad.ace.indexOf(": ") + 2)) : bad.ace) : key === "srv" ? "Ton service a rapporté " + P.srv.pct + " % des points : c'est là que tu gagnes le plus vite." : "Ton retour a rapporté " + P.ret.pct + " % des points : un retour de plus dans le court change un match.";
-      A.push("<b>Une seule chose cette semaine : " + esc({ first: "le 1er point de tes jeux de service", bp: "ton service sous pression", hot: "ton service sous pression", run: "le point d'après", set: "la fin de match", rally: "prendre l'initiative", srv: "ta 1re balle", ret: "ton retour" }[key]) + ".</b> " + why);
+      A.push("<b>Une seule chose cette semaine : " + esc({ kfirst: "ta 1re balle sur les points clés", kdf: "ta 2e balle sous pression", first: "le 1er point de tes jeux de service", bp: "ton service sous pression", hot: "ton service sous pression", run: "le point d'après", set: "la fin de match", rally: "prendre l'initiative", srv: "ta 1re balle", ret: "ton retour" }[key]) + ".</b> " + why);
       var good2 = W.rows.filter(function (r) { return !r.bad; })[0]; if (good2) A.push("Le reste, on n'y touche pas : « " + esc(good2.l) + " », c'est ton point fort du jour.");
       var g = goalOf(D[2]);
       XH += acCard("À l'entraînement", acRow({ l: esc(D[0]), s: esc(D[1]) })) + (g ? acCard("Pour ton prochain match", acRow({ l: esc(g.t), s: "à choisir dans tes objectifs de jeu", sheet: ["goals", ""] })) : "");
@@ -21213,8 +21310,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.43.0" : "4.43.0", // 4.43 : le rappel de l'ouverture des inscriptions (Yann, 29/11)
+    v: IOS ? "4.44.0" : "4.44.0", // 4.44 : Ace explique pourquoi tu as perdu (Yann, 29/11)
     pages: [
+      // 4.44 (Yann, 29/11/2026, maquette validée) : Ace, un vrai coach : la synthèse du match, prouvée en images
+      { hero: true, title: "Montée 4.44", text: "Ace te dit pourquoi tu as perdu, en une phrase, et te le prouve en images." },
+      { tag: "Nouveau", tone: "rose", title: "Pourquoi tu as perdu", vis: "wy444", text: "Compté à ta montre : tes points contre les siens, les points clés contre les autres, et ce qui t'a coûté le match, classé par jeux perdus. Puis tes moments clés, dans l'ordre, et ce qu'on fait maintenant." },
       // 4.43 (Yann, 29/11/2026, maquette validée) : demande d'un testeur, s'inscrire parmi les premiers
       { hero: true, title: "Montée 4.43", text: "Tes tournois favoris ne t'échappent plus : Montée te rappelle quand les inscriptions ouvrent." },
       { tag: "Nouveau", tone: "rose", title: "L'ouverture des inscriptions", vis: "ouv443", text: "Un tournoi en favori n'ouvre pas encore ses inscriptions ? Montée te prévient la veille au soir et le jour J, pour t'inscrire parmi les premiers et éviter la liste d'attente. Réglages › Notifications." },
@@ -21422,7 +21522,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["ouv443", "ag442", "ca441", "awa433", "md432"] : ["ouv443", "ag442", "ca441", "md432", "avm428"]; // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
+      var PHARES = IOS ? ["wy444", "ouv443", "ag442", "ca441", "awa433"] : ["ouv443", "ag442", "ca441", "md432", "avm428"]; // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -21500,6 +21600,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
+    if (k === "wy444") { var wyB = function (l, p, c) { return '<span style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:10px"><b>' + l + '</b><b style="color:' + c + '">' + p + ' %</b></span><span style="display:block;height:9px;border-radius:9px;background:rgba(255,255,255,.12);margin-top:5px"><i style="display:block;height:9px;border-radius:9px;width:' + p + '%;background:' + c + '"></i></span>'; };
+      return nvc('<span class="nv-k" style="color:#F0915F">POURQUOI TU AS PERDU</span><span style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px;color:#B6BAC3"><span><b style="font-size:20px;color:#F2F3F5">91</b> pour toi</span><span>pour lui <b style="font-size:20px;color:#F2F3F5">93</b></span></span><span style="display:flex;gap:3px;height:10px;border-radius:9px;overflow:hidden;margin-top:6px"><i style="flex:91;background:#6FC28F"></i><i style="flex:93;background:rgba(255,255,255,.22)"></i></span>' + wyB("Points ordinaires", 56, "#B6BAC3") + wyB("Points clés", 38, "#E88A5E")); }
     if (k === "ouv443") { var ouR = function (h, t, u) { return '<span style="display:flex;gap:10px;align-items:flex-start;background:rgba(242,243,245,.92);color:#15171B;border-radius:16px;padding:10px 12px;margin-top:8px"><span style="width:30px;height:30px;flex:none;border-radius:8px;background:#1F5C3E;display:grid;place-items:center;color:#D4E64A;font-weight:900">M</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">' + t + '</b><span style="font-size:11.5px;color:#5B6068">' + h + '</span></span><span style="font-size:12.5px;line-height:1.3">' + u + "</span></span></span>"; };
       return nvc('<span class="nv-k" style="color:#F0915F">INSCRIPTIONS LE 19 DÉC.</span>' + ouR("19:00", "Inscriptions demain : Open de Valfleur", "Ton épreuve ouvre demain sur Ten'Up. Inscris-toi tôt pour éviter la liste d'attente.") + ouR("8:00", "C'est ouvert : Open de Valfleur", "Touche pour t'inscrire depuis Montée.")); }
     if (k === "ag442") { var agR = function (ic, c, t, u, x) { return '<span style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:' + (x ? "1px solid rgba(255,255,255,.1)" : "0") + '"><span style="width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:' + c + '29;color:' + c + ';font-weight:900">' + ic + '</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><b style="font-size:14px;color:#F2F3F5">' + t + '</b><span style="font-size:11.5px;color:#9AA0A8">' + u + "</span></span></span>"; };
