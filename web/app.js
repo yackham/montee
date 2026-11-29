@@ -2210,7 +2210,8 @@
 
   // ---- Le sélecteur : recherche Ten'Up, puis UN SEUL calcul (tzEval) pour le tri, la ligne, la feuille et le conseil d'Ace ----
   // 4.44.0 : les crans de la jauge du rayon (Ten'Up : jauge de distance) et le niveau des tournois
-  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 299]; // Ten'Up va jusqu'à 299 km, puis « Partout » (Yann, 30/11)
+  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 299, 9999]; // 9999 = « Partout » (Ten'Up : distance=nationwide, relevé de Yann le 30/11)
+  function tzKmLab(km, a) { km = km || 40; return km >= 1000 ? (a ? "partout en France" : "Partout") : (a ? "à " : "") + km + " km"; } // Ten'Up va jusqu'à 299 km, puis « Partout » (Yann, 30/11)
   function tzKmIdx(km) { var i = 0; TZ_KMS.forEach(function (v, k) { if (v <= (km || 40)) i = k; }); return i; }
   function tzLvl(P) { var l = P.lvl || "all"; return l === "all" && P.km > 150 ? "up" : l; } // plus loin que 150 km : ton niveau et + au moins
   function tzLvlOk(v, lvl) {
@@ -2400,8 +2401,8 @@
     var dots = ""; for (var i = 0; i < Math.min(6, Math.max(n, 1)); i++) dots += "<i" + (i < n ? "" : ' class="o"') + "></i>";
     var a = '<a class="met-t" href="#/saison"><span class="met-k">Agenda</span>' + (nx ? '<span class="met-d"><b>' + dN(x) + "</b><span>" + esc(MOIS[x.getMonth()]) + '</span></span><span class="met-s">Ta prochaine date, un ' + esc(JOURS[x.getDay()]) + '</span><span class="met-dots">' + dots + '</span><span class="met-s met-s0">' + plural(n, "date", "dates") + " d'ici 6 mois</span>"
       : '<span class="met-d"><b class="met-b0">Libre</b></span><span class="met-s">Rien de prévu d\'ici 6 mois. Tes épreuves, ton équipe et tes indispos arriveront ici.</span>') + "</a>";
-    var b = '<a class="met-t" href="#/trouver">' + coBall("mxtz", "repos", "sm") + '<span class="met-k">Tournois</span>' + (sh != null ? '<span class="met-n">' + sh + '</span><span class="met-s">pour toi autour de ' + esc(P.city || "chez toi") + ", à " + (P.km || 40) + " km</span>"
-      : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", à " + (P.km || 40) + " km" : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
+    var b = '<a class="met-t" href="#/trouver">' + coBall("mxtz", "repos", "sm") + '<span class="met-k">Tournois</span>' + (sh != null ? '<span class="met-n">' + sh + '</span><span class="met-s">pour toi autour de ' + esc(P.city || "chez toi") + ", " + tzKmLab(P.km, 1) + "</span>"
+      : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
@@ -2439,7 +2440,7 @@
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
     s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, sans collision avec ta saison.</p>';
     if (!P.lat) return s + '<div class="card tz-cp"><b>D\'où pars-tu ?</b><span class="small">Ton code postal, pour la distance. Il reste sur ton téléphone.</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Code postal" value="' + esc(P.cp || "") + '"><button class="btn primary small" data-a="tzCp">OK</button></div></div></div>';
-    s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + P.km + " km") + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
+    s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
     if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
@@ -2706,7 +2707,7 @@
     b += tzRow("D'où tu pars", '<span class="tz-fc">' + esc(P.city ? P.city + " · " + P.cp : "Pas encore choisi") + '</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Autre code postal" value=""><button class="btn small" data-a="tzCp">Changer</button></div>', "");
     // 4.44.0 (maquette validée par Yann le 30/11 : « une jauge comme sur Ten'Up ») : le rayon à la jauge, de 10 à 300 km
     var ki = tzKmIdx(P.km);
-    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + TZ_KMS[ki] + " km</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>299 km</span></span>' +
+    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + tzKmLab(TZ_KMS[ki]) + "</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>Partout</span></span>' +
       '<span class="small tz-fn">Au-delà de 150 km, seulement les tournois de ton niveau et au-dessus, sinon il y en aurait des centaines.</span>', "");
     var to = new Date(today().getTime() + P.wk * 7 * 864e5);
     b += tzRow("Période", seg("wk", [4, 8, 12], P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
@@ -23656,7 +23657,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }, true);
   app.addEventListener("input", function (ev) {
     var el = ev.target;
-    if (el.dataset.tzkm) { var kv = TZ_KMS[+el.value] || 40, P0 = tzPrefs(); P0.km = kv; save(); el.style.setProperty("--p", Math.round(+el.value * 100 / (TZ_KMS.length - 1)) + "%"); var kl = document.getElementById("tz-kmv"); if (kl) kl.textContent = kv + " km";
+    if (el.dataset.tzkm) { var kv = TZ_KMS[+el.value] || 40, P0 = tzPrefs(); P0.km = kv; save(); el.style.setProperty("--p", Math.round(+el.value * 100 / (TZ_KMS.length - 1)) + "%"); var kl = document.getElementById("tz-kmv"); if (kl) kl.textContent = tzKmLab(kv);
       Array.prototype.forEach.call(document.querySelectorAll('[data-a="tzSet"][data-k="lvl"]'), function (x) { x.classList.toggle("on", x.dataset.v === tzLvl(P0)); }); return; } // 4.44.0 : au-delà de 150 km, « Ton niveau et + » s'allume tout de suite
     if (el.dataset.ci && UI.ci) { UI.ci[el.dataset.ci] = +el.value; if (el.dataset.ci === "sl") UI.ci.src = false; var lb = document.getElementById("ci-v-" + el.dataset.ci); if (lb) lb.textContent = ciWord(el.dataset.ci, +el.value); var sr = el.dataset.ci === "sl" && el.parentNode.querySelector(".ci-src"); if (sr) sr.remove(); return; }
     if (el.tagName === "TEXTAREA") growTa(el);

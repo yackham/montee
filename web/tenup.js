@@ -227,7 +227,7 @@
       // 4.6.0 : recherche de tournois, adresse relevée sur le vrai Ten'Up le 25/11/2026 (fil Vitre, 57 tournois) : la page de
       // résultats renvoie son flux de composants serveur (en-tête RSC) ; les tournois sont dans {"nbResultats": N, "cards": [...]}, 24 par page.
       var baseT = "/recherche/tournois/resultats?searchType=ville&pratique=TENNIS&ville=" + encodeURIComponent(A.ville || "") + "&lat=" + A.lat + "&lng=" + A.lng +
-        "&distance=" + (A.km || 30) + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", allT = [], totT = 0;
+        "&distance=" + (A.km >= 1000 ? "nationwide" : (A.km || 30)) /* 4.44.1 : « Partout » = nationwide, comme la jauge de Ten'Up */ + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", allT = [], totT = 0;
       var pageT = function (n) { return fetch(location.origin + baseT + n, { credentials: "include", headers: { "RSC": "1" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) {
         var o = cardsFrom(t); if (!o) throw new Error("format"); totT = o.nbResultats || 0;
         (o.cards || []).forEach(function (c) { var m = cardMap(c); if (m) allT.push(m); });
