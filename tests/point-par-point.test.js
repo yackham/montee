@@ -74,3 +74,26 @@ test("la courbe : un point par point joué, finit sur l'écart de points du matc
   assert.ok(r.curve.every((c) => c[0] != null));
   assert.strictEqual(r.reb.n >= r.reb.won, true);
 });
+
+// 4.44.0 : les points clés (30-30, égalités, balles de break, tie-breaks) et les fautes de service dessus
+test("points clés + points ordinaires = tous les points, et les jeux coûtés sont des jeux de service perdus", () => {
+  const r = P.read(F.ev, 0, "full", F.evT), k = r.key;
+  assert.strictEqual(k.all.n + k.ord.n, r.n);
+  assert.strictEqual(k.all.won + k.ord.won, r.all.won);
+  assert.strictEqual(k.seq.length, k.all.n);
+  assert.strictEqual(k.seq.filter((x) => x.w).length, k.all.won);
+  assert.ok(k.cost.df + k.cost.first <= r.held.n - r.held.won);
+  assert.ok(k.df.key <= k.df.all);
+  assert.strictEqual(k.first.key.n, k.kIn.n + k.kSec.n);
+  assert.ok(k.seq.every((x) => !x.f || !x.w)); // une faute marquée est toujours un point perdu
+});
+
+test("une double faute à 30-30 est un point clé perdu sur ta faute", () => {
+  // 3 jeux à zéro pour toi au service puis au retour, puis 30-30 sur ton service et double faute
+  const ev = "mmmm" + "llll" + "mmmm" + "llll" + "mmmm" + "llll" + "mmmm" + "llll" + "mmmm" + "llll" + "mmll" + "ff" + "l";
+  const r = P.read(ev, 0, "full");
+  const df = r.key.seq.filter((x) => x.df);
+  assert.strictEqual(df.length, 1);
+  assert.ok(df[0].f && !df[0].w);
+  assert.strictEqual(r.key.df.key, 1);
+});
