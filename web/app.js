@@ -2210,7 +2210,7 @@
 
   // ---- Le sélecteur : recherche Ten'Up, puis UN SEUL calcul (tzEval) pour le tri, la ligne, la feuille et le conseil d'Ace ----
   // 4.44.0 : les crans de la jauge du rayon (Ten'Up : jauge de distance) et le niveau des tournois
-  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300];
+  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 299]; // Ten'Up va jusqu'à 299 km, puis « Partout » (Yann, 30/11)
   function tzKmIdx(km) { var i = 0; TZ_KMS.forEach(function (v, k) { if (v <= (km || 40)) i = k; }); return i; }
   function tzLvl(P) { var l = P.lvl || "all"; return l === "all" && P.km > 150 ? "up" : l; } // plus loin que 150 km : ton niveau et + au moins
   function tzLvlOk(v, lvl) {
@@ -2706,7 +2706,7 @@
     b += tzRow("D'où tu pars", '<span class="tz-fc">' + esc(P.city ? P.city + " · " + P.cp : "Pas encore choisi") + '</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Autre code postal" value=""><button class="btn small" data-a="tzCp">Changer</button></div>', "");
     // 4.44.0 (maquette validée par Yann le 30/11 : « une jauge comme sur Ten'Up ») : le rayon à la jauge, de 10 à 300 km
     var ki = tzKmIdx(P.km);
-    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + TZ_KMS[ki] + " km</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>300 km</span></span>' +
+    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + TZ_KMS[ki] + " km</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>299 km</span></span>' +
       '<span class="small tz-fn">Au-delà de 150 km, seulement les tournois de ton niveau et au-dessus, sinon il y en aurait des centaines.</span>', "");
     var to = new Date(today().getTime() + P.wk * 7 * 864e5);
     b += tzRow("Période", seg("wk", [4, 8, 12], P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
