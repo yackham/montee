@@ -97,7 +97,33 @@
     // la courbe : l'écart de points, point après point (avec l'heure si la montre l'a notée)
     var T = evT && evT.length === String(ev).length ? evT : null, dif = 0;
     var curve = P.map(function (p) { dif += p.w === 0 ? 1 : -1; return [T && T[p.i] != null && T[p.i] >= 0 ? T[p.i] : null, dif, p.set, p.i]; });
+    // 4.44.0 (Yann, 29/11) : les points clés (30-30, égalités, balles de break, tie-break) contre les points ordinaires,
+    // et tes fautes de service dessus (1re manquée, double faute). « Jeux coûtés » : tes jeux de service perdus où un point clé
+    // s'est perdu sur une double faute (compté d'abord), sinon sur une 1re manquée. Un jeu n'est compté qu'une fois.
+    var isKey = function (p) { return p.tb || hot(p); }, K = P.filter(isKey), O = P.filter(function (p) { return !isKey(p); });
+    var firstOf = function (A) { var L = A.filter(function (p) { return p.s === 0; }); return { n: L.length, inn: L.filter(function (p) { return !p.sec; }).length }; };
+    var kS = K.filter(function (p) { return p.s === 0; }), kIn = kS.filter(function (p) { return !p.sec; }), kSec = kS.filter(function (p) { return p.sec; });
+    var cost = { df: 0, first: 0 };
+    games.forEach(function (g) {
+      if (g.s !== 0 || g.tb || g.w !== 1) return;
+      var lk = g.pts.filter(function (p) { return isKey(p) && p.w === 1; });
+      if (lk.some(function (p) { return p.df; })) cost.df++; else if (lk.some(function (p) { return p.sec; })) cost.first++;
+    });
+    // les jeux perdus pendant ta plus longue série de points perdus
+    var rG = 0; if (run.n) { var i0 = P.indexOf(P.filter(function (p) { return p.set === run.set && p.g[0] === run.g[0] && p.g[1] === run.g[1]; })[0]), k0 = -1;
+      for (var q = 0; q < P.length; q++) { var c = 0; while (q + c < P.length && P[q + c].w === 1) c++; if (c === run.n && q >= i0) { k0 = q; break; } }
+      if (k0 >= 0) for (var z = k0; z < k0 + run.n; z++) { var nx = P[z + 1]; if (P[z].gw === 1 && (!nx || nx.g[0] !== P[z].g[0] || nx.g[1] !== P[z].g[1] || nx.set !== P[z].set || nx.tb !== P[z].tb)) rG++; } }
+    run.games = rG;
+    var key = {
+      all: tally(K), ord: tally(O),
+      first: { key: firstOf(K), ord: firstOf(O) }, kIn: tally(kIn), kSec: tally(kSec),
+      df: { key: K.filter(function (p) { return p.df && p.s === 0; }).length, all: P.filter(function (p) { return p.df && p.s === 0; }).length },
+      cost: cost,
+      // dans l'ordre, set par set : 1 gagné, 0 perdu, f perdu sur ta faute de service (double faute, ou 1re manquée puis point perdu)
+      seq: K.map(function (p) { return { set: p.set, w: p.w === 0, f: p.w === 1 && p.s === 0 && !!p.sec, df: !!p.df }; })
+    };
     return {
+      key: key,
       n: P.length, win: R.win, all: tally(P), srv: tally(srvP), ret: tally(retP),
       bp: { saved: tally(bpS), conv: tally(bpR) }, reb: reb, press: press, curve: curve, turn: turnOf(games, sets, R.win),
       held: { n: mine.length, won: held(mine) }, brk: { n: his.length, won: held(his) },
