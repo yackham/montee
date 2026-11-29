@@ -53,3 +53,11 @@ test("navigateur iPhone : pas de retour à l'opacité 0 après une glissade, bar
     assert.deepStrictEqual(p.errs.filter(e => !/sessionStorage|MutationObserver/.test(e)), []);
   } finally { await b.close(); }
 });
+
+// 4.42.6 (Yann : « tuile pas cliquable tant que les animations de cette page se jouent », « aussi le cas pour toutes les autres tuiles »)
+// iOS retient le clic tant que la page s'anime : tout ce qui se touche part au lever du doigt (un seul gestionnaire, pas de liste d'éléments).
+test("toucher pendant les animations : tout ce qui se touche part au lever du doigt", () => {
+  assert.ok(/var TAP_SEL = "\[data-a\], a\[href\], button"/.test(APP), "TAP_SEL doit couvrir data-a, liens et boutons (pas seulement les onglets)");
+  assert.ok(/dispatchEvent\(new MouseEvent\("click", \{[^}]*clientX: x0/.test(APP), "le clic au lever du doigt garde la position du doigt");
+  assert.ok(!APP.includes('.seg button[data-a$="Tab"]') && !/touchstart[^\n]*closest\("\.tabbar a\.tab"\)/.test(APP), "pas de gestionnaire réservé à une sorte d'élément : le commun couvre tout");
+});
