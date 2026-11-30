@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.1",
+    VERSION: "4.44.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9983,20 +9983,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var _x = 0, me = curIdx() < 0 ? 0 : curIdx();
     var ri = E.idx(T.normRank(now.rank)), ro = E.idx(T.normRank(old.rank));
     var fresh = playedOf(sc.rows || []).filter(function (m) { return m.date && m.date > (old.last || ""); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var M = window.monteeFolMsg(nameCase(f.name), T.normRank(old.rank) || old.rank, T.normRank(now.rank) || now.rank, fresh, me); // 4.44.2 : même texte que la vérification en arrière-plan
     if (ri != null && ro != null && ri > ro) news = { k: "up", tag: "↑ " + now.rank, t: "Monté " + now.rank + " (il était " + old.rank + ")" };
     else if (ri != null && ro != null && ri < ro) news = { k: "dn", tag: "↓ " + now.rank, t: "Descendu " + now.rank };
-    else if (fresh.length) {
-      var big = fresh.filter(function (m) { return m.result === "V" && E.idx(m.oppRank) >= me; })[0], m0 = fresh[0];
-      news = big ? { k: "nw", tag: "a joué", t: "Victoire " + (big.score || "") + " contre un " + big.oppRank, lvl: true } :
-        { k: "nw", tag: "a joué", t: (m0.result === "V" ? "Victoire " : "Défaite ") + (m0.score || "") + " contre un " + m0.oppRank };
-    } else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
+    else if (fresh.length) news = { k: "nw", tag: "a joué", t: M.what, lvl: M.lvl }; else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
     f.snap = now; f.rank = now.rank || f.rank; f.at = Date.now();
     if (news && (news.k === "up" || news.lvl || fresh.length)) { f.news = news; f.newsAt = Date.now(); f.seen = false; }
-    if (notify && news && (news.k === "up" || fresh.length) && LN && S.notif && np("fol")) { // 4.28.2 (Yann, 28/11) : on GARDE la notif à l'ouverture, c'est souvent comme ça qu'il voit l'info // 4.17.0 (Yann) : tous ses résultats
+    // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : déjà annoncé par la vérification en arrière-plan (folMark) → pas une 2e fois
+    var told = M.k === "up" ? f.nRank && E.idx(T.normRank(f.nRank)) != null && E.idx(T.normRank(f.nRank)) >= ri : !M.m || (f.nLast && M.m.date <= f.nLast);
+    if (now.last && now.last > (f.nLast || "")) f.nLast = now.last; if (now.rank) f.nRank = now.rank;
+    if (notify && M.title && !told && LN && S.notif && np("fol")) { // 4.28.2 (Yann, 28/11) : on GARDE la notif à l'ouverture, c'est souvent comme ça qu'il voit l'info // 4.17.0 (Yann) : tous ses résultats
       try { var fa8 = new Date(Date.now() + 5e3); if (document.visibilityState !== "visible" && (fa8.getHours() >= 21 || fa8.getHours() < 8)) { if (fa8.getHours() >= 21) fa8 = new Date(fa8.getTime() + 864e5); fa8.setHours(8, 0, 0, 0); } else fa8 = null; // 4.28.2 (Yann, notif reçue à 1 h) : app fermée entre 21 h et 8 h, elle attend 8 h ; app ouverte, tout de suite
-        LN.schedule({ notifications: [{ id: 3000000 + (parseInt(id, 10) % 1000000 || 1), schedule: fa8 ? { at: fa8 } : undefined, title: nameCase(f.name) + (news.k === "up" ? " est monté " + now.rank : " a joué"), body: news.t, extra: { url: "montee://open/joueur/" + id } }] }).catch(function () {}); } catch (e) {}
+        LN.schedule({ notifications: [{ id: 3000000 + (parseInt(id, 10) % 1000000 || 1), schedule: fa8 ? { at: fa8 } : undefined, title: M.title, body: M.body, extra: { url: "montee://open/joueur/" + id } }] }).catch(function () {}); } catch (e) {}
     }
     return news;
+  }
+  // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : ce que la vérification en arrière-plan a déjà annoncé (son état, rendu avec
+  // takePending) devient la mémoire commune « déjà dit » (f.nLast, f.nRank) : l'app ne renvoie pas la même nouvelle.
+  function folMark(stStr) {
+    var fo = null; try { fo = (JSON.parse(stStr || "{}") || {}).fol; } catch (e) {} if (!fo) return;
+    Object.keys(fo).forEach(function (id) { var f = (S.follow || {})[id], o = fo[id]; if (!f || !o) return;
+      if (o.last && o.last > (f.nLast || "")) f.nLast = o.last; if (o.r) f.nRank = o.r; });
   }
   // Après une synchro Ten'Up : on relit en silence les joueurs suivis (au plus une fois toutes les 12 h chacun)
   function folRefresh(force) {
@@ -10016,7 +10023,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         });
       });
     });
-    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); } var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
+    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); try { syncNative(); } catch (e) {} } /* 4.44.2 : l'arrière-plan sait ce que l'app vient d'annoncer */ var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
   }
   // 3.47.3 : enregistre la fiche Ten'Up d'un joueur (ouverte, ou lue en arrière-plan pour une poule / un tableau)
   function scoutStore(id, hit, r, keepTs) {
@@ -19540,7 +19547,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var manual = S.matches.filter(function (m) { return m.source !== "tenup" && m.source !== "tenup-pdf" && (m.result === "V" || m.result === "D") && (!m.date || m.date >= limI); }).map(function (m) { return { d: m.date || "", r: m.oppRank || "", res: m.result, n: m.opp || "" }; }).slice(-60);
     // 3.43.2 : joueurs suivis (relus en arrière-plan, 2 par relance) et état de leur fiche pour comparer
     var folOk = folActive(), folIds = Object.keys(S.follow || {}).filter(function (id) { return folOk.indexOf(id) >= 0; }).filter(function (id) { return S.follow[id] && S.follow[id].hit; }).sort(function (a, b) { return (S.follow[a].at || 0) - (S.follow[b].at || 0); }).slice(0, FOL_MAX);
-    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; folSt[id] = { n: nameCase(f.name || ""), r: sn.rank || f.rank || "", last: sn.last || "" }; });
+    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; var l0 = sn.last || "", l1 = sn.last && f.nLast > sn.last ? f.nLast : l0; folSt[id] = { n: nameCase(f.name || ""), r: f.nRank || sn.rank || f.rank || "", last: l1 }; }); // 4.44.2 : jamais plus vieux que ce qui a déjà été annoncé
     var TW = trWatch();
     // 3.49 : ta poule (fiches de tes adversaires relues en arrière-plan → « Ta poule a bougé »), tes saisons (jalons), tes réglages
     var poolSt = [], poolIds = [];
@@ -20522,7 +20529,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (HC_OK && !hcOn()) hcStatus().then(function (st) { if (st && st.hr) { if (!S.hrV) { S.hrV = 1; save(); hcLoad(365, true).then(function () { try { if (hcLink(365)) save(); } catch (e) {} hrBackfill(); }); } else hrBackfill(); } });
     if (UI.hcWait) setTimeout(function () { hcStatus().then(function (st) { if (st && !st.granted && UI.hcWait) { UI.hcWait = false; UI.hcDenied = true; if (route().indexOf("sante") === 0) render(); } }); }, 1500);
     try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {}
-    Tenup.takePending().then(function (r) { if (r && r.data) handleNativeResult(r.data, true); }).catch(function () {}).then(function () {
+    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && r.data) handleNativeResult(r.data, true); }).catch(function () {}).then(function () {
       // Après une mise à jour de l'appli, on resynchronise tout de suite : les nouvelles règles
       // (type de compétition, sens des scores…) s'appliquent à tout le palmarès sans attendre.
       var fresh = S.syncedVersion !== CONFIG.VERSION;
