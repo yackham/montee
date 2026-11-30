@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.51.0",
+    VERSION: "4.52.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -536,7 +536,12 @@
     var found = search(reach), stretch = false;
     if (!found.length && reach < target + 2) { found = search(Math.min(target + 2, reach + 1)); stretch = found.length > 0; }
     found.sort(function (a, b) { return b.p - a.p || a.top - b.top || a.k - b.k; });
-    var list = [];
+    var list = [], best = found[0] || null;
+    // 4.52.0 (audit 30/11, « un seul calcul ») : pour monter, la piste de référence est celle du cap et d'Ace (winsFor) :
+    // « N victoires contre des 15/1 ». Elle passe en tête : l'accueil, Projection, la fiche du match, Ace et le cap disent la même chose.
+    // Avant, l'accueil prenait la piste la plus probable (ex. « 1 contre un 15/1 et 3 contre des 15/5 ») quand le cap disait « 2 contre des 15/1 ».
+    var ref = keep ? null : refPiste(c, target, ok, chance);
+    if (ref) list.push(ref);
     found.forEach(function (f) {
       if (list.length >= 3) return;
       // pas deux pistes trop proches : on veut des chemins vraiment différents
@@ -544,8 +549,22 @@
       list.push(f);
     });
     var one = found.filter(function (f) { return f.k === 1; }).sort(function (a, b) { return a.top - b.top; })[0];
-    pistesMemo = { key: key, val: { goal: keep ? "keep" : "up", target: target, list: list, stretch: stretch, maxBeaten: mb, one: one } };
+    pistesMemo = { key: key, val: { goal: keep ? "keep" : "up", target: target, list: list, stretch: stretch, maxBeaten: mb, one: one, best: best } };
     return pistesMemo.val;
+  }
+  // 4.52.0 : la piste de référence pour monter = le calcul du cap (winsFor) : n victoires contre des <cible> (4 au plus),
+  // sinon le mélange qu'il a testé (cible / échelon du dessous, 6 au plus). Vérifiée avec le même test que les autres pistes (ok).
+  function refPiste(c, target, ok, chance) {
+    var w = null; try { w = winsFor(c, target); } catch (e) { w = null; }
+    if (!w) return null;
+    var levels = [], i;
+    if (w.top != null && w.top <= 4) for (i = 0; i < w.top; i++) levels.push(target);
+    else if (w.n <= 6) for (i = 0; i < w.n; i++) levels.push(i % 2 === 0 ? target : w.lvl);
+    if (!levels.length) return null;
+    levels.sort(function (a, b) { return a - b; });
+    var after = ok(levels); if (!after) return null;
+    return { levels: levels, after: after, ref: true, k: levels.length, top: Math.max.apply(null, levels),
+      p: levels.reduce(function (a, L) { return a * (chance[L] != null ? chance[L] : 0.3); }, 1) };
   }
   // 3.75 : les victoires à aller chercher, en balles vides détourées (piste la plus accessible)
   // Les balles restent collées au dernier mot du titre : jamais seules sur une ligne
@@ -11319,7 +11338,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       } else if (ez) {
         title = head + nx.label + " :<br>" + (ez.k === 1 ? "une victoire peut suffire." : "il te manque " + plural(p.gap, "point") + ".");
         sub = ez.k === 1 ? "Contre un " + lab(Math.min(ez.top, one ? one.top : ez.top)) + " ou mieux." :
-          "Ton chemin le plus accessible : " + pisteLabel(ez) + "." + (one && one.top <= (pl.maxBeaten == null ? -9 : pl.maxBeaten) ? " Ou une seule, contre un " + lab(one.top) + "." : "");
+          (ez.ref ? "Ton chemin le plus direct : " : "Ton chemin le plus accessible : ") + pisteLabel(ez) + "." + (one && one.top <= (pl.maxBeaten == null ? -9 : pl.maxBeaten) ? " Ou une seule, contre un " + lab(one.top) + "." : "");
       } else {
         title = head + nx.label + " :<br>il te manque " + plural(p.gap, "point") + ".";
         sub = "Il faudrait plus de 4 victoires d'ici la sortie : vise plutôt la suivante.";
@@ -11850,12 +11869,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Ace partout : sa pastille au-dessus des onglets (Yann, maquette v2 façon Bevel : la grosse balle prenait trop de place)
   // 3.82.1 (maquette M1) : la phrase de l'accueil dit quoi faire (combien de victoires, contre qui), pas seulement l'écart
   function winsLine(c) { // « 2 victoires contre des 15/1 » : même calcul que « Ton cap »
+    // 4.52.0 : la même phrase que la piste de référence de l'accueil et de Projection (une seule source)
+    try { var pr = pistes(c), rf = pr.goal === "up" && pr.list[0] && pr.list[0].ref ? pr.list[0] : null; if (rf) return pisteLabel(rf); } catch (e) {}
     try { var tg = Math.min((c.cur < 0 ? 0 : c.cur) + 1, E.MAX_CALC), w = winsFor(c, tg), top = w && w.top != null && w.top <= 4 ? w.top : null, n = top || (w && w.n <= 6 ? w.n : null), lv = top ? tg : w && w.lvl;
       if (n && lv != null) return (n > 1 ? n + " victoires contre des " : "1 victoire contre un ") + lab(lv); } catch (e) {}
     return "";
   }
   function upTipT(c, gap) {
     var L = c.proj.next.label, base = "Il te manque " + plural(gap, "pt") + " pour " + L + ", on voit comment ?";
+    // 4.52.0 : en risque de descente, Ace parle de rester, comme la carte de l'accueil (pas de « et tu montes »)
+    if (c.proj.status === "descente" && c.proj.here) {
+      var kg = Math.max(0, c.proj.here.norme - c.proj.here.total), kz = null; try { var kp = pistes(c); kz = kp.goal === "keep" ? easiest(kp) : null; } catch (e) { kz = null; }
+      return "Il te manque " + plural(kg, "pt") + " pour rester " + lab(c.cur < 0 ? 0 : c.cur) + (kz ? " : " + pisteLabel(kz) : "") + ". On regarde qui jouer ?";
+    }
     try { var wl = winsLine(c);
       if (wl) return wl + " et tu montes " + L + ". On regarde qui jouer d'abord ?"; } catch (e) {}
     return base;
@@ -12249,7 +12275,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         A.push("<b>Une piste, c'est une façon de trouver les " + plural(gP, "pt") + " qui " + (gP > 1 ? "manquent" : "manque") + (pl.goal === "keep" ? " pour rester " : " pour ") + esc(lab(pl.target)) + ".</b> Je les range de la plus probable à la moins probable, d'après tes résultats contre chaque classement.");
         var simW = (ez.after.counted || []).filter(function (w) { return w.m && /^_sim/.test(w.m.id); }), nomP = simW.reduce(function (a2, w) { return a2 + w.pts; }, 0), gainP = ez.after.total - now0;
         if (nomP > gainP && gainP > 0) A.push("<b>Pourquoi +" + gainP + " et pas +" + nomP + " ?</b> Ton bilan ne garde que tes meilleures victoires : " + (simW.length > 1 ? "ces victoires prennent" : "cette victoire prend") + " la place de plus petites.");
-        XH += acCard("Tes pistes", pl.list.slice(0, 3).map(function (x, i) { return acRow({ l: esc(pisteLabel(x)), s: i ? "" : "la plus accessible", v: x.after.total + "<small> / " + x.after.norme + "</small>", cl: x.after.total >= x.after.norme ? "g" : "" }); }).join("") +
+        XH += acCard("Tes pistes", pl.list.slice(0, 3).map(function (x, i) { return acRow({ l: esc(pisteLabel(x)), s: i ? (x === pl.best ? "la plus accessible" : "") : x.ref ? "la plus directe" : "la plus accessible", v: x.after.total + "<small> / " + x.after.norme + "</small>", cl: x.after.total >= x.after.norme ? "g" : "" }); }).join("") +
           '<span class="acd-f">À droite : ton bilan si la piste se réalise. Au-dessus de ' + p.next.norme + ", tu montes.</span>");
       }
       F.push([p.status === "descente" ? "Comment je reste " + lab(cur) + " ?" : "Comment je monte " + p.next.label + " ?", "up"]); F.push(["Simuler un tournoi", "", "#/projection?etsi"]); F.push(["C'est quoi, mon bilan ?", "bilan"]);
@@ -12580,7 +12606,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var pl = pistes(c), p = c.proj;
     if (!pl.goal) return "";
     var goalTxt = pl.goal === "keep" ? "rester " + lab(pl.target) : "monter " + lab(pl.target);
-    var s = '<div class="card pj-pistes" style="gap:10px">' + chead("courbe", "Tes pistes pour " + goalTxt, (function () { var ro = relOut(c); return ro && ro.cp ? "D'ici le " + fdate(ro.cp.rel) : "Avant le " + fdate(p.release); })() + " · de la plus probable à la moins probable");
+    var s = '<div class="card pj-pistes" style="gap:10px">' + chead("courbe", "Tes pistes pour " + goalTxt, (function () { var ro = relOut(c); return ro && ro.cp ? "D'ici le " + fdate(ro.cp.rel) : "Avant le " + fdate(p.release); })() + " · " + (pl.list[0] && pl.list[0].ref ? "la plus directe d'abord" : "de la plus probable à la moins probable"));
     if (pl.goal === "up" && p.gap === 0 && p.needWin) s += '<div class="card balle" style="padding:12px 14px"><span style="font-size:15px;line-height:1.4"><b>Tu as déjà les points.</b> Il manque la victoire qui valide : au moins une contre un ' + lab(pl.target) + " ou mieux.</span></div>";
     if (!pl.list.length) return s + '<span style="font-size:15px;line-height:1.4">Contre des adversaires à ta portée, même 4 victoires ne suffiraient pas d\'ici la sortie. Vise la suivante : chaque victoire compte 12 mois.</span></div>';
     if (pl.stretch) s += '<span class="small">Avec les adversaires que tu as déjà battus, ça ne passe pas : ces pistes demandent un cran de plus.</span>';
@@ -12593,7 +12619,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var lv = x.levels.slice().sort(function (a, b) { return b - a; }), gain = x.after.total - now0;
       return '<div class="pj-p pv' + (x === ez ? " best" : "") + '"><span class="cap-n">' + (xi + 1) + '</span><span class="grow"><b class="pv-tt">' + esc(pisteLabel(x)) + "</b>" +
         '<span class="pv-bl">' + lv.map(function (L, j) { var ch = '<span class="rk-tag">' + esc(lab(L)) + "</span>"; return j ? '<span class="pv-j"><i>+</i>' + ch + "</span>" : ch; }).join("") + "</span>" +
-        '<span class="small">' + (x.p >= 0.45 ? "À ta portée" : x.p >= 0.2 ? "Jouable" : "Ambitieux") + (x === ez ? ' · <b class="pv-best">la plus accessible</b>' : "") + "</span>" +
+        '<span class="small">' + (x.p >= 0.45 ? "À ta portée" : x.p >= 0.2 ? "Jouable" : "Ambitieux") + (x === ez ? ' · <b class="pv-best">' + (x.ref ? "la plus directe" : "la plus accessible") + "</b>" : x === pl.best ? " · la plus accessible" : "") + "</span>" +
         (x === ez && x.levels.length === 1 ? jkLine("pj-1", "Plus qu'une. Pas de pression. Enfin, un peu.") : "") + "</span>" +
         '<span class="pv-sc"><b>' + x.after.total + "</b><small>/ " + x.after.norme + "</small>" + (gain > 0 ? '<span class="pv-up">+' + gain + " pts</span>" : "") + "</span></div>";
     }).join("") + (mineL ? '<span class="small pv-mine">' + mineL + "</span>" : "");
@@ -13682,6 +13708,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (dGap(m.date) >= -7) reviewWish();
     var t = "<b>" + (perf ? "Belle perf, ça c'est fait !" : "Bien joué !") + "</b>" + (net > 0 ? " +" + net + " pts au bilan." : "");
     if (p.status === "montee") t += " Tu montes " + esc(lab(p.projected)) + " à la sortie. On en parle ?";
+    else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
     else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
     else t += " On regarde la suite ?";
     return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
