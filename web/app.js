@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.49.0",
+    VERSION: "4.48.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -79,7 +79,7 @@
     return blank();
   }
   var S = load();
-  // 4.49.0 : les victoires de poule saisies à partir de cette version deviennent « à envoyer » (celles d'avant sont déjà envoyées)
+  // 4.48.0 : les victoires de poule saisies à partir de cette version deviennent « à envoyer » (celles d'avant sont déjà envoyées)
   if (!S.rsFrom) S.rsFrom = new Date().toISOString().slice(0, 10);
   if (S.prefs && S.prefs.epTab) delete S.prefs.epTab; // 4.16.7 (Yann) : Mes épreuves se rouvre toujours sur « Toi »
   if (S.tenup && S.tenup.cred) { delete S.tenup.cred; try { localStorage.setItem("montee.v1", JSON.stringify(S)); } catch (e) {} }
@@ -2766,7 +2766,7 @@
       if (!m) return;
       used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
       if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
-      // 4.49.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
+      // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
       if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
     });
@@ -3337,7 +3337,7 @@
   }
   var SMS_IC = svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 2), CALL_IC = svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>', 2);
   // 3.44.4 (Yann) : le lien du comité pour envoyer tes résultats (lu dans le mail ou collé après coup), toujours sous la main
-  // 4.49.0 (Yann, maquettes validées) : titre sur une ligne, crayon discret (on ne le change presque jamais), bouton « Ouvrir le formulaire » dessous.
+  // 4.48.0 (Yann, maquettes validées) : titre sur une ligne, crayon discret (on ne le change presque jamais), bouton « Ouvrir le formulaire » dessous.
   // La carte vit avec la poule : en indivs c'est en général le vainqueur qui envoie, donc seules TES victoires notées depuis 4.47 sont « à envoyer »
   // (x.rs = 1, puis 2 une fois envoyée). Les victoires d'avant n'ont pas de marque : déjà envoyées, rien n'est réclamé.
   var RL_EXT = svg('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 2.2);
@@ -22781,7 +22781,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     lcShare: function (el) { var V = lcShareV(el.dataset.k, el.dataset.v); if (V) shareVisual(V); },
     lcGrp: function (el) { S.prefs = S.prefs || {}; S.prefs.lcGrp = el.dataset.v; save(); render(); },
     resCancel: function () { UI.resEdit = false; render(); },
-    // 4.49.0 : au retour du formulaire, « C'est envoyé ? » ; Oui = tes victoires à envoyer passent en envoyées
+    // 4.48.0 : au retour du formulaire, « C'est envoyé ? » ; Oui = tes victoires à envoyer passent en envoyées
     resSent: function (el) { var t = tourOf(route().split("/")[1]); UI.resAsk = null; if (!t) return; if (el.dataset.v === "1") { resLinkState(t).due.forEach(function (x) { x.rs = 2; }); save(); haptic("success"); toast("C'est noté, merci."); } render(); },
     resDel: function () { var t = tourOf(route().split("/")[1]); if (!t) return; t.resUrl = ""; UI.resEdit = false; save(); render(); },
     plSched: function (el) { UI.plSched = +el.dataset.i; UI.plHost = null; render(); },
@@ -22973,7 +22973,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);
       if (mx && (S.watchAnn || []).length && (S.watchIn || []).length) watchAttach(); // 4.33 : déjà annoté sur la montre → pas de feuille à remplir
-      // 4.49.0 (Yann) : en indivs c'est en général le vainqueur qui envoie le résultat : une victoire devient « à envoyer », une défaite ne réclame rien
+      // 4.48.0 (Yann) : en indivs c'est en général le vainqueur qui envoie le résultat : une victoire devient « à envoyer », une défaite ne réclame rien
       if (pool) { if (t.resUrl && r.res === "V") r.rs = 1; else delete r.rs; save(); annToast(mx, r.res === "V" ? "Bravo !" + (t.resUrl ? " Pense à l'envoyer au comité." : "") : "Noté." + (t.resUrl ? " C'est ton adversaire qui l'envoie, en général." : ""), r.res === "V"); render(); if (t.resUrl && r.res === "V") window.scrollTo(0, 0); return; }
       if (r.res === "V") { if (+el.dataset.i === t.rounds.length - 1) { var nx = { tid: t.id, day: r.day, lab: trLab(t.rounds.length) }; if (mx && qaPending(mx)) { UI.qaNext = nx; UI.qaOne = mx.id; UI.qa = null; UI.qaSheet = true; toast("Bravo ! Bois et mange dans l'heure, puis raconte-moi ce match et ton " + nx.lab + ".", true); } else { UI.trR = { i: "new", mode: "one", day: r.day, alt: [{}, {}] }; UI.trHits = null; toast("Bravo ! Bois et mange dans l'heure, puis ajoute ton " + nx.lab + ".", true); } } /* 4.27.4 (Yann) : d'abord annoter le match qu'on vient de jouer, ensuite le tour suivant */ else annToast(mx, trWinMsg(t, +el.dataset.i + 1), true); }
       else {
