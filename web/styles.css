@@ -7975,6 +7975,12 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .eu-dur small { font-size: 12.5px; color: var(--muted); font-weight: 700; }
 .eu-dur.cur small { color: color-mix(in srgb, var(--gazon) 70%, var(--ink)); } .eu-dur.br small { color: color-mix(in srgb, var(--terre) 75%, var(--ink)); }
 
+/* 4.44.0 : la jauge du rayon de « Où et quand » (comme celle de Ten'Up) : piste remplie au vert du thème (--gazon : 3:1 au moins dans les 12 thèmes, le jaune ne passe pas en clair), gros pouce rond, valeur en grand à droite */
+.tz-rgh { display: flex; justify-content: space-between; align-items: baseline; }
+.tz-rgv { font-size: 20px; font-weight: 800; color: var(--gazon); font-variant-numeric: tabular-nums; }
+.tz-rg { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; margin: 18px 0 10px; background: linear-gradient(90deg, var(--gazon) 0 var(--p, 50%), var(--line) var(--p, 50%) 100%); }
+.tz-rg::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border-radius: 50%; background: var(--gazon); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.tz-rg::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--gazon); }
 /* ===== 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné » et « Tes moments clés » (fiche du match, Ace) ===== */
 .card.kw { gap: 12px; }
 .kw-say { display: flex; gap: 12px; align-items: flex-start; }
