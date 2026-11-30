@@ -16,7 +16,7 @@ module.exports=function(tab){
  ms.push({id:'mwx1',opp:'T. Mercier',oppRank:'15/2',date:iso(-2),result:'D',score:'4-6 6-4 1-6',kind:'tournoi',source:'manual',minutes:111,watch:true,wev:W.ev,wevT:W.evT,wsrv:0,wfmt:'full',
   serve:{me:{pts:88,firstIn:60,firstWon:28,secPts:28,secWon:12,df:6,aces1:3,aces2:1,games:14,held:5,bpFaced:14,bpSaved:5},him:{pts:81,firstIn:54,firstWon:28,secPts:27,secWon:16,df:2,aces1:2,aces2:1,games:13,held:7,bpFaced:8,bpSaved:2}},
   goalSnap:['court','rout','first'],tacSnap:[{id:'t-srv',t:'1re au corps',s:'Vise le corps.',theme:'service'},{id:'pb',t:'Plan B',s:'Change le rythme : slice bas et lent au centre.',theme:'planb'}],tacRes:{pb:1}});
- // 4.47.0 : deux matchs plus anciens à la montre, pour « Ton chantier avec Ace » et « Ton prochain pas », hors des 12 mois (le bilan et les autres écrans ne bougent pas)
+ // 4.48.0 : deux matchs plus anciens à la montre, pour « Ton chantier avec Ace » et « Ton prochain pas », hors des 12 mois (le bilan et les autres écrans ne bougent pas)
  [-400,-390].forEach((d,i)=>ms.push({id:'mwc'+i,opp:i?'R. Blanc':'D. Lucas',oppRank:'15/2',date:iso(d),result:'D',score:'4-6 6-4 1-6',kind:'tournoi',source:'manual',minutes:111,watch:true,wev:W.ev,wevT:W.evT,wsrv:0,wfmt:'full'}));
  // 4.34.1 : fiche Face-à-face en cas « La revanche » (il t'a battu au dernier match) avec le repère « Ancien 15 (2025) »
  ms.push({id:'mjm1',opp:'Julien Moreau',oppRank:'15/1',date:iso(-40),result:'D',score:'4-6 6-4 1-6',kind:'tournoi',source:'manual'});
