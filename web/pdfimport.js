@@ -141,7 +141,68 @@
     return r;
   }
 
-  var api = { linesFromFile: linesFromFile, itemsFromFile: itemsFromFile, parse: parse, frDate: frDate };
+  // ---- 4.46.0 : feuille de poule des comités (export « JasperReports » : Poule N, « NOM Prénom 15/4 » Vs …, classement « NOM Prénom (15/4) »)
+  // Un PDF peut contenir TOUTES les poules du championnat (une par page en général) : on rend chaque poule à part, l'app choisit la bonne.
+  function capW(w) { return w.toLowerCase().replace(/(^|[\s\-'’])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  function splitName(raw) {
+    var t = String(raw).replace(/\s+/g, " ").trim().split(" "), nom = [], i = 0;
+    while (i < t.length && /[A-ZÀ-Ý]/.test(t[i]) && !/[a-zà-ÿ]/.test(t[i]) && !(nom.length && /^[A-ZÀ-Ý]\.$/.test(t[i]))) nom.push(t[i++]);
+    if (!nom.length || i >= t.length) return null;
+    var prenom = t.slice(i).join(" "); if (!/[A-Za-zÀ-ÿ]/.test(prenom)) return null;
+    return { nom: capW(nom.join(" ")), prenom: capW(prenom) };
+  }
+  function nkey(o) { return strip(o.nom).toUpperCase().replace(/[^A-Z]/g, "") + "|" + strip(o.prenom).toUpperCase().charAt(0); }
+  function pouleParse(items) {
+    var R_STD = new RegExp("^(.+?)\\s*\\(\\s*" + RANK + "\\s*\\)?$"), R_MT = new RegExp("^(.+?)\\s+" + RANK + "$"), R_P = /^poule\s*n?°?\s*(\d{1,3}|[A-Z])$/i;
+    var out = { title: "", cat: "", ja: "", kind: "", poules: [] }, pages = {};
+    (items || []).forEach(function (it) {
+      var sz = Math.sqrt(it.a * it.a + it.b * it.b) || 1, ca = it.a / sz, cb = it.b / sz;
+      var o = { s: String(it.s).replace(/\s+/g, " ").trim(), sz: sz, ac: it.x * ca + it.y * cb, dn: it.x * cb - it.y * ca };
+      (pages[it.p] = pages[it.p] || []).push(o);
+    });
+    Object.keys(pages).sort(function (a, b) { return a - b; }).forEach(function (pk) {
+      var L = pages[pk], marks = [], std = [], mts = [], vs = [];
+      L.forEach(function (o) {
+        var m;
+        if (!out.title && /^(simples?|doubles?)\s+(messieurs|dames|mixtes?|hommes|femmes)/i.test(o.s)) out.title = o.s;
+        if (/^(championnat|individuels?)$/i.test(o.s)) out.kind = "champ";
+        if (!out.cat && /^(phase\s*\d+\s*-\s*)?(NC|\d{1,2}(\/\d)?|-?\d+\/\d)\s*(-|à)\s*(NC|-?\d{1,2}(\/\d)?)$/i.test(o.s)) out.cat = o.s;
+        if (!out.ja && (m = o.s.match(/^JA\s*:\s*(.+)$/i))) out.ja = m[1];
+        if ((m = o.s.match(R_P))) { marks.push({ n: m[1].toUpperCase(), dn: o.dn, ac: o.ac }); return; }
+        if (/^vs\.?$/i.test(o.s)) { vs.push(o); return; }
+        if ((m = o.s.match(R_STD)) && /\(/.test(o.s)) { var n1 = splitName(m[1]); if (n1) std.push(Object.assign(n1, { rank: m[2].replace(/\s/g, ""), dn: o.dn, ac: o.ac })); return; }
+        if ((m = o.s.match(R_MT))) { var n2 = splitName(m[1]); if (n2) mts.push(Object.assign(n2, { rank: m[2].replace(/\s/g, ""), dn: o.dn, ac: o.ac, sz: o.sz })); }
+      });
+      // le club : la petite ligne juste sous le nom, dans le tableau des matchs
+      mts.forEach(function (x) {
+        var best = null, bd = 1e9;
+        L.forEach(function (o) { if (o.sz >= x.sz * 0.85 || /\d/.test(o.s)) return; var dd = o.dn - x.dn; if (dd < 2 || dd > 22) return; var d = dd + Math.abs(o.ac - x.ac) / 4; if (d < bd) { bd = d; best = o; } });
+        if (best) x.club = best.s;
+      });
+      if (!marks.length) marks.push({ n: "", dn: -1e9, ac: 0 });
+      var own = function (o) { var c = null; marks.forEach(function (mk) { if (mk.dn <= o.dn + 4 && (!c || mk.dn > c.dn || (mk.dn === c.dn && Math.abs(mk.ac - o.ac) < Math.abs(c.ac - o.ac)))) c = mk; }); return c || marks[0]; };
+      marks.forEach(function (mk) {
+        var mine = function (o) { return own(o) === mk; }, roster = std.filter(mine), ms = mts.filter(mine);
+        if (!roster.length) ms.forEach(function (x) { if (!roster.some(function (y) { return nkey(y) === nkey(x); })) roster.push(x); });
+        if (!roster.length) return;
+        var ppl = roster.map(function (x) {
+          var cl = ms.filter(function (y) { return nkey(y) === nkey(x) && y.club; })[0];
+          return { name: x.prenom + " " + x.nom, nom: x.nom, prenom: x.prenom, rank: x.rank, club: cl ? cl.club : "" };
+        });
+        var idx = function (y) { for (var i = 0; i < roster.length; i++) if (nkey(roster[i]) === nkey(y)) return i; return -1; };
+        var matches = [];
+        vs.filter(mine).forEach(function (v) {
+          var row = ms.filter(function (y) { return Math.abs(y.dn - v.dn) <= 4; });
+          var l = row.filter(function (y) { return y.ac < v.ac; }).sort(function (a, b) { return b.ac - a.ac; })[0], r = row.filter(function (y) { return y.ac > v.ac; }).sort(function (a, b) { return a.ac - b.ac; })[0];
+          if (l && r && idx(l) >= 0 && idx(r) >= 0) matches.push([idx(l), idx(r)]);
+        });
+        out.poules.push({ n: mk.n, ppl: ppl, matches: matches });
+      });
+    });
+    return out;
+  }
+
+  var api = { linesFromFile: linesFromFile, itemsFromFile: itemsFromFile, parse: parse, frDate: frDate, pouleParse: pouleParse };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePdf = api;
 })(this);

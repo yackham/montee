@@ -8024,6 +8024,19 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ask-chips small { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
 .acd.ask-r { gap: 10px; } .ask-mail-t { margin: 0; color: var(--muted); }
 
+/* 4.46.0 : la poule et les coordonnées en PDF joints (écran « Le mail de ta poule ») */
+.ti-pdf { display: flex; flex-direction: column; gap: 10px; }
+.ti-pdh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ti-pdh .muted { color: var(--muted); }
+.ti-pdl { border-top: 1px solid var(--line); }
+.ti-pdl .ti-r { border-bottom: 1px solid var(--line); }
+.ti-pdl .ti-r + .ti-r { border-top: 0; }
+.ti-pdf > small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.ti-pk { margin-left: auto; flex: none; font-size: 14px; font-weight: 600; color: var(--gazon); }
+.ti-pch button.tq-er { width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; color: var(--ink); text-align: left; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 10px 0; cursor: pointer; }
+.ti-pch button.tq-er small { font-size: 12.5px; color: var(--muted); }
+.ti-pcn { display: block; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8122,3 +8135,4 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sh-body .tr-del { color: var(--terre-dark); text-shadow: none; }
 /* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
 :root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
+
