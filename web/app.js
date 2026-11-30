@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.48.0",
+    VERSION: "4.49.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12326,7 +12326,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           return acRow({ l: esc(RL[kk]), s: esc(cpStLab(x)), scl: cl, bar: 100 * g.v / g.n, tick: 100 * g.e / g.n, cl: cl, v: g.v + "<small>/" + g.n + "</small>", sheet: ["num", "cp:" + kk], lk: !sup && kk !== fk });
         }).join("");
         if (rows) XH += acCard("Tes chiffres sur 12 mois", rows + '<span class="acd-f"><i class="acd-tk"></i>ce que ferait un ' + esc(P.curL) + " face aux mêmes adversaires</span>");
-        F.push(["Voir mon bilan complet", "", "#/coach"]); // 4.48.0 (Yann, 30/11) : depuis le mini-bilan d'Ace, le bilan complet
+        F.push(["Voir mon bilan complet", "", "#/coach"]); // 4.49.0 (Yann, 30/11) : depuis le mini-bilan d'Ace, le bilan complet
         if (sup) { F.push(["Voir mon profil de compétiteur", "", "#/competiteur"]); F.push(["Où je perds des points ?", "leaks"]); }
         else { var fg = fk ? P.R[fk].g : null;
           A.push(fg && fg.v > fg.e ? "<b>Ta force : " + esc(RL[fk].toLowerCase()) + ".</b> " + fg.v + " sur " + fg.n + ", là où un " + esc(P.curL) + " en ferait ≈ " + String(Math.round(fg.e * 10) / 10).replace(".", ",") + "." : "Ton style, tiré de tes 12 derniers mois.");
@@ -14263,7 +14263,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<div class="cap-o' + (ok ? " ok" : "") + '"><span class="cap-n">' + (ok ? "✓" : i + 1) + '</span><span class="grow"><b>' + esc(o.t) + "</b><small>" + esc(o.s) + '</small><span class="cap-row">' + dots + '<small class="grow">' + (ok ? "fait" : o.dots ? o.dots.length + " sur 3 joués" : o.k + " sur " + o.n + (o.left ? " · " + o.left : "")) + "</small>" + btn + "</span></span></div>";
     }).join("") + (inner ? "" : '<span class="ch-how">Tout se coche d\'après tes matchs, et une notification te prévient quand une consigne est remplie. Une consigne réussie laisse la place à la suivante.</span></div>');
   }
-  // 4.48.0 (Yann, maquette du 29/11, corrigée le 30/11 : « tu n'as pas la liste des joueurs ») : TON PROCHAIN PAS, une seule action, choisie par Ace,
+  // 4.49.0 (Yann, maquette du 29/11, corrigée le 30/11 : « tu n'as pas la liste des joueurs ») : TON PROCHAIN PAS, une seule action, choisie par Ace,
   // avec ses raisons. Seulement des faits que Montée connaît : ton prochain match et tes chances (nextMatch), ton cap (capData),
   // le tournoi conseillé (tzEval : agenda, distance, clôture, classements admis), ton chantier (chOf). Jamais les inscrits d'un tournoi.
   function npList(d) {
@@ -14319,7 +14319,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var acp = capData(ctx()), fo = d.strong && d.strong[0] ? d.strong[0].t : "", fa = P.faibs && P.faibs[0] ? CP_LAB[P.faibs[0]] : "";
       var at = "<b>J'ai lu tes " + plural(d.ms.length, "match", "matchs") + ".</b> " + (fo ? "Ton point fort : <b>" + esc(fo) + "</b>. " : "") + (fa ? "À travailler : <b>" + esc(fa) + "</b>. " : "") +
         (acp && !acp.done ? "Ton cap : " + plural(acp.n, "victoire") + " contre des " + mpRk(lab(acp.lvl)) + " ou mieux, je les coche pour toi." : "On garde le rythme, je te suis à chaque match.");
-      var npH = ""; try { npH = npHtml(d); } catch (e) {} // 4.48.0 : le prochain pas d'Ace prend la place de son mot d'accueil
+      var npH = ""; try { npH = npHtml(d); } catch (e) {} // 4.49.0 : le prochain pas d'Ace prend la place de son mot d'accueil
       s += npH || ('<div class="card cbl mp-ace co-ace" role="note">' + coBall("coach-intro", fa ? "concentree" : "joie") + '<div class="cbl-t"><span>' + at + "</span></div></div>");
     } catch (e) {}
     // 1 · Le compétiteur que tu es
@@ -17349,7 +17349,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = (lk ? "" : chHtml(m, false)) + (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
     s += wpBilanHtml(m) + wpMoreRow(m); // 4.31.0 : le bilan d'Ace d'abord, les chiffres (jeux, lignes, sections) dans la feuille
     var hL = wpHist(m, 6); if (!lk && hL.length >= 3) s += '<div class="wp-h wp-h2"><span class="eyebrow">Ton service, match après match</span><span class="small">' + hL.length + ' matchs</span></div>' + wpTrend(hL, m) + '<button class="acr" data-a="ace" data-v="mx:pareil:' + esc(m.id) + '"><span class="acr-l"><b>C\'est pareil sur mes derniers matchs ?</b><small>ce qui revient, ce qui progresse</small></span>' + WP_GO + '</button>';
-    var chL = lk ? chHtml(m, true) : ""; s += chL; // 4.48.0 : le chantier, en gratuit : son nom, le suivi avec Montée+ (un seul encart, avec « c'est pareil »)
+    var chL = lk ? chHtml(m, true) : ""; s += chL; // 4.49.0 : le chantier, en gratuit : son nom, le suivi avec Montée+ (un seul encart, avec « c'est pareil »)
     if (lk && !chL && hL.length >= 3) s += acLock("<b>C'est pareil sur tes derniers matchs ?</b> Ace compare ce match à tes " + (hL.length - 1) + " autres à la montre : ce qui revient, ce qui progresse. Avec Montée+.", "wp");
     return s + "</div>";
   }
@@ -17481,7 +17481,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var others = v.slice(0, -1), avg = Math.round(others.reduce(function (a, b) { return a + b; }, 0) / others.length), last = v.length - 1;
     return wpLine(L, v, m, avg, "ta moyenne " + avg + " %", "Tes points au service, match après match : " + v.join(" %, ") + " %. Ta moyenne : " + avg + " %.", function (i) { return i === last ? "wcv-last " + (v[last] >= avg ? "g" : "r") : "wcv-pt"; });
   }
-  // 4.48.0 : la courbe « match après match » (une valeur en % par match, une ligne de repère), partagée par ton service et ton chantier
+  // 4.49.0 : la courbe « match après match » (une valeur en % par match, une ligne de repère), partagée par ton service et ton chantier
   function wpLine(L, v, m, ref, refTx, aria, dotCl) {
     var W = 300, H = 90, pad = 16, lo = Math.min.apply(null, v.concat([ref])) - 6, hi = Math.max.apply(null, v.concat([ref])) + 6;
     var x = function (i) { return (pad + i * (W - 2 * pad) / (v.length - 1)).toFixed(1); }, y = function (p) { return (H - 16 - (p - lo) / (hi - lo) * (H - 26)).toFixed(1); };
@@ -17493,7 +17493,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<text x="' + (+x(last) - 10) + '" y="' + (+y(v[last]) + 5) + '" text-anchor="end" class="wcv-big">' + v[last] + " %</text>" +
       L.map(function (z, i) { return '<text x="' + x(i) + '" y="' + (H + 2) + '" text-anchor="middle" class="wcv-tx">' + (z === m ? "ce match" : esc(z.date.slice(8, 10).replace(/^0/, "") + "/" + z.date.slice(5, 7).replace(/^0/, ""))) + "</text>"; }).join("") + "</svg></div>";
   }
-  // 4.48.0 (Yann, maquette du 29/11 : « ça c'est bien ») : TON CHANTIER, suivi match après match (Montée+).
+  // 4.49.0 (Yann, maquette du 29/11 : « ça c'est bien ») : TON CHANTIER, suivi match après match (Montée+).
   // Le chantier = ce que « Mon bilan » te demande de corriger le plus souvent sur tes derniers matchs à la montre (même calcul : wpBilanGoal),
   // mesuré en % sur chaque match, avec l'objectif de WP_GOAL. Réussi quand l'objectif est tenu 3 matchs de suite ; on passe alors au suivant.
   var CH = {
@@ -17536,7 +17536,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<button class="acr" data-a="sheet" data-k="chx" data-v="' + esc(m.id) + '"><span class="acr-l"><b>L\'étape d\'après</b><small>' + (C.done ? (C.next ? "Ton prochain chantier : " + esc(C.next.t.charAt(0).toLowerCase() + C.next.t.slice(1)) : "Ace en choisit un nouveau dès qu'un match revient avec un point à corriger") : "Quand tu tiens " + ref + " % 3 matchs de suite, " + (C.next ? "on passe à " + esc(C.next.t.charAt(0).toLowerCase() + C.next.t.slice(1)) : "le chantier est réussi")) + "</small></span>" + WP_GO + "</button>";
     return s + "</div>";
   }
-  // 4.48.0 (Yann, maquette du 29/11 : « okay ») : ce que fait Ace en gratuit et avec Montée+ (chaque ligne = ce que l'app fait vraiment)
+  // 4.49.0 (Yann, maquette du 29/11 : « okay ») : ce que fait Ace en gratuit et avec Montée+ (chaque ligne = ce que l'app fait vraiment)
   var DET_ACEPLUS = function () {
     var R = [["Pourquoi tu as gagné ou perdu, match par match", 1], ["Les moments clés de chaque match", 1], ["Ton bilan et un exercice après chaque match", 1], ["Tes questions à Ace sur tes matchs", 1],
       ["Ton chantier, suivi match après match", 0], ["« C'est pareil sur mes derniers matchs ? »", 0], ["Ton prochain pas et ton bilan complet", 0], ["Ton % de monter et le plan complet contre chaque adversaire", 0]];
@@ -21680,11 +21680,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.48.0" : "4.48.0", // 4.48 : ton prochain pas et ton chantier avec Ace (Yann, 30/11)
+    v: IOS ? "4.49.0" : "4.49.0", // 4.49 : ton prochain pas et ton chantier avec Ace (Yann, 30/11)
     pages: [
-      // 4.48 (Yann, 30/11/2026, maquettes validées) : Ace suit ton chantier match après match, et choisit ton prochain pas
-      { hero: true, title: "Montée 4.48", text: "Ace suit ce que tu travailles, match après match, et te dit quoi faire ensuite." },
-      { tag: "Montée+", tone: "rose", title: "Ton chantier avec Ace", vis: "ch448", text: "Ce qui revient dans tes matchs à la montre devient ton chantier : ta courbe match après match, l'objectif, et l'étape d'après quand il est tenu." },
+      // 4.49 (Yann, 30/11/2026, maquettes validées) : Ace suit ton chantier match après match, et choisit ton prochain pas
+      { hero: true, title: "Montée 4.49", text: "Ace suit ce que tu travailles, match après match, et te dit quoi faire ensuite." },
+      { tag: "Montée+", tone: "rose", title: "Ton chantier avec Ace", vis: "ch449", text: "Ce qui revient dans tes matchs à la montre devient ton chantier : ta courbe match après match, l'objectif, et l'étape d'après quand il est tenu." },
       // 4.45 (Yann, 29/11/2026, maquette validée) : poser à Ace sa propre question, comprise en local
       { hero: true, title: "Montée 4.45", text: "Pose ta propre question à Ace : il cherche la réponse dans tes matchs." },
       { tag: "Nouveau", tone: "rose", title: "Demande à Ace", vis: "ask445", text: "« Je gagne combien de matchs quand je perds le 1er set ? » Ace te montre ce qu'il a compris, compte dans tes matchs et te donne la liste. Tout reste sur ton téléphone." },
@@ -21899,7 +21899,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["ch448", "ask445", "wy444", "ouv443", "ag442"] : ["ask445", "ouv443", "ag442", "ca441", "md432"]; // 4.48 : ton chantier (montre : iPhone) // 4.45 : Demande à Ace // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
+      var PHARES = IOS ? ["ch449", "ask445", "wy444", "ouv443", "ag442"] : ["ask445", "ouv443", "ag442", "ca441", "md432"]; // 4.49 : ton chantier (montre : iPhone) // 4.45 : Demande à Ace // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -21977,7 +21977,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
-    if (k === "ch448") { var chP = [48, 55, 52, 61, 63], chX = function (i) { return 20 + i * 65; }, chY = function (v) { return 70 - (v - 40) * 2.2; };
+    if (k === "ch449") { var chP = [48, 55, 52, 61, 63], chX = function (i) { return 20 + i * 65; }, chY = function (v) { return 70 - (v - 40) * 2.2; };
       return nvc('<span class="nv-k" style="color:#D4E64A">TON CHANTIER AVEC ACE</span><span style="display:block;font-size:14.5px;font-weight:700;margin-top:6px">Ta 1re balle sur les points clés</span><svg viewBox="0 0 300 84" width="100%" style="margin-top:6px"><line x1="10" x2="290" y1="' + chY(60) + '" y2="' + chY(60) + '" stroke="#D4E64A" stroke-dasharray="4 3"/><path d="' + chP.map(function (v, i) { return (i ? "L" : "M") + chX(i) + " " + chY(v); }).join(" ") + '" fill="none" stroke="#B6BAC3" stroke-width="2"/>' + chP.map(function (v, i) { return '<circle cx="' + chX(i) + '" cy="' + chY(v) + '" r="5" fill="' + (v >= 60 ? "#6FC28F" : "#F0915F") + '"/>'; }).join("") + '</svg><span style="font-size:12.5px;color:#B6BAC3">objectif 60 % · tenu sur 2 de tes 3 derniers matchs</span>'); }
     if (k === "ask445") { var akC = function (t) { return '<span style="background:rgba(212,230,74,.16);color:#D4E64A;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700">' + t + "</span>"; };
       return nvc('<span style="display:flex;justify-content:flex-end"><span style="background:#D4E64A;color:#15170F;border-radius:18px 18px 6px 18px;padding:9px 13px;font-size:14px;font-weight:700">Je gagne combien de matchs quand je perds le 1er set ?</span></span>' +
