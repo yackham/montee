@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.45.0",
+    VERSION: "4.46.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5055,7 +5055,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var STOPW = /\b(vous|votre|vos|nous|le|la|les|des|du|de|pour|poule|simple|simples|messieurs|dames|championnat|individuel|tennis|cordialement|bonjour|attention|date|lien|matchs?|résultats?|comité|club|série|seniors?|jeunes)\b/i;
     var me = S.tenup.me || {}, mt = nameTokens([me.prenom, me.nom].filter(Boolean).join(" ") || S.profile.name || "");
     lines.forEach(function (l) {
-      if (!out.title && /championnat|individuel|indiv|tournoi|open|tmc/i.test(l) && l.length < 120) out.title = l;
+      // 4.46.0 : pas une consigne du mail (« Bien sélectionner l'onglet de votre championnat ») prise pour le nom de l'épreuve
+      if (!out.title && /championnat|individuel|indiv|tournoi|open|tmc/i.test(l) && l.length < 120 && !/\b(vous|votre|vos|merci|s[ée]lectionne[rz]?|ci-joint|veuillez|pensez)\b/i.test(l)) out.title = l;
       var pm = l.match(/\b(?:poule|Poule|POULE)\s*n?°?\s*(\d{1,3}|[A-Z])(?![A-Za-zÀ-ÿ])/); if (pm && !out.poule) out.poule = pm[1].toUpperCase(); // 3.46.4 : pas « poule re(çoit) »
       var m = l.match(TEL), nm, tel = "";
       if (m) { nm = l.slice(0, m.index); tel = telNorm(m[1]); }
@@ -5095,7 +5096,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.46.3 (Yann) : des indivs en élimination directe : « tableau », « 1er tour », « convocation »… sans le mot poule
     if (!out.poule && !/poule/i.test(txt) && /tableau|[ée]limination directe|\b1er tour\b|premier tour|convoqu|huiti[èe]me|quart de finale/i.test(txt)) out.fmt = "tableau";
 
-    var dl = String(txt || "").match(new RegExp("limite[^\\d]{0,60}(\\d{1,2})(?:er)?[\\s\\/.\\-]+(\\d{1,2}|" + MOIS_RX.join("|") + ")[a-zéû.]*(?:[\\s\\/.\\-]+(\\d{2,4}))?", "i"));
+    var dl = String(txt || "").match(new RegExp("(?:limite|au plus tard)[^\\d]{0,60}(\\d{1,2})(?:er)?[\\s\\/.\\-]+(\\d{1,2}|" + MOIS_RX.join("|") + ")[a-zéû.]*(?:[\\s\\/.\\-]+(\\d{2,4}))?", "i"));
     if (!dl) dl = String(txt || "").match(new RegExp("(?:se d[ée]rouler|jou[ée]s?|jouer)[^.]{0,80}?\\bau\\s+(\\d{1,2})(?:er)?[\\s\\/.\\-]+(\\d{1,2}|" + MOIS_RX.join("|") + ")[a-zéû.]*(?:[\\s\\/.\\-]+(\\d{2,4}))?", "i"));
     if (dl) {
       var mo = /^\d+$/.test(dl[2]) ? +dl[2] - 1 : MOIS_RX.map(function (x) { return new RegExp("^" + x, "i").test(dl[2]); }).indexOf(true), y = dl[3] ? +dl[3] : today().getFullYear();
@@ -5111,6 +5112,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     out.missing = [!out.title ? "le nom de l'épreuve" : "", !out.to ? "la date limite" : "", !out.resUrl ? "le lien des résultats" : "", out.ppl.length && out.ppl.every(function (x) { return !x.tel; }) ? "les numéros" : ""].filter(Boolean);
     var d0n = today(); out.name = (nm2 || (out.kind === "champ" ? "Indivs du " + dN(d0n) + " " + MOIS[d0n.getMonth()].replace(/\.$/, "") : "Tournoi")) + (out.poule ? " · Poule " + out.poule : "");
     return out;
+  }
+  // 4.46.0 (Yann) : la poule envoyée en PDF joint. Un PDF peut contenir TOUTES les poules du championnat :
+  // on ne garde que celle où figure le joueur connecté, sinon celle des joueurs cités dans le mail ; sinon, on lui demande.
+  function pdfSameP(a, b) {
+    var ta = nameTokens(a), tb = nameTokens(b); if (!ta.length || !tb.length) return false;
+    return ta.every(function (t) { return tb.indexOf(t) >= 0; }) || tb.every(function (t) { return ta.indexOf(t) >= 0; });
+  }
+  function pdfMeToks() { var me = S.tenup.me || {}; return nameTokens([me.prenom, me.nom].filter(Boolean).join(" ") || S.profile.name || ""); }
+  function pdfPick(P0, D) {
+    var L = (D && D.poules) || [], mt = pdfMeToks(); if (!L.length) return -1;
+    var isMe = function (x) { var tk = nameTokens(x.name); return mt.length >= 2 && mt.every(function (t) { return tk.indexOf(t) >= 0; }); };
+    var mine = L.map(function (q, i) { return q.ppl.some(isMe) ? i : -1; }).filter(function (i) { return i >= 0; });
+    if (mine.length === 1) return mine[0];
+    var names = ((P0 && P0.ppl) || []).map(function (x) { return x.name; });
+    var sc = L.map(function (q) { return q.ppl.filter(function (x) { return names.some(function (n) { return pdfSameP(n, x.name); }); }).length; });
+    var best = Math.max.apply(null, sc), nb = sc.filter(function (v) { return v === best; }).length;
+    if (best >= 1 && nb === 1) return sc.indexOf(best);
+    return L.length === 1 ? 0 : -1;
+  }
+  // la poule choisie remplace la liste lue dans le mail ; chaque joueur de la poule est gardé, numéro repris du mail ou du PDF des coordonnées
+  function pdfApply(P, D, i) {
+    var q = D.poules[i], mt = pdfMeToks(), src = P.ppl || [];
+    P.ppl = q.ppl.map(function (x) {
+      var c = src.filter(function (y) { return pdfSameP(y.name, x.name); })[0] || {}, tk = nameTokens(x.name);
+      return { name: x.name, tel: c.tel || "", rank: x.rank ? (T.normRank(x.rank) || x.rank) : c.rank || "", club: x.club || c.club || "", me: mt.length >= 2 && mt.every(function (t) { return tk.indexOf(t) >= 0; }) };
+    });
+    // qui reçoit : seulement si le mail le dit (« le joueur de gauche reçoit »), d'après l'ordre des matchs du PDF
+    var mi = P.ppl.map(function (x) { return x.me; }).indexOf(true);
+    if (P.hostLeft && mi >= 0) (q.matches || []).forEach(function (m) {
+      var o = m[0] === mi ? m[1] : m[1] === mi ? m[0] : -1; if (o < 0) return;
+      var left = m[0] === mi; P.ppl[o].host = (P.hostLeft > 0) === left ? "me" : "him";
+    });
+    if (q.n) P.poule = q.n;
+    P.pdf = { n: D.files || 1, other: D.poules.length - 1 };
+    return P;
   }
   // 3.44.4 : une seule ouverture de Ten'Up pour 3 joueurs (plus rapide), puis les homonymes départagés par le club
   var CLUB_STOP = { tennis: 1, club: 1, sports: 1, sport: 1, generaux: 1, association: 1, athletic: 1, sportive: 1, union: 1, olympique: 1, municipal: 1, ville: 1 };
@@ -5147,14 +5183,67 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       });
     })(todo.slice(g, g + 3));
   }
+  var PDF_IC = svg('<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>', 2);
+  // 4.46.0 : la feuille « Laquelle est ta poule ? » quand ni ton nom ni les joueurs du mail ne la désignent
+  function pdfChooseHtml(I0) {
+    var L = I0.choose.poules;
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="trImpChoose"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Laquelle est ta poule ?"><span class="sheet-grab"></span>' +
+      '<div class="sh-head tq-hd"><b>Laquelle est ta poule ?</b></div><span class="tq-rs-who">Le PDF contient ' + plural(L.length, "poule") + " et Montée n'y trouve pas ton nom.</span>" +
+      '<div class="tq-enc ti-pch">' + L.map(function (q, i) {
+        return '<button class="tq-er" data-a="trImpChoose" data-v="' + i + '"><b>' + esc(q.n ? "Poule " + q.n : "Poule " + (i + 1)) + "</b><small>" + esc(q.ppl.map(function (x) { return (x.prenom || "").charAt(0) + ". " + (x.nom || x.name); }).join(", ")) + "</small></button>";
+      }).join("") + "</div>" + '<small class="muted ti-pcn">Seuls les joueurs de la poule choisie entrent dans ta poule.</small></div>';
+  }
+  // lecture des PDF joints : feuille de poule (une ou toutes les poules) ou tableau des coordonnées
+  function impPdfFiles(files) {
+    var I0 = UI.trImp || (UI.trImp = { text: "" }); I0.pdfs = I0.pdfs || [];
+    var ta = document.querySelector("[data-ti=text]"); if (ta) I0.text = ta.value;
+    Array.prototype.slice.call(files || []).forEach(function (file) {
+      var f = { name: file.name || "PDF", kind: "busy" }; I0.pdfs.push(f);
+      var MP = window.MonteePdf;
+      MP.itemsFromFile(file).then(function (items) {
+        var d = MP.pouleParse(items);
+        if (d.poules.length) { f.kind = "poule"; f.d = d; return; }
+        return MP.linesFromFile(file).then(function (lines) {
+          var txt = lines.join("\n"), n = mailParse(txt).ppl.length;
+          if (n) { f.kind = "coord"; f.text = txt; f.n = n; } else f.kind = "none";
+        });
+      }).catch(function () { f.kind = "none"; }).then(function () { if (UI.trImp === I0) render(); });
+    });
+    render();
+  }
+  // le mail + les PDF lus → la même lecture que le mail seul (mailParse), puis la bonne poule du PDF
+  function impReadAll(pick) {
+    var I0 = UI.trImp, PF = I0.pdfs || [], polls = PF.filter(function (f) { return f.kind === "poule"; }), coord = PF.filter(function (f) { return f.kind === "coord"; }).map(function (f) { return f.text; });
+    var body = [I0.text || ""].concat(coord).join("\n\n");
+    if (!polls.length) return mailParse(body);
+    var D = { title: "", cat: "", kind: "", poules: [], files: polls.length + coord.length };
+    polls.forEach(function (f) { D.title = D.title || f.d.title; D.cat = D.cat || f.d.cat; D.kind = D.kind || f.d.kind; D.poules = D.poules.concat(f.d.poules); });
+    var i = pick != null ? pick : pdfPick(mailParse(body), D);
+    if (i < 0) { I0.choose = D; return null; }
+    I0.choose = null;
+    var q = D.poules[i], head = [(D.kind === "champ" ? "Championnat individuel " : "") + D.title + (D.cat ? " " + D.cat : ""), q.n ? "Poule " + q.n : ""].filter(Boolean).join("\n");
+    return pdfApply(mailParse(head + "\n\n" + body), D, i);
+  }
   function trImportHtml() {
     var I0 = UI.trImp || (UI.trImp = { text: "" }), P = I0.p;
     var s = '<div class="screen">' + topbar("", I0.into ? "Ton épreuve" : "Nouvelle épreuve");
     if (!P) {
-      return s + "<h1>Le mail de ta poule</h1>" + '<p class="lead" style="margin-top:-8px">Copie le mail du comité et colle-le ici. Montée lit le nom de l\'épreuve, tes adversaires, leurs numéros et la date limite.</p>' +
-        '<textarea class="ti-t" data-ti="text" placeholder="Touche ici, puis « Coller »" rows="9">' + esc(I0.text || "") + "</textarea>" +
-
-        '<button class="btn primary" data-a="trImpRead">Lire le mail du comité</button></div>';
+      // 4.46.0 (Yann, maquette validée) : la poule et les coordonnées en PDF joints, lus sur le téléphone
+      var PF = I0.pdfs || [], pdfOk = PF.filter(function (f) { return f.kind === "poule" || f.kind === "coord"; }).length;
+      var pdfRow = function (f, k) {
+        var t = f.kind === "poule" ? (f.d.poules.length > 1 ? "Les poules" : "Ta poule") : f.kind === "coord" ? "Coordonnées" : f.kind === "busy" ? f.name : "Rien de lisible",
+          sub = f.kind === "poule" ? (f.d.poules.length > 1 ? plural(f.d.poules.length, "poule") + " · Montée garde la tienne" : [f.d.poules[0].n ? "Poule " + f.d.poules[0].n : "", plural(f.d.poules[0].ppl.length, "joueur"), f.d.poules[0].matches.length ? plural(f.d.poules[0].matches.length, "match", "matchs") : ""].filter(Boolean).join(" · "))
+            : f.kind === "coord" ? plural(f.n, "numéro") : f.kind === "busy" ? "Lecture…" : f.name;
+        return '<div class="ti-r"><span class="tq-av" aria-hidden="true">' + PDF_IC + '</span><span class="grow"><b>' + esc(t) + "</b><small>" + esc(sub) + "</small></span>" +
+          (f.kind === "busy" ? '<span class="ti-busy"><i></i></span>' : f.kind === "poule" || f.kind === "coord" ? '<span class="ti-pk">Lu ✓</span>' : '<button class="linkbtn" data-a="trImpPdfDel" data-v="' + k + '">Retirer</button>') + "</div>";
+      };
+      return s + "<h1>Le mail de ta poule</h1>" + '<p class="lead" style="margin-top:-8px">Colle le mail du comité. Si ta poule est dans des PDF joints, ajoute-les : Montée les lit sur ton téléphone.</p>' +
+        '<textarea class="ti-t" data-ti="text" placeholder="Touche ici, puis « Coller »" rows="' + (PF.length ? 6 : 9) + '">' + esc(I0.text || "") + "</textarea>" +
+        '<div class="card ti-pdf"><div class="ti-pdh"><span class="eyebrow">Les PDF joints</span>' + (pdfOk ? '<span class="eyebrow muted">' + pdfOk + " lu" + (pdfOk > 1 ? "s" : "") + "</span>" : "") + "</div>" +
+        (PF.length ? '<div class="ti-pdl">' + PF.map(pdfRow).join("") + "</div>" : "") +
+        '<label class="btn soft small" style="background:var(--chip);cursor:pointer">+ Ajouter un PDF joint<input type="file" accept="application/pdf,.pdf" multiple data-a="trImpPdf" hidden></label>' +
+        '<small class="muted">Dans Mail : touche la pièce jointe, puis Partager › Enregistrer dans Fichiers.</small></div>' +
+        '<button class="btn primary" data-a="trImpRead">' + (pdfOk ? "Lire le mail et les PDF" : "Lire le mail du comité") + "</button>" + (I0.choose ? pdfChooseHtml(I0) : "") + "</div>";
     }
     var ppl = P.ppl.filter(function (x) { return !x.me; }), me = P.ppl.filter(function (x) { return x.me; })[0];
     // 3.46.4 (retour testeur) : mail collé dans la mauvaise épreuve (ex. mail des 3S dans les Seniors+)
@@ -5170,7 +5259,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           '<button class="linkbtn" data-a="trImpTarget" data-v="' + esc(into.id) + '" data-k="keep">Garder dans les ' + esc(evS(into.name)) + "</button></div>";
       }
     }
-    s += '<span class="eyebrow" style="color:var(--gazon)">Lu dans ton mail</span><h1 class="tq-t" style="margin-top:-6px">' + esc(P.name) + "</h1>" +
+    s += '<span class="eyebrow" style="color:var(--gazon)">' + (P.pdf ? (String(I0.text || "").trim() ? "Lu dans ton mail et " : "Lu dans ") + plural(P.pdf.n, "PDF", "PDF") : "Lu dans ton mail") + "</span>" + '<h1 class="tq-t" style="margin-top:-6px">' + esc(P.name) + "</h1>" +
       '<p class="lead" style="margin-top:-8px">' + esc([P.kind === "champ" ? "Championnat individuel" : "Tournoi", P.fmt === "poule" ? "poule" : "", P.to ? "jusqu'au " + fdate(P.to) : ""].filter(Boolean).join(" · ")) + "</p>" + warn;
     if (!ppl.length) return s + '<div class="card"><b>Aucun adversaire trouvé</b><span class="small">Montée cherche des lignes « Prénom Nom - 06 12 34 56 78 ». Vérifie que tu as copié tout le mail.</span></div><button class="btn" data-a="trImpBack">‹ Revenir au mail</button></div>';
     var nBusy = ppl.filter(function (x) { return x.st === "busy"; }).length, nOk = ppl.filter(function (x) { return x.st === "ok"; }).length;
@@ -5189,6 +5278,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (P.missing && P.missing.length ? '<div class="ti-miss"><b>Pas trouvé dans ton texte :</b> ' + esc(P.missing.join(", ")) + ". Rien de grave : tu pourras " + (P.missing.length > 1 ? "les" : "l'") + " ajouter ensuite sur la page de l'épreuve : « Modifier » pour le nom et les dates" + (P.missing.indexOf("le lien des résultats") >= 0 ? ", « Ajouter le lien » pour les résultats" : "") + (P.missing.indexOf("les numéros") >= 0 ? ", et le numéro de chaque joueur en touchant son nom" : "") + ".</div>" : "") +
       (P.resUrl ? '<div class="card ti-u"><span class="eyebrow">Lien pour envoyer tes résultats</span><span class="ti-uv">' + esc(P.resUrl.replace(/^https?:\/\//, "")) + '</span><span class="small">Montée le garde dans ton épreuve : un tap pour l\'ouvrir après chaque match.</span></div>' : "") +
       (nErr && !nBusy ? '<button class="btn small" data-a="trImpRetry">Relancer la recherche Ten\'Up (' + nErr + ")</button>" : "") +
+      (P.pdf && P.pdf.other > 0 ? '<span class="small">✓ Ta poule' + (P.poule ? " (Poule " + esc(P.poule) + ")" : "") + " gardée, les " + plural(P.pdf.other, "autre poule", "autres poules").replace(/^\d+ /, "") + " du PDF laissées de côté.</span>" : "") +
       (me ? '<span class="small">✓ Toi (' + esc(trNm(me.name)) + ") retiré de la liste. Les numéros restent sur ton téléphone.</span>" : '<span class="small">Les numéros restent sur ton téléphone.</span>') +
       '<button class="linkbtn" data-a="trImpBack" style="align-self:center">‹ Revenir au mail</button><div class="spacer"></div>' +
       // 3.70.8 (Yann) : pas de poule remplie avant la fin de la recherche Ten'Up (sinon les adversaires restent sans fiche : ni résultats, ni projection)
@@ -22555,12 +22645,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trImport: function () { UI.trImp = { text: "" }; go("tournoi/import"); setTimeout(function () { var t = document.querySelector("[data-ti=text]"); if (t) t.focus(); }, 350); },
     trImpRead: function () {
       var ta = document.querySelector("[data-ti=text]"); if (ta) UI.trImp.text = ta.value;
-      if (!String(UI.trImp.text || "").trim()) { toast("Colle d'abord le mail."); return; }
-      UI.trImp.p = mailParse(UI.trImp.text); UI.trImp.open = null;
+      var PF = UI.trImp.pdfs || [];
+      if (PF.some(function (f) { return f.kind === "busy"; })) { toast("Montée lit encore le PDF…"); return; }
+      if (!String(UI.trImp.text || "").trim() && !PF.some(function (f) { return f.kind === "poule" || f.kind === "coord"; })) { toast("Colle d'abord le mail."); return; }
+      var P0 = impReadAll(UI.trImp.pick); if (!P0) { render(); return; }
+      UI.trImp.p = P0; UI.trImp.open = null;
       if (NATIVE) UI.trImp.p.ppl.forEach(function (x) { if (!x.me) x.st = "busy"; });
       if (document.activeElement) document.activeElement.blur();
       render(); window.scrollTo(0, 0); impLookup();
     },
+    trImpPdfDel: function (el) { var I0 = UI.trImp; if (!I0 || !I0.pdfs) return; var ta = document.querySelector("[data-ti=text]"); if (ta) I0.text = ta.value; I0.pdfs.splice(+el.dataset.v, 1); render(); },
+    trImpChoose: function (el) { var I0 = UI.trImp; if (!I0) return; if (el.dataset.v == null) { I0.choose = null; render(); return; } I0.pick = +el.dataset.v; I0.choose = null; A.trImpRead(); I0.pick = null; },
     trImpRetry: function () { UI.trImp.p.ppl.forEach(function (x) { if (x.st === "err") { x.st = "busy"; x.go = 0; x.err = null; } }); render(); impLookup(); },
     resOpen: function () { var t = tourOf(route().split("/")[1]); if (!t || !t.resUrl) return; UI.resNudge = null; window.open(/^https?:/i.test(t.resUrl) ? t.resUrl : "https://" + t.resUrl, "_system"); render(); },
     resEdit: function () { UI.resEdit = true; render(); setTimeout(function () { var i = document.getElementById("rl-in"); if (i) i.focus(); }, 60); },
@@ -23885,6 +23980,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (el.dataset.a === "notifSwitch") {
       if (el.checked) { delete S.notifOff; askNotif(); } else { S.notif = false; S.notifOff = 1; save(); if (LN) LN.cancel({ notifications: [1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1200, 1201, 1202, 1400].map(function (i) { return { id: i }; }) }).catch(function () {}); lastPlanKey = ""; lastTimingKey = ""; lastCoachKey = ""; try { syncNative(); } catch (e) {} render(); }
     } else if (el.dataset.a === "pdfFile" && el.files && el.files[0]) { importPdfFile(el.files[0]);
+    } else if (el.dataset.a === "trImpPdf" && el.files && el.files.length) { impPdfFiles(el.files); el.value = "";
     } else if (el.dataset.a === "importFile" && el.files && el.files[0]) {
       var fr = new FileReader();
       fr.onload = function () {
