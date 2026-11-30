@@ -2270,10 +2270,11 @@
   // 4.9.2 : tournoi réservé aux jeunes, d'après son nom, sa catégorie et les libellés de la recherche (un seul calcul : T.youthOnly)
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
   function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
-  // 4.44.4 (Davy : « en indivs je choisis mes dates ») : la période des indivs ne gêne pas un tournoi ; seul un match de poule déjà daté compte
+  // 4.44.4 (Davy : « en indivs je choisis mes dates » ; Yann, 30/11 : « plus jamais ») : les indivs ne font jamais collision avec un tournoi
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
-    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : ""; // 4.43.1 : pas de collision avec soi-même
-    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own && !(x.ty === "po" && /^t/.test(x.k))) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
+    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : "", ind = {}; // 4.43.1 : pas de collision avec soi-même
+    toursAll().forEach(function (x) { if (x.kind === "champ") ind["#/tournoi/" + x.id] = 1; });
+    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own && !ind[x.href]) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
     (S.off || []).forEach(function (o) { if (o.k !== "hr" && o.from <= b && o.to >= a) out.push({ d: o.from, t: "Indispo" + (o.lab ? " : " + o.lab : ""), ty: "off" }); });
     return out;
   }
