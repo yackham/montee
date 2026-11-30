@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.51.0",
+    VERSION: "4.50.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10573,7 +10573,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += plusFree();
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
     UI.supPick = pick;
-    // 4.51.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
+    // 4.50.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
     var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
     s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
       var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
