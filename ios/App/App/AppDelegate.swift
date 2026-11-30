@@ -1424,12 +1424,13 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func takePending(_ call: CAPPluginCall) {
+        // 4.44.2 : l'état de la vérification en arrière-plan aussi (joueurs suivis déjà notifiés), pour que l'app ne les renvoie pas
+        var r: [String: Any] = ["state": MonteeStore.state ?? ""]
         if let pending = MonteeStore.pending {
             MonteeStore.pending = nil
-            call.resolve(["data": pending])
-        } else {
-            call.resolve()
+            r["data"] = pending
         }
+        call.resolve(r)
     }
 
     /// 3.47 : Ten'Up resté sur sa page de maintenance ou sa file d'attente : on vide le cache de la page Ten'Up

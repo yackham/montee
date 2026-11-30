@@ -2270,9 +2270,11 @@
   // 4.9.2 : tournoi réservé aux jeunes, d'après son nom, sa catégorie et les libellés de la recherche (un seul calcul : T.youthOnly)
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
   function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
+  // 4.44.4 (Davy : « en indivs je choisis mes dates » ; Yann, 30/11 : « plus jamais ») : les indivs ne font jamais collision avec un tournoi
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
-    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : ""; // 4.43.1 : pas de collision avec soi-même
-    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
+    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : "", ind = {}; // 4.43.1 : pas de collision avec soi-même
+    toursAll().forEach(function (x) { if (x.kind === "champ") ind["#/tournoi/" + x.id] = 1; });
+    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own && !ind[x.href]) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
     (S.off || []).forEach(function (o) { if (o.k !== "hr" && o.from <= b && o.to >= a) out.push({ d: o.from, t: "Indispo" + (o.lab ? " : " + o.lab : ""), ty: "off" }); });
     return out;
   }
@@ -2430,7 +2432,7 @@
 
   V.trouver = function () {
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
-    s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, sans collision avec ta saison.</p>';
+    s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, calés sur ta saison.</p>';
     if (!P.lat) return s + '<div class="card tz-cp"><b>D\'où pars-tu ?</b><span class="small">Ton code postal, pour la distance. Il reste sur ton téléphone.</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Code postal" value="' + esc(P.cp || "") + '"><button class="btn primary small" data-a="tzCp">OK</button></div></div></div>';
     s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
@@ -3102,11 +3104,15 @@
     sc.rows.forEach(add); (sc.past || []).forEach(function (y) { (y.rows || []).forEach(add); });
     var seen = {}; all = all.filter(function (m) { var key = [m.date, m.result, m.oppRank, m.score, m.dbl].join("|"); if (seen[key]) return false; seen[key] = 1; return true; });
     var sx = String((sc.profil && sc.profil.sexe) || (sc.hit && sc.hit.sexe) || "H").charAt(0).toUpperCase() === "F" ? "F" : "H";
-    var cur = z.sp.proj, rel = z.rel, prot = z.sp.dir === "down" ? protAfter(rel) : z.sp.dir === "up" ? null : oppProtUntil(z.x) || (z.sp.kept ? protAfter(relOnOrBefore(new Date(rel.getTime() - 864e5))) : null), end = t.dl || t.to || "", out = [];
+    // 4.44.3 (Davy, 4e fois : « 30 en janvier » alors qu'il garde 15/5) : Montée refait son bilan sur le palmarès lu, souvent incomplet
+    // (saisons passées non lues, matchs que Ten'Up compte et qu'on ne voit pas). On le cale sur ce que Ten'Up lui compte à la sortie
+    // qu'il simule, comme ton propre classement (calOffsets) : sinon un bilan trop bas annonçait une descente que Ten'Up ne voit pas.
+    var cal = calOffsets(((z.x.sim && z.x.sim.res) || []).map(function (l) { return { at: E.idx(T.normRank(l.c || "")), pts: l.pts }; }), all, z.rel, sx, z.sp.cur);
+    var cur = z.sp.proj, rel = z.rel, prot = z.sp.dir === "down" ? protAfter(rel) : z.sp.dir === "up" ? null : (function (a, b) { return a && b ? (a > b ? a : b) : a || b; })(oppProtUntil(z.x), z.sp.kept ? protAfter(relOnOrBefore(new Date(rel.getTime() - 864e5))) : null), end = t.dl || t.to || "", out = [];
     for (var i = 0; i < (n || 2); i++) {
       rel = E.nextRelease(new Date(rel.getTime() + 864e5)); var relI = E.iso(rel);
       if (end && relI > end) break;
-      var o = { today: today(), release: rel }; if (prot) o.protectUntil = prot;
+      var o = { today: today(), release: rel }; if (prot) o.protectUntil = prot; if (cal) o.extra = cal;
       var pr = E.project(all, cur, sx, o), nx = pr.status === "top" ? cur : pr.projected;
       if (nx < cur && !prot) prot = protAfter(rel); else if (nx > cur) prot = null; // 4.11.8 : une seule règle (protAfter) ; remonter remet le compteur à zéro (FFT, Q14)
       var prevI = i ? out[i - 1].relI : z.relI, lost = all.filter(function (m) { if (m.result !== "V") return false; var d = E.parseDate(m.date); d.setFullYear(d.getFullYear() + 1); var x = E.iso(d); return x > prevI && x <= relI; }).length;
@@ -7425,7 +7431,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // son classement ne bouge pas, même si ses points sont sous la norme
     if (protMsg(sim.message)) return { cur: cur, proj: cur, dir: "same", rel: rel0, margin: null, kept: true };
     var vOk = lines.filter(function (x) { return x.ok === true; });
-    if (vOk.length) { var pv = Math.max.apply(null, vOk.map(function (x) { return x.i; })); return { cur: cur, proj: pv, dir: pv > cur ? "up" : pv < cur ? "down" : "same", rel: rel0, margin: null }; }
+    // 4.44.3 (Davy, 4e fois) : Ten'Up le garde à son classement sans qu'il en ait les points = la limitation de descente (FFT, FAQ Q12),
+    // même quand son message ne le dit pas avec les mots qu'on reconnaît
+    var atC0 = lines.filter(function (x) { return x.i === cur; })[0], short = !!atC0 && atC0.pts != null && atC0.quota != null && +atC0.pts < +atC0.quota;
+    if (vOk.length) { var pv = Math.max.apply(null, vOk.map(function (x) { return x.i; })); return { cur: cur, proj: pv, dir: pv > cur ? "up" : pv < cur ? "down" : "same", rel: rel0, margin: null, kept: pv === cur && short && atC0.ok === true }; }
     if (!lines.length) return null;
     var known = lines.filter(function (x) { return x.pts != null && x.quota != null; });
     var proj;
@@ -9983,20 +9992,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var _x = 0, me = curIdx() < 0 ? 0 : curIdx();
     var ri = E.idx(T.normRank(now.rank)), ro = E.idx(T.normRank(old.rank));
     var fresh = playedOf(sc.rows || []).filter(function (m) { return m.date && m.date > (old.last || ""); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var M = window.monteeFolMsg(nameCase(f.name), T.normRank(old.rank) || old.rank, T.normRank(now.rank) || now.rank, fresh, me); // 4.44.2 : même texte que la vérification en arrière-plan
     if (ri != null && ro != null && ri > ro) news = { k: "up", tag: "↑ " + now.rank, t: "Monté " + now.rank + " (il était " + old.rank + ")" };
     else if (ri != null && ro != null && ri < ro) news = { k: "dn", tag: "↓ " + now.rank, t: "Descendu " + now.rank };
-    else if (fresh.length) {
-      var big = fresh.filter(function (m) { return m.result === "V" && E.idx(m.oppRank) >= me; })[0], m0 = fresh[0];
-      news = big ? { k: "nw", tag: "a joué", t: "Victoire " + (big.score || "") + " contre un " + big.oppRank, lvl: true } :
-        { k: "nw", tag: "a joué", t: (m0.result === "V" ? "Victoire " : "Défaite ") + (m0.score || "") + " contre un " + m0.oppRank };
-    } else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
+    else if (fresh.length) news = { k: "nw", tag: "a joué", t: M.what, lvl: M.lvl }; else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
     f.snap = now; f.rank = now.rank || f.rank; f.at = Date.now();
     if (news && (news.k === "up" || news.lvl || fresh.length)) { f.news = news; f.newsAt = Date.now(); f.seen = false; }
-    if (notify && news && (news.k === "up" || fresh.length) && LN && S.notif && np("fol")) { // 4.28.2 (Yann, 28/11) : on GARDE la notif à l'ouverture, c'est souvent comme ça qu'il voit l'info // 4.17.0 (Yann) : tous ses résultats
+    // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : déjà annoncé par la vérification en arrière-plan (folMark) → pas une 2e fois
+    var told = M.k === "up" ? f.nRank && E.idx(T.normRank(f.nRank)) != null && E.idx(T.normRank(f.nRank)) >= ri : !M.m || (f.nLast && M.m.date <= f.nLast);
+    if (now.last && now.last > (f.nLast || "")) f.nLast = now.last; if (now.rank) f.nRank = now.rank;
+    if (notify && M.title && !told && LN && S.notif && np("fol")) { // 4.28.2 (Yann, 28/11) : on GARDE la notif à l'ouverture, c'est souvent comme ça qu'il voit l'info // 4.17.0 (Yann) : tous ses résultats
       try { var fa8 = new Date(Date.now() + 5e3); if (document.visibilityState !== "visible" && (fa8.getHours() >= 21 || fa8.getHours() < 8)) { if (fa8.getHours() >= 21) fa8 = new Date(fa8.getTime() + 864e5); fa8.setHours(8, 0, 0, 0); } else fa8 = null; // 4.28.2 (Yann, notif reçue à 1 h) : app fermée entre 21 h et 8 h, elle attend 8 h ; app ouverte, tout de suite
-        LN.schedule({ notifications: [{ id: 3000000 + (parseInt(id, 10) % 1000000 || 1), schedule: fa8 ? { at: fa8 } : undefined, title: nameCase(f.name) + (news.k === "up" ? " est monté " + now.rank : " a joué"), body: news.t, extra: { url: "montee://open/joueur/" + id } }] }).catch(function () {}); } catch (e) {}
+        LN.schedule({ notifications: [{ id: 3000000 + (parseInt(id, 10) % 1000000 || 1), schedule: fa8 ? { at: fa8 } : undefined, title: M.title, body: M.body, extra: { url: "montee://open/joueur/" + id } }] }).catch(function () {}); } catch (e) {}
     }
     return news;
+  }
+  // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : ce que la vérification en arrière-plan a déjà annoncé (son état, rendu avec
+  // takePending) devient la mémoire commune « déjà dit » (f.nLast, f.nRank) : l'app ne renvoie pas la même nouvelle.
+  function folMark(stStr) {
+    var fo = null; try { fo = (JSON.parse(stStr || "{}") || {}).fol; } catch (e) {} if (!fo) return;
+    Object.keys(fo).forEach(function (id) { var f = (S.follow || {})[id], o = fo[id]; if (!f || !o) return;
+      if (o.last && o.last > (f.nLast || "")) f.nLast = o.last; if (o.r) f.nRank = o.r; });
   }
   // Après une synchro Ten'Up : on relit en silence les joueurs suivis (au plus une fois toutes les 12 h chacun)
   function folRefresh(force) {
@@ -10016,7 +10032,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         });
       });
     });
-    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); } var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
+    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); try { syncNative(); } catch (e) {} } /* 4.44.2 : l'arrière-plan sait ce que l'app vient d'annoncer */ var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
   }
   // 3.47.3 : enregistre la fiche Ten'Up d'un joueur (ouverte, ou lue en arrière-plan pour une poule / un tableau)
   function scoutStore(id, hit, r, keepTs) {
@@ -11870,7 +11886,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (all || !S.hbSeen) L.push({ q: "dv-hb", ask: "Je suis dispo quand, d'habitude ?", ic: I.clock, t: "Tes créneaux habituels", s: "Tes heures, pour tous tes tournois" });
       if (!(S.tours || []).some(function (x) { return (x.to || x.from) >= td && x.from <= in30; })) {
         var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown().filter(function (v) { return !tzMine(v.t.id); }) : []; } catch (e) {}
-        L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, sans collision" });
+        L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, calés sur ta saison" });
       }
     }
     var eq = dvTeam(); if (eq) L.push({ q: "dv-eq", ask: "Mon équipe joue quand ?", ic: TEAM_IC, t: "Ton équipe", s: eq.nx ? "Prochaine rencontre le " + fdate(eq.nx.d) : "Rencontres, compo et classement" });
@@ -19146,11 +19162,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = S.tenup && S.tenup.cal;
     if (!c || !c.lines || !c.lines.length || c.release !== E.iso(release)) return 0;
     var ids = {}; c.ids.forEach(function (i) { ids[i] = 1; });
-    var w = E.windowMatches(allMatches().filter(function (m) { return ids[m.id]; }), release, today());
+    return calOffsets(c.lines, allMatches().filter(function (m) { return ids[m.id]; }), release, S.profile.sex, me);
+  }
+  // 4.44.3 : le calage sur Ten'Up, un seul calcul pour toi (tenupExtra) et pour un adversaire de poule (poolFuture) : par échelon,
+  // l'écart entre les points que Ten'Up lui compte à la sortie qu'il simule et ceux que Montée trouve sur le palmarès lu.
+  function calOffsets(lines, matches, release, sex, me) {
+    var w = E.windowMatches(matches, release, today());
     if (me == null || me < -1) me = -1;
     var map = {}, n = 0;
-    c.lines.forEach(function (l) {
-      var g = l.pts - E.bilanAt(w, l.at, S.profile.sex, me).total;
+    (lines || []).forEach(function (l) {
+      if (l.at == null || l.pts == null || isNaN(+l.pts)) return;
+      var g = +l.pts - E.bilanAt(w, l.at, sex, me).total;
       if (Math.abs(g) <= 300) { map[l.at] = g; n++; }
     });
     return n ? map : 0;
@@ -19639,7 +19661,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var manual = S.matches.filter(function (m) { return m.source !== "tenup" && m.source !== "tenup-pdf" && (m.result === "V" || m.result === "D") && (!m.date || m.date >= limI); }).map(function (m) { return { d: m.date || "", r: m.oppRank || "", res: m.result, n: m.opp || "" }; }).slice(-60);
     // 3.43.2 : joueurs suivis (relus en arrière-plan, 2 par relance) et état de leur fiche pour comparer
     var folOk = folActive(), folIds = Object.keys(S.follow || {}).filter(function (id) { return folOk.indexOf(id) >= 0; }).filter(function (id) { return S.follow[id] && S.follow[id].hit; }).sort(function (a, b) { return (S.follow[a].at || 0) - (S.follow[b].at || 0); }).slice(0, FOL_MAX);
-    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; folSt[id] = { n: nameCase(f.name || ""), r: sn.rank || f.rank || "", last: sn.last || "" }; });
+    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; var l0 = sn.last || "", l1 = sn.last && f.nLast > sn.last ? f.nLast : l0; folSt[id] = { n: nameCase(f.name || ""), r: f.nRank || sn.rank || f.rank || "", last: l1 }; }); // 4.44.2 : jamais plus vieux que ce qui a déjà été annoncé
     var TW = trWatch();
     // 3.49 : ta poule (fiches de tes adversaires relues en arrière-plan → « Ta poule a bougé »), tes saisons (jalons), tes réglages
     var poolSt = [], poolIds = [];
@@ -20621,7 +20643,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (HC_OK && !hcOn()) hcStatus().then(function (st) { if (st && st.hr) { if (!S.hrV) { S.hrV = 1; save(); hcLoad(365, true).then(function () { try { if (hcLink(365)) save(); } catch (e) {} hrBackfill(); }); } else hrBackfill(); } });
     if (UI.hcWait) setTimeout(function () { hcStatus().then(function (st) { if (st && !st.granted && UI.hcWait) { UI.hcWait = false; UI.hcDenied = true; if (route().indexOf("sante") === 0) render(); } }); }, 1500);
     try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {}
-    Tenup.takePending().then(function (r) { if (r && r.data) handleNativeResult(r.data, true); }).catch(function () {}).then(function () {
+    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && r.data) handleNativeResult(r.data, true); }).catch(function () {}).then(function () {
       // Après une mise à jour de l'appli, on resynchronise tout de suite : les nouvelles règles
       // (type de compétition, sens des scores…) s'appliquent à tout le palmarès sans attendre.
       var fresh = S.syncedVersion !== CONFIG.VERSION;
