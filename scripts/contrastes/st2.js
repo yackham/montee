@@ -7,8 +7,8 @@ module.exports=function(tab){
  add('mxc','A. Durand','15/2',-15,'V','6-4 6-4','tpool');add('mxd','B. Roche','15/1',-8,'D','6-7 4-6','tpool');
  st.tours=[{id:'tt1',name:'Open d\'automne du TC Exemple',kind:'tournoi',fmt:'tableau',from:iso(-10),to:iso(6),src:'manual',
    rounds:[{id:'r1',day:iso(-9),opp:{name:'L. Garnier',rank:'15/3'},res:'V',score:'6-2 6-3',mid:'mxa'},{id:'r2',day:iso(-4),opp:{name:'P. Rivière',rank:'15/2'},res:'V',score:'4-6 6-3 7-5',mid:'mxb'},{id:'r3',day:iso(2),time:'18:00',opp:{name:'M. Caron',rank:'15/1'}}]},
-  {id:'tpool',name:'Indivs +35 ans 4e série',kind:'champ',fmt:'poule',from:iso(-20),to:iso(60),src:'manual',qual:1,
-   pool:[{id:'p1',name:'A. Durand',rank:'15/2',day:iso(-15),res:'V',score:'6-4 6-4',mid:'mxc'},{id:'p2',name:'B. Roche',rank:'15/1',day:iso(-8),res:'D',score:'6-7 4-6',mid:'mxd'},{id:'p3',name:'C. Vidal',rank:'15/3',day:iso(9)}]}];
+  {id:'tpool',name:'Indivs +35 ans 4e série',kind:'champ',fmt:'poule',from:iso(-20),to:iso(60),src:'manual',qual:1,resUrl:'https://forms.exemple.fr/r/abc',
+   pool:[{id:'p1',name:'A. Durand',rank:'15/2',day:iso(-15),res:'V',score:'6-4 6-4',mid:'mxc',rs:1},{id:'p2',name:'B. Roche',rank:'15/1',day:iso(-8),res:'D',score:'6-7 4-6',mid:'mxd'},{id:'p3',name:'C. Vidal',rank:'15/3',day:iso(9)}]}];
  st.off=[{id:'agp1',k:'off',from:iso(12),to:iso(16),done:{}}]; // 4.42 : une indispo dans l'Agenda (ligne du fil, feuille Ce que ça change)
  // 4.28.0 : un match compté à la montre (point par point, avant-match vérifié), exemple simulé des tests
  const W=require('../../tests/point-par-point.fixture.json');
