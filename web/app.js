@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.2",
+    VERSION: "4.44.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3102,11 +3102,15 @@
     sc.rows.forEach(add); (sc.past || []).forEach(function (y) { (y.rows || []).forEach(add); });
     var seen = {}; all = all.filter(function (m) { var key = [m.date, m.result, m.oppRank, m.score, m.dbl].join("|"); if (seen[key]) return false; seen[key] = 1; return true; });
     var sx = String((sc.profil && sc.profil.sexe) || (sc.hit && sc.hit.sexe) || "H").charAt(0).toUpperCase() === "F" ? "F" : "H";
-    var cur = z.sp.proj, rel = z.rel, prot = z.sp.dir === "down" ? protAfter(rel) : z.sp.dir === "up" ? null : oppProtUntil(z.x) || (z.sp.kept ? protAfter(relOnOrBefore(new Date(rel.getTime() - 864e5))) : null), end = t.dl || t.to || "", out = [];
+    // 4.44.3 (Davy, 4e fois : « 30 en janvier » alors qu'il garde 15/5) : Montée refait son bilan sur le palmarès lu, souvent incomplet
+    // (saisons passées non lues, matchs que Ten'Up compte et qu'on ne voit pas). On le cale sur ce que Ten'Up lui compte à la sortie
+    // qu'il simule, comme ton propre classement (calOffsets) : sinon un bilan trop bas annonçait une descente que Ten'Up ne voit pas.
+    var cal = calOffsets(((z.x.sim && z.x.sim.res) || []).map(function (l) { return { at: E.idx(T.normRank(l.c || "")), pts: l.pts }; }), all, z.rel, sx, z.sp.cur);
+    var cur = z.sp.proj, rel = z.rel, prot = z.sp.dir === "down" ? protAfter(rel) : z.sp.dir === "up" ? null : (function (a, b) { return a && b ? (a > b ? a : b) : a || b; })(oppProtUntil(z.x), z.sp.kept ? protAfter(relOnOrBefore(new Date(rel.getTime() - 864e5))) : null), end = t.dl || t.to || "", out = [];
     for (var i = 0; i < (n || 2); i++) {
       rel = E.nextRelease(new Date(rel.getTime() + 864e5)); var relI = E.iso(rel);
       if (end && relI > end) break;
-      var o = { today: today(), release: rel }; if (prot) o.protectUntil = prot;
+      var o = { today: today(), release: rel }; if (prot) o.protectUntil = prot; if (cal) o.extra = cal;
       var pr = E.project(all, cur, sx, o), nx = pr.status === "top" ? cur : pr.projected;
       if (nx < cur && !prot) prot = protAfter(rel); else if (nx > cur) prot = null; // 4.11.8 : une seule règle (protAfter) ; remonter remet le compteur à zéro (FFT, Q14)
       var prevI = i ? out[i - 1].relI : z.relI, lost = all.filter(function (m) { if (m.result !== "V") return false; var d = E.parseDate(m.date); d.setFullYear(d.getFullYear() + 1); var x = E.iso(d); return x > prevI && x <= relI; }).length;
@@ -7425,7 +7429,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // son classement ne bouge pas, même si ses points sont sous la norme
     if (protMsg(sim.message)) return { cur: cur, proj: cur, dir: "same", rel: rel0, margin: null, kept: true };
     var vOk = lines.filter(function (x) { return x.ok === true; });
-    if (vOk.length) { var pv = Math.max.apply(null, vOk.map(function (x) { return x.i; })); return { cur: cur, proj: pv, dir: pv > cur ? "up" : pv < cur ? "down" : "same", rel: rel0, margin: null }; }
+    // 4.44.3 (Davy, 4e fois) : Ten'Up le garde à son classement sans qu'il en ait les points = la limitation de descente (FFT, FAQ Q12),
+    // même quand son message ne le dit pas avec les mots qu'on reconnaît
+    var atC0 = lines.filter(function (x) { return x.i === cur; })[0], short = !!atC0 && atC0.pts != null && atC0.quota != null && +atC0.pts < +atC0.quota;
+    if (vOk.length) { var pv = Math.max.apply(null, vOk.map(function (x) { return x.i; })); return { cur: cur, proj: pv, dir: pv > cur ? "up" : pv < cur ? "down" : "same", rel: rel0, margin: null, kept: pv === cur && short && atC0.ok === true }; }
     if (!lines.length) return null;
     var known = lines.filter(function (x) { return x.pts != null && x.quota != null; });
     var proj;
@@ -19054,11 +19061,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = S.tenup && S.tenup.cal;
     if (!c || !c.lines || !c.lines.length || c.release !== E.iso(release)) return 0;
     var ids = {}; c.ids.forEach(function (i) { ids[i] = 1; });
-    var w = E.windowMatches(allMatches().filter(function (m) { return ids[m.id]; }), release, today());
+    return calOffsets(c.lines, allMatches().filter(function (m) { return ids[m.id]; }), release, S.profile.sex, me);
+  }
+  // 4.44.3 : le calage sur Ten'Up, un seul calcul pour toi (tenupExtra) et pour un adversaire de poule (poolFuture) : par échelon,
+  // l'écart entre les points que Ten'Up lui compte à la sortie qu'il simule et ceux que Montée trouve sur le palmarès lu.
+  function calOffsets(lines, matches, release, sex, me) {
+    var w = E.windowMatches(matches, release, today());
     if (me == null || me < -1) me = -1;
     var map = {}, n = 0;
-    c.lines.forEach(function (l) {
-      var g = l.pts - E.bilanAt(w, l.at, S.profile.sex, me).total;
+    (lines || []).forEach(function (l) {
+      if (l.at == null || l.pts == null || isNaN(+l.pts)) return;
+      var g = +l.pts - E.bilanAt(w, l.at, sex, me).total;
       if (Math.abs(g) <= 300) { map[l.at] = g; n++; }
     });
     return n ? map : 0;
