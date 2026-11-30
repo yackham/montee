@@ -3149,7 +3149,7 @@ button.ts-t { border: 0; font: inherit; color: var(--ink); text-align: left; }
 .ti-ck { color: var(--gazon); display: flex; } .ti-ck svg { width: 18px; height: 18px; }
 
 .rl-pen { width: 34px; height: 34px; flex: none; align-self: flex-start; margin: 0 -8px 0 0; padding: 0; border: 0; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; } .rl-pen svg { width: 16px; height: 16px; }
-/* 4.47.0 : la carte du lien de résultats vit avec la poule (vide, à envoyer, « C'est envoyé ? », tout envoyé) */
+/* 4.49.0 : la carte du lien de résultats vit avec la poule (vide, à envoyer, « C'est envoyé ? », tout envoyé) */
 .rl-r .grow { flex: 1; } .rl-r b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rl-r b.rl-acc { color: var(--gazon); } .rl-r small { margin-top: 2px; } .rl-r small.wrap { white-space: normal; }
 .rl-i.off { opacity: .55; } .rl-i.rl-ok { color: var(--gazon); }
 .rl-plus { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--gazon) 16%, transparent); color: var(--gazon); } .rl-plus svg { width: 18px; height: 18px; }
