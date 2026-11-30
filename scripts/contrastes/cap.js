@@ -47,6 +47,8 @@ const NOTXT='*,*::before,*::after{color:transparent!important;-webkit-text-fill-
        const bw=parseFloat(w)||0, col=rgba(c); if(bw<0.5||!col||col[3]<0.02) continue;
        if((side==='l'&&r.height<10)||(side!=='l'&&r.width<24)) continue;
        const rect=side==='t'?[r.left,r.top,r.width,bw]:side==='b'?[r.left,r.bottom-bw,r.width,bw]:[r.left,r.top,bw,r.height];
+       // 4.50.0 : un trait caché sous une feuille ou un bouton (menu, Agenda) n'est pas visible : on ne le mesure pas
+       const hx=rect[0]+rect[2]/2, hy=rect[1]+rect[3]/2, ht=document.elementFromPoint(hx,hy); if(ht&&!(ht===e||e.contains(ht)||ht.contains(e))) continue;
        lines.push({side,col,op,rect:[rect[0]+scrollX,rect[1]+scrollY,rect[2],rect[3]],path:path(e)}); }
      const bg=rgba(cs.backgroundColor); if(bg&&bg[3]>0.02&&((r.height<=2.5&&r.width>=24)||(r.width<=2.5&&r.height>=10)) && !e.children.length) lines.push({side:r.height<=2.5?'h':'v',col:bg,op,rect:[r.left+scrollX,r.top+scrollY,r.width,r.height],path:path(e)});
    });

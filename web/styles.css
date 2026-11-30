@@ -2743,6 +2743,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 /* Feuilles : Indoor et Nocturne gardent leurs couleurs (plus le gris de Nuit) */
 :root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, var(--bg) 140px); }
 :root[data-theme="nuit"][data-skin] .sheet .card { background: color-mix(in srgb, var(--card) 80%, #fff 8%); }
+:root[data-skin="nocturne"] .sheet { --muted: #B0B7DE; } /* 4.50.0 : le gris des lignes (détail d'un mois) reste lisible sur la carte plus claire des feuilles (AA) */
 /* Rétro : le chiffre de l'objectif sur le panneau vert */
 :root[data-skin="retro"] .tl-i.goal .tl-c b, :root[data-skin="retro"] .tl-i.goal .tl-d { color: #F1E7D2; }
 /* Terre / Dur : ce qui est posé directement sur le fond coloré */
