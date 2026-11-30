@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.48.0",
+    VERSION: "4.51.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10933,7 +10933,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return T.length ? '<div class="ct3-g' + (T.length === 1 ? " one" : "") + '">' + T.join("") + "</div>" : "";
   }
   function semaineHtml() {
-    var ev = [], td = E.iso(today()), lim = today(); lim.setDate(lim.getDate() - 7); var l = E.iso(lim);
+    // 4.51.0 (audit 30/11) : « Cette semaine » = la semaine du lundi, comme la carte Temps de jeu juste dessous (avant : 7 derniers jours, la défaite de dimanche restait listée le lundi sous « Pas encore joué cette semaine »)
+    var ev = [], td = E.iso(today()), l = E.iso(mondayOf(today()));
     plans().filter(function (x) { return false && dGap(x.day) >= 0 && dGap(x.day) <= 10; }).forEach(function (pl) { /* 3.46.5 : les matchs à venir sont dans la frise */ ev.push({ k: pl.day + "z", ic: initials(pl.name), cls: "sm-plan", h: dayLab(pl.day), t: "Match contre " + (pl.name || "ton adversaire"), s: (pl.p != null ? pl.p + " % de chances · " : "") + "plan de jeu prêt", href: "joueur/" + pl.id }); });
     (S.trainings || []).filter(function (t) { return t.date && t.date >= l && t.date <= td; }).forEach(function (t) { var it = trainIntensity(t); ev.push({ k: t.date + (t.at || ""), ic: "", raw: '<span class="sem3-rk">' + RACKET_SVG + "</span>", cls: "sm-train", h: dayLab(t.date), t: "Entraînement · " + fmtDur(playMinutes(t)), s: [t.label, it ? it.label : "", t.serve && (t.serve.ins + t.serve.outs) ? "service " + Math.round(t.serve.ins * 100 / (t.serve.ins + t.serve.outs)) + " %" : ""].filter(Boolean).join(" · ") || "à la montre", href: "entrainement/" + t.id }); });
     S.matches.filter(function (m) { return m.date && m.date >= l && m.date <= td && !m.wo; }).forEach(function (m) { ev.push({ k: m.date, ic: m.result, cls: m.result === "V" ? "sm-v" : "sm-d", h: dayLab(m.date), t: (m.result === "V" ? "Victoire contre " : "Défaite contre ") + (m.opp || "un " + m.oppRank), s: (m.score || "") + (m.oppRank ? " · " + m.oppRank : ""), href: "match/" + m.id }); });
@@ -11339,6 +11340,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (nK) {
       var pk = pisteLabel(ez).split(" contre "), pk0 = nK === 1 ? "une victoire" : pk.shift(), pk1 = nK === 1 ? "contre un " + lab(Math.min(ez.top, one ? one.top : ez.top)) + " ou mieux" : "contre " + pk.join(" contre ");
       line = '<span class="h3-ace" role="button" tabindex="0" data-a="ace" data-v="up" aria-label="Demander à Ace">' + coBall("h3:" + E.iso(p.release) + ":" + nK, "joie", "xs") + "</span><span><b>Encore " + esc(pk0) + "</b> " + esc(pk1) + " et tu montes. Il manque <b><span class=\"c-acc\">" + plural(p.gap, "pt", "pts") + "</span></b>.</span>";
+      // 4.51.0 (audit 30/11) : si cette sortie est hors d'atteinte (relOut, le même calcul que Projection et la tuile des chances),
+      // la carte ne promet plus « et tu montes » : elle le dit, et donne la sortie que vise le cap (une seule échéance, décision A2 du 24/11)
+      var ro = null; try { ro = relOut(c); } catch (e) { ro = null; }
+      if (ro) {
+        var rest = ro.cp ? Math.max(0, ro.cp.n - ro.cp.won.length) : 0;
+        line = line.replace(/<\/span><span><b>Encore[\s\S]*$/, "</span><span><b>Pas pour le " + esc(chRelLab(p.release)) + "</b> (" + (ro.n ? plural(ro.n, "seul match prévu", "matchs prévus") : "aucun match prévu") + "). " +
+          (ro.cp && rest ? "Vise le " + esc(chRelLab(ro.cp.rel)) + " : encore " + (rest === 1 ? "une victoire contre un " : rest + " victoires contre des ") + esc(lab(ro.cp.lvl)) + (rest === 1 ? " ou mieux" : "") + "." : "Vise la sortie suivante.") + "</span>");
+      }
     }
     return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
