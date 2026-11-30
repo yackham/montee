@@ -74,22 +74,33 @@
     if (!plus) return [{ title: "Ton profil de compétiteur a bougé", body: (out.length > 1 ? out.length + " de tes compétences ont changé" : "Une de tes compétences a changé") + " avec tes derniers matchs. Découvre laquelle avec Montée+." }];
     return out.slice(0, 2);
   }
+  // 4.44.1 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : LE texte de la notification d'un joueur suivi,
+  // le même pour l'app ouverte (folUpdate) et pour la vérification en arrière-plan (folNotes). Ne pas en écrire un 2e.
+  // fresh : ses nouveaux matchs, du plus récent au plus ancien. cur : ton classement (index), pour « une victoire de ton niveau ».
+  // → { k: "up" | "nw" | "", m: le match retenu, what: « Défaite 2-6 6-7(6) contre un 15/3 », title, body, short, lvl }
+  function folMsg(name, oldRank, rank, fresh, cur) {
+    var E = root.MonteeEngine, ri = E.idx(rank), ro = E.idx(oldRank), c0 = cur == null || cur < 0 ? 0 : cur;
+    fresh = fresh || [];
+    var big = fresh.filter(function (r) { return r.result === "V" && E.idx(r.oppRank) != null && E.idx(r.oppRank) >= c0; })[0], m = big || fresh[0] || null;
+    var what = m ? (m.result === "V" ? "Victoire " : "Défaite ") + (m.score ? m.score + " " : "") + "contre un " + m.oppRank : "";
+    var n2 = fresh.length - 1, more = n2 > 0 ? " (et " + n2 + " autre" + (n2 > 1 ? "s" : "") + " match" + (n2 > 1 ? "s" : "") + ")" : "";
+    var nm = String(name || "").split(" "), sn = nm[0] + (nm[1] ? " " + nm[nm.length - 1].charAt(0).toUpperCase() + "." : "");
+    var o = { k: "", m: m, what: what, title: "", body: "", short: "", lvl: !!big };
+    if (ri != null && ro != null && ri > ro) { o.k = "up"; o.title = name + " est monté " + rank; o.body = "Il était " + oldRank + "." + (what ? " " + what + more + "." : ""); o.short = sn + " monte " + rank; }
+    else if (m) { o.k = "nw"; o.title = name + " a joué"; o.body = what + more + "."; o.short = sn + " " + (m.result === "V" ? "bat" : "perd contre") + " un " + m.oppRank; }
+    return o;
+  }
   // ---- 3.43.2 : joueurs suivis relus en arrière-plan ----
   // 4.17.0 (Yann, 26/11) : un joueur suivi, on reçoit TOUS ses résultats (plus seulement montée / victoire de ton niveau)
   function folNotes(pl, st, cur) {
-    var T = root.MonteeTenup, E = root.MonteeEngine, out = [], snap = Object.assign({}, st.fol || {});
+    var T = root.MonteeTenup, out = [], snap = Object.assign({}, st.fol || {});
     (pl.fol || []).forEach(function (x) {
       var o = snap[x.id], d = x.d || {}; if (!o || d.error) return;
-      var rank = T.normRank(d.profil && d.profil.classement) || o.r, ri = E.idx(rank), ro = E.idx(o.r);
+      var rank = T.normRank(d.profil && d.profil.classement) || o.r;
       var rows = []; try { rows = T.rows({ raw: d.raw }) || []; } catch (e) {}
       rows = rows.filter(function (r) { return r.ok && r.date && (r.result === "V" || r.result === "D"); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      var fresh = o.last ? rows.filter(function (r) { return r.date > o.last; }) : [], m0 = fresh[0];
-      var what = m0 ? (m0.result === "V" ? "Victoire " : "Défaite ") + (m0.score ? m0.score + " " : "") + "contre un " + m0.oppRank : "";
-      var more = fresh.length > 1 ? " (et " + (fresh.length - 1) + " autre" + (fresh.length > 2 ? "s" : "") + " match" + (fresh.length > 2 ? "s" : "") + ")" : "";
-      var nm = String(o.n || "").split(" "), sn = nm[0] + (nm[1] ? " " + nm[nm.length - 1].charAt(0).toUpperCase() + "." : "");
-      var short = m0 ? sn + " " + (m0.result === "V" ? "bat" : "perd contre") + " un " + m0.oppRank : "";
-      if (ri != null && ro != null && ri > ro) out.push({ title: o.n + " est monté " + rank, body: "Il était " + o.r + "." + (what ? " " + what + more + "." : ""), short: sn + " monte " + rank, ess: true, url: "montee://open/joueur/" + x.id });
-      else if (m0) out.push({ title: o.n + " a joué", body: what + more + ".", short: short, ess: true, url: "montee://open/joueur/" + x.id });
+      var fresh = o.last ? rows.filter(function (r) { return r.date > o.last; }) : [], M = folMsg(o.n, o.r, rank, fresh, cur);
+      if (M.title) out.push({ title: M.title, body: M.body, short: M.short, ess: true, url: "montee://open/joueur/" + x.id });
       snap[x.id] = { n: o.n, r: rank || o.r, last: rows[0] ? rows[0].date : o.last };
     });
     return { notes: out, fol: snap };
@@ -284,4 +295,5 @@
 
   root.monteeSummary = monteeSummary;
   root.monteeStatusLine = statusLine;
+  root.monteeFolMsg = folMsg;
 })(this);

@@ -48,3 +48,35 @@ test("réglage « Joueurs suivis » éteint : rien", () => {
   const o = run(pl, st({ 1: { n: "Thomas Martin", r: "15/3", last: "2026-11-01" } }, { fol: false }));
   assert.ok(!o.more);
 });
+
+// 4.44.1 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : un seul texte, pour l'app ouverte et l'arrière-plan
+test("texte commun : défaite, avec le point final", () => {
+  const M = ctx.monteeFolMsg("Thomas Martin", "15/3", "15/3", [m("2026-11-28", "D", "15/3", "2-6 6-7(6)")], 5);
+  assert.equal(M.title, "Thomas Martin a joué");
+  assert.equal(M.body, "Défaite 2-6 6-7(6) contre un 15/3.");
+  assert.equal(M.what, "Défaite 2-6 6-7(6) contre un 15/3");
+});
+
+test("texte commun : la victoire de ton niveau passe devant le dernier match", () => {
+  const E = ctx.MonteeEngine, me = E.idx("15/2");
+  const M = ctx.monteeFolMsg("Thomas Martin", "15/3", "15/3", [m("2026-11-29", "D", "30"), m("2026-11-28", "V", "15/1", "6-4 6-4")], me);
+  assert.equal(M.body, "Victoire 6-4 6-4 contre un 15/1 (et 1 autre match).");
+  assert.ok(M.lvl);
+});
+
+test("l'app et l'arrière-plan donnent exactement le même texte", () => {
+  const pl = { folOnly: true, fol: [{ id: "1", d: { profil: { classement: "15/3" }, raw: [m("2026-11-28", "D", "15/3", "2-6 6-7(6)"), m("2026-11-01", "V", "30", "6-1 6-1")] } }] };
+  const o = run(pl, st({ 1: { n: "Thomas Martin", r: "15/3", last: "2026-11-01" } }));
+  const M = ctx.monteeFolMsg("Thomas Martin", "15/3", "15/3", [m("2026-11-28", "D", "15/3", "2-6 6-7(6)")], -1);
+  assert.equal(o.more[0].title, M.title);
+  assert.equal(o.more[0].body, M.body);
+});
+
+test("l'app ne recrée plus son propre texte de notification de joueur suivi", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "web", "app.js"), "utf8");
+  const fu = app.slice(app.indexOf("function folUpdate("), app.indexOf("function folRefresh("));
+  assert.match(fu, /monteeFolMsg\(/);
+  assert.match(fu, /title: M\.title, body: M\.body/);
+  assert.match(fu, /!told/);
+  assert.match(app, /takePending\(\)\.then\(function \(r\) \{ folMark\(r && r\.state\)/);
+});
