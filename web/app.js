@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.48.1",
+    VERSION: "4.51.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3144,7 +3144,7 @@
         var mv = z.sp.dir === "same" ? '<span class="pt-mv">= ' + lab(z.sp.cur) + (z.sp.kept ? " · protégé" : "") + "</span>" : '<span class="pt-mv ' + (z.sp.dir === "up" ? "up" : "dn") + '">' + (z.sp.dir === "up" ? "↗ " : "↘ ") + lab(z.sp.proj) + " au " + rdL(z) + "</span>";
         return '<div class="pt-r pt-rl"><div class="pt-h"><b>' + esc(trNm(z.x.name)) + ' <span class="muted">· ' + esc(lab(z.sp.cur)) + "</span></b>" + mv + "</div></div>";
       }).join("") +
-        '<div class="pt-up"><b>Avant ou après ? Montée+ fait le calcul.</b><span class="small">Ce que vaut ta victoire contre chacun avant et après la sortie, le bon moment pour le jouer, et un rappel 5 jours avant.</span><button class="btn primary small" data-a="goSoutenirComp">Essayer 1 mois gratuit</button></div></div>';
+        '<div class="pt-up"><b>Avant ou après ? Montée+ fait le calcul.</b><span class="small">Ce que vaut ta victoire contre chacun avant et après la sortie, le bon moment pour le jouer, et un rappel 5 jours avant.</span><button class="btn primary small" data-a="goSoutenirComp">Essayer 1 mois offert</button></div></div>';
     }
     // 3.75.0 (Yann, maquette poule-matchs D validée) : la FRISE DU TEMPS. Un seul axe, du début de la poule à sa fin, une ligne par adversaire.
     // Chaque tranche (entre deux sorties du classement) dit son classement prévu (balle) et ce que vaut ta victoire. Seul le MEILLEUR moment
@@ -10573,10 +10573,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += plusFree();
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
     UI.supPick = pick;
-    s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.map(function (p) {
+    // 4.51.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
+    var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
+    s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
       var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
       return '<button class="plus-tier' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="pt-rd" aria-hidden="true"></span><span class="pt-l"><b>' + esc(p.name) + (p.best ? ' <i class="pt-tag">Recommandé</i>' : "") + "</b><small>" + esc(note) + '</small></span><span class="pt-r"><b>' + esc(price(p)) + "</b><small>" + esc(p.per) + "</small></span></button>";
     }).join("") + "</div>";
+    if (vieP && pick !== "plus_vie") s += '<button class="linkbtn sup-vie" data-a="supPick" data-v="plus_vie">Ou payer une seule fois : ' + esc(price(vieP)) + " à vie</button>";
     var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0];
     if (cur.id !== "plus_vie") {
       var t0 = today(), tEnd = new Date(t0.getTime() + 30 * 864e5), tWarn = new Date(tEnd.getTime() - 3 * 864e5), nx = R.pl;
@@ -10586,7 +10589,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Sauf si tu annules avant. Rien n'est prélevé pendant l'essai.</span></div></div></div>";
     }
     if (STORE) {
-      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois gratuit")) + "</button>" +
+      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois offert")) + "</button>" +
         (cur.id !== "plus_vie" ? '<span class="small pw-price">puis ' + esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment</span>" : "");
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
@@ -14132,7 +14135,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 3.57 (Yann, offre Montée+ P2) : un seul bouton d'essai partout, à la couleur de la balle
   function plusCta(label) {
-    return '<button class="btn balle pw-cta" data-a="goSoutenirComp">' + (label || "Essayer 1 mois gratuit") + '</button><span class="small pw-price">' + esc(trialLine()) + "</span>";
+    return '<button class="btn balle pw-cta" data-a="goSoutenirComp">' + (label || "Essayer 1 mois offert") + '</button><span class="small pw-price">' + esc(trialLine()) + "</span>";
   }
   // Un chiffre caché : le titre se lit, seul le chiffre clé est flouté
   function pwX(v) { return '<span class="pw-x" aria-hidden="true">' + esc(String(v)) + "</span>"; }
@@ -22027,7 +22030,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var body = p.hero ? '<div class="nv-hero">' + (IL ? IL.welcome() : "") + '<span class="nv-big">' + esc(p.title) + '</span><span class="nv-lead">' + esc(p.text) + "</span></div>" :
       '<div class="nv-vis">' + notesVis(p.vis) + '</div><span class="nv-tag ' + p.tone + '">' + esc(p.tag) + '</span><span class="nv-title">' + esc(p.title) + '</span><span class="nv-text">' + esc(p.text) + "</span>";
     return '<div class="notes" role="dialog" aria-modal="true" aria-label="Quoi de neuf"><button class="iconbtn nv-close" data-a="notesClose" aria-label="Fermer">' + I.cross + '</button><div class="nv-body">' + body + "</div>" +
-      '<div class="nv-foot' + (p.cta ? " cta" : "") + '">' + dots + (p.cta ? '<button class="btn nv-next" data-a="notesPlus">Essayer 1 mois gratuit</button><button class="linkbtn" data-a="notesNext" style="align-self:center">' + (last ? "Plus tard" : "Suivant") + "</button>" : '<button class="btn nv-next" data-a="notesNext">' + (last ? "C'est parti" : "Suivant " + I.next) + "</button>") + "</div></div>";
+      '<div class="nv-foot' + (p.cta ? " cta" : "") + '">' + dots + (p.cta ? '<button class="btn nv-next" data-a="notesPlus">Essayer 1 mois offert</button><button class="linkbtn" data-a="notesNext" style="align-self:center">' + (last ? "Plus tard" : "Suivant") + "</button>" : '<button class="btn nv-next" data-a="notesNext">' + (last ? "C'est parti" : "Suivant " + I.next) + "</button>") + "</div></div>";
   }
 
   // ---------- Données ----------
