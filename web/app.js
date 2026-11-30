@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.4",
+    VERSION: "4.45.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11851,7 +11851,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     try { acDiscover(true).forEach(function (x) { if (x.q) Q.push(["go", x.q, x.ask, x.t, x.s, "spark"]); }); } catch (e) {} // 4.20 : les tuiles « À découvrir » sont des sujets d'Ace
     // filet : une même question (même texte) n'apparaît qu'une fois, ex. deux épreuves au même nom
-    var seenQ = {}; return Q.filter(function (x) { var k = x[2].toLowerCase(); if (seenQ[k]) return false; seenQ[k] = 1; return true; });
+    Object.keys(UI.aceAsks || {}).forEach(function (k) { Q.push(["ask", "ask:" + k, UI.aceAsks[k], "Ta question", "", "spark"]); }); // 4.45.0 : « Demande à Ace »
+    var seenQ = {}; return Q.filter(function (x) { if (x[0] === "ask") return true; var k = x[2].toLowerCase(); if (seenQ[k]) return false; seenQ[k] = 1; return true; });
   }
   // le bilan de l'ancien coach, calculé une fois par rendu (il faut 6 matchs sur 12 mois, comme sur sa page)
   function coD() {
@@ -11990,7 +11991,105 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bh = wpBilanHtml(m); // 4.31.0 : le bilan d'Ace (le même que sur la fiche), les chiffres un toucher plus loin
     return bh ? '<div class="acd wp-wbl">' + bh + wpMoreRow(m) + "</div>" : "";
   }
+  // ===== 4.45.0 (Yann, 29/11 : « des fois j'aimerais lui poser une question qui n'est pas dans la liste ») : « Demande à Ace ».
+  // Aucune IA en ligne, rien n'est envoyé : Ace repère les mots qui comptent (adversaire, classement, surface, période, set,
+  // victoire ou défaite) et cherche dans tes matchs, ou t'envoie vers le sujet qui répond déjà. Il montre ce qu'il a compris.
+  var ASK_MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+  function askNorm(t) { return " " + String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’'`]/g, " ").replace(/[?!.,;:]+/g, " ").replace(/\s+/g, " ").trim() + " "; }
+  // les sujets qui répondent déjà (mêmes réponses que les tuiles) : [motif, sujet]
+  var ASK_TOPICS = [
+    [/ pourquoi .*(perdu|perd |defaite)/, "loss"], [/ (rapporte|rapporter)/, "win"], [/ (monter|monte |montee|passer \d|prochain classement|vais je etre|serai je)/, "up"],
+    [/ (sort|sortent|sortir|defendre|tomber|tombe )/, "when"], [/ progress/, "prog"], [/ (point faible|travaill|ameliorer|bosser|entrainement)/, "faible"],
+    [/ (consigne|ce mois ci je|mon objectif)/, "cap"], [/ (genre de|portrait|quel joueur je|quel competiteur)/, "profil"], [/ (ou je perds|me coute|coute des points)/, "leaks"],
+    [/ (matchs? (cle|qui (ont )?compte))/, "matchs"], [/ (meilleur|ma meilleure version)/, "best"], [/ (scout|savent de moi)/, "scout"], [/ bilan /, "bilan"], [/ piste/, "piste"],
+    [/ (recorder|recordage|cordage|corde )/, "dv-mat"], [/ (dispo).*(habitu)| (habitu).*(dispo)/, "dv-hb"], [/ dispo/, "dv-dz"], [/ (quel tournoi|trouver un tournoi|tournoi pour moi|tournois? pres)/, "dv-tz"],
+    [/ (mon equipe|equipe joue)/, "dv-eq"], [/ (prochain match|je joue quand|je joue qui|je fais quoi|contre qui)/, "next"], [/ (a change|nouveau sur|quoi de neuf)/, "news"], [/ poule/, "poule:"]
+  ];
+  // sur ton dernier match compté à la montre
+  var ASK_MX = [[/ (service|double faute|doubles fautes|1re balle|premiere balle|2e balle|deuxieme balle)/, "service"], [/ retour/, "retour"], [/ (bascul|tournant)/, "bascule"],
+    [/ (tete|mental|lache|nerf|pression)/, "tete"], [/ (physique|fatigue|cardio|jambes)/, "physique"], [/ (garde|a marche)/, "garde"]];
+  function askParse(text, c) {
+    var n = askNorm(text), F = [], cur = c.cur < 0 ? 0 : c.cur, lab0 = function (i) { return lab(i); };
+    // l'adversaire : un nom de famille de tes matchs (3 lettres au moins)
+    var opp = null; knownMatches(false).forEach(function (m) { if (opp || !m.opp || isAnon(m.opp)) return; var parts = askNorm(nameCase(m.opp)).trim().split(" ").filter(function (w) { return w.length >= 3; });
+      if (parts.some(function (w) { return n.indexOf(" " + w + " ") >= 0; })) opp = { k: nameKey(m.opp), l: nameCase(m.opp) }; });
+    if (opp) F.push({ l: "contre " + opp.l, f: function (m) { return nameKey(m.opp) === opp.k; } });
+    // le classement de l'adversaire (au jour du match)
+    var rk = null, mr = n.match(/ (-?\d{1,2}\/\d|n ?c|(?:des |un |une |classes? |contre (?:des |un )?)(?:15|30|40|0)) /);
+    if (mr) { var tok = mr[1].replace(/^(des |un |une |classes? |contre (des |un )?)/, "").replace("n c", "nc").toUpperCase(), ix = E.idx(T.normRank(tok)); if (ix != null) rk = ix; }
+    var up = / (ou mieux|et plus|ou plus|et mieux|au dessus) /.test(n);
+    if (rk != null) F.push({ l: "contre des " + lab0(rk) + (up ? " ou mieux" : ""), f: function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && (up ? o >= rk : o === rk); } });
+    else if (/ mieux classe/.test(n)) F.push({ l: "mieux classés que toi", f: function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o > cur; } });
+    else if (/ moins bien classe/.test(n)) F.push({ l: "moins bien classés", f: function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o < cur; } });
+    else if (/ (meme classement|mon classement|de mon niveau)/.test(n)) F.push({ l: "de ton classement", f: function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o === cur; } });
+    // la surface, dedans ou dehors
+    var SF = [[/ terre /, "terre", "sur terre"], [/ (dur|resine|beton) /, "resine|beton|dur", "sur dur"], [/ gazon /, "gazon", "sur gazon"], [/ moquette /, "moquette", "sur moquette"]];
+    SF.forEach(function (x) { if (x[0].test(n)) { var re = new RegExp(x[1]); F.push({ l: x[2], f: function (m) { return re.test(askNorm(m.surface)); } }); } });
+    if (/ (en salle|interieur|indoor|couvert) /.test(n)) F.push({ l: "en intérieur", f: function (m) { return m.indoor === true; } });
+    else if (/ (exterieur|dehors|en plein air) /.test(n)) F.push({ l: "en extérieur", f: function (m) { return m.indoor === false; } });
+    // le déroulé du match
+    var lost1 = / (perds?|perdu|perdre) (le )?(1er|premier) set|(1er|premier) set perdu/.test(n), won1 = / (gagnes?|gagne|gagner|remporte) (le )?(1er|premier) set|(1er|premier) set gagne/.test(n);
+    if (lost1) F.push({ l: "1er set perdu", f: function (m) { var st = setsTb(m.score); return st.length >= 2 && st[0][0] < st[0][1]; } });
+    else if (won1) F.push({ l: "1er set gagné", f: function (m) { var st = setsTb(m.score); return st.length >= 2 && st[0][0] > st[0][1]; } });
+    if (/ (3 sets|trois sets|3e set|troisieme set|set decisif) /.test(n)) F.push({ l: "en 3 sets", f: function (m) { return setsTb(m.score).length >= 3; } });
+    if (/ tie ?break/.test(n)) F.push({ l: "avec un tie-break", f: function (m) { return setsTb(m.score).some(function (x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }); } });
+    // la période (12 derniers mois par défaut, comme ta saison)
+    var td = today(), per = { l: "12 derniers mois", from: E.iso(new Date(td.getTime() - 365 * 864e5)) };
+    var mi = -1; ASK_MOIS.forEach(function (x, i) { if (n.indexOf(" " + x + " ") >= 0) mi = i; });
+    if (/ (toujours|en tout|depuis le debut|de ma vie|carriere) /.test(n)) per = { l: "tous tes matchs", from: "0000" };
+    else if (/ ce mois /.test(n)) per = { l: "ce mois-ci", from: E.iso(new Date(td.getFullYear(), td.getMonth(), 1)) };
+    else if (mi >= 0) { var y = td.getFullYear() - (mi > td.getMonth() ? 1 : 0), a = new Date(y, mi, 1), b = new Date(y, mi + 1, 1), dep = / depuis /.test(n);
+      per = dep ? { l: "depuis " + ASK_MOIS[mi].replace("fevrier", "février").replace("aout", "août").replace("decembre", "décembre") + " " + y, from: E.iso(a) } : { l: ASK_MOIS[mi].replace("fevrier", "février").replace("aout", "août").replace("decembre", "décembre") + " " + y, from: E.iso(a), to: E.iso(new Date(b.getTime() - 864e5)) }; }
+    else { var yy = n.match(/ (20\d\d) /); if (yy) per = { l: "en " + yy[1], from: yy[1] + "-01-01", to: yy[1] + "-12-31" }; }
+    var res = / (gagne|gagnes|gagner|victoires?|battu|bats) /.test(n) && !lost1 ? "V" : / (perdu|perds|perdre|defaites?) /.test(n) && !won1 && !lost1 ? "D" : null;
+    var stats = F.length > 0 || / (combien|pourcentage|%|taux|souvent|nombre|quels matchs|mes matchs|record) /.test(n);
+    return { n: n, F: F, per: per, res: res, stats: stats };
+  }
+  function askAns(c, q) {
+    var text = (UI.aceAsks || {})[q.slice(4)] || "", A = [], XH = "", F = [], P = askParse(text, c);
+    if (!P.stats) { // un sujet qui répond déjà ? Ace y va directement (même réponse que la tuile)
+      var Q = coQs(c), hit = null;
+      var lastW = knownMatches(false).filter(function (m) { return wpOf(m); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+      ASK_TOPICS.some(function (t) { if (!t[0].test(P.n)) return false; var id = t[1] === "loss" && lastW && lastW.result === "D" ? "mx:pourquoi:" + lastW.id : t[1];
+        var x = Q.filter(function (y) { return y[1] === id || (t[1] === "poule:" && y[1].indexOf("poule:") === 0); })[0]; if (x) hit = x; else if (/^mx:/.test(id)) hit = [0, id]; return !!hit; });
+      if (!hit && lastW) ASK_MX.some(function (t) { if (t[0].test(P.n)) { hit = [0, "mx:" + t[1] + ":" + lastW.id]; return true; } return false; });
+      if (hit) { var a = coAnswer(c, hit[1]); return { a: a.a, x: a.x, f: a.f, facts: a.facts || [], mood: a.mood }; }
+    }
+    if (P.stats) {
+      var L = knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= P.per.from && (!P.per.to || m.date <= P.per.to) && P.F.every(function (x) { return x.f(m); }); })
+        .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      var v = L.filter(function (m) { return m.result === "V"; }).length, d = L.length - v, chips = P.F.map(function (x) { return x.l; }).concat([P.per.l]);
+      var chipH = '<div class="ask-chips"><small>J\'ai compris :</small>' + chips.map(function (x) { return '<span class="wpt n">' + esc(x) + "</span>"; }).join("") + "</div>";
+      if (!L.length) A.push("<b>Aucun match ne correspond</b> sur " + esc(P.per.l) + ". Essaie une autre période, par exemple « depuis toujours ».");
+      else {
+        var n = L.length, pc = Math.round(v * 100 / n);
+        A.push(P.res === "D" ? "<b>" + d + " défaite" + (d > 1 ? "s" : "") + " sur " + plural(n, "match") + "</b> (" + esc(P.per.l) + ")." : "<b>" + v + " victoire" + (v > 1 ? "s" : "") + " sur " + plural(n, "match") + "</b>, soit " + pc + " % (" + esc(P.per.l) + ").");
+        var all = knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= P.per.from && (!P.per.to || m.date <= P.per.to); });
+        if (P.F.length && all.length > n && all.length >= 4) { var pa = Math.round(all.filter(function (m) { return m.result === "V"; }).length * 100 / all.length);
+          A.push(Math.abs(pc - pa) < 8 ? "C'est ton niveau habituel : " + pa + " % de victoires sur tous tes matchs de la période." : pc > pa ? "<b>Mieux que d'habitude</b> : " + pa + " % de victoires sur tous tes matchs de la période." : "<b>Moins bien que d'habitude</b> : " + pa + " % de victoires sur tous tes matchs de la période."); }
+        if (n < 3) A.push("Peu de matchs : à prendre comme une indication, pas une règle.");
+      }
+      var rows = L.filter(function (m) { return !P.res || m.result === P.res; }).slice(0, 8);
+      XH += '<div class="acd ask-r">' + chipH + (rows.length ? '<span class="acd-h">' + (rows.length < L.length && !P.res ? "Tes 8 derniers" : P.res === "V" ? "Tes victoires" : P.res === "D" ? "Tes défaites" : "Les matchs") + "</span>" +
+        rows.map(function (m) { return acRow({ sq: m.result, l: esc(nameCase(m.opp || "") || "Un adversaire") + acRk(m.oppRank), s: esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : ""), href: "#/match/" + m.id }); }).join("") : "") + "</div>";
+      return { a: A, x: XH, f: F, facts: [], mood: v * 2 >= L.length && L.length ? "joie" : "reflexion" };
+    }
+    // Ace ne sait pas encore : il le dit, propose ce qui s'en rapproche, et la question peut partir au développeur par mail (rien d'automatique)
+    var STOP = " quand comment combien quel quelle quels quelles est-ce devrais faire avant apres samedi dimanche demain pourquoi alors encore toujours aussi vraiment cette mon mes ";
+    var W = P.n.split(" ").filter(function (w) { return w.length >= 5 && STOP.indexOf(" " + w + " ") < 0; }), Q2 = coQs(c).filter(function (x) { return x[0] !== "ask" && x[0] !== "card"; });
+    var near = Q2.map(function (x) { var t = askNorm(x[2] + " " + x[3]); return { x: x, s: W.filter(function (w) { return t.indexOf(" " + w + " ") >= 0 || t.indexOf(" " + w.replace(/s$/, "") + " ") >= 0; }).length }; }).filter(function (y) { return y.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+    A.push("Ça, je ne sais pas encore y répondre." + (near.length ? " <b>Voici ce que je sais qui s'en rapproche.</b>" : " Je réponds sur tes matchs : un adversaire, un classement, une surface, une période, ton service…"));
+    near.forEach(function (y) { F.push([y.x[2], y.x[1]]); });
+    XH += '<div class="acd"><span class="acd-h">Ta question</span><p class="small ask-mail-t">Elle reste dans ton téléphone. Si tu veux, envoie-la au développeur pour que j\'apprenne à y répondre : c\'est ta messagerie qui s\'ouvre, rien ne part tout seul.</p>' +
+      '<button class="acr" data-a="aceMail" data-v="' + esc(q.slice(4)) + '"><span class="acr-l"><b>Envoyer ma question</b><small>par mail, rien d\'autre n\'est envoyé</small></span>' + WP_GO + "</button></div>";
+    if (!near.length) { var nx1 = lab(Math.min(E.MAX_CALC, (c.cur < 0 ? 0 : c.cur) + 1));
+      XH = '<div class="acd"><span class="acd-h">Par exemple</span>' + ["Combien de matchs j'ai gagnés contre des " + nx1 + " ?", "Je gagne combien de matchs quand je perds le 1er set ?", "Mon bilan sur terre battue depuis toujours ?"].map(function (x) { return '<button class="acr" data-a="aceAskEx" data-v="' + esc(x) + '"><span class="acr-l"><b>' + esc(x) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>" + XH; }
+    return { a: A, x: XH, f: F, facts: [], mood: "reflexion" };
+  }
+  function askBar() { return '<form class="ace-ask" data-form="aceAsk" role="search"><input type="text" name="q" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Demande à Ace…" aria-label="Demande à Ace"><button type="submit" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>'; }
+  function askGo(t) { t = String(t || "").trim().slice(0, 160); if (t.length < 3) return; UI.aceAsks = UI.aceAsks || {}; var id = Date.now().toString(36); UI.aceAsks[id] = t; aceAsk("ask:" + id); render(); haptic("light"); }
   function coAnswer(c, q) {
+    if (/^ask:/.test(q)) return askAns(c, q);
     var p = c.proj, cur = c.cur < 0 ? 0 : c.cur, A = [], F = [], X = [], XH = "", mood = "repos", pl = null, k = q.split(":");
     try { pl = pistes(c); } catch (e) {}
     if (k[0] === "next" || k[0] === "vs" || k[0] === "plan") return coMatchAns(c, q);
@@ -12298,7 +12397,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
       s += '<button class="ace-bot" data-a="aceQ" data-v=""><span>Autres sujets</span><b>Tous les sujets</b></button>';
     }
-    return s + "</div></div>";
+    return s + askBar() + "</div></div>";
   }
   // Ma montée : le détail du bilan dans une feuille (avant : deux longues listes en bas de page)
   function DET_MMB(v) {
@@ -21324,8 +21423,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.44.0" : "4.44.0", // 4.44 : Ace explique pourquoi tu as perdu (Yann, 29/11)
+    v: IOS ? "4.45.0" : "4.45.0", // 4.45 : Demande à Ace (Yann, 29/11)
     pages: [
+      // 4.45 (Yann, 29/11/2026, maquette validée) : poser à Ace sa propre question, comprise en local
+      { hero: true, title: "Montée 4.45", text: "Pose ta propre question à Ace : il cherche la réponse dans tes matchs." },
+      { tag: "Nouveau", tone: "rose", title: "Demande à Ace", vis: "ask445", text: "« Je gagne combien de matchs quand je perds le 1er set ? » Ace te montre ce qu'il a compris, compte dans tes matchs et te donne la liste. Tout reste sur ton téléphone." },
       // 4.44 (Yann, 29/11/2026, maquette validée) : Ace, un vrai coach : la synthèse du match, prouvée en images
       { hero: true, title: "Montée 4.44", text: "Ace te dit pourquoi tu as perdu, en une phrase, et te le prouve en images." },
       { tag: "Nouveau", tone: "rose", title: "Pourquoi tu as perdu", vis: "wy444", text: "Compté à ta montre : tes points contre les siens, les points clés contre les autres, et ce qui t'a coûté le match, classé par jeux perdus. Puis tes moments clés, dans l'ordre, et ce qu'on fait maintenant." },
@@ -21491,9 +21593,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
 
   // 4.33 (Yann, 28/11/2026, maquette validée) : annoter ton match depuis la montre (iPhone seulement)
-  if (IOS) NOTES.pages.unshift(
+  // 4.45.0 : rangées à leur place (avant 4.32), sinon « Montée 4.33 » restait le titre de tous les Quoi de neuf sur iPhone depuis la 4.34
+  if (IOS) NOTES.pages.splice.apply(NOTES.pages, [(function () { for (var i = 0; i < NOTES.pages.length; i++) if (NOTES.pages[i].title === "Montée 4.32") return i; return NOTES.pages.length; })(), 0].concat([
     { hero: true, title: "Montée 4.33", text: "Ton match annoté sans sortir ton iPhone : juste après « Enregistrer », ta montre te propose de dire ce qui a fait la différence." },
-    { tag: "Nouveau", tone: "rose", title: "Annote depuis ta montre", vis: "awa433", text: "Les mêmes raisons que sur l'iPhone, puis la surface, le lieu et ta raquette déjà remplis. 10 secondes, et « Fermer » si tu n'as pas le temps. Rien pendant le match." });
+    { tag: "Nouveau", tone: "rose", title: "Annote depuis ta montre", vis: "awa433", text: "Les mêmes raisons que sur l'iPhone, puis la surface, le lieu et ta raquette déjà remplis. 10 secondes, et « Fermer » si tu n'as pas le temps. Rien pendant le match." }]));
   var NOTES_ALL = NOTES.pages.slice(); // 3.42.3 : la liste complète, avant les filtres historiques
   // Sur le web, on retire les pages propres à l'appli (santé, widgets)
   if (!NATIVE) NOTES.pages = NOTES.pages.filter(function (x) { return x.vis !== "sante" && x.vis !== "hcnotif" && x.vis !== "faf51" && x.vis !== "nf51"; });
@@ -21536,7 +21639,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["wy444", "ouv443", "ag442", "ca441", "awa433"] : ["ouv443", "ag442", "ca441", "md432", "avm428"]; // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
+      var PHARES = IOS ? ["ask445", "wy444", "ouv443", "ag442", "ca441"] : ["ask445", "ouv443", "ag442", "ca441", "md432"]; // 4.45 : Demande à Ace // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -21614,6 +21717,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
+    if (k === "ask445") { var akC = function (t) { return '<span style="background:rgba(212,230,74,.16);color:#D4E64A;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700">' + t + "</span>"; };
+      return nvc('<span style="display:flex;justify-content:flex-end"><span style="background:#D4E64A;color:#15170F;border-radius:18px 18px 6px 18px;padding:9px 13px;font-size:14px;font-weight:700">Je gagne combien de matchs quand je perds le 1er set ?</span></span>' +
+        '<span style="display:block;background:#2E323B;border-radius:16px;padding:12px 14px;margin-top:10px"><span style="display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3A89B">J\'AI COMPRIS</span><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + akC("1er set perdu") + akC("12 derniers mois") + '</span><span style="display:block;font-size:26px;font-weight:800;margin-top:8px">2 <small style="font-size:13px;color:#A3A89B;font-weight:600">victoires sur 7</small></span></span>'); }
     if (k === "wy444") { var wyB = function (l, p, c) { return '<span style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:10px"><b>' + l + '</b><b style="color:' + c + '">' + p + ' %</b></span><span style="display:block;height:9px;border-radius:9px;background:rgba(255,255,255,.12);margin-top:5px"><i style="display:block;height:9px;border-radius:9px;width:' + p + '%;background:' + c + '"></i></span>'; };
       return nvc('<span class="nv-k" style="color:#F0915F">POURQUOI TU AS PERDU</span><span style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px;color:#B6BAC3"><span><b style="font-size:20px;color:#F2F3F5">91</b> pour toi</span><span>pour lui <b style="font-size:20px;color:#F2F3F5">93</b></span></span><span style="display:flex;gap:3px;height:10px;border-radius:9px;overflow:hidden;margin-top:6px"><i style="flex:91;background:#6FC28F"></i><i style="flex:93;background:rgba(255,255,255,.22)"></i></span>' + wyB("Points ordinaires", 56, "#B6BAC3") + wyB("Points clés", 38, "#E88A5E")); }
     if (k === "ouv443") { var ouR = function (h, t, u) { return '<span style="display:flex;gap:10px;align-items:flex-start;background:rgba(242,243,245,.92);color:#15171B;border-radius:16px;padding:10px 12px;margin-top:8px"><span style="width:30px;height:30px;flex:none;border-radius:8px;background:#1F5C3E;display:grid;place-items:center;color:#D4E64A;font-weight:900">M</span><span style="display:flex;flex-direction:column;min-width:0;flex:1"><span style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13.5px">' + t + '</b><span style="font-size:11.5px;color:#5B6068">' + h + '</span></span><span style="font-size:12.5px;line-height:1.3">' + u + "</span></span></span>"; };
@@ -22772,6 +22878,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     more: function (el) { UI.more = UI.more || {}; UI.more[el.getAttribute("data-v")] = 1; render(); }, // 4.1 : « N autres › », partout le même
     ace: function (el) { if (el.classList.contains("ace-peek")) { S.aceTap = 1; haptic("light"); } var m = coMem(); if (UI.coHomeId && (el.classList.contains("ace-hd") || el.classList.contains("ace-hcg") || el.classList.contains("hd-bub") || (el.classList.contains("hd-id") && !el.classList.contains("hd-sp")))) m.op[UI.coHomeId] = Date.now(); if (el.dataset.v || !(UI.aceT && UI.aceT.t.length)) aceAsk(el.dataset.v || ""); else aceResume(); Array.prototype.forEach.call(document.querySelectorAll(".wow-bub"), function (b) { b.remove(); }); save(); render(); haptic("light"); },
     aceQ: function (el) { aceAsk(el.dataset.v || ""); render(); },
+    aceAskEx: function (el) { askGo(el.dataset.v || ""); }, // 4.45.0 : une question d'exemple, posée comme si tu l'avais tapée
+    aceMail: function (el) { var t = (UI.aceAsks || {})[el.dataset.v] || ""; if (!t) return; window.open("mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Une question pour Ace") + "&body=" + encodeURIComponent(t), "_system"); },
     aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ de la bulle « Continuer avec Ace » finit la conversation
     aceHide: function () { aceKeep(); UI.ace = null; render(); haptic("light"); }, // 4.36.0 : le ✕ de la barre ferme Ace sans effacer le fil
     aceNew: function () { UI.aceT = null; UI.ace = { q: "" }; UI.aceRest = 0; render(); haptic("light"); var ae = document.querySelector(".ace"); if (ae) ae.scrollTop = 0; }, // 4.36.0 : nouvelle conversation
@@ -23791,7 +23899,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     refreshSaveBar();
   });
-  app.addEventListener("submit", function (ev) { ev.preventDefault(); if (ev.target.dataset.form === "tenup") A.tenupConnect(); });
+  app.addEventListener("submit", function (ev) { ev.preventDefault(); if (ev.target.dataset.form === "tenup") A.tenupConnect(); if (ev.target.dataset.form === "aceAsk") { var i = ev.target.querySelector("input"); if (i) { i.blur(); askGo(i.value); } } });
   // Infobulle de la courbe (toucher ou survol)
   function tip(ev) {
     var t = ev.target.closest && ev.target.closest("[data-tip]"); var box = document.getElementById("tip");
