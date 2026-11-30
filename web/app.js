@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.49.0",
+    VERSION: "4.50.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -21699,10 +21699,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.49.0" : "4.49.0", // 4.49 : ton prochain pas et ton chantier avec Ace (Yann, 30/11)
+    v: IOS ? "4.50.0" : "4.50.0", // 4.50 : ton prochain pas et ton chantier avec Ace (Yann, 30/11)
     pages: [
       // 4.49 (Yann, 30/11/2026, maquettes validées) : Ace suit ton chantier match après match, et choisit ton prochain pas
-      { hero: true, title: "Montée 4.49", text: "Ace suit ce que tu travailles, match après match, et te dit quoi faire ensuite." },
+      { hero: true, title: "Montée 4.50", text: "Ace suit ce que tu travailles, match après match, et te dit quoi faire ensuite." },
       { tag: "Montée+", tone: "rose", title: "Ton chantier avec Ace", vis: "ch449", text: "Ce qui revient dans tes matchs à la montre devient ton chantier : ta courbe match après match, l'objectif, et l'étape d'après quand il est tenu." },
       // 4.45 (Yann, 29/11/2026, maquette validée) : poser à Ace sa propre question, comprise en local
       { hero: true, title: "Montée 4.45", text: "Pose ta propre question à Ace : il cherche la réponse dans tes matchs." },
