@@ -8037,6 +8037,29 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .ti-pch button.tq-er small { font-size: 12.5px; color: var(--muted); }
 .ti-pcn { display: block; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 
+/* 4.47 : Points à défendre, onglets en intercalaire « Garder » / « Monter » ; l'onglet choisi se prolonge dans le panneau du dessous, teinté de sa couleur (sans contour) */
+.d3tw { display: flex; flex-direction: column; margin: 6px -6px 0; --tA: color-mix(in srgb, var(--terre) 72%, var(--ink)); --gA: color-mix(in srgb, var(--gazon) 72%, var(--ink)); }
+.d3tabs, .d3pane { --terre: var(--tA); --gazon: var(--gA); } /* sur le fond teinté, les accents prennent un ton de plus vers l'encre : contraste AA dans les 12 thèmes */
+.d3tabs { display: grid; grid-template-columns: 1fr 1fr; }
+.d3t { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 14px 12px; border: 0; border-radius: 18px 18px 0 0; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.d3t small { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.d3t .rk-tag { font-size: 19px; color: var(--muted); }
+.d3t .rk-tag::before { width: 11px; height: 11px; margin-right: 6px; vertical-align: 2px; opacity: .55; }
+.d3t span { font-size: 12.5px; font-weight: 600; }
+.d3t.on { background: color-mix(in srgb, var(--tc) 8%, var(--card)); color: var(--ink); }
+.d3t.on small, .d3t.on span { color: var(--tc); }
+.d3t.on .rk-tag { color: var(--ink); }
+.d3t.on .rk-tag::before { opacity: 1; }
+.d3pane { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px; border-radius: 0 18px 18px 18px; background: color-mix(in srgb, var(--tc) 8%, var(--card)); }
+.d3pane.r { border-radius: 18px 0 18px 18px; }
+.d3pane .d3m { color: color-mix(in srgb, var(--terre-dark) 30%, var(--ink)); } .d3pane .d3r-up .d3m { color: color-mix(in srgb, var(--gazon-dark) 30%, var(--ink)); }
+.d3pane .d3list { border-top-color: color-mix(in srgb, var(--tc) 25%, transparent); }
+.d3bars-t { height: 158px; }
+.d3gap { font-size: 11px; font-weight: 700; color: var(--terre); height: 14px; line-height: 14px; }
+.d3cond { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; font-weight: 600; margin-top: 6px; }
+.d3ci { width: 18px; height: 18px; flex: none; }
+.d3ci svg { width: 18px; height: 18px; }
+a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
