@@ -227,11 +227,11 @@
       // 4.6.0 : recherche de tournois, adresse relevée sur le vrai Ten'Up le 25/11/2026 (fil Vitre, 57 tournois) : la page de
       // résultats renvoie son flux de composants serveur (en-tête RSC) ; les tournois sont dans {"nbResultats": N, "cards": [...]}, 24 par page.
       var baseT = "/recherche/tournois/resultats?searchType=ville&pratique=TENNIS&ville=" + encodeURIComponent(A.ville || "") + "&lat=" + A.lat + "&lng=" + A.lng +
-        "&distance=" + (A.km || 30) + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", allT = [], totT = 0;
+        "&distance=" + (A.km >= 1000 ? "nationwide" : (A.km || 30)) /* 4.44.1 : « Partout » = nationwide, comme la jauge de Ten'Up */ + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", allT = [], totT = 0;
       var pageT = function (n) { return fetch(location.origin + baseT + n, { credentials: "include", headers: { "RSC": "1" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) {
         var o = cardsFrom(t); if (!o) throw new Error("format"); totT = o.nbResultats || 0;
         (o.cards || []).forEach(function (c) { var m = cardMap(c); if (m) allT.push(m); });
-        if (allT.length < totT && n < 4 && (o.cards || []).length) return pageT(n + 1);
+        if (allT.length < totT && n < 8 && (o.cards || []).length) return pageT(n + 1);
       }); };
       return pageT(1).then(function () { var seen = {}; return ok({ list: allT.filter(function (c) { if (seen[c.id]) return false; seen[c.id] = 1; return true; }), total: totT, at: Date.now() }); }).catch(err);
     }
@@ -1071,6 +1071,7 @@
     if (+d.prixEspece > 0) out.cash = +d.prixEspece; if (+d.prixLots > 0) out.lots = +d.prixLots;
     out.tmc = /\bTMC\b/i.test(String(d.libelleCategorie || "")); // confirmé par le type des épreuves (epMerge)
     if (d.motifCloture || d.commentaireCloture) out.closeWhy = String(d.motifCloture || d.commentaireCloture).slice(0, 80); // 4.11.1 : pourquoi c'est clos (ex. complet)
+    out.ageLim = d.limiterParticipationCategorieAge === true; // 4.43.1 : false = les âges de l'épreuve ne sont qu'indicatifs (un 45 ans peut jouer en Senior)
     if (d.type) out.kind = d.type === "C" ? "indiv" : "tournoi"; // relevé 25/11 : les indivs (« INDIVIDUELS 2027… ») sont de type C, les tournois de type T
     return out;
   }

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.0",
+    VERSION: "4.44.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2209,6 +2209,11 @@
   }
 
   // ---- Le sélecteur : recherche Ten'Up, puis UN SEUL calcul (tzEval) pour le tri, la ligne, la feuille et le conseil d'Ace ----
+  // 4.44.0 : les crans de la jauge du rayon (Ten'Up : jauge de distance) 
+  var TZ_KMS = [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 299, 9999]; // 9999 = « Partout » (Ten'Up : distance=nationwide, relevé de Yann le 30/11)
+  function tzKmLab(km, a) { km = km || 40; return km >= 1000 ? (a ? "partout en France" : "Partout") : (a ? "à " : "") + km + " km"; } // Ten'Up va jusqu'à 299 km, puis « Partout » (Yann, 30/11)
+  function tzKmIdx(km) { var i = 0; TZ_KMS.forEach(function (v, k) { if (v <= (km || 40)) i = k; }); return i; }
+
   function tzPrefs() { S.tz = S.tz || {}; if (!S.tz.km) S.tz.km = 40; if (!S.tz.wk) S.tz.wk = 8; return S.tz; }
   function tzKm(a, b) { if (!a || !b || !a.lat || !b.lat) return null; var R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r; var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) * Math.sin(dg / 2); return Math.round(2 * R * Math.asin(Math.sqrt(x)) * 1.25); } // 1,25 : la route, pas le vol d'oiseau
   // Ton point de départ : un code postal, situé une fois (service public geo.api.gouv.fr, sans compte), gardé sur le téléphone
@@ -2229,7 +2234,7 @@
       UI.tzErr = null; if (r.cfg) S.tzCfg = r.cfg;
       // 4.11.1 : un tournoi déjà lu garde sa fiche (épreuves, classements, clôture…) quand la recherche est relancée (autre distance, autres semaines)
       var old = {}; ((S.tzr && S.tzr.list) || []).forEach(function (x) { if (x.eps != null) old[tuNum(x.id)] = x; });
-      (r.list || []).forEach(function (t) { var o = old[tuNum(t.id)]; if (o) ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq"].forEach(function (k) { if (o[k] != null && t[k] == null) t[k] = o[k]; }); });
+      (r.list || []).forEach(function (t) { var o = old[tuNum(t.id)]; if (o) ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "ageLim"].forEach(function (k) { if (o[k] != null && t[k] == null) t[k] = o[k]; }); });
       S.tzr = { at: Date.now(), q: P.cp + "/" + P.km + "/" + P.wk + "/v411", list: r.list, hints: r.list ? null : { tried: r.tried, hints: r.hints } };
       save(); render(); tzFicheAuto();
     });
@@ -2252,7 +2257,9 @@
     var best = null, old = null, ag = +tuMe().age || 0;
     (t.eps || []).forEach(function (e) {
       var es = e.sex || T.nameSex(e.name); if (e.dbl || (es && sx && es !== sx)) return;
-      if (ag && ((e.aMin && ag < e.aMin) || (e.aMax && ag > e.aMax))) return; // 4.11.1 (Yann) : l'âge autorisé par Ten'Up pour l'épreuve (Senior, 35 ans…)
+      // 4.43.1 (Yann : Seloncourt absent) : « Senior 19 à 44 ans » n'écarte pas un 45 ans et + quand le tournoi ne limite pas la participation
+      // à la catégorie (limiterParticipationCategorieAge) ; une épreuve seniors+ (35 ans et +) reste fermée aux plus jeunes
+      if (ag && ((e.aMin && ag < e.aMin && (t.ageLim || e.aMin >= 35)) || (e.aMax && ag > e.aMax && t.ageLim))) return; // 4.11.1 (Yann) : l'âge autorisé par Ten'Up pour l'épreuve (Senior, 35 ans…)
       var et = (e.name || "") + " · " + (e.aud || ""); if (T.youthOnly(et)) return; // 4.9.2 : pas les épreuves jeunes (balle orange, U12…)
       if (e.aMin == null && T.seniorsPlus(et)) { if (!old) old = e; return; } // sans les âges de Ten'Up : seniors+ seulement s'il n'y a rien d'autre // seniors+ : seulement s'il n'y a rien d'ouvert à tous (l'âge n'est pas connu)
       if (!tzRgOk(e.min, e.max, cur)) return;
@@ -2264,8 +2271,8 @@
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
   function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
-    var a = t.from, b = t.to || t.from, out = [];
-    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
+    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : ""; // 4.43.1 : pas de collision avec soi-même
+    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
     (S.off || []).forEach(function (o) { if (o.k !== "hr" && o.from <= b && o.to >= a) out.push({ d: o.from, t: "Indispo" + (o.lab ? " : " + o.lab : ""), ty: "off" }); });
     return out;
   }
@@ -2278,7 +2285,7 @@
     var forRel = end && end < E.iso(rel) ? rel : null, forThr = thr && end && end < E.iso(thr.rel) ? thr : null;
     var cl = (ep && ep.close) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
     var close = cl && cl >= E.iso(today()) ? dGap(cl) : null, ins = tzInsSt(t, ep, cl, close);
-    var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0);
+    var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0) - (tzMine(t.id) ? 150 : 0); // 4.43.1 : déjà inscrit ou en attente : en bas des conseillés
     return { t: t, ep: ep, km: km, clash: clash, rel: forRel, thr: forThr, close: close, cl: cl, ins: ins, score: score };
   }
   // 4.11.1 (Yann : « savoir si on peut encore s'inscrire ou si c'est liste d'attente, sans ouvrir la fiche ») :
@@ -2338,12 +2345,14 @@
   }
   function tzAll() {
     var P = tzPrefs(), L = (S.tzr && S.tzr.list) || [], td = E.iso(today());
-    return L.filter(function (t) { return t.from >= td && !tzYouth(t) && !(toursAll().some(function (x) { return x.tuid && tuNum(x.tuid) === tuNum(t.id); })); })
-      .map(tzEval).filter(function (v) { return v.ep && (v.km == null || v.km <= P.km * 1.25); });
+    // 4.43.1 (Yann : « je devrais voir Seloncourt et voir que j'y suis en liste d'attente ») : un tournoi où tu es déjà inscrit
+    // ou en liste d'attente reste dans la liste (tzLine le dit), mais n'est jamais le conseil d'Ace (tzBest)
+    return L.filter(function (t) { return t.from >= td && !tzYouth(t); })
+      .map(tzEval).filter(function (v) { var me = tzMine(v.t.id); return (v.ep || me) && (v.km == null || v.km <= P.km * 1.25); });
   }
   // 4.11 (Yann) : le filtre Tous / Tournois / TMC / Indivs ; la liste, le conseil d'Ace et sa conversation suivent le même filtre
   function tzShown() { var K = tzPrefs().kind || "all"; return tzAll().filter(function (v) { return K === "all" || tzKindOf(v) === K; }); }
-  function tzBest(L) { return (L || tzShown()).slice().sort(function (a, b) { return b.score - a.score; }).filter(function (x) { return !x.clash.length; })[0] || null; }
+  function tzBest(L) { return (L || tzShown()).slice().sort(function (a, b) { return b.score - a.score; }).filter(function (x) { return !x.clash.length && !tzMine(x.t.id); })[0] || null; }
   function tzFicheAuto() { // 4.11 : les fiches (épreuves, classements, surface, dotation) de toute la liste, en lecture légère, au rythme d'un humain
     if (UI.tzFiBusy) return; UI.tzFi = UI.tzFi || {};
     var todo = tzAll().sort(function (a, b) { return b.score - a.score; }).slice(0, 30).filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; });
@@ -2384,14 +2393,14 @@
     var dots = ""; for (var i = 0; i < Math.min(6, Math.max(n, 1)); i++) dots += "<i" + (i < n ? "" : ' class="o"') + "></i>";
     var a = '<a class="met-t" href="#/saison"><span class="met-k">Agenda</span>' + (nx ? '<span class="met-d"><b>' + dN(x) + "</b><span>" + esc(MOIS[x.getMonth()]) + '</span></span><span class="met-s">Ta prochaine date, un ' + esc(JOURS[x.getDay()]) + '</span><span class="met-dots">' + dots + '</span><span class="met-s met-s0">' + plural(n, "date", "dates") + " d'ici 6 mois</span>"
       : '<span class="met-d"><b class="met-b0">Libre</b></span><span class="met-s">Rien de prévu d\'ici 6 mois. Tes épreuves, ton équipe et tes indispos arriveront ici.</span>') + "</a>";
-    var b = '<a class="met-t" href="#/trouver">' + coBall("mxtz", "repos", "sm") + '<span class="met-k">Tournois</span>' + (sh != null ? '<span class="met-n">' + sh + '</span><span class="met-s">pour toi autour de ' + esc(P.city || "chez toi") + ", à " + (P.km || 40) + " km</span>"
-      : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", à " + (P.km || 40) + " km" : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
+    var b = '<a class="met-t" href="#/trouver">' + coBall("mxtz", "repos", "sm") + '<span class="met-k">Tournois</span>' + (sh != null ? '<span class="met-n">' + sh + '</span><span class="met-s">pour toi autour de ' + esc(P.city || "chez toi") + ", " + tzKmLab(P.km, 1) + "</span>"
+      : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
     if (!NATIVE || !S.tenup.linked) return Promise.resolve();
     return tenupQuery("fiche", { t: t.id, light: quiet ? 1 : 0 }).then(function (r) {
-      if (!r || r.error) return; ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name;
+      if (!r || r.error) return; ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name;
       if (quiet) return; save(); if (UI.sheet && UI.sheet.k === "tz") render();
     });
   }
@@ -2423,7 +2432,7 @@
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
     s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, sans collision avec ta saison.</p>';
     if (!P.lat) return s + '<div class="card tz-cp"><b>D\'où pars-tu ?</b><span class="small">Ton code postal, pour la distance. Il reste sur ton téléphone.</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Code postal" value="' + esc(P.cp || "") + '"><button class="btn primary small" data-a="tzCp">OK</button></div></div></div>';
-    s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + P.km + " km") + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
+    s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
     if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
@@ -2688,10 +2697,13 @@
   var DET_TZF = function () { // 4.6.0 (Yann) : où et quand chercher ; les mêmes réglages que la recherche Ten'Up (ville, rayon, dates)
     var P = tzPrefs(), b = "", seg = function (k, vals, cur, f) { return '<div class="seg tz-fs">' + vals.map(function (v) { return '<button data-a="tzSet" data-k="' + k + '" data-v="' + v + '" class="' + (v === cur ? "on" : "") + '">' + f(v) + "</button>"; }).join("") + "</div>"; };
     b += tzRow("D'où tu pars", '<span class="tz-fc">' + esc(P.city ? P.city + " · " + P.cp : "Pas encore choisi") + '</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Autre code postal" value=""><button class="btn small" data-a="tzCp">Changer</button></div>', "");
-    b += tzRow("Jusqu'à", seg("km", [20, 40, 80, 150], P.km, function (v) { return v + " km"; }), "");
+    // 4.44.0 (maquette validée par Yann le 30/11 : « une jauge comme sur Ten'Up ») : le rayon à la jauge, de 10 à 300 km
+    var ki = tzKmIdx(P.km);
+    b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + tzKmLab(TZ_KMS[ki]) + "</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>Partout</span></span>' +
+      '', "");
     var to = new Date(today().getTime() + P.wk * 7 * 864e5);
     b += tzRow("Période", seg("wk", [4, 8, 12], P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
-    b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes", "");
+    b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes ou en liste d'attente", "");
     return { title: "Où et quand", sub: "La recherche passe par Ten'Up, avec ton compte.", body: '<div class="tz-sh">' + b + '</div><button class="btn primary" data-a="tzGo">Voir les tournois</button>' };
   };
   var DET_TZ = function (id) {
@@ -11856,7 +11868,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (t) { var lim = (t.ins.more || {}).dispoLim, tn = (t.name || "Ton tournoi").trim(); L.push({ q: "dv-dz", ask: "Je suis dispo quand pour « " + tn + " » ?", ic: DV_CAL, t: "Tes dispos", s: tn + (lim ? " · à changer avant le " + fdate(lim) : " · " + fdate(t.from)) }); }
       if (all || !S.hbSeen) L.push({ q: "dv-hb", ask: "Je suis dispo quand, d'habitude ?", ic: I.clock, t: "Tes créneaux habituels", s: "Tes heures, pour tous tes tournois" });
       if (!(S.tours || []).some(function (x) { return (x.to || x.from) >= td && x.from <= in30; })) {
-        var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown() : []; } catch (e) {}
+        var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown().filter(function (v) { return !tzMine(v.t.id); }) : []; } catch (e) {}
         L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, sans collision" });
       }
     }
@@ -11887,7 +11899,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
     if (q === "dv-tz") {
-      var L = []; try { L = tzShown().slice().sort(function (a, b) { return b.score - a.score; }); } catch (e) {} if (!L.length) return null; var P = tzPrefs();
+      var L = []; try { L = tzShown().filter(function (v) { return !tzMine(v.t.id); }).sort(function (a, b) { return b.score - a.score; }); } catch (e) {} if (!L.length) return null; var P = tzPrefs();
       A.push(plural(L.length, "tournoi") + " ouvert" + (L.length > 1 ? "s" : "") + " à ton classement autour de " + esc(P.city || "chez toi") + ". Voici ceux qui collent le mieux à ta saison.");
       XH += acCard("Pour toi", L.slice(0, 3).map(function (v) { return acRow({ l: esc(v.t.name), s: esc(fdate(v.t.from)) + (v.km != null ? " · " + Math.round(v.km) + " km" : "") + (v.clash.length ? " · collision" : ""), sheet: ["tz", v.t.id] }); }).join(""));
       F.push([L.length > 3 ? "Les " + L.length + " tournois" : "Trouver un tournoi", null, "#/trouver"]);
@@ -23634,6 +23646,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }, true);
   app.addEventListener("input", function (ev) {
     var el = ev.target;
+    if (el.dataset.tzkm) { var kv = TZ_KMS[+el.value] || 40, P0 = tzPrefs(); P0.km = kv; save(); el.style.setProperty("--p", Math.round(+el.value * 100 / (TZ_KMS.length - 1)) + "%"); var kl = document.getElementById("tz-kmv"); if (kl) kl.textContent = tzKmLab(kv); return; } // 4.44.0 : la jauge du rayon
     if (el.dataset.ci && UI.ci) { UI.ci[el.dataset.ci] = +el.value; if (el.dataset.ci === "sl") UI.ci.src = false; var lb = document.getElementById("ci-v-" + el.dataset.ci); if (lb) lb.textContent = ciWord(el.dataset.ci, +el.value); var sr = el.dataset.ci === "sl" && el.parentNode.querySelector(".ci-src"); if (sr) sr.remove(); return; }
     if (el.tagName === "TEXTAREA") growTa(el);
     if (el.dataset.md === "opp") { UI.mdNew = UI.mdNew || {}; UI.mdNew.opp = el.value; return; } // 4.32.0
