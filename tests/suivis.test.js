@@ -49,7 +49,7 @@ test("réglage « Joueurs suivis » éteint : rien", () => {
   assert.ok(!o.more);
 });
 
-// 4.44.1 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : un seul texte, pour l'app ouverte et l'arrière-plan
+// 4.44.2 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : un seul texte, pour l'app ouverte et l'arrière-plan
 test("texte commun : défaite, avec le point final", () => {
   const M = ctx.monteeFolMsg("Thomas Martin", "15/3", "15/3", [m("2026-11-28", "D", "15/3", "2-6 6-7(6)")], 5);
   assert.equal(M.title, "Thomas Martin a joué");

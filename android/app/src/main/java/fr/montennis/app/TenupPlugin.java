@@ -158,7 +158,7 @@ public class TenupPlugin extends Plugin {
         Context ctx = getContext();
         String pending = MonteeStore.get(ctx, "pending");
         JSObject r = new JSObject();
-        String st = MonteeStore.get(ctx, "state"); // 4.44.1 : joueurs suivis déjà notifiés en arrière-plan
+        String st = MonteeStore.get(ctx, "state"); // 4.44.2 : joueurs suivis déjà notifiés en arrière-plan
         r.put("state", st == null ? "" : st);
         if (pending != null) {
             MonteeStore.put(ctx, "pending", null);

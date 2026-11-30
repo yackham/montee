@@ -74,7 +74,7 @@
     if (!plus) return [{ title: "Ton profil de compétiteur a bougé", body: (out.length > 1 ? out.length + " de tes compétences ont changé" : "Une de tes compétences a changé") + " avec tes derniers matchs. Découvre laquelle avec Montée+." }];
     return out.slice(0, 2);
   }
-  // 4.44.1 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : LE texte de la notification d'un joueur suivi,
+  // 4.44.2 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : LE texte de la notification d'un joueur suivi,
   // le même pour l'app ouverte (folUpdate) et pour la vérification en arrière-plan (folNotes). Ne pas en écrire un 2e.
   // fresh : ses nouveaux matchs, du plus récent au plus ancien. cur : ton classement (index), pour « une victoire de ton niveau ».
   // → { k: "up" | "nw" | "", m: le match retenu, what: « Défaite 2-6 6-7(6) contre un 15/3 », title, body, short, lvl }

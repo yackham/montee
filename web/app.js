@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.1",
+    VERSION: "4.44.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9983,13 +9983,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var _x = 0, me = curIdx() < 0 ? 0 : curIdx();
     var ri = E.idx(T.normRank(now.rank)), ro = E.idx(T.normRank(old.rank));
     var fresh = playedOf(sc.rows || []).filter(function (m) { return m.date && m.date > (old.last || ""); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-    var M = window.monteeFolMsg(nameCase(f.name), T.normRank(old.rank) || old.rank, T.normRank(now.rank) || now.rank, fresh, me); // 4.44.1 : même texte que la vérification en arrière-plan
+    var M = window.monteeFolMsg(nameCase(f.name), T.normRank(old.rank) || old.rank, T.normRank(now.rank) || now.rank, fresh, me); // 4.44.2 : même texte que la vérification en arrière-plan
     if (ri != null && ro != null && ri > ro) news = { k: "up", tag: "↑ " + now.rank, t: "Monté " + now.rank + " (il était " + old.rank + ")" };
     else if (ri != null && ro != null && ri < ro) news = { k: "dn", tag: "↓ " + now.rank, t: "Descendu " + now.rank };
     else if (fresh.length) news = { k: "nw", tag: "a joué", t: M.what, lvl: M.lvl }; else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
     f.snap = now; f.rank = now.rank || f.rank; f.at = Date.now();
     if (news && (news.k === "up" || news.lvl || fresh.length)) { f.news = news; f.newsAt = Date.now(); f.seen = false; }
-    // 4.44.1 (Yann, 30/11 : notif reçue 2 fois) : déjà annoncé par la vérification en arrière-plan (folMark) → pas une 2e fois
+    // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : déjà annoncé par la vérification en arrière-plan (folMark) → pas une 2e fois
     var told = M.k === "up" ? f.nRank && E.idx(T.normRank(f.nRank)) != null && E.idx(T.normRank(f.nRank)) >= ri : !M.m || (f.nLast && M.m.date <= f.nLast);
     if (now.last && now.last > (f.nLast || "")) f.nLast = now.last; if (now.rank) f.nRank = now.rank;
     if (notify && M.title && !told && LN && S.notif && np("fol")) { // 4.28.2 (Yann, 28/11) : on GARDE la notif à l'ouverture, c'est souvent comme ça qu'il voit l'info // 4.17.0 (Yann) : tous ses résultats
@@ -9998,7 +9998,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return news;
   }
-  // 4.44.1 (Yann, 30/11 : notif reçue 2 fois) : ce que la vérification en arrière-plan a déjà annoncé (son état, rendu avec
+  // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : ce que la vérification en arrière-plan a déjà annoncé (son état, rendu avec
   // takePending) devient la mémoire commune « déjà dit » (f.nLast, f.nRank) : l'app ne renvoie pas la même nouvelle.
   function folMark(stStr) {
     var fo = null; try { fo = (JSON.parse(stStr || "{}") || {}).fol; } catch (e) {} if (!fo) return;
@@ -10023,7 +10023,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         });
       });
     });
-    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); try { syncNative(); } catch (e) {} } /* 4.44.1 : l'arrière-plan sait ce que l'app vient d'annoncer */ var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
+    chain.then(function () { UI.folBusy = false; save(); if (any) { syncWidgets(); watchSync(); try { syncNative(); } catch (e) {} } /* 4.44.2 : l'arrière-plan sait ce que l'app vient d'annoncer */ var r0 = route().split("/")[0]; if (r0 === "faf" || (any && r0 === "")) render(); }, function () { UI.folBusy = false; if (route() === "faf") render(); });
   }
   // 3.47.3 : enregistre la fiche Ten'Up d'un joueur (ouverte, ou lue en arrière-plan pour une poule / un tableau)
   function scoutStore(id, hit, r, keepTs) {
@@ -19547,7 +19547,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var manual = S.matches.filter(function (m) { return m.source !== "tenup" && m.source !== "tenup-pdf" && (m.result === "V" || m.result === "D") && (!m.date || m.date >= limI); }).map(function (m) { return { d: m.date || "", r: m.oppRank || "", res: m.result, n: m.opp || "" }; }).slice(-60);
     // 3.43.2 : joueurs suivis (relus en arrière-plan, 2 par relance) et état de leur fiche pour comparer
     var folOk = folActive(), folIds = Object.keys(S.follow || {}).filter(function (id) { return folOk.indexOf(id) >= 0; }).filter(function (id) { return S.follow[id] && S.follow[id].hit; }).sort(function (a, b) { return (S.follow[a].at || 0) - (S.follow[b].at || 0); }).slice(0, FOL_MAX);
-    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; var l0 = sn.last || "", l1 = sn.last && f.nLast > sn.last ? f.nLast : l0; folSt[id] = { n: nameCase(f.name || ""), r: f.nRank || sn.rank || f.rank || "", last: l1 }; }); // 4.44.1 : jamais plus vieux que ce qui a déjà été annoncé
+    var folSt = {}; folIds.forEach(function (id) { var f = S.follow[id], sn = f.snap || {}; var l0 = sn.last || "", l1 = sn.last && f.nLast > sn.last ? f.nLast : l0; folSt[id] = { n: nameCase(f.name || ""), r: f.nRank || sn.rank || f.rank || "", last: l1 }; }); // 4.44.2 : jamais plus vieux que ce qui a déjà été annoncé
     var TW = trWatch();
     // 3.49 : ta poule (fiches de tes adversaires relues en arrière-plan → « Ta poule a bougé »), tes saisons (jalons), tes réglages
     var poolSt = [], poolIds = [];

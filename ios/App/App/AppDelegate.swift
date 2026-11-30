@@ -1424,7 +1424,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func takePending(_ call: CAPPluginCall) {
-        // 4.44.1 : l'état de la vérification en arrière-plan aussi (joueurs suivis déjà notifiés), pour que l'app ne les renvoie pas
+        // 4.44.2 : l'état de la vérification en arrière-plan aussi (joueurs suivis déjà notifiés), pour que l'app ne les renvoie pas
         var r: [String: Any] = ["state": MonteeStore.state ?? ""]
         if let pending = MonteeStore.pending {
             MonteeStore.pending = nil
