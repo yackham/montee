@@ -79,6 +79,8 @@
     return blank();
   }
   var S = load();
+  // 4.48.0 : les victoires de poule saisies à partir de cette version deviennent « à envoyer » (celles d'avant sont déjà envoyées)
+  if (!S.rsFrom) S.rsFrom = new Date().toISOString().slice(0, 10);
   if (S.prefs && S.prefs.epTab) delete S.prefs.epTab; // 4.16.7 (Yann) : Mes épreuves se rouvre toujours sur « Toi »
   if (S.tenup && S.tenup.cred) { delete S.tenup.cred; try { localStorage.setItem("montee.v1", JSON.stringify(S)); } catch (e) {} }
   // 3.74.3 (Yann) : fin des diagnostics de test (rapport des équipes) : les traces déjà enregistrées sont effacées
@@ -2764,6 +2766,8 @@
       if (!m) return;
       used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
       if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
+      // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
+      if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
     });
     return ch;
@@ -3333,13 +3337,28 @@
   }
   var SMS_IC = svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 2), CALL_IC = svg('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>', 2);
   // 3.44.4 (Yann) : le lien du comité pour envoyer tes résultats (lu dans le mail ou collé après coup), toujours sous la main
+  // 4.48.0 (Yann, maquettes validées) : titre sur une ligne, crayon discret (on ne le change presque jamais), bouton « Ouvrir le formulaire » dessous.
+  // La carte vit avec la poule : en indivs c'est en général le vainqueur qui envoie, donc seules TES victoires notées depuis 4.47 sont « à envoyer »
+  // (x.rs = 1, puis 2 une fois envoyée). Les victoires d'avant n'ont pas de marque : déjà envoyées, rien n'est réclamé.
+  var RL_EXT = svg('<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 2.2);
+  function resLinkState(t) {
+    var P = t.pool || [], wins = P.filter(function (x) { return x.res === "V"; }), due = wins.filter(function (x) { return x.rs === 1; });
+    return { wins: wins, due: due, sent: wins.length - due.length, done: P.length > 0 && P.every(function (x) { return x.res; }) };
+  }
   function resLinkHtml(t) {
     // 3.45.2 : champ sur toute la largeur, puis « Retirer » à gauche et « Annuler / Enregistrer » à droite
-    if (UI.resEdit) return '<div class="card rl-c"><span class="eyebrow">Lien pour envoyer tes résultats</span><input id="rl-in" class="rl-in" type="url" inputmode="url" value="' + esc(t.resUrl || "") + '" placeholder="https://… (le lien du formulaire)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
-      '<div class="rl-eb">' + (t.resUrl ? '<button class="linkbtn" data-a="resDel" style="color:var(--terre)">Retirer le lien</button>' : "<span></span>") + '<span class="rl-ebr"><button class="linkbtn" data-a="resCancel">Annuler</button><button class="pl-done" data-a="resSave">Enregistrer</button></span></div></div>';
-    if (!t.resUrl) return t.kind === "champ" || t.fmt === "poule" ? '<button class="linkbtn rl-add" data-a="resEdit">' + I.plus + " Ajouter le lien du comité (envoi des résultats)</button>" : "";
-    var due = UI.resNudge === t.id, host = t.resUrl.replace(/^https?:\/\//, "").split("/")[0];
-    return '<div class="card rl-c' + (due ? " due" : "") + '"><div class="rl-r"><span class="rl-i">' + I.link + '</span><span class="grow"><b>' + (due ? "Résultat noté : envoie-le au comité" : "Envoyer tes résultats") + "</b><small>" + esc(host) + ((t.dl || t.to) ? " · avant le " + esc(fdate(t.dl || t.to)) : "") + '</small></span><button class="pl-ic rl-pen" data-a="resEdit" aria-label="Modifier le lien">' + svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 2) + '</button><button class="btn primary small" data-a="resOpen">Ouvrir</button></div></div>';
+    if (UI.resEdit) return '<div class="card rl-c"><span class="eyebrow">Lien des résultats</span><input id="rl-in" class="rl-in" type="url" inputmode="url" value="' + esc(t.resUrl || "") + '" placeholder="https://… (le lien du formulaire)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">' +
+      '<div class="rl-eb">' + (t.resUrl ? '<button class="linkbtn" data-a="resDel" style="color:var(--terre)">Retirer</button>' : "<span></span>") + '<span class="rl-ebr"><button class="linkbtn" data-a="resCancel">Annuler</button><button class="pl-done" data-a="resSave">Enregistrer</button></span></div></div>';
+    if (!t.resUrl) return t.kind === "champ" || t.fmt === "poule" ? '<div class="card rl-c"><div class="rl-r"><span class="rl-i off">' + I.link + '</span><span class="grow"><b>Lien des résultats</b><small class="wrap">S\'il y en a un dans le mail du comité</small></span><button class="rl-plus" data-a="resEdit" aria-label="Ajouter le lien des résultats">' + I.plus + "</button></div></div>" : "";
+    var host = t.resUrl.replace(/^https?:\/\//, "").split("/")[0], R = resLinkState(t), n = R.due.length, dl = t.dl || t.to;
+    var dls = dl ? fdate(dl).replace(/ \d{4}$/, "") : "", when = dl ? (n && E.parseDate(dl) < today() ? "Date limite passée (" + dls + ")" : "Avant le " + dls) : "";
+    var pen = '<button class="rl-pen" data-a="resEdit" aria-label="Modifier le lien">' + PEN_IC + "</button>";
+    if (!n && R.done && R.wins.length) return '<div class="card rl-c"><div class="rl-r"><span class="rl-i rl-ok">' + I.check + '</span><span class="grow"><b>Tout est envoyé</b><small>' + esc(R.wins.length + (R.wins.length > 1 ? " victoires sur " : " victoire sur ") + R.wins.length + " · " + host) + '</small></span><button class="rl-lk" data-a="resOpen">Ouvrir</button></div></div>';
+    var tit = n ? (n > 1 ? n + " victoires à envoyer" : "Ta victoire à envoyer") : R.sent ? plural(R.sent, "victoire envoyée", "victoires envoyées") : "Envoyer tes résultats";
+    var rows = R.due.map(function (x) { var mm = null; try { mm = poolMyMatch(t, x); } catch (e) {} var sc = x.score || (mm && mm.score) || ""; return '<div class="rl-m"><span>Contre ' + esc(nameCase(x.name || "")) + "</span>" + (sc ? "<b>" + esc(sc) + "</b>" : "") + "</div>"; }).join("");
+    var foot = n && UI.resAsk === t.id ? '<div class="rl-q"><span>C\'est envoyé ?</span><button class="btn soft" data-a="resSent" data-v="0">Pas encore</button><button class="btn primary" data-a="resSent" data-v="1">Oui</button></div>'
+      : '<button class="btn ' + (n || !R.sent ? "primary" : "soft") + ' rl-go" data-a="resOpen">Ouvrir le formulaire ' + RL_EXT + "</button>";
+    return '<div class="card rl-c"><div class="rl-r"><span class="rl-i">' + I.link + '</span><span class="grow"><b' + (n ? ' class="rl-acc"' : "") + ">" + esc(tit) + "</b><small>" + esc([when, host].filter(Boolean).join(" · ")) + "</small></span>" + pen + "</div>" + rows + foot + "</div>";
   }
   // 3.45.7 (Yann) : poule vide (souvent : épreuve remontée de Ten'Up avant le mail du comité)
   // 3.46.3 : en tableau, l'adversaire du mail devient ton 1er tour
@@ -22829,7 +22848,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trImpPdfDel: function (el) { var I0 = UI.trImp; if (!I0 || !I0.pdfs) return; var ta = document.querySelector("[data-ti=text]"); if (ta) I0.text = ta.value; I0.pdfs.splice(+el.dataset.v, 1); render(); },
     trImpChoose: function (el) { var I0 = UI.trImp; if (!I0) return; if (el.dataset.v == null) { I0.choose = null; render(); return; } I0.pick = +el.dataset.v; I0.choose = null; A.trImpRead(); I0.pick = null; },
     trImpRetry: function () { UI.trImp.p.ppl.forEach(function (x) { if (x.st === "err") { x.st = "busy"; x.go = 0; x.err = null; } }); render(); impLookup(); },
-    resOpen: function () { var t = tourOf(route().split("/")[1]); if (!t || !t.resUrl) return; UI.resNudge = null; window.open(/^https?:/i.test(t.resUrl) ? t.resUrl : "https://" + t.resUrl, "_system"); render(); },
+    resOpen: function () { var t = tourOf(route().split("/")[1]); if (!t || !t.resUrl) return; UI.resAsk = resLinkState(t).due.length ? t.id : null; window.open(/^https?:/i.test(t.resUrl) ? t.resUrl : "https://" + t.resUrl, "_system"); render(); },
     resEdit: function () { UI.resEdit = true; render(); setTimeout(function () { var i = document.getElementById("rl-in"); if (i) i.focus(); }, 60); },
     resSave: function () { var t = tourOf(route().split("/")[1]), i = document.getElementById("rl-in"); if (!t || !i) return; var v = i.value.trim(); var m = v.match(/https?:\/\/\S+/i); t.resUrl = m ? m[0] : v ? "https://" + v.replace(/^\/+/, "") : ""; UI.resEdit = false; save(); toast(t.resUrl ? "Lien enregistré." : "Lien retiré."); render(); },
     syTap: function (el) { // 3.67 : la pastille « dernière synchro » : on relit tout de suite
@@ -22878,6 +22897,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     lcShare: function (el) { var V = lcShareV(el.dataset.k, el.dataset.v); if (V) shareVisual(V); },
     lcGrp: function (el) { S.prefs = S.prefs || {}; S.prefs.lcGrp = el.dataset.v; save(); render(); },
     resCancel: function () { UI.resEdit = false; render(); },
+    // 4.48.0 : au retour du formulaire, « C'est envoyé ? » ; Oui = tes victoires à envoyer passent en envoyées
+    resSent: function (el) { var t = tourOf(route().split("/")[1]); UI.resAsk = null; if (!t) return; if (el.dataset.v === "1") { resLinkState(t).due.forEach(function (x) { x.rs = 2; }); save(); haptic("success"); toast("C'est noté, merci."); } render(); },
     resDel: function () { var t = tourOf(route().split("/")[1]); if (!t) return; t.resUrl = ""; UI.resEdit = false; save(); render(); },
     plSched: function (el) { UI.plSched = +el.dataset.i; UI.plHost = null; render(); },
     plSchedClose: function () { UI.plSched = null; UI.plHost = null; render(); },
@@ -23052,7 +23073,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trUndo: function (el, quiet) {
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", list = pool ? t.pool : t.rounds, i = +el.dataset.i, r = (list || [])[i]; if (!r || !r.res) return;
-      var was = r.res; r.res = null; r.pts = null; if (pool) r.noAuto = 1; trMatchSync(t, r, pool);
+      var was = r.res; r.res = null; r.pts = null; if (pool) { r.noAuto = 1; delete r.rs; } trMatchSync(t, r, pool);
       if (pool) { UI.trR = null; }
       else if (was === "D") { if (i === t.rounds.length - 1 && t.cut && t.cut.length) { t.rounds = t.rounds.concat(t.cut); t.cut.forEach(function (x) { if (x.opp) trPlan(t, x.opp.tid, x.opp.name, x.opp.rank, x.day); }); } t.cut = null; t.endedAt = null; }
       else if (i === t.rounds.length - 2 && !t.rounds[i + 1].res && !t.rounds[i + 1].opp && !(t.rounds[i + 1].alt || []).length) t.rounds.pop();
@@ -23068,7 +23089,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);
       if (mx && (S.watchAnn || []).length && (S.watchIn || []).length) watchAttach(); // 4.33 : déjà annoté sur la montre → pas de feuille à remplir
-      if (pool) { if (t.resUrl) UI.resNudge = t.id; annToast(mx, r.res === "V" ? "Bravo !" + (t.resUrl ? " Pense à l'envoyer au comité." : "") : "Noté." + (t.resUrl ? " Pense à l'envoyer au comité." : ""), r.res === "V"); render(); if (t.resUrl) window.scrollTo(0, 0); return; }
+      // 4.48.0 (Yann) : en indivs c'est en général le vainqueur qui envoie le résultat : une victoire devient « à envoyer », une défaite ne réclame rien
+      if (pool) { if (t.resUrl && r.res === "V") r.rs = 1; else delete r.rs; save(); annToast(mx, r.res === "V" ? "Bravo !" + (t.resUrl ? " Pense à l'envoyer au comité." : "") : "Noté." + (t.resUrl ? " C'est ton adversaire qui l'envoie, en général." : ""), r.res === "V"); render(); if (t.resUrl && r.res === "V") window.scrollTo(0, 0); return; }
       if (r.res === "V") { if (+el.dataset.i === t.rounds.length - 1) { var nx = { tid: t.id, day: r.day, lab: trLab(t.rounds.length) }; if (mx && qaPending(mx)) { UI.qaNext = nx; UI.qaOne = mx.id; UI.qa = null; UI.qaSheet = true; toast("Bravo ! Bois et mange dans l'heure, puis raconte-moi ce match et ton " + nx.lab + ".", true); } else { UI.trR = { i: "new", mode: "one", day: r.day, alt: [{}, {}] }; UI.trHits = null; toast("Bravo ! Bois et mange dans l'heure, puis ajoute ton " + nx.lab + ".", true); } } /* 4.27.4 (Yann) : d'abord annoter le match qu'on vient de jouer, ensuite le tour suivant */ else annToast(mx, trWinMsg(t, +el.dataset.i + 1), true); }
       else {
         annToast(mx, "Noté.");
