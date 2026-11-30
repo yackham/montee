@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.44.3",
+    VERSION: "4.44.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2270,9 +2270,11 @@
   // 4.9.2 : tournoi réservé aux jeunes, d'après son nom, sa catégorie et les libellés de la recherche (un seul calcul : T.youthOnly)
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
   function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
+  // 4.44.4 (Davy : « en indivs je choisis mes dates » ; Yann, 30/11 : « plus jamais ») : les indivs ne font jamais collision avec un tournoi
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
-    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : ""; // 4.43.1 : pas de collision avec soi-même
-    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
+    var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : "", ind = {}; // 4.43.1 : pas de collision avec soi-même
+    toursAll().forEach(function (x) { if (x.kind === "champ") ind["#/tournoi/" + x.id] = 1; });
+    try { obUpcoming(183).forEach(function (x) { var d1 = x.d, d2 = x.to || x.d; if (d1 <= b && d2 >= a && x.href !== own && !ind[x.href]) out.push({ d: x.d, t: x.title, ty: x.ty || "" }); }); } catch (e) {}
     (S.off || []).forEach(function (o) { if (o.k !== "hr" && o.from <= b && o.to >= a) out.push({ d: o.from, t: "Indispo" + (o.lab ? " : " + o.lab : ""), ty: "off" }); });
     return out;
   }
@@ -2430,7 +2432,7 @@
 
   V.trouver = function () {
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
-    s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, sans collision avec ta saison.</p>';
+    s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, calés sur ta saison.</p>';
     if (!P.lat) return s + '<div class="card tz-cp"><b>D\'où pars-tu ?</b><span class="small">Ton code postal, pour la distance. Il reste sur ton téléphone.</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Code postal" value="' + esc(P.cp || "") + '"><button class="btn primary small" data-a="tzCp">OK</button></div></div></div>';
     s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
@@ -11883,7 +11885,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (all || !S.hbSeen) L.push({ q: "dv-hb", ask: "Je suis dispo quand, d'habitude ?", ic: I.clock, t: "Tes créneaux habituels", s: "Tes heures, pour tous tes tournois" });
       if (!(S.tours || []).some(function (x) { return (x.to || x.from) >= td && x.from <= in30; })) {
         var tzL = []; try { tzL = (S.tz || {}).lat ? tzShown().filter(function (v) { return !tzMine(v.t.id); }) : []; } catch (e) {}
-        L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, sans collision" });
+        L.push(tzL.length ? { q: "dv-tz", ask: "Il y a quel tournoi pour moi ?", ic: DV_PIN, t: "Trouver un tournoi", s: plural(tzL.length, "tournoi") + " pour toi" } : { h: "#/trouver", ic: DV_PIN, t: "Trouver un tournoi", s: "Près de chez toi, calés sur ta saison" });
       }
     }
     var eq = dvTeam(); if (eq) L.push({ q: "dv-eq", ask: "Mon équipe joue quand ?", ic: TEAM_IC, t: "Ton équipe", s: eq.nx ? "Prochaine rencontre le " + fdate(eq.nx.d) : "Rencontres, compo et classement" });
