@@ -12398,11 +12398,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["stress", / (stress|stresse|stressee|peur|trac|mal au ventre|angoiss|nerveu|boule au ventre|pas serein)/], ["doute", / (doute|confiance|enchaine les defaites|serie de defaites|que des defaites|je suis nul|y arrive plus)/],
     ["reprise", / (reprise|je reprends|reprendre|je reviens d|pas joue depuis|blessure|blesse|apres un arret|longue pause)/], ["perf", / (j ai battu|j ai gagne contre|grosse victoire|belle victoire|je suis content|trop content)/],
     ["motiv", / (motivation|motive|plus envie|lassitude|j en ai marre|demotiv|degoute)/], ["charge", / (trop de matchs|trop de tournois|j enchaine trop|combien de tournois par|rythme de tournois|calendrier)/],
-    ["echauf", / (echauff|avant (le|mon) match je fais|routine d avant)/], ["vent", / (vent |venteux|chaleur|il fait chaud|canicule|froid|il gele)/], ["pousseur", / (remet tout|pousseur|chandelle|balles? hautes|moonball|lifte haut|un mur|renvoie tout)/],
+    ["echauf", / (echauff|avant (le|mon) match je fais|routine d avant)/], ["vent", / (vent |venteux|chaleur|il fait chaud|canicule|froid|il gele)/], ["pousseur", / (rameur|rame |remet tout|pousseur|chandelle|balles? hautes|moonball|lifte haut|un mur|renvoie tout)/],
     ["serveur", / (gros serv|sert fort|sert tres fort|gros service|service puissant)/], ["gaucher", / gaucher/], ["sommeil", / (dormir|dors mal|sommeil|insomnie|nuit avant)/]
   ];
   // les questions d'exemple (accueil d'Ace et suites) : une par moment
-  var CX_EX = { stress: "Je stresse avant mon match", fermer: "Je n'arrive pas à conclure mes matchs", tb: "Comment je gagne mes tie-breaks ?", colere: "Je m'énerve sur le court", pousseur: "Il remet tout, je fais quoi ?",
+  var CX_EX = { stress: "Je stresse avant mon match", fermer: "Je n'arrive pas à conclure mes matchs", tb: "Comment je gagne mes tie-breaks ?", colere: "Je m'énerve sur le court", pousseur: "Je joue un rameur, je fais quoi ?",
     reprise: "Je reprends après une pause", fav: "Je joue un moins bien classé, je dois gagner", set3: "Je perds mes 3e sets", contre: "J'ai perdu contre un moins bien classé", perf: "J'ai battu un mieux classé !",
     serveur: "Il a un gros service, je fais quoi ?", gaucher: "Je joue un gaucher", vent: "Il y a du vent samedi", echauf: "Comment je m'échauffe ?", sommeil: "Je dors mal avant mes matchs", motiv: "Je n'ai plus envie de jouer", charge: "Je joue trop de tournois ?", doute: "J'enchaîne les défaites, je doute" };
   function cxAsk(ks) { return ks.map(function (k) { return [CX_EX[k], "?ask"]; }); }
@@ -12517,7 +12517,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     pousseur: function () { var lw = cxLastW(), P = lw && wpOf(lw) ? wpOf(lw).P : null, lg = P && P.rally && P.rally.long, A = [];
       A.push("<b>Contre un joueur qui remet tout, la patience seule ne suffit pas. Il faut un plan pour finir le point.</b>");
       if (lg && lg.n >= 5) A.push("Bonne nouvelle : ta montre dit que tu prends " + Math.round(lg.won * 100 / lg.n) + " % des échanges longs" + (lg.won * 2 >= lg.n ? ". Le long échange ne te fait pas peur." : ". Raison de plus pour ne pas tout miser dessus."));
-      return cxR(A, cxPlan("Contre un remiseur", [cxIt("g", "Avance", "Prends la balle haute au sommet, ou en montant.", "Si tu recules derrière ta ligne, tu joues son match."),
+      return cxR(A, cxPlan("Contre un rameur", [cxIt("g", "Avance", "Prends la balle haute au sommet, ou en montant.", "Si tu recules derrière ta ligne, tu joues son match."),
         cxIt("g", "Monte au filet", "Sur sa balle haute et lente, avance pour la volée.", "Il remet tout du fond, beaucoup moins quand il doit passer quelqu'un au filet."),
         cxIt("y", "Varie", "Amortie ou slice court, puis balle profonde.", "Le faire avancer puis reculer : c'est là qu'il commence à rater."),
         cxIt("", "Dans la tête", "Les échanges longs sont normaux.", "Prévois 10 frappes par point. Ce n'est pas lui qui te fait rater, c'est l'impatience.")]) + (lg && lg.n >= 5 ? "" : cxRule()), cxAsk(["serveur", "gaucher"])); },
