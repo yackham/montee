@@ -8215,3 +8215,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sh-body .tr-del { color: var(--terre-dark); text-shadow: none; }
 /* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
 :root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
+/* 4.58 : « Ton prochain combat » (accueil) : Ace commando et sa phrase, puis 2 tournois (lignes de « Trouver un tournoi ») */
+.cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.cbt-a .cbl-b { flex: none; }
+.cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }

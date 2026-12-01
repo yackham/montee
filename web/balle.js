@@ -109,5 +109,13 @@ function live(w,base){if(w._live)return;w._live=1;const red=root.matchMedia&&roo
   if(now>ng){gt=[-5,0,5,3,-3][Math.floor(Math.random()*5)];ng=now+2500+Math.random()*3500}gx+=(gt-gx)*.08;
   w.pose(Object.assign({},w._base,{sy:1+br,sx:1-br*.6,y:-Math.max(0,br)*60,open:Math.min(open,w._base.open==null?1:w._base.open),lx:gx,fx:gx*.4}));requestAnimationFrame(st)})(performance.now());}
 function play2(w,m,ms,after){w._busy=1;const f=M[m]||M.repos;const D=ms||1600,t0=performance.now();(function step(now){const u=Math.min(1,(now-t0)/D);w.pose(f(u));if(u<1)requestAnimationFrame(step);else{w._busy=0;w._base=after||{};}})(t0)}
-root.Balle={make,M,play,live,play2};
+// 4.58 (Yann, 1/12, « Ace à la sauce commando ») : bandeau rouge noué, peintures de guerre sur les joues (sur les côtés : sous les yeux, ça fait rides ou moustache), sourcils froncés
+function commando(w){if(w._cmd)return w;w._cmd=1;const s=w.querySelector('svg'),N='http://www.w3.org/2000/svg';
+ const bp=s.querySelectorAll('.band path');if(bp[0])bp[0].setAttribute('fill','#C8102E');if(bp[1])bp[1].setAttribute('stroke','#8E0B20');
+ const k=document.createElementNS(N,'g');k.setAttribute('class','cmd-k');k.innerHTML='<path d="M170 76 Q196 66 216 80 Q200 82 186 92 Z" fill="#C8102E"/><path d="M170 84 Q192 94 200 118 Q184 104 172 96 Z" fill="#A50D26"/><circle cx="171" cy="82" r="8" fill="#A50D26"/>';
+ s.querySelector('.body').appendChild(k);
+ const g=document.createElementNS(N,'g');g.setAttribute('class','cmd-p');g.innerHTML='<g stroke="#1B1F12" stroke-linecap="round" stroke-width="7" opacity=".9"><path d="M42 110 L54 134 M54 106 L64 128"/><path d="M158 110 L146 134 M146 106 L136 128"/></g>';
+ s.querySelector('.face').appendChild(g);
+ const p0=w.pose;w.pose=function(p){p=p||{};return p0(Object.assign({},p,{band:1,brow:Math.max(p.brow||0,1),browA:Math.max(p.browA||0,1),happy:0}))};w.pose({});return w}
+root.Balle={make,M,play,live,play2,commando};
 })(window);
