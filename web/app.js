@@ -12499,7 +12499,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.50.0 : le stress avant un match, le doute après des défaites : Ace répond en coach (les faits, un plan, la tête)
     var cxSt = / (combien|pourcentage|taux|nombre|quels matchs|record) /.test(P.n), cxK = null;
     CX_RT.some(function (r) { if (r[1].test(P.n) && (!cxSt || /^(stress|doute|colere)$/.test(r[0]))) { cxK = r[0]; return true; } return false; });
-    if (cxK) { var cx = null; try { cx = cxK === "stress" ? cxStress(c, P) : cxK === "doute" ? cxDoubt(c, P) : CX[cxK](c, P); } catch (e) {} if (cx) return cx; }
+    if (cxK) { var cx = null, mem = null; UI.cxK = cxK; try { mem = cxMem(cxK); } catch (e) {} try { cx = cxK === "stress" ? cxStress(c, P) : cxK === "doute" ? cxDoubt(c, P) : CX[cxK](c, P); } catch (e) {} UI.cxK = null;
+      if (cx) { if (mem) cx.a.splice(1, 0, mem); return cx; } }
     // 4.64.0 (Yann, 1/12) : « dimanche contre Untel, je fais quoi ? » : la préparation de CE match, pas la statistique contre lui
     if (!cxSt && / (je fais quoi|je joue comment|comment je (le )?joue|comment (je )?le battre|comment je le bats|quel plan|ma tactique|mon plan|je dois faire quoi) /.test(P.n)) {
       var U = []; try { U = coUpMatches(30); } catch (e) {}
@@ -12559,6 +12560,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sh = items, more = 0;
     if (!acDeep()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
     var obH = ob && (acDeep() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
+    if (obH && UI.cxK && CX_OBJ[UI.cxK]) cxObjSet(UI.cxK, ob);
     var lk = more || (ob && !obH) ? acDeepBox(lkT || "<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".") : "";
     return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>"; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
@@ -12678,6 +12680,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxOi(m) { return E.idx(T.normRank(m.oppRank || "")); }
   function cxNm(m) { return esc(nameCase(m.opp || "") || "un " + (T.normRank(m.oppRank) || "adversaire")); }
   function cxMS(m) { return esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : ""); }
+  // ===== 4.68.0 (Yann, 1/12, lot 4) : la mémoire d'Ace. L'objectif qu'il t'a donné, gardé sur l'appareil, puis vérifié sur tes matchs
+  // comptés à la montre depuis ce jour-là (un seul calcul : MonteePlay.read). Sans match à la montre depuis, il le rappelle seulement.
+  var CX_OBJ = {
+    mene: { f: function (P) { return [P.reac.won, P.reac.n]; }, ok: 0.35, u: "jeux d'après repris sur" },
+    devant: { f: function (P) { return [P.conf.held, P.conf.n]; }, ok: 0.75, u: "breaks confirmés sur" },
+    tb: { f: function (P) { var a = 0, n = 0; (P.tbs || []).forEach(function (t) { a += t.lateFirst.inn; n += t.lateFirst.n; }); return [a, n]; }, ok: 0.7, u: "1res balles passées à partir de 3-3, sur" }
+  };
+  function cxObjSet(k, ob) { S.aceObj = S.aceObj || {}; var O = S.aceObj[k], t = String(ob).replace(/<[^>]+>/g, "");
+    if (O && O.t === t) return; S.aceObj[k] = { t: t, d: E.iso(today()) }; save(); }
+  function cxMem(k) {
+    var O = (S.aceObj || {})[k], sp = CX_OBJ[k]; if (!O || !sp || O.d >= E.iso(today())) return null;
+    var a = 0, n = 0, m = 0; wpHist(null, 80).forEach(function (x) { if (x.date <= O.d) return; var w = wpOf(x); if (!w || !w.P.state) return; var r = sp.f(w.P); if (!r[1]) return; a += r[0]; n += r[1]; m++; });
+    var h = "Le " + esc(fdate(O.d)) + ", je t'avais donné un objectif : « " + esc(O.t) + " ». ";
+    if (!n) return h + "Pas encore de match à la montre pour le vérifier : il tient toujours.";
+    var ok = a >= sp.ok * n;
+    return h + "Depuis, sur " + plural(m, "match") + " à la montre : <b>" + a + " " + sp.u + " " + n + "</b>. " + (ok ? "Tu l'as fait. On le garde jusqu'à ce que ça devienne un réflexe." : n < 3 ? "C'est encore tôt pour juger : on le garde." : "Pas encore. Ce n'est pas grave : c'est le bon chantier, on le garde.");
+  }
   function cxR(a, b, f, mood) { return { a: a, x: b, f: f || [], facts: [], mood: mood || "concentree" }; }
   // ===== 4.68.0 (Yann, 1/12, lot 2) : mené ou devant au score. Tes points selon l'écart au tableau, le jeu juste après ton break
   // (confirmation) et juste après en avoir pris un (réaction), sur 12 mois de matchs comptés à la montre. Un seul calcul : MonteePlay.read.
@@ -12756,7 +12775,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (M.length) X += acCard("Tes matchs avec un tie-break", M.slice(0, 5).map(function (m) { return cxRow(m, cxMS(m)); }).join(""));
       X += cxPlan("Ton tie-break", [cxIt("g", "Tes points de service", "1re balle à 80 %, au corps.", "Un mini-break perdu sur ton service se paie cher : la sécurité d'abord, l'ace plus tard."),
         cxIt("y", "Au retour", "Une seule règle : la balle dans le court.", "Profond, au centre. En tie-break, une faute directe au retour coûte plus cher qu'un retour moyen."),
-        cxIt("", "Dans la tête", "Point par point, pas 7 points.", "Ta routine de 15 secondes entre chaque point. Celui qui garde son rythme gagne plus souvent que celui qui frappe le plus fort.")]);
+        cxIt("", "Dans la tête", "Point par point, pas 7 points.", "Ta routine de 15 secondes entre chaque point. Celui qui garde son rythme gagne plus souvent que celui qui frappe le plus fort.")], "Ton prochain tie-break : 7 premières balles sur 10 à partir de 3-3");
       return cxR(A, X, cxAsk(["fermer", "set3"])); },
     set3: function () { var S = cxSeason(), M = S.filter(function (m) { return setsTb(m.score).length >= 3; }), p3 = cxPc(M), pa = cxPc(S), A = [], X = "";
       A.push(M.length >= 2 ? "En 3 sets, tu gagnes <b>" + cxWins(M) + " sur " + M.length + "</b> (12 mois). " + (p3 >= pa ? "Autant ou mieux que ton habitude (" + pa + " %) : sur la durée, tu tiens." : "Moins que ton habitude (" + pa + " %) : le 3e set te coûte.") : "<b>Peu de 3e sets cette saison.</b> Voilà comment on les prépare.");
