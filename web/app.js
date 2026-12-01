@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.67.0",
+    VERSION: "4.68.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11596,16 +11596,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = ctx(), p = c.proj;
     if (p.status === "top") return '<div class="screen">' + topbar("Projection") + '<p class="lead">Les joueurs numérotés sont classés au concours des meilleurs bilans : pas de simulation possible.</p></div>';
     var cur = c.cur < 0 ? 0 : c.cur, nx = p.next;
-    var head = p.status === "montee" ? "Tu montes à " + lab(p.projected) : p.status === "descente" ? "Risque de descente à " + lab(p.projected) : (p.gap ? "Il te manque " + plural(p.gap, "point") + " pour " + nx.label : "Il te manque une victoire contre un " + nx.label);
-    var tb = topbar(head.replace(/(\d+ points?)/, "<em>$1</em>"), "Sortie du " + flong(p.release)).replace(/&lt;em&gt;|&lt;\/em&gt;/g, function (x) { return x.indexOf("/") > 0 ? "</em>" : "<em>"; });
-    // 4.2.6 (identité passe 3) : le haut de Ma montée (titre, barre, bonus) dans une carte, le texte ne repose plus sur le fond du thème
-    var h1i = tb.indexOf("<h1");
-    var s = '<div class="screen">' + tb.slice(0, h1i) + '<div class="card pj-headc">' + tb.slice(h1i);
-    var hb = p.status === "descente" ? p.here : nx;
-    // 3.34 : barre à balle sous le titre
-    s += '<div class="pj-bar">' + ballBar(hb.norme ? Math.min(100, hb.total * 100 / hb.norme) : 0, hb.total + " sur " + hb.norme, p.status === "descente" ? "var(--terre)" : "var(--hacc3)") +
-      '<div class="pj-leg"><span>' + (p.status === "descente" ? "Pour rester " : "Pour monter ") + esc(hb.label) + " : <b>" + hb.total + "</b> / " + hb.norme + " pts</span><span>" + plural(hb.n, "victoire comptée", "victoires comptées") + "</span></div>" + whyAtLevel(hb.label, p.status === "descente") +
-      (function () { var bt = (hb.bonusCh || 0) + (hb.bonusDbl || 0) + (hb.bonusSD || 0); return bt ? '<button class="bo-inbar" data-a="boGo">dont <b>+' + bt + " pts de bonus</b> · le détail " + I.next + "</button>" : ""; })() + "</div>" + "</div>";
+    // 4.68 (Yann, 1/12, maquette A validée) : plus de doublon avec « Ton classement » de l'accueil : le haut tient en 3 repères
+    // (bilan, ce qui manque, la sortie) puis une ligne victoires · bonus ; tout ouvre la feuille « Ton bilan au … »
+    var hb = p.status === "descente" ? p.here : nx, kB = p.status === "descente" ? "keep" : "up";
+    var dJ = Math.max(0, Math.round((p.release - today()) / 864e5)), relS = p.release.getDate() + (p.release.getDate() === 1 ? "er" : "") + " " + MOIS[p.release.getMonth()];
+    var rep = function (t, v) { return '<button class="pj-rep" data-a="sheet" data-k="mmBilan" data-v="' + kB + '"><small>' + t + "</small><b>" + v + "</b></button>"; };
+    var miss = Math.max(0, hb.norme - hb.total);
+    var mid = p.status === "montee" ? rep("Tu montes", '<span class="rk-tag">' + esc(lab(p.projected)) + "</span>") :
+      miss ? rep("Il manque", '<em class="' + (p.status === "descente" ? "ko" : "ac") + '">' + miss + "</em><i>pts</i>") :
+      p.needWin ? rep("Il manque", "1<i>victoire</i>") : rep("Norme", '<em class="ac">atteinte</em>');
+    var bt = (hb.bonusCh || 0) + (hb.bonusDbl || 0) + (hb.bonusSD || 0);
+    var s = '<div class="screen">' + topbar("", "Sortie du " + flong(p.release)) + '<div class="card pj-reps">' +
+      rep(p.status === "descente" ? "Pour rester " + esc(lab(cur)) : "Ton bilan", hb.total + "<i>/ " + hb.norme + "</i>") + mid + rep("Sortie · J-" + dJ, esc(relS)) +
+      '<button class="pj-rsub" data-a="sheet" data-k="mmBilan" data-v="' + kB + '"><span>' + plural(hb.n, "victoire comptée", "victoires comptées") + (bt ? " · dont <b>+" + bt + "</b> de bonus" : "") + "</span>" + I.next + "</button></div>";
 
     // 3.73 (Yann, maquettes validées) : « Ma montée » : projection, Et si… et bon moment sur une seule page, en 3 onglets
     var tab = ["pistes", "etsi", "quand"].indexOf(UI.mmTab) >= 0 ? UI.mmTab : "pistes";
@@ -11642,7 +11645,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (mw !== undefined && mw !== null) s += '<div class="card menthe" style="flex-direction:row;align-items:center;gap:10px;padding:12px 14px">' + I.spark + '<span style="font-size:14px;line-height:1.4"><b>À retenir :</b> une victoire contre un ' + lab(mw) + " ou mieux suffit. Joue-la tôt pour qu'elle soit homologuée à temps.</span></div>";
 
     // 3.73 : le détail du bilan passe dans une feuille du bas, derrière une seule ligne (sans répéter les points)
-    s += '<button class="card mmo-det" data-a="sheet" data-k="mmBilan" data-v="' + (danger ? "keep" : "up") + '"><span class="grow"><b>Les matchs qui comptent</b><span class="small">' + plural(hb.n, "victoire prise", "victoires prises") + " en compte, et ce que rapporte chacune</span></span>" + I.next + "</button>";
     s += bonusHtml(hb, c);
     s += officialHtml(true);
     s += '<a class="btn soft small" href="#/methode">Comment c\'est calculé</a>';
@@ -11777,18 +11779,38 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     allMatches().forEach(function (m) { if (cm[m.id] == null || !m.date) return; var lv = E.leaveDate(m); if (lv >= t0 && (!best || lv < best.d)) best = { d: lv, m: m, pts: cm[m.id] }; });
     return best && (best.d - t0) / 864e5 <= (days || 100) ? { m: best.m, dt: fdate(E.iso(best.d)), rank: best.m.oppRank, pts: best.pts, days: Math.round((best.d - t0) / 864e5), iso: E.iso(best.d) } : null;
   }
+  // 4.68 (Yann, 1/12 : « je veux savoir pourquoi ce n'est pas possible ») : même tous gagnés, où te mènent tes matchs prévus (bonus compris)
+  function roWhy(c, ro) {
+    var R = esc(chRelLab(c.proj.release)), up = (ro.r && ro.r.up) || [];
+    if (!up.length) return "Pas pour le " + R + " : aucun match prévu d'ici là.";
+    var t = E.iso(today()), all = null;
+    try { all = E.project(allMatches().concat(up.map(function (o, i) { return { id: "_ro" + i, date: t, result: "V", oppRank: o.rank, kind: o.kind }; })), c.cur, c.sex, c.opts); } catch (e) { all = null; }
+    var bb = all && (ro.r.down ? all.here : all.next);
+    var rk = up.map(function (o) { return E.idx(o.rank); }).filter(function (x) { return x != null; }).sort(function (a, b) { return b - a; })
+      .map(function (L) { return '<span class="rk-tag">' + esc(lab(L)) + "</span>"; });
+    var vs = rk.length ? " contre " + (rk.length > 1 ? rk.slice(0, -1).join(", ") + " et " + rk[rk.length - 1] : rk[0]) : "";
+    var lead = "Pas pour le " + R + " : " + (up.length > 1 ? "tes " + up.length + " matchs prévus" : "ton match prévu") + vs + ", " + (up.length > 1 ? "même tous gagnés" : "même gagné");
+    if (!bb) return lead + ", ça ne suffit pas.";
+    var miss = Math.max(0, bb.norme - bb.total);
+    return lead + (up.length > 1 ? ", t'amènent" : ", t'amène") + " à <b>" + bb.total + " / " + bb.norme + "</b>" + ((bb.bonusCh || bb.bonusDbl || bb.bonusSD) ? ", bonus compris" : "") +
+      (miss ? " : il manquerait encore " + plural(miss, "pt") + "." : " : tu aurais les points, mais pas la victoire qui valide (contre un " + esc(bb.label) + " ou mieux).");
+  }
   function coRoute(c, pl) {
     var ez = pl && pl.list && pl.list[0]; if (!ez) return null;
     var cap = plafondIdx(c), out = coNextOut(c), ro = pl.goal === "keep" ? null : relOut(c), rel = fdate(c.proj.release), mine = cap != null && ez.top <= cap && ez.top >= (c.cur < 0 ? 0 : c.cur);
     return { id: "route:" + pisteLabel(ez) + ":" + E.iso(c.proj.release), mood: "concentree",
-      t: "<b>" + esc(pisteLabel(ez)) + (pl.goal === "keep" ? " et tu restes " : " et tu montes ") + esc(lab(pl.target)) + ".</b> " + (mine ? "Tu sais faire : tu bats régulièrement les " + esc(lab(cap)) + ". " : "") +
-        (ro ? "Pas pour le " + esc(chRelLab(c.proj.release)) + " (" + (ro.n ? plural(ro.n, "seul match prévu", "matchs prévus") : "aucun match prévu") + ")" + (ro.cp ? " : vise la sortie du " + esc(chRelLab(ro.cp.rel)) + "." : ".") : out ? "Le bon moment, c'est avant le " + esc(out.dt) + " : après, ta victoire contre un " + esc(out.rank) + " sort du bilan." : "C'est jouable avant le " + esc(rel) + ".") };
+      // 4.68 (Yann, 1/12) : la piste n°1 est juste dessous : Ace ne la répète plus, il dit si tu sais faire et quel match peut compter
+      t: (mine ? "<b>Tu sais faire :</b> tu bats régulièrement les " + esc(lab(cap)) + ". " : "") + (function () {
+          var nm = null; try { nm = nextMatch(); } catch (e) {} var o = nm && E.idx(nm.rank);
+          return o != null && ez.levels.indexOf(o) >= 0 && !(nm.day && new Date(nm.day) >= c.proj.release) ? "Ton prochain match, contre " + esc(nm.name) + ' <span class="rk-tag">' + esc(nm.rank) + "</span> " + esc(nm.when) + ", peut être la première. " : "";
+        })() +
+        (ro ? roWhy(c, ro) + (ro.cp ? " Vise la sortie du " + esc(chRelLab(ro.cp.rel)) + "." : "") : out ? "Le bon moment, c'est avant le " + esc(out.dt) + " : après, ta victoire contre un " + esc(out.rank) + " sort du bilan." : "C'est jouable avant le " + esc(rel) + ".") };
   }
   // Ma montée, onglet « Tes pistes »
   function coProjTips(c, pl) {
     var p = c.proj, tips = []; if (p.status === "top" || !p.next) return tips;
     if (p.status === "montee") tips.push({ id: "pj:up:" + p.projected + ":" + E.iso(p.release), mood: "joie", t: "<b>Tu montes " + esc(lab(p.projected)) + " le " + esc(fdate(p.release).replace(/\.$/, "")) + ".</b> Chaque victoire d'ici là, c'est de la marge pour la suite." });
-    var r = coRoute(c, pl); if (r) { r.act = { l: "Simule-le", a: "mmTab", v: "etsi" }; tips.push(r); }
+    var r = coRoute(c, pl); if (r) tips.push(r); // 4.68 : « Simule une victoire » est en pied de la carte
     return tips;
   }
   // Fiche adversaire : le face-à-face et la façon dont les matchs se sont joués
@@ -13146,7 +13168,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cur = c.cur < 0 ? 0 : c.cur, nx = p.next, keepOk = cur > 0 && p.status !== "montee";
     var k = v === "keep" && keepOk ? "keep" : "up", b = k === "keep" ? p.here : nx, L = k === "keep" ? lab(cur) : nx.label;
     var seg = keepOk ? '<div class="seg"><button class="' + (k === "up" ? "on" : "") + '" data-a="sheet" data-k="mmBilan" data-v="up">Pour monter ' + esc(nx.label) + '</button><button class="' + (k === "keep" ? "on" : "") + '" data-a="sheet" data-k="mmBilan" data-v="keep">Pour rester ' + esc(lab(cur)) + "</button></div>" : "";
-    return { title: "Les matchs qui comptent", sub: "Pour " + (k === "keep" ? "rester " : "monter ") + L + ", la FFT garde tes meilleures victoires. Total : " + b.total + " / " + b.norme + ".", body: seg + '<div class="mcs-b">' + bilanDetail(b, "").replace(/^<h2><\/h2>/, "") + "</div>" };
+    // 4.68 (Yann, 1/12, maquette validée « c'est clair ») : ce qui a bougé depuis la dernière sortie (sorties, relais, bonus), puis ce qui compte à la prochaine
+    var rel = p.release, prevR = firstTue(rel.getFullYear(), rel.getMonth() - 1), relS = rel.getDate() + (rel.getDate() === 1 ? "er" : "") + " " + MOIS[rel.getMonth()], prvS = prevR.getDate() + (prevR.getDate() === 1 ? "er" : "") + " " + MOIS[prevR.getMonth()];
+    var b0 = null; try { var ex0 = null; try { ex0 = tenupExtra(prevR, c.cur); } catch (e) {} b0 = E.bilanAt(E.windowMatches(allMatches(), prevR, today()), b.calc, c.sex, c.cur, ex0); } catch (e) { b0 = null; }
+    return { title: "Ton bilan au " + rel.getDate() + (rel.getDate() === 1 ? "er" : "") + " " + MOIS_L[rel.getMonth()], sub: "Ce qui a changé depuis la dernière sortie, puis ce qui compte pour " + (k === "keep" ? "rester " : "monter ") + L + ".", body: seg + bilanEncHtml(b, b0, rel, relS, prvS) + whyAtLevel(L, k === "keep") };
   }
   // Ma montée, onglet « Et si… » : le tournoi imaginaire (avant : une page « Et si… » à part)
   function etsiTourHtml(c) {
@@ -13207,44 +13232,67 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (pl.goal === "up" && p.gap === 0 && p.needWin) s += '<div class="card balle" style="padding:12px 14px"><span style="font-size:15px;line-height:1.4"><b>Tu as déjà les points.</b> Il manque la victoire qui valide : au moins une contre un ' + lab(pl.target) + " ou mieux.</span></div>";
     if (!pl.list.length) return s + '<span style="font-size:15px;line-height:1.4">Contre des adversaires à ta portée, même 4 victoires ne suffiraient pas d\'ici la sortie. Vise la suivante : chaque victoire compte 12 mois.</span></div>';
     if (pl.stretch) s += '<span class="small">Avec les adversaires que tu as déjà battus, ça ne passe pas : ces pistes demandent un cran de plus.</span>';
-    var cap = plafondIdx(c), ez = easiest(pl);
-    // 4.1 (Yann, maquette v2 validée le 23/11) : chaque piste montre sa recette en balles, son bilan en gros et ce qu'elle rapporte ; « dans tes cordes » dit une seule fois
-    var now0 = (p.next && p.next.total) || 0, mineL = "";
-    s += pl.list.map(function (x, xi) {
-      var mine = cap != null && x.top <= cap && x.top >= (c.cur < 0 ? 0 : c.cur);
-      if (mine && !mineL) mineL = x.top === cap ? "Dans tes cordes : tu bats régulièrement les " + esc(lab(cap)) + "." : "Dans tes cordes : tu bats régulièrement des joueurs mieux classés (jusqu'à " + esc(lab(cap)) + ").";
-      var lv = x.levels.slice().sort(function (a, b) { return b - a; }), gain = x.after.total - now0;
-      return '<div class="pj-p pv' + (x === ez ? " best" : "") + '"><span class="cap-n">' + (xi + 1) + '</span><span class="grow"><b class="pv-tt">' + esc(pisteLabel(x)) + "</b>" +
-        '<span class="pv-bl">' + lv.map(function (L, j) { var ch = '<span class="rk-tag">' + esc(lab(L)) + "</span>"; return j ? '<span class="pv-j"><i>+</i>' + ch + "</span>" : ch; }).join("") + "</span>" +
+    var ez = easiest(pl);
+    // 4.68 (Yann, 1/12, liste 1 validée) : une ligne par piste : la recette en balles sert de titre (avant : la phrase puis les mêmes balles),
+    // les chances et « la plus directe » dessous, le bilan obtenu à droite ; « dans tes cordes », c'est Ace qui le dit
+    s += pl.list.map(function (x) {
+      var cnt = {}, ord = []; x.levels.slice().sort(function (a, b) { return b - a; }).forEach(function (L) { if (!cnt[L]) { cnt[L] = 0; ord.push(L); } cnt[L]++; });
+      var rc = ord.map(function (L, j) { return (j ? "<i>+</i>" : "") + (cnt[L] > 1 ? cnt[L] + " × " : "") + '<span class="rk-tag">' + esc(lab(L)) + "</span>"; }).join("");
+      return '<div class="pj-p pv pv1' + (x === ez ? " best" : "") + '"><span class="grow"><span class="pv-bl" aria-label="' + esc(pisteLabel(x)) + '">' + rc + "</span>" +
         '<span class="small">' + (x.p >= 0.45 ? "À ta portée" : x.p >= 0.2 ? "Jouable" : "Ambitieux") + (x === ez ? ' · <b class="pv-best">' + (x.ref ? "la plus directe" : "la plus accessible") + "</b>" : x === pl.best ? " · la plus accessible" : "") + "</span>" +
         (x === ez && x.levels.length === 1 ? jkLine("pj-1", "Plus qu'une. Pas de pression. Enfin, un peu.") : "") + "</span>" +
-        '<span class="pv-sc"><b>' + x.after.total + "</b><small>/ " + x.after.norme + "</small>" + (gain > 0 ? '<span class="pv-up">+' + gain + " pts</span>" : "") + "</span></div>";
-    }).join("") + (mineL ? '<span class="small pv-mine">' + mineL + "</span>" : "");
-    return s + '<details class="pj-how"><summary>Comment c\'est calculé</summary><span class="small">Calculé comme ton bilan : une nouvelle victoire remplace ta plus faible victoire comptée, elle ne rapporte donc que la différence. Pistes classées de la plus probable à la moins probable, d\'après tes résultats contre chaque classement' + (pl.maxBeaten != null ? ", sans adversaire plus fort que ton meilleur succès (" + lab(pl.maxBeaten) + ")" : "") + ".</span></details></div>";
+        '<span class="pv-sc"><b>' + x.after.total + "</b><small>/ " + x.after.norme + "</small></span></div>";
+    }).join("");
+    s += '<div class="pv-ft"><button class="pv-sim" data-a="mmTab" data-v="etsi">Simule une victoire ›</button>';
+    return s + '<details class="pj-how"><summary>Comment c\'est calculé</summary><span class="small">Calculé comme ton bilan : une nouvelle victoire remplace ta plus faible victoire comptée, elle ne rapporte donc que la différence. Pistes classées de la plus probable à la moins probable, d\'après tes résultats contre chaque classement' + (pl.maxBeaten != null ? ", sans adversaire plus fort que ton meilleur succès (" + lab(pl.maxBeaten) + ")" : "") + ".</span></details></div></div>";
   }
-  function bilanDetail(b, title) {
-    var s = '<h2>' + esc(title) + '</h2><div class="list">';
-    if (!b.counted.length) s += '<div class="row"><span class="grow"><span class="s">Aucune victoire qui rapporte des points à cet échelon pour l\'instant.</span></span></div>';
+  // 4.68 : la feuille du bilan en deux encarts : « Depuis la sortie du … » (E.releaseDiff, même calcul que Points à défendre) et « Ce qui compte au … »
+  function bilanEncHtml(b, b0, rel, relS, prvS) {
+    var rk = function (m) { return m.oppRank ? ' <span class="rk-tag">' + esc(m.oppRank) + "</span>" : ""; };
+    var nm = function (m) { return esc(nameCase(m.opp) || "Adversaire"); };
+    var pts = function (v) { return (v > 0 ? "+" : "−") + Math.abs(v); };
+    var dif = b0 ? E.releaseDiff(b0, b) : [], newIds = {};
+    dif.forEach(function (r) { if (r.k === "in") newIds[r.w.m.id] = 1; });
+    var s = "";
+    if (b0) {
+      var dl = b.total - b0.total;
+      s += '<div class="mbs-enc"><div class="mbs-eh"><span>Depuis la sortie du ' + esc(prvS) + "</span><b>" + b0.total + " → " + b.total + "</b></div>";
+      if (!dif.length) s += '<div class="mbs-r"><span class="g"><small>Rien n\'a bougé : les mêmes victoires comptent.</small></span></div>';
+      dif.slice().sort(function (x, y) { return x.pts - y.pts; }).forEach(function (r) {
+        if (r.w) {
+          var m = r.w.m, d = fdate(m.date), out = r.k === "out" || r.k === "drop";
+          var tag = r.k === "out" ? ["Sort", "terre"] : r.k === "drop" ? ["Remplacée", "terre"] : m.date > E.iso(new Date(rel.getTime() - 40 * 864e5)) || m.date >= E.iso(new Date(rel.getFullYear(), rel.getMonth() - 1, 1)) ? ["Nouvelle", "gazon"] : ["Prend le relais", "gazon"];
+          var why = r.k === "out" ? "Gagné le " + d + " : plus d'un an au " + relS : r.k === "drop" ? "Gagné le " + d + " : une meilleure victoire prend sa place" : tag[0] === "Nouvelle" ? "Gagné le " + d : "Gagné le " + d + " : elle entre parmi tes " + b.n + " meilleures";
+          s += '<a class="mbs-r" href="#/match/' + esc(m.id) + '"><span class="g"><span class="t"><span class="mbs-p" style="--c:var(--' + tag[1] + ')">' + tag[0] + "</span>" + nm(m) + rk(m) + "</span><small>" + why + '</small></span><span class="v ' + (out ? "ko" : "ok") + '">' + pts(r.pts) + "</span></a>";
+        } else s += '<div class="mbs-r"><span class="g"><span class="t">' + esc(r.label || "Bonus") + '</span></span><span class="v ' + (r.pts < 0 ? "ko" : "ok") + '">' + pts(r.pts) + "</span></div>";
+      });
+      if (dif.length) s += '<div class="mbs-tot"><span>Au ' + esc(relS) + '</span><span class="' + (dl < 0 ? "ko" : dl > 0 ? "ok" : "") + '">' + (dl ? pts(dl) + " pts" : "0 pt") + "</span></div>";
+      s += "</div>";
+    }
+    s += '<div class="mbs-enc"><div class="mbs-eh"><span>Ce qui compte au ' + esc(relS) + "</span><b>" + b.total + " / " + b.norme + "</b></div>";
+    if (!b.counted.length) s += '<div class="mbs-r"><span class="g"><small>Aucune victoire qui rapporte des points à cet échelon pour l\'instant.</small></span></div>';
     b.counted.forEach(function (w, i) {
-      // 3.54.2 (règle « métrique expliquée ») : la victoire en orange est la plus petite du quota : la première remplacée par une meilleure
+      // 3.54.2 : la plus petite victoire du quota, la première remplacée par une meilleure
       var last = i === b.counted.length - 1 && b.counted.length >= b.n;
-      s += '<a class="row" href="#/match/' + w.m.id + '"><span class="grow"><span class="t">' + esc(nameCase(w.m.opp) || "Adversaire") + ' <span class="muted" style="font-weight:400">· ' + esc(w.m.oppRank) + '</span></span><span class="s">' + esc(fdate(w.m.date)) + (last ? " · la plus petite victoire comptée : une meilleure victoire la remplacerait" : "") + "</span></span>" +
-        '<span class="pts"' + (last ? ' style="color:var(--terre)"' : "") + ">+" + w.pts + "</span></a>";
+      s += '<a class="mbs-r" href="#/match/' + esc(w.m.id) + '"><span class="g"><span class="t">' + nm(w.m) + rk(w.m) + (newIds[w.m.id] ? ' <span class="mbs-p" style="--c:var(--gazon)">Nouvelle</span>' : "") + "</span><small>" + esc(fdate(w.m.date)) + (last ? " · la plus petite : une meilleure victoire la remplacerait" : "") + '</small></span><span class="v">+' + w.pts + "</span></a>";
     });
-    if (b.bonusSD) s += '<div class="row"><span class="grow">Bonus sans défaite significative</span><span class="pts">+' + b.bonusSD + "</span></div>";
-    if (b.bonusCh) s += '<div class="row"><span class="grow">Bonus championnats individuels</span><span class="pts">+' + b.bonusCh + "</span></div>";
-    if (b.bonusDbl) s += '<div class="row"><span class="grow">Bonus doubles<span class="s" style="display:block">' + plural(b.doubles.length, "victoire en double prise", "victoires en double prises") + " en compte</span></span><span class=\"pts\">+" + b.bonusDbl + "</span></div>";
-    if (b.adjust) s += '<div class="row"><span class="grow">Ajustement d\'après Ten\'Up<span class="s" style="display:block">bonus et coefficients que Ten\'Up ne détaille pas</span></span><span class="pts">' + (b.adjust > 0 ? "+" : "") + b.adjust + "</span></div>";
-    s += '<div class="row" style="font-weight:700"><span class="grow">Total</span><span class="pts">' + b.total + " / " + b.norme + "</span></div></div>";
-    s += '<div class="card" style="gap:2px;padding:12px 16px">' +
+    if (b.bonusSD) s += '<div class="mbs-r"><span class="g"><span class="t">Bonus sans défaite significative</span></span><span class="v">+' + b.bonusSD + "</span></div>";
+    if (b.bonusCh) s += '<div class="mbs-r"><span class="g"><span class="t">Bonus championnats individuels</span></span><span class="v">+' + b.bonusCh + "</span></div>";
+    if (b.bonusDbl) s += '<div class="mbs-r"><span class="g"><span class="t">Bonus doubles</span><small>' + plural(b.doubles.length, "victoire en double prise", "victoires en double prises") + ' en compte</small></span><span class="v">+' + b.bonusDbl + "</span></div>";
+    if (b.adjust) s += '<div class="mbs-r"><span class="g"><span class="t">Ajustement d\'après Ten\'Up</span><small>bonus et coefficients que Ten\'Up ne détaille pas</small></span><span class="v">' + (b.adjust > 0 ? "+" : "") + b.adjust + "</span></div>";
+    s += '<div class="mbs-tot"><span>Total · ' + plural(b.n, "victoire comptée", "victoires comptées") + "</span><span>" + b.total + " / " + b.norme + "</span></div></div>";
+    // Ensuite : la prochaine victoire comptée qui sortira après cette sortie
+    var nx = null; b.counted.forEach(function (w) { var lv = E.leaveDate(w.m); if (lv && lv > rel && (!nx || lv < nx.lv)) nx = { lv: lv, m: w.m }; });
+    if (nx) s += '<a class="mbs-nx" href="#/match/' + esc(nx.m.id) + '"><span>Ensuite : <b>' + nm(nx.m) + "</b>" + rk(nx.m) + " sort le " + esc(nx.lv.getDate() + (nx.lv.getDate() === 1 ? "er" : "") + " " + MOIS_L[nx.lv.getMonth()]) + "</span>" + I.next + "</a>";
+    // Les chiffres FFT du bilan, chacun avec sa définition
+    s += '<div class="mbs-enc mbs-kv"><div class="mbs-eh"><span>Le calcul FFT</span></div>' +
       '<div class="kv"><span>Victoires (V)</span><b>' + b.V + "</b></div>" +
       '<div class="kv"><span>Défaites à ' + esc(b.label) + " (E)</span><b>" + b.E + "</b></div>" +
       '<div class="kv"><span>Défaites un échelon en dessous (I)</span><b>' + b.I + "</b></div>" +
       '<div class="kv"><span>Défaites deux échelons ou plus en dessous (G)</span><b>' + b.G + "</b></div>" +
       '<div class="kv"><span>V − E − 2I − 5G</span><b>' + b.ve + "</b></div>" +
       '<div class="kv"><span>Victoires prises en compte</span><b>' + b.n + "</b></div>" +
-      (b.extra.length ? '<div class="kv"><span>Victoires hors quota</span><b>' + b.extra.length + "</b></div>" : "") +
-      "</div>";
+      (b.extra.length ? '<div class="kv"><span>Victoires hors quota</span><b>' + b.extra.length + "</b></div>" : "") + "</div>";
     return s;
   }
 
