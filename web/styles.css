@@ -8173,6 +8173,19 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 @keyframes cxPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cxGrow { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ace-fresh .wp-fg .wp-g, .ace-fresh .acr-bar i { animation: none !important; } }
+/* 4.67.0 (Yann, 1/12) : 3 analyses complètes offertes par mois en gratuit : l'offre d'Ace, le compteur (faites = cochées, restantes = grises), le pied d'une analyse offerte */
+.acq { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.acq p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.acq-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.acq-r .acd-btn { margin: 0; }
+.acq-r small, .acq-ft small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.acq-d { display: inline-flex; gap: 5px; align-items: center; flex: none; }
+.acq-d i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); display: grid; place-items: center; font: 900 9px/1 system-ui, sans-serif; font-style: normal; color: var(--on-balle, #15170F); }
+.acq-d i.on { background: var(--balle); }
+.acq .acl-mini { margin-top: 10px; }
+.acq-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.acq-ft small { flex: 1; min-width: 0; }
+.acq-ft .acq-go { flex-basis: 100%; text-align: left; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--acc-ink); cursor: pointer; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

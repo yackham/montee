@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.66.0",
+    VERSION: "4.67.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12303,6 +12303,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.54.0 (Yann, 1/12, règle 5 « Ace ne vend pas ») : dans une réponse d'Ace, plus de carte de vente ni de bouton d'essai :
   // un petit « + » en bas de la réponse, qui dit ce qu'il peut faire de plus. Le toucher ouvre la page Montée+.
   function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(String(t).replace(/<[^>]+>/g, "")) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
+  // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois.
+  // Le constat et le 1er conseil restent sans limite ; Ace demande avant d'en utiliser une. Compteur local, remis à zéro le 1er du mois.
+  var AC_DEEP_N = 3;
+  function acMo() { return E.iso(today()).slice(0, 7); }
+  function acDeepUsed() { var mo = acMo(); return (S.aceDeep || []).filter(function (x) { return x.mo === mo; }).length; }
+  function acDeepKey(q) { var a = /^ask:/.test(q || "") && (UI.aceAsks || {})[q.slice(4)]; return a ? "ask:" + askNorm(a).trim() : q; }
+  function acDeepHas(q) { var k = acDeepKey(q); return (S.aceDeep || []).some(function (x) { return x.k === k; }); }
+  function acDeep() { return isSup() || !!UI.acDeepOn; }
+  function acDeepDots(n) { var h = ""; for (var i = 0; i < AC_DEEP_N; i++) h += i < n ? '<i class="on">✓</i>' : "<i></i>"; return '<span class="acq-d" aria-hidden="true">' + h + "</span>"; }
+  function acDeepMoN(d) { var t = today(); return CX_MOIS[(t.getMonth() + (d || 0)) % 12]; }
+  // à la place du cadenas : l'offre (il en reste) ou le mois épuisé (le constat reste, la date du retour, Montée+ en une ligne)
+  function acDeepBox(lkT) {
+    if (isSup()) return "";
+    if (!UI.acCurQ) return acLock(lkT, "cx");
+    var u = acDeepUsed(), left = AC_DEEP_N - u, what = String(lkT).replace(/^[\s\S]*?<\/b>\s*:\s*/, "");
+    what = what.charAt(0).toUpperCase() + what.slice(1);
+    if (left > 0) return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Je te la fais ? ' + what + '</p><div class="acq-r"><button class="btn soft small acd-btn" data-a="aceDeep" data-v="' + esc(UI.acCurQ) + '">Oui, vas-y</button>' + acDeepDots(u) + "<small>" + (u ? u + (u > 1 ? " faites" : " faite") + " · il t’en reste " + left : AC_DEEP_N + " offertes ce mois-ci") + "</small></div></div>";
+    return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Tes ' + AC_DEEP_N + " analyses de " + acDeepMoN() + " sont faites. Le constat et le 1er conseil restent là pour chaque match. Les " + AC_DEEP_N + " suivantes arrivent le <b>1er " + acDeepMoN(1) + '</b>.</p><div class="acq-r">' + acDeepDots(AC_DEEP_N) + "<small>" + AC_DEEP_N + " sur " + AC_DEEP_N + " faites · retour le 1er " + acDeepMoN(1) + "</small></div>" + acLock("<b>Avec Montée+</b>, je te la fais après chaque match. 1 mois offert.", "cx") + "</div>";
+  }
+  // en pied d'une analyse offerte : où il en est, et que c'est illimité avec Montée+
+  function acDeepFt() {
+    if (isSup() || !UI.acDeepOn) return "";
+    var u = acDeepUsed(), left = AC_DEEP_N - u;
+    return '<div class="acq-ft">' + acDeepDots(u) + "<small>Analyse offerte · " + (left > 0 ? "il t’en reste " + left + " en " + acDeepMoN() : "la dernière de " + acDeepMoN()) + '</small><button class="acq-go" data-a="goSoutenirComp">Illimitée avec Montée+ ›</button></div>';
+  }
   function acIc(k) { var ic = acSvg(k); return ic ? '<i class="aci aci-' + k + '" aria-hidden="true">' + ic + "</i>" : ""; }
   function acRow(o) {
     if (o.lk) { o = Object.assign({}, o, { sheet: null, href: null, tog: null }); } // Montée+ : le titre se lit, le chiffre est flouté (rien à toucher)
@@ -12359,7 +12384,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxPtTx(p) { return p.df ? "double faute" : p.ace ? (p.me ? "ton ace" : "son ace") : p.me ? (p.sec ? "sur ta 2e balle" : "sur ta 1re balle") : (p.sec ? "sur sa 2e balle" : "sur sa 1re balle"); }
   function cxTbAce(m, W, A) {
     var won = m.result === "V", t = cxTbOf(W, won); if (!t) return null;
-    var sup = isSup() || mdmMatch(m), sn = t.sup ? "super tie-break" : "tie-break du " + wpSetN(t.set), r = t.endRun, run = t.pts.slice(t.pts.length - r.n), df = run.filter(function (p) { return p.df; }).length, sec = run.filter(function (p) { return p.me && p.sec && !p.df; }).length;
+    var sup = acDeep() || mdmMatch(m), sn = t.sup ? "super tie-break" : "tie-break du " + wpSetN(t.set), r = t.endRun, run = t.pts.slice(t.pts.length - r.n), df = run.filter(function (p) { return p.df; }).length, sec = run.filter(function (p) { return p.me && p.sec && !p.df; }).length;
     var bef = W.P.all.won - (won ? r.n : 0), befH = W.P.n - W.P.all.won - (won ? 0 : r.n), H = cxTbHist(m), pc = function (x) { return x.n ? Math.round(x.inn * 100 / x.n) : null; };
     var how = [df ? plural(df, "double faute", "doubles fautes") : "", sec ? plural(sec, "point perdu", "points perdus") + " sur ta 2e balle" : ""].filter(Boolean).join(" et ");
     if (!won) {
@@ -12526,10 +12551,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // le reste du plan et l'objectif sont annoncés par le petit « + » d'Ace (rien de flouté). Avec Montée+, tout le plan.
   function cxPlan(h, items, ob, lkT) {
     var sh = items, more = 0;
-    if (!isSup()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
-    var obH = ob && (isSup() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
-    var lk = (more || (ob && !obH)) && lkT ? acLock(lkT, "cx") : more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
-    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + "</div>"; }
+    if (!acDeep()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
+    var obH = ob && (acDeep() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
+    var lk = more || (ob && !obH) ? acDeepBox(lkT || "<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".") : "";
+    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>"; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
   function cxTag(m) { var st = setsTb(m.score), v = m.result === "V", t = st.length >= 3 ? "3 sets" : st.some(cxTb) ? "tie-break" : "net"; return '<span class="wpt ' + (v ? "g" : t === "net" ? "r" : "y") + '">' + t + "</span>"; }
@@ -13087,6 +13112,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         UI.ace.q = t.q; // coQs lit la question en cours (sujet « vs: » ajouté seulement pour elle)
         var Qt = coQs(c), at = Qt.filter(function (x) { return x[1] === t.q; })[0];
         if (!at) return; // sujet qui n'existe plus (match passé…) : on le saute
+        UI.acCurQ = acDeepKey(t.q); UI.acDeepOn = !isSup() && acDeepHas(t.q); // 4.67.0 : analyse complète offerte, propre à cette question
         var isL = i === T.length - 1, fr = fresh && isL, a = coAnswer(c, t.q), wh = aceWhen(t.at, i ? T[i - 1].at : 0);
         // la réponse d'abord (gros texte), puis ses cartes de chiffres ; le portrait garde sa fleur en tête
         var xh = a.x || "", hero = xh.indexOf('<div class="acp-hero">') === 0 ? xh.slice(0, xh.indexOf("</span></div>") + 13) : "";
@@ -13098,7 +13124,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (isL) s += "%%MORE%%";
         s += "</div>";
       });
-      UI.ace.q = q;
+      UI.ace.q = q; UI.acCurQ = null; UI.acDeepOn = false;
       var more = [];
       if (an && lastQ && lastQ[1] === q) {
         more = an.f.map(function (f) { return f[1] === "?ask" ? '<button data-a="aceAskEx" data-v="' + esc(f[0]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[3] ? '<button data-a="sheet" data-k="' + esc(f[3][0]) + '" data-v="' + esc(f[3][1] || "") + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[2] ? '<button data-a="coachGo" data-h="' + esc(f[2]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : '<button data-a="aceQ" data-v="' + esc(f[1]) + '"><i>↳</i>' + esc(f[0]) + (f[4] === "plus" && !isSup() ? ' <span class="ch-plus ace-fp">+</span>' : "") + "</button>"; });
@@ -22480,10 +22506,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.66.0" : "4.66.0", // 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.67.0" : "4.67.0", // 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.64 (Yann, 1/12/2026, maquettes validées) : Ace relie tes matchs entre eux
-      { hero: true, title: "Montée 4.66", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient." },
+      { hero: true, title: "Montée 4.67", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient. Et chaque mois, il t'offre 3 analyses complètes." },
       { tag: "Nouveau", tone: "rose", title: "Le moment du match", vis: "wy444", text: "Un tie-break qui t'échappe sur une série ? Ace te le montre point par point, te dit si c'est déjà arrivé cette saison, et te donne le reset pour la prochaine fois. Avant un match, son plan est fait pour CE match : l'adversaire, l'heure, l'enjeu." },
       // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
       { hero: true, title: "Montée 4.59", text: "Ton tournoi en story : ton parcours tour par tour, prêt pour Instagram ou WhatsApp." },
@@ -23966,6 +23992,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     more: function (el) { UI.more = UI.more || {}; UI.more[el.getAttribute("data-v")] = 1; render(); }, // 4.1 : « N autres › », partout le même
     ace: function (el) { if (el.classList.contains("ace-peek")) { S.aceTap = 1; haptic("light"); } var m = coMem(); if (UI.coHomeId && (el.classList.contains("ace-hd") || el.classList.contains("ace-hcg") || el.classList.contains("hd-bub") || (el.classList.contains("hd-id") && !el.classList.contains("hd-sp")))) m.op[UI.coHomeId] = Date.now(); if (el.dataset.v || !(UI.aceT && UI.aceT.t.length)) aceAsk(el.dataset.v || ""); else aceResume(); Array.prototype.forEach.call(document.querySelectorAll(".wow-bub"), function (b) { b.remove(); }); save(); render(); haptic("light"); },
     aceQ: function (el) { aceAsk(el.dataset.v || ""); render(); },
+    // 4.67.0 : « Oui, vas-y » : une analyse complète offerte de plus ce mois-ci (jamais au-delà de 3)
+    aceDeep: function (el) { var k = el.dataset.v; if (!k || isSup() || (S.aceDeep || []).some(function (x) { return x.k === k; })) return render(); if (acDeepUsed() >= AC_DEEP_N) return render();
+      S.aceDeep = (S.aceDeep || []).concat([{ k: k, mo: acMo() }]).slice(-60); save(); render(); },
     aceAskEx: function (el) { askGo(el.dataset.v || ""); },
     cxAsk: function (el) { UI.sheet = null; askGo(el.dataset.v || ""); }, // 4.50.0 : depuis la feuille des 18 moments // 4.45.0 : une question d'exemple, posée comme si tu l'avais tapée
     aceMail: function (el) { var t = (UI.aceAsks || {})[el.dataset.v] || ""; if (!t) return; window.open("mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Une question pour Ace") + "&body=" + encodeURIComponent(t), "_system"); },
