@@ -122,7 +122,7 @@
       // dans l'ordre, set par set : 1 gagné, 0 perdu, f perdu sur ta faute de service (double faute, ou 1re manquée puis point perdu)
       seq: K.map(function (p) { return { set: p.set, w: p.w === 0, f: p.w === 1 && p.s === 0 && !!p.sec, df: !!p.df }; })
     };
-    // 4.63.0 (Yann, 1/12 : « à quel moment j'ai lâché ») : les tie-breaks, point par point, avant et à partir de 3-3 (5-5 au super tie-break)
+    // 4.64.0 (Yann, 1/12 : « à quel moment j'ai lâché ») : les tie-breaks, point par point, avant et à partir de 3-3 (5-5 au super tie-break)
     var tbs = [];
     P.forEach(function (p) { if (!p.tb) return; var t = tbs[tbs.length - 1]; if (!t || t.set !== p.set) { t = { set: p.set, sup: false, pts: [] }; tbs.push(t); } t.pts.push(p); });
     tbs = tbs.map(function (t) {

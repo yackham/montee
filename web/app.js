@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.63.0",
+    VERSION: "4.64.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11956,7 +11956,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (pc != null ? '<span class="acd-f">La balle : tes chances, d\'après tes résultats contre les ' + esc(o.rank) + " et les siens</span>" : ""));
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
-    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {} // 4.63.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
+    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
     var acts = fiche ? '<a class="btn soft small acd-btn" href="' + fiche + '">Voir sa fiche</a>' : "";
     if (o.d && NATIVE && LN) {
       var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), planOk = o.pl && S.notif && np("avant");
@@ -11968,7 +11968,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (nx) F.push(["Comment je monte ?", "up"]);
     return { a: A, f: F, facts: [], x: XH, mood: pc != null && pc >= 60 ? "joie" : "concentree" };
   }
-  // 4.63.0 (Yann, 1/12 : « tu dis tout le temps ça ») : le plan d'Ace avant un match, propre à l'adversaire et au contexte.
+  // 4.64.0 (Yann, 1/12 : « tu dis tout le temps ça ») : le plan d'Ace avant un match, propre à l'adversaire et au contexte.
   // Contre lui : le plan de sa fiche s'il a été préparé, sinon son jeu noté, sinon votre dernier match, sinon sa forme, sinon l'écart de classement.
   // Puis l'heure du match, ton chantier (Montée+) et une ligne pour la tête selon l'enjeu. Les tournures varient d'un adversaire à l'autre.
   function cxPick(a, seed) { var h = 0; String(seed || "").split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 9973; }); return a[h % a.length]; }
@@ -12209,7 +12209,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!k) k = (P.forts || [])[0];
     return k && CP_HOW[k] ? { k: k, weak: weak, x: P.R[k] } : null;
   }
-  // 4.63.0 (Yann, 1/12 : « 1 sur 15, un 15/3 en ferait ≈ 3,7 », pas ouf) : un chiffre de profil dit en clair, avec ce qu'il veut dire
+  // 4.64.0 (Yann, 1/12 : « 1 sur 15, un 15/3 en ferait ≈ 3,7 », pas ouf) : un chiffre de profil dit en clair, avec ce qu'il veut dire
   function cxNear(e) { var f = e - Math.floor(e); return e < 0.75 ? "moins de 1" : f >= 0.3 && f <= 0.7 ? Math.floor(e) + " ou " + Math.ceil(e) : "environ " + Math.round(e); }
   var CX_WHY = {
     mental: function (gap) { return gap > 0 ? "Ce n'est pas ton tennis : " + (gap > 1 ? "ce sont " + gap + " victoires par saison qui t'échappent" : "c'est une victoire par saison qui t'échappe") + " entre les sets. La bonne nouvelle, c'est que ça se travaille plus vite qu'un coup droit." : "Tu sais repartir de zéro : garde ta pause entre les sets."; },
@@ -12331,7 +12331,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function acRk(r) { return r ? ' <b class="rk-tag">' + esc(T.normRank(r) || r) + "</b>" : ""; }
   // 4.28.0 : dans la conversation d'Ace, ce que dit ta montre sur ce match (la phrase est gratuite, le détail Montée+)
-  // ===== 4.63.0 (Yann, 1/12 : « à quel moment j'ai lâché ? Tu as l'historique de tous mes matchs, exploite-le ») =====
+  // ===== 4.64.0 (Yann, 1/12 : « à quel moment j'ai lâché ? Tu as l'historique de tous mes matchs, exploite-le ») =====
   // Le moment du match : le tie-break qui s'échappe sur une série, puis le même film sur tes autres tie-breaks (12 mois, montre).
   // Gratuit : le moment, la frise point par point, le nombre de tie-breaks partis pareil, le 1er conseil et la tête.
   // Montée+ : tes chiffres sur la saison (1re balle avant / après l'égalité), ce que tu as noté, son vrai niveau, le plan complet et l'objectif.
@@ -12465,7 +12465,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cxSt = / (combien|pourcentage|taux|nombre|quels matchs|record) /.test(P.n), cxK = null;
     CX_RT.some(function (r) { if (r[1].test(P.n) && (!cxSt || /^(stress|doute|colere)$/.test(r[0]))) { cxK = r[0]; return true; } return false; });
     if (cxK) { var cx = null; try { cx = cxK === "stress" ? cxStress(c, P) : cxK === "doute" ? cxDoubt(c, P) : CX[cxK](c, P); } catch (e) {} if (cx) return cx; }
-    // 4.63.0 (Yann, 1/12) : « dimanche contre Untel, je fais quoi ? » : la préparation de CE match, pas la statistique contre lui
+    // 4.64.0 (Yann, 1/12) : « dimanche contre Untel, je fais quoi ? » : la préparation de CE match, pas la statistique contre lui
     if (!cxSt && / (je fais quoi|je joue comment|comment je (le )?joue|comment (je )?le battre|comment je le bats|quel plan|ma tactique|mon plan|je dois faire quoi) /.test(P.n)) {
       var U = []; try { U = coUpMatches(30); } catch (e) {}
       var um = U.filter(function (o) { return o.name && askNorm(o.name).trim().split(" ").some(function (w) { return w.length >= 3 && P.n.indexOf(" " + w + " ") >= 0; }); })[0];
@@ -12765,7 +12765,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         cxIt("g", "Si tu ne dors pas", "Ne regarde pas l'heure.", "Reste allongé et respire lentement : le repos compte déjà."),
         cxIt("g", "Le matin", "Dix minutes de marche dehors.", "La lumière et le mouvement réveillent mieux qu'un café de plus."),
         cxIt("", "Dans la tête", "Ton tennis est toujours là.", "Une nuit courte ne t'enlève pas tes coups. Elle te demande juste un échauffement complet.")]) + cxRule(), cxAsk(["stress", "echauf"]), "repos"); },
-    // 4.63.0 (Yann, 1/12) : « Pourquoi j'arrive pas à jouer en match comme à l'entraînement ? » : expliquer, le prouver avec ses matchs serrés, puis un plan qui met l'enjeu dans l'entraînement
+    // 4.64.0 (Yann, 1/12) : « Pourquoi j'arrive pas à jouer en match comme à l'entraînement ? » : expliquer, le prouver avec ses matchs serrés, puis un plan qui met l'enjeu dans l'entraînement
     train: function (c) {
       var S1 = cxSeason(), L = S1.filter(function (m) { return m.result === "D"; }), T1 = L.filter(cxTight), d = null, A = [], X = "", mx = null, data = false;
       try { d = coD(); mx = d && d.P.R.mental; } catch (e) {}
@@ -22474,8 +22474,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.59.0" : "4.59.0", // 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.64.0" : "4.64.0", // 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.64 (Yann, 1/12/2026, maquettes validées) : Ace relie tes matchs entre eux
+      { hero: true, title: "Montée 4.64", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient." },
+      { tag: "Nouveau", tone: "rose", title: "Le moment du match", vis: "wy444", text: "Un tie-break qui t'échappe sur une série ? Ace te le montre point par point, te dit si c'est déjà arrivé cette saison, et te donne le reset pour la prochaine fois. Avant un match, son plan est fait pour CE match : l'adversaire, l'heure, l'enjeu." },
       // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
       { hero: true, title: "Montée 4.59", text: "Ton tournoi en story : ton parcours tour par tour, prêt pour Instagram ou WhatsApp." },
       { tag: "Nouveau", tone: "rose", title: "Ton tournoi en story", vis: "sty459", text: "Tournoi fini ? « Partager mon tournoi en story » sous tes chiffres : chaque tour, tes perfs et tes points. Après une perf, Ace te propose aussi l'image de ta victoire." },
