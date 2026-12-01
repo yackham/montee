@@ -5869,10 +5869,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var R = lastReleases(), key = E.iso(R.r1), rk = effRank() || S.profile.rank || "", P = null;
     try { P = cardPeriod("done"); } catch (e) {}
     var up = P && P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo;
-    var s = '<div class="card mp-c mp-rel"><span class="eyebrow">Sortie du ' + esc(chRelLab(R.r1)) + "</span>" +
+    // 4.55.1 (Yann, 1/12, maquette validée « bien bien mieux ») : une seule carte le jour de la sortie : « Partager » en pastille,
+    // l'objectif dedans (plus de bulle d'Ace ni de 2e carte) ; en Montée+, plus de « Et la prochaine ? » (déjà dans la carte Sortie de Ton classement)
+    var s = '<div class="card mp-c mp-rel"><div class="mp-eh"><span class="eyebrow">Sortie du ' + esc(chRelLab(R.r1)) + "</span>" + (P && P.ms.length ? '<button class="go-pill" data-a="goCarte" aria-label="Partager ma carte du mois">Partager ' + I.next + "</button>" : "") + "</div>" +
       '<b class="mp-t">' + (up ? "Tu montes " + mpRk(P.rankTo) + ". Bravo !" : "Tu es " + mpRk(rk) + (p.next && p.next.total != null ? " · " + p.next.total + " pts" : "")) + "</b>" +
-      (P && P.ms.length ? '<span class="mp-s">' + esc(P.month.split(" ")[0]) + " : " + plural(P.v, "victoire") + ", " + plural(P.d, "défaite") + ". Ta carte du mois est prête.</span>" +
-        '<div class="mp-btns"><button class="btn primary small" data-a="goCarte">Partager ma carte</button></div>' : "");
+      (P && P.ms.length ? '<span class="mp-s">' + esc(P.month.split(" ")[0]) + " : " + plural(P.v, "victoire") + ", " + plural(P.d, "défaite") + ".</span>" : "");
+    var gb = ""; try { gb = goalBlock(c, PLUS_LOCK()); } catch (e) {}
+    if (gb) s += '<div class="mp-sep"></div>' + gb;
+    if (!PLUS_LOCK()) return s + "</div>";
     var r = null; try { r = chancesOk(c); } catch (e) {}
     var cp = null; try { cp = capData(c); } catch (e) {}
     if (r && r.up.length && !r.down && r.p >= 0.03 && r.p <= 0.97) {
@@ -5953,7 +5957,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return s + (open ? '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a>" : mpPill("week")) + "</div>";
   }
   // 6. Ton objectif : le bilan d'Ace à chaque sortie (pendant la semaine qui suit), mois cochés quand tu as gagné
-  function goalSortieHtml(c) {
+  function goalBlock(c, inCard) {
     var g = S.goal; if (!g || !g.rank || !g.at || !g.by || S.demo) return "";
     var R = lastReleases(), dd = Math.round((today() - R.r1) / 864e5); if (dd < 0 || dd > 6) return "";
     var pl = null; try { pl = goalPlan(c); } catch (e) {} if (pl && pl.state === "atteint") return "";
@@ -5970,17 +5974,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       mo.push({ l: MOIS[a.getMonth()], ok: (past || now) && nV > 0, now: now, past: past });
     }
     if (mo.length > 7) mo = mo.slice(-7);
-    var open = !PLUS_LOCK(), need = null; try { need = winsFor(c, Math.min(cur + 1, g.rank)); } catch (e) {}
-    var left = Math.max(1, Math.round(monthsBetween(t, by))), per = need && need.n ? Math.ceil(need.n / left) : 0;
-    var ace = "<b>Ton objectif, bilan du " + esc(chRelLab(R.r1)) + " :</b> tu as fait " + Math.round(prog * 100) + " % du chemin vers " + esc(lab(g.rank)) + ", pour " + Math.round(exp * 100) + " % du temps. " + (dm >= 1 ? "Tu es en avance." : dm <= -1 ? "On accélère un peu, c'est jouable." : "Tu es pile dans les temps.");
-    var s = '<div class="card cbl mp-ace" role="note"><span class="cbl-b sm" data-m="' + (dm <= -1 ? "concentree" : "joie") + '" data-id="goalrel' + E.iso(R.r1) + '"></span><div class="cbl-t"><span>' + ace + "</span></div></div>";
-    s += '<div class="card mp-c"><span class="eyebrow">Ton objectif · ' + mpRk(lab(g.rank)) + " en " + esc(MOIS_L[by.getMonth()]) + "</span>" +
-      '<b class="mp-t mp-t3">' + esc(head) + '</b><span class="mp-s">Chaque sortie, Ace fait le point. Les mois cochés sont ceux où tu as gagné au moins un match.</span>' +
-      '<div class="mp-mo" role="list">' + mo.map(function (x) { return '<span role="listitem" class="' + (x.ok ? "ok" : "") + (x.now ? " now" : "") + '"><i>' + (x.ok ? I.check : "") + "</i>" + esc(x.l) + "</span>"; }).join("") + "</div>" +
-      '<div class="mp-sep"></div>' + (per ? mpRow("Ton rythme", open ? "<b>" + plural(per, "victoire") + " par mois</b> d'ici " + esc(MOIS_L[by.getMonth()]) + " suffit" : "Ace peut te donner le rythme qu'il te faut, mois par mois.", false) : "") + // 4.54.0 : plus de chiffre flouté
-      (open ? '<a class="go-pill mp-go" href="#/objectif">Mon plan de montée ' + I.next + "</a>" : mpPill("goal", "Mon plan de montée")) + "</div>";
-    return s;
+    var open = !PLUS_LOCK();
+    return '<div class="mp-gl"><span>Ton objectif · ' + mpRk(lab(g.rank)) + " en " + esc(MOIS_L[by.getMonth()]) + '</span><b class="' + (dm <= -1 ? "mp-gl-k" : "") + '">' + esc(head) + "</b></div>" +
+      '<div class="mp-mo" role="list" aria-label="Mois cochés : ceux où tu as gagné au moins un match">' + mo.map(function (x) { return '<span role="listitem" class="' + (x.ok ? "ok" : "") + (x.now ? " now" : "") + '"><i>' + (x.ok ? I.check : "") + "</i>" + esc(x.l) + "</span>"; }).join("") + "</div>" +
+      (open ? '<a class="go-pill mp-go" href="#/objectif">Mon plan de montée ' + I.next + "</a>" : inCard ? "" : mpPill("goal", "Mon plan de montée")); // en gratuit dans la carte Sortie : une seule pastille Montée+ par carte (celle du bas)
   }
+  // 4.55.1 (Yann, 1/12) : les 6 jours après la sortie, une carte compacte (plus de bulle d'Ace en double ni de « Ton rythme ») ; le jour de la sortie, l'objectif est dans la carte Sortie
+  function goalSortieHtml(c) { var b = goalBlock(c); return b ? '<div class="card mp-c mp-gc">' + b + "</div>" : ""; }
   // 4. La feuille d'aperçu : ce que Montée+ donnerait pour ce que tu regardes, puis l'essai
   var MP_PREV = {
     pct: { t: "Tes chances de monter", k: ["pct", "cap"] }, sortie: { t: "Ton cap pour la prochaine sortie", k: ["cap", "pct"] }, after: { t: "Ce que ce match change", k: ["pct", "cap"] },
@@ -6123,7 +6123,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c); sjH = sjHomeHtml();
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), top0 = lk0 ? freshHtml(c) + courbesRings(c) + rd0 + goalSortieHtml(c) + (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : rd0 + goalSortieHtml(c) + wkH0 + plusMomentHtml(c) + freshHtml(c) + courbesRings(c);
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -14397,7 +14397,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try {
       var acp = capData(ctx()), fo = d.strong && d.strong[0] ? d.strong[0].t : "", fa = P.faibs && P.faibs[0] ? CP_LAB[P.faibs[0]] : "";
       var at = "<b>J'ai lu tes " + plural(d.ms.length, "match", "matchs") + ".</b> " + (fo ? "Ton point fort : <b>" + esc(fo) + "</b>. " : "") + (fa ? "À travailler : <b>" + esc(fa) + "</b>. " : "") +
-        (acp && !acp.done ? "Ton cap : " + plural(acp.n, "victoire") + " contre des " + mpRk(lab(acp.lvl)) + " ou mieux, je les coche pour toi." : "On garde le rythme, je te suis à chaque match.");
+        (acp && !acp.done ? "Ton cap est juste en dessous, je coche tes victoires pour toi." : "On garde le rythme, je te suis à chaque match."); // 4.55.1 (Yann, 1/12) : la carte Ton cap le dit, Ace ne le répète plus
       s += '<div class="card cbl mp-ace co-ace" role="note">' + coBall("coach-intro", fa ? "concentree" : "joie") + '<div class="cbl-t"><span>' + at + "</span></div></div>";
     } catch (e) {}
     // 1 · Le compétiteur que tu es
@@ -14831,6 +14831,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.chances = chancesHtml(c); // 3.48 (Yann)
     // 4.1 (Yann, audit densité validé) : la carte Sortie de l'accueil et Ma montée disent déjà où tu en es : ici, tes chances en une ligne, le détail en feuille
     if (B.chances) { var chR = ""; try { chR = chancesLine(c, true); } catch (e) { chR = ""; } if (chR) B.chances = chR; }
+    // 4.55.1 (Yann, 1/12) : tes chances deviennent la dernière ligne de « Ton bilan » (avant : une tuile à part qui redisait « il te manque »)
+    if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
     B.chiffres = numTrendHtml(); // 3.48 (Yann) : débrief express
     B.defaites = lossCardHtml(c); // 3.55 (Yann) : tes défaites progressent
     B.defis = defisHtml(); // 3.55 (Yann) : défis de saison
@@ -15007,7 +15009,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
     else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) sh.push("Pour te maintenir, il te manque " + plural(-p.margin, "point") + ".");
-    else if (d.norme && p.status !== "top" && bub !== "up") { var gp2 = Math.max(0, d.norme - d.total), rl2 = E.parseDate(d.releaseIso); sh.push(gp2 ? "Il te manque " + plural(gp2, "point") + " pour monter le " + dt(rl2) + "." : "Tu as les points pour " + (d.label || nextL) + "."); }
+    // 4.55.1 (Yann, 1/12) : plus de « Il te manque N points pour monter le … » : la carte Sortie de Ton classement le dit déjà
+    else if (d.norme && p.status !== "top" && bub !== "up" && d.norme - d.total <= 0) sh.push("Tu as les points pour " + (d.label || nextL) + ".");
     var mood = (F && F.streak.n >= 3) ? (F.streak.r === "V" ? "joie" : "decue") : (lvl != null && lvl > cur) || up ? "joie" : dn || (lvl != null && lvl < cur) ? "reflexion" : "repos";
     return { ic: ic, col: col, title: title, head: head, mood: mood, text: text, secs: secs, short: sh.join(" ") };
   }
@@ -17992,7 +17995,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
     s += agEncHtml(); agScan(); // 4.42 (Yann, 28/11) : tes dispos en tête de l'Agenda (alertes, créneaux habituels, une indispo ou d'autres horaires)
     if (L.length) { var nCh = calChanged().length; s += '<div class="ob-btns col ob-calcta"><button class="btn balle" data-a="calOpen">' + P_CAL + "<span>" + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " : mets ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + "</span></button></div>"; }
-    if (A.length && !lock) s += obAce("repos", A.map(function (a) { return "<b>" + esc(a.t) + ".</b> " + esc(a.s); }).join(" "));
+    // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
     var nM = 0;
     for (var k = 0; k < 6; k++) {
       var m0 = new Date(today().getFullYear(), today().getMonth() + k, 1), mk = E.iso(m0).slice(0, 7);
