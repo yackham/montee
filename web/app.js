@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.58.0",
+    VERSION: "4.59.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -392,7 +392,15 @@
   // 4.26.2 (Yann, 27/11) : un résultat saisi vite (Ton chemin, poule) propose l'annotation sans l'imposer : « Annoter » dans le toast
   // 4.27.3 : après l'annotation du tour qu'on vient de gagner, la feuille du tour suivant s'ouvre (si on est toujours sur le tournoi)
   function qaNextRound(msg, ok) { var nx = UI.qaNext; UI.qaNext = null; if (!nx || route() !== "tournoi/" + nx.tid) return false; var t = (S.tours || []).filter(function (x) { return x.id === nx.tid; })[0]; if (!t) return false; UI.trR = { i: "new", mode: "one", day: nx.day, alt: [{}, {}] }; UI.trHits = null; render(); toast((msg ? msg + " " : "") + "Ajoute ton " + nx.lab + ".", ok !== false); return true; }
-  function annToast(m, msg, ok) { if (m && qaPending(m)) toastAct(msg, "qaOpen", "Annoter", m.id, ok); else toast(msg, ok); }
+  function annToast(m, msg, ok) { if (m && qaPending(m)) toastAct(msg, "qaOpen", "Annoter", m.id, ok); else if (!storyToast(m, msg, ok)) toast(msg, ok); }
+  // 4.59 (Yann, maquette validée le 1/12/2026) : après une perf (victoire contre mieux classé, son classement au jour du match), Ace propose
+  // une seule fois l'image à partager. Jamais avant l'annotation : elle passe d'abord.
+  function isPerfWin(m) { if (!m || m.result !== "V" || m.wo) return false; var o = E.idx(T.normRank(m.oppRank || "")), c = ctx().cur; return o != null && o > (c < 0 ? 0 : c); }
+  function storyToast(m, msg, ok) {
+    if (!isPerfWin(m) || (S.stAsk || {})[m.id]) return false;
+    S.stAsk = S.stAsk || {}; S.stAsk[m.id] = 1; save();
+    toastAct((msg ? msg + " " : "") + "Une perf contre un " + T.normRank(m.oppRank) + " ! Je t'en fais une story ?", "shareWinM", "Voir", m.id, true); return true;
+  }
   function trMatchOf(r) { return r ? S.matches.filter(function (x) { return x.id === "tr" + r.id || (r.twin && x.id === r.twin); })[0] : null; }
 
   // ---------- Icônes ----------
@@ -3540,6 +3548,7 @@
     var al = afterLoss(), ad = al.ad, av = al.av;
     var s = '<span class="eyebrow rc-e">' + (nv ? "Ton tournoi est fini" : esc(t.name) + " · " + trLab(0)) + "</span><h1>" + (nv ? esc(t.name) : "Pas cette fois.") + "</h1>";
     if (tiles.length) s += '<div class="rc-ts">' + tiles.join("") + "</div>";
+    if (nv) s += '<button class="btn primary rc-sh" data-a="trShare" data-v="' + esc(t.id) + '">' + I.share + " Partager mon tournoi en story</button>"; // 4.59 : la story du tournoi
     s += '<div class="card tq-path">' + trPath(t, true) + "</div>";
     if (!nv && ad >= 4) s += '<div class="card"><div class="rc-kv"><span>Après une défaite, ton match suivant</span><b style="color:' + (av / ad >= 0.5 ? "var(--gazon)" : "var(--ink)") + '">' + av + " V sur " + ad + "</b></div></div>";
     if (c.proj.status !== "top" && gap > 0) s += '<div class="card"><span>Prochaine sortie le ' + esc(fdate(E.iso(c.proj.release))) + " : il te manque <b>" + gap + " pts</b> pour " + esc(tgt) + ".</span></div>";
@@ -20166,10 +20175,77 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     shvFoot(g, W, H, fmt, V, ink, "#B8CFC3", acc);
     return cv;
   }
+  // 4.59 (Yann, maquette « Ton tournoi en story » validée le 1/12/2026) : l'image du parcours d'un tournoi, tour par tour.
+  // Titre honnête (Ten'Up ne donne pas toujours le nom du tour : jamais « demi-finale »), perf = victoire contre mieux classé (son classement au jour du match).
+  var SHV_W = ["Zéro", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf"];
+  function shvNw(n) { return SHV_W[n] || String(n); }
+  function tourShareV(t) {
+    var rs = (t.rounds || []).filter(function (r) { return r.res === "V" || r.res === "D"; }); if (!rs.length) return null;
+    var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, nv = 0, np = 0, lost = false;
+    var rows = rs.map(function (r) {
+      var i = (t.rounds || []).indexOf(r), mx = trMx(r), rk = trRk(r), o = E.idx(T.normRank(rk || "")), pf = r.res === "V" && !(mx && mx.wo) && o != null && o > cur;
+      if (r.res === "V") nv++; else lost = true; if (pf) np++;
+      var nm = r.opp && r.opp.name ? nameCase(trNm(r.opp.name)) : "Adversaire";
+      return { lab: trLab(i).toUpperCase(), n: nm, rk: rk || "", sc: mx && mx.wo ? "WO" : String((mx && mx.score) || r.score || ""), v: r.res === "V", pf: pf };
+    });
+    if (!nv) return null;
+    var pts = trPtsSum(t), d = E.parseDate(t.to || t.from || rs[rs.length - 1].day), s = function (n) { return n > 1 ? "s" : ""; };
+    var tt = np ? [shvNw(nv) + " tour" + s(nv) + ",", (np === 1 ? "une" : shvNw(np).toLowerCase()) + " perf" + s(np) + "."] : !lost && tourOver(t) ? [shvNw(nv) + " victoire" + s(nv) + ",", "zéro défaite."] : [shvNw(nv) + " tour" + s(nv), "passé" + s(nv) + "."];
+    var tiles = [[String(nv), "tour" + s(nv) + " passé" + s(nv)]]; if (pts) tiles.push(["+" + pts, "points au bilan"]); if (np) tiles.push([String(np), "perf" + s(np)]);
+    return { key: "tournoi-" + t.id, sty: "parcours", eb: "Mon tournoi", pTitle: tt, sub: String(t.name || "Tournoi") + (d ? " · " + MOIS[d.getMonth()] + " " + d.getFullYear() : ""), rounds: rows, tiles: tiles,
+      text: plural(nv, "tour") + " passé" + s(nv) + (np ? " dont " + plural(np, "perf") : "") + " à « " + String(t.name || "mon tournoi") + " »" + (pts ? ", +" + pts + " pts au bilan" : "") + ". Suivi avec Montée." };
+  }
+  // la tête d'Ace dessinée à la main (le canvas ne lit pas son SVG d'un coup) : balle, coutures, yeux rieurs
+  function shvAce(g, cx, cy, r) {
+    g.save(); g.fillStyle = "#D4E64A"; g.beginPath(); g.arc(cx, cy, r, 0, 6.3); g.fill(); g.clip();
+    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = r * .1; g.beginPath(); g.arc(cx - r * 1.35, cy, r * .95, -1, 1); g.stroke(); g.beginPath(); g.arc(cx + r * 1.35, cy, r * .95, Math.PI - 1, Math.PI + 1); g.stroke(); g.restore();
+    g.strokeStyle = "#2A3010"; g.lineWidth = r * .09; g.lineCap = "round";
+    [-1, 1].forEach(function (k) { g.beginPath(); g.arc(cx + k * r * .32, cy - r * .02, r * .15, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); });
+    g.fillStyle = "rgba(240,120,110,.45)"; [-1, 1].forEach(function (k) { g.beginPath(); g.arc(cx + k * r * .52, cy + r * .22, r * .12, 0, 6.3); g.fill(); });
+    g.beginPath(); g.arc(cx, cy + r * .2, r * .2, .2, Math.PI - .2); g.stroke(); g.lineCap = "butt";
+  }
+  function shvDrawParcours(V, fmt) {
+    var W = 1080, st = fmt === "916", H = st ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), X = 84, MW = W - 2 * X, ink = "#F4F3EE", mut = "rgba(244,243,238,.62)", ok = "#6FC28F", ko = "#E88A5E", ba = "#D4E64A", F = SHV_F, SF = "MonteeSerif, Georgia, serif";
+    var bg = g.createRadialGradient(W * .15, 0, 0, W * .15, 0, H * .95); bg.addColorStop(0, "#2D4A35"); bg.addColorStop(.45, "#17231B"); bg.addColorStop(1, "#0E1310"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 6; var ty = H * .53; g.beginPath();
+    g.moveTo(300, ty); g.lineTo(120, H); g.moveTo(780, ty); g.lineTo(960, H); g.moveTo(360, ty); g.lineTo(260, H); g.moveTo(720, ty); g.lineTo(820, H);
+    var my = ty + (H - ty) * .33; g.moveTo(330, my); g.lineTo(750, my); g.moveTo(540, my); g.lineTo(540, H); g.stroke();
+    var n = V.rounds.length, rh = Math.min(st ? 200 : 150, ((st ? 1000 : 640) - 40) / Math.max(n, 3)), ts = st ? 150 : 112, y = st ? 190 : 130;
+    shvAce(g, W - X - 62, y + (st ? 20 : 10), st ? 62 : 48);
+    g.fillStyle = ba; g.font = "800 " + (st ? 38 : 32) + "px " + F; shvSp(g, "6px"); g.fillText(String(V.eb || "").toUpperCase(), X, y); shvSp(g, "0px");
+    g.fillStyle = ink; g.font = "800 " + ts + "px " + SF; shvSp(g, "-3px"); y += st ? 40 : 30;
+    V.pTitle.forEach(function (l) { var fs = ts; g.font = "800 " + fs + "px " + SF; while (g.measureText(l).width > MW && fs > 60) { fs -= 6; g.font = "800 " + fs + "px " + SF; } y += ts * .95; g.fillText(l, X - 4, y); }); shvSp(g, "0px");
+    g.fillStyle = mut; g.font = "600 " + (st ? 42 : 36) + "px " + F; y += st ? 66 : 54; var sb = V.sub; while (g.measureText(sb).width > MW && sb.length > 10) sb = sb.slice(0, -2); if (sb !== V.sub) sb = sb.replace(/\s+\S*$/, "") + "…"; g.fillText(sb, X, y);
+    y += st ? 76 : 50;
+    V.rounds.forEach(function (r, i) {
+      var top = y + i * rh, cy = top + rh / 2, d = Math.min(96, rh * .62);
+      if (i) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X, top, MW, 2); }
+      g.fillStyle = r.v ? ok : ko; g.beginPath(); g.arc(X + d / 2, cy, d / 2, 0, 6.3); g.fill();
+      g.fillStyle = "#10140F"; g.font = "800 " + Math.round(d * .48) + "px " + F; g.textAlign = "center"; g.fillText(r.v ? "V" : "D", X + d / 2, cy + d * .17); g.textAlign = "left";
+      var tx = X + d + 34, sc = r.sc; g.font = "800 " + (st ? 48 : 42) + "px " + F; var sw = sc ? g.measureText(sc).width : 0;
+      g.fillStyle = ink; g.globalAlpha = r.v ? 1 : .6; g.textAlign = "right"; if (sc) g.fillText(sc, X + MW, cy + 16); g.textAlign = "left"; g.globalAlpha = 1;
+      var nmax = MW - d - 34 - sw - 30, ls = st ? 30 : 24, ns = st ? 50 : 40, ks = st ? 36 : 30;
+      g.fillStyle = mut; g.font = "800 " + ls + "px " + F; shvSp(g, "3px"); g.fillText(r.lab, tx, cy - ns * .75); shvSp(g, "0px");
+      g.fillStyle = ink; g.font = "800 " + ns + "px " + F; var nm = r.n; while (g.measureText(nm).width > nmax - (r.pf ? 150 : 0) && nm.length > 4) nm = nm.slice(0, -1); if (nm !== r.n) nm = nm.trim() + "…"; g.fillText(nm, tx, cy + ns * .32);
+      if (r.pf) { var px = tx + g.measureText(nm).width + 16, pw; g.font = "800 " + (ls - 2) + "px " + F; shvSp(g, "2px"); pw = g.measureText("PERF").width + 34; g.fillStyle = "rgba(212,230,74,.18)"; shvRR(g, px, cy + ns * .32 - ls - 4, pw, ls + 16, 22); g.fill(); g.fillStyle = ba; g.fillText("PERF", px + 17, cy + ns * .32 + 2); shvSp(g, "0px"); }
+      if (r.rk) { var ky = cy + ns * .32 + ks + 14; g.fillStyle = ba; g.beginPath(); g.arc(tx + 11, ky - ks * .33, 11, 0, 6.3); g.fill(); g.fillStyle = ink; g.font = "700 " + ks + "px " + F; g.fillText(r.rk, tx + 34, ky); }
+    });
+    y += n * rh + (st ? 70 : 26);
+    var T2 = V.tiles, gap = 28, tw = (MW - gap * (T2.length - 1)) / T2.length, th = st ? 210 : 170;
+    if (y + th < H - (st ? 230 : 170)) T2.forEach(function (t, i) {
+      var tx = X + i * (tw + gap); g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, tx, y, tw, th, 44); g.fill();
+      g.fillStyle = ok; g.font = "800 " + (st ? 96 : 80) + "px " + SF; g.fillText(t[0], tx + 36, y + (st ? 110 : 92));
+      g.fillStyle = mut; g.font = "700 " + (st ? 34 : 30) + "px " + F; shvWrap(g, t[1], tw - 60).slice(0, 2).forEach(function (l, k) { g.fillText(l, tx + 36, y + (st ? 160 : 132) + k * 38); });
+    });
+    shvFoot(g, W, H, fmt, { cta: "Et toi, jusqu'où tu vas ?" }, ink, mut, ba);
+    return cv;
+  }
   function shvDraw(V, fmt) {
     var sty = V.stys ? (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) : V.sty;
     if (sty === "balle") return shvDrawBalle(V, fmt);
     if (sty === "tableau") return shvDrawTableau(V, fmt);
+    if (sty === "parcours") return shvDrawParcours(V, fmt);
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 84, MW = W - 2 * X, col = V.col || "#D4E64A", ink = "#F4F2EE", mut = "#B9B7B0";
     g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H);
@@ -20250,6 +20326,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (V.line) { y += 50; g.fillStyle = mut; g.font = "500 42px " + F; shvWrap(g, V.line, MW).slice(0, 4).forEach(function (l) { if (y + 58 > fTop) return; y += 58; g.fillText(l, X, y); }); }
     shvFoot(g, W, H, fmt, V, ink, mut, "#D4E64A");
     return cv;
+  }
+  // 4.59 : l'image d'une victoire (bouton de la fiche du match, et toast d'Ace après une perf)
+  function winShareV(m) {
+      var gap = 0; try { var oi = E.idx(m.oppRank), ci = E.idx(S.profile.rank); if (oi != null && ci != null) gap = oi - ci; } catch (e) {}
+      var sq = []; try { sq = knownMatches(false).filter(function (x) { return !x.wo && (x.result === "V" || x.result === "D") && x.date <= m.date; }).sort(byDateDesc).slice(0, 6).reverse().map(function (x) { return x.result; }); } catch (e) {}
+      var nvq = sq.filter(function (r) { return r === "V"; }).length, on = nameCase(m.opp || "ton adversaire").replace(/^(\S+)\s+(\S)\S*$/, "$1 $2.");
+      return { key: "victoire-" + m.id, eb: "Victoire" + (m.comp ? " · " + String(m.comp).slice(0, 28) : ""), col: "#6FC28F", title: S.profile.name ? "Bien joué, " + S.profile.name + "." : "Victoire !",
+        sets: setsOf(m.score).slice(0, 3), opp: { n: on, rk: m.oppRank || "" }, badge: gap > 0 ? "Perf · +" + plural(gap, "échelon", "échelons") : "", sq: sq.length >= 3 ? sq : null,
+        line: sq.length >= 3 ? plural(nvq, "victoire", "victoires") + " sur les " + sq.length + " derniers matchs" : "", cta: "Suis ta saison",
+        text: "Victoire " + (m.score || "") + " contre " + on + (m.oppRank ? " (" + m.oppRank + ")" : "") + " ! Suivi avec Montée." };
   }
   function shareVisual(V) { UI.shv = V; if (!UI.shvF) UI.shvF = "45"; loadCardFonts().then(function () { UI.sheet = { k: "shv", v: V.key || "1" }; render(); }); }
   function shvSend() {
@@ -22099,8 +22185,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.58.0" : "4.58.0", // 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.59.0" : "4.59.0", // 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
+      { hero: true, title: "Montée 4.59", text: "Ton tournoi en story : ton parcours tour par tour, prêt pour Instagram ou WhatsApp." },
+      { tag: "Nouveau", tone: "rose", title: "Ton tournoi en story", vis: "sty459", text: "Tournoi fini ? « Partager mon tournoi en story » sous tes chiffres : chaque tour, tes perfs et tes points. Après une perf, Ace te propose aussi l'image de ta victoire." },
       // 4.58 (Yann, 1/12/2026, maquettes validées) : moins seul dans ton tennis, et toujours un prochain tournoi en vue
       { hero: true, title: "Montée 4.58", text: "Ace te trouve ton prochain tournoi, celui qui sert ton cap. Et tes coéquipiers et rivaux se suivent d'un toucher." },
       { tag: "Nouveau", tone: "rose", title: "Ton prochain combat", vis: "cbt458", text: "Rien de prévu avant l'échéance de ton cap ? Sur l'accueil, Ace propose 2 tournois près de chez toi dont le tableau monte jusqu'au niveau à aller chercher. Touche le cœur pour être prévenu de l'ouverture." },
@@ -22322,7 +22411,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["cbt458", "ijt458", "ch449", "ask445", "wy444"] : ["cbt458", "ijt458", "ask445", "ouv443", "ag442"]; // 4.58 : ton prochain combat, ils jouent avec toi ; // 4.49 : ton chantier (montre : iPhone) // 4.45 : Demande à Ace // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
+      var PHARES = IOS ? ["sty459", "cbt458", "ijt458", "ch449", "ask445"] : ["sty459", "cbt458", "ijt458", "ask445", "ouv443"]; // 4.59 : ton tournoi en story ; 4.58 : ton prochain combat, ils jouent avec toi ; // 4.49 : ton chantier (montre : iPhone) // 4.45 : Demande à Ace // 4.43 : l'ouverture des inscriptions ; 4.42 et 4.41 ajoutées (oubliées jusque-là) // 4.33 : annoter depuis la montre // 4.32 : le match en direct // 4.28.1 : annoter tout de suite, ta poule à ta main // 4.28 : Ace point par point (montre, iPhone), avant-match vérifié // 4.25 : 3 étapes, ta part de la journée, squelette ; puis le fil d'Ace // 4.21 : fil d'Ace, bulle, À découvrir ; puis suivis et profil de ton enfant // 4.18 : suivis (4.17) et profil de ton enfant v2 ; 5 pages max (ef416, kidf415 sortent)
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -22400,6 +22489,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span style="display:block;background:#353944;border-radius:18px 18px 18px 6px;padding:10px 13px;margin-top:8px;font-size:14px;font-weight:600;line-height:1.35">La somme de tes 8 meilleures victoires des 12 derniers mois. Il t\'en manque <b style="color:#D4E64A">119</b> pour 15/2.</span>');
     if (k === "ace45") return nvc('<span style="display:flex;gap:12px;align-items:flex-end"><span style="flex:none">' + coBall("nv45", "joie", "sm") + '</span><span style="background:#353944;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.5px;font-weight:600;line-height:1.35">M. Caron a perdu lundi : tes chances jeudi passent à <b style="color:#6FC28F">57 %</b>.</span></span><span style="display:flex;gap:10px;align-items:center;margin-top:8px;background:#2E323B;border-radius:14px;padding:9px 12px">' + nvAv("MC") + '<span style="flex:1;font-size:13px">' + nvPill + "M. Caron a perdu lundi</span></span>");
     if (k === "sy45") return nvc('<span class="nv-k" style="color:#6CB8F0">MONTÉE RELIT TEN\'UP</span>' + [["Sam. 18:00", "Ton match", "#F2F3F5", 0], ["Sam. ≈ 20:30", "Ton résultat est là", "#6FC28F", 1], ["Mar. 8:30", "Nouveau classement relu", "#6FC28F", 1]].map(function (r, i) { return '<span style="display:flex;gap:12px;align-items:center;position:relative;padding:7px 0"><i style="width:12px;height:12px;flex:none;border-radius:6px;background:' + (r[3] ? r[2] : "transparent") + ';box-shadow:inset 0 0 0 2px ' + r[2] + '"></i><span style="width:92px;flex:none;font-size:12.5px;opacity:.7">' + r[0] + '</span><b style="font-size:14px;color:' + r[2] + '">' + r[1] + "</b></span>"; }).join("") + '<span style="font-size:12px;opacity:.6;margin-top:4px">Sans ouvrir l\'app.</span>');
+    if (k === "sty459") { var stR = function (v, l, n, r, sc, pf) { return '<span style="display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:' + (v ? "#6FC28F" : "#E88A5E") + ';color:#10140F;display:grid;place-items:center;font-size:12px;font-weight:800">' + (v ? "V" : "D") + '</span><span style="flex:1;min-width:0"><span style="display:block;font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#B6BAC3">' + l + '</span><b style="font-size:14px">' + n + "</b>" + (pf ? ' <span style="background:rgba(212,230,74,.18);color:#D4E64A;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:800">PERF</span>' : "") + '<span style="display:block;font-size:12px"><span style="color:#D4E64A">●</span> ' + r + '</span></span><b style="font-size:13.5px;opacity:' + (v ? 1 : .6) + '">' + sc + "</b></span>"; };
+      return nvc('<span class="nv-k" style="color:#D4E64A">MON TOURNOI</span><span style="display:block;font-family:Georgia,serif;font-weight:800;font-size:26px;line-height:1.05;margin:6px 0 8px">Deux tours,<br>une perf.</span>' + stR(1, "1ER TOUR", "L. Garnier", "15/3", "6-2 6-3") + stR(1, "2E TOUR", "P. Rivière", "15/1", "4-6 6-3 7-5", 1) + stR(0, "3E TOUR", "M. Caron", "15", "4-6 6-7")); }
     if (k === "cbt458") { var cbR = function (d, n, r, x) { return '<span style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="background:#2E323B;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:800;text-align:center;line-height:1.2">' + d + '</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px">' + n + '</b><span style="font-size:12.5px;color:#B6BAC3"><span style="color:#D4E64A">●</span> ' + r + " · " + x + "</span></span></span>"; };
       return nvc('<span class="nv-k" style="color:#D4E64A">TON PROCHAIN COMBAT</span><span style="display:block;font-size:14px;margin:6px 0 8px;line-height:1.4">Rien de prévu avant la sortie du 2 février. Ton cap demande 2 victoires contre des 15/1 : ces tableaux montent jusque-là.</span>' + cbR("12<br>DÉC", "Open de Noël", "15/4 à 15/1", "14 km") + cbR("26<br>DÉC", "Open d'hiver", "30/1 à 4/6", "48 km")); }
     if (k === "ijt458") { var ijR = function (i, n, r, x) { return '<span style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="width:34px;height:34px;border-radius:50%;background:#2E323B;display:grid;place-items:center;font-size:12px;font-weight:800">' + i + '</span><span style="flex:1"><b style="display:block;font-size:14px">' + n + '</b><span style="font-size:12.5px;color:#B6BAC3"><span style="color:#D4E64A">●</span> ' + r + " · " + x + '</span></span><span style="background:#2E323B;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:700">Suivre</span></span>'; };
@@ -23165,7 +23256,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.qaRun = qaList().length ? (UI.qaRun || 0) + 1 : 0;
       UI.qaDone = { at: Date.now(), label: (m.result === "V" ? "Victoire" : "Défaite") + " contre " + (m.opp && !isAnon(m.opp) ? m.opp : "un " + m.oppRank) };
       UI.qa = null; save(); haptic("success");
-      if (UI.qaOne) { UI.qaOne = null; UI.qaSheet = false; UI.qaRun = 0; UI.qaDone = null; render(); if (!qaNextRound("Annoté, merci !", true)) toast("Annoté, merci !", true); return; }
+      if (UI.qaOne) { UI.qaOne = null; UI.qaSheet = false; UI.qaRun = 0; UI.qaDone = null; render(); if (!qaNextRound("Annoté, merci !", true) && !storyToast(m, "Annoté, merci !", true)) toast("Annoté, merci !", true); return; }
       render();
       setTimeout(function () { if (UI.qaDone && Date.now() - UI.qaDone.at >= 5900) { UI.qaDone = null; if (route() === "") render(); } }, 6000);
     },
@@ -23796,15 +23887,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         text: "Je monte " + S.ahead.rank + " à la sortie du classement du " + rel + " ! Calculé avec Montée." });
     },
     shareWin: function () {
-      var m = UI.draft && S.matches.filter(function (x) { return x.id === UI.draft.id; })[0] || UI.draft; if (!m || m.result !== "V") return;
-      var gap = 0; try { var oi = E.idx(m.oppRank), ci = E.idx(S.profile.rank); if (oi != null && ci != null) gap = oi - ci; } catch (e) {}
-      var sq = []; try { sq = knownMatches(false).filter(function (x) { return !x.wo && (x.result === "V" || x.result === "D") && x.date <= m.date; }).sort(byDateDesc).slice(0, 6).reverse().map(function (x) { return x.result; }); } catch (e) {}
-      var nvq = sq.filter(function (r) { return r === "V"; }).length, on = nameCase(m.opp || "ton adversaire").replace(/^(\S+)\s+(\S)\S*$/, "$1 $2.");
-      shareVisual({ key: "victoire-" + m.id, eb: "Victoire" + (m.comp ? " · " + String(m.comp).slice(0, 28) : ""), col: "#6FC28F", title: S.profile.name ? "Bien joué, " + S.profile.name + "." : "Victoire !",
-        sets: setsOf(m.score).slice(0, 3), opp: { n: on, rk: m.oppRank || "" }, badge: gap > 0 ? "Perf · +" + plural(gap, "échelon", "échelons") : "", sq: sq.length >= 3 ? sq : null,
-        line: sq.length >= 3 ? plural(nvq, "victoire", "victoires") + " sur les " + sq.length + " derniers matchs" : "", cta: "Suis ta saison",
-        text: "Victoire " + (m.score || "") + " contre " + on + (m.oppRank ? " (" + m.oppRank + ")" : "") + " ! Suivi avec Montée." });
+      var m = UI.draft && S.matches.filter(function (x) { return x.id === UI.draft.id; })[0] || UI.draft; if (m && m.result === "V") shareVisual(winShareV(m));
     },
+    // 4.59 : « Voir » du toast d'Ace après une perf, et « Partager mon tournoi en story » du récap
+    shareWinM: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.v; })[0]; var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (m && m.result === "V") shareVisual(winShareV(m)); },
+    trShare: function (el) { var t = toursAll().filter(function (x) { return x.id === (el.dataset.v || (UI.tour || {}).id); })[0], V = t && tourShareV(t); if (V) shareVisual(V); },
     don: function () {
       UI.menu = false;
       if (CONFIG.DON_URL) { window.open(CONFIG.DON_URL, "_blank", "noopener"); render(); }
