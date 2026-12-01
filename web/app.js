@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.52.0",
+    VERSION: "4.53.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -40,6 +40,27 @@
   // 3.45 : Montée+ sur iPhone (App Store) et sur Android (Google Play Billing)
   var PLUS = IOS || ANDROID;
   try { if (ANDROID) document.documentElement.classList.add("is-android"); } catch (e) {}
+  // 4.53 (audit C3, 1/12) : journal local des 50 dernières erreurs, joint (visible et modifiable) au mail « Écris-moi ». Rien ne part tout seul.
+  var ERR_K = "montee.err";
+  function errLog(msg, where) {
+    try {
+      var L = JSON.parse(localStorage.getItem(ERR_K) || "[]"), t = String(msg || "").replace(/\s+/g, " ").slice(0, 160);
+      if (!t) return;
+      var w = String(where || "").replace(/^.*\//, "").slice(0, 40), last = L[L.length - 1];
+      if (last && last.m === t && last.w === w) { last.n = (last.n || 1) + 1; last.at = Date.now(); } else L.push({ at: Date.now(), m: t, w: w });
+      localStorage.setItem(ERR_K, JSON.stringify(L.slice(-50)));
+    } catch (e) {}
+  }
+  try {
+    window.addEventListener("error", function (ev) { errLog(ev.message, ev.filename ? ev.filename + ":" + ev.lineno : ""); });
+    window.addEventListener("unhandledrejection", function (ev) { var r = ev.reason; errLog(r && r.message ? r.message : r, "promesse"); });
+  } catch (e) {}
+  function errMailTail() {
+    var L = []; try { L = JSON.parse(localStorage.getItem(ERR_K) || "[]"); } catch (e) {}
+    var head = "\n\n\n— Pour m'aider (tu peux effacer) —\nMontée " + CONFIG.VERSION + " · " + (IOS ? "iPhone" : ANDROID ? "Android" : "web") + (navigator.userAgent ? " · " + navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, "$1").slice(0, 60) : "");
+    if (!L.length) return head + "\nAucune erreur notée.";
+    return head + "\nDernières erreurs :\n" + L.slice(-10).reverse().map(function (x) { var d = new Date(x.at); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + "h" + ("0" + d.getMinutes()).slice(-2) + " · " + x.m + (x.w ? " (" + x.w + ")" : "") + (x.n > 1 ? " ×" + x.n : ""); }).join("\n");
+  }
   if (IOS) document.documentElement.classList.add("ios");
   // Retour haptique : Taptic Engine sur iPhone, vibration courte sur Android
   // Mode match : l'écran reste allumé (si le téléphone le permet)
@@ -5862,7 +5883,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (PLUS_LOCK()) s += '<span class="mp-foot">Demain, ce chiffre repasse dans Montée+, avec ton cap pour décrocher ' + mpRk(lab(r.target)) + ".</span>" + mpPill("sortie", cp ? "Mon cap pour le " + chRelLab(cp.rel) : "Mon cap");
     } else if (cp && !cp.done) {
       s += '<div class="mp-sep"></div><span class="eyebrow">Et la prochaine ?</span>' +
-        mpRow("Ton cap · avant la sortie du " + esc(chRelLab(cp.rel)), "Bats " + mpX(cp.n, !PLUS_LOCK()) + " " + (cp.n > 1 ? "joueurs classés " : "joueur classé ") + mpRk(lab(cp.lvl)) + " ou mieux", PLUS_LOCK()) +
+        mpRow("Ton cap · avant la sortie du " + esc(chRelLab(cp.rel)), "Bats " + mpX(cp.n, !PLUS_LOCK()) + " " + (cp.n > 1 ? "joueurs classés " : "joueur classé ") + mpRk(lab(cp.lvl)) + " ou mieux", false) + // 4.53 : l'étiquette Montée+ est sur la pastille du bas
         (PLUS_LOCK() ? mpPill("sortie", "Mon cap") : '<a class="go-pill" href="#/coach">Mon cap ' + I.next + "</a>");
     }
     return s + "</div>";
@@ -5914,7 +5935,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var k = cp.won.length, lvl = mpRk(lab(cp.lvl)), counts = W.key && E.idx(T.normRank(W.key.rank || "")) >= cp.lvl;
       var jd = W.key ? JOURS[E.parseDate(W.key.day).getDay()] : "";
       var nx = W.key ? (counts ? "Gagne " + jd + " et tu coches ta " + (k ? (k + 1) + "e" : "1re") + " balle." : "Vendredi ne coche pas de balle, mais une victoire compte quand même pour ton bilan.".replace("Vendredi", jd.charAt(0).toUpperCase() + jd.slice(1))) : "Pas de match prévu cette semaine pour cocher une balle.";
-      s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + (open ? "" : ' <span class="ch-plus">Montée+</span>') + "</small>" +
+      s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + "</small>" + // 4.53 : une seule étiquette Montée+ par carte, sur la pastille du bas
+
         "</div>" +
         '<div class="mp-cap-d' + (open ? "" : " ch-blur") + '">' + capDots(cp.n, k) + "<b>" + (cp.n - k > 1 ? "Encore " + (cp.n - k) + " à aller chercher" : "Plus qu'une à aller chercher") + "</b></div>" +
         '<span class="mp-s">Avant la sortie du ' + esc(chRelLab(cp.rel)) + " · chaque victoire coche une balle.</span>" +
@@ -5922,7 +5944,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var cd = null; try { cd = coachData(); } catch (e) {}
     var tip = cd && Array.isArray(cd.plan) && cd.plan[0];
-    if (tip) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", open ? esc(tip.t) : pwX(tip.t), !open);
+    if (tip) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", open ? esc(tip.t) : pwX(tip.t), false);
     return s + (open ? '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a>" : mpPill("week", "Ma semaine en entier")) + "</div>";
   }
   // 6. Ton objectif : le bilan d'Ace à chaque sortie (pendant la semaine qui suit), mois cochés quand tu as gagné
@@ -6094,7 +6116,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c); sjH = sjHomeHtml();
-      s += watchInHtml() + relDayHtml(c) + goalSortieHtml(c) + wkH0 + plusMomentHtml(c) + freshHtml(c) + courbesRings(c) + trialCardHtml() + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
+      // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), top0 = lk0 ? freshHtml(c) + courbesRings(c) + rd0 + goalSortieHtml(c) + (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : rd0 + goalSortieHtml(c) + wkH0 + plusMomentHtml(c) + freshHtml(c) + courbesRings(c);
+      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
@@ -6118,6 +6142,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var stS = (maint || fl ? (fl >= 2 && !maint ? "Touche pour réparer la connexion. " : "Montée réessaie toute seule. ") : "") + (S.tenup.lastImport ? "Dernier import le " + esc(fdate(S.tenup.lastImport)) : "Récupère tes matchs et la simulation officielle");
       B.sync = '<a class="row" href="#/tenup" style="background:var(--card);border-radius:20px;text-decoration:none"><span class="badge ' + (maint || fl ? "ko" : "ok") + '">' + (maint || fl ? I.warn : I.tenup) + '</span><span class="grow"><span class="t">' + stT + '</span><span class="s">' + stS + "</span></span>" + I.next + "</a>";
     }
+    // 4.53 (audit P8, Yann OK 1/12) : Ten'Up en panne ou en maintenance : on le dit tout en haut, et on rassure (tes données sont là) ; plus en bas dans « À faire »
+    if (S.tenup.linked && !tuOut && !offline() && (S.tenup.fails > 0 || (S.tenup.maintAt && Date.now() - S.tenup.maintAt < 6 * 3600e3)) && s.indexOf("<!--TUDOWN-->") >= 0) {
+      var mt8 = S.tenup.maintAt && Date.now() - S.tenup.maintAt < 6 * 3600e3, fl8 = S.tenup.fails || 0;
+      s = s.replace("<!--TUDOWN-->", '<a class="row tu-down" href="#/tenup" style="background:var(--card);border-radius:20px;text-decoration:none"><span class="badge ko">' + I.warn + '</span><span class="grow"><span class="t">' + (mt8 ? "Ten'Up est en maintenance" : "Ten'Up ne répond pas") + '</span><span class="s">' +
+        (S.tenup.lastImport ? "Tes matchs et tes chiffres sont là, à jour du " + esc(fdate(S.tenup.lastImport).replace(/\.$/, "")) + ". " : "Tes matchs et tes chiffres sont là. ") + (fl8 >= 2 && !mt8 ? "Touche pour réparer la connexion." : "Montée réessaie toute seule.") + "</span></span>" + I.next + "</a>");
+      B.sync = "";
+    }
+    s = s.replace("<!--TUDOWN-->", "");
     B.rate = rateCardHtml();
     B.slot = slotCardHtml();
     B.cordage = "";
@@ -23473,7 +23505,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     goCoach: function () { go(PLUS_LOCK() ? "courbes" : "coach"); },
     // 4.27 : « Noter Montée » (Réglages › Tu aimes Montée ?) : la page d'avis du store, sans plugin
     rateApp: function () { var u = IOS ? "itms-apps://apps.apple.com/app/id" + CONFIG.APPSTORE_ID + "?action=write-review" : NATIVE ? "market://details?id=fr.montennis.app" : "https://play.google.com/store/apps/details?id=fr.montennis.app"; window.open(u, "_system"); },
-    contact: function () { location.href = "mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Montée — mon avis"); },
+    contact: function () { location.href = "mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Montée — mon avis") + "&body=" + encodeURIComponent(errMailTail()); },
     share: function () {
       UI.menu = false; render();
       shareText("Tu montes ce mois-ci ? Montée recalcule ton classement de tennis avant la sortie officielle.");
