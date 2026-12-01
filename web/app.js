@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.62.0",
+    VERSION: "4.62.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12624,7 +12624,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<button class="acr" data-a="cxAsk" data-v="' + esc(CX_EX[k]) + '"><span class="acr-l"><b>' + esc(CX_EX[k]) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>"; }).join("");
     return { title: "Ton coach, à chaque moment", sub: "Touche un moment : Ace te répond avec tes chiffres et un plan.", body: body };
   };
-  function askBar() { return '<form class="ace-ask" data-form="aceAsk" role="search"><input type="text" name="q" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Demande à Ace…" aria-label="Demande à Ace"><button type="submit" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>'; }
+  function askBar() { return '<form class="ace-qb" data-form="aceAsk" role="search"><input type="text" name="q" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Demande à Ace…" aria-label="Demande à Ace"><button type="submit" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>'; }
   function askGo(t) { t = String(t || "").trim().slice(0, 160); if (t.length < 3) return; UI.aceAsks = UI.aceAsks || {}; var id = Date.now().toString(36); UI.aceAsks[id] = t; aceAsk("ask:" + id); render(); haptic("light"); }
   function coAnswer(c, q) {
     if (/^ask:/.test(q)) return askAns(c, q);
