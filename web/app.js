@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.67.0",
+    VERSION: "4.68.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -22606,9 +22606,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.67.0" : "4.67.0", // 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.68.0" : "4.68.0", // 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.64 (Yann, 1/12/2026, maquettes validées) : Ace relie tes matchs entre eux
+      // 4.68 (Yann, 1/12/2026) : Ace se souvient de ce qu'il t'a dit et devance tes questions ; la montre suit son plan
+      { hero: true, title: "Montée 4.68", text: "Ace se souvient de l'objectif qu'il t'a donné et te dit si tu l'as tenu. Après un match à la montre, il t'attend sur l'accueil avec l'essentiel." },
+      { tag: "Nouveau", tone: "rose", title: "Mené ou devant au score", text: "« Quand je suis mené… », « Je mène et je me relâche » : tes points selon le score, le jeu après ton break, et un plan. Sur la montre : le plan d'Ace au changement de côté, le reset du 3-3 au tie-break, et ton ressenti en une touche." },
       { hero: true, title: "Montée 4.67", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient. Et chaque mois, il t'offre 3 analyses complètes." },
       { tag: "Nouveau", tone: "rose", title: "Le moment du match", vis: "wy444", text: "Un tie-break qui t'échappe sur une série ? Ace te le montre point par point, te dit si c'est déjà arrivé cette saison, et te donne le reset pour la prochaine fois. Avant un match, son plan est fait pour CE match : l'adversaire, l'heure, l'enjeu." },
       // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
