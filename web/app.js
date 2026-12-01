@@ -396,7 +396,9 @@
   function annToast(m, msg, ok) { if (m && qaPending(m)) toastAct(msg, "qaOpen", "Annoter", m.id, ok); else if (!storyToast(m, msg, ok)) toast(msg, ok); }
   // 4.59 (Yann, maquette validée le 1/12/2026) : après une perf (victoire contre mieux classé, son classement au jour du match), Ace propose
   // une seule fois l'image à partager. Jamais avant l'annotation : elle passe d'abord.
-  function isPerfWin(m) { if (!m || m.result !== "V" || m.wo) return false; var o = E.idx(T.normRank(m.oppRank || "")), c = ctx().cur; return o != null && o > (c < 0 ? 0 : c); }
+  // 4.67.1 (audit 1/12, Yann OK) : UNE seule définition de la perf (victoire, hors WO, contre mieux classé que toi), pour la story, le waouh, ta saison et tes records
+  function isPerf(m, cur) { if (!m || m.result !== "V" || m.wo) return false; var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o > (cur == null || cur < 0 ? 0 : cur); }
+  function isPerfWin(m) { return isPerf(m, ctx().cur); }
   function storyToast(m, msg, ok) {
     if (!isPerfWin(m) || (S.stAsk || {})[m.id]) return false;
     S.stAsk = S.stAsk || {}; S.stAsk[m.id] = 1; save();
@@ -905,6 +907,13 @@
   // ---------- Rendu ----------
   // Les zones de texte grandissent avec ce qu'on écrit : on voit toujours toute sa note
   function growTa(el) { if (!el || !el.style) return; el.style.height = "auto"; el.style.height = Math.max(el.scrollHeight + 2, 0) + "px"; }
+  // 4.67.1 (audit 1/12, Yann OK) : typographie française, espace insécable avant : ; ! ? % » et après «, dans le texte seulement
+  // (jamais dans les balises, les attributs, ni le contenu d'un champ de saisie)
+  var FR_SKIP = /(<textarea[\s\S]*?<\/textarea>|<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>)/i;
+  function frTx(t) { return t.replace(/ ([:;!?%\u00bb])/g, "\u00a0$1").replace(/\u00ab /g, "\u00ab\u00a0"); }
+  function frSp(html) {
+    return String(html).split(FR_SKIP).map(function (seg, i) { return i % 2 ? seg : seg.replace(/>([^<]+)</g, function (m, t) { return ">" + frTx(t) + "<"; }); }).join("");
+  }
   function render() {
     SVG_N = 0; try { window.MonteeWidgetArt.ballReset(); } catch (e) {}
     if (UI.trRen && route() !== "tournoi/" + UI.trRen) UI.trRen = null; // 3.46.1 : on ne garde pas une épreuve en modification en la quittant
@@ -1039,6 +1048,7 @@
     // 3.49.1 (Yann : l'accueil « clignote » au lancement) : chaque synchro (Ten'Up, montre, joueurs suivis, widgets…) refaisait
     // tout l'écran, et l'écran rejoue son apparition. Sur la même page, on ne met à jour que ce qui a changé (rien ne réapparaît,
     // le défilement, les images et la feuille ouverte restent en place). Changement de page : on redessine tout, comme avant.
+    html = frSp(html); // 4.67.1 (Yann, 1/12) : « : », « ? », « ! », « % » ne partent plus seuls à la ligne
     var rKey = location.hash.split("?")[0];
     // 3.51.0 (Android, quelques clignotements restants) : rendu identique = on ne touche à rien ; même page = mise à jour sur place
     if (UI.lastRKey === rKey && app.firstChild && UI.lastHtml === html) { /* rien n'a changé */ }
@@ -6084,12 +6094,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var v = ms.filter(function (m) { return m.result === "V"; }), sk = 0, bs = 0, bsEnd = null;
     ms.forEach(function (m) { if (m.result === "V") { sk++; if (sk > bs) { bs = sk; bsEnd = m.date; } } else sk = 0; });
     var best = v.filter(function (m) { return E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
-    return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return E.idx(m.oppRank) > cur; }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
+    return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return isPerf(m, cur); }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
   }
   V.arrivee = function () {
     var c = null; try { c = ctx(); } catch (e) {}
     if (!S.arrSeen) { S.arrSeen = E.iso(today()); save(); }
-    if (!c) return '<div class="screen"><a class="btn primary" href="#/">C\'est parti</a></div>';
+    // 4.67.1 (audit 1/12, Yann OK) : calcul indisponible : Ace le dit, au lieu d'un écran avec un seul bouton
+    if (!c) return '<div class="screen wx"><div class="wx-ace">' + coBall("wx:none", "joie", "sm") + '<span class="wx-bub">J\'ai bien reçu tes matchs.</span></div>' +
+      "<h1>On commence ?</h1><p class=\"wx-lead\">Tes matchs sont rangés dans Activité, et l'accueil te dit où tu en es.</p>" + '<div class="wx-sp"></div><a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a></div>';
     try { tzSearch(); } catch (e) {} // le 3e écran : seulement si la recherche de tournois répond
     var cb = ""; try { cb = combatHtml(c); } catch (e) { cb = ""; }
     var N = cb ? 3 : 2, k = Math.min(UI.arrStep || 0, N - 1), p = c.proj, A = arrSeason(c), RK = function (r) { return '<span class="rk-tag">' + esc(r) + "</span>"; };
@@ -10437,7 +10449,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
     var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
     var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return E.idx(m.oppRank) > cur; }).length;
+    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
     var lg = (S.rankLog || []).filter(function (x) { var d = E.parseDate(x.d); return d >= from && d < to; });
     var rf = lg.length ? lg[0].from : null, rt = lg.length ? lg[lg.length - 1].to : null;
     var done = to <= t, ended = done ? lg.length && rt : null;
@@ -10455,7 +10467,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
     var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
     var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return E.idx(m.oppRank) > cur; }).length;
+    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
     // Le classement : changement à la sortie (relevé à la synchro) pour le mois terminé, projection pour le mois en cours
     var from_ = null, to_ = null, projected = false;
     if (done) {
@@ -15065,7 +15077,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (k === "retour") return x.st === "lock" ? "Suis quelques matchs de plus à la montre pour le mesurer." : x.me + " % de balles de break converties, tes adversaires " + x.him + " %.";
     var g = x.g;
     if (x.st === "lock") return "Encore " + plural(4 - g.n, "match") + " " + { perf: "contre des mieux classés", solid: "contre des moins bien classés", mental: "après un 1er set perdu", endu: "en 3 sets", rythme: "de reprise après 3 semaines sans jouer" }[k] + " pour le mesurer.";
-    return cap1(x.what) + " : toi " + g.v + " sur " + g.n + ". Un joueur classé " + P.curL + ", face aux mêmes adversaires : " + Math.round(g.e) + " sur " + g.n + ".";
+    // 4.67.1 (Yann, 1/12) : plus la même phrase sur chaque ligne ; « face aux mêmes adversaires » est dit une fois, en bas de la carte
+    return cap1(x.what) + " : toi " + g.v + " sur " + g.n + " · un\u00a0" + P.curL + " : " + Math.round(g.e) + " sur " + g.n + ".";
   }
   V.comp = function (k) {
     if (!isSup()) { // 3.55 (maquette E) : ta 1re force offerte, le reste flouté
@@ -15335,7 +15348,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (row) return '<button class="card ch-tile ch-btn" ' + at + '><span class="cd3-i' + (capL ? " cd3-cap" : "") + '">' + (capL ? "◎" : "%") + '</span><span class="grow"><b>' + hd + "</b><small>" + sb + '</small></span><span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>') + "</span></button>";
       return '<span class="cd3-r cd3-x" ' + at + '><span class="cd3-i' + (capL ? " cd3-cap" : "") + '">' + (capL ? "◎" : "%") + "</span><span>" + hd + (capL ? " " : ". ") + sb + '.</span><span class="chev">›</span></span>';
     }
-    var lock = PLUS_LOCK(), t = "Tes chances " + (r.down ? "de rester " : "d'être ") + esc(lab(r.target)) + " le " + chRelLab(r.rel);
+    var lock = PLUS_LOCK(), t = "Tes chances " + (r.down ? "de te maintenir " : "d'être ") + esc(lab(r.target)) + " le " + chRelLab(r.rel);
     if (r.wait && !lock) { if (row) return '<div class="card ch-tile">' + CH_WAIT + "</div>"; return '<span class="cd3-r cd3-x"><span class="cd3-i">%</span><span>' + t + " : " + WAIT_P + "</span></span>"; }
     var v = lock ? '<span class="ch-plus">Montée+</span>' : "<b>" + Math.round(r.p * 100) + "\u00a0%</b>";
     if (row) return '<button class="card ch-tile ch-btn" data-a="sheet" data-k="chances" data-v="1">' + chRing(r.p, 40, 5, lock) + '<span class="grow"><b>' + t + "</b><small>" + (r.gap && !r.down ? "Il te manque ≈ " + r.gap + " pts · " : "") + plural(r.up.length, "match prévu", "matchs prévus") + " dans le calcul</small></span>" + (lock ? v : '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span>") + "</button>";
@@ -19315,7 +19328,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (m.date) { var k = m.date.slice(0, 7); months[k] = (months[k] || 0) + 1; }
       if (m.result === "V") {
         if (o != null && (!best || o > E.idx(best.oppRank))) best = m;
-        if (o != null && o > cur) perfs++;
+        if (isPerf(m, cur)) perfs++;
         if (sets.length && sets[0][0] < sets[0][1]) back++;
       }
       if (sets.length === 3) { three.n++; if (m.result === "V") three.v++; }
