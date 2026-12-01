@@ -12250,8 +12250,66 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function acRk(r) { return r ? ' <b class="rk-tag">' + esc(T.normRank(r) || r) + "</b>" : ""; }
   // 4.28.0 : dans la conversation d'Ace, ce que dit ta montre sur ce match (la phrase est gratuite, le détail Montée+)
+  // ===== 4.63.0 (Yann, 1/12 : « à quel moment j'ai lâché ? Tu as l'historique de tous mes matchs, exploite-le ») =====
+  // Le moment du match : le tie-break qui s'échappe sur une série, puis le même film sur tes autres tie-breaks (12 mois, montre).
+  // Gratuit : le moment, la frise point par point, le nombre de tie-breaks partis pareil, le 1er conseil et la tête.
+  // Montée+ : tes chiffres sur la saison (1re balle avant / après l'égalité), ce que tu as noté, son vrai niveau, le plan complet et l'objectif.
+  function cxTbOf(W, won) {
+    var T = (W.P.tbs || []).filter(function (t) { return t.won === won && t.endRun.n >= 3 && t.endRun.w === won && Math.abs(t.endRun.sc[0] - t.endRun.sc[1]) <= 1 && Math.min(t.endRun.sc[0], t.endRun.sc[1]) >= 2; });
+    return T[T.length - 1] || null;
+  }
+  function cxTbHist(m) {
+    var from = E.iso(new Date(E.parseDate(m.date).getTime() - 365 * 864e5)), H = { n: 0, lost: 0, same: 0, wonLate: 0, lf: { n: 0, inn: 0 }, ef: { n: 0, inn: 0 }, df: 0, ms: [] };
+    wpHist(m, 60).forEach(function (x) { if (x.date < from) return; var w = wpOf(x); if (!w) return; (w.P.tbs || []).forEach(function (t) {
+      H.n++; if (!t.won) H.lost++; var lt = cxTbOf(w, false) === t; if (lt) { H.same++; H.ms.push({ m: x, t: t }); } if (t.won && t.late.n >= 2) H.wonLate++;
+      H.lf.n += t.lateFirst.n; H.lf.inn += t.lateFirst.inn; H.ef.n += t.earlyFirst.n; H.ef.inn += t.earlyFirst.inn; H.df += t.lateFirst.df; }); });
+    return H;
+  }
+  function cxTbStrip(t, set) {
+    var cut = -1; t.pts.forEach(function (p, i) { if (cut < 0 && Math.min(p.sc[0], p.sc[1]) >= t.cut) cut = i; });
+    return '<div class="wp-fr" role="img" aria-label="' + esc("Tie-break " + t.me + "-" + t.him + ", point par point") + '"><div class="wp-fs"><span class="wp-fl">' + (t.sup ? "Super TB" : "Tie-break") + "<b>" + t.me + "-" + t.him + '</b></span><span class="wp-fg">' +
+      t.pts.map(function (p, i) { return '<i class="wp-g' + (p.w ? " w" : "") + '">' + (i === cut ? "<small>" + t.cut + "-" + t.cut + "</small>" : p.me ? "<span></span>" : "") + "</i>"; }).join("") +
+      '</span></div><div class="wp-lg"><span><i class="wp-g w"></i>point gagné</span><span><i class="wp-g"></i>point perdu</span><span><i class="wp-d"></i>ton service</span></div></div>';
+  }
+  function cxPtTx(p) { return p.df ? "double faute" : p.ace ? (p.me ? "ton ace" : "son ace") : p.me ? (p.sec ? "sur ta 2e balle" : "sur ta 1re balle") : (p.sec ? "sur sa 2e balle" : "sur sa 1re balle"); }
+  function cxTbAce(m, W, A) {
+    var won = m.result === "V", t = cxTbOf(W, won); if (!t) return null;
+    var sup = isSup() || mdmMatch(m), sn = t.sup ? "super tie-break" : "tie-break du " + wpSetN(t.set), r = t.endRun, run = t.pts.slice(t.pts.length - r.n), df = run.filter(function (p) { return p.df; }).length, sec = run.filter(function (p) { return p.me && p.sec && !p.df; }).length;
+    var bef = W.P.all.won - (won ? r.n : 0), befH = W.P.n - W.P.all.won - (won ? 0 : r.n), H = cxTbHist(m), pc = function (x) { return x.n ? Math.round(x.inn * 100 / x.n) : null; };
+    var how = [df ? plural(df, "double faute", "doubles fautes") : "", sec ? plural(sec, "point perdu", "points perdus") + " sur ta 2e balle" : ""].filter(Boolean).join(" et ");
+    if (!won) {
+      var eq = Math.abs(bef - befH) <= Math.max(3, Math.round((bef + befH) * 0.03));
+      A.push("<b>" + (eq ? "Tu ne l'as pas perdu sur ton tennis. Tu l'as perdu" : "Il a pris un peu plus de points, mais le match s'est décidé") + " à " + r.sc[0] + "-" + r.sc[1] + " dans le " + sn + ".</b> Jusque-là : " + bef + " points pour toi, " + befH + " pour lui. Puis " + r.n + " points d'affilée pour lui" + (how ? ", dont " + how : "") + ".");
+      var lf = pc(H.lf), ef = pc(H.ef);
+      if (H.same >= 2) A.push("Et c'est un film que je connais : <b>c'est le " + (H.same === 2 ? "2e" : H.same + "e") + " tie-break de la saison qui t'échappe comme ça</b>" + (H.lf.n >= 8 && ef - lf >= 12 ? (sup ? ". Au moment chaud, ta 1re balle passe " + Math.round(lf / 10) + " fois sur 10, contre " + Math.round(ef / 10) + " fois sur 10 avant." : ". Et ta 1re balle y est pour quelque chose.") : ". Ce n'est pas un hasard, c'est un moment à travailler."));
+      else A.push("La bonne nouvelle : ce n'est pas un film qui revient. " + (H.n >= 2 ? "Sur tes " + H.n + " tie-breaks à la montre cette saison, c'est le seul qui part comme ça." : "C'est un moment précis, et il se prépare."));
+    } else {
+      A.push("<b>Tu l'as gagné à " + r.sc[0] + "-" + r.sc[1] + " dans le " + sn + " : " + r.n + " points d'affilée pour toi.</b> Jusque-là, c'était " + bef + " points contre " + befH + ".");
+      A.push("C'est ça, un compétiteur : au moment où ça se serre, tu as accéléré au lieu de reculer. Garde-le en tête pour le prochain.");
+    }
+    var X = acCard((t.sup ? "Le super tie-break" : "Le tie-break") + ", point par point", cxTbStrip(t) + run.slice(-3).map(function (p) {
+      return acRow({ sq: p.w ? "V" : "D", l: p.sc[0] + "-" + p.sc[1] + " · " + (p.me ? "ton service" : "son service"), s: esc(cxPtTx(p)) }); }).join(""), hasWatch() ? "" : "");
+    if (won) return X;
+    if (sup && (H.lf.n >= 8 || H.n >= 2)) {
+      var rows = "";
+      if (H.lf.n >= 8) rows += acRow({ l: "Ta 1re balle en tie-break", s: "avant " + t.cut + "-" + t.cut + " : " + pc(H.ef) + " % · à partir de " + t.cut + "-" + t.cut, bar: pc(H.lf), tick: pc(H.ef), cl: pc(H.lf) < pc(H.ef) - 5 ? "r" : "g", v: pc(H.lf) + " %" });
+      if (H.n >= 2) rows += acRow({ l: "Tes tie-breaks à la montre", s: "12 mois · " + plural(H.same, "perdu", "perdus") + " sur une série à la fin", v: (H.n - H.lost) + "-" + H.lost });
+      if ((m.felt || []).indexOf("tendu") >= 0 && (df || sec)) rows += acRow({ l: "Tu as noté", s: "« Tendu sur les points clés » : ta montre te donne raison", v: '<span class="wpt n">noté</span>' });
+      if (rows) X += acCard("Sur tes tie-breaks", rows, H.lf.n >= 8 ? '<span class="acd-f">Le trait : ta 1re balle avant ' + t.cut + "-" + t.cut + ", sur tous tes tie-breaks.</span>" : "");
+    }
+    var c = t.cut + "-" + t.cut;
+    X += cxPlan("Le reset du " + c, [
+      cxIt("g", "Ta 1re balle", "Au corps, à 80 %, à partir de " + c + ".", "Pas plus fort : plus sûre. " + (W.P.key && W.P.key.first.ord.n >= 10 ? "Tu passes " + Math.min(9, Math.round(W.P.key.first.ord.inn * 10 / W.P.key.first.ord.n)) + " premières sur 10 sur les points ordinaires : c'est celle-là qu'il te faut au moment chaud." : "C'est celle qui passe qu'il te faut au moment chaud.")),
+      cxIt("y", "Au changement de côté", "15 secondes de reset.", "Dos au filet, une expiration deux fois plus longue que l'inspiration. Puis une seule consigne : « 1re au corps, je joue long »."),
+      cxIt("g", "À l'entraînement", "10 tie-breaks qui démarrent à " + c + ".", "Avec un gage pour le perdant. C'est la seule façon de rencontrer ce moment-là avant ton prochain match."),
+      cxIt("", "Dans la tête", "Un point, pas un score.", "Mené de 2 points, tu ne remontes pas 2 points : tu en gagnes un. Avant de servir, dis ta cible à voix basse : elle prend la place de la peur.")],
+      "Ton prochain tie-break : 6 premières balles sur 10 à partir de " + c,
+      "<b>Ce que je sais de plus sur toi</b> : " + [H.n >= 2 ? "tes " + H.n + " tie-breaks à la montre" : "", H.lf.n >= 8 ? "ta 1re balle au moment chaud" : "", (m.felt || []).length ? "ce que tu as noté" : "", "ton plan complet et ton objectif"].filter(Boolean).join(", ") + ".");
+    return X;
+  }
   function wpAce(m, A, said) {
     var W = wpOf(m);
+    if (W && !said) { var tbX = null; try { tbX = cxTbAce(m, W, A); } catch (e) { A.length = 0; } if (tbX) return tbX + '<div class="acd">' + wpMoreRow(m) + "</div>"; }
     if (!W) { var gB = glBilan(m); return gB ? '<div class="acd wp-wbl">' + wpBilanHtml(m, gB) + '<button class="acr wbl-more" data-a="sheet" data-k="mdg" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Les chiffres du match</b><small>jeux tenus, breaks, set par set</small></span>' + WP_GO + "</button></div>" : ""; } // 4.32.0 : saisi au changement de côté
     var lk = PLUS_LOCK() && !mdmMatch(m), Y = W.why;
     if (Y && Y.key) { // 4.44.0 : le coach dit ce qui s'est passé, le prouve, puis ce qu'on fait (le bilan)
@@ -12381,11 +12439,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxIt(cl, l, t, d) { return '<div class="wbl-i"><span class="wpt' + (cl ? " " + cl : "") + '">' + l + "</span><p><b>" + t + "</b> " + d + "</p></div>"; }
   // 4.55.0 (Yann, 1/12 : « naturel, pas frustrant et qui donne envie ») : en gratuit, le constat, le 1er conseil et la ligne « Dans la tête » restent en clair ;
   // le reste du plan et l'objectif sont annoncés par le petit « + » d'Ace (rien de flouté). Avec Montée+, tout le plan.
-  function cxPlan(h, items, ob) {
+  function cxPlan(h, items, ob, lkT) {
     var sh = items, more = 0;
     if (!isSup()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
     var obH = ob && (isSup() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
-    var lk = more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
+    var lk = (more || (ob && !obH)) && lkT ? acLock(lkT, "cx") : more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
     return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + "</div>"; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
