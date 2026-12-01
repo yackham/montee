@@ -18,6 +18,8 @@ w.innerHTML=`<svg viewBox="0 0 200 220" width="100%" height="100%" overflow="vis
 <g class="zz" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M150 46h14l-14 16h14"/><path d="M174 14h10l-10 12h10"/></g>
 <path class="ex" d="M100 0 v16 M100 34 v1" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
 <g class="sp" stroke="#D4E64A" stroke-width="5" stroke-linecap="round"><line/><line/><line/><line/><line/><line/></g>
+<g class="nm" fill="currentColor" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-weight="700" font-size="30" text-anchor="middle"><text x="58" y="30">12</text><text x="128" y="30">+30</text><text x="96" y="30">%</text></g>
+<g class="bulb" opacity="0"><g stroke="#F5C518" stroke-width="5" stroke-linecap="round"><line x1="100" y1="-34" x2="100" y2="-46"/><line x1="70" y1="-22" x2="61" y2="-30"/><line x1="130" y1="-22" x2="139" y2="-30"/><line x1="62" y1="4" x2="50" y2="4"/><line x1="138" y1="4" x2="150" y2="4"/></g><path d="M100 -24c-14 0-24 10-24 23 0 9 5 14 9 19 2 3 3 6 3 9h24c0-3 1-6 3-9 4-5 9-10 9-19 0-13-10-23-24-23z" fill="#FFE45C"/><rect x="88" y="29" width="24" height="7" rx="3" fill="#9AA0A8"/><rect x="91" y="37" width="18" height="6" rx="3" fill="#7C828A"/><path d="M93 6c3-4 11-4 14 0" stroke="#E0A800" stroke-width="3" fill="none" stroke-linecap="round"/></g>
 <g class="body">
  <circle cx="100" cy="120" r="82.5" fill="#C9DB3E" filter="url(#${id}z)" opacity=".9"/>
  <circle cx="100" cy="120" r="80" fill="url(#${id}g)"/>
@@ -40,7 +42,8 @@ w.innerHTML=`<svg viewBox="0 0 200 220" width="100%" height="100%" overflow="vis
  <circle cx="100" cy="120" r="80" fill="none" stroke="#7E9214" stroke-opacity=".55" stroke-width="3"/>
 </g></svg>`;
 const q=s=>w.querySelector(s);const el={sh:q('.sh'),dots:[...w.querySelectorAll('.dots circle')],sp:[...w.querySelectorAll('.sp line')],body:q('.body'),face:q('.face'),sg:q('.sg'),sm:q('.sm'),e1:q('.e1'),e2:q('.e2'),h1:q('.h1'),h2:q('.h2'),eo:q('.eo'),eh:q('.eh'),br:q('.br'),band:q('.band'),k1:q('.k1'),k2:q('.k2'),ck:q('.ck'),zz:q('.zz'),ex:q('.ex')};
-w.pose=function(p){p=Object.assign({y:0,sx:1,sy:1,fx:0,fy:0,open:1,happy:0,lx:0,ly:0,brow:0,browA:0,smile:22,band:0,dots:0,spark:0,tilt:0,cheek:0,zz:0,ex:0,wide:0,spin:0},p);
+el.bl=q('.bulb');el.nm=[...w.querySelectorAll('.nm text')];
+w.pose=function(p){p=Object.assign({bulb:0,nums:0,y:0,sx:1,sy:1,fx:0,fy:0,open:1,happy:0,lx:0,ly:0,brow:0,browA:0,smile:22,band:0,dots:0,spark:0,tilt:0,cheek:0,zz:0,ex:0,wide:0,spin:0},p);
  el.body.setAttribute('transform',`translate(100 ${200+p.y}) rotate(${p.tilt}) scale(${p.sx} ${p.sy}) translate(-100 -200) rotate(${p.spin} 100 120)`);
  const hgt=Math.max(0,-p.y);el.sh.setAttribute('rx',56*p.sx*Math.max(.45,1-hgt/160));el.sh.setAttribute('opacity',.2*Math.max(.3,1-hgt/140));
  el.face.setAttribute('transform',`translate(${p.fx} ${p.fy})`);
@@ -57,6 +60,8 @@ w.pose=function(p){p=Object.assign({y:0,sx:1,sy:1,fx:0,fy:0,open:1,happy:0,lx:0,
  el.eo.setAttribute('opacity',1-p.happy);el.eh.setAttribute('opacity',p.happy);
  const b=p.brow; // >0 concentré (intérieur bas), <0 triste (intérieur haut)
  el.br.setAttribute('d',`M64 ${84-0} L90 ${84+b*7} M136 84 L110 ${84+b*7}`);el.br.setAttribute('opacity',p.browA);
+ el.bl.setAttribute('opacity',p.bulb);el.bl.setAttribute('transform',`translate(100 ${30+Math.min(0,p.y)}) scale(${1.5*(.6+.4*p.bulb)}) translate(-100 -10)`);
+ el.nm.forEach((t,i)=>{const k=Math.max(0,Math.min(1,p.nums*3.4-i*1.1));t.setAttribute('opacity',k>0&&k<1?Math.sin(Math.PI*k):0);t.setAttribute('transform',`translate(0 ${18-40*k})`)});
  el.band.setAttribute('transform',`translate(0 ${(1-p.band)*-110})`);
  el.dots.forEach((c,i)=>c.setAttribute('opacity',Math.max(0,Math.min(1,p.dots-i))));
  el.sp.forEach((l,i)=>{const a=(-160+i*28)*Math.PI/180,r1=92+p.spark*8,r2=r1+p.spark*20;l.setAttribute('x1',100+Math.cos(a)*r1);l.setAttribute('y1',120+p.y+Math.sin(a)*r1);l.setAttribute('x2',100+Math.cos(a)*r2);l.setAttribute('y2',120+p.y+Math.sin(a)*r2);l.setAttribute('opacity',p.spark>0.02?Math.min(1,p.spark*1.4):0)});
@@ -100,8 +105,8 @@ const M={
 };
 // Joue un moment une fois (requestAnimationFrame), puis garde la dernière pose ; mouvement réduit : pose finale directe
 function play(w,m,ms){const f=M[m]||M.repos;const red=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const end=m==='arrivee'||m==='joie'?1:m==='repos'?0:.55;if(red){w.pose(f(end));return}
- const t0=performance.now(),D=ms||1600;(function step(now){const u=Math.min(1,(now-t0)/D);w.pose(f(m==='repos'||m==='arrivee'||m==='joie'?u:u*end/1));if(u<1&&w.isConnected)requestAnimationFrame(step)})(t0)}
+ const full=/^(arrivee|joie|fier|reflexion|service|surpris)$/.test(m);const end=full?1:m==='repos'?0:.55;if(red){w.pose(f(end));return}
+ const t0=performance.now(),D=ms||1600;(function step(now){const u=Math.min(1,(now-t0)/D);w.pose(f(m==='repos'||full?u:u*end/1));if(u<1&&w.isConnected)requestAnimationFrame(step)})(t0)}
 function live(w,base){if(w._live)return;w._live=1;const red=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;if(red)return;
  let nb=performance.now()+1500+Math.random()*2500,bl=-1,gx=0,gt=0,ng=performance.now()+3000;w._base=base||{};
  const t0=performance.now();(function st(now){if(!w.isConnected&&(w._seen||now-t0>4000))return;w._seen=w.isConnected||w._seen;if(w._busy){requestAnimationFrame(st);return}
@@ -117,5 +122,13 @@ function commando(w){if(w._cmd)return w;w._cmd=1;const s=w.querySelector('svg'),
  const g=document.createElementNS(N,'g');g.setAttribute('class','cmd-p');g.innerHTML='<g stroke="#1B1F12" stroke-linecap="round" stroke-width="7" opacity=".9"><path d="M42 110 L54 134 M54 106 L64 128"/><path d="M158 110 L146 134 M146 106 L136 128"/></g>';
  s.querySelector('.face').appendChild(g);
  const p0=w.pose;w.pose=function(p){p=p||{};return p0(Object.assign({},p,{band:1,brow:Math.max(p.brow||0,1),browA:Math.max(p.browA||0,1),happy:0}))};w.pose({});return w}
+// 4.64 (Yann, 1/12, « les humeurs d'Ace ») : content = yeux ouverts (les ^^ faisaient croire qu'il dort) ; il réfléchit puis une ampoule s'allume ;
+// « service » = il rebondit sur place comme avant un service (écrans vides, à la place de dort) ; « attend » = il regarde sa bulle « … »
+const _jo=M.joie,_fi=M.fier;
+M.joie=u=>{const j=_jo(u);if(u>.78){const k=eo(seg(u,.78,.94));j.happy=(1-k)*(j.happy||0);j.smile=36;j.cheek=Math.max(j.cheek||0,.8*k);j.open=1}return j};
+M.fier=u=>{const j=_fi(u);if(u>.8){const k=eo(seg(u,.8,.96));j.happy=(1-k)*(j.happy||0);j.open=1;j.cheek=1}return j};
+M.reflexion=u=>{if(u<.6){const sc=Math.sin(u/.6*Math.PI*5);return {lx:7*sc,fx:3*sc,ly:-3,fy:-2,tilt:3*sc,smile:22,open:blink(u,.3),nums:seg(u,.02,.6)}}const k=(u-.6)/.4,j=Math.sin(Math.PI*Math.min(1,k*2));return {y:-22*j,bulb:eo(Math.min(1,k*2.5)),smile:36,cheek:.7,open:1}};
+M.service=u=>{if(u<.72){const k=u/.72*3,f=k%1,c=(f<.1||f>.9)?1:0;return {y:-30*4*f*(1-f),sy:1-.12*c,sx:1+.08*c,ly:5,fy:4,smile:24,open:1}}const k2=eo(seg(u,.72,.92));return {ly:5*(1-k2),fy:4*(1-k2),smile:24+10*k2,cheek:.4*k2,open:1}};
+M.attend=u=>{const t=Math.sin(Math.PI*u);return {lx:-6*t,ly:-4*t,fx:-4*t,fy:-2*t,tilt:-4*t,smile:24+4*t,open:1}};
 root.Balle={make,M,play,live,play2,commando};
 })(window);

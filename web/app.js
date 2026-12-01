@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.63.0",
+    VERSION: "4.65.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -304,7 +304,7 @@
   }
   function palCard(x, m, ace) {
     var d = E.parseDate(m.date);
-    return '<a class="card pal-c' + (ace ? " id-dock" : "") + '" href="#/match/' + esc(m.id) + '">' + (ace ? acePeek(m.result === "V" ? "win:" + m.id : "") + coBall("pal:" + m.id, "joie", "sm") + "</span>" : "") + '<span class="pal-i">' + PAL_ILL[x.k] + '</span><span class="pal-t"><span class="pal-e">Palier · ' + dN(d) + " " + MOIS[d.getMonth()] + "</span><b>" + esc(x.t) + "</b><span>" + esc(x.s) + (x.k === "serie" && /^3 /.test(x.t) && jk("p-serie") ? " Trois de suite : on ne touche plus à rien, même pas aux chaussettes." : "") + '</span></span><span class="pal-go">' + I.next + "</span></a>";
+    return '<a class="card pal-c' + (ace ? " id-dock" : "") + '" href="#/match/' + esc(m.id) + '">' + (ace ? acePeek(m.result === "V" ? "win:" + m.id : "", true) + coBall("pal:" + m.id, "joie", "sm") + "</span>" : "") + '<span class="pal-i">' + PAL_ILL[x.k] + '</span><span class="pal-t"><span class="pal-e">Palier · ' + dN(d) + " " + MOIS[d.getMonth()] + "</span><b>" + esc(x.t) + "</b><span>" + esc(x.s) + (x.k === "serie" && /^3 /.test(x.t) && jk("p-serie") ? " Trois de suite : on ne touche plus à rien, même pas aux chaussettes." : "") + '</span></span><span class="pal-go">' + I.next + "</span></a>";
   }
   function freshHtml(c) {
     if (!freshStart() || (S.prefs || {}).freshHi) return "";
@@ -2546,7 +2546,7 @@
     if (tzAll().length) s += '<div class="tz-k" role="group" aria-label="Type de compétition">' + ["all", "tournoi", "tmc", "indiv"].map(function (k) { return '<button class="chip' + (K === k ? " on" : "") + '" data-a="tzKind" data-v="' + k + '" aria-pressed="' + (K === k) + '">' + KL[k] + "</button>"; }).join("") + "</div>";
     var all = tzShown(); if (!all.length) return s + (tzAll().length ? viduel("tz", K === "tmc" ? "Pas de TMC pour toi" : K === "indiv" ? "Pas d'indivs pour toi" : "Pas de tournoi classique pour toi", "Rien de ce genre dans ce rayon et ces dates. Essaie « Tous », ou élargis la distance.", "") : viduel("tz", "Rien d'ouvert pour toi", "Aucun tournoi pour toi dans ce rayon et ces dates. Élargis la distance ou les semaines.", "")) + "</div>";
     var rec = all.slice().sort(function (a, b) { return b.score - a.score; }), best = tzBest(all);
-    if (best) s += '<button class="card tz-ace id-dock" data-a="tzOpen" data-v="' + esc(best.t.id) + '">' + acePeek("tz:" + best.t.id, true).replace("Je t'explique ?", "Pourquoi lui ?") + coBall("tz:" + best.t.id, "joie") + '</span><span class="eyebrow">Le conseil d\'Ace</span><b>' + esc(best.t.name) + "</b><span>" + esc(fdate(best.t.from)) + " · " + esc(tzWhyCmp(best, all)) + "</span></button>";
+    if (best) s += '<button class="card tz-ace id-dock" data-a="tzOpen" data-v="' + esc(best.t.id) + '">' + acePeek("tz:" + best.t.id, "Pourquoi lui ?") + coBall("tz:" + best.t.id, "joie") + '</span><span class="eyebrow">Le conseil d\'Ace</span><b>' + esc(best.t.name) + "</b><span>" + esc(fdate(best.t.from)) + " · " + esc(tzWhyCmp(best, all)) + "</span></button>";
     var tab = plus && (UI.tzTab || "rec") === "rec" ? "rec" : "date";
     s += '<div class="seg tz-tabs"><button data-a="tzTab" data-v="rec" class="' + (tab === "rec" ? "on" : "") + '">Conseillés' + (plus ? "" : ' <span class="ch-plus">+</span>') + '</button><button data-a="tzTab" data-v="date" class="' + (tab === "date" ? "on" : "") + '">Par date</button></div>';
     var L = tab === "rec" ? rec : all.slice().sort(function (a, b) { return a.t.from < b.t.from ? -1 : 1; });
@@ -6201,7 +6201,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (UI.loading && S.tenup.linked) return s + '<div class="card id-dock vx-sync" role="status">' + acePeek("") + coBall("vx:sync", "concentree") + '<span class="ace-bub">Je lis…</span></span>' +
         '<span class="eyebrow id-pill c-dur">Ten\'Up · synchro</span><b class="vx-t">Je lis tes matchs des 12 derniers mois</b><div class="vx-bar"><i></i></div>' +
         '<span class="vx-s">Ça prend une vingtaine de secondes. Ensuite je calcule ton vrai niveau et ta sortie.</span></div></div>' + tabbar("home");
-      s += '<div class="card id-dock vx-start">' + acePeek("") + coBall("vx:start", "joie") + '<span class="ace-bub">On commence ?</span></span>' +
+      s += '<div class="card vx-start">' + /* 4.63.1 (Yann, 1/12) : plus d'Ace sur « Pour commencer », il n'apportait rien */
         '<span class="eyebrow id-pill c-acc">Pour commencer</span><b class="vx-t">Récupère tes matchs des 12 derniers mois.</b><span class="vx-s">Sans eux, impossible de savoir si tu montes.</span>' +
         '<div class="vx-ln"><span><b class="c-dur">1.</b> Je lis tes matchs des 12 derniers mois</span><span><b class="c-gazon">2.</b> Je calcule ton vrai niveau et ta sortie</span><span><b class="c-acc">3.</b> Je te dis quoi aller chercher</span></div></div>' +
         '<div class="stack"><a class="btn primary" href="#/tenup">' + I.link + " Récupérer depuis Ten'Up</a>" +
@@ -11425,7 +11425,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var A = S.ahead, rel = E.parseDate(A.release);
     reviewWish();
     // 4.2.4 (passe 2) : Ace se pose sur la carte (c'est lui qu'on garde ce jour-là), date en pastille, nouveau classement avec sa balle
-    return '<div class="card hero h3 up fete id-dock ace-prio" role="status">' + feteConfetti() + acePeek("up") + coBall("fete:" + A.release, "joie") + '<span class="ace-bub">On l\'a fait !</span></span>' +
+    return '<div class="card hero h3 up fete id-dock ace-prio" role="status">' + feteConfetti() + acePeek("up") + coBall("fete:" + A.release, "fier") + '<span class="ace-bub">On l\'a fait !</span></span>' +
       '<span class="eyebrow id-pill c-dur">Sortie du ' + esc(flong(rel)) + " · validée</span><span class=\"big\">Tu montes à <b class=\"rk-tag\">" + esc(A.rank) + "</b> !</span>" +
       '<span class="h3-sub">Tu passes de ' + esc(A.from) + " à " + esc(A.rank) + ". Montée t'a déjà mis à jour et calcule la suite depuis " + esc(A.rank) + ".</span>" +
       ballBar(100) + '<button class="go" data-a="goProjection">Ton nouveau cap ›</button></div>';
@@ -11710,7 +11710,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return a.href ? '<a class="cbl-go" href="' + a.href + '">' + esc(a.l) + " ›</a>" : '<button class="cbl-go" data-a="' + a.a + '"' + (a.k ? ' data-k="' + esc(a.k) + '"' : "") + (a.v != null ? ' data-v="' + esc(a.v) + '"' : "") + ">" + esc(a.l) + " ›</button>";
   }
   // 4.9 (Yann, 25/11/2026) : Ace posé sur une carte se touche et ouvre sa conversation sur cette carte (q = le sujet, "" = l'accueil d'Ace)
-  function acePeek(q, ask) { return '<span class="ace-peek" role="button" tabindex="0" data-a="ace" data-v="' + esc(q || "") + '" aria-label="Demander à Ace">' + (ask ? '<span class="ace-bub ace-ask">Je t\'explique ?</span>' : "") /* 4.9.2 (Yann) : la bulle reste, c'est elle qui dit qu'Ace se touche (le ⓘ est parti) */; }
+  // 4.63.1 (Yann, 1/12) : plus de « Je t'explique ? » qui écarte le texte de la carte : un petit « … » animé collé à Ace, comme quelqu'un qui écrit.
+  // ask = true → les points ; ask = texte → une bulle avec ce texte (recherche de tournois : « Pourquoi lui ? »).
+  function acePeek(q, ask) { return '<span class="ace-peek" role="button" tabindex="0" data-a="ace" data-v="' + esc(q || "") + '" aria-label="' + (ask ? "Ace a quelque chose à te dire" : "Demander à Ace") + '">' + (ask === true ? '<span class="ace-bub ace-ask ace-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ask ? '<span class="ace-bub ace-ask">' + esc(ask) + "</span>" : ""); }
   function coBall(id, mood, sz) { return '<span class="cbl-b' + (sz ? " " + sz : "") + '" data-k="' + esc(id) + '" data-id="' + esc(id) + '" data-m="' + (mood || "repos") + '" aria-hidden="true"></span>'; }
   function coachBubble(scr, tips) {
     var t = coPick(scr, tips); if (!t) return "";
@@ -11749,15 +11751,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
       var sz = el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50, b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
-      el.appendChild(b); if (el.classList.contains("cmd") && Balle.commando) Balle.commando(b); // 4.58 : Ace commando (Ton prochain combat)
-      var fin = /^(joie|arrivee|fier|rebond|rire|surpris)$/.test(md) ? 1 : md === "repos" ? 0.1 : md === "dort" ? 0.25 : 0.55, base = Balle.M[md] ? Balle.M[md](fin) : {};
+      el.appendChild(b); if ((el.classList.contains("cmd") || md === "rebond") && Balle.commando) Balle.commando(b); // 4.58 : Ace commando (Ton prochain combat) ; 4.65 : aussi après une défaite quand un match arrive (« je retourne au combat »)
+      var fin = /^(joie|arrivee|fier|rebond|rire|surpris|reflexion|service)$/.test(md) ? 1 : md === "repos" ? 0.1 : md === "dort" ? 0.25 : 0.55, base = Balle.M[md] ? Balle.M[md](fin) : {};
       var red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, fr = el.closest(".ace-fresh .ace-av");
       // 4.4 (Ace plus vivant) : il parle pendant que sa réponse s'écrit, puis prend l'humeur de sa réponse ; en grand, il respire, cligne et regarde autour
       if (fr && !red && Balle.play2) { b.pose(Balle.M.repos(0.1)); var nw = fr.parentNode.querySelectorAll(".aw").length, dur = Math.max(900, Math.min(2400, nw * 28 + 300));
         setTimeout(function () { if (!b.isConnected) return; Balle.play2(b, "parle", dur, base); setTimeout(function () { if (b.isConnected && !b._busy) Balle.play2(b, md, 1600, base); }, dur + 40); }, 900); }
       else if (UI.coPlayed[id + md] || sz < 30) b.pose(base);
-      else { UI.coPlayed[id + md] = 1; if (sz >= 72 && Balle.play2) Balle.play2(b, md, md === "repos" ? 3000 : 1600, base); else Balle.play(b, md, md === "repos" ? 3000 : 1600); }
+      else { UI.coPlayed[id + md] = 1; var du = md === "repos" ? 3000 : md === "reflexion" ? 2600 : md === "service" ? 1900 : 1600; if (sz >= 72 && Balle.play2) Balle.play2(b, md, du, base); else Balle.play(b, md, du); }
       if (sz >= 72 && Balle.live && el.closest(".ace-hero")) Balle.live(b, base);
+      // 4.65 (Yann, 1/12) : Ace posé sur une carte avec ses « … » reste vivant et regarde sa bulle de temps en temps (rien si mouvement réduit)
+      var pk = el.closest(".ace-peek"); if (pk && pk.querySelector(".ace-dots") && Balle.live && Balle.play2 && !red) { setTimeout(function () { if (b.isConnected) Balle.live(b, base); }, 1700); var ivA = setInterval(function () { if (!b.isConnected) return clearInterval(ivA); if (!b._busy) Balle.play2(b, "attend", 2200, base); }, 6500); }
       // Ace de l'accueil : il cligne des yeux et regarde autour de lui toutes les 7 s (rien si mouvement réduit)
       if (el.classList.contains("sm") && md === "repos" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) { var iv = setInterval(function () { if (!b.isConnected) return clearInterval(iv); Balle.play(b, "repos", 3000); }, 7000); }
     });
@@ -11814,7 +11818,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var how = p.status === "descente" && ez ? "Pour rester " + esc(lab(cur)) + " : " + esc(pisteLabel(ez)) + "." : gap ? "Il te manque " + plural(gap, "pt") + " pour " + esc(p.next.label) + (ez && pl.goal === "up" ? " : " + esc(pisteLabel(ez)) + ", et c'est fait." : ".") : "";
     if (f && f.ms) {
       var d = Math.round((f.mean - cur) * 10) / 10, tgt = Math.max(0, Math.min(E.MAX_CALC, cur + Math.round(d)));
-      if (d >= 0.8 && tgt > cur) tips.push({ id: "cb:lvl:" + tgt + ":" + gap, mood: "joie", t: "<b>Tu joues déjà " + esc(lab(tgt)) + ", ton classement est en retard sur ton niveau.</b> " + how, act: { l: "Ma montée", href: "#/projection" } });
+      if (d >= 0.8 && tgt > cur) tips.push({ id: "cb:lvl:" + tgt + ":" + gap, mood: "surpris", t: "<b>Tu joues déjà " + esc(lab(tgt)) + ", ton classement est en retard sur ton niveau.</b> " + how, act: { l: "Ma montée", href: "#/projection" } });
       else if (d <= -0.5) tips.push({ id: "cb:low:" + gap, mood: "reflexion", t: "<b>Tu joues un peu sous ton " + esc(lab(cur)) + " ces derniers mois.</b> " + (p.status === "descente" ? how : "Ton bilan, lui, tient : une bonne série et ça repart."), act: { l: "Ma montée", href: "#/projection" } });
     }
     if (how && p.status !== "montee") tips.push({ id: "cb:gap:" + gap, mood: "concentree", t: "<b>" + how.replace(/ : /, ".</b> ").replace(/^([^<]*)$/, "$1</b>"), act: { l: "Ma montée", href: "#/projection" } });
@@ -12772,7 +12776,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (nm3) F.push(["Prépare-moi ce match", "next"]); if (ez && !Wl0) F.push(["Comment je monte ?", "up"]);
       } else A.push("Pas de défaite ces deux derniers mois. Continue comme ça.");
     } else if (k[0] === "win") {
-      var w = k[1] ? knownMatches(false).filter(function (m) { return m.id === k[1] && m.result === "V"; })[0] || null : coLastPlayed("V", 60); mood = "joie"; // 4.9 : « win:<id> » depuis la carte d'un palier
+      var w = k[1] ? knownMatches(false).filter(function (m) { return m.id === k[1] && m.result === "V"; })[0] || null : coLastPlayed("V", 60); mood = isPerfWin(w) ? "fier" : "joie"; // 4.9 : « win:<id> » ; 4.65 : belle perf = salto depuis la carte d'un palier
       if (w && p.next) {
         var cmU = countedMap(p.next), ptsW = cmU[w.id], oW = E.idx(T.normRank(w.oppRank || ""));
         var untilW = esc(fdate(E.iso(E.leaveDate(w))));
@@ -13587,7 +13591,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Palmarès › Entraînements : toutes tes séances, par mois (celles de la montre avec leur courbe)
   function trainListHtml() {
     var tr = (S.trainings || []).filter(function (t) { return t.date; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0); });
-    var s = tr.length ? "" : '<div class="card empty">' + empIll("mur", "dort") + '<b>Pas encore d\'entraînement</b>' + jkLine("a-mur", "Rien ici. Le mur du club se sent un peu seul.") + '<span class="small">Touche + pour en ajouter un' + (IOS ? ", ou lance « Entraînement » sur ta montre" : "") + '.</span></div>';
+    var s = tr.length ? "" : '<div class="card empty">' + empIll("mur", "service") + '<b>Pas encore d\'entraînement</b>' + jkLine("a-mur", "Rien ici. Le mur du club se sent un peu seul.") + '<span class="small">Touche + pour en ajouter un' + (IOS ? ", ou lance « Entraînement » sur ta montre" : "") + '.</span></div>';
     var cur = "";
     s += '<div class="stack" style="gap:8px">';
     tr.forEach(function (t) {
@@ -14151,7 +14155,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
     else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
     else t += " On regarde la suite ?";
-    return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
+    return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: perf ? "fier" : "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
   // 3.75 : après ta dernière défaite (60 j), Ace arrive déçue puis se concentre sur la suite (jamais de fête)
   // 4.28.0 : « ça s'est joué à rien » : un tie-break, ou un set décisif à deux jeux d'écart au plus (plus un 1-6 au 3e)
@@ -17236,7 +17240,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // K4 : la page du chantier
   V.chantier = function () {
     var C = S.chantier, s = '<div class="screen ch-scr">' + topbar("", "Entraînements");
-    if (!C) return s + '<div class="card empty">' + empIll("cible", "reflexion") + '<b>Pas de chantier en cours</b><span class="small">Un point à travailler, un test chiffré à chaque séance, une cible et une date.</span><button class="btn primary" data-a="chOpen">Choisir mon chantier</button></div>' + chOldHtml() + "</div>";
+    if (!C) return s + '<div class="card empty">' + empIll("cible", "service") + '<b>Pas de chantier en cours</b><span class="small">Un point à travailler, un test chiffré à chaque séance, une cible et une date.</span><button class="btn primary" data-a="chOpen">Choisir mon chantier</button></div>' + chOldHtml() + "</div>";
     var last = chLast(C), wk = chWeek(C), dl = Math.max(0, Math.round((E.parseDate(C.end) - today()) / 864e5)), T = C.tests || [];
     s += '<div class="ch-h">' + catLab(C.cat, "ton chantier") + '<h1 class="sj-h1">' + esc(C.t) + '</h1><span class="small">Depuis le ' + esc(chFmtD(C.start)) + " · semaine " + wk + " sur " + C.weeks + " · J-" + dl + "</span></div>";
     var gain = last ? last.v - C.base : 0, nextP = last ? Math.min(C.target, last.v + 1) : C.base + 1;

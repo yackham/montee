@@ -7442,6 +7442,18 @@ select.tsel { -webkit-appearance: none; appearance: none; font-family: inherit; 
 /* 4.16.5 (Yann, 26/11, Face-à-face) : de l'air autour d'Ace et du bandeau « Prévu », et plus de contours en haut de la fiche */
 .card.id-dock.ff-say { margin-top: 76px; }
 .ff-say > .ace-peek { top: -52px; }
+/* 4.63.1 (Yann, 1/12/2026, maquette validée) : Ace ne décale plus la carte sous son titre. Il se pose sur le coin haut droit,
+   à moitié sur la carte, et sa bulle « Je t'explique ? » reste à côté de lui, dans la carte ; la 1re ligne s'écarte sous la bulle.
+   Seule exception : la carte « Le match » de la fiche joueur (ff-say), où la bulle porte sa phrase. */
+.card.id-dock:not(.ff-say) { margin-top: 0 !important; }
+.card:not(.ff-say) > .ace-peek { top: -14px; right: 8px; }
+.card:not(.ff-say) > .ace-peek .ace-bub { top: 10px; right: 58px; }
+/* 4.63.1 (Yann, 1/12, piste A) : les « … » dans une vraie bulle de conversation, pointe vers Ace ; la carte ne bouge pas */
+.card:not(.ff-say) > .ace-peek .ace-dots { top: 4px; right: 58px; display: inline-flex; align-items: center; gap: 5px; padding: 11px 14px; border-radius: 18px 18px 5px 18px; background: color-mix(in srgb, var(--chip) 80%, var(--ink) 12%) !important; box-shadow: none !important; filter: drop-shadow(0 3px 8px rgba(0,0,0,.18)); overflow: visible; }
+.card:not(.ff-say) > .ace-peek .ace-dots::after { content: ""; position: absolute; right: -6px; bottom: 0; width: 11px; height: 13px; background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M0 0 C0 6 3 10.5 10 12 C5.5 12.4 2.2 11.6 0 10 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M0 0 C0 6 3 10.5 10 12 C5.5 12.4 2.2 11.6 0 10 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+.ace-dots i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--acc-ink); }
+@media (prefers-reduced-motion: no-preference) { .ace-dots i { animation: aceDots 1.4s ease-in-out infinite; } .ace-dots i:nth-child(2) { animation-delay: .18s; } .ace-dots i:nth-child(3) { animation-delay: .36s; } }
+@keyframes aceDots { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .ff-say .ace-bub { bottom: 18px; }
 .jj-note { gap: 10px; padding: 12px 16px; margin-top: 12px; }
 .jj-note span { min-width: 0; } .jj-note i { flex: none; padding-left: 6px; }
