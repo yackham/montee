@@ -14245,11 +14245,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // la toute première lecture des niveaux de tes adversaires n'est pas finie : les chiffres qui en dépendent attendent
   function owWait() { return !!(NATIVE && !S.owDone && S.tenup.linked && !S.tenup.expired && !((S.tenup.fails || 0) > 0) && !offline() && (UI.owBusy || !UI.owRan)); }
+  // L'essentiel du match en une phrase, la même que la réponse d'Ace (le tie-break qui a tout décidé, sinon le verdict du match)
+  function anAceKey(m, W) { var T = [], t = null; try { t = cxTbAce(m, W, T); } catch (e) {}
+    var f = t && T[0] ? T[0] : W.why && W.why.say ? "<b>" + esc(W.why.say) + "</b>" : W.say ? "<b>" + esc(W.say) + "</b>" : "";
+    var b = (f.match(/<b>([\s\S]*?)<\/b>/) || [])[1]; return b ? "<b>" + b + "</b>" : ""; }
   function anHomeCard() {
     var ids = (S.anNew || []).filter(function (id) { return S.matches.some(function (x) { return x.id === id; }); });
     if (!ids.length) return "";
     return ids.slice(0, 2).map(function (id) {
       var m = S.matches.filter(function (x) { return x.id === id; })[0], a = analyse(m), v = m.result === "V";
+      // 4.68.0 (Yann, 1/12, lot 5) : Ace devance. Match compté à la montre : il te dit d'abord où ça s'est joué, et la carte ouvre sa réponse
+      var W = null; try { W = wpOf(m); } catch (e) {} var key = W ? anAceKey(m, W) : "";
+      if (key) return '<div class="card an-home"><span class="eyebrow">Nouveau match · Ace l\'a regardé</span><a class="an-hrow" href="#/match/' + m.id + '"><span class="vd lg ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(isAnon(m.opp) ? "Joueur anonyme" : m.opp) + " · " + esc(m.oppRank || "") + '</b><span class="small">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</span></span>" + I.next + "</a>" +
+        '<div class="kw-say">' + coBall("anh:" + m.id, v ? "joie" : "reflexion", "sm") + "<p>" + key + "</p></div>" +
+        '<button class="kw-go" data-a="ace" data-v="mx:pourquoi:' + esc(m.id) + '">' + (v ? "Pourquoi j'ai gagné ?" : "Pourquoi j'ai perdu ?") + "</button></div>";
       return '<a class="card an-home" href="#/match/' + m.id + '"><span class="eyebrow">Nouveau match · l\'analyse</span><span class="an-hrow"><span class="vd lg ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(isAnon(m.opp) ? "Joueur anonyme" : m.opp) + " · " + esc(m.oppRank || "") + '</b><span class="small">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</span></span>" + I.next + '</span><span class="an-hh">' + esc(a.anon ? "Adversaire anonyme : analyse limitée au score et à ton classement." : a.head) + "</span></a>";
     }).join("");
   }

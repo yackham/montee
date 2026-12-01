@@ -8200,6 +8200,12 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ace-cont-n { background: var(--on-balle, #15170F); color: var(--balle); }
 .ace-cont-t small { color: color-mix(in srgb, var(--on-balle, #15170F) 78%, transparent); }
 .ace-cont-x { background: radial-gradient(circle, color-mix(in srgb, var(--on-balle, #15170F) 14%, transparent) 15px, transparent 16px); color: var(--on-balle, #15170F); }
+/* 4.68.0 (lot 5) : la carte « Nouveau match » quand Ace a regardé le match à la montre */
+.card.an-home a.an-hrow { text-decoration: none; color: inherit; align-self: stretch; }
+.card.an-home a.an-hrow .grow { flex: 1; }
+.card.an-home .kw-say p { font-size: 16px; }
+.card.an-home .kw-go { margin-top: 2px; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
