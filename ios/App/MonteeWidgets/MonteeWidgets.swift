@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import UIKit
+import ActivityKit
 
 // Montée — widgets iPhone.
 // L'app dessine chaque widget d'écran d'accueil en image (mêmes visuels que sur Android, mêmes
@@ -425,6 +426,7 @@ struct MonteeWidgetBundle2: WidgetBundle {
         ChancesWidget()
         FormeWidget()
         SacWidget()
+        LiveMatchWidget()
     }
 }
 
@@ -442,4 +444,112 @@ struct MonteeWidgetBundle: WidgetBundle {
         LockWidget()
         MonteeWidgetBundle2().body
     }
+}
+
+
+// MARK: - 4.62 : le match en direct sur l'écran verrouillé et dans l'île
+// Même structure que dans AppDelegate.swift (l'app la remplit à chaque saisie) : à garder identiques.
+struct MonteeMatchAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var me: [Int]
+        var him: [Int]
+        var cur: Int
+        var serveMe: Bool
+        var setLab: String
+        var tip: String
+        var over: Bool
+    }
+    var opp: String
+    var rank: String
+    var title: String
+}
+
+private let kLiveBalle = Color(red: 212 / 255, green: 230 / 255, blue: 74 / 255)
+
+private struct LiveScoreRows: View {
+    let st: MonteeMatchAttributes.ContentState
+    let opp: String
+    let rank: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            row(name: "Toi", sub: "", games: st.me, other: st.him, serve: st.serveMe && !st.over)
+            row(name: opp.isEmpty ? "Adversaire" : opp, sub: rank, games: st.him, other: st.me, serve: !st.serveMe && !st.over)
+        }
+    }
+    private func row(name: String, sub: String, games: [Int], other: [Int], serve: Bool) -> some View {
+        HStack(spacing: 8) {
+            Circle().fill(kLiveBalle).frame(width: 8, height: 8).opacity(serve ? 1 : 0)
+            Text(name).font(.system(size: 17, weight: .heavy)).lineLimit(1)
+            if !sub.isEmpty { Text(sub).font(.system(size: 13, weight: .semibold)).opacity(0.6) }
+            Spacer(minLength: 6)
+            ForEach(Array(games.enumerated()), id: \.offset) { i, g in
+                let o = i < other.count ? other[i] : 0
+                Text("\(g)")
+                    .font(.system(size: 20, weight: .heavy).monospacedDigit())
+                    .foregroundColor(i == st.cur && !st.over ? kLiveBalle : .white)
+                    .opacity(i == st.cur || g > o ? 1 : 0.55)
+                    .frame(width: 22)
+            }
+        }
+    }
+}
+
+struct LiveMatchWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: MonteeMatchAttributes.self) { ctx in
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Montée · " + ctx.attributes.title).font(.system(size: 13, weight: .bold)).opacity(0.75).lineLimit(1)
+                    Spacer()
+                    Text(ctx.state.setLab).font(.system(size: 13, weight: .semibold)).opacity(0.75)
+                }
+                LiveScoreRows(st: ctx.state, opp: ctx.attributes.opp, rank: ctx.attributes.rank)
+                if !ctx.state.tip.isEmpty {
+                    Divider().overlay(Color.white.opacity(0.12))
+                    Text(ctx.state.tip).font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                }
+            }
+            .padding(14)
+            .foregroundColor(.white)
+            .activityBackgroundTint(Color(red: 22 / 255, green: 24 / 255, blue: 20 / 255).opacity(0.85))
+            .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { ctx in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Text(ctx.state.setLab).font(.system(size: 13, weight: .semibold)).opacity(0.7)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(ctx.state.serveMe ? "tu sers" : "il sert").font(.system(size: 13, weight: .semibold)).opacity(0.7)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LiveScoreRows(st: ctx.state, opp: ctx.attributes.opp, rank: "")
+                        if !ctx.state.tip.isEmpty { Text(ctx.state.tip).font(.system(size: 13, weight: .semibold)).lineLimit(2) }
+                    }
+                }
+            } compactLeading: {
+                HStack(spacing: 4) {
+                    Circle().fill(kLiveBalle).frame(width: 10, height: 10)
+                    Text(liveSets(ctx.state)).font(.system(size: 14, weight: .heavy).monospacedDigit())
+                }
+            } compactTrailing: {
+                Text(liveCur(ctx.state)).font(.system(size: 14, weight: .heavy).monospacedDigit()).foregroundColor(kLiveBalle)
+            } minimal: {
+                Text(liveCur(ctx.state)).font(.system(size: 12, weight: .heavy).monospacedDigit()).foregroundColor(kLiveBalle)
+            }
+            .keylineTint(kLiveBalle)
+        }
+    }
+}
+
+/// les sets finis (« 6-3 ») puis le set en cours (« 4-2 »)
+private func liveSets(_ st: MonteeMatchAttributes.ContentState) -> String {
+    let n = min(st.cur, min(st.me.count, st.him.count))
+    if n == 0 { return st.over ? liveCur(st) : "" }
+    return (0..<n).map { "\(st.me[$0])-\(st.him[$0])" }.joined(separator: " ")
+}
+private func liveCur(_ st: MonteeMatchAttributes.ContentState) -> String {
+    let i = min(st.cur, max(0, min(st.me.count, st.him.count) - 1))
+    guard i < st.me.count, i < st.him.count else { return "0-0" }
+    return "\(st.me[i])-\(st.him[i])"
 }
