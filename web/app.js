@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.56.0",
+    VERSION: "4.57.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7257,6 +7257,26 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!known.length || (k && !rows && cta)) return cta;
     return head + (rows || '<span class="small" style="padding:6px 0 10px">Personne de ce nom dans tes adversaires.</span>') + cta;
   }
+  // 4.56 (audit P3, Yann OK 1/12) : « Ils jouent avec toi » : tes coéquipiers (feuilles de match) et les joueurs que tu croises souvent, à suivre d'un toucher
+  function folSugs() {
+    var F = S.follow || {}, me = String((S.tenup && S.tenup.id) || ""), out = [], seen = {};
+    var add = function (o) { if (!o.id || seen[o.id] || F[o.id] || o.id === me || /^[nm]:/.test(o.id)) return; seen[o.id] = 1; out.push(o); };
+    var mates = [];
+    try { myTeams(true).forEach(function (c) { kpPl(c).forEach(function (p) { if (kpMe(p) || !p.n) return; var n = (p.R && p.R.nR) || 0; if (n) mates.push({ id: String(p.id), name: nameCase(p.n), rank: kpRk(p), n: n, sub: "coéquipier · " + plural(n, "rencontre") }); }); }); } catch (e) {}
+    mates.sort(function (a, b) { return b.n - a.n; });
+    var opps = oppIndex().filter(function (x) { return x.oid && x.v + x.d >= 2; }).sort(function (a, b) { return (b.v + b.d) - (a.v + a.d) || (a.last < b.last ? 1 : -1); })
+      .map(function (x) { return { id: String(x.oid), name: nameCase(x.name), rank: x.rank || "", club: x.oclub || "", sub: "joué " + (x.v + x.d) + " fois · " + x.v + " – " + x.d }; });
+    mates.slice(0, 2).forEach(add); opps.forEach(function (o) { if (out.length < 3) add(o); }); mates.forEach(function (o) { if (out.length < 3) add(o); }); // 2 coéquipiers au plus, puis tes adversaires
+    return out.slice(0, 3);
+  }
+  function folSugHtml() {
+    var L = UI.folSugL = folSugs(); if (!L.length) return "";
+    return '<span class="fol-sec">Ils jouent avec toi<span>' + L.length + '</span></span><div class="blk">' + L.map(function (o, i) {
+      return '<div class="row fol2 fol-sug" data-a="folSugOpen" data-v="' + i + '"><span class="ini">' + esc(initials(o.name)) + '</span><span class="grow"><span class="t">' + esc(o.name) + "</span>" +
+        '<span class="s fol-meta">' + (o.rank ? '<b class="rk-tag fol-rk">' + esc(o.rank) + "</b> · " : "") + esc(o.sub) + "</span></span>" +
+        '<button class="go-pill" data-a="folSug" data-v="' + i + '">Suivre</button></div>';
+    }).join("") + '</div><p class="small">Tes coéquipiers viennent des feuilles de match de tes équipes, les autres de tes matchs (« 2 – 1 » = tes victoires – tes défaites contre lui).</p>';
+  }
   V.faf = function () {
     setTimeout(function () { try { folRefresh(); } catch (e) {} }, 0); // 3.67 : suivis relus à l'ouverture (plus de 4 h)
     var q = UI.faf || (UI.faf = { q: "" }), busy = UI.fafBusy, done = UI.fafHits && !busy && q.q === q.searched;
@@ -7307,6 +7327,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (fn.length) s += '<span class="fol-sec">Du nouveau<span>' + fn.length + '</span></span><div class="blk fol-new">' + fn.map(frow).join("") + "</div>";
         if (fo.length) s += (fn.length ? '<span class="fol-sec">Les autres<span>' + fo.length + "</span></span>" : "") + '<div class="blk">' + fo.map(frow).join("") + "</div>";
       }
+      try { s += folSugHtml(); } catch (e) {}
     } else if (ft === "rec") {
       s += '<div class="blk">' + (rec.length ? rec.map(function (x) { var pr = x.sc.profil || {}, nm = [pr.prenom, pr.nom].filter(Boolean).join(" "); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + ' <span class="muted" style="font-weight:400">· ' + esc(pr.classement || "") + '</span></span><span class="s">' + esc(pr.club || "") + "</span></span>" + I.next + "</button>"; }).join("") : '<span class="small" style="padding:10px 0">Les fiches que tu ouvres apparaîtront ici.</span>') + "</div>";
     } else if (!searching && !oppIndex().length) {
@@ -22900,6 +22921,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     folHelpOk: function () { S.folHelp = true; save(); render(); },
     fafTab: function (el) { UI.fafTab = el.dataset.v; render(); try { mxTabIn(el); } catch (e) {} },
     folOpen: function (el) { var f = (S.follow || {})[el.dataset.id]; if (f && f.hit) openScout(f.hit); },
+    folSug: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); folAdd({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }, o.name, o.rank, o.club); },
+    folSugOpen: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); openScout({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }); },
     recOpen: function (el) { var sc = (S.scout || {})[el.dataset.id]; if (sc && sc.hit) openScout(sc.hit); },
     hcSwap: function (el) {
       var t = (S.trainings || []).filter(function (x) { return x.id === el.dataset.id; })[0], m = UI.draft && mById(UI.draft.id); if (!t || !m) return;
