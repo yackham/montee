@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.53.0",
+    VERSION: "4.54.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2030,8 +2030,9 @@
   }
   function paOpen() {
     var L = paList(), plus = isSup(), rows = L.map(function (o, i) { var n = paNews(o), p = null; try { p = oppWait(o.id) ? null : paChance(o); } catch (e) {} return { o: o, n: n, p: p, h: plus || i === 0 ? paRowHtml(o, n, p) : "" }; });
-    var lock = plus ? "" : L.slice(1).map(function (o) { return paRowHtml(o, { k: "calm", t: "Rien de neuf depuis ta dernière visite." }, null, true); }).join(""); // flou : un texte type, jamais ses vraies nouvelles
-    UI.paSheet = { plus: plus, n: L.length, body: rows.map(function (x) { return x.h; }).join("") + (lock ? '<div class="pa-lock" aria-hidden="true">' + lock + "</div>" : "") };
+    // 4.54.0 (Yann, 1/12) : plus de lignes floutées : une phrase dit ce que Montée+ ajoute
+    var lock = plus || L.length < 2 ? "" : plusInv("Avec Montée+, Ace suit aussi " + (L.length > 2 ? "tes " + (L.length - 1) + " autres prochains adversaires" : "ton autre prochain adversaire") + " et te prévient s'ils bougent.");
+    UI.paSheet = { plus: plus, n: L.length, body: rows.map(function (x) { return x.h; }).join("") + (lock ? '<div class="pa-lock">' + lock + "</div>" : "") };
     S.paSeen = S.paSeen || {};
     rows.forEach(function (x, i) { if (!plus && i > 0) return; var sc = (S.scout || {})[x.o.id]; if (sc && sc.rows) S.paSeen[x.o.id] = { snap: folSnap(sc), p: x.p != null ? x.p : (S.paSeen[x.o.id] || {}).p, at: Date.now() }; });
     var ids = {}; L.forEach(function (o) { ids[o.id] = 1; }); Object.keys(S.paSeen).forEach(function (k) { if (!ids[k] && Date.now() - (S.paSeen[k].at || 0) > 60 * 864e5) delete S.paSeen[k]; });
@@ -2468,7 +2469,7 @@
     var hot = mine ? '<span class="tz-v">' + (mine.wait ? "Tu es en liste d'attente" : "Tu es inscrit") + "</span>" : v.clash.length ? '<span class="tz-w">' + esc("En même temps : " + v.clash[0].t) + "</span>"
       : v.ins ? '<span class="tz-w">' + esc(v.ins.k === "soon" && tzOuvOn(t.id) ? v.ins.txt.replace(/^Inscriptions à partir du/, "Ouverture le") + " · rappel prévu" : v.ins.txt) + "</span>"
       : v.close != null && v.close <= 7 ? '<span class="tz-w">' + esc(v.close === 0 ? "Inscriptions closes ce soir" : "Inscriptions closes dans " + plural(v.close, "jour")) + "</span>"
-      : v.thr || v.rel ? '<span class="tz-v">' + (open ? esc(v.thr ? "Avant que des points sortent (" + fdate(E.iso(v.thr.rel)) + ")" : "Compte pour la sortie du " + fdate(E.iso(v.rel))) : pwX("Avant que des points sortent")) + "</span>" : "";
+      : (v.thr || v.rel) && open ? '<span class="tz-v">' + esc(v.thr ? "Avant que des points sortent (" + fdate(E.iso(v.thr.rel)) + ")" : "Compte pour la sortie du " + fdate(E.iso(v.rel))) + "</span>" : ""; // 4.54.0 : en gratuit, rien de flouté
     return '<button class="row tz-t" data-a="tzOpen" data-v="' + esc(t.id) + '">' + tzBillet(t.from) + '<span class="grow"><span class="t">' + esc(t.name) + '</span><span class="s">' + esc(sub) + "</span>" + (ln ? '<span class="tz-ln">' + ln + "</span>" : "") + hot + "</span>" + tzHeart(t.id) + "</button>";
   }
 
@@ -2491,7 +2492,7 @@
     s += '<div class="seg tz-tabs"><button data-a="tzTab" data-v="rec" class="' + (tab === "rec" ? "on" : "") + '">Conseillés' + (plus ? "" : ' <span class="ch-plus">+</span>') + '</button><button data-a="tzTab" data-v="date" class="' + (tab === "date" ? "on" : "") + '">Par date</button></div>';
     var L = tab === "rec" ? rec : all.slice().sort(function (a, b) { return a.t.from < b.t.from ? -1 : 1; });
     s += '<div class="blk tz-list">' + L.map(function (v) { return tzLine(v, plus || v === best); }).join("") + "</div>";
-    if (!plus) s += '<div class="pa-cta tz-cta"><span><b>Avec Montée+</b> : les tournois classés pour toi : distance, agenda, et le bon moment avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Essayer 1 mois offert ›</button></div>';
+    if (!plus) s += '<div class="pa-cta tz-cta"><span><b>Avec Montée+</b> : les tournois classés pour toi : distance, agenda, et le bon moment avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Découvrir ›</button></div>';
     return s + '<p class="small tz-foot">Lu sur Ten\'Up ' + (S.tzr && S.tzr.at ? agoLab(S.tzr.at) : "") + ". Tu t'inscris et tu paies sur Ten'Up, ouvert dans Montée.</p></div>";
   };
   // 4.6.0 (Yann, 25/11) : tes indispos d'un tournoi, dans Montée. Ten'Up les range en créneaux habituels (jours + heures)
@@ -2767,7 +2768,7 @@
     var dS = function (d) { return fdate(E.iso(d)).replace(/ \d{4}$/, ""); }, when = v.thr ? "fini avant la sortie du " + dS(v.thr.rel) + ", où des points sortent" + (v.thr.need != null ? " : une victoire contre un " + lab(v.thr.need) + " les remplace" : "")
       : "tes victoires compteront à la sortie du " + dS(E.nextRelease(E.parseDate(t.to || t.from)));
     var say = v.clash.length ? "Attention, ça tombe en même temps que " + v.clash.map(function (x) { return x.t.replace(/^Indispo : /, "ton indispo : "); }).join(" et ") + "."
-      : "Rien d'autre ces jours-là, et " + (open ? esc(when) : pwX("tes victoires compteront à la sortie du 2 déc.")) + ".";
+      : "Rien d'autre ces jours-là" + (open ? ", et " + esc(when) : "") + "."; // 4.54.0 : plus de phrase floutée
     if (/\.\.$/.test(say)) say = say.slice(0, -1); // « 6 avr.. » : la date abrégée porte déjà son point
     b += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(t.id) + '">' + coBall("tzv" + t.id, v.clash.length ? "concentree" : "repos", "sm") + '<span class="tzv-bub">' + (v.clash.length ? esc(say) : say) + "</span></div>";
     var soon = v.ins && v.ins.k === "soon" && e && e.open ? fdate(e.open).replace(/ \d{4}$/, "") : "", ouv = soon && tzOuvOn(t.id);
@@ -2778,7 +2779,7 @@
     if (e && !e.wait && e.fmt === "tmc") pr += tzRow("Format", "TMC : plusieurs matchs, même si tu perds le premier", ""); else if (t.kind === "indiv") pr += tzRow("Format", "Indivs : une poule, puis un tableau", "");
     if ((!t.ja || !t.ja.name || t.eps == null) && !(UI.tzFi || {})[t.id] && NATIVE && S.tenup.linked) { UI.tzFi = UI.tzFi || {}; UI.tzFi[t.id] = 1; setTimeout(function () { tzFiche(t); }, 600); } // 4.6.0 : épreuves et juge-arbitre en direct (Yann)
     return { title: t.name, hd: tzHeart(t.id), sub: [fdate(t.from) + (t.to && t.to !== t.from ? " – " + fdate(t.to) : ""), t.club ? insCase(t.club) : ""].filter(Boolean).join(" · "),
-      body: b + '<div class="tzv-h">Pratique</div><div class="tz-sh blk tz-blk tz-c">' + pr + "</div>" + // 4.26.4 (Yann) : la section Pratique dans un encart, comme les autres sections (open ? "" : '<div class="pa-cta"><span><b>Avec Montée+</b> : le bon moment pour chaque tournoi : avant la sortie du classement, avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Essayer 1 mois offert ›</button></div>') +
+      body: b + '<div class="tzv-h">Pratique</div><div class="tz-sh blk tz-blk tz-c">' + pr + "</div>" + // 4.26.4 (Yann) : la section Pratique dans un encart, comme les autres sections (open ? "" : '<div class="pa-cta"><span><b>Avec Montée+</b> : le bon moment pour chaque tournoi : avant la sortie du classement, avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Découvrir ›</button></div>') +
         '<div class="tz-cta">' + (mine ? '<button class="btn primary" data-a="tzMineGo" data-v="' + esc(mine.id) + '">' + (mine.wait ? "Tu es en liste d'attente : voir" : "Tu es inscrit : voir") + '</button>' /* 4.26.4 (Yann) : plus de phrase sous le bouton */
           : '<button class="btn primary" data-a="tzTu" data-v="/tournoi/' + esc(num) + '" data-t="S\'inscrire">S\'inscrire sur Ten\'Up' + (soon ? " dès le " + soon : "") + '</button><p class="small tz-foot">' + (ouv ? "Le tournoi est dans tes favoris : Montée t'envoie un rappel la veille et le jour de l'ouverture, pour t'inscrire parmi les premiers." : 'Ten\'Up s\'ouvre dans Montée avec ta connexion : tu choisis ton épreuve, tes indispos et tu paies sur Ten\'Up. Ton inscription arrive ensuite dans Mes épreuves.') + '</p>') + "</div>" }; // 4.26.4 (Yann) : le bouton reste visible en bas de la feuille
   };
@@ -3184,7 +3185,7 @@
         var mv = z.sp.dir === "same" ? '<span class="pt-mv">= ' + lab(z.sp.cur) + (z.sp.kept ? " · protégé" : "") + "</span>" : '<span class="pt-mv ' + (z.sp.dir === "up" ? "up" : "dn") + '">' + (z.sp.dir === "up" ? "↗ " : "↘ ") + lab(z.sp.proj) + " au " + rdL(z) + "</span>";
         return '<div class="pt-r pt-rl"><div class="pt-h"><b>' + esc(trNm(z.x.name)) + ' <span class="muted">· ' + esc(lab(z.sp.cur)) + "</span></b>" + mv + "</div></div>";
       }).join("") +
-        '<div class="pt-up"><b>Avant ou après ? Montée+ fait le calcul.</b><span class="small">Ce que vaut ta victoire contre chacun avant et après la sortie, le bon moment pour le jouer, et un rappel 5 jours avant.</span><button class="btn primary small" data-a="goSoutenirComp">Essayer 1 mois gratuit</button></div></div>';
+        '<div class="pt-up"><b>Avant ou après ? Montée+ fait le calcul.</b><span class="small">Ce que vaut ta victoire contre chacun avant et après la sortie, le bon moment pour le jouer, et un rappel 5 jours avant.</span><button class="btn soft small" data-a="goSoutenirComp">Découvrir Montée+</button></div></div>';
     }
     // 3.75.0 (Yann, maquette poule-matchs D validée) : la FRISE DU TEMPS. Un seul axe, du début de la poule à sa fin, une ligne par adversaire.
     // Chaque tranche (entre deux sorties du classement) dit son classement prévu (balle) et ce que vaut ta victoire. Seul le MEILLEUR moment
@@ -5804,7 +5805,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="card pmo"><div class="pmo-h"><span class="eyebrow">' + esc(o.ey) + '</span><button class="pmo-x" data-a="plusMomLater" data-t="' + o.type + '" aria-label="Plus tard">' + I.cross + "</button></div>" +
       '<div class="pmo-free"><span class="pmo-tag">Gratuit</span>' + o.free + "</div>" +
       '<div class="pmo-paid"><div class="pmo-ph"><b>' + esc(o.pt) + '</b><span class="cp-plus">Montée+</span></div>' +
-      o.lines.slice(0, 3).map(function (l, i) { return '<div class="pmo-l' + (i ? " bl" : "") + '"' + (i ? ' aria-hidden="true"' : "") + '><span class="pmo-n">' + (i + 1) + "</span><span>" + l + "</span></div>"; }).join("") +
+      o.lines.slice(0, 1).map(function (l, i) { return '<div class="pmo-l"><span class="pmo-n">' + (i + 1) + "</span><span>" + l + "</span></div>"; }).join("") + // 4.54.0 : la 1re ligne en clair, plus de lignes floutées
       '<span class="pmo-foot">' + o.foot + "</span></div>" +
       '<div class="pmo-cta"><button class="btn balle pmo-go" data-a="plusMomGo" data-t="' + o.type + '">' + esc(o.cta) + ' · 1 mois offert</button><button class="linkbtn pmo-later" data-a="plusMomLater" data-t="' + o.type + '">Plus tard</button></div></div>';
   }
@@ -5856,7 +5857,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 1 jour de sortie (% de monter offert ce jour-là), 2 « Ce que ce match change », 3 bilan d'arrivée d'Ace,
   // 4 un seul bouton Montée+ + feuille d'aperçu, 5 ton lundi avec Ace, 6 objectif : bilan à chaque sortie.
   // =====================================================================================
-  function mpPill(k, l) { return '<button class="mp-pill" data-a="plusPrev" data-v="' + esc(k) + '"><span class="ch-plus">Montée+</span>' + esc(l || "Voir") + " ›</button>"; }
+  function mpPill(k, l) { return '<button class="mp-pill" data-a="plusPrev" data-v="' + esc(k) + '"><span class="ch-plus">Montée+</span>' + esc(l || "Découvrir") + " ›</button>"; } // 4.54.0 : « Découvrir », ton d'invitation
   function mpRk(r) { return '<span class="rk-tag">' + esc(r) + "</span>"; }
   function mpX(v, open) { return open ? "<b>" + esc(String(v)) + "</b>" : pwX(v); }
   function mpRow(k, v, plus) { return '<div class="mp-r"><small>' + k + (plus ? ' <span class="ch-plus">Montée+</span>' : "") + "</small><b>" + v + "</b></div>"; }
@@ -5876,15 +5877,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cp = null; try { cp = capData(c); } catch (e) {}
     if (r && r.up.length && !r.down && r.p >= 0.03 && r.p <= 0.97) {
       var pc = Math.round(r.p * 100), lv = (r.lev || []).filter(function (x) { return x.swing >= 0.03; })[0];
-      s += '<div class="mp-sep"></div><span class="eyebrow mp-eh"><span>Et la prochaine ?</span>' + (PLUS_LOCK() ? '<span class="mp-gift">Offert aujourd\'hui</span>' : "") + "</span>" +
+      s += '<div class="mp-sep"></div><span class="eyebrow mp-eh"><span>Et la prochaine ?</span>' + "" + "</span>" +
         '<span class="mp-big"><b>' + pc + ' %</b><small>d\'être ' + mpRk(lab(r.target)) + " le " + esc(chRelLab(r.rel)) + "</small></span>" +
         '<span class="mp-bar"><i style="width:' + Math.max(2, Math.min(100, pc)) + '%"></i></span>' +
         (lv ? mpRow("Le match qui les fait le plus bouger", "Contre " + esc(lv.o.name) + " " + mpRk(lv.o.rank) + ' <span class="mp-ar">→</span> <span class="mp-up">' + Math.round(lv.ifW * 100) + " %</span>", false) : "");
-      if (PLUS_LOCK()) s += '<span class="mp-foot">Demain, ce chiffre repasse dans Montée+, avec ton cap pour décrocher ' + mpRk(lab(r.target)) + ".</span>" + mpPill("sortie", cp ? "Mon cap pour le " + chRelLab(cp.rel) : "Mon cap");
+      if (PLUS_LOCK()) s += '<span class="mp-foot">Ace peut suivre ces chances à chaque sortie, avec ton cap pour décrocher ' + mpRk(lab(r.target)) + ".</span>" + mpPill("sortie");
     } else if (cp && !cp.done) {
       s += '<div class="mp-sep"></div><span class="eyebrow">Et la prochaine ?</span>' +
-        mpRow("Ton cap · avant la sortie du " + esc(chRelLab(cp.rel)), "Bats " + mpX(cp.n, !PLUS_LOCK()) + " " + (cp.n > 1 ? "joueurs classés " : "joueur classé ") + mpRk(lab(cp.lvl)) + " ou mieux", false) + // 4.53 : l'étiquette Montée+ est sur la pastille du bas
-        (PLUS_LOCK() ? mpPill("sortie", "Mon cap") : '<a class="go-pill" href="#/coach">Mon cap ' + I.next + "</a>");
+        mpRow("Ton cap · avant la sortie du " + esc(chRelLab(cp.rel)), PLUS_LOCK() ? "Ace peut te dire combien de victoires il te faut contre des " + mpRk(lab(cp.lvl)) + " ou mieux." : "Bats <b>" + cp.n + "</b> " + (cp.n > 1 ? "joueurs classés " : "joueur classé ") + mpRk(lab(cp.lvl)) + " ou mieux", false) + // 4.54.0 : plus de chiffre flouté // 4.53 : l'étiquette Montée+ est sur la pastille du bas
+        (PLUS_LOCK() ? mpPill("sortie") : '<a class="go-pill" href="#/coach">Mon cap ' + I.next + "</a>");
     }
     return s + "</div>";
   }
@@ -5899,6 +5900,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var relL = chRelLab(p.release);
     rows += mpRow("Ta prochaine sortie, le " + esc(relL), p.status === "montee" ? "Tu montes " + mpRk(lab(p.projected)) : p.status === "descente" ? "Ton maintien n'est pas encore assuré" : "Tu restes " + mpRk(lab(c.cur < 0 ? 0 : c.cur)) + (p.next && p.next.norme ? ", plus que " + Math.max(0, p.next.norme - p.next.total) + " pts" : ""), false);
     var a = null, b = null; try { a = chancesOk(c); if (a && a.up.length) b = chancesOk(c, m.id); } catch (e) {}
+    // 4.54.0 (Yann, 1/12) : en gratuit, plus de chiffres flous : une phrase d'Ace, puis un seul « Découvrir »
+    if (!open) { var rk1 = a && a.up.length ? lab(a.target) : p.next && p.next.label ? p.next.label : lab(Math.min(c.cur + 1, E.MAX_CALC));
+      return '<div class="card mp-c"><span class="eyebrow">Ce que ce match change</span>' + rows + mpRow("Et ensuite ?", "Ace peut suivre ton chemin vers " + mpRk(rk1) + " match après match.", false) + mpPill("after") + "</div>"; }
     if (a && b && a.up.length && !a.down && Math.round(a.p * 100) !== Math.round(b.p * 100)) rows += mpRow("Tes chances d'être " + mpRk(lab(a.target)) + " le " + esc(chRelLab(a.rel)), Math.round(b.p * 100) + ' % <span class="mp-ar">→</span> ' + mpX(Math.round(a.p * 100) + " %", open), !open);
     var lv = a && (a.lev || []).filter(function (x) { return x.swing >= 0.03; })[0];
     if (lv) rows += mpRow("Ton prochain match qui compte", "Contre " + mpX(lv.o.name, open) + (lv.gain ? " : " + mpX("+" + lv.gain + " pts", open) : ""), !open);
@@ -5938,14 +5942,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + "</small>" + // 4.53 : une seule étiquette Montée+ par carte, sur la pastille du bas
 
         "</div>" +
-        '<div class="mp-cap-d' + (open ? "" : " ch-blur") + '">' + capDots(cp.n, k) + "<b>" + (cp.n - k > 1 ? "Encore " + (cp.n - k) + " à aller chercher" : "Plus qu'une à aller chercher") + "</b></div>" +
+        (open ? '<div class="mp-cap-d">' + capDots(cp.n, k) + "<b>" + (cp.n - k > 1 ? "Encore " + (cp.n - k) + " à aller chercher" : "Plus qu'une à aller chercher") + "</b></div>"
+          : '<b class="mp-cap-l">Ace peut compter tes victoires et les cocher pour toi.</b>') + // 4.54.0 : plus de balles floutées
         '<span class="mp-s">Avant la sortie du ' + esc(chRelLab(cp.rel)) + " · chaque victoire coche une balle.</span>" +
         (open ? '<span class="mp-cap-nx">' + nx + "</span>" : "") + "</div>";
     }
     var cd = null; try { cd = coachData(); } catch (e) {}
     var tip = cd && Array.isArray(cd.plan) && cd.plan[0];
-    if (tip) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", open ? esc(tip.t) : pwX(tip.t), false);
-    return s + (open ? '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a>" : mpPill("week", "Ma semaine en entier")) + "</div>";
+    if (tip && open) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", esc(tip.t), false); // 4.54.0 : en gratuit, pas de conseil flouté
+    return s + (open ? '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a>" : mpPill("week")) + "</div>";
   }
   // 6. Ton objectif : le bilan d'Ace à chaque sortie (pendant la semaine qui suit), mois cochés quand tu as gagné
   function goalSortieHtml(c) {
@@ -5972,7 +5977,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="card mp-c"><span class="eyebrow">Ton objectif · ' + mpRk(lab(g.rank)) + " en " + esc(MOIS_L[by.getMonth()]) + "</span>" +
       '<b class="mp-t mp-t3">' + esc(head) + '</b><span class="mp-s">Chaque sortie, Ace fait le point. Les mois cochés sont ceux où tu as gagné au moins un match.</span>' +
       '<div class="mp-mo" role="list">' + mo.map(function (x) { return '<span role="listitem" class="' + (x.ok ? "ok" : "") + (x.now ? " now" : "") + '"><i>' + (x.ok ? I.check : "") + "</i>" + esc(x.l) + "</span>"; }).join("") + "</div>" +
-      '<div class="mp-sep"></div>' + (per ? mpRow("Ton rythme", mpX(plural(per, "victoire") + " par mois", open) + " d'ici " + esc(MOIS_L[by.getMonth()]) + " suffit", !open) : "") +
+      '<div class="mp-sep"></div>' + (per ? mpRow("Ton rythme", open ? "<b>" + plural(per, "victoire") + " par mois</b> d'ici " + esc(MOIS_L[by.getMonth()]) + " suffit" : "Ace peut te donner le rythme qu'il te faut, mois par mois.", false) : "") + // 4.54.0 : plus de chiffre flouté
       (open ? '<a class="go-pill mp-go" href="#/objectif">Mon plan de montée ' + I.next + "</a>" : mpPill("goal", "Mon plan de montée")) + "</div>";
     return s;
   }
@@ -5987,9 +5992,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var D = MP_PREV[k] || MP_PREV.cap, R = null; try { R = plusRows(false); } catch (e) {}
     var rows = R && R.rows ? D.k.map(function (x) { return R.rows[x] || ""; }).join("") : "";
     UI.supFrom = "apercu-" + k;
-    return { title: D.t, sub: isSup() ? "C'est ouvert pour toi avec Montée+." : "Ce que Montée+ te donnerait, tiré de tes matchs. Les chiffres flous s'ouvrent avec l'essai.",
+    return { title: D.t, sub: isSup() ? "C'est ouvert pour toi avec Montée+." : "Ce qu'Ace pourrait faire pour toi avec Montée+, à partir de tes matchs.",
       body: '<div class="mp-prev pw-list">' + rows + "</div>" + (isSup() ? '<button class="btn primary" data-a="sheetClose">Fermer</button>' :
-        plusCta() + '<button class="linkbtn pw-all" data-a="goSoutenirComp">Tout ce que Montée+ t\'ouvre ›</button>') };
+        plusCta()) };
   };
   // 3. Juste après le 1er import : « Ace a lu tes 12 mois », 3 découvertes (la 1re offerte)
   function arrInsights(c) {
@@ -6002,9 +6007,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var by = {}; ms.forEach(function (m) { var o = E.idx(m.oppRank); if (o == null || o < cur) return; (by[o] = by[o] || { o: o, v: 0, n: 0 }).n++; if (m.result === "V") by[o].v++; });
     var blk = Object.keys(by).map(function (k) { return by[k]; }).filter(function (x) { return x.n >= 3 && x.v / x.n < 0.5; }).sort(function (a, b) { return a.v / a.n - b.v / b.n || b.n - a.n; })[0];
-    if (blk) out.push({ ey: "Ce qui te bloque", plus: 1, q: ["Contre les " + mpRk(lab(blk.o)) + ", tu gagnes ", blk.v + " match" + (blk.v > 1 ? "s" : "") + " sur " + blk.n, "."], s: "Le classement contre qui tu bloques, et ce qui change entre tes victoires et tes défaites.", k: "who" });
+    if (blk) out.push({ ey: "Ce qui te bloque", plus: 1, q: ["Contre les " + mpRk(lab(blk.o)) + ", tu gagnes ", blk.v + " match" + (blk.v > 1 ? "s" : "") + " sur " + blk.n, "."], s: "Le classement contre qui tu bloques, et ce qui change entre tes victoires et tes défaites.", k: "who", lk: "Contre les " + mpRk(lab(blk.o)) + ", tu bloques. Ace sait ce qui change entre tes victoires et tes défaites." });
     var cp = null; try { cp = capData(c); } catch (e) {}
-    if (cp) out.push({ ey: "Ta montée", plus: 1, q: ["Pour monter " + mpRk(lab(cp.tgt)) + ", il te faut ", plural(cp.n, "victoire"), " contre des " + mpRk(lab(cp.lvl)) + " ou mieux."], s: "Avec une date, coché tout seul dès qu'un match entre.", k: "cap" });
+    if (cp) out.push({ ey: "Ta montée", plus: 1, q: ["Pour monter " + mpRk(lab(cp.tgt)) + ", il te faut ", plural(cp.n, "victoire"), " contre des " + mpRk(lab(cp.lvl)) + " ou mieux."], s: "Avec une date, coché tout seul dès qu'un match entre.", k: "cap", lk: "Pour monter " + mpRk(lab(cp.tgt)) + ", Ace sait combien de victoires il te faut contre des " + mpRk(lab(cp.lvl)) + " ou mieux." });
     else if (c.proj.status === "montee") out.push({ ey: "Ta montée", q: "Tu montes " + mpRk(lab(c.proj.projected)) + " à la sortie du " + esc(chRelLab(c.proj.release)) + " si rien ne bouge.", s: "Calcul indicatif d'après le barème FFT." });
     return out.slice(0, 3);
   }
@@ -6014,12 +6019,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var L = c ? arrInsights(c) : [], open = isSup(), nV = c ? playedOf(c.proj.matches || []).filter(function (m) { return !m.dbl && !m.wo && m.result === "V"; }).length : 0, nM = c ? playedOf(c.proj.matches || []).filter(function (m) { return !m.dbl && !m.wo; }).length : 0;
     if (!S.arrSeen) { S.arrSeen = E.iso(today()); save(); }
     var s = '<div class="screen mp-arr"><h1 class="mp-h">Ace a lu tes 12 mois<small>' + plural(nM, "match", "matchs") + ", " + plural(nV, "victoire") + ". Voilà " + (L.length > 1 ? L.length + " choses" : "ce") + " que je sais déjà sur toi.</small></h1>";
-    s += '<div class="card cbl mp-ace" role="note"><span class="cbl-b sm" data-m="joie" data-id="arrivee"></span><div class="cbl-t"><span><b>Salut' + (S.profile.name ? " " + esc(S.profile.name) : "") + ", moi c'est Ace.</b> " + (open || L.length < 2 ? "Je te suis à chaque match à partir de maintenant." : "La première est offerte. Les autres s'ouvrent avec ton mois d'essai.") + "</span></div></div>";
+    s += '<div class="card cbl mp-ace" role="note"><span class="cbl-b sm" data-m="joie" data-id="arrivee"></span><div class="cbl-t"><span><b>Salut' + (S.profile.name ? " " + esc(S.profile.name) : "") + ", moi c'est Ace.</b> " + (open || L.length < 2 ? "Je te suis à chaque match à partir de maintenant." : "Avec Montée+, je peux aller plus loin sur chacune.") + "</span></div></div>";
     L.forEach(function (x, i) {
-      var q = Array.isArray(x.q) ? x.q[0] + mpX(x.q[1], open || !x.plus) + x.q[2] : x.q; // textes déjà échappés (rangs en balle jaune)
-      s += '<div class="card mp-d"><span class="eyebrow mp-eh"><span><span class="mp-num">' + (i + 1) + "</span>" + esc(x.ey) + "</span>" + (x.plus && !open ? '<span class="ch-plus">Montée+</span>' : i === 0 && !open ? '<span class="mp-gift">Offert</span>' : "") + '</span><b class="mp-q">' + q + '</b><span class="mp-s">' + esc(x.s) + "</span></div>";
+      // 4.54.0 (Yann, 1/12) : plus de chiffre flouté ni d'étiquette par carte : en gratuit, la découverte Montée+ se dit en clair (x.lk)
+      var q = x.plus && !open && x.lk ? x.lk : Array.isArray(x.q) ? x.q[0] + "<b>" + esc(x.q[1]) + "</b>" + x.q[2] : x.q; // textes déjà échappés (rangs en balle jaune)
+      s += '<div class="card mp-d"><span class="eyebrow mp-eh"><span><span class="mp-num">' + (i + 1) + "</span>" + esc(x.ey) + "</span>" + '</span><b class="mp-q">' + q + '</b><span class="mp-s">' + esc(x.s) + "</span></div>";
     });
-    if (!open && STORE && L.some(function (x) { return x.plus; })) s += '<div class="mp-btns mp-col"><button class="btn balle" data-a="goSoutenirComp">Ouvrir mon mois d\'essai</button><a class="linkbtn" href="#/">Continuer sans</a></div><p class="small mp-legal">Gratuit pendant 1 mois, ' + esc(trialLine().replace(/^puis /, "puis ").split(" · ")[0]) + ". Ton classement, tes chances par match et le face-à-face restent gratuits.</p>";
+    if (!open && STORE && L.some(function (x) { return x.plus; })) s += '<div class="mp-btns mp-col"><button class="btn balle" data-a="goSoutenirComp">Ouvrir mon mois d\'essai</button><a class="linkbtn" href="#/">Continuer sans</a></div><p class="small mp-legal">Gratuit pendant 1 mois, ' + esc(trialLine().replace(/^1 mois offert, /, "")) + " Ton classement, tes chances par match et le face-à-face restent gratuits.</p>";
     else s += '<div class="mp-btns mp-col"><a class="btn primary" href="#/">C\'est parti</a></div>';
     return s + "</div>";
   };
@@ -6616,8 +6622,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         (o.net ? plural(o.n, "match", "matchs") + " · " + plural(o.v, "victoire") + ", " + fmt1(o.e) + " attendue" + (o.e >= 2 ? "s" : "") : "Pas encore net : il faut 4 matchs de chaque côté") + "</span></span>" +
         "<em" + (o.net ? ' class="' + (o.d > 0 ? "pos" : o.d < 0 ? "neg" : "") + '"' : "") + ">" + (o.net ? sg(o.d) : "—") + "</em></div>";
     });
-    return '<div class="card df-card"><div class="ch-hd"><span class="eyebrow">Ce qui te réussit · ' + plural(I2.n, "match", "matchs") + '</span><span class="ch-plus">Montée+</span></div><b class="m2-t">' + head + "</b>" +
-      '<div class="df-list' + (lock ? " ch-blur" : "") + '">' + rows.join("") + "</div>" +
+    return '<div class="card df-card"><div class="ch-hd"><span class="eyebrow">Ce qui te réussit · ' + plural(I2.n, "match", "matchs") + '</span>' + chPlusTag() + '</div><b class="m2-t">' + head + "</b>" +
+      (lock ? plusInv("Ace peut te montrer, ligne par ligne, ce qui te fait gagner plus que prévu.") : '<div class="df-list">' + rows.join("") + "</div>") +
       (lock ? mpPill("who") : '<div class="ls-foot"><button class="go-pill" data-a="sheet" data-k="ciCalc" data-v="1">Le calcul ' + I.next + "</button></div>") + "</div>";
   }
   // 3.55 : mode rebond. 3 défaites de suite (simples, hors W.O.), la dernière il y a moins de 30 jours
@@ -6992,7 +6998,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var have = p.status === "montee" ? p.projected : cur + frac, prog = Math.max(0, Math.min(1, (have - g.from) / Math.max(1, g.rank - g.from)));
     var exp = Math.max(0, Math.min(1, (t - at) / Math.max(1, by - at)));
     var lock = PLUS_LOCK();
-    var s = '<div class="card gp2"><div class="ch-hd"><span class="eyebrow">Ton plan de montée</span><span class="ch-plus">Montée+</span></div>';
+    var s = '<div class="card gp2"><div class="ch-hd"><span class="eyebrow">Ton plan de montée</span>' + chPlusTag() + "</div>";
     s += '<div class="gp2-tr"><i style="width:' + Math.round(prog * 100) + '%"></i><em style="left:' + Math.round(exp * 100) + '%"></em></div>' +
       // Montée+ (Yann, 19/11) : des points, pas un « % du chemin » opaque ; le repère = le temps écoulé
       (p.status !== "montee" && p.next && p.next.norme ? '<div class="gp2-l"><span><b>' + p.next.total + "</b> / " + p.next.norme + " pts pour " + esc(lab(Math.min(cur + 1, E.MAX_CALC))) + "</span><span>il en manque " + Math.max(0, p.next.norme - p.next.total) + "</span></div>" : "") +
@@ -7000,7 +7006,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Ce qu'il te faut encore
     var steps = [], wGoal = null;
     try { var w1 = winsFor(c, Math.min(cur + 1, g.rank)); steps.push({ n: w1.n, r: Math.min(cur + 1, g.rank), lvl: w1.lvl, w: w1 }); if (g.rank > cur + 1) { wGoal = winsFor(c, g.rank); steps.push({ n: wGoal.n, r: g.rank, lvl: wGoal.lvl, total: true, w: wGoal }); } } catch (e) {}
-    if (steps.length) s += '<div class="ch-sep"></div><span class="ch-h">Il te faut encore</span><div class="gp2-need' + (lock ? " ch-blur" : "") + '">' + steps.map(function (x) {
+    if (steps.length && lock) s += '<div class="ch-sep"></div><span class="ch-h">Il te faut encore</span>' + plusInv("Ace peut te dire combien de victoires il te faut, contre qui, et à quel rythme.");
+    else if (steps.length) s += '<div class="ch-sep"></div><span class="ch-h">Il te faut encore</span><div class="gp2-need">' + steps.map(function (x) {
       var tp = x.w && x.w.top != null && x.w.top <= x.n ? x.w.top : null, k = tp != null ? tp : x.n;
       return '<span><b>' + (k > 12 ? "12+" : k) + "</b>" + (k > 1 ? "victoires" : "victoire") + " contre des " + (tp != null ? esc(lab(x.r)) + (x.n > tp && x.n <= 12 ? " (ou " + x.n + " en mêlant des " + esc(lab(x.lvl)) + ")" : "") : esc(lab(x.lvl)) + " ou " + esc(lab(x.r))) + (steps.length > 1 ? " pour " + esc(lab(x.r)) : "") + "</span>";
     }).join("") + "</div>";
@@ -7015,7 +7022,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       mo.push({ l: MOIS[m0.getMonth()].replace(/\.$/, ""), v: nV, past: past, cur: m0.getMonth() === t.getMonth() && m0.getFullYear() === t.getFullYear() });
     }
     var mx = Math.max(per, 1, Math.max.apply(null, mo.map(function (x) { return x.v; })));
-    s += '<div class="ch-sep"></div><span class="ch-h">Ton rythme</span><div class="gp2-mo' + (lock ? " ch-blur" : "") + '">' + mo.map(function (x) {
+    if (!lock) s += '<div class="ch-sep"></div><span class="ch-h">Ton rythme</span><div class="gp2-mo">' + mo.map(function (x) {
       var h = x.past ? x.v : per;
       return '<div class="' + (x.past ? "d" : "n") + (x.cur ? " c" : "") + '"><small>' + (x.past ? x.v : per) + '</small><i style="height:' + Math.max(6, Math.round(h / mx * 100)) + '%"></i><span>' + esc(x.l) + "</span></div>";
     }).join("") + "</div>" +
@@ -7476,7 +7483,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var tips = revTips(L); if (!tips.length) return "";
     var open = !!((UI.rvOpen || {})[id]), lock = PLUS_LOCK();
     if (!open) return '<button class="rv2-more" data-a="rvToggle" data-id="' + esc(id) + '"><span>Ton plan · ' + plural(tips.length, "consigne") + '</span><span class="ch-plus">Montée+</span>' + I.next + "</button>";
-    return '<span class="ch-h">Ton plan pour la revanche</span><ol class="rv2-pl' + (lock ? " ch-blur" : "") + '">' + tips.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + "</ol>" +
+    return '<span class="ch-h">Ton plan pour la revanche</span>' + (lock ? plusInv("Ace a préparé " + plural(tips.length, "consigne") + " pour la revanche, tirées de votre dernier match.") : '<ol class="rv2-pl">' + tips.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + "</ol>") +
       (lock ? mpPill("plan", "Préparer ma revanche") : "") + '<button class="rv2-more up" data-a="rvToggle" data-id="' + esc(id) + '"><span>Replier</span>' + I.next + "</button>";
   }
   function revancheHtml(id, pr, rows, mine, od) {
@@ -7488,14 +7495,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var since = function (list) { var v = 0, dd = 0; list.forEach(function (m) { if (!m.date || !L.date || m.date <= L.date || m.wo || m.dbl) return; if (m.result === "V") v++; else if (m.result === "D") dd++; }); return { v: v, d: dd }; };
     var me = since(S.matches), him = since(rows || []);
     var tips = revTips(L), open = !!((UI.rvOpen || {})[id]);
-    var s = '<div class="card rv2"><div class="ch-hd"><span class="eyebrow">La revanche</span><span class="ch-plus">Montée+</span></div><b class="rv2-t">' + title + "</b>" +
+    var s = '<div class="card rv2"><div class="ch-hd"><span class="eyebrow">La revanche</span>' + chPlusTag() + '</div><b class="rv2-t">' + title + "</b>" +
       (L.score ? '<span class="rv2-sc">' + esc(L.score) + (d ? " · " + esc(fdate(L.date)) : "") + "</span>" : "");
     // 3.54.1 (Yann : « un peu massif ») : repliée par défaut : le résumé, tes chances (gratuites), et « Ton plan » à déplier
     var chance = od && od.p != null ? '<span class="ch-how">Tes chances aujourd\'hui : <b>' + Math.round(od.p * 100) + " %</b>.</span>" : "";
     if (!open) return s + '<button class="rv2-more" data-a="rvToggle" data-id="' + esc(id) + '"><span>' + (tips.length ? "Ton plan pour la revanche · " + plural(tips.length, "consigne") : "Depuis votre match") + "</span>" + I.next + "</button>" + chance + "</div>";
     s += '<div class="ch-sep"></div><span class="ch-h">Depuis</span><div class="rv2-since"><span><b>Toi</b>' + me.v + " V – " + me.d + " D</span>" + (rows && rows.length ? "<span><b>" + esc(first) + "</b>" + him.v + " V – " + him.d + " D</span>" : "") + "</div>";
     if (tips.length) {
-      s += '<div class="ch-sep"></div><span class="ch-h">Ton plan pour la revanche</span><ol class="rv2-pl' + (lock ? " ch-blur" : "") + '">' + tips.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + "</ol>";
+      s += '<div class="ch-sep"></div><span class="ch-h">Ton plan pour la revanche</span>' + (lock ? plusInv("Ace a préparé " + plural(tips.length, "consigne") + " pour la revanche, tirées de votre dernier match.") : '<ol class="rv2-pl">' + tips.map(function (x) { return "<li><b>" + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></li>"; }).join("") + "</ol>");
     }
     s += chance; // les chances restent gratuites (pas de pay-to-win)
     if (lock) s += mpPill("plan", "Préparer ma revanche");
@@ -9009,9 +9016,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<div class="nm2-col"><span class="nm2-cl">' + lab0 + " · " + list.length + '</span><span class="nm2-k"><b>' + r1(avg(list, "bw")) + '</b><small>breaks pris</small></span><span class="nm2-k"><b>' + r1(avg(list, "bl")) + '</b><small>breaks perdus</small></span><span class="nm2-k"><b>' + (dfHi(list) != null ? dfHi(list) + " %" : "–") + "</b><small>avec 5+ doubles fautes</small></span></div>";
     };
     var bars = last.map(function (m) { var g = get(m), b = (g.bw || 0) - (g.bl || 0), h = Math.min(100, Math.abs(b) * 22 + 8); return '<span class="nm2-b ' + (m.result === "V" ? "v" : "d") + '"><i class="' + (b >= 0 ? "up" : "dn") + '" style="height:' + h + '%"></i></span>'; }).join("");
-    return '<div class="card nm2-tr"><div class="ch-hd"><span class="eyebrow">Tes chiffres · ' + plural(ms.length, "match", "matchs") + '</span><span class="ch-plus">Montée+</span></div>' + (lock ? '<span class="eyebrow pw-ey">Ton 1er constat · offert</span>' : "") + '<b class="nm2-big">' + esc(head) + "</b>" +
-      '<div class="nm2-cols' + (lock ? " ch-blur" : "") + '">' + col("Victoires", V) + col("Défaites", D) + "</div>" +
-      '<span class="nm2-l">Breaks pris − perdus, tes ' + plural(last.length, "dernier match", "derniers matchs") + '</span><div class="nm2-bars' + (lock ? " ch-blur" : "") + '">' + bars + "</div>" +
+    return '<div class="card nm2-tr"><div class="ch-hd"><span class="eyebrow">Tes chiffres · ' + plural(ms.length, "match", "matchs") + "</span>" + chPlusTag() + "</div>" + (lock ? '<span class="eyebrow pw-ey">Ton constat du moment</span>' : "") + '<b class="nm2-big">' + esc(head) + "</b>" +
+      (lock ? plusInv("Ace peut comparer tes victoires et tes défaites, break par break, match après match.") // 4.54.0 : plus de colonnes floutées
+        : '<div class="nm2-cols">' + col("Victoires", V) + col("Défaites", D) + "</div>" +
+      '<span class="nm2-l">Breaks pris − perdus, tes ' + plural(last.length, "dernier match", "derniers matchs") + '</span><div class="nm2-bars">' + bars + "</div>") +
       (lock ? plusCta() : '<span class="ch-how">Les matchs suivis à la montre comptent aussi. Barre vers le haut : tu as pris plus de breaks que tu n\'en as rendu.</span>') + "</div>";
   }
   function planCheckHtml(m) {
@@ -9352,7 +9360,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var M = mdmOf(), nm = D.name || D.first || "", nx = esc(fdate(mdmNext()));
       var off = !M && key ? '<div class="tp-mdm"><span class="eyebrow">Ton match Montée+ du mois</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Un match par mois : le plan complet et le suivi de tes objectifs' + (IOS ? ", et ta montre a son match offert" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
         : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (M ? "Ton match offert de ce mois est pris" + (M.n ? " (" + esc(M.n) + ")" : "") + ". Le prochain : le " + nx + "." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
-      s += '<div class="tp-lock"><div class="tp-veil" aria-hidden="true">' + body + "</div>" + off + "</div>";
+      s += '<div class="tp-lock">' + off + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
     }
     else s += body;
     var src = [];
@@ -10564,7 +10572,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.57 (Yann, offre Montée+ P1) : la page Montée+ parle de TES matchs, rangée par moment.
   // Non abonné : les titres se lisent, seul le chiffre clé est flouté. Abonné : la même liste, ouverte, avec des liens.
   function plusRows(open) {
-    var X = function (v) { return open ? "<b>" + esc(String(v)) + "</b>" : pwX(v); }, c = null, d = null, cp = null, ch = null, P = null, pl = null, out = "";
+    // 4.54.0 (Yann, 1/12) : plus aucun chiffre flouté, même en gratuit : on montre ce qu'Ace a trouvé, le détail reste dans Montée+
+    var X = function (v) { return "<b>" + esc(String(v)) + "</b>"; }, c = null, d = null, cp = null, ch = null, P = null, pl = null, out = "";
     try { c = ctx(); } catch (e) {}
     try { d = coachData(); } catch (e) {}
     var n = d ? d.ms.length : 0, has = n >= 3;
@@ -10576,7 +10585,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var SC = { "Sur le court": "gazon", "Pour monter": "dur" }, sc = "acc";
     var sec = function (t) { sc = SC[t] || "acc"; return '<div class="pw-sec pw-secp"><span class="eyebrow id-pill id-dot c-' + sc + '">' + t + "</span></div>"; }, RM = {}, row = function (r) { var h = pwRow(r).replace('class="pw-it"', 'class="pw-it pw-' + sc + '"'); RM[r.ic] = h; return h; };
     out += sec(pl ? "Avant ton prochain match" : "Avant tes matchs");
-    out += row({ ic: "plan", ey: pl ? "Contre " + pl.name + (pl.rank ? " · " + pl.rank : "") + " · " + dayLab(pl.day) : "Sur la fiche de chaque adversaire", t: "Ton plan de match complet", s: "Ton service, son service, l'échange, les moments, le plan B. Chaque conseil avec sa preuve.", me: open ? "" : "Plan B : si tu es mené de 3 jeux, " + pwX("ce que tu changes") + "." });
+    out += row({ ic: "plan", ey: pl ? "Contre " + pl.name + (pl.rank ? " · " + pl.rank : "") + " · " + dayLab(pl.day) : "Sur la fiche de chaque adversaire", t: "Ton plan de match complet", s: "Ton service, son service, l'échange, les moments, le plan B. Chaque conseil avec sa preuve.", me: open ? "" : "Par exemple : ce que tu changes si tu es mené de 3 jeux." });
     out += row({ ic: "goal", ey: "Tes objectifs de jeu", t: "Suivis match après match", s: "Tu les choisis gratuitement. Montée+ te montre ce que tu tiens sur la durée." });
     if (IOS) {
       out += sec("Sur le court");
@@ -10587,13 +10596,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else out += row({ ic: "cap", ey: "Ton cap", t: "Les victoires qu'il te faut pour monter", s: "Avec une date, coché tout seul dès qu'un match entre, et 3 consignes chiffrées." });
     if (ch) out += row({ ic: "pct", ey: "Tes chances de " + (ch.down ? "te maintenir" : "monter"), t: X(Math.round(ch.p * 100) + " %") + " d'être " + esc(lab(ch.target)) + " le " + chRelLab(ch.rel), s: "Et le match qui les fait le plus bouger." });
     else out += row({ ic: "pct", ey: "Tes chances de monter", t: "Ton % d'être au-dessus à la prochaine sortie", s: "Match par match, dès que tu ajoutes tes prochains matchs." });
-    out += row({ ic: "who", ey: "Ton profil de compétiteur", t: P && P.title ? (open ? esc(P.title) : "Ton portrait : " + pwX(String(P.title).replace(/\.$/, ""))) : "Ton portrait de compétiteur", s: "7 compétences, ce qui te coûte des points, ton rapport de scouting." });
+    out += row({ ic: "who", ey: "Ton profil de compétiteur", t: P && P.title ? (open ? esc(P.title) : "Ton portrait : " + esc(String(P.title).replace(/\.$/, ""))) : "Ton portrait de compétiteur", s: "7 compétences, ce qui te coûte des points, ton rapport de scouting." });
     out += row({ ic: "prof", ey: "Le point pour ton prof", t: "Ton mois en un message", s: "Tes matchs, tes chiffres, tes séances : envoyé par Messages, WhatsApp ou Mail." });
     return { html: out, n: n, has: has, pl: pl, rows: RM, cp: cp };
   }
   function plusFree() {
     var L = ["Ton classement calculé, ta projection, tes points à défendre", "Tes chances contre chaque adversaire et le face-à-face", "L'idée de ton plan de match, ses 3 mots clés et tes objectifs de jeu", "Tes épreuves, ta poule, tes équipes, tes défis", "1 match complet par mois : le plan" + (IOS ? ", ta montre" : "") + " et le suivi de tes objectifs"];
-    return '<div class="card"><span class="eyebrow">Toujours gratuit</span><div class="pw-free">' + L.map(function (t) { return "<i>✓</i><span>" + esc(t) + "</span>"; }).join("") + "</div></div>";
+    return '<div class="card"><span class="eyebrow">Gratuit, pour toujours</span><div class="pw-free">' + L.map(function (t) { return "<i>✓</i><span>" + esc(t) + "</span>"; }).join("") + "</div></div>";
   }
   function supPerMonth(pr) { var n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", ".")); return n ? (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " €" : ""; }
   V.soutenir = function () {
@@ -10616,18 +10625,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return s + "</div>";
     }
     // 4.2.4 (passe 2) : Ace se pose sur la carte, et 2 preuves tirées de tes matchs
-    var proof = R.has ? '<span class="sup-proof"><span class="eyebrow id-pill id-dot c-gazon">' + plural(R.n, "match lu", "matchs lus") + "</span>" + (R.cp && !R.cp.done ? '<span class="eyebrow id-pill id-dot c-dur">Ton cap · ' + plural(R.cp.n, "victoire") + "</span>" : "") + "</span>" : "";
+    // 4.54.0 (Yann, 1/12, règle 3 « le gratuit d'abord ») : le titre dit que Montée reste gratuite, la liste du gratuit vient juste après,
+    // puis « En plus, avec Montée+ ». Plus de pastilles de preuve ni de « chiffres cachés ».
+    var proof = "";
     s += '<div class="card sup-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + "</span><b>" +
-      (R.has ? "Ace a lu tes " + plural(R.n, "match", "matchs") + ". Voilà ce qu'il ferait pour toi." : "Ace, de la préparation au dernier point.") + '</b><span class="small">' +
-      (R.has ? "Tout ce qui suit vient de tes matchs. Les chiffres cachés s'ouvrent avec l'essai." : "Dès tes premiers matchs, tout ce qui suit parle de toi.") + "</span>" + proof + "</div>";
-    s += '<div class="card pw-list">' + R.html + "</div>";
+      "Montée reste gratuite.<br>Montée+, c'est pour aller plus loin." + '</b><span class="small">' +
+      "Sans pub, sans compte. Montée+ t'apporte Ace en entier, plus de confort et ton style, et fait vivre l'app." + "</span>" + proof + "</div>";
     s += plusFree();
+    s += '<span class="eyebrow sup-more-h">En plus, avec Montée+</span><div class="card pw-list">' + R.html + "</div>";
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
     UI.supPick = pick;
-    s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.map(function (p) {
+    // 4.50.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
+    var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
+    s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
       var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
       return '<button class="plus-tier' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="pt-rd" aria-hidden="true"></span><span class="pt-l"><b>' + esc(p.name) + (p.best ? ' <i class="pt-tag">Recommandé</i>' : "") + "</b><small>" + esc(note) + '</small></span><span class="pt-r"><b>' + esc(price(p)) + "</b><small>" + esc(p.per) + "</small></span></button>";
     }).join("") + "</div>";
+    if (vieP && pick !== "plus_vie") s += '<button class="linkbtn sup-vie" data-a="supPick" data-v="plus_vie">Ou payer une seule fois : ' + esc(price(vieP)) + " à vie</button>";
     var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0];
     if (cur.id !== "plus_vie") {
       var t0 = today(), tEnd = new Date(t0.getTime() + 30 * 864e5), tWarn = new Date(tEnd.getTime() - 3 * 864e5), nx = R.pl;
@@ -10637,7 +10651,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Sauf si tu annules avant. Rien n'est prélevé pendant l'essai.</span></div></div></div>";
     }
     if (STORE) {
-      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois gratuit")) + "</button>" +
+      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois offert")) + "</button>" +
         (cur.id !== "plus_vie" ? '<span class="small pw-price">puis ' + esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment</span>" : "");
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
@@ -12118,7 +12132,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function acSvg(k) { return { po: FT_IC.po, to: FT_IC.to, li: FT_IC.li, so: FR_REL, eq: TEAM_IC }[k] || ""; }
   // 4.4 (Yann, 24/11) : UN seul modèle Montée+ dans Ace : ce qui s'ouvre (lisible), Ace avec son « + » jaune, le bouton d'essai de partout (plusCta)
-  function acLock(t, id) { if (isSup()) return ""; return '<div class="acd acl"><div class="acl-r"><span class="acl-av">' + coBall("lk:" + (id || ""), "joie", "xs") + '<i aria-hidden="true">+</i></span><span class="acl-t">' + t + "</span></div>" + plusCta() + "</div>"; }
+  // 4.54.0 (Yann, 1/12, règle 5 « Ace ne vend pas ») : dans une réponse d'Ace, plus de carte de vente ni de bouton d'essai :
+  // un petit « + » en bas de la réponse, qui dit ce qu'il peut faire de plus. Le toucher ouvre la page Montée+.
+  function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(String(t).replace(/<[^>]+>/g, "")) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
   function acIc(k) { var ic = acSvg(k); return ic ? '<i class="aci aci-' + k + '" aria-hidden="true">' + ic + "</i>" : ""; }
   function acRow(o) {
     if (o.lk) { o = Object.assign({}, o, { sheet: null, href: null, tog: null }); } // Montée+ : le titre se lit, le chiffre est flouté (rien à toucher)
@@ -12415,7 +12431,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (sup) { F.push(["Voir mon profil de compétiteur", "", "#/competiteur"]); F.push(["Où je perds des points ?", "leaks"]); }
         else { var fg = fk ? P.R[fk].g : null;
           A.push(fg && fg.v > fg.e ? "<b>Ta force : " + esc(RL[fk].toLowerCase()) + ".</b> " + fg.v + " sur " + fg.n + ", là où un " + esc(P.curL) + " en ferait ≈ " + String(Math.round(fg.e * 10) / 10).replace(".", ",") + "." : "Ton style, tiré de tes 12 derniers mois.");
-          if (ks.length > 1) PL("<b>" + (ks.length > 2 ? "Les " + (ks.length - 1) + " autres chiffres" : "L'autre chiffre") + ", je te les détaille avec Montée+</b>, avec ce qui est un point fort et ce qu'il faut travailler."); F.push(["Où je perds des points ?", "leaks"]); }
+          if (ks.length > 1) PL("<b>" + (ks.length > 2 ? "Les " + (ks.length - 1) + " autres chiffres" : "L'autre chiffre") + "</b>, avec ce qui est un point fort et ce qu'il faut travailler."); F.push(["Où je perds des points ?", "leaks"]); }
       } else if (k[0] === "faible") {
         var wk = coWeak(d); mood = "concentree";
         if (!wk) A.push("Rien qui ressort pour l'instant : continue à noter tes matchs.");
@@ -12426,7 +12442,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           XH += acCard("Sur le court", dr.map(function (x, i) { return '<div class="acc"><span class="acc-n">' + (i + 1) + '</span><span class="acc-t"><b>' + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></span></div>"; }).join("") +
             (sup && h.m ? '<div class="acc"><span class="acc-n g">✓</span><span class="acc-t"><b>En match</b><small>' + esc(h.m) + "</small></span></div>" : "") +
             '<button class="btn soft small acd-btn" data-a="trWithWork" data-k="' + esc(h.tr) + '">Noter une séance « ' + esc(trl) + " »</button>");
-          if (sup) F.push(["Voir mon profil de compétiteur", "", "#/competiteur"]); else PL("<b>Le 2e exercice et la consigne à appliquer en match</b>, avec Montée+.");
+          if (sup) F.push(["Voir mon profil de compétiteur", "", "#/competiteur"]); else PL("<b>Le 2e exercice et la consigne à appliquer en match</b>.");
           F.push(["Je suis quel genre de compétiteur ?", "profil"]);
         }
       } else if (k[0] === "leaks") {
@@ -12471,7 +12487,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         A.push("Ce qu'un adversaire qui a bien préparé son match sait de toi, et comment il va jouer. <b>Prépare la parade.</b>");
         XH += acCard("Ton rapport de scouting", it.map(function (x, i) { return acRow({ l: esc(x.t), s: esc(x.s), scl: x.good ? "g" : "r", bar: 100 * x.v / (x.n || 1), cl: x.good ? "g" : "r", v: x.v + "<small>/" + x.n + "</small>", lk: !sup && i > 0 }); }).join("") +
           (sup && d.seen.plan.length ? '<div class="acd-plan"><small>Leur plan contre toi</small><b>' + d.seen.plan.map(esc).join(" · ") + "</b></div>" : ""));
-        if (!sup) PL("<b>Le rapport complet et leur plan contre toi</b>, avec Montée+.");
+        if (!sup) PL("<b>Le rapport complet et leur plan contre toi</b>.");
       }
     }
     if (k[0] === "up" && isSup()) { var dU = coD(); if (dU && dU.ch && dU.ch.up.length) { var pcU = Math.round(dU.ch.p * 100); XH = acCard(dU.ch.down ? "Tes chances de te maintenir" : "Tes chances d'être " + esc(lab(dU.ch.target)), acBig(pcU + "<small> %</small>", "à la sortie du " + esc(rel || "classement"), acTone(pcU), pcU)) + XH; } }
@@ -12764,12 +12780,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<p class="lead" style="margin-top:-8px">12 derniers mois · ' + [nT ? plural(nT, "tournoi") : "", nC ? plural(nC, "épreuve") + " d'indivs" : ""].filter(Boolean).join(" · ") + "</p>";
     if (PLUS_LOCK()) { // 3.55 (maquette E) : 1er constat offert, le reste flouté
       var tip = X.n ? "En tournoi : " + plural(X.w, "victoire") + " sur " + plural(X.n, "match", "matchs") + "." : "", tipS = X.n ? "Un joueur de ton classement, face aux mêmes adversaires, en aurait gagné " + Math.round(X.exp) + "." : "";
-      return s + '<div class="card pw-tip"><span class="eyebrow">Ton 1er constat · offert</span><b>' + esc(tip || "Tes tournois analysés et classés.") + "</b>" + (tipS ? '<span class="small">' + esc(tipS) + "</span>" : "") + "</div>" +
-        '<div class="card pw-list"><span class="eyebrow">Ce qu\'il y a derrière</span>' + [
-          { ic: "trophy", ey: "Ton plus loin", t: X.far ? pwX(X.far.name) : "Ton meilleur parcours", s: "Jusqu'où tu es allé, et contre qui." },
+      return s + '<div class="card pw-tip"><span class="eyebrow">Ton constat du moment</span><b>' + esc(tip || "Tes tournois analysés et classés.") + "</b>" + (tipS ? '<span class="small">' + esc(tipS) + "</span>" : "") + "</div>" +
+        '<div class="card pw-list"><span class="eyebrow">Avec Montée+, Ace va plus loin</span>' + [ // 4.54.0 : plus rien de flouté, on dit ce qu'Ace peut faire
+          { ic: "trophy", ey: "Ton plus loin", t: "Ton meilleur parcours", s: "Jusqu'où tu es allé, et contre qui." },
           { ic: "pts", ey: "Ton meilleur tournoi", t: "Les points gagnés, tour par tour", s: plural(X.G.length, "tournoi") + " classé" + (X.G.length > 1 ? "s" : "") + " par points rapportés." },
-          { ic: "pct", ey: "Tes tours passés", t: "Face à ce qu'on attendait", s: "Tour par tour : ce que tu as gagné en plus, ou laissé, face à " + pwX("ton niveau") + "." }].map(pwRow).join("") + "</div>" +
-        plusCta() + '<button class="linkbtn pw-all" data-a="goSoutenirComp">Voir toutes les formules ›</button></div>'; }
+          { ic: "pct", ey: "Tes tours passés", t: "Face à ce qu'on attendait", s: "Tour par tour : ce que tu as gagné en plus, ou laissé, face à ton niveau." }].map(pwRow).join("") + '<span class="pw-foot">Tes résultats, tes points et ton classement restent gratuits.</span></div>' +
+        plusCta() + "</div>"; }
     var tile = function (k, v, l, sub, col) { return '<button class="ts-t' + (UI.tsExp === k ? " on" : "") + '" data-a="tsExp" data-v="' + k + '" aria-expanded="' + (UI.tsExp === k) + '"><b style="color:' + (col || "var(--ink)") + '">' + v + "</b><span>" + l + "</span><small>" + esc(sub) + '</small><i class="ts-go" aria-hidden="true">' + I.next + "</i></button>"; }; // 3.83 (Yann) : un chevron en coin plutôt qu'un ⓘ, il pivote quand l'explication est ouverte
     var mo = function (iso) { var d = E.parseDate(iso); return MOIS[d.getMonth()]; };
     var best = X.G[0], pct = X.n ? Math.round(X.w * 100 / X.n) : 0, epct = X.n ? Math.round(X.exp * 100 / X.n) : 0;
@@ -13129,16 +13145,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           return '<span class="tx-m"><span>' + x.l + '</span><span class="tx-v"><small>' + f1(x.o) + x.u + '</small><i>→</i><b class="' + (up ? "up" : dn ? "dn" : "") + '">' + f1(x.a) + x.u + "</b></span></span>";
         }).join("") + "</div>";
       }).join("") : '<span class="small">Coche ce que tu travailles sur tes séances : Montée compare tes matchs juste après (1re balle après le service, breaks après le retour…) à tes autres matchs.</span>';
-      o += '<div class="card tx"><div class="ch-hd"><span class="eyebrow">Ce que tes séances changent</span><span class="ch-plus">Montée+</span></div>' + (rows.length ? '<div class="tx-leg"><span>tes autres matchs</span><i>→</i><span>après la séance</span></div>' : "") + '<div class="' + (lock && rows.length ? "ch-blur" : "") + '">' + body + "</div>" +
+      o += '<div class="card tx"><div class="ch-hd"><span class="eyebrow">Ce que tes séances changent</span>' + (lock && rows.length ? "" : '<span class="ch-plus">Montée+</span>') + "</div>" + (lock && rows.length ? plusInv("Ace peut te montrer ce que " + plural(rows.length, "point travaillé", "points travaillés") + " en séance change dans tes matchs.") : (rows.length ? '<div class="tx-leg"><span>tes autres matchs</span><i>→</i><span>après la séance</span></div>' : "") + "<div>" + body + "</div>") +
         (rows.length ? (lock ? mpPill("who") : '<span class="ch-how">6 derniers mois. « Après la séance » : les matchs joués dans les 10 jours qui suivent une séance sur ce point.</span>') : "") + "</div>";
     })();
     // 3 · À travailler (Montée+)
     var todo = trTodo(cur);
     if (todo.length) {
-      o += '<div class="card tw"><div class="ch-hd"><span class="eyebrow">À travailler</span><span class="ch-plus">Montée+</span></div><div class="' + (lock ? "ch-blur" : "") + '">' + todo.map(function (x) {
+      o += '<div class="card tw"><div class="ch-hd"><span class="eyebrow">À travailler</span>' + chPlusTag() + "</div>" + (lock ? plusInv("Ace peut te dire quoi travailler en séance, et comment, à partir de tes matchs.") : "<div>" + todo.map(function (x) {
         var hw = TR_HOW[x.k] ? TR_HOW[x.k][0] : (function () { var c0 = Object.keys(CP_HOW).filter(function (q) { return CP_HOW[q].tr === x.k; })[0]; return c0 ? CP_HOW[c0].d[0] : null; })();
         return '<div class="tm4-tr"><b>' + esc(x.t) + '</b><small>' + esc(x.why) + "</small>" + (hw ? '<small class="tw-how"><b>Comment : </b>' + esc(hw[1]) + "</small>" : "") + '<span class="' + (x.n ? "ok" : "ko") + '">' + (x.n ? plural(x.n, "séance") : "0 séance") + "<small>ce mois-ci</small></span></div>";
-      }).join("") + "</div>" + (lock ? mpPill("who") : '<span class="ch-how">Tiré de tes chiffres, de ta montre et de ton jeu. Coche ce que tu as travaillé sur tes séances pour le suivre ici.</span>') + "</div>";
+      }).join("") + "</div>") + (lock ? mpPill("who") : '<span class="ch-how">Tiré de tes chiffres, de ta montre et de ton jeu. Coche ce que tu as travaillé sur tes séances pour le suivre ici.</span>') + "</div>";
     }
     return o;
   }
@@ -14196,14 +14212,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function trialLine() {
     var p = CONFIG.PRODUCTS.filter(function (x) { return x.id === "plus_saison"; })[0]; if (!p) return "";
     var pr = (UI.supPrices && UI.supPrices[p.id]) || p.price, n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", "."));
-    return "puis " + pr.replace(/\s/g, " ") + "/an" + (n ? " (" + (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " €/mois)" : "") + " · on te prévient 3 jours avant la fin de l'essai";
+    // 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : une phrase simple, le prix facturé, puis ramené au mois
+    // Le prix facturé reste le plus visible (règle des stores) : le prix au mois vient entre parenthèses
+    return "1 mois offert, puis " + pr.replace(/\s/g, " ") + " par an" + (n ? " (" + (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " € par mois)" : "") + ". Sans engagement.";
   }
   // 3.57 (Yann, offre Montée+ P2) : un seul bouton d'essai partout, à la couleur de la balle
   function plusCta(label) {
-    return '<button class="btn balle pw-cta" data-a="goSoutenirComp">' + (label || "Essayer 1 mois gratuit") + '</button><span class="small pw-price">' + esc(trialLine()) + "</span>";
+    // 4.54.0 : un bouton doux qui invite, plus le gros bouton jaune « Essayer »
+    return '<button class="btn soft pw-cta" data-a="goSoutenirComp">' + (label || "Découvrir Montée+") + '</button><span class="small pw-price">' + esc(trialLine()) + "</span>";
   }
   // Un chiffre caché : le titre se lit, seul le chiffre clé est flouté
   function pwX(v) { return '<span class="pw-x" aria-hidden="true">' + esc(String(v)) + "</span>"; }
+  // 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : à la place d'un bloc flouté, une phrase qui dit ce qu'Ace peut faire
+  function plusInv(t) { return '<span class="pl-inv">' + t + "</span>"; }
+  function chPlusTag() { return PLUS_LOCK() ? "" : '<span class="ch-plus">Montée+</span>'; } // en gratuit, l'étiquette est sur la pastille du bas (une seule mention par carte)
   var PW_IC = {
     cap: '<path d="M4 20l6-8 4 4 6-10"/><path d="M15 6h5v5"/>', goal: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
     who: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', plan: '<path d="M4 5h16v14H4zM12 5v14M4 12h4M16 12h4"/>',
@@ -14218,33 +14240,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.57 (P2) : on lit ce qu'on achète. Les titres restent nets, seuls les chiffres sont cachés, et on ne promet que ce qui existe.
   function plusTeaser(o) {
     return '<h1 class="pw-h1">' + o.h1 + "</h1>" +
-      (o.tip ? '<div class="card pw-tip"><span class="eyebrow">' + esc(o.tipEy || "Son 1er conseil · offert") + "</span><b>" + esc(o.tip) + "</b>" + (o.tipS ? '<span class="small">' + esc(o.tipS) + "</span>" : "") + "</div>" : "") +
+      (o.tip ? '<div class="card pw-tip"><span class="eyebrow">' + esc(o.tipEy || "Son conseil du moment") + "</span><b>" + esc(o.tip) + "</b>" + (o.tipS ? '<span class="small">' + esc(o.tipS) + "</span>" : "") + "</div>" : "") +
       '<div class="card pw-list"><span class="eyebrow">' + esc(o.ey || "Ce qu'il y a derrière") + "</span>" + o.rows.map(pwRow).join("") + (o.foot ? '<span class="pw-foot">' + o.foot + "</span>" : "") + "</div>" +
-      plusCta() + '<button class="linkbtn pw-all" data-a="goSoutenirComp">Voir toutes les formules ›</button>';
+      plusCta();
   }
   function coachTeaser() {
     var d = null; try { d = coachData(); } catch (e) {}
     var n = d ? d.ms.length : 0;
-    if (!d || n < 3) return plusTeaser({ h1: "Ton bilan avec Ace", ey: "Dès tes premiers matchs", rows: [
+    if (!d || n < 3) return plusTeaser({ h1: "Ton bilan avec Ace", ey: "Avec Montée+, dès tes premiers matchs", rows: [
       { ic: "cap", ey: "Ton cap", t: "Les victoires qu'il te faut pour monter", s: "Avec une date, et coché tout seul dès qu'un match entre." },
       { ic: "goal", ey: "Ce qu'Ace te demande", t: "3 consignes chiffrées", s: "Chacune avec son compteur." },
       { ic: "who", ey: "Le compétiteur que tu es", t: "Ton portrait", s: "Ce qui te réussit, ce qui te coûte des points." }] });
-    var p0 = d.plan[0], cp = null, ord = [];
-    try { cp = capData(d.c); } catch (e) {}
-    try { ord = capOrders(d, cp); } catch (e) {}
-    var L = function (r) { return esc(lab(r)); }, rows = [];
-    if (cp && !cp.done) rows.push({ ic: "cap", ey: "Ton cap · avant la sortie du " + fdate(cp.rel), t: "Bats " + pwX(cp.n) + " " + (cp.n > 1 ? "joueurs classés " : "joueur classé ") + L(cp.lvl) + " ou mieux", s: cp.gap ? "Pourquoi ce nombre : il te manque " + cp.gap + " pts." : "" });
-    if (ord.length) rows.push({ ic: "goal", ey: "Ce qu'il te demande", t: plural(ord.length, "consigne chiffrée", "consignes chiffrées") + ", cochée" + (ord.length > 1 ? "s" : "") + " toute" + (ord.length > 1 ? "s" : "") + " seule" + (ord.length > 1 ? "s" : ""), s: cp && !cp.done ? "La 1re est à faire avant le " + pwX(fdate(cp.mEnd).replace(/\.$/, "")) + "." : "" });
-    var it = (d.seen && d.seen.items) || [];
-    rows.push({ ic: "who", ey: "Le compétiteur que tu es", t: d.P.title ? "Ton portrait : " + pwX(String(d.P.title).replace(/\.$/, "")) : "Ton portrait", s: it.slice(0, 2).map(function (x) { return pwX(x.v + " sur " + x.n) + " " + esc(String(x.t).charAt(0).toLowerCase() + String(x.t).slice(1)); }).join(", ") });
-    var lk = d.leaks.filter(function (l) { return !l.fallback; }), lp = lk.reduce(function (a, l) { return a + (l.pts || 0); }, 0);
-    if (lk.length) rows.push({ ic: "pts", ey: "Ce qui te coûte des points", t: plural(lk.length, "fuite") + (lp ? " : " + pwX("≈ −" + lp + " pts") : ""), s: "Chacune avec les matchs où elle t'a coûté." });
-    if (d.seen && d.seen.plan && d.seen.plan.length) rows.push({ ic: "plan", ey: "Le scouting sur toi", t: "Ce qu'un adversaire préparé sait de toi", s: "Son plan contre toi tient en " + pwX(d.seen.plan.length) + " ligne" + (d.seen.plan.length > 1 ? "s" : "") + "." });
+    // 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : plus aucun chiffre flouté. On dit ce qu'Ace peut faire, en clair.
+    var p0 = d.plan[0], rows = [
+      { ic: "cap", ey: "Ton cap", t: "Le nombre de victoires qu'il te faut, avec une date", s: "Coché tout seul dès qu'un match entre." },
+      { ic: "goal", ey: "Chaque mois", t: "Des consignes chiffrées", s: "Pensées pour tes prochains matchs, suivies pour toi." },
+      { ic: "who", ey: "Le compétiteur que tu es", t: "Ton portrait en une phrase", s: "Et ce qui le prouve, dans tes matchs." }];
     return plusTeaser({
       h1: "Ace a lu<br>tes " + plural(n, "match", "matchs"),
       tip: p0 ? p0.t + (p0.l && p0.l.s && !p0.l.fallback ? " : " + p0.l.s + "." : ".") : "", tipS: p0 ? p0.s : "",
-      ey: "Ce qu'il a trouvé d'autre", rows: rows,
-      foot: lk.length ? "" : "Rien ne te coûte de points en ce moment : Ace te dit plutôt où aller les chercher."
+      ey: "Avec Montée+, Ace va plus loin", rows: rows,
+      foot: "Ton classement, tes chances, le face-à-face, tes poules et tes équipes restent gratuits."
     });
   }
   // ---------- Montée+ (Yann, 19/11) : LE CAP : une action, un nombre, une date, coché tout seul ----------
@@ -14350,7 +14366,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("") + (inner ? "" : '<span class="ch-how">Tout se coche d\'après tes matchs, et une notification te prévient quand une consigne est remplie. Une consigne réussie laisse la place à la suivante.</span></div>');
   }
   V.coach = function () {
-    var s = '<div class="screen co-scr">' + topbar("", "Courbes", '<span class="cp-plus">Montée+</span>');
+    var s = '<div class="screen co-scr">' + topbar("", "Courbes", isSup() ? '<span class="cp-plus">Montée+</span>' : ""); // 4.54.0 : une seule mention Montée+ par écran
     if (!isSup()) return s + coachTeaser() + "</div>";
     trialSeen("coach");
     var d = coachData(), P = d.P;
@@ -14463,10 +14479,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var P0 = null; try { P0 = compSkills(); } catch (e) {}
       var f0 = P0 && P0.forts && P0.forts[0], ln = ""; try { ln = f0 ? compLine(P0, f0) : ""; } catch (e) {}
       var nf = P0 && P0.forts ? P0.forts.length : 0, fb = P0 && P0.faibs && P0.faibs[0];
-      return '<div class="screen">' + topbar("", "Courbes") + plusTeaser({ h1: "Ton profil de compétiteur", tipEy: "Ta 1re force · offerte", tip: f0 ? CP_LAB[f0] : "", tipS: ln,
-        rows: [{ ic: "who", ey: "Ton portrait", t: P0 && P0.title ? pwX(String(P0.title).replace(/\.$/, "")) : "Le compétiteur que tu es", s: "En une phrase, et ce qui le prouve." },
-          { ic: "flower", ey: "7 compétences", t: "Face à un joueur de ton classement", s: nf > 1 ? "Dont " + pwX(nf - 1) + " autre" + (nf > 2 ? "s" : "") + " force" + (nf > 2 ? "s" : "") + ", et leur évolution sur 3 mois." : "Et leur évolution sur 3 mois." }].concat(fb ? [
-          { ic: "pts", ey: "Ce qui te coûte des matchs", t: "Ton point faible : " + pwX(CP_LAB[fb]), s: "Avec 2 exercices et une consigne en match." }] : []) }) + "</div>"; }
+      return '<div class="screen">' + topbar("", "Courbes") + plusTeaser({ h1: "Ton profil de compétiteur", tipEy: "Ta force du moment", tip: f0 ? CP_LAB[f0] : "", tipS: ln,
+        rows: [{ ic: "who", ey: "Ton portrait", t: "Le compétiteur que tu es, en une phrase", s: "Et ce qui le prouve, dans tes matchs." },
+          { ic: "flower", ey: "7 compétences", t: "Face à un joueur de ton classement", s: "Tes forces et leur évolution sur 3 mois." }].concat(fb ? [
+          { ic: "pts", ey: "Ce qui te coûte des matchs", t: "Ton point faible, et comment le travailler", s: "Avec 2 exercices et une consigne en match." }] : []), ey: "Avec Montée+, Ace va plus loin", foot: "Tes matchs, tes chances et le face-à-face restent gratuits." }) + "</div>"; }
     var P = compSkills(); trialSeen("comp");
     if (k && CP_KEYS.indexOf(k) >= 0) return compDetail(P, k);
     var s = '<div class="screen">' + topbar("", "Courbes") + '<div class="cp-top"><h1>Ton profil</h1><span class="cp-plus">Montée+</span></div><div class="cp-big">' + compFlower(P, 240, null, false, true) + "</div>" + '' + cpLegend(P) + '<div class="card cp-list">';
@@ -14655,13 +14671,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<span class="ch-how" style="font-size:14px">' + (r.gap && !r.down ? "Il te manque ≈ " + r.gap + " pts. " : "") + "Ta poule, ton prochain tour de tableau ou un match prévu : Montée calcule tes chances match par match.</span>" +
         '<div class="ch-acts"><button class="ch-act" data-a="psOpen"><span class="ch-aic">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) + '</span><span><b>Préparer un adversaire</b><small>Sur Ten\'Up</small></span></button></div></div>';
     }
-    var s = '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Tes chances de ' + (r.down ? "te maintenir" : "monter") + '</span><span class="ch-plus">Montée+</span></div>' +
-      '<div class="ch-top">' + chRing(r.p, 104, 10, lock) + '<div class="ch-t"><b>' + head + "</b><span>" + sub + "</span></div></div>";
+    var s = '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Tes chances de ' + (r.down ? "te maintenir" : "monter") + "</span>" + chPlusTag() + "</div>" +
+      (lock ? '<div class="ch-top"><div class="ch-t">' + plusInv("Ace peut calculer tes chances d'être " + esc(tl) + " le " + relL + ", à chaque match.") + "<span>" + sub + "</span></div></div>" // 4.54.0 : plus de % flouté
+        : '<div class="ch-top">' + chRing(r.p, 104, 10, false) + '<div class="ch-t"><b>' + head + "</b><span>" + sub + "</span></div></div>");
     // Répartition du classement à la sortie
     var ks = Object.keys(r.dist).map(Number).sort(function (a, b) { return a - b; });
-    if (ks.length > 1) {
+    if (ks.length > 1 && !lock) {
       var mx = Math.max.apply(null, ks.map(function (k) { return r.dist[k]; }));
-      s += '<div class="ch-sep"></div><span class="ch-h">Où tu seras le ' + relL + '</span><div class="ch-dist' + (lock ? " ch-blur" : "") + '" style="grid-template-columns:repeat(' + ks.length + ',1fr)">' + ks.map(function (k) {
+      s += '<div class="ch-sep"></div><span class="ch-h">Où tu seras le ' + relL + '</span><div class="ch-dist" style="grid-template-columns:repeat(' + ks.length + ',1fr)">' + ks.map(function (k) {
         var v = r.dist[k], cls = k < r.cur ? "dn" : k === r.target ? "tg" : k > r.target ? "up" : k > r.cur ? "up" : "";
         return '<div class="' + cls + '"><small>' + Math.round(v * 100) + ' %</small><i style="height:' + Math.max(4, Math.round(v / mx * 70)) + '%"></i><span>' + esc(lab(k)) + (k === r.cur ? " · reste" : "") + "</span></div>";
       }).join("") + "</div>";
@@ -14683,14 +14700,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         return good;
       };
       s += '<div class="ch-sep"></div><span class="ch-h">Ce qui fait bouger ton %</span>';
-      if (lock) s += levH(r.lev[0]) + (r.lev.length > 1 ? '<div class="ch-blur" aria-hidden="true">' + r.lev.slice(1, 3).map(levH).join("") + "</div>" : "");
+      if (lock) s += levH(r.lev[0]);
       else {
         s += r.lev.slice(0, 3).map(levH).join("");
         var worst = r.lev.filter(function (x) { return r.p - x.ifL >= 0.08; }).sort(function (a, b) { return a.ifL - b.ifL; })[0];
         if (worst) s += '<div class="ch-lev"><b>Perdre contre ' + esc(worst.o.name) + " · " + esc(T.normRank(worst.o.rank) || worst.o.rank) + '</b><span class="s">La défaite qui te coûterait le plus</span><span class="d neg">→ ' + Math.round(worst.ifL * 100) + " %</span></div>";
       }
     }
-    if (lock) s += mpPill("pct") + '<span class="ch-how" style="text-align:center">Gratuit : ta victoire qui compte le plus. Montée+ : ton %, tous les scénarios, mis à jour à chaque match.</span>';
+    if (lock) s += mpPill("pct");
     else s += '<span class="ch-how">Toutes les combinaisons victoire / défaite de tes matchs prévus, rejouées dans le calcul du classement, avec tes chances contre chacun (les mêmes que sur sa fiche) et les victoires qui sortent de tes 12 mois. Indicatif : seul le classement officiel fait foi.</span>';
     s += "</div>";
     // L'évolution du %
@@ -15494,7 +15511,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var X = UI.paSheet; if (!X) return null;
       return { title: "Tes prochains adversaires", sub: X.plus ? "Leur fiche Ten'Up relue chaque nuit, jusqu'à ton match." : "Sa fiche Ten'Up relue à chaque ouverture, jusqu'à ton match.",
         body: '<div class="pa-list">' + X.body + "</div>" + (X.plus ? '<p class="pa-foot">Une notification si l\'un d\'eux joue ou change de classement avant ton match. Rien n\'est publié, tout reste sur ton téléphone.</p>' :
-          X.n > 1 ? '<div class="pa-cta"><span><b>Avec Montée+</b> : tous tes prochains adversaires suivis, relus chaque nuit, et une notification s\'ils bougent avant ton match.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Essayer 1 mois offert ›</button></div>' : "") };
+          X.n > 1 ? '<div class="pa-cta"><span><b>Avec Montée+</b> : tous tes prochains adversaires suivis, relus chaque nuit, et une notification s\'ils bougent avant ton match.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Découvrir ›</button></div>' : "") };
     },
     pdj: function () {
       var P = null; try { P = pointDuJour(ctx()); } catch (e) {} if (!P) return null;
@@ -16479,7 +16496,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var ax0 = (R.res[0] || {}).g, hist = ax0 ? (S.seances || []).filter(function (x) { return (x.res || []).some(function (y) { return y.g === ax0 && y.v && y.n; }); }).slice(-5) : [];
     if (hist.length >= 2) {
       var lock = PLUS_LOCK(), vals = hist.map(function (x) { var y = x.res.filter(function (z) { return z.g === ax0; })[0]; return Math.round(y.v * 100 / y.n); }), mx = Math.max.apply(null, vals.concat([70]));
-      s += '<div class="card sj-hist' + (lock ? " ch-blur-w" : "") + '"><div class="ch-hd"><span class="eyebrow">' + esc(SJ_EX[ax0].cnt) + " · " + plural(hist.length, "dernière séance", "dernières séances") + '</span>' + (lock ? '<span class="ch-plus">Montée+</span>' : "") + '</div><div class="sj-bars' + (lock ? " ch-blur" : "") + '">' + vals.map(function (v, i) { return '<div><span>' + v + ' %</span><i style="height:' + Math.max(6, Math.round(v / mx * 56)) + "px;background:" + (i === vals.length - 1 ? gcol((goalOf(ax0) || {}).cat) : "var(--chip)") + '"></i></div>'; }).join("") + "</div>" +
+      s += '<div class="card sj-hist"><div class="ch-hd"><span class="eyebrow">' + esc(SJ_EX[ax0].cnt) + " · " + plural(hist.length, "dernière séance", "dernières séances") + "</span></div>" + (lock ? plusInv("Ace peut suivre ce chiffre séance après séance, et te dire quand ça progresse.") : '<div class="sj-bars">' + vals.map(function (v, i) { return '<div><span>' + v + ' %</span><i style="height:' + Math.max(6, Math.round(v / mx * 56)) + "px;background:" + (i === vals.length - 1 ? gcol((goalOf(ax0) || {}).cat) : "var(--chip)") + '"></i></div>'; }).join("") + "</div>") +
         (lock ? mpPill("watch", "Ton suivi") : "") + "</div>";
     }
     if (S.chantier) { var C0 = S.chantier, tdT = (C0.tests || []).filter(function (x) { return x.d === R.date; })[0];
@@ -17390,7 +17407,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
     s += wpBilanHtml(m) + wpMoreRow(m); // 4.31.0 : le bilan d'Ace d'abord, les chiffres (jeux, lignes, sections) dans la feuille
     var hL = wpHist(m, 6); if (!lk && hL.length >= 3) s += '<div class="wp-h wp-h2"><span class="eyebrow">Ton service, match après match</span><span class="small">' + hL.length + ' matchs</span></div>' + wpTrend(hL, m) + '<button class="acr" data-a="ace" data-v="mx:pareil:' + esc(m.id) + '"><span class="acr-l"><b>C\'est pareil sur mes derniers matchs ?</b><small>ce qui revient, ce qui progresse</small></span>' + WP_GO + '</button>';
-    if (lk && hL.length >= 3) s += acLock("<b>C'est pareil sur tes derniers matchs ?</b> Ace compare ce match à tes " + (hL.length - 1) + " autres à la montre : ce qui revient, ce qui progresse. Avec Montée+.", "wp");
+    if (lk && hL.length >= 3) s += acLock("<b>C'est pareil sur tes derniers matchs ?</b> Ace compare ce match à tes " + (hL.length - 1) + " autres à la montre : ce qui revient, ce qui progresse.", "wp");
     return s + "</div>";
   }
   // La feuille de détail : la ligne touchée en premier, puis tout le reste, un encart doux par section
@@ -17492,10 +17509,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function wpTagHtml(cl) { return '<span class="wpt ' + cl + '">' + WP_TAG[cl] + "</span>"; }
   function wpPressHtml(m, lk) {
     var L = wpHist(m, 6), T = wpPress(L), K = WP_PK.filter(function (k) { return T[k[0]][1] >= 3; }); if (K.length < 4) return "";
-    if (lk) { var nb = K.filter(function (k) { return wpPc(T[k[0]][0], T[k[0]][1]) < 50; }).length; return acLock("<b>Ton service sous pression</b>, sur tes " + L.length + " derniers matchs : " + (nb ? nb + " situation" + (nb > 1 ? "s" : "") + " sur " + K.length + " où tu perds plus de points que tu n'en gagnes. Lesquelles ? Avec Montée+." : "situation par situation, du plus calme au plus chaud. Avec Montée+."), "wp"); }
+    if (lk) { var nb = K.filter(function (k) { return wpPc(T[k[0]][0], T[k[0]][1]) < 50; }).length; return acLock("<b>Ton service sous pression</b>, sur tes " + L.length + " derniers matchs : " + (nb ? nb + " situation" + (nb > 1 ? "s" : "") + " sur " + K.length + " où tu perds plus de points que tu n'en gagnes. Lesquelles ?" : "situation par situation, du plus calme au plus chaud."), "wp"); }
     var ref = wpPressRef(T), cols = K.map(function (k) { var p = wpPc(T[k[0]][0], T[k[0]][1]), cl = wpPressCl(T[k[0]], ref); return '<div><b class="wpx-v' + (lk ? " lk" : "") + '"' + (lk ? ' aria-hidden="true"' : "") + ">" + p + "<small>%</small></b>" + '<span class="wpx-t"><i class="' + cl + '" style="height:' + Math.max(6, Math.min(100, Math.round((p - 20) / 60 * 100))) + '%"></i></span><small>' + k[1] + "</small></div>"; }).join("");
     return acCard("Ton service sous pression", '<div class="wpx" role="img" aria-label="' + esc(lk ? "Tes points au service, du plus calme au plus chaud" : K.map(function (k) { return k[1] + " : " + wpPc(T[k[0]][0], T[k[0]][1]) + " %"; }).join(", ")) + '">' + cols + '</div><div class="wcv-k"><span>' + (L.length > 1 ? L.length + " derniers matchs" : "ce match") + " · du plus calme au plus chaud</span></div>" + '<div class="wpt-k">' + wpTagHtml("g") + wpTagHtml("n") + wpTagHtml("r") + "</div>" +
-      (lk ? "" : '<button class="acr" data-a="sheet" data-k="wpp" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Le détail, situation par situation</b><small>les scores de chaque colonne' + (L.length > 1 ? ", ce match et ceux d'avant" : "") + "</small></span>" + WP_GO + "</button>")) + (lk ? acLock("<b>Les chiffres de chaque colonne</b> et leur détail, ce match et ceux d'avant : avec Montée+.", "wp") : "");
+      (lk ? "" : '<button class="acr" data-a="sheet" data-k="wpp" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Le détail, situation par situation</b><small>les scores de chaque colonne' + (L.length > 1 ? ", ce match et ceux d'avant" : "") + "</small></span>" + WP_GO + "</button>")) + (lk ? acLock("<b>Les chiffres de chaque colonne</b> et leur détail, ce match et ceux d'avant.", "wp") : "");
   }
   var DET_WPP = function (v) {
     var m = S.matches.filter(function (x) { return x.id === v; })[0]; if (!m || !wpOf(m) || (PLUS_LOCK() && !mdmMatch(m))) return null;
@@ -17640,7 +17657,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var rec = []; if (an >= 2) rec.push({ l: "1er jeu après un set gagné", s: "perdu " + aw + " fois sur " + an, v: aw + "/" + an, cl: aw * 2 > an ? "r" : "g" });
         if (ln >= 3) rec.push({ l: "Échanges longs", s: "à 55 % ou plus sur " + lr + " matchs sur " + ln, v: lr + "/" + ln, cl: lr * 2 >= ln ? "g" : "r" });
         if (an >= 2 && aw * 2 > an) A.push("Ce qui revient : tu perds souvent le 1er jeu juste après un set gagné (" + aw + " fois sur " + an + ").");
-        if (lk) { A.length = 1; var nr = rec.filter(function (x) { return x.cl === "r"; }).length; XH += acLock("<b>Ton service match après match</b>" + (nr ? " et <b>" + (nr > 1 ? nr + " choses qui reviennent" : "une chose qui revient") + "</b> sur tes " + L.length + " matchs" : " et ce qui revient d'un match à l'autre") + " : avec Montée+.", "wp"); }
+        if (lk) { A.length = 1; var nr = rec.filter(function (x) { return x.cl === "r"; }).length; XH += acLock("<b>Ton service match après match</b>" + (nr ? " et <b>" + (nr > 1 ? nr + " choses qui reviennent" : "une chose qui revient") + "</b> sur tes " + L.length + " matchs" : " et ce qui revient d'un match à l'autre") + ".", "wp"); }
         else XH += acCard("Ton service, match après match", wpTrend(L, m)) + (rec.length ? acCard("Ce qui revient", rec.map(acRow).join("")) : "");
       }
     } else if (topic === "rejoue") {
@@ -17963,12 +17980,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       rel.filter(function (d) { return d.slice(0, 7) === mk; }).forEach(function (d) { ev.push({ d: d, h: evRel(d, R1) }); });
       offs.filter(function (o) { return o.from.slice(0, 7) === mk || (k === 0 && o.from < mk); }).forEach(function (o) { ev.push({ d: o.from < td ? td : o.from, h: agRowHtml(o) }); }); // 4.42 : la période, avec son étiquette
       var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length; nM += nm;
-      var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? pwX(a.s) : esc(a.s)) + " " + obPl() + "</span></div>"; }).join("");
+      var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? "" : esc(a.s)) + "</span></div>"; }).join(""); // 4.54.0 : en gratuit, le titre de l'alerte en clair, sans flou ni étiquette
       ev.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
       s += '<div class="ob-mo"><span>' + cap1(MOIS_L[m0.getMonth()]) + "</span><span>" + (nm ? plural(nm, "date prévue", "dates prévues") : "rien de prévu") + "</span></div>" +
         '<div class="card ob-c ob-cl">' + (ev.length ? ev.map(function (x) { return x.h; }).join("") : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + al + "</div>";
     }
-    if (lock && A.length) s += '<div class="ob-btns"><button class="btn balle small" data-a="goSoutenirComp">Voir mes alertes avec Montée+</button></div>';
+    if (lock && A.length) s += '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Tes alertes en détail avec Montée+</button></div>';
     if (!nM && !offs.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
     return s + "</div>";
   };
@@ -18150,11 +18167,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (pi != null && o.length === 2 && o[0] != null && o[1] != null && mi >= 0 && o[0] + o[1] > mi + pi) { up[1]++; if (m.result === "V") up[0]++; }
       String(m.score || "").split(/\s+/).forEach(function (st) { var x = /^(\d+)-(\d+)/.exec(st); if (!x) return; var a = +x[1], b = +x[2]; if (Math.max(a, b) === 7 || (Math.max(a, b) >= 10 && Math.abs(a - b) <= 3)) { tight[1]++; if (a > b) tight[0]++; } });
     });
-    var pl = function (lbl, val) { return '<div class="ob-r"><span class="grow"><small>' + lbl + (lock ? " " + obPl() : "") + "</small><b>" + (lock ? pwX(val) : esc(val)) + "</b></span></div>"; };
-    var plus = (up[1] ? pl("Contre des paires mieux classées que vous", up[0] + " victoire" + (up[0] > 1 ? "s" : "") + " sur " + up[1]) : "") + (tight[1] >= 2 ? pl("Les sets serrés (7-5, 7-6, super jeu décisif)", tight[0] + " gagnés sur " + tight[1]) : "");
+    var pl = function (lbl, val) { return '<div class="ob-r"><span class="grow"><small>' + lbl + "</small><b>" + esc(val) + "</b></span></div>"; };
+    var more = !!(up[1] || tight[1] >= 2); // 4.54.0 : en gratuit, plus de lignes floutées : un seul « Découvrir », doux
+    var plus = lock ? "" : (up[1] ? pl("Contre des paires mieux classées que vous", up[0] + " victoire" + (up[0] > 1 ? "s" : "") + " sur " + up[1]) : "") + (tight[1] >= 2 ? pl("Les sets serrés (7-5, 7-6, super jeu décisif)", tight[0] + " gagnés sur " + tight[1]) : "");
     return '<div class="card ob-c"><span class="ob-eb"><span class="eyebrow">Ton double · 12 mois</span></span>' +
       '<b class="ob-t">' + plural(D.L.length, "double") + ", " + plural(D.v, "victoire") + "</b>" + '<span class="ob-s">Une victoire en double compte en bonus, pas comme en simple.</span>' +
-      '<div class="ob-list">' + rows + plus + "</div>" + (lock && plus ? '<div class="ob-btns"><button class="btn balle small" data-a="goSoutenirComp">Ton double en entier avec Montée+</button></div>' : "") + "</div>";
+      '<div class="ob-list">' + rows + plus + "</div>" + (lock && more ? '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Ton double en entier avec Montée+</button></div>' : "") + "</div>";
   }
   DET.dblP = function (k) {
     var x = dblData().P.filter(function (p) { return p.k === k; })[0]; if (!x) return null;
@@ -19618,8 +19636,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var lock = PLUS_LOCK(), th = P.TH[0], sent = !lock && profSentOf(P);
     var t = sent ? "Envoyé le " + dN(sent) + " " + MOIS_L[sent.getMonth()] + ". Ton prof a tout ce qu'il faut." : "Ton prof saura tout de ton mois, sans avoir vu un match.";
     var sub = (P.M.length ? plural(P.M.length, "match détaillé", "matchs détaillés") + ", " : "") + (P.TR.length ? plural(P.TR.length, "séance") + ", " : "") + "tes tendances" + (th ? ", et ce que tu veux travailler : " + th[0].toLowerCase() + "." : ".");
-    return '<div class="card pf-card">' + profIll(!!sent) + '<div class="ch-hd"><span class="eyebrow">Pour ton prof · ' + esc(P.mo) + '</span><span class="ch-plus">Montée+</span></div>' +
-      '<b class="m2-t pf-t">' + esc(t) + '</b><span class="small' + (lock ? " ch-blur" : "") + '">' + esc(sub) + "</span>" +
+    return '<div class="card pf-card">' + profIll(!!sent) + '<div class="ch-hd"><span class="eyebrow">Pour ton prof · ' + esc(P.mo) + "</span>" + chPlusTag() + "</div>" +
+      '<b class="m2-t pf-t">' + esc(t) + '</b><span class="small">' + esc(sub) + "</span>" +
       (lock ? mpPill("prof") :
         '<div class="pf-foot"><button class="linkbtn pf-lnk" data-a="sheet" data-k="prof" data-v="1">Aperçu</button><button class="btn primary small" data-a="profSend">' + (sent ? "Renvoyer " : "Envoyer ") + I.next + "</button></div>") + "</div>";
   }
@@ -22095,7 +22113,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var body = p.hero ? '<div class="nv-hero">' + (IL ? IL.welcome() : "") + '<span class="nv-big">' + esc(p.title) + '</span><span class="nv-lead">' + esc(p.text) + "</span></div>" :
       '<div class="nv-vis">' + notesVis(p.vis) + '</div><span class="nv-tag ' + p.tone + '">' + esc(p.tag) + '</span><span class="nv-title">' + esc(p.title) + '</span><span class="nv-text">' + esc(p.text) + "</span>";
     return '<div class="notes" role="dialog" aria-modal="true" aria-label="Quoi de neuf"><button class="iconbtn nv-close" data-a="notesClose" aria-label="Fermer">' + I.cross + '</button><div class="nv-body">' + body + "</div>" +
-      '<div class="nv-foot' + (p.cta ? " cta" : "") + '">' + dots + (p.cta ? '<button class="btn nv-next" data-a="notesPlus">Essayer 1 mois gratuit</button><button class="linkbtn" data-a="notesNext" style="align-self:center">' + (last ? "Plus tard" : "Suivant") + "</button>" : '<button class="btn nv-next" data-a="notesNext">' + (last ? "C'est parti" : "Suivant " + I.next) + "</button>") + "</div></div>";
+      '<div class="nv-foot' + (p.cta ? " cta" : "") + '">' + dots + (p.cta ? '<button class="btn nv-next" data-a="notesPlus">Essayer 1 mois offert</button><button class="linkbtn" data-a="notesNext" style="align-self:center">' + (last ? "Plus tard" : "Suivant") + "</button>" : '<button class="btn nv-next" data-a="notesNext">' + (last ? "C'est parti" : "Suivant " + I.next) + "</button>") + "</div></div>";
   }
 
   // ---------- Données ----------
