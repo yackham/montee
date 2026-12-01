@@ -1977,6 +1977,9 @@ html:root[data-theme="nuit"] .card.hero.h3.up .eyebrow { color: var(--hacc); }
 .d3b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .d3b b { font-size: 11.5px; }
 .d3b i { display: block; width: 100%; border-radius: 8px 8px 4px 4px; }
+/* 4.63 (Yann) : barre « auj. », la part qui sort à la prochaine sortie est hachurée (rayures couleur de la carte sur la barre) */
+.d3b i { position: relative; overflow: hidden; }
+.d3hx { position: absolute; left: 0; right: 0; top: 0; display: block; text-decoration: none; background: repeating-linear-gradient(135deg, var(--card) 0 3px, transparent 3px 7px); opacity: .85; }
 .d3b span { height: 16px; line-height: 16px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 .d3n { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); opacity: .5; pointer-events: none; }
 .d3nl { position: absolute; right: 0; font-size: 10.5px; font-weight: 700; color: var(--muted); pointer-events: none; }
