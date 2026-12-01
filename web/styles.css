@@ -8035,10 +8035,11 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 
 
 /* ===== 4.45.0 (Yann, maquette du 29/11) : « Demande à Ace », le champ en bas de l'écran d'Ace ===== */
-.ace-ask { position: sticky; bottom: 0; z-index: 3; margin: 4px -16px calc(-24px - var(--sab, 0px)); padding: 10px 16px calc(12px + var(--sab, 0px)); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; gap: 10px; align-items: center; }
-.ace-ask input { flex: 1; min-width: 0; height: 48px; border: 0; border-radius: 999px; padding: 0 18px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
-.ace-ask input::placeholder { color: var(--muted); opacity: 1; }
-.ace-ask button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--balle); color: var(--on-balle, #15170F); display: grid; place-items: center; cursor: pointer; }
+/* 4.58.1 : barre « Demande à Ace » renommée (.ace-ask = la bulle « Je t'explique ? » d'Ace sur les cartes, collision depuis 4.45.0) */
+.ace-qb { position: sticky; bottom: 0; z-index: 3; margin: 4px -16px calc(-24px - var(--sab, 0px)); padding: 10px 16px calc(12px + var(--sab, 0px)); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); display: flex; gap: 10px; align-items: center; }
+.ace-qb input { flex: 1; min-width: 0; height: 48px; border: 0; border-radius: 999px; padding: 0 18px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.ace-qb input::placeholder { color: var(--muted); opacity: 1; }
+.ace-qb button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--balle); color: var(--on-balle, #15170F); display: grid; place-items: center; cursor: pointer; }
 .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ask-chips small { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
 .acd.ask-r { gap: 10px; } .ask-mail-t { margin: 0; color: var(--muted); }
 
