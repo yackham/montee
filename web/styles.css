@@ -2257,6 +2257,7 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 .sv-read span { color: var(--ink); }
 .fol-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .fol-meta .fol-rk { font-weight: 800; color: var(--ink); }
+.fol-sug .fol-meta { white-space: normal; } /* 4.57 : « Ils jouent avec toi » : la raison passe à la ligne plutôt que d'être coupée */
 .row .s.fol-what:is(.nw,.up,.dn) { color: var(--ink); }
 /* 3.36 : Ton matériel */
 .mt-c { --c: var(--gazon); display: flex; align-items: center; gap: 12px; border-radius: 22px; padding: 14px 14px 14px 12px; text-decoration: none; color: var(--ink);
