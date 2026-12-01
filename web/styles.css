@@ -8096,6 +8096,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .cx-fr { display: flex; justify-content: space-between; margin: 10px 2px 4px; }
 .cx-fr > span { display: flex; flex-direction: column; align-items: center; gap: 4px; } .cx-fr small { font-size: 11px; font-weight: 700; color: var(--muted); }
 .cx-fn { margin: 8px 0 0; }
+.cx-rule { margin: 8px 2px 0; color: var(--muted); }
 .cx-p { margin: 0; font-size: 15px; line-height: 1.42; }
 .wbl > .wbl-i + .wbl-ob { padding-top: 12px; border-top: 1px solid var(--line); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
