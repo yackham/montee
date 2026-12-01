@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.60.0",
+    VERSION: "4.61.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6149,7 +6149,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hdFt = '<div class="hd-ft' + (SK ? " hd-ft3" : "") + '">' + (SK ? '<button data-a="goProfil"><i>' + svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 2.2) + "</i>Profils</button>" : '<button data-a="goProfil"><i>' + I.user + "</i>Mon profil</button>") + (SK ? '<button data-a="goSeasonCard"><i>' + svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 2.2) + "</i>Ma saison</button>" : "") + (SK ? '<button data-a="hdGo" data-h="#/palmares"><i>' + I.list + "</i>Ses matchs</button>" : '<button data-a="hdGo" data-h="#/tournoi"><i>' + TOUR_IC + "</i>Mes épreuves" + (nEp ? '<span class="hd-n">' + nEp + "</span>" : "") + "</button>") + "</div>"; // 4.17 : ses tournois restent dans son compte Ten'Up // 4.5.1 (Yann) : Mes épreuves à droite, sous le pouce // 4.41 (Yann, 28/11) : deux entrées, Mon profil et Mes épreuves ; ta saison s'ouvre par « Tout voir » de Ce qui arrive
     var aceH0 = aceHd(!!wkH0); if (!spK || !zA) zL = "", zA = UI.coHomeA || ' data-a="ace" data-v=""'; // sans moment fort : le conseil d'Ace du jour ; sans conseil : la conversation avec Ace (jamais le profil)
     s += '<div class="topbar hd"><div class="hd-col"><div class="hd-dr">' + aceH0 + (S.demo ? dl0 : "") + '<button class="act-ic hd-gear" data-a="goReglages" aria-label="Réglages">' + I.gear + "</button></div>" + '<div class="hd-r hd-pc"><div class="hd-id' + (S.ahead ? " up" : "") + (spK ? " hd-sp" + (UI.hdShn === spH ? "" : (UI.hdShn = spH, " shn")) : "") + '"' + (spK ? ' style="--c:' + spK.c + ";--cf:" + (spK.c.indexOf("gazon") > 0 ? "var(--card)" : "var(--on-balle, #16181c)") + '"' : "") + (zA ? zA + ' role="button" tabindex="0" aria-label="' + (zL || "Parler avec Ace") + '"' : "") + ">" + (spK ? av0.replace(/<\/span>$/, '<span class="hd-bd">' + svg(spK.i, 3) + "</span></span>") + '<span class="hd-t">' + spH + "</div>" + (jm ? hdDepH() : "") + hdFt + "</div></div></div>" : av0 +
-      '<span class="hd-t"><b>' + esc(hiT) + "</b><small>" + (rk0 ? '<span class="rk-tag">' + esc(rk0) + "</span>" + (S.ahead && S.ahead.release ? '<span class="hd-ah">' + aheadDay() + "</span>" : "") : "") + syMini() + "</small></span></div>" + hdFt + "</div></div></div>");
+      '<span class="hd-t"><b>' + esc(hiT) + "</b><small>" + (rk0 ? '<span class="rk-tag">' + esc(rk0) + "</span>" + (S.ahead && S.ahead.release ? '<span class="hd-ah">' + aheadDay() + "</span>" : "") : "") + syMini() + "</small></span></div>" + hdLossH() + hdFt + "</div></div></div>");
 
     if (S.demo) s += '<div class="demo-line"><span>Alex et ses matchs sont inventés. Tout s\'efface dès que tu ajoutes les tiens.</span><button class="go-pill" data-a="demoExit">Mes matchs ' + I.next + "</button></div>"; // 3.57 (audit parcours P3, maquette 3 v2 validée)
     // 4.1 (Yann, audit densité validé le 23/11) : le lundi, la carte d'Ace parle déjà du match de la semaine : pas de 2e bulle d'Ace au-dessus
@@ -12028,7 +12028,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (qn) tips.push({ id: "ann:" + qn.id, t: (qn.result === "V" ? "Victoire" : "Défaite") + " contre " + (qn.opp && !isAnon(qn.opp) ? nameCase(qn.opp) : "un " + qn.oppRank) + " : tu me racontes ? 30 s", v: qn.id, a: "qaOpen" }); } catch (e) {}
     var N = null; try { N = coNews(3); } catch (e) {}
     if (N) tips.push({ id: "news:" + N.n.at, hot: 1, t: "Nouveau sur Ten'Up : " + plural(N.ms.length, "résultat") + ". On regarde ce qui a changé ?", v: "news" });
-    if (hier && hier.result === "D") tips.push({ id: "home:loss:" + hier.id, t: "Défaite " + hj + ", ça arrive. On regarde ce qui vient ensuite ?", v: "loss" });
+    if (hier && hier.result === "D") { var hl = ""; try { hl = hier.dbl ? "" : lossLine(hier); } catch (e) {} tips.push({ id: "home:loss:" + hier.id, t: hl ? hl.replace(/^Défaite /, "Défaite " + hj + " ") : "Défaite " + hj + ", ça arrive. On regarde ce qui vient ensuite ?", v: "loss" }); } // 4.61 : ce qu'elle coûte vraiment
     if (hier && hier.result === "V") tips.push({ id: "home:win:" + hier.id, t: "Bien joué " + hj + " ! Tu veux savoir ce que ça t'a rapporté ?", v: "win" });
     // 4.5.1 (Yann) : Ace pousse les nouvelles de tes prochains adversaires ; sa bulle ouvre la feuille
     try { var PH = paHot(); if (PH.N.length) { var px = PH.N[0], ps = px.n.now || {}; tips.push({ id: "pa:" + px.o.id + ":" + (ps.last || "") + ":" + (ps.rank || "") + (px.n.k === "ch" ? ":" + px.n.p : ""), hot: 1, t: paAceLine(px), v: "pa" }); } } catch (e) {}
@@ -20487,7 +20487,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} }
+  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
   function aceRemSync() {
     if (!NATIVE || !S.notif || !LN) return;
@@ -20618,6 +20618,68 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (key === lastPoolNotifKey) return; lastPoolNotifKey = key;
     LN.cancel({ notifications: [1900, 1901, 1902, 1903, 1904, 1905].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
   }
+  // 4.61 (Yann, maquette « Ace au bon moment, 2e lot » validée le 1/12/2026) : les moments où un joueur décroche.
+  // Le lendemain d'une défaite (9 h), un creux de forme (3 défaites de suite, 18 h 30), le retour après une pause
+  // (3 semaines sans match, 18 h 30). Un constat chiffré, une action, jamais deux le même jour. Ids 2420-2422,
+  // interrupteur « Ace, ton coach ». La descente qui menace a déjà les siens (1003 et le lundi d'Ace).
+  function singlesDesc() { return knownMatches(false).filter(function (m) { return m.date && !m.wo && !m.dbl && (m.result === "V" || m.result === "D"); }).sort(byDateDesc); }
+  // ce qu'une défaite a coûté au bilan : le moteur, avec et sans ce match (un seul calcul)
+  function lossCost(m) {
+    if (!m || m.result !== "D") return null; var c = ctx(); if (c.proj.status === "top" || !c.proj.next) return null;
+    var all = allMatches(), wo = E.project(all.filter(function (x) { return x !== m && x.id !== m.id; }), c.cur, c.sex, c.opts), wi = E.project(all, c.cur, c.sex, c.opts);
+    return { lo: wi.next.total - wo.next.total, down: wo.status === "montee" && wi.status !== "montee" };
+  }
+  function lossLine(m) {
+    var k = null; try { k = lossCost(m); } catch (e) {}
+    var rk = T.normRank(m.oppRank || ""), who = rk ? "un " + rk : "ton adversaire";
+    if (k && k.lo >= 0 && !k.down) return "Défaite contre " + who + " : ça ne te coûte aucun point.";
+    if (k && k.lo < 0) return "Défaite contre " + who + " : " + plural(-k.lo, "point") + " de moins au bilan, ça se rattrape.";
+    return "";
+  }
+  function slumpOf() {
+    var L = singlesDesc(), d3 = L.slice(0, 3); if (d3.length < 3 || d3.some(function (m) { return m.result !== "D"; })) return null;
+    var cur = ctx().cur, t10 = L.slice(0, 10), v10 = t10.filter(function (m) { return m.result === "V"; }).length;
+    var better = d3.every(function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o > (cur < 0 ? 0 : cur); });
+    return { last: d3[0], n10: t10.length, v10: v10, better: better };
+  }
+  var lastMomKey = "";
+  function scheduleAceMomNotif() {
+    if (!NATIVE || !S.notif || !LN) return;
+    var now = new Date(), list = [], days = {}, at = function (d, h, mn) { var x = new Date(d.getTime()); x.setHours(h, mn, 0, 0); return x; };
+    var add = function (n) { var k = E.iso(n.schedule.at); if (n.schedule.at <= now || days[k]) return; days[k] = 1; list.push(n); };
+    if (np("coach") && !SK) {
+      var L = singlesDesc(), last = L[0], td = today();
+      // le lendemain d'une défaite, 9 h
+      if (last && last.result === "D" && dGap(last.date) >= -1) {
+        var nx = E.parseDate(last.date); nx = new Date(nx.getTime() + 864e5); var ln = ""; try { ln = lossLine(last); } catch (e) {}
+        add({ id: 2420, title: "Ton match d'hier" + (last.opp && !isAnon(last.opp) ? " contre " + nameCase(last.opp) : ""), body: (ln ? ln + " " : "") + "On regarde ce qu'on en retient ? 1 min avec Ace.", schedule: { at: at(nx, 9, 0) }, extra: { url: "montee://open/accueil" } });
+      }
+      // un creux : 3 défaites de suite, le lendemain de la 3e à 18 h 30
+      var sl = null; try { sl = slumpOf(); } catch (e) {}
+      if (sl && dGap(sl.last.date) >= -2) {
+        var d2 = E.parseDate(sl.last.date); d2 = new Date(d2.getTime() + 864e5);
+        add({ id: 2421, title: "3 défaites de suite, ça arrive", body: (sl.better ? "Toutes contre mieux classé que toi. " : "") + "Sur tes " + sl.n10 + " derniers matchs, tu en as gagné " + sl.v10 + ". Cette semaine, vise un match à ta portée pour repartir.", schedule: { at: at(d2, 18, 30) }, extra: { url: "montee://open/coach" } });
+      }
+      // le retour après une pause : 3 semaines sans match et rien de prévu
+      var lastA = L.length ? L[0].date : null, up = []; try { up = coUpMatches(30); } catch (e) {}
+      if (lastA && !up.length && !plans().some(function (x) { return dGap(x.day) >= 0; })) {
+        var M = S.aceMom = S.aceMom || {}, due = at(new Date(E.parseDate(lastA).getTime() + 21 * 864e5), 18, 30);
+        if (M.pz !== lastA) { M.pz = lastA; M.pzAt = (due > now ? due : at(new Date(td.getTime() + 864e5), 18, 30)).getTime(); save(); }
+        var b = null; try { b = S.tzr && S.tzr.list ? tzBest() : null; } catch (e) {}
+        var rg = b ? tzRange(b.ep || {}) : "";
+        add({ id: 2422, title: "Prêt à rejouer ?", body: b ? "Pour la reprise, un tournoi près de chez toi : " + b.t.name + (b.km != null ? ", " + b.km + " km" : "") + (rg ? ", tableau " + rg : "") + "." : "Trois semaines sans match. Pour la reprise, je te cherche un tournoi près de chez toi ?", schedule: { at: new Date(M.pzAt) }, extra: { url: "montee://open/trouver" } });
+      }
+    }
+    var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
+    if (key === lastMomKey) return; lastMomKey = key;
+    LN.cancel({ notifications: [2420, 2421, 2422].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+  }
+  // l'accueil, le lendemain d'une défaite : la ligne « Ce qu'on retient du match » sous la carte du profil (comme le départ le jour J)
+  function hdLossH() {
+    var m = null; try { var L = singlesDesc(); m = L[0] && L[0].result === "D" && dGap(L[0].date) >= -1 ? L[0] : null; } catch (e) {}
+    if (!m || SK || coMem().op["home:loss:" + m.id]) return "";
+    return '<div class="hd-dep"><span class="hd-dep-i" aria-hidden="true">' + svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>', 2) + '</span><span class="hd-dep-t"><b>Ce qu\'on retient</b><small>Ton match ' + (m.date === E.iso(today()) ? "d'aujourd'hui" : "d'hier") + ', en 1 min</small></span><button class="hd-dep-b" data-a="ace" data-v="loss">On regarde</button></div>';
+  }
   // Match programmé : un rappel la veille à 19 h (ou le matin même à 9 h si on programme pour aujourd'hui)
   var lastPlanKey = "";
   // 4.29 (Yann, 28/11) : la veille de TOUS tes matchs (tableau, poule ; les matchs prévus ont déjà le leur), et le jour J,
@@ -20648,6 +20710,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function schedulePlanNotif() {
     if (!NATIVE || !S.notif || !LN) return;
     try { scheduleMatchDayNotif(); } catch (e) {}
+    try { scheduleAceMomNotif(); } catch (e) {}
     var pls = plans().filter(function (x) { var t = x.tour ? tourOf(x.tour) : null; return dGap(x.day) >= 0 && !(t && t.fmt !== "poule" && (t.rounds || []).some(function (r) { return r.res === "D"; })); }).slice(0, 4), now = new Date(); // 4.33.2 : épreuve perdue = plus de rappel
     var key = JSON.stringify(pls.map(function (x) { var t = x.tour ? tourOf(x.tour) : null; return [x.id, x.day, x.p, t ? (t.rounds || []).map(function (r) { return r.res || "-"; }).join("") : ""]; })) + E.iso(today()); // 4.33.2 : un résultat de tour saisi refait le rappel
     if (key === lastPlanKey) return; lastPlanKey = key;
@@ -22201,7 +22264,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     };
     var grp = function (h, rows) { return '<h2 class="nf-gh">' + h + '</h2><div class="nf-grp' + (S.notif ? "" : " off") + '">' + rows.join("") + "</div>"; };
     s += grp("Tes matchs", [row("hom", "Match homologué", "Résultat, points gagnés, ce qu'il te manque"), row("poule", "Ta poule et ton tableau", "Un match joué dans ta poule, ton prochain adversaire connu"), row("avant", "Avant tes matchs", "La veille de tes matchs, et le jour J l'heure de partir" + (lock ? " · ta revanche et tes adversaires qui bougent avec Montée+" : ", avec ta revanche s'il t'a battu, et tes adversaires qui bougent")), row("apres", "Après tes matchs", "Le lendemain, 9 h : note le score et ton ressenti"), row("eq", "Tes rencontres par équipes", "La veille : contre qui, domicile ou extérieur, ta place au classement")]);
-    s += grp("Ton classement", [row("sortie", "Sortie du classement", "La veille et le jour J, les points à défendre"), row("coach", "Ace", "Le lundi : ta semaine et le match qui compte. Avec Montée+ : tes chances qui bougent et tes consignes remplies"), row("jalons", "Jalons de saison", "Records, paliers de victoires, une fois par mois au plus")]);
+    s += grp("Ton classement", [row("sortie", "Sortie du classement", "La veille et le jour J, les points à défendre"), row("coach", "Ace", "Le lundi : ta semaine et le match qui compte. Après une défaite, un creux ou une pause : un mot pour repartir. Avec Montée+ : tes chances qui bougent et tes consignes remplies"), row("jalons", "Jalons de saison", "Records, paliers de victoires, une fois par mois au plus")]);
     var oth = [row("fol", "Joueurs suivis", "Chacun de leurs résultats sur Ten'Up, et quand ils montent"), row("insc", "Inscriptions", "Liste d'attente : tu passes au tableau"), row("ouv", "Ouverture des inscriptions", "Tes tournois favoris : la veille au soir et le jour où les inscriptions ouvrent"), row("club", "Les montées du club", "Le matin de la sortie, les joueurs du club qui devraient monter"), row("seance", "Séance du jour", "Le jour de ton créneau, 1 h 30 avant. En « Tout », aussi les jours sans match, à 9 h")];
     if (HC_OK && hcOn()) oth.push('<label class="nf-row"><span class="nf-r"><b>Séances de la montre</b><small>Une nouvelle séance à enregistrer</small></span><input type="checkbox" role="switch" data-a="hcNotify"' + (S.health.notify !== false ? " checked" : "") + (S.notif ? "" : " disabled") + "></label>");
     s += grp("Les autres", oth);
@@ -24867,6 +24930,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (u && /open\/lundi/.test(u)) go(""); // 3.93 : ton lundi avec Ace
         if (u && /open\/ace/.test(u)) { var aq = /open\/ace\/([^?#]+)/.exec(u), aqv = aq ? decodeURIComponent(aq[1]) : "next"; try { if (aqv !== "next" && !coMatchFind(aqv)) aqv = "next"; } catch (e) { aqv = "next"; } if (location.hash !== "#/" && location.hash !== "") go(""); setTimeout(function () { aceAsk(aqv); render(); }, 80); } // 3.75 : le rappel du jour J ouvre ton match dans Ace ; 4.29 : le bon match (vs:)
         if (u && /open\/depart/.test(u)) { if (location.hash !== "#/" && location.hash !== "") go(""); var dt0 = departToday(); if (dt0) { UI.sheet = { k: "itin", v: { q: dt0.D.q, lat: dt0.D.lat, lng: dt0.D.lng } }; } render(); } // 4.29 : « Pars dans 30 min » ouvre l'itinéraire
+        if (u && /open\/accueil/.test(u)) go(""); // 4.61 : le lendemain d'une défaite
+        if (u && /open\/trouver/.test(u)) go("trouver"); // 4.61 : le retour après une pause
         if (u && /open\/plus/.test(u)) { if (trialInfo()) UI.sheet = { k: "trialEnd" }; go(trialInfo() ? "" : "soutenir"); }
       });
       if (ln && ln.catch) ln.catch(function () {});
