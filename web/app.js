@@ -15629,7 +15629,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.2 (Yann, allègement validé le 23/11/2026) : une seule ligne, le détail dans « Le point complet »
         // 4.4.6 (Yann) : titre + texte court scannable, icône agrandir ; le tout ouvre « Ton point du jour »
         // 4.19.0 (Yann, maquette D du 26/11) : Ace te parle (sa tête devant un petit titre d'une ligne), texte d'une seule couleur aligné sur le trait, « Ton point du jour › » en pied
-        return '<button class="pdj pdj1 pdj2 pdj3" data-a="sheet" data-k="pdj" aria-label="Ton point du jour, le détail"><span class="pdj-h">' + /* 4.67.1 (Yann, maquette validée 1/12) : plus la tête d'Ace ici, il est déjà en haut de l'accueil */ '<i style="color:' + P.col + '">' + P.ic + "</i><b>" + esc(P.head || P.title) + "</b></span>" + (P.short ? '<span class="pdj-tx">' + esc(P.short) + "</span>" : "") + '<span class="pdj-ft"><span>Ton point du jour</span>' + svg('<path d="M9 6l6 6-6 6"/>', 2) + "</span></button>";
+        return '<button class="pdj pdj1 pdj2 pdj3" data-a="sheet" data-k="pdj" aria-label="Ton point du jour, le détail"><span class="pdj-h">' + /* 4.67.1 (Yann, maquette validée 1/12) : le titre seul, plus la tête d'Ace (il est déjà en haut de l'accueil) */ "<b>" + esc(P.head || P.title) + "</b></span>" + (P.short ? '<span class="pdj-tx">' + esc(P.short) + "</span>" : "") + '<span class="pdj-ft"><span>Ton point du jour</span>' + svg('<path d="M9 6l6 6-6 6"/>', 2) + "</span></button>";
       })() + "</div>";
   }
   // 3.30 : jauge de couleur. Sous le seuil bas : alerte (terre). Au-dessus du seuil haut : vert. Entre les deux : bleu, « dans la norme ».
