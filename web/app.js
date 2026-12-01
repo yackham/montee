@@ -11949,11 +11949,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!o.name) A.push("<b>Ton adversaire n'est pas encore connu.</b> Voici ton plan général ; dès que tu as son nom, je te prépare le match en détail."); // 4.25.1
     if (o.name || pc != null) A.push("<b>" + (pc == null ? "Je n'ai pas encore de quoi calculer tes chances" : pc >= 60 ? "Tu pars favori : " + pc + " % de chances" : pc >= 40 ? "Match jouable : " + pc + " % de chances" : "Il part favori, rien d'impossible : " + pc + " % de chances") + ".</b>" +
       (nx && g ? (nx.total < nx.norme && nx.total + g >= nx.norme ? " Gagne-le et tu passes la norme " + esc(nx.label) + "." : " Gagne-le et ton bilan passe à " + (nx.total + g) + " / " + nx.norme + ".") : ""));
+    // 4.68.0 (Yann, 1/12, lot 3) : son niveau réel, le même calcul que sa fiche (oppRealOf), dit par Ace quand il diffère du classement
+    var oi = E.idx(T.normRank(o.rank || "")), rl = null; try { rl = o.tid ? oppRealOf(o.tid) : null; } catch (e) {}
+    var rli = rl != null ? Math.round(rl) : null, rgap = rli != null && oi != null ? rli - oi : 0; o.rl = rgap ? { i: rli, gap: rgap } : null;
+    if (o.name && rgap >= 1) A.push("<b>Classé " + esc(T.normRank(o.rank)) + ", mais il joue " + esc(lab(rli)) + " : prépare-le comme un " + esc(lab(rli)) + ".</b> " + (pc != null && pc >= 50 ? "Tu pars quand même devant, mais ce ne sera pas une formalité." : "Son classement ne dit pas tout : ses derniers résultats le placent plus haut."));
+    else if (o.name && rgap <= -1) A.push("Classé " + esc(T.normRank(o.rank)) + ", il joue plutôt " + esc(lab(rli)) + " ces derniers mois. Ne te fie pas au papier : impose ton jeu dès le début.");
     var d = coD(), wk = d ? coWeak(d) : null;
     // 4.11.2 (Yann : « j'ai pas son nom mais tu me proposes de voir sa fiche, et ça plante ») : pas de nom = pas de fiche ; le tournoi reste dans « Voir le tournoi »
     var fiche = !o.name ? "" : o.tid ? "#/joueur/" + encodeURIComponent(o.tid) : h ? "#/adversaire/" + encodeURIComponent(o.key) : "";
     var last = h ? E.parseDate(h.ms[0].date) : null;
     XH += acCard(o.d ? "Ton match" : "Contre lui", acRow({ l: (o.name ? nm : o.rank ? "Un " + esc(o.rank) : "Adversaire à venir") + (o.name ? acRk(o.rank) : ""), s: (o.d ? esc(coWhen(o)) + (o.comp ? " · " : "") : "") + esc(o.comp || (o.rank ? "classé " + o.rank : "")), href: fiche || null }) +
+      (o.rl ? acRow({ l: "Son niveau réel", s: "ses 12 mois · le même calcul que sa fiche", v: '<b class="rk-tag">' + esc(lab(o.rl.i)) + "</b>", cl: o.rl.gap > 0 ? "r" : "g", href: fiche || null }) : "") +
       (pc != null ? acRow({ l: "Tes chances", v: oddsBallI(pc, 40) }) : "") +
       (nx && g ? acRow({ l: "Une victoire rapporte", s: "dans ton bilan " + esc(nx.label), v: "+" + g, cl: "g", sheet: ["mmBilan", "up"] }) : "") +
       (!o.name ? "" : acRow(h ? { l: "Face-à-face", s: plural(h.ms.length, "match", "matchs") + ", " + (h.ms[0].result === "V" ? "gagné" : "perdu") + " le dernier" + (last ? " en " + last.getFullYear() : ""), v: h.v + "-" + h.d, cl: h.v > h.d ? "g" : h.v < h.d ? "r" : "", sheet: ["h2hm", o.key] } : { l: "Face-à-face", s: "première fois contre lui" })) +
@@ -11997,7 +12003,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (hr != null && hr >= 19) it.push(cxIt("y", "À " + ht, "Match du soir : mange léger avant 18 h.", "Et arrive tôt : la journée t'a déjà fatigué, ton échauffement doit te réveiller, pas te finir."));
     else if (hr != null && hr >= 12 && hr < 15) it.push(cxIt("y", "À " + ht, "Match de début d'après-midi : déjeuner 3 h avant.", "Pâtes ou riz, pas de plat lourd. Une banane et de l'eau dans le sac pour le 2e set."));
     if (wk && wk.weak && CP_HOW[wk.k] && !(wk.k === "solid" && !(fav || (pc != null && pc >= 50))) && !(wk.k === "perf" && pc != null && pc >= 50)) { var g = wk.x.g; it.push(cxIt("", "Ton chantier", esc(CP_HOW[wk.k].m), g && g.n ? "Pourquoi celui-là : " + esc(wk.x.what) + ", tu en as " + ({ mental: "renversé" }[wk.k] || "gagné") + " " + g.v + " sur " + g.n + " (un " + esc(d.P.curL) + " : " + cxNear(g.e) + "). C'est là que tu laisses des matchs, pas dans ton jeu." : "")); }
-    var tete = rev ? ["La revanche, c'est une émotion, pas un plan.", "Laisse ton dernier match au vestiaire : celui-ci part de 0-0, et tu le connais mieux qu'il ne te connaît."]
+    var tete = o.rl && o.rl.gap >= 1 ? ["Il est " + esc(T.normRank(o.rank)) + " sur le papier, pas sur le court.", "Si ça accroche, c'est normal : tu joues un " + esc(lab(o.rl.i)) + ". Garde ton plan trois jeux de suite avant de juger quoi que ce soit."] : rev ? ["La revanche, c'est une émotion, pas un plan.", "Laisse ton dernier match au vestiaire : celui-ci part de 0-0, et tu le connais mieux qu'il ne te connaît."]
       : fav ? cxPick([["Favori, ça se joue point par point.", "S'il revient à 4-4, c'est normal, pas une alerte : reviens à ta routine, pas à ton classement."], ["Joue pour gagner, pas pour ne pas perdre.", "À 4-2, continue d'avancer sur la balle courte. C'est quand on attend la faute que l'autre prend confiance."], ["Ne compte pas les points de bilan pendant le match.", "Tu les regarderas dans la voiture. Sur le court, il n'y a que le point suivant."]], seed + "t")
       : up ? cxPick([["La pression est de son côté.", "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout."], ["Vise d'abord un set accroché.", "Prends les jeux un par un : à 4-4, c'est lui qui se met à douter."]], seed + "t")
       : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
@@ -12498,7 +12504,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!cxSt && / (je fais quoi|je joue comment|comment je (le )?joue|comment (je )?le battre|comment je le bats|quel plan|ma tactique|mon plan|je dois faire quoi) /.test(P.n)) {
       var U = []; try { U = coUpMatches(30); } catch (e) {}
       var um = U.filter(function (o) { return o.name && askNorm(o.name).trim().split(" ").some(function (w) { return w.length >= 3 && P.n.indexOf(" " + w + " ") >= 0; }); })[0];
-      if (um || (U[0] && !/ contre [a-z]/.test(P.n.replace(/ contre (un|une|des|le|la|lui) /, " ")))) { var ma = coAnswer(c, um ? "vs:" + um.key : "next"); return { a: ma.a, x: ma.x, f: ma.f, facts: ma.facts || [], mood: ma.mood }; }
+      if (um || !/ contre [a-z]/.test(P.n.replace(/ contre (un|une|des|le|la|lui) /, " "))) { /* 4.68.0 : sans match prévu, Ace dit comment l'ajouter (avant : « je ne sais pas ») */ var ma = coAnswer(c, um ? "vs:" + um.key : "next"); return { a: ma.a, x: ma.x, f: ma.f, facts: ma.facts || [], mood: ma.mood }; }
     }
     if (!P.stats) { // un sujet qui répond déjà ? Ace y va directement (même réponse que la tuile)
       var Q = coQs(c), hit = null;
