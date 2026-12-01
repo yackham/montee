@@ -31,9 +31,9 @@
     String(ev || "").split("").forEach(function (e, i) {
       if (M.win != null) return;
       var sv = cur(), bp = !M.inTB && M.pts[1 - sv] >= 3 && M.pts[1 - sv] > M.pts[sv], set = M.sets.length, g = [M.games[0], M.games[1]], sc = [M.pts[0], M.pts[1]], tb = M.inTB;
-      if (e === "f") { if (!M.second) { M.second = true; return; } M.second = false; out.push({ df: true, s: sv, w: 1 - sv, bp: bp, set: set, tb: tb, i: i, g: g, sc: sc, sec: true }); point(1 - sv); return; }
+      if (e === "f") { if (!M.second) { M.second = true; return; } M.second = false; out.push({ df: true, s: sv, w: 1 - sv, bp: bp, set: set, tb: tb, sup: tb && M.sup, i: i, g: g, sc: sc, sec: true }); point(1 - sv); return; }
       var w = e === "a" ? sv : e === "m" ? 0 : 1, sec = M.second; M.second = false;
-      out.push({ s: sv, w: w, bp: bp, set: set, tb: tb, i: i, g: g, sc: sc, sec: sec, ace: e === "a" }); point(w);
+      out.push({ s: sv, w: w, bp: bp, set: set, tb: tb, sup: tb && M.sup, i: i, g: g, sc: sc, sec: sec, ace: e === "a" }); point(w);
     });
     return { pts: out, sets: M.sets.length + (M.games[0] + M.games[1] ? 1 : 0), win: M.win };
   }
@@ -122,8 +122,30 @@
       // dans l'ordre, set par set : 1 gagné, 0 perdu, f perdu sur ta faute de service (double faute, ou 1re manquée puis point perdu)
       seq: K.map(function (p) { return { set: p.set, w: p.w === 0, f: p.w === 1 && p.s === 0 && !!p.sec, df: !!p.df }; })
     };
+    // 4.64.0 (Yann, 1/12 : « à quel moment j'ai lâché ») : les tie-breaks, point par point, avant et à partir de 3-3 (5-5 au super tie-break)
+    var tbs = [];
+    P.forEach(function (p) { if (!p.tb) return; var t = tbs[tbs.length - 1]; if (!t || t.set !== p.set) { t = { set: p.set, sup: false, pts: [] }; tbs.push(t); } t.pts.push(p); });
+    tbs = tbs.map(function (t) {
+      var last = t.pts[t.pts.length - 1], a = 0, b = 0; t.pts.forEach(function (p) { if (p.w === 0) a++; else b++; });
+      var sup = !!t.pts[0].sup, cut = sup ? 5 : 3;
+      var late = function (p) { return Math.min(p.sc[0], p.sc[1]) >= cut; }, L = t.pts.filter(late), E0 = t.pts.filter(function (p) { return !late(p); });
+      var first = function (A) { var S = A.filter(function (p) { return p.s === 0; }); return { n: S.length, inn: S.filter(function (p) { return !p.sec; }).length, df: S.filter(function (p) { return p.df; }).length }; };
+      // la série qui a fini le tie-break (points perdus d'affilée jusqu'au bout, s'il est perdu ; gagnés, s'il est gagné)
+      var endRun = 0; for (var j = t.pts.length - 1; j >= 0 && t.pts[j].w === last.w; j--) endRun++;
+      var rs = t.pts[t.pts.length - endRun];
+      return { set: t.set, sup: sup, me: a, him: b, won: last.w === 0, cut: cut, pts: t.pts.map(function (p) { return { w: p.w === 0, me: p.s === 0, sc: p.sc, df: !!p.df, sec: !!p.sec, ace: !!p.ace }; }),
+        late: tally(L), early: tally(E0), lateFirst: first(L), earlyFirst: first(E0), endRun: { n: endRun, w: last.w === 0, sc: rs ? rs.sc : [0, 0] } };
+    });
+    // le jeu de confirmation : ton service juste après avoir breaké (même set), et le sien juste après t'avoir breaké
+    var conf = { n: 0, held: 0, first: { n: 0, inn: 0 } }, reac = { n: 0, won: 0 };
+    games.forEach(function (g, k) { var nx = games[k + 1]; if (!nx || nx.set !== g.set || nx.tb || g.tb) return;
+      if (g.s === 1 && g.w === 0 && nx.s === 0) { conf.n++; if (nx.w === 0) conf.held++; nx.pts.forEach(function (p) { if (p.s === 0) { conf.first.n++; if (!p.sec) conf.first.inn++; } }); }
+      if (g.s === 0 && g.w === 1 && nx.s === 1) { reac.n++; if (nx.w === 0) reac.won++; } });
+    // tes points selon le score du set : devant d'au moins 2 jeux, à égalité (ou 1 jeu d'écart), mené d'au moins 2 jeux (hors tie-break)
+    var stt = { ahead: [], level: [], behind: [] }; P.forEach(function (p) { if (p.tb) return; var d = p.g[0] - p.g[1]; (d >= 2 ? stt.ahead : d <= -2 ? stt.behind : stt.level).push(p); });
+    var state = { ahead: tally(stt.ahead), level: tally(stt.level), behind: tally(stt.behind) };
     return {
-      key: key,
+      key: key, tbs: tbs, conf: conf, reac: reac, state: state,
       n: P.length, win: R.win, all: tally(P), srv: tally(srvP), ret: tally(retP),
       bp: { saved: tally(bpS), conv: tally(bpR) }, reb: reb, press: press, curve: curve, turn: turnOf(games, sets, R.win),
       held: { n: mine.length, won: held(mine) }, brk: { n: his.length, won: held(his) },

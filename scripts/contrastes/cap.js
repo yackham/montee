@@ -23,7 +23,7 @@ const NOTXT='*,*::before,*::after{color:transparent!important;-webkit-text-fill-
    const opa=e=>{let op=1,x=e;while(x&&x.nodeType===1){op*=parseFloat(getComputedStyle(x).opacity);x=x.parentElement;}return op;};
    const vis=e=>{const cs=getComputedStyle(e);return cs.visibility==='visible'&&cs.display!=='none';};
    const texts=[]; const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); const seen=new Map(); let n;
-   while(n=tw.nextNode()){ const t=n.nodeValue.trim(); if(!t||!/[\p{L}\p{N}]/u.test(t)) continue; const e=n.parentElement; if(!e||!vis(e)) continue; const cs=getComputedStyle(e);
+   while(n=tw.nextNode()){ const t=n.nodeValue.trim(); if(!t||!/[\p{L}\p{N}]/u.test(t)) continue; const e=n.parentElement; if(!e||!vis(e)) continue; if(e.closest('svg .nm')) continue; /* 4.66.0 : chiffres qui s'envolent de la tête d'Ace (humeur réflexion), décor passager en fondu */ const cs=getComputedStyle(e);
     const rg=document.createRange(); rg.selectNodeContents(n); const rects=[...rg.getClientRects()].filter(q=>q.width>2&&q.height>4); if(!rects.length) continue;
     const op=opa(e); if(op<0.05) continue; const q0=rects[0]; const hit=document.elementFromPoint(q0.left+q0.width/2,q0.top+q0.height/2); if(hit&&!(hit===e||e.contains(hit)||hit.contains(e))) continue; const col=rgba(e instanceof SVGElement?cs.fill:cs.color); if(!col) continue;
     let o=seen.get(e); if(!o){o={txt:'',rects:[],col,op,fs:parseFloat(cs.fontSize),fw:parseInt(cs.fontWeight),path:path(e),dis:!!e.closest('[disabled],[aria-disabled="true"]')};seen.set(e,o);texts.push(o);}

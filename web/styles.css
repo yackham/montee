@@ -7006,7 +7006,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .pdj3 .pdj-h .cbl-b:empty, .pdj3 .pdj-h .cbl-b.ace-off { display: none; }
 .pdj3 .pdj-h i { width: auto; height: auto; background: none !important; font-size: 16px; }
 .pdj3 .pdj-h .cbl-b:not(:empty):not(.ace-off) + i { display: none; }
-.pdj3 .pdj-tx { font-weight: 450; color: color-mix(in srgb, var(--ink) 80%, transparent); text-wrap: pretty; }
+.pdj3 .pdj-tx { font-weight: 450; color: color-mix(in srgb, var(--ink) 80%, transparent); text-wrap: wrap; } /* 4.64.0 (Yann) : « pretty » coupait la 1re ligne trop tôt, le texte va jusqu'au bout */
 .pdj-ft { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .pdj-ft svg { width: 16px; height: 16px; }
 /* 4.19.0 (Yann, version E du 26/11) : plus de traits verticaux entre les anneaux, un peu plus d'air entre les anneaux et le texte */
@@ -8129,7 +8129,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .mp-cap-l { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; margin: 4px 0 2px; }
 /* 4.54.0 (règle 5 « Ace ne vend pas ») : le petit « + » en bas d'une réponse d'Ace */
 .acl-mini { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 8px 2px 2px; margin: 0; font: inherit; color: var(--muted); font-size: 13.5px; line-height: 1.4; cursor: pointer; }
-.acl-mini > i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--balle) 22%, transparent); color: var(--ink); font: 800 14px/20px system-ui, sans-serif; font-style: normal; text-align: center; margin-top: -1px; }
+.acl-mini > i { flex: none; width: 19px; height: 19px; border-radius: 50%; background: var(--balle); color: var(--on-balle, #15170F); font: 800 13px/19px system-ui, sans-serif; font-style: normal; text-align: center; margin-top: 0; } /* 4.64.0 (Yann : « le ptit + a quelques problèmes d'affichage ») : le + jaune d'Ace, net, aligné sur la 1re ligne */
+.wp-wbl .acl-mini { padding: 2px 0 14px; } .wp-wbl .acl-mini + .wbl-more { margin-top: 0; }
 .acl-mini b { color: var(--ink); font-weight: 600; }
 .sup-more-h { display: block; margin: 6px 4px -2px; }
 :root[data-theme="terre"] .screen > .sup-more-h { color: var(--page-muted); }
@@ -8164,6 +8165,14 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wx-sp { flex: 1; min-height: 20px; }
 .wx > .btn { width: 100%; }
 .wx-note { font-size: 12.5px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+/* 4.64.0 (Yann : « des trucs sympas à regarder au bon moment, sans bloquer ») : dans une réponse fraîche d'Ace, la frise des points se pose point par point
+   et les barres se remplissent. Animations décoratives seulement : rien n'est masqué ni intouchable pendant qu'elles tournent. */
+.ace-fresh .wp-fg .wp-g { animation: cxPop .3s var(--ease-out) both; animation-delay: calc(1.3s + var(--i, 0) * 70ms); }
+.ace-fresh .acr-bar i { transform-origin: left center; animation: cxGrow .7s var(--ease-out) both 1.4s; }
+.ace-f .ace-all { background: transparent !important; color: var(--acc-ink) !important; font-weight: 700; padding-left: 8px; padding-right: 8px; }
+@keyframes cxPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cxGrow { from { transform: scaleX(0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ace-fresh .wp-fg .wp-g, .ace-fresh .acr-bar i { animation: none !important; } }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8266,3 +8275,4 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+

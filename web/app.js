@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.65.0",
+    VERSION: "4.66.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11909,7 +11909,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { if (hi != null) W = stakeWL(hi, o.t && o.t.kind === "champ" ? "champ" : "tournoi"); } catch (e) {}
     if (W && W.up1) return "Gagné, tu passes la norme " + W.b.next.label + " : c'est le match à ne pas lâcher.";
     if (W && W.lo >= 0 && !W.down && g > 0) return (o.name ? "Il est " : "Un ") + o.rank + " : perdre ne te coûte rien, gagner rapporte " + g + " pts.";
-    if (pc != null && pc >= 60) return "Tu pars favori (" + pc + " %) : reste concentré du premier au dernier point.";
+    if (pc != null && pc >= 60) return "Tu pars favori (" + pc + " %) : fais-le jouer, c'est à lui de prendre les risques.";
     if (pc != null && g > 0) return "Match ouvert : " + pc + " % de chances, une victoire rapporte " + g + " pts.";
     return g > 0 ? "Une victoire rapporte " + g + " pts." : "";
   }
@@ -11950,7 +11950,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (o.name || pc != null) A.push("<b>" + (pc == null ? "Je n'ai pas encore de quoi calculer tes chances" : pc >= 60 ? "Tu pars favori : " + pc + " % de chances" : pc >= 40 ? "Match jouable : " + pc + " % de chances" : "Il part favori, rien d'impossible : " + pc + " % de chances") + ".</b>" +
       (nx && g ? (nx.total < nx.norme && nx.total + g >= nx.norme ? " Gagne-le et tu passes la norme " + esc(nx.label) + "." : " Gagne-le et ton bilan passe à " + (nx.total + g) + " / " + nx.norme + ".") : ""));
     var d = coD(), wk = d ? coWeak(d) : null;
-    if (sup && wk && CP_HOW[wk.k] && CP_HOW[wk.k].m) A.push("<b>Ta consigne :</b> " + esc(CP_HOW[wk.k].m.charAt(0).toLowerCase() + CP_HOW[wk.k].m.slice(1)));
     // 4.11.2 (Yann : « j'ai pas son nom mais tu me proposes de voir sa fiche, et ça plante ») : pas de nom = pas de fiche ; le tournoi reste dans « Voir le tournoi »
     var fiche = !o.name ? "" : o.tid ? "#/joueur/" + encodeURIComponent(o.tid) : h ? "#/adversaire/" + encodeURIComponent(o.key) : "";
     var last = h ? E.parseDate(h.ms[0].date) : null;
@@ -11961,7 +11960,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (pc != null ? '<span class="acd-f">La balle : tes chances, d\'après tes résultats contre les ' + esc(o.rank) + " et les siens</span>" : ""));
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
-    if (!sup && wk) XH += acLock("<b>Ta consigne pour ce match</b>, tirée de ton point faible.", "next");
+    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
     var acts = fiche ? '<a class="btn soft small acd-btn" href="' + fiche + '">Voir sa fiche</a>' : "";
     if (o.d && NATIVE && LN) {
       var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), planOk = o.pl && S.notif && np("avant");
@@ -11972,6 +11971,38 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (o.t) F.push(["Voir le tournoi", "", o.href]); // 4.25.2 : aussi pour une poule (« Plan » de l'accueil arrive ici)
     if (nx) F.push(["Comment je monte ?", "up"]);
     return { a: A, f: F, facts: [], x: XH, mood: pc != null && pc >= 60 ? "joie" : "concentree" };
+  }
+  // 4.64.0 (Yann, 1/12 : « tu dis tout le temps ça ») : le plan d'Ace avant un match, propre à l'adversaire et au contexte.
+  // Contre lui : le plan de sa fiche s'il a été préparé, sinon son jeu noté, sinon votre dernier match, sinon sa forme, sinon l'écart de classement.
+  // Puis l'heure du match, ton chantier (Montée+) et une ligne pour la tête selon l'enjeu. Les tournures varient d'un adversaire à l'autre.
+  function cxPick(a, seed) { var h = 0; String(seed || "").split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 9973; }); return a[h % a.length]; }
+  function cxMatchPlan(o, pc, h, f, wk, d) {
+    var seed = (o.key || o.name || o.rank || "") + (o.d || ""), nm = o.name ? esc(String(o.name).split(" ")[0].length > 2 ? String(o.name).split(" ")[0] : o.name) : "lui", it = [], hd = "", src = "";
+    var ps = o.key && (S.planShown || {})[o.key], tac = ps && ps.tac && ps.tac[0], his = o.key ? hisTraits([o.key], null) : null, lib = [];
+    if (his && (his.hand || his.style || his.backhand)) try { lib = coachLib({ hand: his.hand, backhand: his.backhand, style: his.style }, myGame()).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
+    var lm = h && h.ms[0], ls = lm ? setsTb(lm.score) : [], fl = f ? f.rows.filter(function (r) { return r.result === "D"; }).length : 0;
+    if (tac && tac.t) { hd = "Ton plan contre " + nm; it.push(cxIt("g", "Contre lui", esc(tac.t) + ".", esc(tac.s || "") + " C'est le plan de sa fiche.")); }
+    else if (lib[0]) { hd = "Ton plan contre " + nm; it.push(cxIt("g", "Contre lui", esc(lib[0].plan.t) + ".", esc(lib[0].plan.s))); }
+    else if (lm && lm.result === "D") { hd = "La revanche";
+      it.push(cxIt("g", "Contre lui", "Il t'a battu " + esc(lm.score || "") + " " + cxAgo(lm.date) + ".", ls.length >= 3 || ls.some(cxTb) ? "C'était serré : garde ton plan de ce jour-là, et mets-le en route dès le 1er jeu au lieu du 2e set." : "Change une chose par rapport à ce jour-là : la cible de ta 1re balle ou ta position en retour. Le reste, c'est ton jeu.")); }
+    else if (lm) { hd = "Ton plan contre " + nm;
+      it.push(cxIt("g", "Contre lui", "Tu l'as battu " + esc(lm.score || "") + " " + cxAgo(lm.date) + ".", "Rejoue le même match : c'est à lui de changer quelque chose, pas à toi. S'il change, tu le verras dans les 3 premiers jeux.")); }
+    else if (fl >= 2) { hd = "Ton plan contre " + nm; it.push(cxIt("g", "Contre lui", "Il sort de " + fl + " défaites sur ses 3 derniers matchs.", "Un joueur qui doute veut des points faciles : ne lui en donne pas. 1re balle sûre, retour long au centre, et fais-le jouer une balle de plus.")); }
+    else if (pc != null && pc >= 60) { hd = "Ton plan"; var fv = cxPick([["Fais-le jouer : balle haute et profonde au centre.", "C'est à lui de prendre les risques. S'il en prend, il fera les fautes."], ["Si tu gagnes le tirage, prends le service.", "Un jeu tenu d'entrée, puis un break tôt : c'est lui qui court après le score."], ["Long et croisé, puis la balle courte pour toi.", "Le schéma le plus sûr pour faire valoir ton niveau : pas de coup gagnant avant d'avoir la balle pour."]], seed); it.push(cxIt("g", "Contre lui", fv[0], fv[1])); }
+    else if (pc != null && pc < 40) { hd = "Ton plan"; it.push(cxIt("g", "Contre lui", "Prends la balle tôt et raccourcis les points.", "Dans les longs échanges, c'est son classement qui parle. Avance sur chaque balle courte et finis au filet.")); }
+    else { hd = "Ton plan"; it.push(cxIt("g", "Contre lui", "Les 3 premiers jeux pour le lire.", "Son coup le plus sûr, celui qu'il évite, sa position en retour. Ensuite, joue sur ce qu'il évite.")); }
+    var up = pc != null && pc < 40, fav = pc != null && pc >= 60, rev = lm && lm.result === "D";
+    var hm = /^(\d{1,2})[:h]/.exec(o.time || ""), hr = hm ? +hm[1] : null, ht = coHour(o.time);
+    if (hr != null && hr < 10) it.push(cxIt("y", "À " + ht, "Match du matin : lève-toi 2 h avant.", "Petit-déjeuner au moins 1 h 30 avant, 10 minutes d'échauffement de plus que d'habitude. Le corps est froid : 1res balles à 80 % sur les deux premiers jeux."));
+    else if (hr != null && hr >= 19) it.push(cxIt("y", "À " + ht, "Match du soir : mange léger avant 18 h.", "Et arrive tôt : la journée t'a déjà fatigué, ton échauffement doit te réveiller, pas te finir."));
+    else if (hr != null && hr >= 12 && hr < 15) it.push(cxIt("y", "À " + ht, "Match de début d'après-midi : déjeuner 3 h avant.", "Pâtes ou riz, pas de plat lourd. Une banane et de l'eau dans le sac pour le 2e set."));
+    if (wk && wk.weak && CP_HOW[wk.k] && !(wk.k === "solid" && !(fav || (pc != null && pc >= 50))) && !(wk.k === "perf" && pc != null && pc >= 50)) { var g = wk.x.g; it.push(cxIt("", "Ton chantier", esc(CP_HOW[wk.k].m), g && g.n ? "Pourquoi celui-là : " + esc(wk.x.what) + ", tu en as " + ({ mental: "renversé" }[wk.k] || "gagné") + " " + g.v + " sur " + g.n + " (un " + esc(d.P.curL) + " : " + cxNear(g.e) + "). C'est là que tu laisses des matchs, pas dans ton jeu." : "")); }
+    var tete = rev ? ["La revanche, c'est une émotion, pas un plan.", "Laisse ton dernier match au vestiaire : celui-ci part de 0-0, et tu le connais mieux qu'il ne te connaît."]
+      : fav ? cxPick([["Favori, ça se joue point par point.", "S'il revient à 4-4, c'est normal, pas une alerte : reviens à ta routine, pas à ton classement."], ["Joue pour gagner, pas pour ne pas perdre.", "À 4-2, continue d'avancer sur la balle courte. C'est quand on attend la faute que l'autre prend confiance."], ["Ne compte pas les points de bilan pendant le match.", "Tu les regarderas dans la voiture. Sur le court, il n'y a que le point suivant."]], seed + "t")
+      : up ? cxPick([["La pression est de son côté.", "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout."], ["Vise d'abord un set accroché.", "Prends les jeux un par un : à 4-4, c'est lui qui se met à douter."]], seed + "t")
+      : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
+    it.push(cxIt("", "Dans la tête", tete[0], tete[1]));
+    return cxPlan(hd, it);
   }
   // Après une synchro Ten'Up : les nouveaux résultats (7 jours), notés par importPayload
   function coNews(days) {
@@ -12182,6 +12213,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!k) k = (P.forts || [])[0];
     return k && CP_HOW[k] ? { k: k, weak: weak, x: P.R[k] } : null;
   }
+  // 4.64.0 (Yann, 1/12 : « 1 sur 15, un 15/3 en ferait ≈ 3,7 », pas ouf) : un chiffre de profil dit en clair, avec ce qu'il veut dire
+  function cxNear(e) { var f = e - Math.floor(e); return e < 0.75 ? "moins de 1" : f >= 0.3 && f <= 0.7 ? Math.floor(e) + " ou " + Math.ceil(e) : "environ " + Math.round(e); }
+  var CX_WHY = {
+    mental: function (gap) { return gap > 0 ? "Ce n'est pas ton tennis : " + (gap > 1 ? "ce sont " + gap + " victoires par saison qui t'échappent" : "c'est une victoire par saison qui t'échappe") + " entre les sets. La bonne nouvelle, c'est que ça se travaille plus vite qu'un coup droit." : "Tu sais repartir de zéro : garde ta pause entre les sets."; },
+    perf: function (gap) { return gap > 0 ? "Il te manque " + (gap > 1 ? gap + " perfs" : "une perf") + " sur la saison. Contre plus fort, on perd souvent en jouant petit bras : c'est là qu'il faut oser." : "Tu bats plus fort que ce que ton classement promet : ce sont tes perfs, garde ce jeu."; },
+    solid: function (gap) { return gap > 0 ? "Ce sont des points de bilan qui partent contre des joueurs que tu dois battre, souvent sur la crispation du favori, rarement sur le niveau." : "Tu tiens ton rang : peu de points perdus contre moins bien classé."; },
+    endu: function (gap) { return gap > 0 ? "Un 3e set se joue sur les jambes et sur la tête, souvent dans cet ordre : on prépare les deux." : "Tu es solide quand ça dure : les 3e sets sont pour toi."; },
+    rythme: function (gap) { return gap > 0 ? "Ce n'est pas ton niveau, c'est la coupure : une séance avant chaque reprise règle la moitié du problème." : "Tu reprends vite tes repères après une pause."; }
+  };
+  function cxStatTxt(x, curL) { var g = x && x.g; if (!g || !g.n) return ""; var gap = Math.round(g.e - g.v), V = { mental: "renversé", perf: "gagné", solid: "gagné", endu: "gagné", rythme: "gagné" }[x.k] || "gagné";
+    return "Sur 12 mois, " + esc(x.what) + ", tu as " + V + " <b>" + g.v + " match" + (g.v > 1 ? "s" : "") + " sur " + g.n + "</b>. Face aux mêmes adversaires, un " + esc(curL) + " en aurait " + V + " " + cxNear(g.e) + "." + (CX_WHY[x.k] ? " " + CX_WHY[x.k](gap) : ""); }
   function coLeaks(d) { var l = d.leaks.filter(function (x) { return !x.fallback && x.pts; }); return { l: l, sum: l.reduce(function (a, x) { return a + x.pts; }, 0) }; }
   function coOrders(d) { var cap = null, o = []; try { cap = capData(d.c); } catch (e) {} try { o = capOrders(d, cap); } catch (e) {} if (!o.length && d.plan.length) o = d.plan.map(function (x) { return { t: x.t, s: x.s }; }); return o; }
   // 3.73.1 (Yann : « des cartes vraiment parlantes », « plus compact ») : les chiffres d'Ace en cartes. Couleur en accent seulement (barres, chiffres, pastilles détourées).
@@ -12293,8 +12335,66 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function acRk(r) { return r ? ' <b class="rk-tag">' + esc(T.normRank(r) || r) + "</b>" : ""; }
   // 4.28.0 : dans la conversation d'Ace, ce que dit ta montre sur ce match (la phrase est gratuite, le détail Montée+)
+  // ===== 4.64.0 (Yann, 1/12 : « à quel moment j'ai lâché ? Tu as l'historique de tous mes matchs, exploite-le ») =====
+  // Le moment du match : le tie-break qui s'échappe sur une série, puis le même film sur tes autres tie-breaks (12 mois, montre).
+  // Gratuit : le moment, la frise point par point, le nombre de tie-breaks partis pareil, le 1er conseil et la tête.
+  // Montée+ : tes chiffres sur la saison (1re balle avant / après l'égalité), ce que tu as noté, son vrai niveau, le plan complet et l'objectif.
+  function cxTbOf(W, won) {
+    var T = (W.P.tbs || []).filter(function (t) { return t.won === won && t.endRun.n >= 3 && t.endRun.w === won && Math.abs(t.endRun.sc[0] - t.endRun.sc[1]) <= 1 && Math.min(t.endRun.sc[0], t.endRun.sc[1]) >= 2; });
+    return T[T.length - 1] || null;
+  }
+  function cxTbHist(m) {
+    var from = E.iso(new Date(E.parseDate(m.date).getTime() - 365 * 864e5)), H = { n: 0, lost: 0, same: 0, wonLate: 0, lf: { n: 0, inn: 0 }, ef: { n: 0, inn: 0 }, df: 0, ms: [] };
+    wpHist(m, 60).forEach(function (x) { if (x.date < from) return; var w = wpOf(x); if (!w) return; (w.P.tbs || []).forEach(function (t) {
+      H.n++; if (!t.won) H.lost++; var lt = cxTbOf(w, false) === t; if (lt) { H.same++; H.ms.push({ m: x, t: t }); } if (t.won && t.late.n >= 2) H.wonLate++;
+      H.lf.n += t.lateFirst.n; H.lf.inn += t.lateFirst.inn; H.ef.n += t.earlyFirst.n; H.ef.inn += t.earlyFirst.inn; H.df += t.lateFirst.df; }); });
+    return H;
+  }
+  function cxTbStrip(t, set) {
+    var cut = -1; t.pts.forEach(function (p, i) { if (cut < 0 && Math.min(p.sc[0], p.sc[1]) >= t.cut) cut = i; });
+    return '<div class="wp-fr" role="img" aria-label="' + esc("Tie-break " + t.me + "-" + t.him + ", point par point") + '"><div class="wp-fs"><span class="wp-fl">' + (t.sup ? "Super TB" : "Tie-break") + "<b>" + t.me + "-" + t.him + '</b></span><span class="wp-fg">' +
+      t.pts.map(function (p, i) { return '<i class="wp-g' + (p.w ? " w" : "") + '" style="--i:' + i + '">' + (i === cut ? "<small>" + t.cut + "-" + t.cut + "</small>" : p.me ? "<span></span>" : "") + "</i>"; }).join("") +
+      '</span></div><div class="wp-lg"><span><i class="wp-g w"></i>point gagné</span><span><i class="wp-g"></i>point perdu</span><span><i class="wp-d"></i>ton service</span></div></div>';
+  }
+  function cxPtTx(p) { return p.df ? "double faute" : p.ace ? (p.me ? "ton ace" : "son ace") : p.me ? (p.sec ? "sur ta 2e balle" : "sur ta 1re balle") : (p.sec ? "sur sa 2e balle" : "sur sa 1re balle"); }
+  function cxTbAce(m, W, A) {
+    var won = m.result === "V", t = cxTbOf(W, won); if (!t) return null;
+    var sup = isSup() || mdmMatch(m), sn = t.sup ? "super tie-break" : "tie-break du " + wpSetN(t.set), r = t.endRun, run = t.pts.slice(t.pts.length - r.n), df = run.filter(function (p) { return p.df; }).length, sec = run.filter(function (p) { return p.me && p.sec && !p.df; }).length;
+    var bef = W.P.all.won - (won ? r.n : 0), befH = W.P.n - W.P.all.won - (won ? 0 : r.n), H = cxTbHist(m), pc = function (x) { return x.n ? Math.round(x.inn * 100 / x.n) : null; };
+    var how = [df ? plural(df, "double faute", "doubles fautes") : "", sec ? plural(sec, "point perdu", "points perdus") + " sur ta 2e balle" : ""].filter(Boolean).join(" et ");
+    if (!won) {
+      var eq = Math.abs(bef - befH) <= Math.max(3, Math.round((bef + befH) * 0.03));
+      A.push("<b>" + (eq ? "Tu ne l'as pas perdu sur ton tennis. Tu l'as perdu" : "Il a pris un peu plus de points, mais le match s'est décidé") + " à " + r.sc[0] + "-" + r.sc[1] + " dans le " + sn + ".</b> Jusque-là : " + bef + " points pour toi, " + befH + " pour lui. Puis " + r.n + " points d'affilée pour lui" + (how ? ", dont " + how : "") + ".");
+      var lf = pc(H.lf), ef = pc(H.ef);
+      if (H.same >= 2) A.push("Et c'est un film que je connais : <b>c'est le " + (H.same === 2 ? "2e" : H.same + "e") + " tie-break de la saison qui t'échappe comme ça</b>" + (H.lf.n >= 8 && ef - lf >= 12 ? (sup ? ". Au moment chaud, ta 1re balle passe " + Math.round(lf / 10) + " fois sur 10, contre " + Math.round(ef / 10) + " fois sur 10 avant." : ". Et ta 1re balle y est pour quelque chose.") : ". Ce n'est pas un hasard, c'est un moment à travailler."));
+      else A.push("La bonne nouvelle : ce n'est pas un film qui revient. " + (H.n >= 2 ? "Sur tes " + H.n + " tie-breaks à la montre cette saison, c'est le seul qui part comme ça." : "C'est un moment précis, et il se prépare."));
+    } else {
+      A.push("<b>Tu l'as gagné à " + r.sc[0] + "-" + r.sc[1] + " dans le " + sn + " : " + r.n + " points d'affilée pour toi.</b> Jusque-là, c'était " + bef + " points contre " + befH + ".");
+      A.push("C'est ça, un compétiteur : au moment où ça se serre, tu as accéléré au lieu de reculer. Garde-le en tête pour le prochain.");
+    }
+    var X = acCard((t.sup ? "Le super tie-break" : "Le tie-break") + ", point par point", cxTbStrip(t) + run.slice(-3).map(function (p) {
+      return acRow({ sq: p.w ? "V" : "D", l: p.sc[0] + "-" + p.sc[1] + " · " + (p.me ? "ton service" : "son service"), s: esc(cxPtTx(p)) }); }).join(""), hasWatch() ? "" : "");
+    if (won) return X;
+    if (sup && (H.lf.n >= 8 || H.n >= 2)) {
+      var rows = "";
+      if (H.lf.n >= 8) rows += acRow({ l: "Ta 1re balle en tie-break", s: "avant " + t.cut + "-" + t.cut + " : " + pc(H.ef) + " % · à partir de " + t.cut + "-" + t.cut, bar: pc(H.lf), tick: pc(H.ef), cl: pc(H.lf) < pc(H.ef) - 5 ? "r" : "g", v: pc(H.lf) + " %" });
+      if (H.n >= 2) rows += acRow({ l: "Tes tie-breaks à la montre", s: "12 mois · " + plural(H.same, "perdu", "perdus") + " sur une série à la fin", v: (H.n - H.lost) + "-" + H.lost });
+      if ((m.felt || []).indexOf("tendu") >= 0 && (df || sec)) rows += acRow({ l: "Tu as noté", s: "« Tendu sur les points clés » : ta montre te donne raison", v: '<span class="wpt n">noté</span>' });
+      if (rows) X += acCard("Sur tes tie-breaks", rows, H.lf.n >= 8 ? '<span class="acd-f">Le trait : ta 1re balle avant ' + t.cut + "-" + t.cut + ", sur tous tes tie-breaks.</span>" : "");
+    }
+    var c = t.cut + "-" + t.cut;
+    X += cxPlan("Le reset du " + c, [
+      cxIt("g", "Ta 1re balle", "Au corps, à 80 %, à partir de " + c + ".", "Pas plus fort : plus sûre. " + (W.P.key && W.P.key.first.ord.n >= 10 ? "Tu passes " + Math.min(9, Math.round(W.P.key.first.ord.inn * 10 / W.P.key.first.ord.n)) + " premières sur 10 sur les points ordinaires : c'est celle-là qu'il te faut au moment chaud." : "C'est celle qui passe qu'il te faut au moment chaud.")),
+      cxIt("y", "Au changement de côté", "15 secondes de reset.", "Dos au filet, une expiration deux fois plus longue que l'inspiration. Puis une seule consigne : « 1re au corps, je joue long »."),
+      cxIt("g", "À l'entraînement", "10 tie-breaks qui démarrent à " + c + ".", "Avec un gage pour le perdant. C'est la seule façon de rencontrer ce moment-là avant ton prochain match."),
+      cxIt("", "Dans la tête", "Un point, pas un score.", "Mené de 2 points, tu ne remontes pas 2 points : tu en gagnes un. Avant de servir, dis ta cible à voix basse : elle prend la place de la peur.")],
+      "Ton prochain tie-break : 6 premières balles sur 10 à partir de " + c,
+      "<b>Ce que je sais de plus sur toi</b> : " + [H.n >= 2 ? "tes " + H.n + " tie-breaks à la montre" : "", H.lf.n >= 8 ? "ta 1re balle au moment chaud" : "", (m.felt || []).length ? "ce que tu as noté" : "", "ton plan complet et ton objectif"].filter(Boolean).join(", ") + ".");
+    return X;
+  }
   function wpAce(m, A, said) {
     var W = wpOf(m);
+    if (W && !said) { var tbX = null; try { tbX = cxTbAce(m, W, A); } catch (e) { A.length = 0; } if (tbX) return tbX.replace(/<\/div>$/, wpMoreRow(m) + "</div>"); } // la ligne « Les chiffres du match » ferme la dernière carte, sous un trait (comme dans le bilan)
     if (!W) { var gB = glBilan(m); return gB ? '<div class="acd wp-wbl">' + wpBilanHtml(m, gB) + '<button class="acr wbl-more" data-a="sheet" data-k="mdg" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Les chiffres du match</b><small>jeux tenus, breaks, set par set</small></span>' + WP_GO + "</button></div>" : ""; } // 4.32.0 : saisi au changement de côté
     var lk = PLUS_LOCK() && !mdmMatch(m), Y = W.why;
     if (Y && Y.key) { // 4.44.0 : le coach dit ce qui s'est passé, le prouve, puis ce qu'on fait (le bilan)
@@ -12369,6 +12469,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cxSt = / (combien|pourcentage|taux|nombre|quels matchs|record) /.test(P.n), cxK = null;
     CX_RT.some(function (r) { if (r[1].test(P.n) && (!cxSt || /^(stress|doute|colere)$/.test(r[0]))) { cxK = r[0]; return true; } return false; });
     if (cxK) { var cx = null; try { cx = cxK === "stress" ? cxStress(c, P) : cxK === "doute" ? cxDoubt(c, P) : CX[cxK](c, P); } catch (e) {} if (cx) return cx; }
+    // 4.64.0 (Yann, 1/12) : « dimanche contre Untel, je fais quoi ? » : la préparation de CE match, pas la statistique contre lui
+    if (!cxSt && / (je fais quoi|je joue comment|comment je (le )?joue|comment (je )?le battre|comment je le bats|quel plan|ma tactique|mon plan|je dois faire quoi) /.test(P.n)) {
+      var U = []; try { U = coUpMatches(30); } catch (e) {}
+      var um = U.filter(function (o) { return o.name && askNorm(o.name).trim().split(" ").some(function (w) { return w.length >= 3 && P.n.indexOf(" " + w + " ") >= 0; }); })[0];
+      if (um || (U[0] && !/ contre [a-z]/.test(P.n.replace(/ contre (un|une|des|le|la|lui) /, " ")))) { var ma = coAnswer(c, um ? "vs:" + um.key : "next"); return { a: ma.a, x: ma.x, f: ma.f, facts: ma.facts || [], mood: ma.mood }; }
+    }
     if (!P.stats) { // un sujet qui répond déjà ? Ace y va directement (même réponse que la tuile)
       var Q = coQs(c), hit = null;
       var lastW = knownMatches(false).filter(function (m) { return wpOf(m); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
@@ -12418,11 +12524,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxIt(cl, l, t, d) { return '<div class="wbl-i"><span class="wpt' + (cl ? " " + cl : "") + '">' + l + "</span><p><b>" + t + "</b> " + d + "</p></div>"; }
   // 4.55.0 (Yann, 1/12 : « naturel, pas frustrant et qui donne envie ») : en gratuit, le constat, le 1er conseil et la ligne « Dans la tête » restent en clair ;
   // le reste du plan et l'objectif sont annoncés par le petit « + » d'Ace (rien de flouté). Avec Montée+, tout le plan.
-  function cxPlan(h, items, ob) {
+  function cxPlan(h, items, ob, lkT) {
     var sh = items, more = 0;
     if (!isSup()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
     var obH = ob && (isSup() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
-    var lk = more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
+    var lk = (more || (ob && !obH)) && lkT ? acLock(lkT, "cx") : more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
     return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + "</div>"; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
@@ -12518,6 +12624,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Avant (favori, échauffement, sommeil, conditions, adversaire type), pendant (fermer, tie-break, 3e set, colère), après (contre-perf, perf, reprise,
   // motivation, calendrier). Même trame : tes chiffres quand ils existent, sinon c'est dit (« Règle de coach »), puis un plan court et une ligne pour la tête.
   var CX_RT = [
+    ["train", / (comme a l entrainement|qu a l entrainement|qu en entrainement|comme en entrainement|a l entrainement (je|j)|petit bras|bras qui tremble|je me crispe|crispe en match|moins bien en match|pas pareil en match|en match je (joue|perds|rate|n arrive))/],
     ["contre", / (contre ?perf|perdu contre (un |une )?(moins|plus faible)|j ai honte)/], ["fav", / (moins bien classe|plus faible que moi|je dois gagner|je suis (le )?favori|pas le droit de perdre|oblige de gagner)/],
     ["fermer", / (conclure|fermer (le|un) match|finir (le|mes) match|me fais (remonter|rattraper|remonter)|je mene et|servir pour le match|balles? de match)/], ["tb", / tie ?-?break/],
     ["set3", / (3e set|troisieme set|set decisif|super tie)/], ["colere", / (enerve|colere|m enerve|casse ma raquette|pete un cable|frustr|rage |m agace|je rale)/],
@@ -12528,7 +12635,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["serveur", / (gros serv|sert fort|sert tres fort|gros service|service puissant)/], ["gaucher", / gaucher/], ["sommeil", / (dormir|dors mal|sommeil|insomnie|nuit avant)/]
   ];
   // les questions d'exemple (accueil d'Ace et suites) : une par moment
-  var CX_EX = { stress: "Je stresse avant mon match", fermer: "Je n'arrive pas à conclure mes matchs", tb: "Comment je gagne mes tie-breaks ?", colere: "Je m'énerve sur le court", pousseur: "Je joue un rameur, je fais quoi ?",
+  var CX_EX = { train: "En match, je joue moins bien qu'à l'entraînement", stress: "Je stresse avant mon match", fermer: "Je n'arrive pas à conclure mes matchs", tb: "Comment je gagne mes tie-breaks ?", colere: "Je m'énerve sur le court", pousseur: "Je joue un rameur, je fais quoi ?",
     reprise: "Je reprends après une pause", fav: "Je joue un moins bien classé, je dois gagner", set3: "Je perds mes 3e sets", contre: "J'ai perdu contre un moins bien classé", perf: "J'ai battu un mieux classé !",
     serveur: "Il a un gros service, je fais quoi ?", gaucher: "Je joue un gaucher", vent: "Il y a du vent samedi", echauf: "Comment je m'échauffe ?", sommeil: "Je dors mal avant mes matchs", motiv: "Je n'ai plus envie de jouer", charge: "Je joue trop de tournois ?", doute: "J'enchaîne les défaites, je doute" };
   function cxAsk(ks) { return ks.map(function (k) { return [CX_EX[k], "?ask"]; }); }
@@ -12661,11 +12768,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       cxPlan("Ta veille de match", [cxIt("y", "Le soir", "Sac prêt avant le dîner, pas d'écran la dernière demi-heure.", "Moins tu as de choses à décider, plus vite tu t'endors."),
         cxIt("g", "Si tu ne dors pas", "Ne regarde pas l'heure.", "Reste allongé et respire lentement : le repos compte déjà."),
         cxIt("g", "Le matin", "Dix minutes de marche dehors.", "La lumière et le mouvement réveillent mieux qu'un café de plus."),
-        cxIt("", "Dans la tête", "Ton tennis est toujours là.", "Une nuit courte ne t'enlève pas tes coups. Elle te demande juste un échauffement complet.")]) + cxRule(), cxAsk(["stress", "echauf"]), "repos"); }
+        cxIt("", "Dans la tête", "Ton tennis est toujours là.", "Une nuit courte ne t'enlève pas tes coups. Elle te demande juste un échauffement complet.")]) + cxRule(), cxAsk(["stress", "echauf"]), "repos"); },
+    // 4.64.0 (Yann, 1/12) : « Pourquoi j'arrive pas à jouer en match comme à l'entraînement ? » : expliquer, le prouver avec ses matchs serrés, puis un plan qui met l'enjeu dans l'entraînement
+    train: function (c) {
+      var S1 = cxSeason(), L = S1.filter(function (m) { return m.result === "D"; }), T1 = L.filter(cxTight), d = null, A = [], X = "", mx = null, data = false;
+      try { d = coD(); mx = d && d.P.R.mental; } catch (e) {}
+      A.push("<b>C'est la question de tous les compétiteurs, et elle a une réponse.</b> À l'entraînement, une balle ratée ne coûte rien : ton bras est libre. En match, chaque point compte, alors on se met à jouer pour ne pas rater. Le bras raccourcit, les jambes s'arrêtent, la balle part plus courte.");
+      if (L.length >= 3 && T1.length * 2 >= L.length) { data = true;
+        A.push("Tes matchs le montrent : sur tes " + L.length + " défaites des 12 derniers mois, <b>" + T1.length + " se sont jouées au tie-break ou en 3 sets</b>. Ton tennis est là. C'est quand le score se serre qu'il se retient.");
+        X += acCard("Tes défaites serrées · 12 mois", T1.slice(0, 4).map(function (m) { return cxRow(m, cxMS(m)); }).join("")); }
+      else if (mx && mx.g && mx.g.n >= 4 && mx.g.e - mx.g.v >= 1) { data = true; A.push(cxStatTxt(mx, d.P.curL)); }
+      X += cxPlan("Ce qu'on change", [
+        cxIt("g", "À l'entraînement", "Mets un enjeu dans tes séances.", "Tous tes points comptés : des jeux qui démarrent à 30-30, des sets qui partent de 4-4, un gage pour le perdant. La pression doit devenir familière avant le samedi."),
+        cxIt("y", "En match", "Une consigne d'action, jamais de résultat.", "« Je frappe à travers la balle », « mes pieds avant mon bras ». Pas « pas de faute » : sous pression, la tête n'entend que « faute »."),
+        cxIt("y", "Entre les points", "La même routine qu'à l'entraînement.", "Dos au filet, une longue expiration, regard sur les cordes, une cible. C'est elle qui transporte ton entraînement dans le match : répète-la aussi en séance."),
+        cxIt("", "Dans la tête", "Autorise-toi la faute en frappant.", "Une balle jouée en entier qui sort vaut mieux qu'un point perdu bras retenu. Ce sont tes fautes « petit bras » qu'on veut faire disparaître, pas les autres.")],
+        "Ton prochain match : ta routine sur chaque point, même à 40-0");
+      if (!data) X += cxRule();
+      return cxR(A, X, cxAsk(["stress", "fermer"]), "concentree");
+    }
   };
   // la feuille « Ton coach, à chaque moment » : les 18 moments, rangés avant / pendant / après ; un toucher pose la question à Ace
   var DET_CXM = function () {
-    var G = [["Avant le match", ["stress", "fav", "echauf", "sommeil", "vent", "pousseur", "serveur", "gaucher"]], ["Pendant le match", ["fermer", "tb", "set3", "colere"]], ["Après le match", ["doute", "contre", "perf", "reprise", "motiv", "charge"]]];
+    var G = [["Avant le match", ["stress", "fav", "echauf", "sommeil", "vent", "pousseur", "serveur", "gaucher"]], ["Pendant le match", ["train", "fermer", "tb", "set3", "colere"]], ["Après le match", ["doute", "contre", "perf", "reprise", "motiv", "charge"]]];
     var body = G.map(function (g) { return '<div class="kp-enc"><div class="kp-eh"><span>' + g[0] + "</span><b>" + g[1].length + "</b></div>" + g[1].map(function (k) {
       return '<button class="acr" data-a="cxAsk" data-v="' + esc(CX_EX[k]) + '"><span class="acr-l"><b>' + esc(CX_EX[k]) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>"; }).join("");
     return { title: "Ton coach, à chaque moment", sub: "Touche un moment : Ace te répond avec tes chiffres et un plan.", body: body };
@@ -12823,14 +12948,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         F.push(["Voir mon bilan complet", "", "#/coach"]); // 4.49.0 (Yann, 30/11) : depuis le mini-bilan d'Ace, le bilan complet
         if (sup) { F.push(["Voir mon profil de compétiteur", "", "#/competiteur"]); F.push(["Où je perds des points ?", "leaks"]); }
         else { var fg = fk ? P.R[fk].g : null;
-          A.push(fg && fg.v > fg.e ? "<b>Ta force : " + esc(RL[fk].toLowerCase()) + ".</b> " + fg.v + " sur " + fg.n + ", là où un " + esc(P.curL) + " en ferait ≈ " + String(Math.round(fg.e * 10) / 10).replace(".", ",") + "." : "Ton style, tiré de tes 12 derniers mois.");
+          A.push(fg && fg.v > fg.e ? "<b>Ta force : " + esc(RL[fk].toLowerCase()) + ".</b> " + cxStatTxt(P.R[fk], P.curL) : "Ton style, tiré de tes 12 derniers mois.");
           if (ks.length > 1) PL("<b>" + (ks.length > 2 ? "Les " + (ks.length - 1) + " autres chiffres" : "L'autre chiffre") + "</b>, avec ce qui est un point fort et ce qu'il faut travailler."); F.push(["Où je perds des points ?", "leaks"]); }
       } else if (k[0] === "faible") {
         var wk = coWeak(d); mood = "concentree";
         if (!wk) A.push("Rien qui ressort pour l'instant : continue à noter tes matchs.");
         else {
           var h = CP_HOW[wk.k], g = wk.x.g, trl = { match: "Match à thème" }[h.tr] || ((TR_WORK.filter(function (x) { return x[0] === h.tr; })[0] || [0, h.tr])[1]);
-          A.push(wk.weak ? "<b>Ta priorité : " + esc(CP_LAB[wk.k].toLowerCase()) + ".</b> " + (g && g.n ? cap1(wk.x.what) + " : " + g.v + " sur " + g.n + ", un " + esc(d.P.curL) + " en ferait ≈ " + String(Math.round(g.e * 10) / 10).replace(".", ",") + "." : "") : "<b>Pas de point faible net.</b> Garde ton point fort : " + esc(CP_LAB[wk.k].toLowerCase()) + ".");
+          A.push(wk.weak ? "<b>Ton chantier n°1 : " + esc(CP_LAB[wk.k].toLowerCase()) + ".</b> " + cxStatTxt(wk.x, d.P.curL) : "<b>Pas de point faible net.</b> Ton point fort, c'est " + esc(CP_LAB[wk.k].toLowerCase()) + ". " + cxStatTxt(wk.x, d.P.curL));
           var dr = sup ? h.d.slice(0, wk.weak ? 2 : 1) : h.d.slice(0, 1);
           XH += acCard("Sur le court", dr.map(function (x, i) { return '<div class="acc"><span class="acc-n">' + (i + 1) + '</span><span class="acc-t"><b>' + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></span></div>"; }).join("") +
             (sup && h.m ? '<div class="acc"><span class="acc-n g">✓</span><span class="acc-t"><b>En match</b><small>' + esc(h.m) + "</small></span></div>" : "") +
@@ -12949,8 +13074,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         s += '<span class="ace-k">' + gr[1] + '</span><div class="ace-grid">' + qs.map(function (x) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i' + (x[6] ? ' class="aci-' + x[6] + '"' : "") + (x[8] ? ' style="color:' + x[8] + '"' : "") + ">" + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }).join("") + "</div>";
       });
       // 4.50.0 : ton coach, à chaque moment (6 questions, puis la feuille des 18)
-      s += '<span class="ace-k">Ton coach, sur le court et dans la tête</span><div class="ace-f">' + ["stress", "fermer", "colere", "tb", "pousseur", "reprise"].map(function (k) { return '<button data-a="aceAskEx" data-v="' + esc(CX_EX[k]) + '"><i>↳</i>' + esc(CX_EX[k]) + "</button>"; }).join("") +
-        '<button data-a="sheet" data-k="cxm"><i>↳</i>Les 18 moments</button></div>';
+      s += '<span class="ace-k">Ton coach, sur le court et dans la tête</span><div class="ace-f">' + ["train", "stress", "fermer", "colere", "tb", "pousseur"].map(function (k) { return '<button data-a="aceAskEx" data-v="' + esc(CX_EX[k]) + '"><i>↳</i>' + esc(CX_EX[k]) + "</button>"; }).join("") +
+        '<button data-a="sheet" data-k="cxm"><i>↳</i>Les 19 moments</button></div>';
       var dv = []; try { dv = acDiscover(); } catch (e) {}
       if (dv.length) s += '<span class="ace-k">À découvrir dans Montée</span><div class="ace-grid">' + dv.map(function (x) { return '<button class="ace-tile' + (x.q && x.q === hot ? " hot" : "") + (x.h ? " dv-t" : "") + '" ' + (x.q ? 'data-a="aceQ" data-v="' + esc(x.q) + '"' : 'data-a="coachGo" data-h="' + esc(x.h) + '"') + "><i>" + x.ic + "</i><b>" + esc(x.t) + "</b><small>" + esc(x.s) + "</small>" + (x.h ? '<span class="dv-go" aria-hidden="true">›</span>' : "") + "</button>"; }).join("") + "</div>";
     } else {
@@ -12983,7 +13108,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var seenM = {}; more = more.filter(function (h) { var k = h.replace(/<[^>]*>/g, "").replace(/^↳/, "").trim().toLowerCase(); if (seenM[k]) return false; seenM[k] = 1; return true; }); // chaque suggestion une seule fois
       }
       s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
-      s += '<button class="ace-bot" data-a="aceQ" data-v=""><span>Autres sujets</span><b>Tous les sujets</b></button>';
+      // 4.64.0 (Yann : « Autres sujets / Tous les sujets, pas ouf ») : une suggestion de plus, à la fin de la liste, même allure que les autres
+      var allB = '<button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button>';
+      s = s.indexOf('<div class="ace-f">') >= 0 ? s.replace(/(<div class="ace-f">[\s\S]*?)(<\/div>)(?![\s\S]*<div class="ace-f">)/, "$1" + allB + "$2") : s + '<div class="ace-f">' + allB + "</div>";
     }
     return s + askBar() + "</div></div>";
   }
@@ -14937,7 +15064,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 1 consigne en match, et le thème d'entraînement à cocher pour suivre l'effet sur tes matchs
   var CP_HOW = {
     perf: { tr: "match", d: [["Des points qui partent mal", "À l'entraînement, joue des jeux qui démarrent à 15-30 ou 30-40 contre plus fort : tu apprends à jouer libéré quand tu es mené."], ["Ta balle d'attaque", "20 fois : coup droit croisé long puis la balle suivante le long de la ligne. C'est le schéma qui fait les perfs."]], m: "Joue ton jeu, pas le sien : 2 cibles (croisé profond, son revers) et prends la balle tôt, même mené." },
-    solid: { tr: "regul", d: [["Régularité à marge", "Séries de 20 échanges croisés sans faute, la balle 1 m au-dessus du filet. On recommence à 0 à chaque faute."], ["Matchs à handicap", "Contre un partenaire moins fort, commence chaque jeu à 0-15 : tu apprends à ne rien donner."]], m: "Joue-le comme une finale : 1re balle à 70 %, de la marge au filet, pas de coup gagnant avant le 4e échange." },
+    solid: { tr: "regul", d: [["Régularité à marge", "Séries de 20 échanges croisés sans faute, la balle 1 m au-dessus du filet. On recommence à 0 à chaque faute."], ["Matchs à handicap", "Contre un partenaire moins fort, commence chaque jeu à 0-15 : tu apprends à ne rien donner."]], m: "1re balle à 70 %, de la marge au filet, pas de coup gagnant avant le 4e échange : c'est à lui de prendre les risques." },
     mental: { tr: "mental", d: [["Remonter un retard", "Joue des sets qui commencent à 2-4 : l'habitude de revenir, à l'entraînement d'abord."], ["Ta routine entre les points", "Toujours la même : dos au filet, respiration, regard sur les cordes, puis une cible. À répéter en séance jusqu'à ce qu'elle soit automatique."]], m: "Après un set perdu, change une seule chose (rythme, cible ou 1re balle) au lieu de forcer." },
     endu: { tr: "physique", d: [["Fractionné court", "Une fois par semaine : 10 × 30 s à fond, 30 s de récupération (déplacements latéraux, sprints courts)."], ["Finir fatigué", "Termine tes séances par un super tie-break quand tu es déjà cuit : c'est là que se joue un 3e set."]], m: "Bois à chaque changement de côté et raccourcis les points au 3e set : attaque plus tôt." },
     rythme: { tr: "regul", d: [["Une séance par semaine", "Même 45 minutes : ce qui te coûte des points, c'est la coupure, pas le niveau."], ["Avant une reprise", "Après 2 ou 3 semaines sans jouer, 2 séances avant le match, dont un match d'entraînement en conditions réelles."]], m: "Après une coupure : 1re balle sûre et échanges longs sur les premiers jeux, le temps de retrouver tes repères." },
@@ -22353,8 +22480,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.59.0" : "4.59.0", // 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.66.0" : "4.66.0", // 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.64 (Yann, 1/12/2026, maquettes validées) : Ace relie tes matchs entre eux
+      { hero: true, title: "Montée 4.66", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient." },
+      { tag: "Nouveau", tone: "rose", title: "Le moment du match", vis: "wy444", text: "Un tie-break qui t'échappe sur une série ? Ace te le montre point par point, te dit si c'est déjà arrivé cette saison, et te donne le reset pour la prochaine fois. Avant un match, son plan est fait pour CE match : l'adversaire, l'heure, l'enjeu." },
       // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
       { hero: true, title: "Montée 4.59", text: "Ton tournoi en story : ton parcours tour par tour, prêt pour Instagram ou WhatsApp." },
       { tag: "Nouveau", tone: "rose", title: "Ton tournoi en story", vis: "sty459", text: "Tournoi fini ? « Partager mon tournoi en story » sous tes chiffres : chaque tour, tes perfs et tes points. Après une perf, Ace te propose aussi l'image de ta victoire." },

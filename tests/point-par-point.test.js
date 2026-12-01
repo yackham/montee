@@ -97,3 +97,19 @@ test("une double faute à 30-30 est un point clé perdu sur ta faute", () => {
   assert.ok(df[0].f && !df[0].w);
   assert.strictEqual(r.key.df.key, 1);
 });
+
+// 4.64.0 : le tie-break lu point par point (la série qui le finit), le jeu de confirmation, les points selon le score
+test("tie-break : série finale, 1re balle avant / après 3-3, jeu de confirmation", function () {
+  var G = function (w) { return w ? "mlmmm" : "lmlll"; }, ev = "";
+  [1, 0, 1, 0, 1, 0, 1, 0, 0, 0].forEach(function (w) { ev += G(w); });
+  for (var i = 0; i < 12; i++) ev += G(i % 2 === 0);
+  ev += "mlmlm" + "llll" + "l";
+  var P = require("../web/play.js").read(ev, 0, "full");
+  assert.deepStrictEqual(P.sets.map(function (x) { return [x.me, x.him]; }), [[4, 6], [6, 7]]);
+  assert.strictEqual(P.tbs.length, 1);
+  var t = P.tbs[0];
+  assert.strictEqual(t.me, 3); assert.strictEqual(t.him, 7); assert.strictEqual(t.won, false); assert.strictEqual(t.sup, false);
+  assert.strictEqual(t.endRun.n, 5); assert.deepStrictEqual(t.endRun.sc, [3, 2]);
+  assert.strictEqual(t.late.n + t.early.n, 10);
+  assert.ok(P.state.level.n > 0 && P.conf.n >= 0);
+});
