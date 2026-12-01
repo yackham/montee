@@ -8157,7 +8157,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
    et les barres se remplissent. Animations décoratives seulement : rien n'est masqué ni intouchable pendant qu'elles tournent. */
 .ace-fresh .wp-fg .wp-g { animation: cxPop .3s var(--ease-out) both; animation-delay: calc(1.3s + var(--i, 0) * 70ms); }
 .ace-fresh .acr-bar i { transform-origin: left center; animation: cxGrow .7s var(--ease-out) both 1.4s; }
-.ace-f .ace-all { background: transparent !important; color: var(--muted) !important; padding-left: 8px; padding-right: 8px; }
+.ace-f .ace-all { background: transparent !important; color: var(--acc-ink) !important; font-weight: 700; padding-left: 8px; padding-right: 8px; }
 @keyframes cxPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cxGrow { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ace-fresh .wp-fg .wp-g, .ace-fresh .acr-bar i { animation: none !important; } }
