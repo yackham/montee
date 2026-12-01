@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.59.0",
+    VERSION: "4.60.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6043,20 +6043,49 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out.slice(0, 3);
   }
   function arrDue() { return !S.arrSeen && !S.demo && S.tenup && S.tenup.linked && S.matches.length >= 5 && freshStart(); }
+  // 4.60 (Yann, maquette « Le waouh du premier import » validée le 1/12/2026) : juste après le 1er import, Ace montre en 3 écrans
+  // ce qu'il a compris : ta saison, ta montée (la vraie carte de l'accueil : un seul calcul), ton prochain combat (s'il y en a un).
+  function arrSeason(c) {
+    var cur = c.cur < 0 ? 0 : c.cur, ms = playedOf(c.proj.matches || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var v = ms.filter(function (m) { return m.result === "V"; }), sk = 0, bs = 0, bsEnd = null;
+    ms.forEach(function (m) { if (m.result === "V") { sk++; if (sk > bs) { bs = sk; bsEnd = m.date; } } else sk = 0; });
+    var best = v.filter(function (m) { return E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
+    return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return E.idx(m.oppRank) > cur; }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
+  }
   V.arrivee = function () {
     var c = null; try { c = ctx(); } catch (e) {}
-    var L = c ? arrInsights(c) : [], open = isSup(), nV = c ? playedOf(c.proj.matches || []).filter(function (m) { return !m.dbl && !m.wo && m.result === "V"; }).length : 0, nM = c ? playedOf(c.proj.matches || []).filter(function (m) { return !m.dbl && !m.wo; }).length : 0;
     if (!S.arrSeen) { S.arrSeen = E.iso(today()); save(); }
-    var s = '<div class="screen mp-arr"><h1 class="mp-h">Ace a lu tes 12 mois<small>' + plural(nM, "match", "matchs") + ", " + plural(nV, "victoire") + ". Voilà " + (L.length > 1 ? L.length + " choses" : "ce") + " que je sais déjà sur toi.</small></h1>";
-    s += '<div class="card cbl mp-ace" role="note"><span class="cbl-b sm" data-m="joie" data-id="arrivee"></span><div class="cbl-t"><span><b>Salut' + (S.profile.name ? " " + esc(S.profile.name) : "") + ", moi c'est Ace.</b> " + (open || L.length < 2 ? "Je te suis à chaque match à partir de maintenant." : "Avec Montée+, je peux aller plus loin sur chacune.") + "</span></div></div>";
-    L.forEach(function (x, i) {
-      // 4.54.0 (Yann, 1/12) : plus de chiffre flouté ni d'étiquette par carte : en gratuit, la découverte Montée+ se dit en clair (x.lk)
-      var q = x.plus && !open && x.lk ? x.lk : Array.isArray(x.q) ? x.q[0] + "<b>" + esc(x.q[1]) + "</b>" + x.q[2] : x.q; // textes déjà échappés (rangs en balle jaune)
-      s += '<div class="card mp-d"><span class="eyebrow mp-eh"><span><span class="mp-num">' + (i + 1) + "</span>" + esc(x.ey) + "</span>" + '</span><b class="mp-q">' + q + '</b><span class="mp-s">' + esc(x.s) + "</span></div>";
-    });
-    if (!open && STORE && L.some(function (x) { return x.plus; })) s += '<div class="mp-btns mp-col"><button class="btn balle" data-a="goSoutenirComp">Ouvrir mon mois d\'essai</button><a class="linkbtn" href="#/">Continuer sans</a></div><p class="small mp-legal">Gratuit pendant 1 mois, ' + esc(trialLine().replace(/^1 mois offert, /, "")) + " Ton classement, tes chances par match et le face-à-face restent gratuits.</p>";
-    else s += '<div class="mp-btns mp-col"><a class="btn primary" href="#/">C\'est parti</a></div>';
-    return s + "</div>";
+    if (!c) return '<div class="screen"><a class="btn primary" href="#/">C\'est parti</a></div>';
+    try { tzSearch(); } catch (e) {} // le 3e écran : seulement si la recherche de tournois répond
+    var cb = ""; try { cb = combatHtml(c); } catch (e) { cb = ""; }
+    var N = cb ? 3 : 2, k = Math.min(UI.arrStep || 0, N - 1), p = c.proj, A = arrSeason(c), RK = function (r) { return '<span class="rk-tag">' + esc(r) + "</span>"; };
+    var li = function (ic, b, sm) { return '<div class="wx-li"><span class="wx-ic">' + ic + '</span><span class="wx-tx"><b>' + b + "</b><small>" + sm + "</small></span></div>"; };
+    var ace = function (id, md, t) { return '<div class="wx-ace">' + coBall("wx:" + id, md, "sm") + '<span class="wx-bub">' + t + "</span></div>"; };
+    var mo = function (d) { var x = E.parseDate(d); return x ? MOIS_L[x.getMonth()] : ""; };
+    var body = "";
+    if (k === 0) {
+      var rows = [];
+      if (A.best) rows.push(li("★", "Ta plus belle victoire", "contre un " + RK(T.normRank(A.best.oppRank)) + ", le " + esc(fdate(A.best.date).replace(/\.$/, "")) + (A.best.score ? " (" + esc(A.best.score) + ")" : "")));
+      if (A.perfs) rows.push(li(String(A.perfs), plural(A.perfs, "perf"), "des victoires contre mieux classé que toi"));
+      if (A.bs >= 2) rows.push(li(String(A.bs), A.bs + " victoires de suite", "ta meilleure série" + (A.bsEnd ? ", en " + esc(mo(A.bsEnd)) : "")));
+      body = ace("lu", "joie", "J'ai tout lu. Regarde ça !") + "<h1>Ta saison, en 20 secondes.</h1><p class=\"wx-lead\">" + plural(A.n, "match", "matchs") + " lus sur Ten'Up" + (A.from ? " depuis " + esc(mo(A.from)) : "") + ".</p>" +
+        '<div class="wx-card wx-vd"><div class="wx-big" role="img" aria-label="' + A.v + " victoires, " + A.d + ' défaites"><span class="wx-v">' + A.v + '</span><span class="wx-s">–</span><span class="wx-d">' + A.d + '</span></div><p class="wx-lead">victoires – défaites</p></div>' +
+        (rows.length ? '<div class="wx-card">' + rows.join("") + "</div>" : "");
+    } else if (k === 1) {
+      var up = p.status === "montee", down = p.status === "descente", rl = p.release ? chRelLab(p.release) : "", lvN = null; try { var lf = levelNow(c); lvN = lf && lf.ms ? lf.best : null; } catch (e) {}
+      var h = up ? "Tu montes " + esc(lab(p.projected)) + " à la prochaine sortie." : down ? "Ta prochaine sortie se joue maintenant." : "Ta prochaine montée, pas à pas.";
+      var bub = up ? "Tu as déjà les points. Bravo !" : down ? "On garde ton classement ensemble." : lvN != null && lvN > (c.cur < 0 ? 0 : c.cur) ? "Tu joues au niveau " + lab(lvN) + ", au-dessus de ton classement." : "Voilà où tu en es.";
+      body = ace("montee", up ? "fier" : "joie", bub) + "<h1>" + h + '</h1><p class="wx-lead">' + "D'après le barème FFT et tes matchs lus sur Ten'Up." + "</p>" + '<div class="wx-hero">' + heroHtml(c) + "</div>";
+    } else {
+      // la carte de l'accueil telle quelle (Ace commando y dit sa phrase), sans son titre : c'est celui de l'écran
+      body = "<h1>Ton prochain combat.</h1>" + '<div class="wx-cb">' + cb.replace(/^<div class="fr">[\s\S]*?<\/div><\/div>/, "") + "</div>" +
+        '<p class="wx-lead">Je te garde ça dans l\'accueil, avec ton classement et tes chances avant chaque match.</p>';
+    }
+    var dots = ""; for (var i = 0; i < N; i++) dots += '<i class="' + (i === k ? "on" : "") + '"></i>';
+    var last = k === N - 1;
+    return '<div class="screen wx"><div class="wx-top"><span class="wx-dots" aria-label="Étape ' + (k + 1) + " sur " + N + '">' + dots + "</span>" + (last ? "" : '<a class="wx-skip" href="#/" data-a="arrEnd">Passer</a>') + "</div>" + body +
+      '<div class="wx-sp"></div>' + (last ? '<a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a>' : '<button class="btn primary" data-a="arrNext">Suite</button>') +
+      (k === 1 ? '<p class="wx-note">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>' : "") + "</div>";
   };
   function plusMomentHtml(c) {
     if (!PLUS_LOCK() || !S.onboarded || !S.matches.length) return "";
@@ -23890,6 +23919,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var m = UI.draft && S.matches.filter(function (x) { return x.id === UI.draft.id; })[0] || UI.draft; if (m && m.result === "V") shareVisual(winShareV(m));
     },
     // 4.59 : « Voir » du toast d'Ace après une perf, et « Partager mon tournoi en story » du récap
+    arrNext: function () { UI.arrStep = (UI.arrStep || 0) + 1; render(); window.scrollTo(0, 0); },
+    arrEnd: function () { UI.arrStep = 0; },
     shareWinM: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.v; })[0]; var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (m && m.result === "V") shareVisual(winShareV(m)); },
     trShare: function (el) { var t = toursAll().filter(function (x) { return x.id === (el.dataset.v || (UI.tour || {}).id); })[0], V = t && tourShareV(t); if (V) shareVisual(V); },
     don: function () {
