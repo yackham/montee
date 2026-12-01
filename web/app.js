@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.62.1",
+    VERSION: "4.62.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -451,7 +451,33 @@
   var PROT_RE = /n.?[ée]voluera pas|ne (bougera|changera) pas|d[ée]j[àa] (survenue|descendu)|maintenu|prot[ée]g/i; // 3.62 : « protégé » aussi (mais pas « pas protégé »)
   function protMsg(m) { m = String(m || ""); return PROT_RE.test(m) && !/(pas|non|plus|n'est) (encore )?prot[ée]g/i.test(m); }
   function relOnOrBefore(d) { var r = E.nextRelease(new Date(d.getFullYear(), d.getMonth(), 0)); return r <= d ? r : E.nextRelease(new Date(d.getFullYear(), d.getMonth() - 1, 0)); } // 4.11.8 : la sortie d'un mois qui commence un mardi (1er sept. 2026) n'est plus sautée
+  // 4.62.1 (Yann : « j'ai jamais été 15/2 ») : Ten'Up maintient aussi un joueur qui MONTE, pendant les calculs qui suivent
+  // (« En raison de votre progression à 15/3 lors du classement de Novembre 2026, vous serez automatiquement maintenu
+  // à cet échelon jusqu'au calcul de Février 2027 inclus »). Source : le message de ta simulation Ten'Up.
+  var UP_RE = /progression\s+(?:à|a)\s+(\S+?)\s+lors du classement de\s+([a-zéèêûô]+)\s+(\d{4})[\s\S]*?jusqu.au calcul de\s+([a-zéèêûô]+)\s+(\d{4})/i;
+  function relOfMonth(y, m) { return E.nextRelease(new Date(y, m, 0)); } // la sortie du mois m (1er mardi)
+  function upProtection() {
+    var o = S.tenup && S.tenup.official, x = o && o.message && String(o.message).replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/gi, "'").replace(/\s+/g, " ").match(UP_RE); if (!x) return null;
+    var m1 = MOIS_L.indexOf(x[2].toLowerCase()), m2 = MOIS_L.indexOf(x[4].toLowerCase()), rk = T.normRank(x[1].replace(/[.,;]$/, ""));
+    if (m1 < 0 || m2 < 0 || !rk || E.idx(rk) == null) return null;
+    if (S.tenupRank && S.tenupRank !== rk) return null; // tu as changé d'échelon depuis : ce maintien ne vaut plus
+    var from = relOfMonth(+x[3], m1), last = relOfMonth(+x[5], m2), until = E.nextRelease(last);
+    return until > today() ? { from: from, last: last, until: until, src: "montee", rank: rk } : null;
+  }
+  // Une « descente » notée à une synchro alors que Ten'Up dit que tu es monté à ce classement ce mois-là : fausse
+  // (avant 4.62.1, le classement anticipé passait pour l'ancien classement officiel). On ne la compte plus.
+  function fakeDrop(e, up) { if (!up || !e || T.normRank(e.to || "") !== up.rank) return false; var d = E.parseDate(e.d); return !!d && d >= new Date(up.from.getTime() - 7 * 864e5) && d < up.until; }
+  function fixRankLog() {
+    var up = null; try { up = upProtection(); } catch (e) {} if (!up || !S.rankLog) return;
+    var ch = false;
+    S.rankLog.forEach(function (e, i) {
+      var a = E.idx(e.from), b = E.idx(e.to);
+      if (a != null && b != null && a > b && fakeDrop(e, up)) { var pv = i ? S.rankLog[i - 1].to : null, pi = E.idx(pv); e.from = pi != null && pi < b ? pv : ""; ch = true; }
+    });
+    if (ch) save();
+  }
   function myProtection() {
+    var up = upProtection(); if (up) return up;
     var out = null, lg = S.rankLog || [];
     for (var i = lg.length - 1; i >= 0; i--) {
       var a = E.idx(lg[i].from), b = E.idx(lg[i].to); if (a == null || b == null || a === b) continue;
@@ -477,7 +503,10 @@
     var proj = E.project(allMatches(), cur, sex, opts);
     // 4.4 (Ace, un seul calcul) : une victoire qui sort ne coûte que ce qu'elle pèse vraiment dans ton bilan (comme « Ce qui sort » d'Ace).
     // Avant : la valeur du barème, même pour une victoire hors quota (« −30 pts » alors que le bilan ne bougeait pas).
-    var bU = proj.status === "descente" ? proj.here : proj.next, cmU = bU ? countedMap(bU) : {};
+    var bU = proj.status === "descente" ? proj.here : proj.next, cmU = {};
+    // 4.62.2 (Yann : sa victoire du 4 janvier ne se voyait plus) : une victoire qui sort AVANT la prochaine sortie n'est plus dans le bilan
+    // de cette sortie ; son poids se lit dans le bilan d'aujourd'hui (même échelon), sinon la ligne disparaissait toujours.
+    try { if (bU) cmU = countedMap(E.bilanAt(E.windowMatches(allMatches(), today(), today()), bU.calc, sex, cur, opts.extra)); } catch (e) {}
     var drops = proj.status === "top" ? [] : E.dropOuts(allMatches(), cur, sex, opts).map(function (x) { return cmU[x.m.id] != null ? { m: x.m, leaves: x.leaves, pts: cmU[x.m.id] } : null; }).filter(function (x) { return x && x.pts > 0; });
     return { cur: cur, sex: sex, proj: proj, drops: drops, opts: opts };
   }
@@ -896,6 +925,7 @@
     try { S.matches.forEach(function (m) { var rn = anonName(m); if (rn) { if (m.oppTenup == null) m.oppTenup = m.opp; m.opp = rn; } }); } catch (e) {} // 3.48.10 : anonymes dont on a déjà la fiche
     if (!S.surfV2) { S.surfV2 = 1; S.matches.forEach(function (m) { if (SURF_OLD[m.surface]) m.surface = SURF_OLD[m.surface]; }); save(); }
     if (!S.tenupRank && S.tenup && S.tenup.official && S.tenup.official.classement) { var tr = T.normRank(S.tenup.official.classement); if (tr && E.idx(tr) != null) { S.tenupRank = tr; save(); } }
+    try { fixRankLog(); } catch (e) {} // 4.62.1 : fausse descente notée après une montée
     if (S.tenup && S.tenup.official && !S.tenup.cal && !S.tenup.calV2) { S.tenup.calV2 = 1; calibrateFromTenup(); save(); }
     // 3.10.1 : le calage ne doit plus inclure les saisies à la main (elles s'annulaient)
     if (S.tenup && S.tenup.official && !S.tenup.calV3) { S.tenup.calV3 = 1; calibrateFromTenup(); save(); }
@@ -3298,7 +3328,7 @@
       "<li><b>+35</b> : ce que vaut ta victoire, à ton classement d'aujourd'hui. <b>−8</b> : ce que tu perdrais en le jouant à ce moment-là plutôt qu'au meilleur.</li>" +
       "<li><b>Le meilleur moment</b> : là où ta victoire vaut le plus ; à points égaux (même à 0 pt), là où il est le mieux classé.</li>" +
       "<li><b>1er changement</b> : la simulation Ten'Up. <b>Le suivant</b> : Montée le calcule sur son palmarès, comme s'il ne rejouait plus.</li>" +
-      "<li><b>Protégé</b> : il est déjà descendu il y a moins de 12 mois (Ten'Up ou son palmarès le montre). La FFT ne le fait pas redescendre.</li>" +
+      "<li><b>Protégé</b> : Ten'Up le maintient à son classement, parce qu'il est déjà descendu il y a moins de 12 mois ou parce qu'il vient de monter. Il ne peut pas descendre à cette sortie.</li>" +
       "<li>Touche un joueur pour sa fiche.</li>" + (t.to || t.dl ? "" : "<li>Indique la date limite (Modifier, en haut) pour ne voir que les dates encore jouables.</li>") + "</ul></details>";
     return '<div class="card pt-card bx fq-card">' + head + sub + poolProgHtml(t) + grid + HOW + "</div>";
   }
@@ -5802,7 +5832,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s0 += '<div class="seg pf-tabs" role="tablist">' + [["toi", "Toi"], ["jeu", "Ton jeu"], ["mat", "Ta routine"]].map(function (t) { return '<button role="tab" aria-selected="' + (pt === t[0]) + '" data-a="pfTab" data-v="' + t[0] + '" class="' + (pt === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</div>";
       var lic0 = tmeLicRow(me);
       s0 += pt === "jeu" ? tonJeuCard() : pt === "mat" ? matRow() + semRow() + pauseRow() : (lic0 ? '<div class="card tme-card">' + lic0 + "</div>" : "") + careerHtml() + goalRow();
-      s0 += '<button class="linkbtn" data-a="profEdit" style="align-self:center;margin-top:6px">Corriger mon classement à la main</button>';
+      // 4.62.2 (Yann) : plus de « Corriger mon classement à la main » : relié à Ten'Up, le classement vient de Ten'Up
       if (UI.photoMenu) s0 += '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="photoClose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ta photo"><b>Ta photo</b>' +
         '<button class="btn primary" data-a="photoPick">Choisir une photo</button>' +
         (S.profile.photoTU && S.profile.photo ? '<button class="btn soft" data-a="photoTenup">Reprendre celle de Ten\'Up</button>' : "") +
@@ -5810,16 +5840,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="linkbtn" data-a="photoClose">Annuler</button></div>';
       return s0 + "</div>";
     }
+    var rkTu = !first && !!p.rank && !!(S.tenupRank || (S.tenup && S.tenup.lastImport));
     return '<div class="screen">' + topbar(first ? "Sans Ten'Up" : "Mon profil", first ? "Saisis ton classement" : "") +
       '<div class="form">' +
       '<div class="field"><label for="pf-name">Prénom</label><input id="pf-name" type="text" autocomplete="given-name" data-f="profile.name" value="' + esc(p.name) + '" placeholder="Ex. : Julien"></div>' +
       '<div class="field"><span class="lbl">Classement</span><span class="small" style="margin-top:-4px">Les normes ne sont pas les mêmes chez les hommes et les dames.</span><div class="seg" role="group" aria-label="Classement hommes ou dames">' +
       '<button data-a="sex" data-v="H" class="' + (p.sex === "H" ? "on" : "") + '" aria-pressed="' + (p.sex === "H") + '">Messieurs</button>' +
       '<button data-a="sex" data-v="F" class="' + (p.sex === "F" ? "on" : "") + '" aria-pressed="' + (p.sex === "F") + '">Dames</button></div></div>' +
-      '<div class="field inline"><label for="pf-rank">Classement actuel' + (S.ahead ? '<span class="small" style="display:block;font-weight:400">Montée te compte déjà ' + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) + "</span>" : "") + '</label><select id="pf-rank" data-f="profile.rank">' + opts + "</select></div>" +
+      // 4.62.2 (Yann) : relié à Ten'Up, le classement vient seulement de Ten'Up (le changer à la main faussait l'historique : fausse descente).
+      // Le choix à la main reste pour qui n'a pas relié Ten'Up.
+      (rkTu ? '<div class="field inline"><span class="lbl">Classement actuel<span class="small" style="display:block;font-weight:400">' + (S.ahead ? "Montée te compte déjà " + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) : "Lu sur Ten'Up à chaque synchro") + '</span></span><b class="rk-tag">' + esc(S.tenupRank || p.rank) + "</b></div>"
+      : '<div class="field inline"><label for="pf-rank">Classement actuel' + (S.ahead ? '<span class="small" style="display:block;font-weight:400">Montée te compte déjà ' + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) + "</span>" : "") + '</label><select id="pf-rank" data-f="profile.rank">' + opts + "</select></div>") +
       (NATIVE ? "" : '<div class="field"><label for="pf-lic">Numéro de licence FFT <span class="small">(facultatif)</span></label><input id="pf-lic" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" data-f="profile.licence" value="' + esc(p.licence || "") + '" placeholder="Ex. : 1234567 A"><span class="small">Sert seulement au raccourci Ten\'Up, si ta page palmarès n\'est pas ouverte.</span></div>') +
       "</div>" +
-      '<p class="small">Mets le classement affiché aujourd\'hui sur Ten\'Up. Tu le changeras après chaque sortie (on te le rappellera).</p>' + (first ? "" : goalRow() + matRow() + semRow() + pauseRow() + tonJeuCard()) +
+      (rkTu ? "" : '<p class="small">Mets le classement affiché aujourd\'hui sur Ten\'Up. Tu le changeras après chaque sortie (on te le rappellera).</p>') + (first ? "" : goalRow() + matRow() + semRow() + pauseRow() + tonJeuCard()) +
       '<div class="spacer"></div>' +
       '<button class="btn primary" data-a="saveProfil"' + (p.rank ? "" : " disabled") + ">" + (first ? "Continuer" : "Enregistrer") + "</button>" +
       "</div>";
@@ -6239,7 +6273,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var cr = function (cls, ic, html) { return '<span class="cd3-r ' + cls + '"><span class="cd3-i">' + ic + "</span><span>" + html + "</span></span>"; };
       B.conditions = '<span class="h3-cond">' + cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, "Victoire contre un " + lab(target) + " ou mieux : <b>" + (winOk ? "acquise" : "il en faut une") + "</b>") +
         (c.cur <= 0 ? cr("ok", I.check, "Pas de descente possible sous 40") :
-          p.status === "descente" ? "" : p.kept ? cr("ok", I.check, "Maintien à " + esc(effRank()) + " : <b>protégé</b>, déjà descendu il y a moins de 12 mois") : cr(p.margin >= 0 ? "ok" : "ko", p.margin >= 0 ? I.check : I.warn, "Maintien à " + esc(effRank()) + " : <b>" + (p.margin >= 0 ? "assuré" : "menacé") + "</b>, " + (p.margin >= 0 ? plural(p.margin, "pt") + " d'avance" : plural(-p.margin, "pt") + " de retard"))) +
+          p.status === "descente" ? "" : p.kept ? cr("ok", I.check, "Maintien à " + esc(effRank()) + " : <b>protégé</b>, " + protWhy()) : cr(p.margin >= 0 ? "ok" : "ko", p.margin >= 0 ? I.check : I.warn, "Maintien à " + esc(effRank()) + " : <b>" + (p.margin >= 0 ? "assuré" : "menacé") + "</b>, " + (p.margin >= 0 ? plural(p.margin, "pt") + " d'avance" : plural(-p.margin, "pt") + " de retard"))) +
         "</span>";
     }
     // victoires qui sortent
@@ -7145,8 +7179,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.55.3 : la phrase « protégé » (règle FFT : 1 échelon de descente au plus par période de 12 mois)
   function protLine(pu) {
     var pr = null; try { pr = myProtection(); } catch (e) {}
+    if (pr && pr.src === "montee") return "Tu es monté à " + esc(pr.rank) + " à la sortie de " + MOIS_L[pr.from.getMonth()] + " " + pr.from.getFullYear() + " : Ten'Up te maintient à cet échelon jusqu'au calcul de " + MOIS_L[pr.last.getMonth()] + " " + pr.last.getFullYear() + " inclus. Pas de descente possible avant la sortie du " + dN(pr.until) + " " + MOIS_L[pr.until.getMonth()] + " " + pr.until.getFullYear() + ".";
     return pr && pr.src === "log" ? "Tu es descendu " + (pr.was ? "de " + esc(pr.was) + " " : "") + "le " + dN(pr.from) + " " + MOIS_L[pr.from.getMonth()] + " " + pr.from.getFullYear() + " : la FFT ne fait pas descendre de plus d'un échelon en 12 mois. Pas de nouvelle descente avant la sortie du " + dN(pu) + " " + MOIS_L[pu.getMonth()] + " " + pu.getFullYear() + "."
-      : "Ten'Up te protège à la prochaine sortie : déjà descendu il y a moins de 12 mois, tu ne peux pas redescendre tout de suite.";
+      : "Ten'Up te protège à la prochaine sortie : ton classement ne peut pas descendre tout de suite.";
+  }
+  // 4.62.1 : pourquoi tu es protégé, en quelques mots (montée récente ou descente récente)
+  function protWhy() {
+    var pr = null; try { pr = myProtection(); } catch (e) {}
+    if (pr && pr.src === "montee") return "maintenu jusqu'en " + MOIS_L[pr.last.getMonth()] + " après ta montée";
+    if (pr && pr.src === "log") return "déjà descendu il y a moins de 12 mois";
+    return "Ten'Up te maintient à la prochaine sortie";
   }
   function defendAlertHtml(c) {
     // 3.32 : le ticket : ce qui sort (bonus indiv compris), le total perdu, la solution
@@ -18896,7 +18938,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var above = pts[0].total >= pts[0].norme || isProt(pts[0]), under = above ? pts.filter(function (x) { return x.total < x.norme && !isProt(x); })[0] : null, z = null; try { z = defendThreat(c); } catch (e) {}
     var lastM = MOIS_L[pts[pts.length - 1].rel.getMonth()];
     // 3.55.3 : protégé (déjà descendu il y a moins de 12 mois) et sous la norme : tu restes à ton classement jusqu'à la fin de la protection
-    var title = pu && pts[0].total < pts[0].norme && isProt(pts[0]) ? "Sous la norme, mais protégé : tu restes " + b0.label + (under ? " jusqu'en " + MOIS_L[under.rel.getMonth()] : " sur ces 6 sorties") : under ? "Sans nouvelle victoire, tu repasses sous la norme en " + MOIS_L[under.rel.getMonth()] : above ? "Ton bilan perd " + drop + " pts d'ici " + lastM + ", sans passer sous la norme" : "Sans nouvelle victoire, ton bilan à " + b0.label + " perd " + drop + " pts d'ici " + lastM;
+    var title = pu && pts[0].total < pts[0].norme && isProt(pts[0]) ? "Sous la norme, mais protégé : tu restes " + b0.label + (under ? " jusqu'en " + MOIS_L[pts[Math.max(0, pts.indexOf(under) - 1)].rel.getMonth()] : " sur ces 6 sorties") : under ? "Sans nouvelle victoire, tu repasses sous la norme en " + MOIS_L[under.rel.getMonth()] : above ? "Ton bilan perd " + drop + " pts d'ici " + lastM + ", sans passer sous la norme" : "Sans nouvelle victoire, ton bilan à " + b0.label + " perd " + drop + " pts d'ici " + lastM;
     var bars = pts.map(function (x, i) {
       // 3.49 (Yann) : la couleur dit où tu es par rapport à la norme (vert au-dessus, terre en dessous) ; un mois où rien ne bouge est estompé
       var lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total, low = x.total < x.norme && !isProt(x), col = (low ? "var(--terre)" : "var(--gazon)") + (lostHere ? "" : ";opacity:.4");
@@ -19806,7 +19848,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // profil
     var pr = pl.profil || {}, msg = [];
     var rk = T.normRank(pr.classement);
-    if (rk && E.idx(rk) != null && rk !== S.profile.rank) { if (S.profile.rank) { msg.push("classement mis à jour : " + rk); S.rankLog = (S.rankLog || []).concat([{ d: E.iso(today()), from: S.profile.rank, to: rk }]).slice(-24); } S.profile.rank = rk; }
+    // 4.62.1 : l'ancien classement = le dernier lu sur Ten'Up. Le classement anticipé (S.ahead, passé dans S.profile.rank à la sortie)
+    // n'est pas un classement officiel : avant, une montée moins haute que prévu était notée comme une descente.
+    var was = S.tenupRank || S.profile.rank;
+    if (rk && E.idx(rk) != null && rk !== S.profile.rank) { if (was && was !== rk) { msg.push("classement mis à jour : " + rk); S.rankLog = (S.rankLog || []).concat([{ d: E.iso(today()), from: was, to: rk }]).slice(-24); } S.profile.rank = rk; }
     if (pr.sexe === "F" || pr.sexe === "H") S.profile.sex = pr.sexe;
     if (rk && E.idx(rk) != null) S.tenupRank = rk;
     if (!S.profile.name && pr.prenom) S.profile.name = (function (n) { return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); })(String(pr.prenom).split(/[\s-]/)[0]);
@@ -19835,6 +19880,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.tenupSeasonsDiag = { keys: pl.palKeys || [], cl: pl.palCl || "", n: pl.seasons.length, at: E.iso(today()) };
     }
     S.tenup = Object.assign({}, S.tenup, { lastImport: E.iso(today()), official: T.official(pl), sample: pl.sample || null, id: pl.id, who: pr.nom ? { nom: String(pr.nom), prenom: String(pr.prenom || "") } : (S.tenup || {}).who });
+    try { fixRankLog(); } catch (e) {} // 4.62.1
     matchOfficialDoubles();
     S.onboarded = true;
     var todo = rows.filter(function (r) { return !r.ok && !r.dup; });
@@ -24728,7 +24774,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (el.dataset.kp === "s" || el.dataset.kp === "d") { if (el.value) { if (el.dataset.kp === "s") kpSetSlot(el.dataset.v, +el.dataset.i, el.value); else kpSetDbl(el.dataset.v, +el.dataset.i, el.value); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; haptic("light"); render(); } return; } // 4.13
     if (el.dataset.kp === "rdv" || el.dataset.kp === "deb") { var kx2 = el.dataset.v.split("|"), kc = tmFind(kx2[0]); if (kc) { var KK = kpGet(kc), cv0 = kpCv(kc, (kc.renc || []).filter(function (y) { return String(y.id) === kx2[1]; })[0] || { id: kx2[1], d: "" }); KK.cv = KK.cv || {}; KK.cv[kx2[1]] = Object.assign({}, KK.cv[kx2[1]] || {}, { rdv: cv0.rdv, deb: cv0.deb }); KK.cv[kx2[1]][el.dataset.kp] = el.value; save(); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; render(); } return; }
     if ((el.id === "dza-f" || el.id === "dza-t") && UI.dza) { UI.dza[el.id === "dza-f" ? "from" : "to"] = String(el.value || "").slice(0, 5); render(); return; } // 4.10
-    if (el.dataset.f === "profile.rank") { S.profile.rank = el.value; save(); render(); }
+    if (el.dataset.f === "profile.rank" && !(S.tenupRank || (S.tenup && S.tenup.lastImport))) { S.profile.rank = el.value; save(); render(); }
     else if (el.dataset.d === "wo") UI.draft.wo = el.checked;
     else if (el.dataset.d === "newString") UI.draft.newString = el.checked;
     else if (el.dataset.d === "opp" && UI.draft) {
