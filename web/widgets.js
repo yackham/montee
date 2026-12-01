@@ -573,10 +573,10 @@
     var c = d.chances, ac = accent(p);
     if (!c) return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + '">' + eyeb("Tes chances · Montée+", p.muted) + '<div class="x-sp"></div><span class="x-t1" style="font-size:18px">Tu montes à la sortie ?</span><span class="x-sm" style="margin-top:4px;color:' + p.muted + '">Ton % de chances, recalculé à chaque match.</span></div>';
     var dl = c.delta ? '<span class="x-sm" style="font-weight:700"><b style="color:' + (c.delta > 0 ? p.gazon : p.terre) + '">' + (c.delta > 0 ? "+" : "−") + Math.abs(c.delta) + " pts</b> en 7 jours</span>" : '<span class="x-sm" style="color:' + p.muted + '">Le ' + esc(c.rel || "") + "</span>";
-    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + '">' + eyeb(c.down ? "Te maintenir" : "Tes chances", p.muted) + '<div class="x-sp"></div>' +
+    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + '">' + eyeb("Tes chances", p.muted) + '<div class="x-sp"></div>' +
       '<div class="x-row" style="align-items:center;gap:10px"><div style="position:relative;width:74px;height:74px;flex:none">' + ring(c.p, ac, p.chip, 74, 8) +
       '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><b style="font-size:18px;letter-spacing:-.03em">' + c.p + " %</b></div></div>" +
-      '<span class="x-sm" style="color:' + p.muted + '">' + (c.down ? "de rester " : "d'être ") + rkb(c.t, p, 13) + "</span></div>" +
+      '<span class="x-sm" style="color:' + p.muted + '">' + (c.down ? "de te maintenir " : "d'être ") + rkb(c.t, p, 13) + "</span></div>" +
       '<div class="x-sp"></div>' + dl + "</div>";
   };
   var CSS = "*{box-sizing:border-box;margin:0;padding:0}" +
