@@ -5832,7 +5832,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s0 += '<div class="seg pf-tabs" role="tablist">' + [["toi", "Toi"], ["jeu", "Ton jeu"], ["mat", "Ta routine"]].map(function (t) { return '<button role="tab" aria-selected="' + (pt === t[0]) + '" data-a="pfTab" data-v="' + t[0] + '" class="' + (pt === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</div>";
       var lic0 = tmeLicRow(me);
       s0 += pt === "jeu" ? tonJeuCard() : pt === "mat" ? matRow() + semRow() + pauseRow() : (lic0 ? '<div class="card tme-card">' + lic0 + "</div>" : "") + careerHtml() + goalRow();
-      s0 += '<button class="linkbtn" data-a="profEdit" style="align-self:center;margin-top:6px">Corriger mon classement à la main</button>';
+      // 4.62.2 (Yann) : plus de « Corriger mon classement à la main » : relié à Ten'Up, le classement vient de Ten'Up
       if (UI.photoMenu) s0 += '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="photoClose"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ta photo"><b>Ta photo</b>' +
         '<button class="btn primary" data-a="photoPick">Choisir une photo</button>' +
         (S.profile.photoTU && S.profile.photo ? '<button class="btn soft" data-a="photoTenup">Reprendre celle de Ten\'Up</button>' : "") +
@@ -5840,16 +5840,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="linkbtn" data-a="photoClose">Annuler</button></div>';
       return s0 + "</div>";
     }
+    var rkTu = !first && !!p.rank && !!(S.tenupRank || (S.tenup && S.tenup.lastImport));
     return '<div class="screen">' + topbar(first ? "Sans Ten'Up" : "Mon profil", first ? "Saisis ton classement" : "") +
       '<div class="form">' +
       '<div class="field"><label for="pf-name">Prénom</label><input id="pf-name" type="text" autocomplete="given-name" data-f="profile.name" value="' + esc(p.name) + '" placeholder="Ex. : Julien"></div>' +
       '<div class="field"><span class="lbl">Classement</span><span class="small" style="margin-top:-4px">Les normes ne sont pas les mêmes chez les hommes et les dames.</span><div class="seg" role="group" aria-label="Classement hommes ou dames">' +
       '<button data-a="sex" data-v="H" class="' + (p.sex === "H" ? "on" : "") + '" aria-pressed="' + (p.sex === "H") + '">Messieurs</button>' +
       '<button data-a="sex" data-v="F" class="' + (p.sex === "F" ? "on" : "") + '" aria-pressed="' + (p.sex === "F") + '">Dames</button></div></div>' +
-      '<div class="field inline"><label for="pf-rank">Classement actuel' + (S.ahead ? '<span class="small" style="display:block;font-weight:400">Montée te compte déjà ' + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) + "</span>" : "") + '</label><select id="pf-rank" data-f="profile.rank">' + opts + "</select></div>" +
+      // 4.62.2 (Yann) : relié à Ten'Up, le classement vient seulement de Ten'Up (le changer à la main faussait l'historique : fausse descente).
+      // Le choix à la main reste pour qui n'a pas relié Ten'Up.
+      (rkTu ? '<div class="field inline"><span class="lbl">Classement actuel<span class="small" style="display:block;font-weight:400">' + (S.ahead ? "Montée te compte déjà " + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) : "Lu sur Ten'Up à chaque synchro") + '</span></span><b class="rk-tag">' + esc(S.tenupRank || p.rank) + "</b></div>"
+      : '<div class="field inline"><label for="pf-rank">Classement actuel' + (S.ahead ? '<span class="small" style="display:block;font-weight:400">Montée te compte déjà ' + esc(S.ahead.rank) + " pour la sortie du " + esc(fdate(S.ahead.release)) + "</span>" : "") + '</label><select id="pf-rank" data-f="profile.rank">' + opts + "</select></div>") +
       (NATIVE ? "" : '<div class="field"><label for="pf-lic">Numéro de licence FFT <span class="small">(facultatif)</span></label><input id="pf-lic" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" data-f="profile.licence" value="' + esc(p.licence || "") + '" placeholder="Ex. : 1234567 A"><span class="small">Sert seulement au raccourci Ten\'Up, si ta page palmarès n\'est pas ouverte.</span></div>') +
       "</div>" +
-      '<p class="small">Mets le classement affiché aujourd\'hui sur Ten\'Up. Tu le changeras après chaque sortie (on te le rappellera).</p>' + (first ? "" : goalRow() + matRow() + semRow() + pauseRow() + tonJeuCard()) +
+      (rkTu ? "" : '<p class="small">Mets le classement affiché aujourd\'hui sur Ten\'Up. Tu le changeras après chaque sortie (on te le rappellera).</p>') + (first ? "" : goalRow() + matRow() + semRow() + pauseRow() + tonJeuCard()) +
       '<div class="spacer"></div>' +
       '<button class="btn primary" data-a="saveProfil"' + (p.rank ? "" : " disabled") + ">" + (first ? "Continuer" : "Enregistrer") + "</button>" +
       "</div>";
@@ -24770,7 +24774,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (el.dataset.kp === "s" || el.dataset.kp === "d") { if (el.value) { if (el.dataset.kp === "s") kpSetSlot(el.dataset.v, +el.dataset.i, el.value); else kpSetDbl(el.dataset.v, +el.dataset.i, el.value); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; haptic("light"); render(); } return; } // 4.13
     if (el.dataset.kp === "rdv" || el.dataset.kp === "deb") { var kx2 = el.dataset.v.split("|"), kc = tmFind(kx2[0]); if (kc) { var KK = kpGet(kc), cv0 = kpCv(kc, (kc.renc || []).filter(function (y) { return String(y.id) === kx2[1]; })[0] || { id: kx2[1], d: "" }); KK.cv = KK.cv || {}; KK.cv[kx2[1]] = Object.assign({}, KK.cv[kx2[1]] || {}, { rdv: cv0.rdv, deb: cv0.deb }); KK.cv[kx2[1]][el.dataset.kp] = el.value; save(); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; render(); } return; }
     if ((el.id === "dza-f" || el.id === "dza-t") && UI.dza) { UI.dza[el.id === "dza-f" ? "from" : "to"] = String(el.value || "").slice(0, 5); render(); return; } // 4.10
-    if (el.dataset.f === "profile.rank") { S.profile.rank = el.value; save(); render(); }
+    if (el.dataset.f === "profile.rank" && !(S.tenupRank || (S.tenup && S.tenup.lastImport))) { S.profile.rank = el.value; save(); render(); }
     else if (el.dataset.d === "wo") UI.draft.wo = el.checked;
     else if (el.dataset.d === "newString") UI.draft.newString = el.checked;
     else if (el.dataset.d === "opp" && UI.draft) {
