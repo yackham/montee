@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.61.0",
+    VERSION: "4.62.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -148,6 +148,7 @@
     TRP_M = {}; PAL_IX = null; // 4.2.3 : les chances se recalculent dès que tes données changent
     if (!SK) SP = S; // une restauration remplace S : ton profil suit
     else { try { localStorage.setItem(KID_PFX + SK.kid.id, JSON.stringify(SK)); } catch (e) {} }
+    try { liveSync(); } catch (e) {}
     try { localStorage.setItem(KEY, JSON.stringify(SP)); }
     catch (e) {
       // 3.46.2 (audit) : stockage plein → on allège le cache des fiches joueurs (les plus anciennes, hors suivis) et on réessaie
@@ -17741,6 +17742,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return s + "</div>";
   };
+  // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
+  // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
+  var LIVE_K = "";
+  function liveSync() {
+    if (!IOS || !Tenup || !Tenup.liveSet) return; var L = S.mdLive, k = "";
+    if (!L || !L.G) { if (LIVE_K) { LIVE_K = ""; try { var r0 = Tenup.liveEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
+    var st = MonteePlay.gameState(L.G), me = [], him = [];
+    st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) { me.push(x.stb ? x.tb[0] : x.me); him.push(x.stb ? x.tb[1] : x.him); } });
+    if (!st.over && !st.setOver) { me.push(st.a); him.push(st.b); }
+    var cue = L.cue || (st.over ? null : mdCue(L)), P = { opp: L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "Ton adversaire", rank: L.rank || "", title: "Match en direct",
+      me: me, him: him, cur: Math.max(0, me.length - 1), serveMe: st.next === 0, setLab: st.over ? (st.sw > st.sl ? "Match gagné" : "Match terminé") : st.stbNext ? "Super tie-break" : wpSetN(st.set), tip: cue ? cue.tag + " : " + cue.t : "", over: st.over };
+    k = JSON.stringify(P); if (k === LIVE_K) return; LIVE_K = k;
+    try { var r = Tenup.liveSet({ json: k }); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+  }
   function mdClock(L) { var r = Math.max(0, Math.round(((L.cueAt || 0) + (L.cueLen || 90) * 1000 - Date.now()) / 1000)); return Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0"); }
   function mdTick() { var el = document.getElementById("md-clock"); if (!el || !S.mdLive || !S.mdLive.cue) { clearInterval(mdTimer); mdTimer = null; return; } el.textContent = mdClock(S.mdLive); }
   function mdPush(L, wins) { var G = L.G, before = MonteePlay.games(G).n, last = []; L.hist = (L.hist || []).concat([JSON.stringify(G)]).slice(-30);
