@@ -503,7 +503,10 @@
     var proj = E.project(allMatches(), cur, sex, opts);
     // 4.4 (Ace, un seul calcul) : une victoire qui sort ne coûte que ce qu'elle pèse vraiment dans ton bilan (comme « Ce qui sort » d'Ace).
     // Avant : la valeur du barème, même pour une victoire hors quota (« −30 pts » alors que le bilan ne bougeait pas).
-    var bU = proj.status === "descente" ? proj.here : proj.next, cmU = bU ? countedMap(bU) : {};
+    var bU = proj.status === "descente" ? proj.here : proj.next, cmU = {};
+    // 4.62.2 (Yann : sa victoire du 4 janvier ne se voyait plus) : une victoire qui sort AVANT la prochaine sortie n'est plus dans le bilan
+    // de cette sortie ; son poids se lit dans le bilan d'aujourd'hui (même échelon), sinon la ligne disparaissait toujours.
+    try { if (bU) cmU = countedMap(E.bilanAt(E.windowMatches(allMatches(), today(), today()), bU.calc, sex, cur, opts.extra)); } catch (e) {}
     var drops = proj.status === "top" ? [] : E.dropOuts(allMatches(), cur, sex, opts).map(function (x) { return cmU[x.m.id] != null ? { m: x.m, leaves: x.leaves, pts: cmU[x.m.id] } : null; }).filter(function (x) { return x && x.pts > 0; });
     return { cur: cur, sex: sex, proj: proj, drops: drops, opts: opts };
   }
