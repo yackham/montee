@@ -64,7 +64,7 @@
   }
 
   // Tout ce qu'on lit d'un match compté à la montre : des faits, pas de phrases (les phrases sont dans l'app)
-  function read(ev, srv0, fmt, evT) {
+  function read(ev, srv0, fmt, evT, ue) {
     if (!ev || srv0 == null) return null;
     var R = replay(ev, srv0, fmt || "full"), P = R.pts; if (P.length < 20) return null;
     // les jeux, dans l'ordre (tie-break = un jeu)
@@ -119,6 +119,9 @@
       first: { key: firstOf(K), ord: firstOf(O) }, kIn: tally(kIn), kSec: tally(kSec),
       df: { key: K.filter(function (p) { return p.df && p.s === 0; }).length, all: P.filter(function (p) { return p.df && p.s === 0; }).length },
       cost: cost,
+      // 4.68.0 (Yann, 1/12, geste « Ma faute ? » de la montre) : tes fautes directes, indices des touches de « ev » ; null si jamais notées
+      ue: (function () { if (!ue || !ue.length) return null; var U = {}; ue.forEach(function (i) { U[i] = 1; }); var f = function (p) { return p.w === 1 && U[p.i]; };
+        return { n: P.filter(f).length, lost: P.filter(function (p) { return p.w === 1; }).length, key: K.filter(f).length, keyLost: K.filter(function (p) { return p.w === 1; }).length }; })(),
       // dans l'ordre, set par set : 1 gagné, 0 perdu, f perdu sur ta faute de service (double faute, ou 1re manquée puis point perdu)
       seq: K.map(function (p) { return { set: p.set, w: p.w === 0, f: p.w === 1 && p.s === 0 && !!p.sec, df: !!p.df }; })
     };

@@ -1324,6 +1324,7 @@ struct ScoreView: View {
             }
             .padding(.horizontal, 6)
         }
+        .overlay(alignment: .bottom) { UEPill(simple: !d.adv) }
         .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $menu) { MatchMenu() }
     }
@@ -1876,6 +1877,42 @@ struct ChangeView: View {
         var parts = M.sets.map { "\($0.a)-\($0.b)" }
         if M.games[0] + M.games[1] > 0 || parts.isEmpty { parts.append("\(M.games[0])-\(M.games[1])") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// 4.68 (Yann, 1/12, maquette option A) : « Ma faute ? » 2 s après un point pour lui ; touché = « Faute directe notée »
+struct UEPill: View {
+    let simple: Bool
+    @ObservedObject var vm = MatchVM.shared
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { c in
+            let l = vm.live
+            if vm.ueOpen(c.date), let t = l?.ueAt {
+                let left = max(0, 1 - c.date.timeIntervalSince(t) / MatchVM.ueWindow)
+                Button { vm.markUE() } label: {
+                    Text("Ma faute ?").font(.system(size: 14, weight: .heavy)).foregroundColor(.encre)
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(Capsule().fill(Color.terre))
+                        .overlay(alignment: .bottomLeading) {
+                            GeometryReader { g in Rectangle().fill(Color.black.opacity(0.35)).frame(width: g.size.width * left, height: 3).frame(maxHeight: .infinity, alignment: .bottom) }
+                        }
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.bottom, simple ? 66 : 42)
+                .accessibilityLabel("Point perdu sur ma faute directe")
+            } else if let d = l?.ueDone, c.date.timeIntervalSince(d) < 1.4 {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundColor(.black)
+                        .frame(width: 18, height: 18).background(Circle().fill(Color.terre))
+                    Text("Faute directe notée").font(.system(size: 12, weight: .heavy))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.card))
+                .padding(.horizontal, 8).padding(.bottom, simple ? 66 : 42)
+                .allowsHitTesting(false)
+            }
+        }
     }
 }
 

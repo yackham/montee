@@ -48,6 +48,11 @@ struct Live: Codable {
     var cueCache: Cue? = nil
     /// 4.68 (Yann, 1/12) : ton ressenti au changement de côté (« t » tendu, « b » bien, « f » fatigué) : « k|set|jeux », envoyé à l'iPhone pour Ace
     var feel: [String]? = nil
+    /// 4.68 (Yann, 1/12, option A) : « Ma faute ? » : indices dans `ev` des points pour lui perdus sur ta faute directe
+    var ue: [Int]? = nil
+    var ueAsk: Int? = nil       // le point qui peut encore être marqué (pastille 2 s)
+    var ueAt: Date? = nil
+    var ueDone: Date? = nil     // « Faute directe notée »
 }
 
 /// Échauffement avant le match : la séance Santé tourne déjà, le serveur se choisit à la fin
@@ -102,6 +107,8 @@ struct OutMatch: Codable {
     var srv0: Int? = nil
     /// 4.68 : ton ressenti aux changements de côté (voir Live.feel)
     var feel: [String]? = nil
+    /// 4.68 : tes fautes directes (voir Live.ue)
+    var ue: [Int]? = nil
 }
 
 final class MatchVM: ObservableObject {
@@ -282,6 +289,8 @@ final class MatchVM: ObservableObject {
         let M = replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
         if M.winner != nil { l.t1 = Date() }
         if M.change { l.changeAt = Date(); pickCue(M, &l) }
+        // 4.68 : point pour lui (pas une double faute) : « Ma faute ? » 2 secondes
+        if e == .him && M.winner == nil { l.ueAsk = l.ev.count - 1; l.ueAt = Date() } else { l.ueAsk = nil }
         live = l
         save()
         // 3.47 (retour testeur) : sentir sans regarder : ton point ≠ son point ≠ faute ; changement de côté et fin de set bien marqués
@@ -297,6 +306,22 @@ final class MatchVM: ObservableObject {
         if e != .fault, M.winner == nil, M.tbReset {
             for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9 + Double(k) * 0.4) { WKInterfaceDevice.current().play(.notification) } }
         }
+    }
+
+    /// 4.68 (option A) : « Ma faute ? » touché dans les 2 secondes
+    static let ueWindow: Double = 2
+    func ueOpen(_ now: Date = Date()) -> Bool {
+        guard let l = live, let i = l.ueAsk, i == l.ev.count - 1, let t = l.ueAt else { return false }
+        return now.timeIntervalSince(t) < MatchVM.ueWindow
+    }
+    func markUE() {
+        guard var l = live, let i = l.ueAsk, i == l.ev.count - 1 else { return }
+        var u = l.ue ?? []
+        if !u.contains(i) { u.append(i) }
+        l.ue = u; l.ueAsk = nil; l.ueDone = Date()
+        live = l
+        save()
+        buzz(.retry)   // une vibration à part, différente de celle du point
     }
 
     /// 4.68 : ton ressenti au changement de côté, une touche (la dernière choisie à ce changement compte)
@@ -323,6 +348,8 @@ final class MatchVM: ObservableObject {
     func undo() {
         guard var l = live, !l.ev.isEmpty, !l.sent else { return }
         l.ev.removeLast()
+        if let u = l.ue { l.ue = u.filter { $0 < l.ev.count } }
+        l.ueAsk = nil
         if var tt = l.evT, !tt.isEmpty { tt.removeLast(); l.evT = tt }
         l.t1 = nil
         l.forced = nil
@@ -400,7 +427,8 @@ final class MatchVM: ObservableObject {
                            t0: l.t0.timeIntervalSince1970 * 1000,
                            maxHR: w.maxHR,
                            srv0: l.srv0,
-                           feel: l.feel)
+                           feel: l.feel,
+                           ue: l.ue)
         if let d = try? JSONEncoder().encode(out), let j = String(data: d, encoding: .utf8) { PhoneLink.shared.send(match: j) }
         w.end(save: true)
         l.sent = true
