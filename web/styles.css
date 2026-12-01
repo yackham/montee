@@ -6716,7 +6716,7 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ace-f button { display: inline-flex; align-items: center; width: auto; max-width: 100%; border: 0; border-top: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px;
   background: color-mix(in srgb, var(--balle) 14%, var(--card)); font-size: 15px; font-weight: 600; text-align: left; }
 .ace-f i { display: none; }
-.ace-me { border-radius: 20px 20px 6px 20px; background: #D4E64A; color: #15170F; } /* 4.4 (Yann) : tes messages en jaune balle */
+.ace-me { border-radius: 20px 20px 6px 20px; background: var(--balle); color: var(--on-balle, #15170F); } /* 4.4 (Yann) : tes messages en jaune balle ; 4.67.0 (Yann) : à l'accent du thème, comme le voile de la bulle d'Ace */
 .ace-typing { display: inline-flex; align-self: flex-start; gap: 5px; padding: 12px 16px; border-radius: 20px; background: var(--card); margin-left: 54px;
   animation: aceTy .9s linear both; overflow: hidden; }
 .ace-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: aceDot 1s infinite; }
