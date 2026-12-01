@@ -6421,6 +6421,26 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ace-line { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 0; margin-top: 2px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.42; color: var(--ink); }
 .ace-line:first-child, .id-dock > .ace-peek + .ace-line { border-top: 0; padding: 0 64px 10px 0; margin: 0 0 2px; border-bottom: 1px solid var(--line); }
 .pj-pistes > .ace-line { padding-right: 60px; }
+/* 4.63.0 (Yann, 1/12/2026) : Ace dans la ligne du titre (pastille « Je t'explique »), sa phrase juste dessous dans un encart teinté de sa couleur */
+.ace-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 12px 2px 3px; border-radius: 999px; background: color-mix(in srgb, var(--balle) 16%, transparent); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ace-chip .cbl-b.xs { width: 26px; height: 28px; }
+.ace-chip:active { transform: scale(.96); }
+.ace-chip:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
+.ace-hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ace-card > .ace-hrow:first-child:has(> .ace-chip:only-child) { justify-content: flex-end; }
+.ace-card .bl2-h .bl2-i { display: none; }
+.ace-line.ace-say, .pj-pistes > .ace-line.ace-say { gap: 4px; margin: 4px 0 2px; padding: 12px 14px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--balle) 11%, transparent); font-size: 15px; line-height: 1.42; }
+.ace-say .cbl-ac button, .ace-say .cbl-ac a { min-height: 32px; }
+/* la phrase sort de la pastille : petite pointe sous « Je t'explique », même teinte, et la pastille respire deux fois à l'arrivée */
+.ace-line.ace-say { position: relative; margin-top: 10px; }
+.ace-line.ace-say::before { content: ""; position: absolute; top: -7px; right: 46px; width: 14px; height: 8px; background: inherit; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ace-line.ace-say { background: color-mix(in srgb, var(--balle) 17%, transparent); }
+:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ace-chip { background: color-mix(in srgb, var(--balle) 34%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .ace-chip { animation: aceChip 1.6s ease-in-out .9s 2; } }
+@keyframes aceChip { 50% { background: color-mix(in srgb, var(--balle) 48%, transparent); transform: scale(1.04); } }
+.tq-bh:has(> .ace-chip) { align-items: center; }
+.tq-bn { display: flex; justify-content: flex-end; margin-top: 2px; } .tq-bn b { font-size: 14px; }
+.chead > .ace-chip { margin-top: 2px; }
 
 /* Face-à-face : le score sur un court vu de dessus */
 .opp-head .grow { width: 100%; }
