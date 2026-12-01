@@ -12349,7 +12349,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxTbStrip(t, set) {
     var cut = -1; t.pts.forEach(function (p, i) { if (cut < 0 && Math.min(p.sc[0], p.sc[1]) >= t.cut) cut = i; });
     return '<div class="wp-fr" role="img" aria-label="' + esc("Tie-break " + t.me + "-" + t.him + ", point par point") + '"><div class="wp-fs"><span class="wp-fl">' + (t.sup ? "Super TB" : "Tie-break") + "<b>" + t.me + "-" + t.him + '</b></span><span class="wp-fg">' +
-      t.pts.map(function (p, i) { return '<i class="wp-g' + (p.w ? " w" : "") + '">' + (i === cut ? "<small>" + t.cut + "-" + t.cut + "</small>" : p.me ? "<span></span>" : "") + "</i>"; }).join("") +
+      t.pts.map(function (p, i) { return '<i class="wp-g' + (p.w ? " w" : "") + '" style="--i:' + i + '">' + (i === cut ? "<small>" + t.cut + "-" + t.cut + "</small>" : p.me ? "<span></span>" : "") + "</i>"; }).join("") +
       '</span></div><div class="wp-lg"><span><i class="wp-g w"></i>point gagné</span><span><i class="wp-g"></i>point perdu</span><span><i class="wp-d"></i>ton service</span></div></div>';
   }
   function cxPtTx(p) { return p.df ? "double faute" : p.ace ? (p.me ? "ton ace" : "son ace") : p.me ? (p.sec ? "sur ta 2e balle" : "sur ta 1re balle") : (p.sec ? "sur sa 2e balle" : "sur sa 1re balle"); }
@@ -13104,7 +13104,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var seenM = {}; more = more.filter(function (h) { var k = h.replace(/<[^>]*>/g, "").replace(/^↳/, "").trim().toLowerCase(); if (seenM[k]) return false; seenM[k] = 1; return true; }); // chaque suggestion une seule fois
       }
       s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
-      s += '<button class="ace-bot" data-a="aceQ" data-v=""><span>Autres sujets</span><b>Tous les sujets</b></button>';
+      // 4.64.0 (Yann : « Autres sujets / Tous les sujets, pas ouf ») : une suggestion de plus, à la fin de la liste, même allure que les autres
+      var allB = '<button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button>';
+      s = s.indexOf('<div class="ace-f">') >= 0 ? s.replace(/(<div class="ace-f">[\s\S]*?)(<\/div>)(?![\s\S]*<div class="ace-f">)/, "$1" + allB + "$2") : s + '<div class="ace-f">' + allB + "</div>";
     }
     return s + askBar() + "</div></div>";
   }
