@@ -12008,7 +12008,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : up ? cxPick([["La pression est de son côté.", "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout."], ["Vise d'abord un set accroché.", "Prends les jeux un par un : à 4-4, c'est lui qui se met à douter."]], seed + "t")
       : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
     it.push(cxIt("", "Dans la tête", tete[0], tete[1]));
+    cxPlanWatch(o.key, it[0], it[it.length - 1]);
     return cxPlan(hd, it);
+  }
+  // 4.68.0 (Yann, 1/12) : le plan d'Ace part sur la montre avec ce match : « Contre lui » au début, « Dans la tête » quand ça se serre
+  function cxPlanWatch(key, lui, tete) {
+    if (!key) return; try {
+      var pt = function (h) { var mm = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(h || ""); if (!mm) return null; var un = function (x) { return x.replace(/<[^>]+>/g, "").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(); }; return { t: un(mm[1]), s: un(mm[2]) }; };
+      var a = pt(lui), b = pt(tete), P = []; if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
+      S.acePlan = S.acePlan || {}; var old = S.acePlan[key], js = JSON.stringify(P);
+      if (!old || JSON.stringify(old.p) !== js) { S.acePlan[key] = { d: E.iso(today()), p: P }; save(); try { watchSync(); } catch (e) {} }
+    } catch (e) {}
   }
   // Après une synchro Ten'Up : les nouveaux résultats (7 jours), notés par importPayload
   function coNews(days) {
@@ -14447,7 +14457,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var main = racketFor("match");
         if (main) { base.racketId = main.id; base.string = main.string || ""; base.tension = main.tension || null; base.tensionCross = main.tensionCross != null ? main.tensionCross : null; base._auto = !isNew; }
       }
-      if (isNew && UI.mmPrefill) { base._pre = UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; }
+      if (isNew && UI.mmPrefill) { base._pre = UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; }
       // 3.55 (audit, validé) : un match neuf reprend les conditions de ta dernière saisie (surface, lieu)
       if (isNew) { var lastC = S.matches.filter(function (x) { return x.source !== "exemple" && (x.surface || x.indoor != null); }).sort(byDateDesc)[0]; if (lastC) { base.surface = SURFACES.indexOf(lastC.surface) >= 0 ? lastC.surface : ""; base.indoor = lastC.indoor != null ? lastC.indoor : null; } UI.condOpen = false; }
       if (isNew && UI.hcPrefillM) { var hm = UI.hcPrefillM; UI.hcPrefillM = null; base.date = hcIso(hm.start); base.minutes = hcMin(hm); base.hid = hm.id; base.hat = hm.start; }
@@ -18303,6 +18313,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="kp-enc wp-enc"><div class="kp-eh"><span>Comment Ace le choisit</span></div><p class="wp-note">C\'est ce que « Mon bilan » t\'a demandé de corriger le plus souvent sur tes ' + plural(wpHist(m, 8).length, "derniers matchs", "derniers matchs") + " à la montre. Il est réussi quand tu tiens l'objectif 3 matchs de suite." + (C.drill ? " À l'entraînement : " + esc(C.drill[0].charAt(0).toLowerCase() + C.drill[0].slice(1)) + ". " + esc(C.drill[1]) : "") + "</p></div>";
     return { title: "Ton chantier", sub: C.c.t, body: body };
   };
+  // 4.68 (Yann, 1/12) : ton ressenti noté à la montre au changement de côté (« t|1|4-3 » = tendu, 1er set, 4-3), dit par Ace tel quel
+  function wpFeelTx(m, k) {
+    var F = (m.wfeel || []).map(function (x) { var p = String(x).split("|"); return { k: p[0], set: +p[1] || 1, sc: p[2] || "" }; }).filter(function (x) { return x.k === k; });
+    if (!F.length) return "";
+    var at = F.slice(0, 3).map(function (x) { return x.sc + " au " + wpSetN(x.set - 1); }).join(", ");
+    return k === "t" ? "Et à la montre, tu t'es dit <b>tendu</b> à " + esc(at) + ". C'est là qu'on met ta routine de 15 secondes, pas plus tard." : "À la montre, tu t'es dit <b>fatigué</b> à " + esc(at) + ". Regarde si ton service a suivi à ce moment-là : c'est le signe le plus fiable.";
+  }
   // Les questions qu'un joueur se pose après son match, seulement celles où Ace a du vrai à dire, la plus utile d'abord
   var WP_Q = { pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
   function wpQLab(topic, m) { return (m && m.result === "V" && WP_Q[topic + "_v"]) || WP_Q[topic] || ""; }
@@ -18370,6 +18387,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (P.reb.n >= 4) A.push("Après un jeu perdu, tu gagnes le suivant " + P.reb.won + " fois sur " + P.reb.n + (P.reb.won * 2 >= P.reb.n ? " : tu rebondis." : " : les jeux perdus s'enchaînent."));
       var rt2 = []; if (P.run.n >= 5) rt2.push({ l: P.run.n + " points perdus d'affilée", s: "au " + wpSetN(P.run.set) + ", à partir de " + P.run.g[0] + "-" + P.run.g[1], v: String(P.run.n), cl: "r" });
       if (P.reb.n >= 4) rt2.push({ l: "Après un jeu perdu", s: "jeu suivant gagné", v: P.reb.won + "/" + P.reb.n, cl: P.reb.won * 2 >= P.reb.n ? "g" : "r" });
+      var ft = wpFeelTx(m, "t"); if (ft) A.push(ft);
       XH += wpPressHtml(m, lk) + cardRows("Les moments", rt2, "run");
     } else if (topic === "physique") {
       mood = "concentree";
@@ -18381,6 +18399,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push("<b>" + (drop ? "Ton service a baissé sur la fin" : "Tu as tenu jusqu'au bout") + "</b> : " + p1 + " % des points au service avant, " + p2 + " % sur le dernier tiers" + (mins ? " d'un match de " + (mins >= 60 ? Math.floor(mins / 60) + " h " + ("0" + mins % 60).slice(-2) : mins + " min") : "") + ".");
       var hrc = m.hrc && !m.hrc.none ? m.hrc : null, hrA = (hrc && hrc.avg) || (m.hr && m.hr.avg), hrM = (hrc && hrc.max) || (m.hr && m.hr.max);
       if (hrA) A.push("Ton cardio : " + hrA + " de moyenne, pic à " + hrM + ".");
+      var ff = wpFeelTx(m, "f"); if (ff) A.push(ff);
       if (drop) A.push("<b>Pour la suite :</b> garde ta routine de service quand la fatigue arrive, même rythme, même cible.");
       var rp = [{ l: "Service, avant", s: plural(a1[1], "point"), v: p1 + " %", bar: p1, cl: p1 >= 50 ? "g" : "r" }, { l: "Service, dernier tiers", s: plural(a2[1], "point"), v: p2 + " %", bar: p2, cl: p2 >= 50 ? "g" : "r" }];
       P.sets.forEach(function (x, i) { rp.push({ l: "Service au " + wpSetN(i), s: x.me + "-" + x.him, v: x.srv.pct + " %", bar: x.srv.pct, cl: x.srv.pct >= 50 ? "g" : "r" }); });
@@ -21356,6 +21375,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (ps && ps.tac && ps.tac.length) out.plan = ps.tac.map(function (x) { return { id: x.id, t: x.t, s: x.s || "", k: x.kind || "att", th: x.theme || "" }; });
     else if (ps && ps.steps && ps.steps.length) out.plan = ps.steps.slice(0, 3).map(function (x) { return { id: x.id, t: x.t, s: x.s || "", k: x.kind || "att", th: x.theme || "" }; });
     // 3.56 : tes objectifs de jeu (th « obj », k = catégorie) : avant le 1er point, puis un par changement de côté
+    // 4.68.0 : le plan d'Ace préparé pour ce match (30 jours), après celui de sa fiche
+    var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { return !(out.plan || []).some(function (y) { return y.t === x.t; }); }));
     var gls = goalsCur(); if (gls.length) out.plan = (out.plan || []).concat(gls.map(function (g) { return { id: "o-" + g.id, t: g.w, s: g.s, k: g.cat, th: "obj" }; }));
     var T = hisTraits([k], null);
     if (T.f.length) out.forts = T.f.map(function (x) { return TR_LAB[x]; });
@@ -21539,7 +21560,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var day = S.matches.filter(function (m) { return !m.dbl && m.date === w.date && !m.wev; });
       var m = day.filter(function (x) { return w.name && x.opp && sameName(x.opp, w.name); })[0] || (day.length === 1 && day[0].result === w.result ? day[0] : null);
       if (!m) return true;
-      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR;
+      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR; if (w.feel && w.feel.length) m.wfeel = w.feel.slice(0, 40);
       if (w.serve && !m.serve) m.serve = w.serve; if (w.hr && !m.hr) m.hr = w.hr; if (w.kcal && !m.kcal) m.kcal = w.kcal; if (w.minutes && !m.minutes) m.minutes = w.minutes; m.watch = true;
       if (m.hrc && !m.hrc.none) delete m.hrc; // relue avec la bonne fenêtre et le score
       n++; return false;
@@ -21694,7 +21715,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (UI.draft || UI.mmOpen || !(S.watchIn || []).length) return;
     // Le match reste en attente tant qu'il n'est pas enregistré (carte sur l'Accueil si on quitte le formulaire)
     var w = S.watchIn[0];
-    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null };
+    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null };
     if (w.oid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(w.oid); });
     save(); go("match/new"); toast("Vérifie et enregistre.");
   }

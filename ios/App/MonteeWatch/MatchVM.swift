@@ -46,6 +46,8 @@ struct Live: Codable {
     var cueId: String? = nil
     var cueN: [String: Int]? = nil
     var cueCache: Cue? = nil
+    /// 4.68 (Yann, 1/12) : ton ressenti au changement de côté (« t » tendu, « b » bien, « f » fatigué) : « k|set|jeux », envoyé à l'iPhone pour Ace
+    var feel: [String]? = nil
 }
 
 /// Échauffement avant le match : la séance Santé tourne déjà, le serveur se choisit à la fin
@@ -98,6 +100,8 @@ struct OutMatch: Codable {
     var maxHR: Double? = nil
     /// 3.47 : qui a servi en premier (0 = toi) : l'iPhone rejoue le match point par point (doubles fautes, balles de break)
     var srv0: Int? = nil
+    /// 4.68 : ton ressenti aux changements de côté (voir Live.feel)
+    var feel: [String]? = nil
 }
 
 final class MatchVM: ObservableObject {
@@ -289,6 +293,31 @@ final class MatchVM: ObservableObject {
         else { buzz(.success) }                                           // ton point (ou ace)
         // Point important qui arrive : une vibration à part, juste après celle du point
         if e != .fault, M.winner == nil, let imp = M.importance { buzzImportant(imp) }
+        // 4.68 (Yann, 1/12) : 3-3 au tie-break (5-5 au super tie-break) : trois tapes longues, le reset de 15 s
+        if e != .fault, M.winner == nil, M.tbReset {
+            for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9 + Double(k) * 0.4) { WKInterfaceDevice.current().play(.notification) } }
+        }
+    }
+
+    /// 4.68 : ton ressenti au changement de côté, une touche (la dernière choisie à ce changement compte)
+    func setFeel(_ k: String, _ M: MatchState) {
+        guard var l = live else { return }
+        let tag = feelTag(M)
+        var f = (l.feel ?? []).filter { !$0.hasSuffix(tag) }
+        f.append(k + tag)
+        l.feel = f
+        live = l
+        save()
+        buzz(.click)
+    }
+    /// « |set|jeux » : le set en cours et son score (à la fin d'un set, le set qui vient de finir)
+    private func feelTag(_ M: MatchState) -> String {
+        if M.setBreak, let last = M.sets.last { return "|" + String(M.sets.count) + "|" + String(last.a) + "-" + String(last.b) }
+        return "|" + String(M.sets.count + 1) + "|" + String(M.games[0]) + "-" + String(M.games[1])
+    }
+    func feelNow(_ M: MatchState) -> String? {
+        let tag = feelTag(M)
+        return live?.feel?.last(where: { $0.hasSuffix(tag) }).map { String($0.prefix(1)) }
     }
 
     func undo() {
@@ -370,7 +399,8 @@ final class MatchVM: ObservableObject {
                            evT: (l.evT?.count == l.ev.count) ? l.evT : nil,
                            t0: l.t0.timeIntervalSince1970 * 1000,
                            maxHR: w.maxHR,
-                           srv0: l.srv0)
+                           srv0: l.srv0,
+                           feel: l.feel)
         if let d = try? JSONEncoder().encode(out), let j = String(data: d, encoding: .utf8) { PhoneLink.shared.send(match: j) }
         w.end(save: true)
         l.sent = true
