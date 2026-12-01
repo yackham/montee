@@ -14376,7 +14376,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try {
       var acp = capData(ctx()), fo = d.strong && d.strong[0] ? d.strong[0].t : "", fa = P.faibs && P.faibs[0] ? CP_LAB[P.faibs[0]] : "";
       var at = "<b>J'ai lu tes " + plural(d.ms.length, "match", "matchs") + ".</b> " + (fo ? "Ton point fort : <b>" + esc(fo) + "</b>. " : "") + (fa ? "À travailler : <b>" + esc(fa) + "</b>. " : "") +
-        (acp && !acp.done ? "Ton cap : " + plural(acp.n, "victoire") + " contre des " + mpRk(lab(acp.lvl)) + " ou mieux, je les coche pour toi." : "On garde le rythme, je te suis à chaque match.");
+        (acp && !acp.done ? "Ton cap est juste en dessous, je coche tes victoires pour toi." : "On garde le rythme, je te suis à chaque match."); // 4.55.1 (Yann, 1/12) : la carte Ton cap le dit, Ace ne le répète plus
       s += '<div class="card cbl mp-ace co-ace" role="note">' + coBall("coach-intro", fa ? "concentree" : "joie") + '<div class="cbl-t"><span>' + at + "</span></div></div>";
     } catch (e) {}
     // 1 · Le compétiteur que tu es
@@ -14810,6 +14810,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.chances = chancesHtml(c); // 3.48 (Yann)
     // 4.1 (Yann, audit densité validé) : la carte Sortie de l'accueil et Ma montée disent déjà où tu en es : ici, tes chances en une ligne, le détail en feuille
     if (B.chances) { var chR = ""; try { chR = chancesLine(c, true); } catch (e) { chR = ""; } if (chR) B.chances = chR; }
+    // 4.55.1 (Yann, 1/12) : tes chances deviennent la dernière ligne de « Ton bilan » (avant : une tuile à part qui redisait « il te manque »)
+    if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
     B.chiffres = numTrendHtml(); // 3.48 (Yann) : débrief express
     B.defaites = lossCardHtml(c); // 3.55 (Yann) : tes défaites progressent
     B.defis = defisHtml(); // 3.55 (Yann) : défis de saison
@@ -14986,7 +14988,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
     else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) sh.push("Pour te maintenir, il te manque " + plural(-p.margin, "point") + ".");
-    else if (d.norme && p.status !== "top" && bub !== "up") { var gp2 = Math.max(0, d.norme - d.total), rl2 = E.parseDate(d.releaseIso); sh.push(gp2 ? "Il te manque " + plural(gp2, "point") + " pour monter le " + dt(rl2) + "." : "Tu as les points pour " + (d.label || nextL) + "."); }
+    // 4.55.1 (Yann, 1/12) : plus de « Il te manque N points pour monter le … » : la carte Sortie de Ton classement le dit déjà
+    else if (d.norme && p.status !== "top" && bub !== "up" && d.norme - d.total <= 0) sh.push("Tu as les points pour " + (d.label || nextL) + ".");
     var mood = (F && F.streak.n >= 3) ? (F.streak.r === "V" ? "joie" : "decue") : (lvl != null && lvl > cur) || up ? "joie" : dn || (lvl != null && lvl < cur) ? "reflexion" : "repos";
     return { ic: ic, col: col, title: title, head: head, mood: mood, text: text, secs: secs, short: sh.join(" ") };
   }
@@ -17971,7 +17974,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
     s += agEncHtml(); agScan(); // 4.42 (Yann, 28/11) : tes dispos en tête de l'Agenda (alertes, créneaux habituels, une indispo ou d'autres horaires)
     if (L.length) { var nCh = calChanged().length; s += '<div class="ob-btns col ob-calcta"><button class="btn balle" data-a="calOpen">' + P_CAL + "<span>" + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " : mets ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + "</span></button></div>"; }
-    if (A.length && !lock) s += obAce("repos", A.map(function (a) { return "<b>" + esc(a.t) + ".</b> " + esc(a.s); }).join(" "));
+    // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
     var nM = 0;
     for (var k = 0; k < 6; k++) {
       var m0 = new Date(today().getFullYear(), today().getMonth() + k, 1), mk = E.iso(m0).slice(0, 7);

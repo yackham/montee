@@ -2536,6 +2536,7 @@ a.rr:hover { color: var(--rr-ink); }
 .bl2-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--gazon) 55%, transparent), var(--gazon)); }
 .bl2 .sel-panel { background: transparent !important; border-top: 1px solid var(--line, rgba(127,127,127,.14)); border-radius: 0 !important; padding: 10px 0 0 !important; }
 .bl2-note { margin-top: 2px; }
+.bl2 > .cd3-r { border-top: 1px solid var(--line); margin-top: 12px; cursor: pointer; } /* 4.55.1 : tes chances, dernière ligne de Ton bilan */
 .rw-ch { width: 100%; height: auto; margin: 6px 0 2px; }
 .rw-ref { stroke: var(--ink); stroke-dasharray: 3 4; opacity: .5; }
 .rw-t { font-size: 10px; fill: var(--muted); font-weight: 700; }
