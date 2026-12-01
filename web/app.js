@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.57.0",
+    VERSION: "4.58.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2085,6 +2085,26 @@
       '<span class="trf-t"><b>' + md.t + "</b><small>" + sub + '</small></span><i class="jj-chev">' + I.next + "</i></span>" + foot + "</a>";
   }
   // 4.3 (Yann, maquette validée le 24/11/2026) : « Mes épreuves » en vraie ligne sous « Ce qui arrive » (avant : petit lien en haut à droite)
+  // 4.58 (audit P4, Yann OK 1/12) : « Ton prochain combat » : rien de prévu avant l'échéance de ton cap ? Ace (en commando) propose
+  // 2 tournois de ta recherche (même calcul que « Trouver un tournoi » : tzShown, score) dont le tableau monte jusqu'au niveau visé par le cap.
+  function combatHtml(c) {
+    if (SK || !S.tzr || !S.tzr.list) return "";
+    var cp = null; try { cp = capData(c); } catch (e) {}
+    if (!cp || cp.done) return "";
+    var td = E.iso(today()), relD = cp.rel instanceof Date ? cp.rel : E.parseDate(cp.rel), rel = E.iso(relD);
+    // un tournoi déjà prévu (hors championnats et indivs) avant l'échéance : rien à proposer
+    if (toursAll().some(function (t) { return t.kind !== "champ" && !tourOver(t) && (t.to || t.from || "") >= td && (t.from || "") <= rel; })) return "";
+    var L = tzShown().filter(function (v) {
+      var e = v.ep, end = v.t.to || v.t.from || "", mx = e && e.max ? E.idx(T.normRank(e.max)) : null;
+      return e && !v.clash.length && !tzMine(v.t.id) && !(v.ins && v.ins.k === "closed") && end < rel && (mx == null || mx >= cp.lvl);
+    }).sort(function (a, b) { return b.score - a.score; }).slice(0, 2);
+    if (!L.length) return "";
+    var open = !PLUS_LOCK(), lv = '<span class="rk-tag">' + esc(lab(cp.lvl)) + "</span>";
+    var say = "Rien de prévu avant la sortie du " + esc(chRelLab(relD)) + ". " + (open ? "Ton cap demande " + plural(cp.n, "victoire") + " contre des " + lv : "Pour monter " + esc(lab(cp.tgt)) + ", il te faut des victoires contre des " + lv) +
+      " : " + (L.length > 1 ? "ces tableaux montent jusque-là." : "ce tableau monte jusque-là.");
+    return '<div class="fr"><div class="fr-t"><b>Ton prochain combat</b><a class="fr-all" href="#/trouver">Tout voir ' + I.next + "</a></div></div>" +
+      '<div class="blk tz-list cbt-c"><div class="cbt-a">' + coBall("cbt:" + td, "concentree", "cmd") + "<p>" + say + "</p></div>" + L.map(function (v) { return tzLine(v, true); }).join("") + "</div>";
+  }
   function tourHomeHtml() {
     // épreuve finie depuis moins de 3 jours : le récap, pas de prochain match
     var fin = toursAll().filter(function (t) { return tourOver(t) && (t.rounds || []).length && t.endedAt && dGap(t.endedAt) >= -3; })[0];
@@ -6124,7 +6144,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hero0 = heroHtml(c); sjH = sjHomeHtml();
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
-      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
+      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + combatHtml(c) + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
@@ -11648,7 +11668,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
       var sz = el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50, b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
-      el.appendChild(b);
+      el.appendChild(b); if (el.classList.contains("cmd") && Balle.commando) Balle.commando(b); // 4.58 : Ace commando (Ton prochain combat)
       var fin = /^(joie|arrivee|fier|rebond|rire|surpris)$/.test(md) ? 1 : md === "repos" ? 0.1 : md === "dort" ? 0.25 : 0.55, base = Balle.M[md] ? Balle.M[md](fin) : {};
       var red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, fr = el.closest(".ace-fresh .ace-av");
       // 4.4 (Ace plus vivant) : il parle pendant que sa réponse s'écrit, puis prend l'humeur de sa réponse ; en grand, il respire, cligne et regarde autour
