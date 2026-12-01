@@ -3782,6 +3782,7 @@ a.pl-g { text-decoration: none; color: inherit; }
 .ch-act { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--chip); border: 0; font: inherit; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; min-width: 0; }
 .ch-act > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ch-act b { font-size: 14px; font-weight: 800; line-height: 1.2; } .ch-act small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.ch-act:only-child { grid-column: 1 / -1; } /* 4.54.0 : un seul bouton (« Préparer un adversaire ») prend toute la largeur, au lieu de se tasser à 320 px */
 .ch-aic { width: 34px; height: 34px; border-radius: 11px; background: var(--balle); color: #121212; display: grid; place-items: center; flex: none; } .ch-aic svg { width: 18px; height: 18px; }
 .ch-act:active { transform: scale(.98); }
 .ps-bar { margin-bottom: 4px; }
@@ -6790,7 +6791,7 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .aci { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .aci svg { width: 16px; height: 16px; }
 .ace-tile { position: relative; } .ace-tile i svg { width: 22px; height: 22px; }
 /* Montée+ : le titre se lit, le chiffre est flouté */
-.acr.lk .acr-v, .acr.lk small, .acr.lk .acr-bar { filter: blur(5px); user-select: none; -webkit-user-select: none; }
+.acr.lk { display: none; } /* 4.54.0 (règle 5) : plus de lignes floutées chez Ace ; le petit « + » dit ce qu'il y a de plus */
 .ace-plt { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, #D4E64A 24%, transparent); color: var(--acc-ink); font-size: 11px; font-weight: 800; letter-spacing: .02em; }
 .ace-tile .ace-plt { position: absolute; top: 12px; right: 12px; }
 .acl { gap: 10px; }
@@ -6977,7 +6978,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .sheet .pa-calm { color: var(--muted); }
 .sheet .pa-new { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--gazon); margin-left: 6px; }
 
-.sheet .pa-lock { filter: blur(6px); user-select: none; pointer-events: none; }
+.sheet .pa-lock { padding: 12px 0 4px; } /* 4.54.0 : plus de flou, une phrase */
 .sheet .pa-lock .pa-r + .pa-r { border-top: 1px solid var(--line); }
 .sheet .pa-cta { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.45; }
 .sheet .pa-foot { font-size: 13px; color: var(--muted); margin: 14px 0 0; line-height: 1.45; }
@@ -8099,6 +8100,15 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .cx-rule { margin: 8px 2px 0; color: var(--muted); }
 .cx-p { margin: 0; font-size: 15px; line-height: 1.42; }
 .wbl > .wbl-i + .wbl-ob { padding-top: 12px; border-top: 1px solid var(--line); }
+/* 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : à la place d'un bloc flouté, la phrase de ce qu'Ace peut faire */
+.pl-inv { display: block; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.4; margin: 6px 0 4px; }
+.mp-cap-l { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; margin: 4px 0 2px; }
+/* 4.54.0 (règle 5 « Ace ne vend pas ») : le petit « + » en bas d'une réponse d'Ace */
+.acl-mini { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 8px 2px 2px; margin: 0; font: inherit; color: var(--muted); font-size: 13.5px; line-height: 1.4; cursor: pointer; }
+.acl-mini > i { flex: none; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--balle) 22%, transparent); color: var(--ink); font: 800 14px/20px system-ui, sans-serif; font-style: normal; text-align: center; margin-top: -1px; }
+.acl-mini b { color: var(--ink); font-weight: 600; }
+.sup-more-h { display: block; margin: 6px 4px -2px; }
+:root[data-theme="terre"] .screen > .sup-more-h { color: var(--page-muted); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8197,4 +8207,3 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sh-body .tr-del { color: var(--terre-dark); text-shadow: none; }
 /* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
 :root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
-
