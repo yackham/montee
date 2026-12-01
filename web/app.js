@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.63.0",
+    VERSION: "4.63.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -304,7 +304,7 @@
   }
   function palCard(x, m, ace) {
     var d = E.parseDate(m.date);
-    return '<a class="card pal-c' + (ace ? " id-dock" : "") + '" href="#/match/' + esc(m.id) + '">' + (ace ? acePeek(m.result === "V" ? "win:" + m.id : "") + coBall("pal:" + m.id, "joie", "sm") + "</span>" : "") + '<span class="pal-i">' + PAL_ILL[x.k] + '</span><span class="pal-t"><span class="pal-e">Palier · ' + dN(d) + " " + MOIS[d.getMonth()] + "</span><b>" + esc(x.t) + "</b><span>" + esc(x.s) + (x.k === "serie" && /^3 /.test(x.t) && jk("p-serie") ? " Trois de suite : on ne touche plus à rien, même pas aux chaussettes." : "") + '</span></span><span class="pal-go">' + I.next + "</span></a>";
+    return '<a class="card pal-c' + (ace ? " id-dock" : "") + '" href="#/match/' + esc(m.id) + '">' + (ace ? acePeek(m.result === "V" ? "win:" + m.id : "", true) + coBall("pal:" + m.id, "joie", "sm") + "</span>" : "") + '<span class="pal-i">' + PAL_ILL[x.k] + '</span><span class="pal-t"><span class="pal-e">Palier · ' + dN(d) + " " + MOIS[d.getMonth()] + "</span><b>" + esc(x.t) + "</b><span>" + esc(x.s) + (x.k === "serie" && /^3 /.test(x.t) && jk("p-serie") ? " Trois de suite : on ne touche plus à rien, même pas aux chaussettes." : "") + '</span></span><span class="pal-go">' + I.next + "</span></a>";
   }
   function freshHtml(c) {
     if (!freshStart() || (S.prefs || {}).freshHi) return "";
@@ -2546,7 +2546,7 @@
     if (tzAll().length) s += '<div class="tz-k" role="group" aria-label="Type de compétition">' + ["all", "tournoi", "tmc", "indiv"].map(function (k) { return '<button class="chip' + (K === k ? " on" : "") + '" data-a="tzKind" data-v="' + k + '" aria-pressed="' + (K === k) + '">' + KL[k] + "</button>"; }).join("") + "</div>";
     var all = tzShown(); if (!all.length) return s + (tzAll().length ? viduel("tz", K === "tmc" ? "Pas de TMC pour toi" : K === "indiv" ? "Pas d'indivs pour toi" : "Pas de tournoi classique pour toi", "Rien de ce genre dans ce rayon et ces dates. Essaie « Tous », ou élargis la distance.", "") : viduel("tz", "Rien d'ouvert pour toi", "Aucun tournoi pour toi dans ce rayon et ces dates. Élargis la distance ou les semaines.", "")) + "</div>";
     var rec = all.slice().sort(function (a, b) { return b.score - a.score; }), best = tzBest(all);
-    if (best) s += '<button class="card tz-ace id-dock" data-a="tzOpen" data-v="' + esc(best.t.id) + '">' + acePeek("tz:" + best.t.id, true).replace("Je t'explique ?", "Pourquoi lui ?") + coBall("tz:" + best.t.id, "joie") + '</span><span class="eyebrow">Le conseil d\'Ace</span><b>' + esc(best.t.name) + "</b><span>" + esc(fdate(best.t.from)) + " · " + esc(tzWhyCmp(best, all)) + "</span></button>";
+    if (best) s += '<button class="card tz-ace id-dock" data-a="tzOpen" data-v="' + esc(best.t.id) + '">' + acePeek("tz:" + best.t.id, "Pourquoi lui ?") + coBall("tz:" + best.t.id, "joie") + '</span><span class="eyebrow">Le conseil d\'Ace</span><b>' + esc(best.t.name) + "</b><span>" + esc(fdate(best.t.from)) + " · " + esc(tzWhyCmp(best, all)) + "</span></button>";
     var tab = plus && (UI.tzTab || "rec") === "rec" ? "rec" : "date";
     s += '<div class="seg tz-tabs"><button data-a="tzTab" data-v="rec" class="' + (tab === "rec" ? "on" : "") + '">Conseillés' + (plus ? "" : ' <span class="ch-plus">+</span>') + '</button><button data-a="tzTab" data-v="date" class="' + (tab === "date" ? "on" : "") + '">Par date</button></div>';
     var L = tab === "rec" ? rec : all.slice().sort(function (a, b) { return a.t.from < b.t.from ? -1 : 1; });
@@ -5089,7 +5089,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (pot > 0 && c.proj.status !== "top" && c.proj.next) { var now = c.proj.next.total, nm = c.proj.next.norme, pc = Math.min(100, Math.round(now * 100 / Math.max(1, nm))), pc2 = Math.min(100, Math.round((now + pot) * 100 / Math.max(1, nm)));
         trB = '<div class="card tq-bil"><div class="tq-bh"><span class="eyebrow id-pill id-dot c-dur">Ton bilan ' + esc(lab(tgtI)) + '</span><b>' + now + ' → <span style="color:var(--gazon)">' + (now + pot) + "</span> / " + nm + '</b></div><span class="tq-bar"><i style="width:' + pc + '%"></i><i class="p" style="width:' + Math.max(0, pc2 - pc) + '%"></i></span><span class="small">' + (now + pot >= nm ? "Si tu gagnes tous tes matchs prévus, tu passes la norme " + esc(lab(tgtI)) + "." : "Si tu gagnes tous tes matchs prévus.") + "</span></div>";
       }
-      var bil = ren ? trB : trB ? dockAce(trB, trS, trT, "</b></div>", (poule ? "poule:" : "tour:") + t.id) : coachBubble(trS, trT); // 3.73
+      var bil = ren ? trB : trB ? dockAce(trB, trS, trT, null, (poule ? "poule:" : "tour:") + t.id) : coachBubble(trS, trT); // 3.73
       if (t.ins) s += '<div class="ins-st"><span class="ins-p' + (t.wait ? " w" : t.ins.due > 0 ? " d" : "") + '">' + esc(insLab(t)) + "</span><span class=\"small\">" + esc([t.ins.cat, t.ins.club && t.ins.club !== t.ins.city ? insCase(t.ins.club) : "", insCase(t.ins.city || "")].filter(Boolean).join(" · ")) + '</span></div>';
       // 4.22.0 (Yann, choix B) : deux onglets, « Mon tournoi » (bilan, chemin ou poule) et « Infos pratiques » (lieu, juge-arbitre, indispos, paiement)
       // 4.26.0 (Yann) : en poule, les coordonnées des joueurs vont aussi dans « Infos pratiques »
@@ -6201,7 +6201,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (UI.loading && S.tenup.linked) return s + '<div class="card id-dock vx-sync" role="status">' + acePeek("") + coBall("vx:sync", "concentree") + '<span class="ace-bub">Je lis…</span></span>' +
         '<span class="eyebrow id-pill c-dur">Ten\'Up · synchro</span><b class="vx-t">Je lis tes matchs des 12 derniers mois</b><div class="vx-bar"><i></i></div>' +
         '<span class="vx-s">Ça prend une vingtaine de secondes. Ensuite je calcule ton vrai niveau et ta sortie.</span></div></div>' + tabbar("home");
-      s += '<div class="card id-dock vx-start">' + acePeek("") + coBall("vx:start", "joie") + '<span class="ace-bub">On commence ?</span></span>' +
+      s += '<div class="card vx-start">' + /* 4.63.1 (Yann, 1/12) : plus d'Ace sur « Pour commencer », il n'apportait rien */
         '<span class="eyebrow id-pill c-acc">Pour commencer</span><b class="vx-t">Récupère tes matchs des 12 derniers mois.</b><span class="vx-s">Sans eux, impossible de savoir si tu montes.</span>' +
         '<div class="vx-ln"><span><b class="c-dur">1.</b> Je lis tes matchs des 12 derniers mois</span><span><b class="c-gazon">2.</b> Je calcule ton vrai niveau et ta sortie</span><span><b class="c-acc">3.</b> Je te dis quoi aller chercher</span></div></div>' +
         '<div class="stack"><a class="btn primary" href="#/tenup">' + I.link + " Récupérer depuis Ten'Up</a>" +
@@ -11637,7 +11637,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       "</div>";
     if (tab === "etsi") s += etsiTourHtml(c);
     else if (tab === "quand") s += quandHtml(c);
-    else { var pl0 = null; try { pl0 = pistes(c); } catch (e) {} s += dockAce(pistesHtml(c), "pj", coProjTips(c, pl0), "</span></div></div>", "piste"); }
+    else { var pl0 = null; try { pl0 = pistes(c); } catch (e) {} s += dockAce(pistesHtml(c), "pj", coProjTips(c, pl0), null, "piste"); }
     var mw = null;
     if (mw !== undefined && mw !== null) s += '<div class="card menthe" style="flex-direction:row;align-items:center;gap:10px;padding:12px 14px">' + I.spark + '<span style="font-size:14px;line-height:1.4"><b>À retenir :</b> une victoire contre un ' + lab(mw) + " ou mieux suffit. Joue-la tôt pour qu'elle soit homologuée à temps.</span></div>";
 
@@ -11710,7 +11710,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return a.href ? '<a class="cbl-go" href="' + a.href + '">' + esc(a.l) + " ›</a>" : '<button class="cbl-go" data-a="' + a.a + '"' + (a.k ? ' data-k="' + esc(a.k) + '"' : "") + (a.v != null ? ' data-v="' + esc(a.v) + '"' : "") + ">" + esc(a.l) + " ›</button>";
   }
   // 4.9 (Yann, 25/11/2026) : Ace posé sur une carte se touche et ouvre sa conversation sur cette carte (q = le sujet, "" = l'accueil d'Ace)
-  function acePeek(q, ask) { return '<span class="ace-peek" role="button" tabindex="0" data-a="ace" data-v="' + esc(q || "") + '" aria-label="Demander à Ace">' + (ask ? '<span class="ace-bub ace-ask">Je t\'explique ?</span>' : "") /* 4.9.2 (Yann) : la bulle reste, c'est elle qui dit qu'Ace se touche (le ⓘ est parti) */; }
+  // 4.63.1 (Yann, 1/12) : plus de « Je t'explique ? » qui écarte le texte de la carte : un petit « … » animé collé à Ace, comme quelqu'un qui écrit.
+  // ask = true → les points ; ask = texte → une bulle avec ce texte (recherche de tournois : « Pourquoi lui ? »).
+  function acePeek(q, ask) { return '<span class="ace-peek" role="button" tabindex="0" data-a="ace" data-v="' + esc(q || "") + '" aria-label="' + (ask ? "Ace a quelque chose à te dire" : "Demander à Ace") + '">' + (ask === true ? '<span class="ace-bub ace-ask ace-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ask ? '<span class="ace-bub ace-ask">' + esc(ask) + "</span>" : ""); }
   function coBall(id, mood, sz) { return '<span class="cbl-b' + (sz ? " " + sz : "") + '" data-k="' + esc(id) + '" data-id="' + esc(id) + '" data-m="' + (mood || "repos") + '" aria-hidden="true"></span>'; }
   function coachBubble(scr, tips) {
     var t = coPick(scr, tips); if (!t) return "";
@@ -11718,24 +11720,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.2 (piste B validée par Yann le 23/11/2026) : Ace quitte sa bulle et se pose sur le coin de la carte dont il parle.
   // pos : texte après lequel placer sa phrase dans la carte (sinon en haut de la carte).
-  // 4.63.0 (Yann, 1/12/2026) : Ace ne se pose plus AU-DESSUS de la carte (ça décalait le bloc et son titre).
-  // Sa pastille « Je t'explique » se met dans la ligne du titre (elle ouvre sa conversation sur la carte),
-  // et sa phrase suit juste dessous, dans un encart teinté de sa couleur : on voit que c'est lui qui parle, et ça se démarque.
-  // pos : la fin de la ligne de titre de la carte (la pastille va avant sa dernière balise fermante, la phrase juste après).
   function dockAce(card, scr, tips, pos, q) {
     if (!card) return coachBubble(scr, tips);
     var t = coPick(scr, tips); if (!t) return card;
-    var v = t.act && t.act.a === "ace" && t.act.v ? t.act.v : q || "";
-    var chip = '<span class="ace-chip" role="button" tabindex="0" data-a="ace" data-v="' + esc(v) + '" aria-label="Ace t\'explique cette carte">' + coBall(t.id, t.mood, "xs") + "Je t'explique</span>";
-    var line = '<div class="ace-line ace-say" role="note" aria-label="Le conseil d\'Ace"><span>' + t.t + "</span>" + (t.act ? '<div class="cbl-ac">' + coAct(t.act) + "</div>" : "") + "</div>";
-    var c = card.replace(/^(\s*<(?:div|button|a) class="card)/, "$1 ace-card"), i = pos ? c.indexOf(pos) : -1;
-    if (i < 0) { var j = c.indexOf(">") + 1; return c.slice(0, j) + '<div class="ace-hrow">' + chip + "</div>" + line + c.slice(j); }
-    var e = i + pos.length, k = c.lastIndexOf("</", e - 1);
-    c = c.slice(0, k) + chip + c.slice(k, e) + line + c.slice(e);
-    // carte du bilan d'une épreuve : les chiffres quittent la ligne du titre pour la ligne de la barre
-    var m = /(<div class="tq-bh">[\s\S]*?)(<b>[\s\S]*?<\/b>)(<span class="ace-chip)/.exec(c);
-    if (m) c = c.replace(m[0], m[1] + m[3]).replace('<span class="tq-bar">', '<div class="tq-bn">' + m[2] + '</div><span class="tq-bar">');
-    return c;
+    var line = '<div class="ace-line" role="note" aria-label="Le conseil d\'Ace"><span>' + t.t + "</span>" + (t.act ? '<div class="cbl-ac">' + coAct(t.act) + "</div>" : "") + "</div>";
+    var peek = acePeek(q, true) + coBall(t.id, t.mood) + "</span>";
+    var c = card.replace(/^(\s*<(?:div|button|a) class="card)/, "$1 id-dock"), i = pos ? c.indexOf(pos) : -1;
+    if (i >= 0) c = c.slice(0, i + pos.length) + line + c.slice(i + pos.length);
+    else { var j = c.indexOf(">") + 1; c = c.slice(0, j) + line + c.slice(j); }
+    var k = c.indexOf(">") + 1; return c.slice(0, k) + peek + c.slice(k);
   }
   // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.38.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
   function aceOnce(root) {
@@ -19061,10 +19054,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar(name, ms[0].oppRank ? "Classé " + ms[0].oppRank + " au dernier match" : "");
     var prep = null; try { prep = coAdvPrep(key); } catch (e) {}
     // 4.2 (Yann, piste A + B validée le 23/11/2026) : le score sur un court vu de dessus, Ace posé sur la carte avec sa phrase
-    var oh = '<div class="card opp-head"><span class="grow"><span class="ace-hrow"><span class="eyebrow id-pill c-dur">Face-à-face</span></span>' +
+    var oh = '<div class="card opp-head"><span class="grow"><span class="eyebrow id-pill c-dur">Face-à-face</span>' +
       fcCourt(v, d, name) +
       '<span class="small fc-sub">' + plural(ms.length, "match", "matchs") + " contre lui" + (v === d && v >= 1 && jk("f-belle") ? " · la belle s'annonce" : "") + "</span><!--FAFACE--></span></div>";
-    s += dockAce(oh, "adv", (prep ? [prep] : []).concat(coAdvTips(key, ms)), "Face-à-face</span></span>", "vs:" + key); // 3.73 ; 3.75 : « Prépare-moi le match » d'abord
+    s += dockAce(oh, "adv", (prep ? [prep] : []).concat(coAdvTips(key, ms)), "<!--FAFACE-->", "vs:" + key); // 3.73 ; 3.75 : « Prépare-moi le match » d'abord
     // 3.93 (Yann, partage) : un match prévu contre lui = l'avant-match se partage en image (tes chances, vos matchs, ce qu'il rapporte)
     var avP = plans().filter(function (x) { return x.name && nameKey(x.name) === key && dGap(x.day) >= 0; })[0];
     if (avP) s += '<button class="go-pill mp-shm" data-a="avShare" data-v="' + esc(key) + '">' + I.share + " Partager l'avant-match</button>";
