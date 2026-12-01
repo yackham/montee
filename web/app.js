@@ -12515,7 +12515,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           cxIt("", "Dans la tête", "Le froid fait rater les deux joueurs.", "Ne juge pas ton niveau sur les 3 premiers jeux.")]; }
       return cxR(A, cxPlan(k === "vent" ? "Avec le vent" : k === "chaud" ? "Par forte chaleur" : "Par temps froid", it) + cxRule(), cxAsk(["echauf"])); },
     pousseur: function () { var lw = cxLastW(), P = lw && wpOf(lw) ? wpOf(lw).P : null, lg = P && P.rally && P.rally.long, A = [];
-      A.push("<b>Contre un joueur qui remet tout, la patience seule ne suffit pas. Il faut un plan pour finir le point.</b>");
+      A.push("<b>Contre un rameur, celui qui remet tout, la patience seule ne suffit pas. Il faut un plan pour finir le point.</b>");
       if (lg && lg.n >= 5) A.push("Bonne nouvelle : ta montre dit que tu prends " + Math.round(lg.won * 100 / lg.n) + " % des échanges longs" + (lg.won * 2 >= lg.n ? ". Le long échange ne te fait pas peur." : ". Raison de plus pour ne pas tout miser dessus."));
       return cxR(A, cxPlan("Contre un rameur", [cxIt("g", "Avance", "Prends la balle haute au sommet, ou en montant.", "Si tu recules derrière ta ligne, tu joues son match."),
         cxIt("g", "Monte au filet", "Sur sa balle haute et lente, avance pour la volée.", "Il remet tout du fond, beaucoup moins quand il doit passer quelqu'un au filet."),
