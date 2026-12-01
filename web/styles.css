@@ -6708,13 +6708,15 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ace { background: radial-gradient(100% 34% at 50% 0%, color-mix(in srgb, var(--balle) 16%, transparent), transparent 72%), var(--bg); }
 .ace-in { padding-left: var(--s4); padding-right: var(--s4); gap: var(--s4); }
 /* 4.4 (Yann : « ça ressort mal sur le fond ») : la réponse d'Ace dans sa bulle, Ace à côté */
-.ace-a { position: relative; margin-left: 54px; padding: 14px 16px; background: var(--card); border-radius: 6px 22px 22px 22px; font-size: 17px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.ace-a { position: relative; margin-left: 54px; padding: 14px 16px; background: color-mix(in srgb, var(--balle) 11%, var(--card)); border-radius: 22px; font-size: 17px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.14)); }
+/* 4.67.0 (Yann, 1/12, look C) : la parole d'Ace = bulle d'un voile de son jaune, avec une petite queue vers sa tête */
+.ace-a::before { content: ""; position: absolute; left: -11px; top: 20px; width: 12px; height: 16px; background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M12 0 C10 5 6 8.5 0 9.5 C5 11 9.5 13 12 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M12 0 C10 5 6 8.5 0 9.5 C5 11 9.5 13 12 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
 .ace-a > .ace-av { position: absolute; left: -54px; top: 0; width: 46px; display: flex; justify-content: center; }
 .ace-f { flex-direction: row; flex-wrap: wrap; gap: var(--s2); }
 .ace-f button { display: inline-flex; align-items: center; width: auto; max-width: 100%; border: 0; border-top: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px;
   background: color-mix(in srgb, var(--balle) 14%, var(--card)); font-size: 15px; font-weight: 600; text-align: left; }
 .ace-f i { display: none; }
-.ace-me { border-radius: 20px 20px 6px 20px; background: #D4E64A; color: #15170F; } /* 4.4 (Yann) : tes messages en jaune balle */
+.ace-me { border-radius: 20px 20px 6px 20px; background: var(--balle); color: var(--on-balle, #15170F); } /* 4.4 (Yann) : tes messages en jaune balle ; 4.67.0 (Yann) : à l'accent du thème, comme le voile de la bulle d'Ace */
 .ace-typing { display: inline-flex; align-self: flex-start; gap: 5px; padding: 12px 16px; border-radius: 20px; background: var(--card); margin-left: 54px;
   animation: aceTy .9s linear both; overflow: hidden; }
 .ace-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: aceDot 1s infinite; }
@@ -8173,6 +8175,31 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 @keyframes cxPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cxGrow { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ace-fresh .wp-fg .wp-g, .ace-fresh .acr-bar i { animation: none !important; } }
+/* 4.67.0 (Yann, 1/12) : 3 analyses complètes offertes par mois en gratuit : l'offre d'Ace, le compteur (faites = cochées, restantes = grises), le pied d'une analyse offerte */
+.acq { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.acq p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.acq-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.acq-r .acd-btn { margin: 0; }
+.acq-r small, .acq-ft small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.acq-d { display: inline-flex; gap: 5px; align-items: center; flex: none; }
+.acq-d i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); display: grid; place-items: center; font: 900 9px/1 system-ui, sans-serif; font-style: normal; color: var(--on-balle, #15170F); }
+.acq-d i.on { background: var(--balle); }
+.acq .acl-mini { margin-top: 10px; }
+.acq-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.acq-ft small { flex: 1; min-width: 0; }
+.acq-ft .acq-go { flex-basis: 100%; text-align: left; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--acc-ink); cursor: pointer; }
+/* 4.67.0 (Yann, 1/12 : « Terre, ça s'ouvre sur un truc blanchâtre ») : l'écran d'Ace garde l'argile du thème, textes posés dessus en blanc */
+:root[data-theme="terre"] .ace { background: linear-gradient(rgba(70,22,6,.2), rgba(70,22,6,.2)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .15  0 0 0 0 .05  0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93  0 0 0 0 .6  0 0 0 0 .4  0 0 0 2.2 -1.05'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .07' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .84  0 0 0 0 .7  0 0 0 2 -1.05'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .88  0 0 0 0 .76  0 0 0 3 -1.9'/%3E%3C/filter%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .1  0 0 0 0 .03  0 0 0 3 -1.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23m%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23l%29' opacity='.42'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23s%29' opacity='.22'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23k%29' opacity='.35'/%3E%3C/svg%3E") 0 0 / 360px 360px, radial-gradient(130% 55% at 30% 0%, #BC5E30 0%, transparent 75%), #AE522A; }
+:root[data-theme="terre"] .ace .ace-when, :root[data-theme="terre"] .ace .ace-k { color: var(--page-ink); } /* argile voilé de 20 % : le blanc passe AA */
+:root[data-theme="terre"] .ace .ace-f .ace-all { color: var(--page-ink) !important; }
+/* 4.67.0 (Yann, 1/12) : en Terre, la barre du haut (au défilement) et la barre « Demande à Ace » prennent l'argile, pas le crème */
+:root[data-theme="terre"] .ace.ace-sc .ace-top, :root[data-theme="terre"] .ace-qb { background: color-mix(in srgb, var(--page-end) 97%, transparent); } /* presque opaque : ce qui défile dessous ne se lit pas à moitié */
+/* 4.67.0 (Yann, 1/12 : « ça aussi faudra l'adapter au thème ») : « Continuer avec Ace » à l'accent du thème, comme ta bulle dans la conversation */
+.ace-cont { background: var(--balle); color: var(--on-balle, #15170F); }
+.ace-cont-h { background: color-mix(in srgb, #000 55%, var(--balle)); }
+.ace-cont-n { background: var(--on-balle, #15170F); color: var(--balle); }
+.ace-cont-t small { color: color-mix(in srgb, var(--on-balle, #15170F) 78%, transparent); }
+.ace-cont-x { background: radial-gradient(circle, color-mix(in srgb, var(--on-balle, #15170F) 14%, transparent) 15px, transparent 16px); color: var(--on-balle, #15170F); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
