@@ -9,6 +9,8 @@ final class Draft: ObservableObject {
     @Published var fmt: String { didSet { UserDefaults.standard.set(fmt, forKey: "montee.fmt") } }
     /// 3.34 : façon de compter : false = simple (Moi / Lui), true = avancé (gestes, fautes, aces)
     @Published var adv: Bool { didSet { UserDefaults.standard.set(adv, forKey: "montee.adv") } }
+    /// 4.68 : « Comment ? » après chaque point (coup gagnant, faute directe) ; s'éteint dans ••• pendant le match
+    @Published var howOn: Bool { didSet { UserDefaults.standard.set(howOn, forKey: "montee.how") } }
     /// Ouvert depuis la complication « Lancer un match »
     @Published var openSetup = false
     init() {
@@ -16,6 +18,7 @@ final class Draft: ObservableObject {
         hom = (u.object(forKey: "montee.hom") as? Bool) ?? true
         fmt = u.string(forKey: "montee.fmt") ?? "full"
         adv = u.bool(forKey: "montee.adv")
+        howOn = (u.object(forKey: "montee.how") as? Bool) ?? true
     }
 }
 
@@ -48,11 +51,11 @@ struct Live: Codable {
     var cueCache: Cue? = nil
     /// 4.68 (Yann, 1/12) : ton ressenti au changement de côté (« t » tendu, « b » bien, « f » fatigué) : « k|set|jeux », envoyé à l'iPhone pour Ace
     var feel: [String]? = nil
-    /// 4.68 (Yann, 1/12, option A) : « Ma faute ? » : indices dans `ev` des points pour lui perdus sur ta faute directe
-    var ue: [Int]? = nil
-    var ueAsk: Int? = nil       // le point qui peut encore être marqué (pastille 2 s)
-    var ueAt: Date? = nil
-    var ueDone: Date? = nil     // « Faute directe notée »
+    /// 4.68 (Yann, 1/12, maquette 2 validée) : comment le point s'est joué, « indice dans ev » + « w » (coup gagnant du gagnant du point)
+    /// ou « f » (faute directe de celui qui le perd). Rien touché en 3 s = faute provoquée, rien n'est noté.
+    var how: [String]? = nil
+    var howAsk: Int? = nil      // le point dont on demande « Comment ? » (écran plein, 3 s)
+    var howDone: String? = nil  // le choix qui vient d'être fait (« Noté », une demi-seconde)
 }
 
 /// Échauffement avant le match : la séance Santé tourne déjà, le serveur se choisit à la fin
@@ -107,8 +110,8 @@ struct OutMatch: Codable {
     var srv0: Int? = nil
     /// 4.68 : ton ressenti aux changements de côté (voir Live.feel)
     var feel: [String]? = nil
-    /// 4.68 : tes fautes directes (voir Live.ue)
-    var ue: [Int]? = nil
+    /// 4.68 : comment les points se sont joués (voir Live.how)
+    var how: [String]? = nil
 }
 
 final class MatchVM: ObservableObject {
@@ -289,8 +292,16 @@ final class MatchVM: ObservableObject {
         let M = replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
         if M.winner != nil { l.t1 = Date() }
         if M.change { l.changeAt = Date(); pickCue(M, &l) }
-        // 4.68 : point pour lui (pas une double faute) : « Ma faute ? » 2 secondes
-        if e == .him && M.winner == nil { l.ueAsk = l.ev.count - 1; l.ueAt = Date() } else { l.ueAsk = nil }
+        // 4.68 : point joué (pas un ace ni une double faute) : « Comment ? » 3 secondes, sauf si tu l'as éteint
+        l.howDone = nil
+        if (e == .me || e == .him) && M.winner == nil && Draft.shared.howOn {
+            let i = l.ev.count - 1
+            l.howAsk = i
+            DispatchQueue.main.asyncAfter(deadline: .now() + MatchVM.howWindow) { [weak self] in
+                guard let self = self, var x = self.live, x.howAsk == i else { return }
+                x.howAsk = nil; self.live = x; self.save()
+            }
+        } else { l.howAsk = nil }
         live = l
         save()
         // 3.47 (retour testeur) : sentir sans regarder : ton point ≠ son point ≠ faute ; changement de côté et fin de set bien marqués
@@ -308,20 +319,24 @@ final class MatchVM: ObservableObject {
         }
     }
 
-    /// 4.68 (option A) : « Ma faute ? » touché dans les 2 secondes
-    static let ueWindow: Double = 2
-    func ueOpen(_ now: Date = Date()) -> Bool {
-        guard let l = live, let i = l.ueAsk, i == l.ev.count - 1, let t = l.ueAt else { return false }
-        return now.timeIntervalSince(t) < MatchVM.ueWindow
-    }
-    func markUE() {
-        guard var l = live, let i = l.ueAsk, i == l.ev.count - 1 else { return }
-        var u = l.ue ?? []
-        if !u.contains(i) { u.append(i) }
-        l.ue = u; l.ueAsk = nil; l.ueDone = Date()
+    /// 4.68 (maquette 2) : « Comment ? » : k = « w » coup gagnant, « f » faute directe ; une demi-seconde « Noté », puis le score
+    static let howWindow: Double = 3
+    func setHow(_ k: String) {
+        guard var l = live, let i = l.howAsk, i == l.ev.count - 1 else { return }
+        var h = (l.how ?? []).filter { Int($0.dropLast()) != i }
+        h.append("\(i)" + k)
+        l.how = h; l.howAsk = nil; l.howDone = (l.ev[i] == .me ? "m" : "l") + k   // « m »/« l » : à qui le point
         live = l
         save()
         buzz(.retry)   // une vibration à part, différente de celle du point
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self = self, var x = self.live, x.howDone != nil else { return }
+            x.howDone = nil; self.live = x
+        }
+    }
+    func skipHow() {
+        guard var l = live, l.howAsk != nil || l.howDone != nil else { return }
+        l.howAsk = nil; l.howDone = nil; live = l; save()
     }
 
     /// 4.68 : ton ressenti au changement de côté, une touche (la dernière choisie à ce changement compte)
@@ -348,8 +363,8 @@ final class MatchVM: ObservableObject {
     func undo() {
         guard var l = live, !l.ev.isEmpty, !l.sent else { return }
         l.ev.removeLast()
-        if let u = l.ue { l.ue = u.filter { $0 < l.ev.count } }
-        l.ueAsk = nil
+        if let h = l.how { l.how = h.filter { (Int($0.dropLast()) ?? 0) < l.ev.count } }
+        l.howAsk = nil; l.howDone = nil
         if var tt = l.evT, !tt.isEmpty { tt.removeLast(); l.evT = tt }
         l.t1 = nil
         l.forced = nil
@@ -428,7 +443,7 @@ final class MatchVM: ObservableObject {
                            maxHR: w.maxHR,
                            srv0: l.srv0,
                            feel: l.feel,
-                           ue: l.ue)
+                           how: l.how)
         if let d = try? JSONEncoder().encode(out), let j = String(data: d, encoding: .utf8) { PhoneLink.shared.send(match: j) }
         w.end(save: true)
         l.sent = true

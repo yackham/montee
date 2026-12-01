@@ -14457,7 +14457,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var main = racketFor("match");
         if (main) { base.racketId = main.id; base.string = main.string || ""; base.tension = main.tension || null; base.tensionCross = main.tensionCross != null ? main.tensionCross : null; base._auto = !isNew; }
       }
-      if (isNew && UI.mmPrefill) { base._pre = UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.wue) base.wue = mp.wue; }
+      if (isNew && UI.mmPrefill) { base._pre = UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.whow) base.whow = mp.whow; }
       // 3.55 (audit, validé) : un match neuf reprend les conditions de ta dernière saisie (surface, lieu)
       if (isNew) { var lastC = S.matches.filter(function (x) { return x.source !== "exemple" && (x.surface || x.indoor != null); }).sort(byDateDesc)[0]; if (lastC) { base.surface = SURFACES.indexOf(lastC.surface) >= 0 ? lastC.surface : ""; base.indoor = lastC.indoor != null ? lastC.indoor : null; } UI.condOpen = false; }
       if (isNew && UI.hcPrefillM) { var hm = UI.hcPrefillM; UI.hcPrefillM = null; base.date = hcIso(hm.start); base.minutes = hcMin(hm); base.hid = hm.id; base.hat = hm.start; }
@@ -17722,9 +17722,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var WP_C = {};
   function wpOf(m) {
     if (!m || m.wo || !m.wev || m.wsrv == null || m.dbl) return null;
-    var T0 = m.wevT && m.wevT.length === m.wev.length ? m.wevT : null, k = m.id + "|" + m.wev + "|" + (T0 ? T0.length : 0) + "|" + m.result + "|" + (m.wue || []).length;
+    var T0 = m.wevT && m.wevT.length === m.wev.length ? m.wevT : null, k = m.id + "|" + m.wev + "|" + (T0 ? T0.length : 0) + "|" + m.result + "|" + (m.whow || []).length;
     if (WP_C[m.id] && WP_C[m.id].k === k) return WP_C[m.id].v;
-    var P = null; try { P = MonteePlay.read(m.wev, m.wsrv, m.wfmt || "full", T0, m.wue); } catch (e) {}
+    var P = null; try { P = MonteePlay.read(m.wev, m.wsrv, m.wfmt || "full", T0, m.whow); } catch (e) {}
     var v = P && P.sets.length ? wpReads(m, P) : null; WP_C[m.id] = { k: k, v: v }; return v;
   }
   function wpSetN(i) { return (i + 1) + (i ? "e" : "er") + " set"; }
@@ -18313,13 +18313,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="kp-enc wp-enc"><div class="kp-eh"><span>Comment Ace le choisit</span></div><p class="wp-note">C\'est ce que « Mon bilan » t\'a demandé de corriger le plus souvent sur tes ' + plural(wpHist(m, 8).length, "derniers matchs", "derniers matchs") + " à la montre. Il est réussi quand tu tiens l'objectif 3 matchs de suite." + (C.drill ? " À l'entraînement : " + esc(C.drill[0].charAt(0).toLowerCase() + C.drill[0].slice(1)) + ". " + esc(C.drill[1]) : "") + "</p></div>";
     return { title: "Ton chantier", sub: C.c.t, body: body };
   };
-  // 4.68.0 (Yann, 1/12, option A) : tes fautes directes notées d'un toucher sur « Ma faute ? » ; dans la durée avec Montée+ (ou l'analyse offerte)
-  function wpUeTx(m, P) {
-    var U = P.key && P.key.ue; if (!U || !U.lost) return "";
-    var t = "Avec « Ma faute ? » sur ta montre : sur " + U.lost + " points perdus, <b>" + U.n + " sur ta faute directe</b>" + (U.key ? ", dont " + U.key + " sur les points clés (30-30, égalités, balles de break, tie-break)" : "") + ".";
-    if (acDeep()) { var H = wpHist(m, 9).filter(function (x) { return x.id !== m.id; }).map(function (x) { var w = wpOf(x); return w && w.P.key && w.P.key.ue; }).filter(Boolean);
-      if (H.length >= 2) { var tn = 0, tl = 0; H.forEach(function (u) { tn += u.n; tl += u.lost; }); var a = Math.round(tn * 100 / Math.max(1, tl)), c = Math.round(U.n * 100 / U.lost);
-        t += " Sur tes " + H.length + " matchs d'avant notés pareil, c'était " + a + " % de tes points perdus" + (c >= a + 8 ? " : aujourd'hui, c'est toi qui t'es battu." : c <= a - 8 ? " : aujourd'hui, c'est lui qui a pris ses points." : " : ton niveau habituel.") ; } }
+  // 4.68.0 (Yann, 1/12, maquette 2) : d'où viennent tes points, notés à la montre (« Comment ? » : coup gagnant, faute directe) ;
+  // dans la durée avec Montée+ (ou l'analyse offerte)
+  function wpHowTx(m, P) {
+    var U = P.key && P.key.how; if (!U || !(U.mw + U.hf + U.hw + U.mf)) return "";
+    var t = "Noté à la montre : <b>" + plural(U.mw, "coup gagnant", "coups gagnants") + ", " + plural(U.mf, "faute directe", "fautes directes") + "</b>, et " + plural(U.hf, "point offert", "points offerts") + " par lui" +
+      (U.kmf ? ". Sur les points clés (30-30, égalités, balles de break, tie-break), " + plural(U.kmf, "faute directe", "fautes directes") + " sur " + U.kLost + " points perdus" : "") + ".";
+    if (acDeep() && U.lost) { var H = wpHist(m, 9).filter(function (x) { return x.id !== m.id; }).map(function (x) { var w = wpOf(x); return w && w.P.key && w.P.key.how; }).filter(Boolean);
+      if (H.length >= 2) { var tn = 0, tl = 0; H.forEach(function (u) { tn += u.mf; tl += u.lost; }); var a = Math.round(tn * 100 / Math.max(1, tl)), c = Math.round(U.mf * 100 / U.lost);
+        t += " Sur tes " + H.length + " matchs d'avant notés pareil, tes fautes directes faisaient " + a + " % de tes points perdus ; aujourd'hui " + c + " %" + (c >= a + 8 ? " : c'est toi qui t'es battu." : c <= a - 8 ? " : c'est lui qui a pris ses points." : ", ton niveau habituel."); } }
     return t;
   }
   // 4.68 (Yann, 1/12) : ton ressenti noté à la montre au changement de côté (« t|1|4-3 » = tendu, 1er set, 4-3), dit par Ace tel quel
@@ -18363,7 +18365,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var rowOf = function (id) { return W.rows.filter(function (r) { return r.id === id; })[0]; };
     if (topic === "pourquoi") { // 4.44.0 : le verdict, sa preuve, puis le bilan (constat, pourquoi, ce qu'on fait)
       mood = won ? "joie" : "reflexion"; XH += wpAce(m, A, false);
-      var uT = wpUeTx(m, P); if (uT) A.push(uT);
+      var uT = wpHowTx(m, P); if (uT) A.push(uT);
     } else if (topic === "bascule") {
       var T = W.turn; mood = won ? "joie" : "reflexion";
       if (T) { A.push("<b>" + esc(T.head) + ".</b> " + esc(T.d)); A.push(won ? "Regarde la courbe : à partir du point jaune, l'écart ne fait que grandir pour toi." : "Regarde la courbe : à partir du point jaune, l'écart se creuse."); }
@@ -21570,7 +21572,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var day = S.matches.filter(function (m) { return !m.dbl && m.date === w.date && !m.wev; });
       var m = day.filter(function (x) { return w.name && x.opp && sameName(x.opp, w.name); })[0] || (day.length === 1 && day[0].result === w.result ? day[0] : null);
       if (!m) return true;
-      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR; if (w.feel && w.feel.length) m.wfeel = w.feel.slice(0, 40); if (w.ue && w.ue.length) m.wue = w.ue.slice(0, 400);
+      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR; if (w.feel && w.feel.length) m.wfeel = w.feel.slice(0, 40); if (w.how && w.how.length) m.whow = w.how.slice(0, 600);
       if (w.serve && !m.serve) m.serve = w.serve; if (w.hr && !m.hr) m.hr = w.hr; if (w.kcal && !m.kcal) m.kcal = w.kcal; if (w.minutes && !m.minutes) m.minutes = w.minutes; m.watch = true;
       if (m.hrc && !m.hrc.none) delete m.hrc; // relue avec la bonne fenêtre et le score
       n++; return false;
@@ -21725,7 +21727,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (UI.draft || UI.mmOpen || !(S.watchIn || []).length) return;
     // Le match reste en attente tant qu'il n'est pas enregistré (carte sur l'Accueil si on quitte le formulaire)
     var w = S.watchIn[0];
-    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null, wue: w.ue && w.ue.length ? w.ue.slice(0, 400) : null };
+    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null, whow: w.how && w.how.length ? w.how.slice(0, 600) : null };
     if (w.oid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(w.oid); });
     save(); go("match/new"); toast("Vérifie et enregistre.");
   }
@@ -22621,7 +22623,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.64 (Yann, 1/12/2026, maquettes validées) : Ace relie tes matchs entre eux
       // 4.68 (Yann, 1/12/2026) : Ace se souvient de ce qu'il t'a dit et devance tes questions ; la montre suit son plan
       { hero: true, title: "Montée 4.68", text: "Ace se souvient de l'objectif qu'il t'a donné et te dit si tu l'as tenu. Après un match à la montre, il t'attend sur l'accueil avec l'essentiel." },
-      { tag: "Nouveau", tone: "rose", title: "Mené ou devant au score", text: "« Quand je suis mené… », « Je mène et je me relâche » : tes points selon le score, le jeu après ton break, et un plan. Sur la montre : le plan d'Ace au changement de côté, le reset du 3-3 au tie-break, ton ressenti en une touche, et « Ma faute ? » pour compter tes fautes directes." },
+      { tag: "Nouveau", tone: "rose", title: "Mené ou devant au score", text: "« Quand je suis mené… », « Je mène et je me relâche » : tes points selon le score, le jeu après ton break, et un plan. Sur la montre : le plan d'Ace au changement de côté, le reset du 3-3 au tie-break, ton ressenti en une touche, et « Comment ? » après chaque point : coup gagnant ou faute directe." },
       { hero: true, title: "Montée 4.67", text: "Ace te dit à quel moment ton match s'est joué, et si c'est un film qui revient. Et chaque mois, il t'offre 3 analyses complètes." },
       { tag: "Nouveau", tone: "rose", title: "Le moment du match", vis: "wy444", text: "Un tie-break qui t'échappe sur une série ? Ace te le montre point par point, te dit si c'est déjà arrivé cette saison, et te donne le reset pour la prochaine fois. Avant un match, son plan est fait pour CE match : l'adversaire, l'heure, l'enjeu." },
       // 4.59 (Yann, 1/12/2026, maquette validée) : ton tournoi en story, et Ace qui te la propose après une perf
