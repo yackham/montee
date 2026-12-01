@@ -12390,7 +12390,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function wpAce(m, A, said) {
     var W = wpOf(m);
-    if (W && !said) { var tbX = null; try { tbX = cxTbAce(m, W, A); } catch (e) { A.length = 0; } if (tbX) return tbX + '<div class="acd">' + wpMoreRow(m) + "</div>"; }
+    if (W && !said) { var tbX = null; try { tbX = cxTbAce(m, W, A); } catch (e) { A.length = 0; } if (tbX) return tbX.replace(/<\/div>$/, wpMoreRow(m) + "</div>"); } // la ligne « Les chiffres du match » ferme la dernière carte, sous un trait (comme dans le bilan)
     if (!W) { var gB = glBilan(m); return gB ? '<div class="acd wp-wbl">' + wpBilanHtml(m, gB) + '<button class="acr wbl-more" data-a="sheet" data-k="mdg" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Les chiffres du match</b><small>jeux tenus, breaks, set par set</small></span>' + WP_GO + "</button></div>" : ""; } // 4.32.0 : saisi au changement de côté
     var lk = PLUS_LOCK() && !mdmMatch(m), Y = W.why;
     if (Y && Y.key) { // 4.44.0 : le coach dit ce qui s'est passé, le prouve, puis ce qu'on fait (le bilan)
