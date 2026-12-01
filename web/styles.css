@@ -6708,7 +6708,9 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ace { background: radial-gradient(100% 34% at 50% 0%, color-mix(in srgb, var(--balle) 16%, transparent), transparent 72%), var(--bg); }
 .ace-in { padding-left: var(--s4); padding-right: var(--s4); gap: var(--s4); }
 /* 4.4 (Yann : « ça ressort mal sur le fond ») : la réponse d'Ace dans sa bulle, Ace à côté */
-.ace-a { position: relative; margin-left: 54px; padding: 14px 16px; background: var(--card); border-radius: 6px 22px 22px 22px; font-size: 17px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.ace-a { position: relative; margin-left: 54px; padding: 14px 16px; background: color-mix(in srgb, var(--balle) 11%, var(--card)); border-radius: 22px; font-size: 17px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.14)); }
+/* 4.67.0 (Yann, 1/12, look C) : la parole d'Ace = bulle d'un voile de son jaune, avec une petite queue vers sa tête */
+.ace-a::before { content: ""; position: absolute; left: -11px; top: 20px; width: 12px; height: 16px; background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M12 0 C10 5 6 8.5 0 9.5 C5 11 9.5 13 12 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16'%3E%3Cpath d='M12 0 C10 5 6 8.5 0 9.5 C5 11 9.5 13 12 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
 .ace-a > .ace-av { position: absolute; left: -54px; top: 0; width: 46px; display: flex; justify-content: center; }
 .ace-f { flex-direction: row; flex-wrap: wrap; gap: var(--s2); }
 .ace-f button { display: inline-flex; align-items: center; width: auto; max-width: 100%; border: 0; border-top: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px;
