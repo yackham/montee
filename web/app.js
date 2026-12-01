@@ -16072,7 +16072,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var i = +v, x = D.pts[i]; if (!x) return null;
       var body = '<div class="kvs"><div class="kv"><span>Bilan à ' + esc(D.label) + '</span><b>' + x.total + " / " + x.norme + "</b></div>" +
         (D.tgt ? '<div class="kv"><span>Pour monter ' + esc(D.label) + "</span><b>" + (x.total >= x.norme ? "les points sont là" : "il manque " + plural(x.norme - x.total, "pt")) + '</b></div><div class="kv"><span>Victoire contre un ' + esc(D.label) + " ou mieux</span><b>" + (x.b.winAtLevel ? "acquise" : "il en faut une") + "</b></div>" : "") + (i ? '<div class="kv"><span>Par rapport au mois d\'avant</span><b>' + (x.total - D.pts[i - 1].total >= 0 ? "+" : "") + (x.total - D.pts[i - 1].total) + " pts</b></div>" : "") + "</div>";
-      if (!i) body += '<span class="small">C\'est ton bilan pour la prochaine sortie, avec tes matchs actuels.</span>';
+      if (x.now) body += '<span class="small">Ton bilan aujourd\'hui, sur tes 12 derniers mois. En hachuré sur la barre : ce qui sort à la prochaine sortie.</span>';
+      else if (!i) body += '<span class="small">C\'est ton bilan pour la prochaine sortie, avec tes matchs actuels.</span>';
       else {
         var prev = D.pts[i - 1].b.counted.map(function (w) { return w.m.id; }), now = x.b.counted.map(function (w) { return w.m.id; });
         var gone = D.pts[i - 1].b.counted.filter(function (w) { return now.indexOf(w.m.id) < 0; });
@@ -16086,7 +16087,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (cameIn.length) body += "<h3>Ce qui prend le relais</h3><span class=\"small\">Des victoires hors quota remontent dans les victoires comptées.</span>" + listHtml(cameIn.map(function (w) { return w.m; }), function (m) { return "+" + cameIn.filter(function (w) { return w.m === m; })[0].pts; });
       }
       body += '<span class="small">Calcul sans aucun nouveau match : chaque victoire gagnée d\'ici là compte en plus.</span>';
-      return { title: "Sortie de " + MOIS_L[x.rel.getMonth()] + " " + x.rel.getFullYear(), sub: "Si tu ne rejoues pas d'ici là", body: body };
+      return { title: x.now ? "Aujourd'hui" : "Sortie de " + MOIS_L[x.rel.getMonth()] + " " + x.rel.getFullYear(), sub: x.now ? "Avant la prochaine sortie" : "Si tu ne rejoues pas d'ici là", body: body };
     },
     mental: function (k) {
       var ms = playedWin().filter(function (m) { return setsOf(m.score).length; }).sort(byDateDesc);
@@ -18859,6 +18860,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     return pts;
   }
+  // 4.63.0 (Yann : sa victoire du 4 janvier, qui sort le 5, ne se voyait nulle part, comme sur Ten'Up) : si une victoire sort à la
+  // prochaine sortie, une barre « auj. » (ton bilan d'aujourd'hui, même échelon) passe en tête ; la part qui sort est hachurée.
+  function withNow(c, calc, pts) {
+    var bn = null; try { bn = E.bilanAt(E.windowMatches(allMatches(), today(), today()), calc, c.sex, c.cur, c.opts.extra); } catch (e) {}
+    if (!bn || !pts.length || bn.total <= pts[0].total) return pts;
+    return defendDiffs([{ rel: today(), now: true, total: bn.total, norme: bn.norme, lost: [], b: bn }].concat(pts.slice(0, pts.length - 1)));
+  }
+  // la part hachurée de la barre « auj. » : ce qui sort à la sortie suivante
+  function d3Hatch(x, pts) { return x.now && pts[1] && x.total > pts[1].total ? '<u class="d3hx" style="height:' + Math.round((x.total - pts[1].total) / x.total * 100) + '%"></u>' : ""; }
+  function d3Lab(x) { return x.now ? "auj." : MOIS[x.rel.getMonth()].replace(/\.$/, ""); }
   // 4.1.1 : LE bilan des prochaines sorties, sans nouveau match (Points à défendre, Ton calendrier) : victoires, relais et bonus
   function bilanSeries(c, calc, n) {
     var all = allMatches(), rel = c.proj.release, pts = [];
@@ -18886,18 +18897,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.47 : « Monter » = le même bilan des prochaines sorties (bilanSeries), à l'échelon visé, comme « Ton calendrier »
   function defendTgtHtml(c, K) {
-    var nx = c.proj.next, L = nx.label, pts = bilanSeries(c, E.idx(L), 6);
+    var nx = c.proj.next, L = nx.label, pts = withNow(c, E.idx(L), bilanSeries(c, E.idx(L), 6)), P = pts.filter(function (x) { return !x.now; });
     UI._defend = { pts: pts, label: L, tgt: true };
     var mx = Math.max.apply(null, pts.map(function (x) { return Math.max(x.total, x.norme); })) || 1, BH = 96, nor = pts[0].norme;
     var miss = function (x) { return Math.max(0, x.norme - x.total); };
     var fm = function (x) { return MOIS[x.rel.getMonth()].replace(/\.$/, ""); }, fl = function (x) { return MOIS_L[x.rel.getMonth()]; };
-    var first = pts[0], last = pts[pts.length - 1], okAll = pts.filter(function (x) { return !miss(x); });
-    var title = !miss(first) ? (okAll.length === pts.length ? "Sans nouveau match, tu as les points pour " + L + " jusqu'en " + fl(last) : "Tu as les points pour " + L + " à la sortie de " + fl(first) + ", plus en " + fl(pts.filter(function (x) { return miss(x); })[0]))
+    var first = P[0], last = P[P.length - 1], okAll = P.filter(function (x) { return !miss(x); });
+    var title = !miss(first) ? (okAll.length === P.length ? "Sans nouveau match, tu as les points pour " + L + " jusqu'en " + fl(last) : "Tu as les points pour " + L + " à la sortie de " + fl(first) + ", plus en " + fl(P.filter(function (x) { return miss(x); })[0]))
       : "Sans nouvelle victoire, il te manquera " + plural(miss(first), "pt") + " pour " + L + " en " + fl(first) + (miss(last) !== miss(first) ? ", " + miss(last) + " en " + fl(last) : "");
     var bars = pts.map(function (x, i) {
       // vert : les points pour monter ce mois-là ; gris : sous la norme, avec ce qui manque dessous
       var ok = !miss(x), lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total;
-      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + " pts" + (ok ? "" : ", il manque " + miss(x)) + '"><b style="color:' + (ok ? "var(--gazon)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + (ok ? "var(--gazon)" : "var(--muted)") + ";opacity:" + (ok ? (lostHere ? 1 : .4) : lostHere ? .55 : .3) + '"></i><span>' + fm(x) + '</span><small class="d3gap">' + (ok ? "✓" : "−" + miss(x)) + "</small></button>";
+      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + " pts" + (ok ? "" : ", il manque " + miss(x)) + '"><b style="color:' + (ok ? "var(--gazon)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + (ok ? "var(--gazon)" : "var(--muted)") + ";opacity:" + (ok ? (lostHere ? 1 : .4) : lostHere ? .55 : .3) + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + '</span><small class="d3gap">' + (x.now ? "" : ok ? "✓" : "−" + miss(x)) + "</small></button>";
     }).join("");
     var line = '<i class="d3n" style="bottom:' + (nor / mx * BH + 38).toFixed(0) + 'px"></i>', leg = '<div class="d3leg"><i></i>bilan à ' + esc(L) + " · norme " + nor + " · en rouge : ce qui manque</div>";
     var gone = []; pts.slice(1).forEach(function (x) { x.diff.forEach(function (r) { if (r.k !== "adjust" && r.pts) gone.push({ r: r, rel: x.rel }); }); });
@@ -18929,7 +18940,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var p = c.proj; if (p.status === "top" || c.cur < 0) return "";
     // Points à défendre = pour GARDER ton classement actuel (bilan à ton échelon, pas à l'échelon visé)
     if (c.cur <= 0) return '<div class="card" style="gap:6px">' + chead("defend", "Points à défendre", "") + '<span style="font-size:15px">À 40, pas de descente possible : rien à défendre.</span></div>';
-    var b0 = p.here, pts = bilanSeries(c, b0.calc, 6); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
+    var b0 = p.here, pts = withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
     var drop = pts[0].total - pts[pts.length - 1].total, tabs = drop > 0 && !!p.next;
     if (tabs && UI.defTgt) return defendTgtHtml(c, pts);
     UI._defend = { pts: pts, label: b0.label };
@@ -18951,7 +18962,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bars = pts.map(function (x, i) {
       // 3.49 (Yann) : la couleur dit où tu es par rapport à la norme (vert au-dessus, terre en dessous) ; un mois où rien ne bouge est estompé
       var lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total, low = x.total < x.norme && !isProt(x), col = (low ? "var(--terre)" : "var(--gazon)") + (lostHere ? "" : ";opacity:.4");
-      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + ' pts"><b style="color:' + (low ? "var(--terre)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + col + '"></i><span>' + MOIS[x.rel.getMonth()].replace(/\.$/, "") + "</span></button>";
+      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + ' pts"><b style="color:' + (low ? "var(--terre)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + col + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + "</span></button>";
     }).join("");
     // 3.78.1 (Yann) : la légende de la norme passe au-dessus du graphique : elle ne cache plus jamais la valeur d'un mois
     var line = '<i class="d3n" style="bottom:' + (nor / mx * BH + 20).toFixed(0) + 'px"></i>', leg = '<div class="d3leg"><i></i>bilan à ' + esc(b0.label) + " · norme " + nor + "</div>"; // 3.55 (audit R14) : dire de quel bilan on parle
