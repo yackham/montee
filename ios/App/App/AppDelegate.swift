@@ -10,6 +10,7 @@ import WidgetKit
 import WatchConnectivity
 import EventKit
 import EventKitUI
+import ActivityKit
 
 // Montée — partie native iPhone.
 // - TenupPlugin : connexion à Ten'Up dans une vraie page web (WKWebView), puis lecture du
@@ -939,6 +940,8 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "resetWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeAction", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "liveEnd", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "widgetInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgetImages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "renderWidgets", returnType: CAPPluginReturnPromise),
@@ -1114,6 +1117,16 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         if let a = MonteeStore.action { MonteeStore.action = nil; call.resolve(["action": a]) } else { call.resolve() }
     }
     /// Données seules (sert aux widgets d'écran verrouillé).
+    // 4.62 : le match en direct sur l'écran verrouillé et dans l'île (Live Activity), mis à jour à chaque saisie
+    @objc func liveSet(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? "{}"
+        if #available(iOS 16.2, *) { LiveMatch.set(json) }
+        call.resolve()
+    }
+    @objc func liveEnd(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) { LiveMatch.end() }
+        call.resolve()
+    }
     @objc func setWidgets(_ call: CAPPluginCall) {
         if let dir = MonteeWidgetsShared.dir, let data = call.getString("data") {
             try? data.write(to: dir.appendingPathComponent("data.json"), atomically: true, encoding: .utf8)
@@ -2059,5 +2072,61 @@ final class WatchLink: NSObject, WCSessionDelegate {
         if let j = message["match"] as? String { store(j); replyHandler(["ok": 1]); return }
         // La montre demande le contexte (premier lancement)
         if message["hello"] != nil, let j = lastJson { replyHandler(["json": j]) } else { replyHandler([:]) }
+    }
+}
+
+
+// MARK: - 4.62 : match en direct sur l'écran verrouillé (Live Activity)
+// Même structure que dans MonteeWidgets.swift (le widget la lit par son nom) : à garder identiques.
+struct MonteeMatchAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var me: [Int]
+        var him: [Int]
+        var cur: Int
+        var serveMe: Bool
+        var setLab: String
+        var tip: String
+        var over: Bool
+    }
+    var opp: String
+    var rank: String
+    var title: String
+}
+
+private struct LivePayload: Decodable {
+    var opp: String?
+    var rank: String?
+    var title: String?
+    var me: [Int]?
+    var him: [Int]?
+    var cur: Int?
+    var serveMe: Bool?
+    var setLab: String?
+    var tip: String?
+    var over: Bool?
+}
+
+@available(iOS 16.2, *)
+enum LiveMatch {
+    static func set(_ json: String) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled,
+              let data = json.data(using: .utf8),
+              let p = try? JSONDecoder().decode(LivePayload.self, from: data) else { return }
+        let st = MonteeMatchAttributes.ContentState(me: p.me ?? [], him: p.him ?? [], cur: p.cur ?? 0, serveMe: p.serveMe ?? true,
+                                                    setLab: p.setLab ?? "", tip: p.tip ?? "", over: p.over ?? false)
+        let content = ActivityContent(state: st, staleDate: Date().addingTimeInterval(4 * 3600))
+        if let a = Activity<MonteeMatchAttributes>.activities.first {
+            Task { await a.update(content) }
+        } else {
+            let at = MonteeMatchAttributes(opp: p.opp ?? "", rank: p.rank ?? "", title: p.title ?? "Match en direct")
+            _ = try? Activity<MonteeMatchAttributes>.request(attributes: at, content: content, pushType: nil)
+        }
+    }
+    static func end() {
+        Task {
+            for a in Activity<MonteeMatchAttributes>.activities {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
     }
 }
