@@ -12290,7 +12290,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var CX_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
   var CX_JOUR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   function cxIt(cl, l, t, d) { return '<div class="wbl-i"><span class="wpt' + (cl ? " " + cl : "") + '">' + l + "</span><p><b>" + t + "</b> " + d + "</p></div>"; }
-  function cxPlan(h, items, ob) { return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + items.join("") + (ob ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "") + "</div></div>"; }
+  // 4.55.0 (Yann, 1/12 : « naturel, pas frustrant et qui donne envie ») : en gratuit, le constat, le 1er conseil et la ligne « Dans la tête » restent en clair ;
+  // le reste du plan et l'objectif sont annoncés par le petit « + » d'Ace (rien de flouté). Avec Montée+, tout le plan.
+  function cxPlan(h, items, ob) {
+    var sh = items, more = 0;
+    if (!isSup()) { sh = items.filter(function (x, i) { return i === 0 || x.indexOf(">Dans la tête<") > 0 || x.indexOf(">Ta blessure<") > 0; }); more = items.length - sh.length; }
+    var obH = ob && (isSup() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
+    var lk = more || (ob && !obH) ? acLock("<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".", "cx") : "";
+    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + "</div>"; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
   function cxTag(m) { var st = setsTb(m.score), v = m.result === "V", t = st.length >= 3 ? "3 sets" : st.some(cxTb) ? "tie-break" : "net"; return '<span class="wpt ' + (v ? "g" : t === "net" ? "r" : "y") + '">' + t + "</span>"; }
@@ -17905,7 +17912,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.49.0 (Yann, maquette du 29/11 : « okay ») : ce que fait Ace en gratuit et avec Montée+ (chaque ligne = ce que l'app fait vraiment)
   var DET_ACEPLUS = function () {
-    var R = [["Pourquoi tu as gagné ou perdu, match par match", 1], ["Les moments clés de chaque match", 1], ["Ton bilan et un exercice après chaque match", 1], ["Tes questions à Ace sur tes matchs", 1], ["Ton coach à chaque moment : stress, tie-break, reprise…", 1],
+    var R = [["Pourquoi tu as gagné ou perdu, match par match", 1], ["Les moments clés de chaque match", 1], ["Ton bilan et un exercice après chaque match", 1], ["Tes questions à Ace sur tes matchs", 1], ["Ton coach à chaque moment : ton constat, le 1er conseil et la tête", 1], ["Le plan complet du coach et son objectif", 0],
       ["Ton chantier, suivi match après match", 0], ["« C'est pareil sur mes derniers matchs ? »", 0], ["Ton prochain pas et ton bilan complet", 0], ["Ton % de monter et le plan complet contre chaque adversaire", 0]];
     var ok = '<span class="apl-ok" aria-label="oui">✓</span>', no = '<span class="apl-no" aria-label="non">·</span>';
     var body = '<div class="apl"><div class="apl-r apl-hd"><span></span><b>Gratuit</b><b>Montée+</b></div>' + R.map(function (r) { return '<div class="apl-r"><span>' + esc(r[0]) + "</span>" + (r[1] ? ok : no) + ok + "</div>"; }).join("") + "</div>" +
