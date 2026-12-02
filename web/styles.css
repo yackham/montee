@@ -8348,6 +8348,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.73.1 (Yann, 2/12) : « Ton point du jour » : un peu de couleur sur les icônes des lignes, sans pastille */
 .pdj-v2 .pdj-s i[style*="--c"] { color: color-mix(in srgb, var(--c) 85%, var(--ink)); font-weight: 800; }
 .kw-mo .wp-h { flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 56px; } /* 4.73.1 : place pour Ace en coin */
+/* 4.73.3 (recette de Yann, 2/12) : la recherche de tournois montre qu'elle charge quand la liste s'agrandit */
+.tz-busy { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 13.5px; font-weight: 700; color: var(--page-muted, var(--muted)); }
+.tz-busy .spin { width: 14px; height: 14px; border-width: 2px; border-color: var(--line); border-top-color: var(--gazon); flex: none; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
