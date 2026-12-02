@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.69.0",
+    VERSION: "4.70.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9086,16 +9086,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     return { net: net, per: per, min: minB };
   }
+  // 4.70.0 : match suivi au changement de côté → les breaks viennent des jeux comptés (même calcul que « Les chiffres du match »), rien à redemander
+  function numGl(m) { var A = glOf(m); return A && A.n >= 4 ? { bw: A.brk[0], bl: A.held[1] - A.held[0], srv1: m.gl.f ? "opp" : "me" } : null; }
   function numOf(m) {
+    var g = numGl(m); if (g) return { bw: g.bw, bl: g.bl, df: (m.num || {}).df };
     var n = m.num || {}, o = { bw: n.bw, bl: n.bl, df: n.df }, bn = breakNet(m);
     // avec le premier serveur, les breaks perdus se déduisent des breaks pris (le score fixe l'écart)
     if (bn) { if (o.bw != null) { o.bw = Math.max(o.bw, bn.net, 0); o.bl = o.bw - bn.net; } else if (o.bl != null) o.bw = Math.max(0, o.bl + bn.net); }
     return o;
   }
-  function numFilled(m) { var n = m.num; return !!(n && (n.bw != null || n.bl != null || n.df != null)); }
+  function numFilled(m) { var n = m.num; return !!(numGl(m) || n && (n.bw != null || n.bl != null || n.df != null)); }
   function numHtml(m) {
     if (m.wo || m.serve || !(m.result === "V" || m.result === "D")) return "";
-    var n = numOf(m), ed = (UI.numEd || {})[m.id], id = esc(m.id);
+    var n = numOf(m), ed = (UI.numEd || {})[m.id], id = esc(m.id), g = numGl(m);
+    if (g) { // jeux comptés pendant le match : les breaks sont lus, seules les doubles fautes restent à dire
+      var gs = g.srv1 === "me" ? "Tu as servi en premier" : (m.oppSexe === "F" ? "Elle" : "Il") + " a servi en premier";
+      return '<div class="card nm2' + (ed ? "" : " ro") + '"><div class="rl2-h"><span class="eyebrow">Tes chiffres</span>' + (ed ? "" : '<button class="linkbtn" data-a="numEd" data-id="' + id + '">' + (n.df != null ? "Modifier" : "Ajouter") + "</button>") + '</div><div class="nm2-ro">' +
+        '<span class="nm2-k"><b>' + g.bw + '</b><small>breaks pris</small></span><span class="nm2-k"><b>' + g.bl + "</b><small>breaks perdus</small></span>" + (n.df != null && !ed ? '<span class="nm2-k"><b>' + DF_LAB[n.df] + "</b><small>doubles fautes</small></span>" : "") + "</div>" +
+        '<span class="nm2-net">' + gs + " · comptés pendant le match</span>" +
+        (ed ? '<span class="nm2-l">Tes doubles fautes</span><div class="nm2-seg">' + DF_LAB.map(function (x, i) { return '<button class="' + (n.df === i ? "on" : "") + '" data-a="numDf" data-id="' + id + '" data-v="' + i + '" aria-pressed="' + (n.df === i) + '">' + x + "</button>"; }).join("") + "</div>" +
+          '<div class="rl2-ft"><button class="btn soft small" data-a="numDone" data-id="' + id + '">Terminé</button></div>' : "") + "</div>";
+    }
     if (!ed) {
       if (numFilled(m) || m.srv1) {
         n = numOf(m);
@@ -14538,16 +14549,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (mA && !mA.wo && (mA.result === "V" || mA.result === "D")) { try { anA = analyse(mA); } catch (e) {} }
     if (official) s += officialCardHtml(m, pts, anA);
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
-    var midH = isNew ? "" : wpHtml(mA) + glHtml(mA) + analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
+    // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
+    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
     if (!isNew && (S.anNew || []).indexOf(m.id) >= 0) { S.anNew = S.anNew.filter(function (x) { return x !== m.id; }); save(); }
-    if (official) s += (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
+    if (official) s += playH + (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
     if (!isNew && official) s += hcMatchLine(m) + hrMatchCard(m);
     if (!isNew && !official) {
       s += '<div class="card ink" style="flex-direction:row;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:13px;color:var(--sub)">' + esc(fdate(m.date)) + " · " + esc((KINDS.filter(function (k) { return k[0] === m.kind; })[0] || ["", "Match"])[1]) + (m.comp ? '</span><span style="font-size:12px;color:var(--sub);line-height:1.3">' + esc(m.comp) : "") + '</span><span style="font-size:20px;font-weight:600">' + esc(nameCase(m.opp) || "Adversaire") + " · " + esc(m.oppRank) + '</span><span style="color:#E6E0D8">' + esc(m.score || "") + "</span></span>" +
         '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="height:32px;padding:0 12px;border-radius:16px;background:' + (m.result === "V" ? "var(--balle)" : "var(--terre-soft)") + ";color:" + (m.result === "V" ? "var(--on-balle)" : "var(--terre-dark)") + ';font-weight:700;display:flex;align-items:center">' + (m.result === "V" ? "Victoire" : "Défaite") + (m.wo ? " (WO)" : "") + "</span>" +
         (m.result === "V" ? '<span style="color:var(--hl);font-weight:600;font-size:14px">' + (!counts(m) ? "ne compte pas" : pts != null ? "+" + (function () { var nt = matchNet(m, c); return nt != null && nt > 0 && nt < pts ? nt : pts; })() + " pts" : "hors quota") + "</span>" : "") + "</span></div>";
     }
-    if (!isNew && !official) s += lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
+    if (!isNew && !official) s += playH + lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
     // 3.47 (Yann) : le face-à-face remonte sous l'en-tête du match (bilan + pastilles V/D), au lieu d'être tout en bas
     if (!isNew && m.opp && !isAnon(m.opp) && nameKey(m.opp).length >= 3) {
       var hk = nameKey(m.opp), hm = knownMatches(false).filter(function (x) { return x.opp && nameKey(x.opp) === hk && !x.wo && (x.result === "V" || x.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
