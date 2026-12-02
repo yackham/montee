@@ -141,10 +141,10 @@ button.row, a.row { border: none; background: none; width: 100%; text-align: lef
 .field.inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
 .field label, .field .lbl { font-size: 13px; color: var(--muted); font-weight: 500; }
 .field.inline label, .field.inline .lbl { font-size: 15px; color: var(--ink); }
-.field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field textarea {
+.field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field .tsel, .field textarea {
   border: none; outline: none; background: var(--field); border-radius: 12px; font-size: 16px; padding: 10px 12px; min-height: 44px; width: 100%;
 }
-.field.inline select, .field.inline input { width: auto; min-width: 120px; }
+.field.inline select, .field.inline .tsel, .field.inline input { width: auto; min-width: 120px; }
 .field textarea { resize: none; min-height: 120px; line-height: 1.4; overflow: hidden; }
 .stepper { display: flex; align-items: center; gap: 10px; }
 .stepper button { width: 44px; height: 44px; border-radius: 22px; border: none; background: var(--chip); font-size: 20px; cursor: pointer; }
@@ -3014,6 +3014,13 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .tq-dt .tn-dd:not(.v) select { color: transparent; width: 150px; background-image: none; }
 .tq-dt input[type=date]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
 .tq-dt .tn-dd em { left: auto; right: 0; color: var(--gazon); font-weight: 600; white-space: nowrap; }
+/* 4.78.0 (Yann, 2/12) : sélecteur natif commun (natWhen) : un bouton qui montre la valeur et ouvre le sélecteur du téléphone */
+.natw-w { display: contents; }
+button.natw { font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.natw i { font-style: normal; }
+button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 0; }
+.tq-nw { flex: 0 1 auto; min-width: 0; border: 0; background: transparent; color: var(--ink); font-size: 16px; text-align: right; padding: 8px 0; }
+.tq-nw i { color: var(--gazon); font-weight: 600; font-size: 15px; white-space: nowrap; }
 .tq-stake { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 4px 2px; margin: 2px 0; } /* 4.26.4 (Yann) : la balle des chances respire entre la carte du joueur et l'encart */
 .tq-stake span { color: var(--muted); }
 .tq-ou { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; margin: -4px 0; }
@@ -3181,7 +3188,7 @@ button.ts-t { border: 0; font: inherit; color: var(--ink); text-align: left; }
 .pl-when svg { width: 14px; height: 14px; } .pl-when.past { background: var(--chip); color: var(--muted); }
 .pl-cal { color: var(--gazon); }
 .ps-d { margin: 4px 0 2px; }
-.tn-d.field .tn-dd input[type=time], .tn-d.field .tn-dd select.tsel { display: block; width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; font-size: 16px; padding: 12px 10px; min-height: 46px; border: 0; border-radius: 14px; background: var(--chip); color: var(--ink); font-family: inherit; }
+.tn-d.field .tn-dd input[type=time], .tn-d.field .tn-dd .tsel { display: block; width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; font-size: 16px; padding: 12px 10px; min-height: 46px; border: 0; border-radius: 14px; background: var(--chip); color: var(--ink); font-family: inherit; }
 .ps-d .tn-dd input { background: var(--chip) !important; border: 0 !important; border-radius: 14px !important; }
 /* 3.45.1 : le résultat Ten'Up mis en valeur */
 .blk.tu-res { box-shadow: inset 0 0 0 2px var(--balle); background: linear-gradient(180deg, var(--me-bg), var(--card) 70%); }
@@ -6219,7 +6226,7 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ob-date { width: 100%; min-height: 44px; border-radius: 14px; border: 0; background: var(--chip); color: var(--ink); font: inherit; padding: 0 12px; margin-top: 8px; }
 .ob-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .ob-time { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
-.ob-time input, .ob-time select.tsel { flex: 1; min-height: 44px; border-radius: 14px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: 17px; padding: 0 12px; }
+.ob-time input, .ob-time .tsel { flex: 1; min-height: 44px; border-radius: 14px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: 17px; padding: 0 12px; }
 .ob-lk { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .ob-ck { flex: none; width: 24px; height: 24px; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 900; }
 .ob-ck.on { box-shadow: inset 0 0 0 2px var(--gazon); color: var(--gazon); }
@@ -7094,7 +7101,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .dz-ck { color: var(--gazon); font-weight: 800; font-size: 18px; }
 .dz-hh { display: flex; gap: 10px; padding: 10px 0; }
 .dz-hh label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
-.dz-hh input, .dz-hh select.tsel { font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 14px; border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.dz-hh input, .dz-hh .tsel { font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 14px; border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 .dz-o { appearance: none; border: 0; background: none; font: inherit; color: inherit; width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 12px 0; }
 .dz-o + .dz-o { border-top: 1px solid var(--line); }
 .dz-o .grow { display: flex; flex-direction: column; gap: 2px; }
@@ -7188,8 +7195,8 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .dz-days .dz-ex .s { color: var(--terre); font-weight: 600; }
 
 /* 4.10 : sélecteur d'heure par quarts d'heure */
-select.tsel { -webkit-appearance: none; appearance: none; font-family: inherit; cursor: pointer; }
-.dz-hh select.tsel, .ob-time select.tsel, .tn-dd select.tsel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238A8F98' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+.tsel { -webkit-appearance: none; appearance: none; font-family: inherit; cursor: pointer; }
+.dz-hh .tsel, .ob-time .tsel, .tn-dd .tsel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238A8F98' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
 
 /* 4.11 (Yann, 25/11/2026) : Trouver un tournoi : filtre, tuile sur 3 lignes, cœur (favoris Ten'Up) */
 .tz-k { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
@@ -7594,9 +7601,9 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 .ti-hp .tq-pill svg { width: 13px; height: 13px; }
 /* 4.21.2 (Yann) : en thème clair, une feuille a la couleur du fond et les champs de saisie (couleur puce) s'y fondaient.
    Sur une feuille claire, un champ prend la couleur des cartes ; dans une carte posée sur la feuille, il reprend sa couleur de champ. */
-:root:not([data-theme="nuit"]) .sheet :is(.tq-sb, .rl-in, .rl-e input, .ob-time input, .ob-time select.tsel, .field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field textarea, .tn-d.field .tn-dd input, .tn-d.field .tn-dd select.tsel) { background: var(--card) !important; }
+:root:not([data-theme="nuit"]) .sheet :is(.tq-sb, .rl-in, .rl-e input, .ob-time input, .ob-time .tsel, .field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field .tsel, .field textarea, .tn-d.field .tn-dd input, .tn-d.field .tn-dd .tsel) { background: var(--card) !important; }
 :root:not([data-theme="nuit"]) .sheet :is(.tq-card, .tq-enc) { background: var(--card); }
-:root:not([data-theme="nuit"]) .sheet .card :is(.tq-sb, .rl-in, .rl-e input, .ob-time input, .ob-time select.tsel, .field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field textarea, .tn-d.field .tn-dd input, .tn-d.field .tn-dd select.tsel) { background: var(--field) !important; }
+:root:not([data-theme="nuit"]) .sheet .card :is(.tq-sb, .rl-in, .rl-e input, .ob-time input, .ob-time .tsel, .field input[type=text], .field input[type=email], .field input[type=password], .field input[type=date], .field input[type=number], .field select, .field .tsel, .field textarea, .tn-d.field .tn-dd input, .tn-d.field .tn-dd .tsel) { background: var(--field) !important; }
 /* 4.24.2 (Yann, 27/11) : audit des contrastes dans les 12 thèmes (WCAG AA : 4,5:1 pour le texte, 3:1 pour le gros texte et les icônes).
    Les couleurs d'accent des thèmes sombres (vert gagné, corail perdu, bleu) étaient réglées pour les cartes gris ardoise de Nuit ;
    sur les cartes plus claires de Dur, Moquette, Vert Montée et Crépuscule, elles passaient sous le seuil. Une seule table ici, par thème. */

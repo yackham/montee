@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.77.1",
+    VERSION: "4.78.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2616,14 +2616,30 @@
   function dzH(h) { var m = String(h || "").match(/^(\d\d):(\d\d)/); return m ? (+m[1]) + "\u00a0h" + (m[2] !== "00" ? m[2] : "") : ""; } // 4.10 : « 22 h » ne se coupe jamais
   // 4.10 (Yann) : les heures se choisissent de 15 en 15 min partout (la roue iOS d'un champ « time » ignore le pas) ; .value reste « HH:MM »
   // 4.26.4 (Yann) : l'heure d'un match se choisit de 8 h à 22 h (personne ne joue la nuit) ; les autres heures (indispos, séances) gardent la journée entière
+  // 4.78.0 (Yann, 2/12 : « un champ unique et géré en natif ») : plus de liste maison des heures. Toute heure se choisit dans le
+  // sélecteur NATIF du téléphone (roue d'Apple, horloge d'Android), par pas de 10 min (NW_STEP). hSel garde sa signature : tous les écrans suivent.
   function hSelM(attrs, v, empty) { return hSel(attrs, v, empty, [8 * 60, 22 * 60]); }
-  function hSel(attrs, v, empty, rg) { v = String(v || "").slice(0, 5); var o = empty ? '<option value=""' + (v ? "" : " selected") + ">" + esc(empty) + "</option>" : "", seen = false;
-    for (var m = rg ? rg[0] : 0; m <= (rg ? rg[1] : 24 * 60 - 15); m += 15) { var hm = ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2);
-      if (!seen && v && v < hm && /^\d\d:\d\d$/.test(v)) { o += '<option value="' + v + '" selected>' + dzH(v) + "</option>"; seen = true; }
-      o += '<option value="' + hm + '"' + (hm === v ? " selected" : "") + ">" + dzH(hm) + "</option>"; if (hm === v) seen = true; }
-    if (!seen && /^\d\d:\d\d$/.test(v)) o += '<option value="' + v + '" selected>' + dzH(v) + "</option>"; // une heure déjà notée hors de la plage reste affichée
-    if (!empty && !v) o = o.replace('value="18:00"', 'value="18:00" selected');
-    return '<select class="tsel" ' + attrs + ">" + o + "</select>"; }
+  function hSel(attrs, v, empty, rg) { v = String(v || "").slice(0, 5); if (!empty && !v) v = "18:00";
+    var al = String(attrs || "").match(/aria-label="([^"]*)"/);
+    return natWhen({ mode: "time", time: v, tA: attrs, rg: rg, empty: empty || "Heure", cls: "tsel", lab: al ? al[1] : "Heure" }); }
+  // Sélecteur natif commun (date + heure, date seule ou heure seule) : un bouton qui montre la valeur, et des champs cachés qui portent
+  // les attributs des anciens champs (id, data-…) : l'enregistrement les lit comme avant. « Le jour sans l'heure » reste possible (Yann, 2/12).
+  var NW_STEP = 10;
+  function nwDay(iso) { var d = iso && E.parseDate(iso); return d && !isNaN(d) ? DZ_N.sun0[d.getDay()] + "\u00a0" + d.getDate() + "\u00a0" + MOIS[d.getMonth()] : ""; }
+  function nwText(m, day, time, empty) {
+    var d = nwDay(day), h = dzH(time), ph = function (t) { return "<i>" + esc(t) + "</i>"; };
+    if (m === "time") return h ? esc(h) : ph(empty || "Heure");
+    if (m === "date") return d ? esc(d) : ph((empty || "Choisir") + " ›");
+    if (!d) return ph((empty || "Pas encore fixée") + " ›");
+    return esc(d) + (h ? " à " + esc(h) : " · " + ph("heure ? ›"));
+  }
+  function natWhen(o) {
+    var m = o.mode || "datetime", dv = String(o.day || ""), tv = String(o.time || "").slice(0, 5);
+    var cfg = { m: m, min: o.min || "", max: o.max || "", rg: o.rg || [0, 24 * 60 - NW_STEP], e: o.empty || "", t: o.title || "" };
+    return '<span class="natw-w"><button type="button" class="natw' + (o.cls ? " " + o.cls : "") + ((m === "time" ? tv : dv) ? " v" : "") + '" data-a="natPick" data-nw="' + esc(JSON.stringify(cfg)) + '"' + (o.lab ? ' aria-label="' + esc(o.lab) + '"' : "") + ">" + nwText(m, dv, tv, cfg.e) + "</button>" +
+      (m !== "time" ? '<input type="hidden" data-nwd ' + (o.dA || "") + ' value="' + esc(dv) + '">' : "") +
+      (m !== "date" ? '<input type="hidden" data-nwt ' + (o.tA || "") + ' value="' + esc(tv) + '">' : "") + "</span>";
+  }
   function dzSl(z) { return dzH(z.from) + "\u00a0– " + dzH(z.to); }
   function dzJours(js, map) { var N = DZ_N[map] || DZ_N.iso, o = map === "sun0" ? [1, 2, 3, 4, 5, 6, 0] : map === "sun1" ? [2, 3, 4, 5, 6, 7, 1] : [1, 2, 3, 4, 5, 6, 7];
     var pos = (js || []).map(function (j) { return o.indexOf(j); }).filter(function (k) { return k >= 0; }).sort(), run = [], out = [];
@@ -5541,7 +5557,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var x = t.pool[UI.plSched];
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="plSchedClose"></div><div class="sheet tq-sheet" role="dialog" aria-modal="true" aria-label="Programmer le match"><span class="sheet-grab"></span>' +
       tqHead("Programmer le match", trNm(x.name), "plSchedClose") +
-      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqDateRow(t, x.day, 'id="ps-day" data-tn="psday"') + tqTimeRow(x.time, 'id="ps-time"') + "</div>" +
+      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqWhenRow(t, x.day, x.time, 'id="ps-day"', 'id="ps-time"') + "</div>" +
       '<span class="small">Montée te le rappelle la veille au soir' + (x.tid ? ", avec ton plan de jeu" : "") + ".</span>" +
       '<button class="btn primary" data-a="plSchedSave">Enregistrer</button>' +
       (x.day ? '<button class="linkbtn" data-a="plSchedClear" style="align-self:center">Retirer la date</button>' : "") + "</div>";
@@ -5574,8 +5590,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function tqRow(l, r, cls) { return '<div class="tq-er' + (cls ? " " + cls : "") + '"><span class="tq-el2">' + l + "</span>" + r + "</div>"; }
   function tqHostRow(v, act) { return tqRow("Qui reçoit ?", '<span class="tq-hp">' + [["me", "Chez toi"], ["him", "Chez lui"]].map(function (h) { return '<button class="tq-pill' + (v === h[0] ? " on" : "") + '" data-a="' + act + '" data-v="' + h[0] + '">' + (h[0] === "me" ? HOME_IC + " " : "") + h[1] + "</button>"; }).join("") + "</span>"); }
   function tqDateRow(t, day, dA, lab, mn) { lab = lab || "Date du match"; return tqRow(lab, '<span class="tq-dt"><span class="tn-dd' + (day ? " v" : "") + '"><input type="date" ' + dA + ' value="' + esc(day || "") + '" min="' + (mn || trDayMin(t)) + '" aria-label="' + lab + '"><em>Pas encore fixée ›</em></span></span>'); }
-  // 4.26.4 (Yann : « les deux Pas encore fixée n'ont pas le même look ») : l'heure vide s'affiche comme la date vide (lien vert « Pas encore fixée › »)
-  function tqTimeRow(time, tA) { return tqRow("Heure", '<span class="tq-dt"><span class="tn-dd' + (time ? " v" : "") + '">' + hSelM(tA + ' data-fx="1" aria-label="Heure du match"', time, "Pas encore fixée") + "<em>Pas encore fixée ›</em></span></span>"); }
+  // 4.78.0 : date et heure d'un match = UN champ natif (Yann, 2/12). Le jour sans l'heure s'affiche « sam. 12 déc. · heure ? › ».
+  function tqWhenRow(t, day, time, dA, tA) { return tqRow("Date et heure", natWhen({ mode: "datetime", day: day, time: time, dA: dA, tA: tA, min: trDayMin(t), rg: [8 * 60, 22 * 60], cls: "tq-nw", lab: "Date et heure du match", title: "Date et heure du match" })); }
+  // Heure seule (le jour est déjà choisi dans la ligne « Jour ») : même sélecteur natif, 8 h-22 h
+  function tqTimeRow(time, tA) { return tqRow("Heure", natWhen({ mode: "time", time: time, tA: tA, rg: [8 * 60, 22 * 60], empty: "Pas encore fixée ›", cls: "tq-nw", lab: "Heure du match", title: "Heure du match" })); }
   function trPoolFoot(t, R) {
     return (R.i !== "new" && (t.pool[+R.i] || {}).res ? '<button class="linkbtn" data-a="trUndo" data-k="pool" data-i="' + R.i + '" style="align-self:center">Retirer le résultat (' + t.pool[+R.i].res + ")</button>" : "") +
       (R.i !== "new" ? '<span class="small" style="text-align:center">Pour retirer ce joueur de la poule : « Modifier la poule ».</span>' : "");
@@ -5611,7 +5629,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="tq-enc">' +
         (t.kind === "champ" ? tqHostRow(R.host, "trHost") : "") +
         tqRow("Son numéro", '<input class="tq-ein" type="tel" inputmode="tel" data-tr="tel" value="' + esc(telFmt(R.tel || "")) + '" placeholder="Ajouter" autocomplete="off" aria-label="Son numéro">') +
-        tqDateRow(t, R.day, 'data-tr="day" data-tn="trday"') + tqTimeRow(R.time, 'data-tr="time"') +
+        tqWhenRow(t, R.day, R.time, 'data-tr="day"', 'data-tr="time"') +
         "</div>" +
         '<button class="btn primary" data-a="trSave">' + (addP ? "Ajouter " + esc(trNm(R.name).split(" ")[0] || "ce joueur") + " à ma poule" : "Enregistrer") + "</button>" + trPoolFoot(t, R) + "</div>";
       return s;
@@ -5619,7 +5637,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.45 (Yann) : en poule (ou épreuve longue), la date se saisit directement, pas de pastilles qui défilent
     var longEv = pool || (t.to && t.from && (E.parseDate(t.to) - E.parseDate(t.from)) / 864e5 > 7);
     // 4.26.4 : même encart que la poule ; une épreuve courte garde ses pastilles de jours (dans l'encart), une longue le calendrier
-    s += '<div class="tq-enc">' + (longEv ? tqDateRow(t, R.day, 'data-tr="day" data-tn="trday"') : tqRow("Jour", trDays(t, R), "tq-erc")) + tqTimeRow(R.time, 'data-tr="time"') + "</div>" +
+    s += '<div class="tq-enc">' + (longEv ? tqWhenRow(t, R.day, R.time, 'data-tr="day"', 'data-tr="time"') : tqRow("Jour", trDays(t, R), "tq-erc") + tqTimeRow(R.time, 'data-tr="time"')) + "</div>" +
       '<button class="btn primary" data-a="trSave">' + (addP ? "Ajouter à ma poule" : pool ? "Enregistrer ce match" : "Enregistrer le " + esc(lab.toLowerCase())) + "</button>" +
       (pool && R.i !== "new" && (t.pool[+R.i] || {}).res ? '<button class="linkbtn" data-a="trUndo" data-k="pool" data-i="' + R.i + '" style="align-self:center">Retirer le résultat (' + t.pool[+R.i].res + ")</button>" : "") +
       (R.i !== "new" && !pool ? '<button class="linkbtn" data-a="trRoundDel" style="align-self:center;color:var(--terre)">Supprimer ce tour</button>' : "") +
@@ -22489,6 +22507,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var PLUS_THEMES = { terre: 1, dur: 1, gazon: 1, indoor: 1, nocturne: 1, retro: 1, vert: 1, crep: 1, moquette: 1 };
   // 3.47.5 (Yann) : Nuit par défaut. Le thème n'est enregistré que quand on le choisit : sans choix → Nuit ; « Auto » choisi reste « Auto »
   function themeNow() { var t = (S.prefs && S.prefs.theme) || "nuit"; if (PLUS_THEMES[t] && !isSup()) t = "auto"; return t === "auto" ? (darkMq && darkMq.matches ? "nuit" : "lin") : t; }
+  function themeDark(t) { return ["nuit", "terre", "dur", "indoor", "nocturne", "vert", "crep", "retro", "moquette"].indexOf(t || themeNow()) >= 0; } // 4.78.0 : partagé (barres Android, sélecteurs natifs)
   function applyTheme() {
     var t = themeNow(), r = document.documentElement, base = SKIN_BASE[t] || t;
     if (base === "lin") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", base);
@@ -22496,7 +22515,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bg = (THEME_SW[t] || THEME_SW.lin)[0];
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", bg);
     // Barres système Android (notifications, navigation) à la couleur du fond, icônes claires en Nuit
-    if (Tenup && Tenup.setBars) try { Tenup.setBars({ color: bg, light: ["nuit", "terre", "dur", "indoor", "nocturne", "vert", "crep", "retro", "moquette"].indexOf(t) < 0 }).catch(function () {}); } catch (e) {}
+    if (Tenup && Tenup.setBars) try { Tenup.setBars({ color: bg, light: !themeDark(t) }).catch(function () {}); } catch (e) {}
   }
   if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", function () { applyTheme(); syncWidgets(true); });
   applyTheme();
@@ -24016,6 +24035,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     pzBack: function () { var w = (S.pause || {}).why || "autre"; S.pauseBack = { d: E.iso(today()), why: w }; delete S.pause; save(); UI.sheet = null; haptic("success"); toast("Bon retour ! Ta reprise commence aujourd'hui."); try { npApply(); } catch (e) {} go(""); },
     pzBackHide: function () { if (S.pauseBack) S.pauseBack.hide = 1; save(); render(); },
+    // 4.78.0 (Yann, 2/12) : le sélecteur natif du téléphone (Apple : calendrier + roue des heures, Android : calendrier puis horloge), pas de 10 min
+    natPick: function (el) {
+      var w = el.parentNode, cfg = {}; try { cfg = JSON.parse(el.dataset.nw || "{}"); } catch (e) {}
+      var di = w.querySelector("[data-nwd]"), ti = w.querySelector("[data-nwt]"), m = cfg.m || "datetime";
+      var done = function (d, t) {
+        if (di && d != null) di.value = d; if (ti && t != null) ti.value = t;
+        var dv = di ? di.value : "", tv = ti ? ti.value : "";
+        el.innerHTML = nwText(m, dv, tv, cfg.e); el.classList.toggle("v", !!(m === "time" ? tv : dv)); haptic("light");
+        [di, ti].forEach(function (x) { if (x) { x.dispatchEvent(new Event("input", { bubbles: true })); x.dispatchEvent(new Event("change", { bubbles: true })); } });
+      };
+      if (Tenup && NATIVE) {
+        var tint = getComputedStyle(document.documentElement).getPropertyValue("--gazon").trim();
+        Tenup.pickWhen({ mode: m, date: di ? di.value : "", time: ti ? ti.value : "", min: cfg.min || "", max: cfg.max || "", hMin: (cfg.rg || [])[0] || 0, hMax: (cfg.rg || [])[1] || 24 * 60 - NW_STEP, step: NW_STEP, title: cfg.t || "", dark: themeDark(), tint: /^#[0-9a-f]{6}$/i.test(tint) ? tint : "" })
+          .then(function (r) { if (r && r.ok) done(m === "time" ? null : r.date || "", m === "date" ? null : r.time || ""); }).catch(function () {});
+        return;
+      }
+      // Navigateur (aperçu, captures) : le champ natif du navigateur
+      var inp = document.createElement("input"); inp.type = m === "date" ? "date" : m === "time" ? "time" : "datetime-local"; inp.step = NW_STEP * 60;
+      inp.style.cssText = "position:fixed;left:50%;top:50%;width:1px;height:1px;opacity:0"; if (cfg.min && m !== "time") inp.min = m === "date" ? cfg.min : cfg.min + "T00:00";
+      var dv0 = di ? di.value : "", tv0 = ti ? ti.value : ""; inp.value = m === "date" ? dv0 : m === "time" ? tv0 : dv0 ? dv0 + "T" + (tv0 || "18:00") : "";
+      inp.addEventListener("change", function () { var v = inp.value; if (v) { if (m === "time") done(null, v.slice(0, 5)); else if (m === "date") done(v, null); else done(v.slice(0, 10), v.slice(11, 16)); } });
+      inp.addEventListener("blur", function () { setTimeout(function () { inp.remove(); }, 300); });
+      document.body.appendChild(inp); try { inp.showPicker(); } catch (e) { inp.focus(); }
+    },
     btwSet: function () { var B = btwInfo(), inp = app.querySelector('[data-btw="t"]'), v = inp && inp.value; if (!B || !/^\d{1,2}:\d{2}$/.test(v || "")) { toast("Indique l'heure de ton prochain match."); return; } S.btw = { k: B.key, t: v }; save(); haptic("light"); render(); },
     btwEdit: function () { delete S.btw; save(); render(); },
     calOpen: function () { UI.calSel = null; UI.sheet = { k: "cal", v: 1 }; render(); },

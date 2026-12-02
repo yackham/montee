@@ -951,6 +951,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "askReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
@@ -2129,4 +2130,198 @@ enum LiveMatch {
             }
         }
     }
+}
+
+// MARK: - 4.78.0 (Yann, 2/12) : le sélecteur NATIF de date et d'heure
+// Une feuille d'Apple : calendrier, interrupteur « Heure » (le jour sans l'heure reste possible), roue des heures par pas de 10 min.
+extension TenupPlugin {
+    @objc func pickWhen(_ call: CAPPluginCall) {
+        let mode = call.getString("mode") ?? "datetime"
+        DispatchQueue.main.async {
+            let vc = NatPickerVC(mode: mode, date: call.getString("date") ?? "", time: call.getString("time") ?? "",
+                                 minS: call.getString("min") ?? "", maxS: call.getString("max") ?? "",
+                                 hMin: call.getInt("hMin") ?? 0, hMax: call.getInt("hMax") ?? (24 * 60 - 10),
+                                 step: call.getInt("step") ?? 10, title: call.getString("title") ?? "") { ok, d, t in
+                call.resolve(["ok": ok, "date": d, "time": t])
+            }
+            let nav = UINavigationController(rootViewController: vc)
+            nav.overrideUserInterfaceStyle = (call.getBool("dark") ?? false) ? .dark : .light
+            if let c = NatPickerVC.color(call.getString("tint") ?? "") { nav.view.tintColor = c }
+            nav.modalPresentationStyle = .pageSheet
+            if let sh = nav.sheetPresentationController {
+                sh.detents = mode == "time" ? [.medium()] : [.large()]
+                sh.prefersGrabberVisible = true
+            }
+            nav.presentationController?.delegate = vc
+            guard let host = self.bridge?.viewController else { call.resolve(["ok": false, "date": "", "time": ""]); return }
+            host.present(nav, animated: true)
+        }
+    }
+}
+
+final class NatPickerVC: UIViewController, UIAdaptivePresentationControllerDelegate {
+    private let mode: String
+    private let step: Int
+    private let hMin: Int
+    private let hMax: Int
+    private let hadTime: Bool
+    private let startDay: Date
+    private let startMin: Int
+    private let minDay: Date?
+    private let maxDay: Date?
+    private let onEnd: (Bool, String, String) -> Void
+    private let datePk = UIDatePicker()
+    private let timePk = UIDatePicker()
+    private let sw = UISwitch()
+    private let stack = UIStackView()
+    private var ended = false
+
+    private static let fmt: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = TimeZone.current
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    static func day(_ s: String) -> Date? {
+        guard s.count >= 10 else { return nil }
+        return fmt.date(from: String(s.prefix(10)))
+    }
+
+    static func color(_ hex: String) -> UIColor? {
+        let h = hex.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "#", with: "")
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        return UIColor(red: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+
+    init(mode: String, date: String, time: String, minS: String, maxS: String, hMin: Int, hMax: Int, step: Int, title: String,
+         onEnd: @escaping (Bool, String, String) -> Void) {
+        let st = Swift.max(1, Swift.min(30, step))
+        self.mode = mode
+        self.step = st
+        self.hMin = hMin
+        self.hMax = Swift.max(hMin, hMax)
+        self.onEnd = onEnd
+        let mnDay = NatPickerVC.day(minS)
+        self.minDay = mnDay
+        self.maxDay = NatPickerVC.day(maxS)
+        var d = NatPickerVC.day(date) ?? Calendar.current.startOfDay(for: Date())
+        if let mn = mnDay, d < mn { d = mn }
+        self.startDay = d
+        let p = time.split(separator: ":").compactMap { Int($0) }
+        self.hadTime = p.count >= 2 || date.isEmpty
+        var m = p.count >= 2 ? p[0] * 60 + p[1] : 18 * 60
+        m = Int((Double(m) / Double(st)).rounded()) * st
+        self.startMin = Swift.min(Swift.max(m, hMin), Swift.max(hMin, hMax))
+        super.init(nibName: nil, bundle: nil)
+        self.title = !title.isEmpty ? title : (mode == "time" ? "Heure" : mode == "date" ? "Date" : "Date et heure")
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) non utilisé") }
+
+    private func timeOfDay(_ minutes: Int) -> Date {
+        let base = Calendar.current.startOfDay(for: Date())
+        return Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: base) ?? base
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemGroupedBackground
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancelTap))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "OK", style: .done, target: self, action: #selector(okTap))
+        let fr = Locale(identifier: "fr_FR")
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = fr
+        cal.firstWeekday = 2
+
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.axis = .vertical
+        stack.spacing = 8
+        view.addSubview(scroll)
+        scroll.addSubview(stack)
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 8),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
+            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor, constant: -16)
+        ])
+
+        if mode != "time" {
+            datePk.datePickerMode = .date
+            datePk.preferredDatePickerStyle = .inline
+            datePk.locale = fr
+            datePk.calendar = cal
+            datePk.minimumDate = minDay
+            datePk.maximumDate = maxDay
+            datePk.date = startDay
+            stack.addArrangedSubview(datePk)
+        }
+        if mode == "datetime" {
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.alignment = .center
+            row.isLayoutMarginsRelativeArrangement = true
+            row.layoutMargins = UIEdgeInsets(top: 8, left: 4, bottom: 8, right: 4)
+            let lb = UILabel()
+            lb.text = "Heure"
+            lb.font = UIFont.preferredFont(forTextStyle: .body)
+            sw.isOn = hadTime
+            sw.addTarget(self, action: #selector(swChanged), for: .valueChanged)
+            row.addArrangedSubview(lb)
+            row.addArrangedSubview(sw)
+            stack.addArrangedSubview(row)
+        }
+        if mode != "date" {
+            timePk.datePickerMode = .time
+            timePk.preferredDatePickerStyle = .wheels
+            timePk.locale = fr
+            timePk.minuteInterval = step
+            timePk.minimumDate = timeOfDay(hMin)
+            timePk.maximumDate = timeOfDay(hMax)
+            timePk.date = timeOfDay(startMin)
+            timePk.isHidden = mode == "datetime" && !hadTime
+            stack.addArrangedSubview(timePk)
+        }
+    }
+
+    @objc private func swChanged() {
+        UISelectionFeedbackGenerator().selectionChanged()
+        UIView.animate(withDuration: 0.25) { self.timePk.isHidden = !self.sw.isOn }
+    }
+
+    @objc private func cancelTap() {
+        finish(false, "", "")
+        dismiss(animated: true)
+    }
+
+    @objc private func okTap() {
+        var d = ""
+        var t = ""
+        if mode != "time" { d = NatPickerVC.fmt.string(from: datePk.date) }
+        if mode == "time" || (mode == "datetime" && sw.isOn) {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: timePk.date)
+            var m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            m = Int((Double(m) / Double(step)).rounded()) * step
+            m = Swift.min(Swift.max(m, hMin), hMax)
+            t = String(format: "%02d:%02d", m / 60, m % 60)
+        }
+        finish(true, d, t)
+        dismiss(animated: true)
+    }
+
+    private func finish(_ ok: Bool, _ d: String, _ t: String) {
+        if ended { return }
+        ended = true
+        onEnd(ok, d, t)
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { finish(false, "", "") }
 }
