@@ -64,7 +64,7 @@
   }
 
   // Tout ce qu'on lit d'un match compté à la montre : des faits, pas de phrases (les phrases sont dans l'app)
-  function read(ev, srv0, fmt, evT) {
+  function read(ev, srv0, fmt, evT, how) {
     if (!ev || srv0 == null) return null;
     var R = replay(ev, srv0, fmt || "full"), P = R.pts; if (P.length < 20) return null;
     // les jeux, dans l'ordre (tie-break = un jeu)
@@ -119,6 +119,12 @@
       first: { key: firstOf(K), ord: firstOf(O) }, kIn: tally(kIn), kSec: tally(kSec),
       df: { key: K.filter(function (p) { return p.df && p.s === 0; }).length, all: P.filter(function (p) { return p.df && p.s === 0; }).length },
       cost: cost,
+      // 4.68.0 (Yann, 1/12, « Comment ? » sur la montre) : « 12w » = le point 12 (indice dans ev) sur un coup gagnant de celui qui le gagne,
+      // « 12f » = sur une faute directe de celui qui le perd ; non noté = faute provoquée. null si rien n'a jamais été noté.
+      how: (function () { if (!how || !how.length) return null; var H = {}; how.forEach(function (x) { var m = /^(\d+)([wf])$/.exec(String(x)); if (m) H[+m[1]] = m[2]; });
+        var c = function (L, w, k) { return L.filter(function (p) { return p.w === w && H[p.i] === k; }).length; };
+        return { mw: c(P, 0, "w"), hf: c(P, 0, "f"), hw: c(P, 1, "w"), mf: c(P, 1, "f"), won: P.filter(function (p) { return p.w === 0; }).length, lost: P.filter(function (p) { return p.w === 1; }).length,
+          kmf: c(K, 1, "f"), kLost: K.filter(function (p) { return p.w === 1; }).length }; })(),
       // dans l'ordre, set par set : 1 gagné, 0 perdu, f perdu sur ta faute de service (double faute, ou 1re manquée puis point perdu)
       seq: K.map(function (p) { return { set: p.set, w: p.w === 0, f: p.w === 1 && p.s === 0 && !!p.sec, df: !!p.df }; })
     };
