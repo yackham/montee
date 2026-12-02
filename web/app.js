@@ -10579,7 +10579,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var say = up && P.streak >= 2 && run === P.streak ? (P.season ? "Une saison" : "Un mois") + " qui monte en puissance : ta meilleure série, c'est maintenant." :
       up ? "Le travail paie : " + P.rankTo + " est au bout. On ne lâche rien." : P.perfs >= 2 ? "Des perfs et de la régularité : on garde ce cap." :
       P.v > P.d ? "Plus de victoires que de défaites : la base est solide." : "Chaque match t'apprend quelque chose. On repart ?";
-    return { sty: "win", eb: P.season ? "Ma saison" : P.month, hd: hd, ctx: P.span + (P.v && P.perfs ? " · " + plural(n, "match", "matchs") : ""), // le nombre de matchs une seule fois acc: "#6FC28F", bgc: "#24402E",
+    return { sty: "win", eb: P.season ? "Ma saison" : P.month, hd: hd, ctx: P.span + (P.v && P.perfs ? " · " + plural(n, "match", "matchs") : ""), /* le nombre de matchs une seule fois */ acc: "#6FC28F", bgc: "#24402E",
       season: { v: P.v, d: P.d, seq: P.ms.map(function (m) { return m.result; }), best: bm ? "un " + bm.oppRank + (bm.score ? " · " + bm.score : "") : "" },
       pills: (up ? [[P.rankFrom + " → " + P.rankTo + (P.projected ? " en vue" : ""), "#D4E64A"]] : []).concat(P.streak >= 2 ? [[P.streak + " de suite", "#6FC28F"]] : []), say: say };
   }
@@ -14576,7 +14576,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var main = racketFor("match");
         if (main) { base.racketId = main.id; base.string = main.string || ""; base.tension = main.tension || null; base.tensionCross = main.tensionCross != null ? main.tensionCross : null; base._auto = !isNew; }
       }
-      if (isNew && UI.mmPrefill) { base._pre = UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.whow) base.whow = mp.whow; }
+      if (isNew && UI.mmPrefill) { base._pre = !UI.mmPrefill.rank ? 1 : UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; /* 4.72.0 : sans classement de l'adversaire, on ouvre l'étape où il se donne (avant : étape 3, champ caché) */ var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.live) { base._live = mp.live; base._plId = mp.plId != null ? String(mp.plId) : null; } if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.whow) base.whow = mp.whow; }
       // 3.55 (audit, validé) : un match neuf reprend les conditions de ta dernière saisie (surface, lieu)
       if (isNew) { var lastC = S.matches.filter(function (x) { return x.source !== "exemple" && (x.surface || x.indoor != null); }).sort(byDateDesc)[0]; if (lastC) { base.surface = SURFACES.indexOf(lastC.surface) >= 0 ? lastC.surface : ""; base.indoor = lastC.indoor != null ? lastC.indoor : null; } UI.condOpen = false; }
       if (isNew && UI.hcPrefillM) { var hm = UI.hcPrefillM; UI.hcPrefillM = null; base.date = hcIso(hm.start); base.minutes = hcMin(hm); base.hid = hm.id; base.hat = hm.start; }
@@ -24048,15 +24048,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdPick: function (el) { var v = el.dataset.v.split(":"), P = UI.mdPick = (UI.mdPick || []).slice(0, +v[0]); P[+v[0]] = +v[1]; render(); },
     mdOk: function () { var L = S.mdLive, P = (UI.mdPick || []).filter(function (x) { return x != null; }); if (!L || !P.length) return; mdPush(L, P.map(function (x) { return x === 1; })); UI.mdPick = []; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdTbOk: function () { var L = S.mdLive, T = UI.mdTb || [], a = parseInt(T[0], 10), b = parseInt(T[1], 10); if (!L || isNaN(a) || isNaN(b) || a === b) { toast("Donne le score du tie-break."); return; }
-      var st = mdState(); L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.last = [];
+      var st = mdState(); if (!mmTbOk(a, b, st.stbNext)) { toast(st.stbNext ? "Un super tie-break se gagne à 10 points, avec 2 d'écart." : "Un tie-break se gagne à 7 points, avec 2 d'écart."); return; } /* 4.72.0 : un score impossible ne passe plus */ L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.last = [];
       if (st.stbNext) L.G.s.push({ g: "", tb: [a, b] }); else { var cur = L.G.s[L.G.s.length - 1]; cur.g += a > b ? "1" : "0"; cur.tb = [a, b]; }
       UI.mdTb = null; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
     mdQuit: function () { clearInterval(mdTimer); mdTimer = null; if (S.mdLive && !MonteePlay.games(S.mdLive.G).n) { S.mdLive = null; save(); } back(); },
     mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A;
-      UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: st.sw > st.sl ? "V" : "D", score: A.score, minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G };
-      if (L.oid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(L.oid); }); S.mdLive = null; UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
+      UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: st.sw > st.sl ? "V" : "D", score: A.score, minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G, live: "md", plId: L.oid || null };
+      // 4.72.0 (Yann, « qu'il ne les perde pas ») : le match en direct reste gardé tant que la fiche n'est pas enregistrée (avant : effacé dès l'ouverture du formulaire)
+      UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
     apTrain: function () { UI.actPlus = false; UI.draft = null; go("entrainement/new"); },
     tsxTg: function () { S.prefs = S.prefs || {}; S.prefs.tsxOpen = !S.prefs.tsxOpen; save(); render(); },
     epTab: function (el) { S.prefs = S.prefs || {}; S.prefs.epTab = el.dataset.v; save(); render(); window.scrollTo(0, 0); try { mxTabIn(el); } catch (e) {} if (el.dataset.v === "club") { try { clubRefresh(); lcMotion(); } catch (e) {} } },
@@ -24496,8 +24497,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.mmPrefill = { opp: [pr.prenom ? pr.prenom.charAt(0) + pr.prenom.slice(1).toLowerCase() : "", pr.nom || ""].join(" ").trim() || L.name, rank: T.normRank(pr.classement || L.rank) || "", r: res, score: sc, minutes: Math.max(1, Math.round(((L.t1 || Date.now()) - L.t0) / 60000)), feel: L.feel || null };
       var glM = mmGl(L, R); if (glM) UI.mmPrefill.gl = glM;
       var plD = planOf(L.id); if (plD && !plD.hom) UI.mmPrefill.kind = "amical";
-      S.plans = (S.plans || []).filter(function (x) { return x.id !== String(L.id); });
-      S.mmLive = null; save(); UI.mmOpen = null; UI.mmEnd = false; mmWake(false); UI.draft = null; go("match/new");
+      UI.mmPrefill.live = "mm"; UI.mmPrefill.plId = L.id; // 4.72.0 : le suivi reste gardé jusqu'à l'enregistrement de la fiche
+      save(); UI.mmOpen = null; UI.mmEnd = false; mmWake(false); UI.draft = null; go("match/new");
     },
     mmResume: function () { var L = S.mmLive; if (!L) return; UI.plTab = "plan"; UI.mmOpen = String(L.id); UI.mmEnd = false; go("joueur/" + L.id); mmWake(true); mmTickOn(); },
     mmResult: function (el) {
@@ -24916,9 +24917,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (m.wo) m.minutes = null;
       if (!m.oppRank) return toast("Indique le classement de l'adversaire.");
       if (!m.date && m.source !== "tenup-pdf") return toast("Indique la date du match.");
-      var clean = Object.assign({}, m); delete clean._for; delete clean._pre; delete clean._tuName; delete clean._tuInfo; delete clean.sets; delete clean._auto; delete clean._wid;
+      var clean = Object.assign({}, m); delete clean._for; delete clean._pre; delete clean._tuName; delete clean._tuInfo; delete clean.sets; delete clean._auto; delete clean._wid; delete clean._live; delete clean._plId;
       if (S.matches.some(function (x) { return x.id === clean.id; })) clean.noted = true; // 3.60.1 : enregistrer un match déjà là = il est annoté
       if (m._wid) S.watchIn = (S.watchIn || []).filter(function (x) { return x.wid !== m._wid; });
+      if (m._live === "md") S.mdLive = null; else if (m._live === "mm") S.mmLive = null; // le match en direct n'est effacé qu'une fois la fiche enregistrée
+      if (m._live && m._plId) S.plans = (S.plans || []).filter(function (x) { return x.id !== m._plId; });
       var i = S.matches.findIndex(function (x) { return x.id === clean.id; });
       // 3.57 (audit parcours P3) : un vrai match saisi pendant l'exemple efface l'exemple (avant : il se mélangeait aux matchs d'Alex)
       var wasDemo = false;
