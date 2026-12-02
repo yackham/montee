@@ -7219,7 +7219,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .tz-wr svg { color: var(--muted); flex: none; } .tz-wr b { flex: 1; min-width: 0; font-size: 15.5px; } .tz-wr i { font-style: normal; color: var(--muted); }
 .tz-ws { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .tz-k { gap: 6px; flex-wrap: nowrap; } .tz-k .chip { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 8px; white-space: nowrap; }
-.tz-n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 1px 5px; border-radius: 99px; font-size: 12px; font-weight: 800; text-align: center; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.tz-k .tz-n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 1px 5px; border-radius: 99px; font-size: 12px; font-weight: 800; text-align: center; background: color-mix(in srgb, var(--ink) 10%, transparent); } /* 4.85.1 : limité aux pastilles de type (la classe .tz-n sert aussi au téléphone du juge-arbitre) */
 .tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--on-gazon) 20%, transparent); color: var(--on-gazon); }
 .tz-k .chip.z:not(.on) { color: var(--muted); }
 .tz-t .tz-ln { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 13.5px; }
