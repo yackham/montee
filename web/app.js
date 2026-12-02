@@ -10219,11 +10219,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<button class="mm-pill" data-a="mmResume" aria-label="Reprendre le match en cours"><i class="dot"></i><span class="grow"><b>' + (R.done || L.t1 ? "Match terminé · à enregistrer" : "Match en cours") + "</b><small>" + esc((L.name || "").replace(/\b([A-ZÀ-Ü])([A-ZÀ-Ü]+)\b/g, function (w, a, b) { return a + b.toLowerCase(); })) + (sc ? " · " + esc(sc) : "") + '</small></span><span class="clk" id="mm-pill-clock">' + (R.done || L.t1 ? "›" : mmClock(Date.now() - L.t0)) + "</span></button>";
   }
   // 4.73.3 (recette de Yann, 2/12) : le match en direct a aussi sa pastille sur tous les écrans, pour y revenir (comme le mode match)
+  function mdScoreList(L, st) { var sc = []; /* même lecture que l'écran verrouillé (liveSync) */
+    st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) sc.push(x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him); });
+    if (!st.over && !st.setOver && st.a + st.b) sc.push(st.a + "-" + st.b); return sc; }
+  // 4.73.3 : la feuille « Le match » (••• en haut du match) : changer le format, arrêter le suivi (avec confirmation dans la feuille)
+  var DET_MDM = function () {
+    var L = S.mdLive; if (!L || !L.G) return null;
+    var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st), on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "", stb = L.G.fmt === "stb";
+    var sub = [on ? "Contre " + on : "", st.over ? "match terminé" : wpSetN(st.set).replace(/^Le /, "") + (st.a + st.b ? ", " + st.a + "-" + st.b : "")].filter(Boolean).join(" · ");
+    if (UI.mdStop) return { title: "Le match", sub: sub, body: '<div class="kp-enc md-stp"><b>Arrêter le suivi ?</b><span class="small">' + (sc.length ? "Le score (" + esc(sc.join(" ")) + ") et tes notes de ce match seront effacés." : "Ce match sera effacé.") + " Tu ne pourras pas les retrouver.</span>" +
+      '<button class="dx-go md-stop-y" data-a="mdStopYes">Oui, arrêter et effacer</button><button class="dx-go soft" data-a="mdStopNo">Non, je continue le match</button></div><p class="small md-stp-n">Le match a bien eu lieu ? Va jusqu\'au bout et enregistre-le, même s\'il a été interrompu.</p>' };
+    return { title: "Le match", sub: sub, body: '<div class="kp-enc"><div class="kp-eh"><span>Format du match</span><b>' + (stb ? "2 sets + super TB" : "3 sets") + "</b></div>" +
+      '<div class="md-mf">' + mdSeg("mdFmt", [{ l: "3 sets", s: "classique", v: "3", on: !stb }, { l: "2 sets", s: "+ super tie-break", v: "stb", on: stb }]) +
+      '<span class="small">Tu t\'es trompé au départ ? Change-le ici. Les 2 premiers sets restent tels quels ; le 3e set suit le format choisi (en super tie-break, tu me donnes juste son score à la fin).</span></div></div>' +
+      '<div class="kp-enc"><div class="kp-eh"><span>Arrêter le suivi</span></div><div class="md-mf"><span class="small">Match annulé, interrompu par la pluie, lancé par erreur… Le suivi s\'arrête et rien n\'est enregistré.</span>' +
+      '<button class="dx-go soft md-stop" data-a="mdStop">Arrêter le suivi de ce match</button></div></div>' };
+  };
   function mdPill() {
     var L = S.mdLive; if (!L || !L.G || !S.onboarded || route() === "direct" || Date.now() - (L.at || 0) > 12 * 3600e3) return "";
-    var st = MonteePlay.gameState(L.G), sc = []; /* même lecture que l'écran verrouillé (liveSync) */
-    st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) sc.push(x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him); });
-    if (!st.over && !st.setOver && st.a + st.b) sc.push(st.a + "-" + st.b);
+    var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st);
     var on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "";
     return '<button class="mm-pill" data-a="mdGo" aria-label="Revenir au match en cours"><i class="dot"></i><span class="grow"><b>' + (st.over ? "Match terminé · à enregistrer" : L.cue ? "Changement de côté" : "Match en cours") + "</b><small>" + esc([on, sc.join(" ")].filter(Boolean).join(" · ") || "Touche pour revenir au match") + '</small></span><span class="clk">›</span></button>';
   }
@@ -18179,7 +18193,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function feelFace(i, sz) { var f = FEEL_ACE[i]; return '<span class="fa-face ' + f[2] + '">' + aceX("feel:" + i, f[0], sz || 40, f[1], "st") + "</span>"; }
   function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
-    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + '</b><span style="width:34px"></span></div>'; };
+    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.73.3 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
     if (!L || !L.G) {
       var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "3" }; })();
       var od = mdOdds(D), plan = mdPlan(D), first = D.opp ? nameCase(D.opp).split(/\s+/)[0] : "", IL = window.MonteeIll;
@@ -19325,7 +19339,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
@@ -23951,7 +23965,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") UI.mdStop = 0; UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       out.forEach(function (k) { delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
@@ -24224,6 +24238,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
     mdGo: function () { go("direct"); },
+    // 4.73.3 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
+    mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
+      L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.G.fmt = v; var s3 = L.G.s[2];
+      if (s3 && v === "stb" && String(s3.g || "").length) L.G.s = L.G.s.slice(0, 2); /* le 3e set devient un super tie-break à saisir */
+      else if (s3 && v === "3" && !String(s3.g || "").length && s3.tb) L.G.s[2] = { g: "" }; /* le super tie-break saisi redevient un 3e set en jeux */
+      L.cue = null; L.last = []; UI.mdPick = []; UI.mdTb = null; save(); haptic("light"); toast(v === "stb" ? "Format : 2 sets + super tie-break." : "Format : 3 sets."); render(); },
+    mdStop: function () { UI.mdStop = 1; render(); },
+    mdStopNo: function () { UI.mdStop = 0; UI.sheet = null; render(); },
+    mdStopYes: function () { UI.mdStop = 0; UI.sheet = null; clearInterval(mdTimer); mdTimer = null; S.mdLive = null; UI.mdPick = []; UI.mdTb = null; UI.mdNew = null; save(); toast("Suivi arrêté. Rien n'a été enregistré."); go(""); },
     mdQuit: function () { clearInterval(mdTimer); mdTimer = null; if (S.mdLive && !MonteePlay.games(S.mdLive.G).n) { S.mdLive = null; save(); } back(); },
     mdRevanche: function () { var L = S.mdLive; if (!L || !L.oid) return; A.mdSave(); UI.mdRev = String(L.oid); },
     mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A; UI.mdRev = null;

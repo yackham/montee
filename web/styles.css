@@ -8351,6 +8351,13 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.73.3 (recette de Yann, 2/12) : la recherche de tournois montre qu'elle charge quand la liste s'agrandit */
 .tz-busy { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 13.5px; font-weight: 700; color: var(--page-muted, var(--muted)); }
 .tz-busy .spin { width: 14px; height: 14px; border-width: 2px; border-color: var(--line); border-top-color: var(--gazon); flex: none; }
+/* 4.73.3 (maquette validée par Yann le 2/12) : feuille « Le match » du match en direct : format, arrêter le suivi */
+.md-mf { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 14px; } .md-mf .small { line-height: 1.4; }
+.md-mf .md-seg { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.dx-go.md-stop { color: var(--n-ko, var(--terre-dark, #B5462F)); }
+.md-stp { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 18px 16px; } .md-stp b { font-size: 17px; } .md-stp .small { line-height: 1.4; }
+.dx-go.md-stop-y { background: color-mix(in srgb, var(--n-ko, var(--terre-dark, #B5462F)) 18%, var(--card)); color: var(--n-ko, var(--terre-dark, #B5462F)); box-shadow: none; }
+.md-stp-n { text-align: center; margin-top: 12px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
