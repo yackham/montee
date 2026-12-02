@@ -8357,7 +8357,13 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ff-stake .stw-pin { position: absolute; top: -24px; translate: -50% 0; transform-origin: 50% 100%; font-size: 12.5px; font-weight: 800; color: var(--gazon); white-space: nowrap; }
 .ff-stake .stw-pin::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--gazon); }
 .ff-stake .stw-goal[style] { right: auto; margin-left: -9px; }
-.ff-stake .stw-pin.up { color: var(--ink); } .ff-stake .stw-pin.up::after { border-top-color: var(--ink); }
+.ff-stake .stw-w > b.up { display: flex; align-items: center; gap: 12px; }
+.ff-stake .stw-w > b.up .rk-tag { color: var(--gazon); font-size: inherit; } .ff-stake .stw-w > b.up .rk-tag::before { width: 16px; height: 16px; margin-right: 8px; vertical-align: 3px; }
+.ff-stake .stw-pin.up { top: -30px; color: var(--ink); background: color-mix(in srgb, var(--balle) 22%, var(--card)); padding: 2px 9px; border-radius: 99px; } .ff-stake .stw-pin.up::after { display: none; }
+.ff-stake .stw-goal.big { width: 26px; height: 26px; margin-top: -13px; box-shadow: 0 0 0 3px var(--card), 0 0 0 8px color-mix(in srgb, var(--balle) 35%, transparent); }
+.ff-stake .stw-goal.big[style] { margin-left: -13px; }
+.ff-stake .stw-bar.has-g:has(.stw-pin.up) { margin-top: 32px; }
+.ff-stake .stw-bar .prog > i.gn.bl { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--balle) 85%, transparent) 0 4px, color-mix(in srgb, var(--balle) 45%, transparent) 4px 8px); }
 .ff-stake .stw-pin.l { translate: -10px 0; transform-origin: 10px 100%; } .ff-stake .stw-pin.l::after { left: 10px; }
 .ff-stake .stw-pin.r { translate: calc(-100% + 10px) 0; transform-origin: calc(100% - 10px) 100%; } .ff-stake .stw-pin.r::after { left: auto; right: 6px; margin-left: 0; }
 .ff-stake .stw-bar .pl { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
