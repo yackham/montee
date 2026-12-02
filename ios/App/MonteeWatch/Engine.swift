@@ -306,7 +306,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
     }
     // --- 4.68 : le reset du 3-3 au tie-break (le changement de côté tombe pile à 3-3)
     if M.tbReset {
-        out.append(Cue(id: "tb-reset", fromWatch: false, t: "Reset du 3-3", s: "15 secondes. Une longue expiration, choisis ta cible, 1re balle au corps.", prio: 30))
+        out.append(Cue(id: "tb-reset", fromWatch: false, t: "Reset du 3-3", s: "15 secondes, ta routine : respire, tes cordes, ta cible. Puis 1re balle au corps.", prio: 30))
     }
     // --- Le moment du match
     if streak <= -3 {

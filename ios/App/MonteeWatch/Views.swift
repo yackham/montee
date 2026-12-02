@@ -1058,12 +1058,9 @@ struct ServerView: View {
                 // 4.7 (maquette validée) : Ace résume ce que l'iPhone sait déjà de l'adversaire
                 PreMatchAce(opp: opp)
                 FmtChoice(fmt: $fmt, fromPlan: knownFmt(opp.fmt) != nil)
-                Button { warm() } label: {
-                    Label("Échauffement d'abord", systemImage: "figure.tennis").font(.system(size: 14, weight: .heavy))
-                        .foregroundColor(.white).frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.card).clipShape(Capsule())
-                }.buttonStyle(.plain)
-                Text("Ou directement : qui sert ?").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
+                // 4.76 (audit montre, maquette validée) : même ordre que le téléphone : Ace, format, routine, qui sert, lancer
+                RoutineSteps()
+                Text("Qui sert ?").font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary)
                 ServeChoice(srv: $srv, her: isHer(opp.sx))
                 // 4.76 (audit montre) : tant que personne ne sert, le bouton dit quoi faire au lieu d'être grisé (2,7:1)
                 if srv == nil {
@@ -1076,7 +1073,11 @@ struct ServerView: View {
                     }
                     .buttonStyle(PrimaryStyle())
                 }
-                if (opp.plan ?? []).isEmpty, let t = opp.tip, !t.isEmpty { Quote(t: t) }
+                Button { warm() } label: {
+                    Label("Échauffement d'abord", systemImage: "figure.tennis").font(.system(size: 14, weight: .heavy))
+                        .foregroundColor(.white).frame(maxWidth: .infinity, minHeight: 40)
+                        .background(Color.card).clipShape(Capsule())
+                }.buttonStyle(.plain)
             }
         }
         .navigationTitle("C'est parti")
@@ -1106,37 +1107,41 @@ func winPtsFor(_ name: String?) -> Int? {
 struct PreMatchAce: View {
     let opp: WOpp
     var body: some View {
-        let step = (opp.plan ?? []).first { ($0.th ?? "") != "obj" && ($0.th ?? "") != "planb" }
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 7) {
-                AceBall(mood: "concentree", size: 40, replay: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(opp.name).font(.system(size: 14, weight: .heavy)).lineLimit(1)
-                        if !opp.rank.isEmpty { RankTag(r: opp.rank, size: 12) }
+        // 4.76 (audit montre, maquette validée) : la phrase du téléphone ; le plan et « Si tu gagnes » restent dans la fiche de l'adversaire
+        let first = opp.name.split(separator: " ").first.map(String.init) ?? opp.name
+        HStack(alignment: .top, spacing: 7) {
+            AceBall(mood: "concentree", size: 40, replay: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Toi contre \(first). On y va ensemble.").font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    if !opp.rank.isEmpty { RankTag(r: opp.rank, size: 11.5).foregroundColor(.secondary) }
+                    if let v = opp.fv, let d = opp.fd, v + d > 0 { Text("· bilan \(v)-\(d)").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
+                }
+            }
+            Spacer(minLength: 0)
+            if let p = opp.p { OddsBall(p: p, hex: opp.pc, size: 30) }
+        }
+    }
+}
+
+/// 4.76 (audit montre, maquette validée) : ta routine entre les points, les mêmes 3 étapes que sur le téléphone
+struct RoutineSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
+            HStack(spacing: 6) {
+                ForEach(Array(["Respire", "Tes cordes", "Ta cible"].enumerated()), id: \.offset) { i, t in
+                    HStack(spacing: 3) {
+                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.black)
+                            .frame(width: 15, height: 15).background(Circle().fill(Color.balle))
+                        Text(t).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    if let p = opp.p { HStack(spacing: 6) { OddsBall(p: p, hex: opp.pc, size: 26); Text("tes chances").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary) } } // 4.76 : une seule représentation des chances
-                    if let v = opp.fv, let d = opp.fd, v + d > 0 { Text("Face-à-face \(v)-\(d)").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary) }
                 }
-            }
-            if let st = step {
-                VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(t: "Ton plan")
-                    Text(st.t).font(.system(size: 13.5, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                    if let sub = st.s, !sub.isEmpty { Text(sub).font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
-            }
-            if opp.hom != false, let g = winPtsFor(opp.name) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(t: "Si tu gagnes", color: .secondary)
-                    Text("+\(g) pts au bilan").font(.system(size: 14, weight: .heavy)).foregroundColor(.gazon)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
             }
         }
+        .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
+        .accessibilityElement(children: .combine)
     }
 }
 
