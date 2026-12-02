@@ -6558,6 +6558,22 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .sup-bar small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .sup-bar .btn { width: auto; margin: 0; padding: 11px 18px; font-size: 14.5px; }
 .screen:has(.sup-bar) { padding-bottom: calc(180px + var(--sab)); }
+/* 4.79.0 (ami de Yann sur Android, 2/12) : la barre montre le choix Saison / Mensuel avant « Essayer » ; tuiles sans contour, choisie = fond doux de l'accent */
+.sup-bar.sup-bar2 { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; }
+.screen:has(.sup-bar2) { padding-bottom: calc(270px + var(--sab)); }
+.sup-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sup-t { position: relative; border: none; font: inherit; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 1px; line-height: 1.2; cursor: pointer; transition: background .2s; min-width: 0; }
+.sup-t b { font-size: 15px; font-weight: 700; padding-right: 22px; }
+.sup-t .sup-pr { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sup-t .sup-pr small { font-weight: 600; color: var(--muted); font-size: 12px; }
+.sup-t i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup-t.on { background: var(--balle-soft); }
+.sup-t.on i { color: var(--acc-ink, var(--ink)); }
+.sup-ck { position: absolute; top: 9px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, transparent); display: grid; place-items: center; font-size: 12px; font-weight: 900; line-height: 1; }
+.sup-t.on .sup-ck { background: var(--balle); color: var(--on-balle); }
+.sup-row { display: flex; align-items: center; gap: 10px; padding: 0 2px 0 10px; }
+.sup-q { display: flex; flex-direction: column; gap: 2px; margin: 6px 4px 0; }
+.sup-q b { font-size: 16px; } .sup-q span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
 /* Fiche joueur : classement avec sa balle, « Si tu gagnes / Si tu perds » à plat */
 .pl-top .rk-tag.pl-tagrk { flex: none; font-size: 15px; }
 .ff-odds.id-dock { margin-top: 40px; }

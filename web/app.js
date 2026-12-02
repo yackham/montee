@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.78.0",
+    VERSION: "4.79.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10933,6 +10933,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI.supPick = pick;
     // 4.50.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
     var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
+    // 4.79.0 (ami de Yann sur Android, 2/12 : « j'ai l'impression que ça m'abonne à l'année ») : on dit qu'on choisit, et que l'essai vaut pour les deux
+    s += '<div class="sup-q"><b>Choisis ta formule</b><span>Le mois offert vaut pour les deux. Tu ne paies qu\'à la fin, et seulement la formule choisie.</span></div>';
     s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
       var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
       return '<button class="plus-tier' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="pt-rd" aria-hidden="true"></span><span class="pt-l"><b>' + esc(p.name) + (p.best ? ' <i class="pt-tag">Recommandé</i>' : "") + "</b><small>" + esc(note) + '</small></span><span class="pt-r"><b>' + esc(price(p)) + "</b><small>" + esc(p.per) + "</small></span></button>";
@@ -10944,15 +10946,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="pw-tl">' +
         '<div class="on"><small>Aujourd\'hui</small><b>Tout Montée+ est ouvert</b><span>' + esc(nx ? "Ton plan contre " + nx.name + ", ton cap" + (IOS ? ", ta montre sans limite." : ", tes chances.") : "Ton bilan avec Ace, ton cap, tes plans de match" + (IOS ? ", ta montre sans limite." : ".")) + "</span></div>" +
         "<div><small>" + esc(fdate(tWarn)) + " · 3 jours avant la fin</small><b>Montée te prévient</b><span>Avec ce que ce mois t'a apporté. Tu décides à ce moment-là.</span></div>" +
-        "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Sauf si tu annules avant. Rien n'est prélevé pendant l'essai.</span></div></div></div>";
+        "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Seulement si tu n'as pas résilié. Résilier pendant l'essai = 0 € : " + (IOS ? "Réglages › ton nom › Abonnements." : "Google Play › Paiements et abonnements.") + "</span></div></div></div>";
     }
     if (STORE) {
-      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois offert")) + "</button>" +
-        (cur.id !== "plus_vie" ? '<span class="small pw-price">puis ' + esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment</span>" : "");
+      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois offert · " + esc(cur.name))) + "</button>" +
+        (cur.id !== "plus_vie" ? '<span class="small pw-price">puis ' + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu résilies pendant l'essai</span>" : "");
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
-      s += '<div class="sup-bar"><span class="grow"><b>' + (cur.id === "plus_vie" ? "À vie · " + esc(price(cur)) : "1 mois offert") + "</b><small>" + (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : "puis " + esc(price(cur)) + " " + esc(cur.per)) + '</small></span><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (cur.id === "plus_vie" ? "Acheter" : "Essayer") + "</button></div>";
+      // 4.79.0 : le choix de la formule est DANS la barre (avant, « Essayer » prenait la Saison sans la montrer)
+      var subs = CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie"; });
+      s += '<div class="sup-bar sup-bar2"><div class="sup-tabs" role="radiogroup" aria-label="Formule">' + subs.map(function (p) {
+        var on = pick === p.id;
+        return '<button class="sup-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="sup-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><b>" + esc(p.name) + '</b><span class="sup-pr">' + esc(price(p)) + " <small>/ " + esc(p.per.replace(/^par /, "")) + "</small></span><i>" + (p.id === "plus_saison" ? (supPerMonth(price(p)) ? "soit " + esc(supPerMonth(price(p))) + " par mois" : "la plus avantageuse") : "le plus souple") + "</i></button>";
+      }).join("") + '</div><div class="sup-row"><span class="grow"><b>' + (cur.id === "plus_vie" ? "À vie · " + esc(price(cur)) : "1 mois offert") + "</b><small>" + (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : "puis " + esc(price(cur)) + " " + esc(cur.per) + " · rien à payer avant") + '</small></span><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (cur.id === "plus_vie" ? "Acheter" : "Essayer") + "</button></div></div>";
       s += '<p class="small plus-legal"><a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions d\'utilisation</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
