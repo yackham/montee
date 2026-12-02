@@ -987,7 +987,16 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             var out = [[String: Any]]()
             if let ps = try? await Product.products(for: ids) {
-                for p in ps { out.append(["id": p.id, "price": p.displayPrice]) }
+                for p in ps {
+                    var o: [String: Any] = ["id": p.id, "price": p.displayPrice]
+                    // 4.79.0 : « 1 mois offert » seulement si l'App Store propose vraiment un essai gratuit à ce joueur
+                    if let sub = p.subscription {
+                        let free = sub.introductoryOffer?.paymentMode == .freeTrial
+                        let ok = await sub.isEligibleForIntroOffer
+                        o["trial"] = free && ok
+                    }
+                    out.append(o)
+                }
             }
             call.resolve(["products": out])
         }
