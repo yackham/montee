@@ -5787,6 +5787,7 @@ button.ts-t { position: relative; padding-right: 30px; }
 @media (prefers-reduced-motion: reduce) { .mx-ml, .mx-mr, .ts-bar.mx i { animation: none !important; opacity: 1; transform: none !important; } }
 /* 3.75 : petites touches d'humour (une par écran, chantier/09) */
 .jk { margin: 0; font-size: 13px; line-height: 1.35; font-style: italic; color: var(--muted); }
+.jk.jk-y { display: block; margin-top: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .card.empty .jk { margin-top: 2px; }
 .strc1-a .jk { display: block; margin-top: 2px; font-size: 12.5px; }
 .pj-p .jk { margin-top: 4px; }
