@@ -10053,6 +10053,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else R.server = srv(R.gi);
     return R;
   }
+  // 4.70.0 : le mode match (depuis la fiche d'un adversaire) garde ses jeux au format du match en direct (play.js : G = { f, fmt, s }),
+  // pour que la fiche ait « Ton match, jeu par jeu », « Mon bilan » et « Tes chiffres » (avant, seul le score était gardé)
+  function mmGl(L, R) {
+    var q = (R.games || []).map(function (x) { return x.w === "me" ? "1" : "0"; }), s = [];
+    R.sets.forEach(function (x) {
+      if (x.sup) { s.push({ g: "", tb: [x.g[0], x.g[1]] }); return; }
+      if (x.tbl != null) { var hi = x.tbl >= 6 ? x.tbl + 2 : 7; s.push({ g: q.splice(0, 12).join("") + (x.w === 0 ? "1" : "0"), tb: x.w === 0 ? [hi, x.tbl] : [x.tbl, hi] }); return; }
+      s.push({ g: q.splice(0, x.g[0] + x.g[1]).join("") });
+    });
+    if (q.length) s.push({ g: q.join("") });
+    return (R.games || []).length >= 4 ? { f: L.srv0 === "him" ? 1 : 0, fmt: L.fmt === "stb" ? "stb" : "3", s: s } : null;
+  }
   function mmScore(R) {
     return R.sets.map(function (x) { return x.sup ? x.g[0] + "-" + x.g[1] : x.g[0] + "-" + x.g[1] + (x.tbl != null ? "(" + x.tbl + ")" : ""); }).join(" ");
   }
@@ -24330,6 +24342,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var sc = mmScore(R) + (!R.done && (R.cur[0] + R.cur[1]) ? (R.sets.length ? " " : "") + R.cur[0] + "-" + R.cur[1] : "");
       var sc0 = (S.scout || {})[L.id], pr = (sc0 && sc0.profil) || {};
       UI.mmPrefill = { opp: [pr.prenom ? pr.prenom.charAt(0) + pr.prenom.slice(1).toLowerCase() : "", pr.nom || ""].join(" ").trim() || L.name, rank: T.normRank(pr.classement || L.rank) || "", r: res, score: sc, minutes: Math.max(1, Math.round(((L.t1 || Date.now()) - L.t0) / 60000)), feel: L.feel || null };
+      var glM = mmGl(L, R); if (glM) UI.mmPrefill.gl = glM;
       var plD = planOf(L.id); if (plD && !plD.hom) UI.mmPrefill.kind = "amical";
       S.plans = (S.plans || []).filter(function (x) { return x.id !== String(L.id); });
       S.mmLive = null; save(); UI.mmOpen = null; UI.mmEnd = false; mmWake(false); UI.draft = null; go("match/new");
