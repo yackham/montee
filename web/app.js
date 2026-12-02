@@ -15177,7 +15177,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="card npp"><div class="npp-h"><span class="eyebrow">Ton prochain pas</span><span class="small">choisi par Ace</span></div>' +
       '<div class="npp-a">' + coBall("np:" + x.k, x.k === "drill" ? "concentree" : "joie") + "<p><b>" + esc(x.h) + "</b> " + esc(x.s) + "</p></div>";
     var w = x.w.filter(Boolean); if (w.length) s += '<div class="kp-enc npp-w"><div class="kp-eh"><span>Pourquoi celui-là</span></div>' + w.map(function (t) { return '<span class="npp-r"><b aria-hidden="true">✓</b> ' + esc(t) + "</span>"; }).join("") + "</div>";
-    s += '<div class="npp-b">' + x.go + (L.length > 1 ? '<button class="btn soft" data-a="npNext">Autre chose</button>' : "") + "</div>";
+    // 4.73.2 (Yann, 2/12 : boutons écrasés, « Autre chose » sortait de la carte) : la paire de boutons commune .btn-pair, le principal à droite
+    s += '<div class="btn-pair">' + x.go.replace('class="btn balle"', 'class="btn balle small"') + (L.length > 1 ? '<button class="btn soft small" data-a="npNext">Autre chose</button>' : "") + "</div>";
     var ap = [];
     if (ch && ch.drill && x.k !== "drill") ap.push(["y", "Cette semaine", ch.drill[0] + ", à l'entraînement"]);
     if (ch && ch.goal) ap.push(["n", x.k === "match" ? "Au match" : "Au prochain match", ch.goal.l]);
