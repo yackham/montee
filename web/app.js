@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.73.0",
+    VERSION: "4.73.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -16335,7 +16335,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var P = null; try { P = pointDuJour(ctx()); } catch (e) {} if (!P) return null;
       // 4.19.0 (Yann, 26/11) : même sobriété que la carte : Ace devant le titre, rubriques d'une seule couleur, pictos discrets
       return { title: "Ton point du jour", body: '<div class="pdj-hero pdj-v2">' + coBall("pdjh", P.mood, "sm") + "<b>" + esc(P.title) + '</b></div><div class="card pdj-secs pdj-v2">' +
-        P.secs.map(function (x) { return '<div class="pdj-s"><i>' + x.ic + "</i><div><b>" + x.t + "</b><p>" + x.b + "</p></div></div>"; }).join("") + "</div>" };
+        P.secs.map(function (x) { return '<div class="pdj-s"><i' + (x.col ? ' style="--c:' + x.col + '"' : "") + ">" + x.ic + "</i><div><b>" + x.t + "</b><p>" + x.b + "</p></div></div>"; }).join("") + "</div>" };
     },
     // 3.31 : fiches ouvertes depuis l'accueil (on reste sur l'accueil)
     forme: function () {
