@@ -259,6 +259,40 @@ final class MatchVM: ObservableObject {
         if let l = live, let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: key) }
         else { UserDefaults.standard.removeObject(forKey: key) }
         shareScore()
+        pushLive()
+    }
+
+    /// 4.83 (Yann, 2/12, option B) : chaque point part tout de suite vers l'iPhone, qui suit le match en direct (écran du coach,
+    /// écran verrouillé). Les points tels que la montre les garde ; l'iPhone fait les chiffres avec son propre calcul (play.js).
+    private func pushLive() {
+        guard let l = live else { PhoneLink.shared.sendLive(nil); return }
+        let M = state
+        let over = l.t1 != nil || l.forced != nil || l.sent || M.winner != nil
+        let fmt = l.fmt == "stb" ? "stb" : "full"
+        var d: [String: Any] = ["k": l.t0.timeIntervalSince1970 * 1000, "name": l.name, "rank": l.rank, "fmt": fmt, "srv0": l.srv0,
+                                "ev": l.ev.map { $0.rawValue }.joined(), "pts": [M.pointText(0), M.pointText(1)], "srvMe": M.server == 0,
+                                "chg": !over && showChange, "over": over]
+        if let s = l.sx { d["sx"] = s }
+        if let h = l.how, !h.isEmpty { d["how"] = h }
+        if let f = l.feel, !f.isEmpty { d["feel"] = f }
+        if l.pausedAt != nil { d["pause"] = true }
+        let w = Workout.shared
+        if w.avg > 0 { d["hr"] = ["avg": w.avg, "max": w.maxBpm] }
+        if !over && showChange, let c = cue(M) { d["cue"] = ["id": c.id, "t": c.t, "s": c.s] }
+        // l'écran verrouillé de l'iPhone (même structure que MonteeMatchAttributes) : sets finis, puis le set en cours
+        var me = M.sets.map { $0.a }, him = M.sets.map { $0.b }
+        if !over || M.games[0] + M.games[1] > 0 { me.append(M.games[0]); him.append(M.games[1]) }
+        let setNo = M.sets.count + 1
+        let setName = setNo == 1 ? "1er set" : "\(setNo)e set"
+        let ptsNow = M.pointText(0) + "-" + M.pointText(1)
+        var setLab = (M.superTB ? "Super tie-break" : setName) + " · " + ptsNow
+        if over { setLab = M.winner == 0 ? "Match gagné" : "Match terminé" }
+        var tip = "En direct de ta montre"
+        if let c = d["cue"] as? [String: String], let t = c["t"] { tip = t }
+        let la: [String: Any] = ["opp": l.name, "rank": l.rank, "title": "En direct de ta montre", "me": me, "him": him, "cur": max(0, me.count - 1),
+                   "serveMe": M.server == 0, "setLab": setLab, "tip": tip, "over": over]
+        d["la"] = la
+        PhoneLink.shared.sendLive(d)
     }
 
     /// Score pour la complication « Score en direct »
@@ -423,7 +457,7 @@ final class MatchVM: ObservableObject {
     /// 3.42 : la consigne du changement de côté, choisie au moment du changement (pas pendant l'affichage)
     func pickCue(_ M: MatchState, _ l: inout Live) {
         let st = gameStreak(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
-        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx))
+        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx), drop: serveDrop(srv0: l.srv0, fmt: l.fmt, ev: l.ev))
         guard !cands.isEmpty else { l.cueId = nil; return }
         var seen = l.cueN ?? [:]
         var best = cands[0], bestS = Int.min
