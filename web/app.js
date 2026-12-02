@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.76.0",
+    VERSION: "4.76.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1025,7 +1025,8 @@
     if (SK) { html = (kidBlocked(parts) || parts[0] === "reglages" ? html : kidVoice(html)).replace(/<div class="screen[^"]*">/, function (m) { return m + kidBand(); }); document.body.classList.add("kid-on"); } else document.body.classList.remove("kid-on"); // 4.15 : son profil, dit en haut de chaque écran
     var kvFrom = html.length; // 4.18.1 : les feuilles ouvertes sur son profil sont aussi à la 3e personne (pas « Profils », ni la conversation d'Ace)
     if (UI.mmOv) { html += UI.mmOv; UI.mmOv = null; }
-    else html += mmPill() || mdPill() || sjPill();
+    // 4.76.1 (Yann, 2/12 : « le toast arrive sur le bouton final ») : la pastille du match ne vient jamais sur un écran qui a son bouton fixé en bas (formulaire du match, Enregistrer, Partager…)
+    else if (!(parts[0] === "match" && parts[1] === "new") && !/class="(savebar|gw-b|sup-bar|dx-dock|tz-cta)[ "]/.test(html)) html += mmPill() || mdPill() || sjPill();
     if (UI.menu) html += menuHtml();
     if (UI.leaveAsk) html += leaveSheet();
     if (UI.sheet) html += sheetHtml();
@@ -18339,7 +18340,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="dx-ok ace-multi">' + aceX("md:shr", "fier", 64, { cheek: 1 }) + '<div><span class="dx-okc">✓ Match enregistré</span><b>' + (perf ? "Celle-là, elle se montre." : "Tu la montres ?") + "</b><p>" + (perf ? "Ta perf contre un " + esc(rk) + " est dans ta saison. Tu la partages ?" : "Ta victoire est dans ta saison. Une image prête pour Instagram, WhatsApp ou Messages.") + "</p></div></div>" +
       (img ? '<div class="dx-pv"><img src="' + img + '" alt="Aperçu de l\'image partagée"' + (f === "916" ? ' class="st"' : "") + "></div>" : "") +
       '<div class="md-card"><div class="dx-mini"><small>Pour</small>' + mdSeg("shvFmtP", [{ l: "Publication", s: "format 4:5", v: "45", on: f === "45" }, { l: "Story", s: "format 9:16", v: "916", on: f === "916" }]) + "</div></div>" +
-      '<button class="dx-go" data-a="shareNow" data-v="' + esc(m.id) + '">' + (perf ? "Partager ma perf" : "Partager ma victoire") + '</button><button class="md-lnk" data-a="shareLater" data-v="' + esc(m.id) + '">Plus tard</button></div>';
+      '<div class="dx-dock"><button class="dx-go" data-a="shareNow" data-v="' + esc(m.id) + '">' + (perf ? "Partager ma perf" : "Partager ma victoire") + '</button><button class="md-lnk" data-a="shareLater" data-v="' + esc(m.id) + '">Plus tard</button></div></div>'; /* 4.76.1 (Yann) : « Plus tard » visible sans défiler, les deux boutons fixés en bas */
   };
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
