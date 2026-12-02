@@ -1889,7 +1889,7 @@
       bon.map(function (r) { return row(esc(r.label), r.pts, r.key === "bonusCh" ? chSub : ""); }).join("") +
       (C && !bon.some(function (r) { return r.key === "bonusCh"; }) ? row("Bonus championnat (indivs)", 0, chSub) : "") +
       (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
-    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + (A.up ? jkY("out", E.iso(A.release) + A.n) : "") + "</span></div>" +
+    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + (A.up && A.n >= 2 && jk("y-poule-" + A.n) ? '<span class="jk jk-y">' + esc(((["", "", "Deux", "Trois", "Quatre", "Cinq", "Six"])[A.n] || A.n) + " matchs, " + (["", "", "deux", "trois", "quatre", "cinq", "six"][A.n] || A.n) + " victoires. C'est le programme.") + "</span>" : "") + "</span></div>" +
       '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
       '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn' + (A.up ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
@@ -11160,7 +11160,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<b class="ch-h">' + esc(fmtHours(ci.last7)) + " de tennis en 7 jours : lève le pied</b>" + bars +
         '<span class="small">Ta moyenne : ' + esc(fmtHours(ci.avg)) + " par semaine." + (zt ? " Tes meilleurs résultats arrivent après <b>" + zt + "</b> de tennis la semaine d'avant." : "") + " Avant ton prochain match : une séance courte, sans match, et du repos la veille.</span>";
     } else {
-      s += '<b class="ch-h">Pas de tennis depuis ' + ci.since + " jours</b>" +
+      s += '<b class="ch-h">Pas de tennis depuis ' + ci.since + " jours</b>" + jkY("pause", key) +
         '<span class="small">' + (ci.comeback.n >= 3 ? "Tes " + plural(ci.comeback.n, "match", "matchs") + " après une coupure de 10 jours ou plus : " + ci.comeback.v + " V sur " + ci.comeback.n + ". " : "") + "Avant ton prochain match, une séance d'une heure avec ta raquette de match pour retrouver tes repères.</span>";
     }
     return s + '<button class="linkbtn" data-a="chargeHide" data-v="' + key + '" style="align-self:flex-start;padding:4px 0 0;min-height:0">Compris</button></div>';
@@ -11755,7 +11755,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
       '<span class="sr-only">' + num + " sur " + of + " points pour " + esc(tgt) + '</span><span class="h3-num" aria-hidden="true"><b>' + num + '</b><span>/ ' + of + " pts pour <b>" + esc(tgt) + "</b></span></span>" + gauge +
-      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("monte", E.iso(p.release)) : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
+      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
   }
 
 
@@ -11916,16 +11916,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // juste après, en petit italique. Mêmes garde-fous que jk() : un par écran, 3 semaines entre deux. Aucune vraie personne citée.
   // Après une défaite : seulement « rebond » (rassurant, jamais une blague sur le score).
   // Yann (2/12 23 h 32) : la phrase seule, sèche. Jamais de rallonge qui commente la blague (« Elle l'était », « Toi, tu l'as fait »).
-  var JK_Y = {
-    ose: ["Qui ne tente rien n'a pas de points.", "100 % des gagnants ont tenté leur chance.", "Petit à petit, la balle fait son classement."],
-    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier."],
-    fav: ["Le seul piège : te croire déjà sous la douche.", "Favori, c'est un pronostic, pas un résultat."],
-    rev: ["Il t'a battu une fois, pas pour toujours.", "Fais-le ou ne le fais pas, il n'y a pas d'essai."],
-    ouvert: ["Le point le plus important, c'est le suivant.", "Ton adversaire aussi a mal dormi.", "Que la balle soit avec toi."],
-    win: ["Tout vient à point à qui sait servir.", "Le talent gagne des jeux, la tête gagne des matchs.", "100 % des gagnants ont tenté leur chance.", "Parole de balle : je préfère quand c'est toi qui tapes."],
-    monte: ["Petit à petit, la balle fait son classement.", "Tout vient à point à qui sait servir."],
-    rebond: ["Parole de balle : on se fait taper dessus, et on rebondit.", "On ne perd jamais : on gagne ou on apprend.", "Le point le plus important, c'est le suivant."],
-    vide: ["Le meilleur moment pour jouer un match, c'était hier. Le deuxième, c'est ce week-end."]
+  var JK_Y = { // phrases validées une à une par Yann (page Oui / Non du 2/12, 23 h 41) : n'ajouter que ce qu'il a validé
+    ouvert: ["Que la balle soit avec toi.", "Le point le plus important, c'est le suivant.", "Ton adversaire aussi a mal dormi.", "Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas, il n'y a pas d'essai."],
+    fav: ["Le seul piège : te croire déjà sous la douche.", "Les matchs gagnés d'avance n'existent que sur le papier."],
+    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi."],
+    rev: ["La revanche est un plat qui se mange en deux sets.", "Il garde un bon souvenir de votre dernier match. Change-lui ça."],
+    win: ["Tout vient à point à qui sait servir.", "Le talent gagne des jeux, la tête gagne des matchs.", "Parole de balle : je préfère quand c'est toi qui tapes.", "Les points, c'est comme les balles neuves : ça fait toujours plaisir."],
+    perf: ["Le classement dit ce que tu étais. Ce match dit ce que tu es.", "Ça, c'est une perf qu'on encadre."],
+    rebond: ["Parole de balle : on se fait taper dessus, et on rebondit.", "On ne perd jamais : on gagne ou on apprend."],
+    serre: ["Un match serré perdu, c'est un match serré gagné qui se prépare.", "Deux points de plus et on parlait d'autre chose."],
+    ose: ["Qui ne tente rien n'a pas de points.", "Petit à petit, la balle fait son classement."],
+    reste: ["Rome ne s'est pas faite en un jour. Ton classement non plus.", "Le classement prend son temps. Toi aussi, tu as le droit."],
+    insc: ["Ce qui est fait n'est plus à faire.", "Le plus dur est fait. Enfin, presque."],
+    vide: ["Le meilleur moment pour jouer un match, c'était hier. Le deuxième, c'est ce week-end.", "Rien ici. Ta raquette commence à prendre la poussière."],
+    pause: ["Ta raquette demande de tes nouvelles.", "Le tennis, c'est comme le vélo. Sauf qu'il faut quelqu'un en face."],
+    entr: ["Ce que tu travailles ici, il ne le verra pas venir.", "La sueur de l'entraînement, ce sont des points en match."],
+    montre: ["Tout vient à point à qui sait servir.", "Jeu, set et sourire."]
   };
   // Une phrase stable pour un même objet (seed), la suivante de la famille si elle vient de servir
   function jkY(fam, seed) { var t = jkYTxt(fam, seed); return t ? '<span class="jk jk-y">' + esc(t) + "</span>" : ""; }
@@ -14691,7 +14697,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
     else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
     else t += " On regarde la suite ?";
-    t += jkY(p.status === "montee" ? "monte" : "win", m.id);
+    t += jkY(perf ? "perf" : "win", m.id);
     return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: perf ? "fier" : "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
   // 3.75 : après ta dernière défaite (60 j), Ace arrive déçue puis se concentre sur la suite (jamais de fête)
@@ -14710,7 +14716,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var o = E.idx(T.normRank(m.oppRank || "")), cur = null; try { cur = ctx().cur; } catch (e) {}
     // 4.28.0 : compté à la montre, Ace dit où le match s'est joué (même lecture que « Ton match, point par point »)
     var t = W ? "<b>" + esc(W.say) + "</b> " + esc(W.facts) + " On regarde pourquoi ?" : "<b>" + (tight ? "Ça s'est joué à rien." : "Pas ton jour, ça arrive.") + "</b>" + (o != null && cur != null && o > cur ? " En face, il était mieux classé : ce n'est pas une contre-perf." : "") + " On regarde ce qui vient ensuite ?";
-    t += jkY("rebond", m.id);
+    t += jkY(tight ? "serre" : "rebond", m.id);
     return coachBubble("mt", [{ id: "mt:loss:" + m.id, mood: "decue", t: t, act: { l: "On en parle", a: "ace", v: "loss" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
 
@@ -24060,7 +24066,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     hcAdd: function (el) {
       var x = hcSessions().filter(function (y) { return y.id === el.dataset.id; })[0]; if (!x) return;
       S.trainings = S.trainings || []; var t = hcTraining(x); S.trainings.push(t); hcDone(x.id, "added"); save(); hcSync();
-      toast("Entraînement ajouté : " + fmtDur(t.minutes) + " de jeu" + (t.racketId ? "." : ". Choisis la raquette quand tu veux.")); render();
+      toast("Entraînement ajouté : " + fmtDur(t.minutes) + " de jeu" + (t.racketId ? "." : ". Choisis la raquette quand tu veux.") + ((function (x) { return x ? " " + x : ""; })(jkYTxt("entr", t.id || t.date)))); render();
     },
     hcIgnore: function (el) { hcDone(el.dataset.id, "ignored"); save(); hcSync(); render(); },
     follow: function (el) {
@@ -24271,7 +24277,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var i = S.trainings.findIndex(function (x) { return x.id === clean.id; });
       if (i >= 0) S.trainings[i] = clean; else S.trainings.push(clean);
       S.onboarded = true; save(); UI.draft = null;
-      toast(clean.feel === 5 && jk("r-top", true) ? "En feu. Tes jambes en reparleront demain." : i >= 0 ? "Entraînement mis à jour." : "Entraînement ajouté : " + fmtDur(clean.minutes) + " de jeu.", true);
+      toast(clean.feel === 5 && jk("r-top", true) ? "En feu. Tes jambes en reparleront demain." : i >= 0 ? "Entraînement mis à jour." : "Entraînement ajouté : " + fmtDur(clean.minutes) + " de jeu." + ((function (x) { return x ? " " + x : ""; })(jkYTxt("entr", clean.id || clean.date))), true);
       if (i >= 0) back(); else { UI.actTab = "t"; go("palmares"); }
     },
     delTraining: function () {
