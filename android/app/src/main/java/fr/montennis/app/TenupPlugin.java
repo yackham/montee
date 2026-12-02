@@ -646,7 +646,10 @@ public class TenupPlugin extends Plugin {
             for (com.android.billingclient.api.ProductDetails d : list) {
                 String pr = MonteeBilling.priceOf(d);
                 if (pr == null) continue;
-                JSObject o = new JSObject(); o.put("id", d.getProductId()); o.put("price", pr); arr.put(o);
+                JSObject o = new JSObject(); o.put("id", d.getProductId()); o.put("price", pr);
+                // 4.79.0 : l'app ne promet « 1 mois offert » que si Google Play propose vraiment un essai à ce joueur (offre active + éligible)
+                if (d.getSubscriptionOfferDetails() != null) o.put("trial", MonteeBilling.hasTrial(d));
+                arr.put(o);
             }
             JSObject r = new JSObject(); r.put("products", arr); call.resolve(r);
         });
