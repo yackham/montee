@@ -7,8 +7,10 @@
   "use strict";
 
   // Le match rejoué point par point (doubles fautes, balles de break, jeu gagné par qui)
-  function replay(ev, srv0, fmt) {
-    var M = { sets: [], games: [0, 0], pts: [0, 0], inTB: false, sup: false, tbFirst: 0, gi: 0, second: false, win: null }, out = [], gameStart = 0;
+  // 4.83 (lot 2) : bG = les jeux déjà saisis au téléphone avant que la montre reprenne le match (format G) ; les points repartent de ce score.
+  function replay(ev, srv0, fmt, bG) {
+    var B = bG ? baseOf(bG) : null;
+    var M = { sets: B ? B.sets : [], games: B ? B.games : [0, 0], pts: [0, 0], inTB: false, sup: false, tbFirst: 0, gi: B ? B.gi : 0, second: false, win: null }, out = [], gameStart = 0;
     var srvFor = function (gi) { return gi % 2 === 0 ? srv0 : 1 - srv0; };
     var cur = function () { if (M.inTB) { var n = M.pts[0] + M.pts[1], k = n === 0 ? 0 : Math.floor((n + 1) / 2); return k % 2 === 0 ? M.tbFirst : 1 - M.tbFirst; } return srvFor(M.gi); };
     var won = function () { return [M.sets.filter(function (x) { return x.a > x.b; }).length, M.sets.filter(function (x) { return x.b > x.a; }).length]; };
@@ -64,9 +66,9 @@
   }
 
   // Tout ce qu'on lit d'un match compté à la montre : des faits, pas de phrases (les phrases sont dans l'app)
-  function read(ev, srv0, fmt, evT, how) {
+  function read(ev, srv0, fmt, evT, how, bG) {
     if (!ev || srv0 == null) return null;
-    var R = replay(ev, srv0, fmt || "full"), P = R.pts; if (P.length < 20) return null;
+    var R = replay(ev, srv0, fmt || "full", bG), P = R.pts; if (P.length < 20) return null;
     // les jeux, dans l'ordre (tie-break = un jeu)
     var games = [], key = null;
     P.forEach(function (p) { var k = p.set + ":" + p.g[0] + "-" + p.g[1] + (p.tb ? "t" : ""); if (k !== key) { key = k; games.push({ set: p.set, s: p.s, tb: p.tb, pts: [] }); } games[games.length - 1].pts.push(p); });
@@ -248,8 +250,15 @@
 
   // 4.76 (Yann, 2/12) : le match compté à la montre, point par point, remis en jeux (G) : il s'ouvre dans la même fin de match
   // que le match en direct du téléphone. Le jeu pas fini (match arrêté) n'est pas compté.
-  function toGames(ev, srv0, fmt) {
-    var R = replay(ev, srv0, fmt), G = { f: srv0 ? 1 : 0, fmt: fmt === "stb" ? "stb" : "3", s: [] }, cur = null;
+  // Le score de départ d'un match repris par la montre : sets finis, jeux du set en cours, jeux joués (un tie-break compte pour un)
+  function baseOf(bG) {
+    var A = games(bG), st = gameState(bG), sets = [];
+    A.sets.forEach(function (x, k) { if (k < bG.s.length - 1 || st.setOver) sets.push(x.stb ? { a: x.tb[0], b: x.tb[1] } : { a: x.me, b: x.him }); });
+    var gi = A.games.length + A.sets.filter(function (x) { return x.stb; }).length;
+    return { sets: sets, games: st.setOver ? [0, 0] : [st.a, st.b], gi: gi, n: A.games.length };
+  }
+  function toGames(ev, srv0, fmt, bG) {
+    var R = replay(ev, srv0, fmt, bG), G = bG ? JSON.parse(JSON.stringify(bG)) : { f: srv0 ? 1 : 0, fmt: fmt === "stb" ? "stb" : "3", s: [] }, cur = null;
     var flush = function () {
       if (!cur || cur.w == null) return;
       var st = G.s[cur.set] || (G.s[cur.set] = { g: "" });
@@ -305,7 +314,7 @@
   function feelAfter(fl, m) {
     if (!fl || !fl.length) return null;
     var units = [], u;
-    if (m.wev && m.wev.length) { u = "points"; replay(m.wev, m.wsrv || 0, m.wfmt || "full").pts.forEach(function (p) { if (!p.sup) units.push({ set: p.set, g: p.g[0] + p.g[1], w: p.w === 0 }); }); }
+    if (m.wev && m.wev.length) { u = "points"; replay(m.wev, m.wsrv || 0, m.wfmt || "full", m.wbase).pts.forEach(function (p) { if (!p.sup) units.push({ set: p.set, g: p.g[0] + p.g[1], w: p.w === 0 }); }); }
     else if (m.gl) { u = "jeux"; var A = games(m.gl); if (!A) return null; A.games.forEach(function (g) { if (!g.tb) units.push({ set: g.set, g: g.a + g.b, w: !!g.w }); }); }
     else return null;
     var span = u === "points" ? 2 : 4, cnt = function (f) { var x = units.filter(f); return { won: x.filter(function (y) { return y.w; }).length, n: x.length }; };
@@ -320,9 +329,9 @@
 
   // 4.83 (Yann, 2/12) : ton service jeu par jeu, pour voir s'il baisse en plein match (écran du téléphone qui suit la montre, et Ace).
   // Jeux de service finis, hors tie-break. « Avant » = tous les jeux d'avant les 2 derniers. Même règle dans Engine.swift (serveDrop) : à garder identiques.
-  function srvTrend(ev, srv0, fmt) {
+  function srvTrend(ev, srv0, fmt, bG) {
     if (!ev || srv0 == null) return null;
-    var R = replay(ev, srv0, fmt || "full"), G = [], cur = null;
+    var R = replay(ev, srv0, fmt || "full", bG), G = [], cur = null;
     R.pts.forEach(function (p) {
       if (p.s !== 0 || p.tb) { cur = null; return; }
       var key = p.set + "|" + (p.g[0] + p.g[1]);
@@ -341,7 +350,7 @@
     return { games: G, all: sum(G), last: last, before: before, drop: drop, dfFirst: dfAt ? { set: dfAt.set, no: dfAt.no } : null };
   }
 
-  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
+  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, baseOf: baseOf, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);
