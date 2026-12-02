@@ -11903,7 +11903,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Après une défaite : seulement « rebond » (rassurant, jamais une blague sur le score).
   // Yann (2/12 23 h 32) : la phrase seule, sèche. Jamais de rallonge qui commente la blague (« Elle l'était », « Toi, tu l'as fait »).
   var JK_Y = {
-    ose: ["Qui ne tente rien n'a pas de points.", "100 % des gagnants ont tenté leur chance.", "Petit à petit, la balle fait son classement.", "Parole de balle : passer le filet, ce n'est pas si dur. Je le fais toute la journée."],
+    ose: ["Qui ne tente rien n'a pas de points.", "100 % des gagnants ont tenté leur chance.", "Petit à petit, la balle fait son classement."],
     out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier."],
     fav: ["Le seul piège : te croire déjà sous la douche.", "Favori, c'est un pronostic, pas un résultat."],
     rev: ["Il t'a battu une fois, pas pour toujours.", "Fais-le ou ne le fais pas, il n'y a pas d'essai."],
@@ -11916,7 +11916,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Une phrase stable pour un même objet (seed), la suivante de la famille si elle vient de servir
   function jkY(fam, seed) {
     var L = JK_Y[fam]; if (!L) return ""; var h = 0; String(seed || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; });
-    for (var k = 0; k < L.length; k++) { var i = (h + k) % L.length; if (jk("y-" + fam + "-" + i)) return '<span class="jk jk-y">' + esc(L[i]) + "</span>"; }
+    // « Parole de balle » (Yann, 2/12 23 h 34 : drôle, mais pas à toutes les sauces) : 15 jours au moins entre deux, toutes familles confondues
+    var o = S.jk || {}, pb = o["y-pdb"], d = E.iso(today()), pbOk = !pb || pb === d || dGap(pb) <= -15;
+    for (var k = 0; k < L.length; k++) { var i = (h + k) % L.length, isPb = /^Parole de balle/.test(L[i]); if (isPb && !pbOk) continue;
+      if (jk("y-" + fam + "-" + i)) { if (isPb && pb !== d) { (S.jk || (S.jk = {}))["y-pdb"] = d; try { save(); } catch (e) {} } return '<span class="jk jk-y">' + esc(L[i]) + "</span>"; } }
     return "";
   }
   function coMem() { var m = S.coach || (S.coach = {}); delete m.no; delete m.scr; /* 4.25.2 : mémoire de « Pas utile » retirée */ m.seen = m.seen || {}; m.op = m.op || {}; return m; }
