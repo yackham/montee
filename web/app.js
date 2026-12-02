@@ -14578,11 +14578,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       E.ECHELONS.slice(0, 22).map(function (e) { return '<option' + (m.oppRank === e ? " selected" : "") + ">" + e + "</option>"; }).join("") + '<option value="N°"' + (/^N°/.test(m.oppRank) ? " selected" : "") + ">Numéroté</option>";
     var c = ctx(), pts = countedMap(c.proj.next)[m.id];
     var s = '<div class="screen">' + topbar(isNew ? "Nouveau match" : "", isNew ? "" : (annotated(m) ? "Fiche du match" : "À annoter"),
-      (!isNew && m.result === "V" && !m.wo ? '<button class="iconbtn" data-a="shareWin" aria-label="Partager ma victoire" style="margin-right:6px">' + I.share + "</button>" : "") + (isNew || !isManual(m) ? "" : (UI.mEdit ? "" : '<button class="iconbtn" data-a="mEdit" aria-label="Modifier le match" style="margin-right:6px">' + I.edit + "</button>") + '<button class="iconbtn" data-a="delMatch" aria-label="Supprimer ce match">' + I.trash + "</button>"));
+      (isNew || !isManual(m) ? "" : (UI.mEdit ? "" : '<button class="iconbtn" data-a="mEdit" aria-label="Modifier le match" style="margin-right:6px">' + I.edit + "</button>") + '<button class="iconbtn" data-a="delMatch" aria-label="Supprimer ce match">' + I.trash + "</button>"));
     var official = !isNew && !isManual(m);
     var mA = isNew ? null : (S.matches.filter(function (x) { return x.id === m.id; })[0] || m), anA = null;
     if (mA && !mA.wo && (mA.result === "V" || mA.result === "D")) { try { anA = analyse(mA); } catch (e) {} }
-    if (official) s += officialCardHtml(m, pts, anA);
+    // 4.71.0 (Yann, maquette validée 2/12) : le partage d'une victoire = un vrai bouton sous le score (avant : petite icône en haut)
+    var shareB = !isNew && mA && mA.result === "V" && !mA.wo ? '<button class="btn mx-share" data-a="shareWin">' + I.share + "Partager ma " + (isPerfWin(mA) ? "perf" : "victoire") + "</button>" : "";
+    if (official) s += officialCardHtml(m, pts, anA) + shareB;
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
     // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
     var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
@@ -14592,9 +14594,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!isNew && !official) {
       s += '<div class="card ink" style="flex-direction:row;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:13px;color:var(--sub)">' + esc(fdate(m.date)) + " · " + esc((KINDS.filter(function (k) { return k[0] === m.kind; })[0] || ["", "Match"])[1]) + (m.comp ? '</span><span style="font-size:12px;color:var(--sub);line-height:1.3">' + esc(m.comp) : "") + '</span><span style="font-size:20px;font-weight:600">' + esc(nameCase(m.opp) || "Adversaire") + " · " + esc(m.oppRank) + '</span><span style="color:#E6E0D8">' + esc(m.score || "") + "</span></span>" +
         '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="height:32px;padding:0 12px;border-radius:16px;background:' + (m.result === "V" ? "var(--balle)" : "var(--terre-soft)") + ";color:" + (m.result === "V" ? "var(--on-balle)" : "var(--terre-dark)") + ';font-weight:700;display:flex;align-items:center">' + (m.result === "V" ? "Victoire" : "Défaite") + (m.wo ? " (WO)" : "") + "</span>" +
-        (m.result === "V" ? '<span style="color:var(--hl);font-weight:600;font-size:14px">' + (!counts(m) ? "ne compte pas" : pts != null ? "+" + (function () { var nt = matchNet(m, c); return nt != null && nt > 0 && nt < pts ? nt : pts; })() + " pts" : "hors quota") + "</span>" : "") + "</span></div>";
+        (m.result === "V" ? '<span style="color:var(--hl);font-weight:600;font-size:14px">' + (!counts(m) ? "ne compte pas" : pts != null ? "+" + ptsShown(m, c, pts) + " pts" : "hors quota") + "</span>" : "") + "</span></div>";
     }
-    if (!isNew && !official) s += playH + lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
+    if (!isNew && !official) s += shareB + playH + lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
     // 3.47 (Yann) : le face-à-face remonte sous l'en-tête du match (bilan + pastilles V/D), au lieu d'être tout en bas
     if (!isNew && m.opp && !isAnon(m.opp) && nameKey(m.opp).length >= 3) {
       var hk = nameKey(m.opp), hm = knownMatches(false).filter(function (x) { return x.opp && nameKey(x.opp) === hk && !x.wo && (x.result === "V" || x.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
@@ -20716,11 +20718,50 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     shvFoot(g, W, H, fmt, { cta: "Et toi, jusqu'où tu vas ?" }, ink, mut, ba);
     return cv;
   }
+  // 4.71.0 (Yann, maquette validée 2/12) : victoire = le score en vedette + Ace ; perf = « J'ai battu un 15/1. » en tête
+  function shvDrawWin(V, fmt) {
+    var W = 1080, st = fmt === "916", H = st ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), F = SHV_F, X = 78, MW = W - 2 * X, ink = "#F4F6F2", mut = "#A9AEB6", dim = "#6B7079", ba = "#D4E64A", acc = V.perf ? ba : "#6FC28F";
+    var bg = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, H * .75); bg.addColorStop(0, V.perf ? "#3B4A12" : "#24402E"); bg.addColorStop(.6, "#12151A"); bg.addColorStop(1, "#0B0D10"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var y = st ? (V.perf && V.rk ? 200 : 420) : 118; // 9:16 sans titre : le score descend vers le centre
+    g.fillStyle = acc; g.font = "800 34px " + F; shvSp(g, "7px"); g.fillText(V.perf ? "PERF" : "VICTOIRE", X, y); shvSp(g, "0px");
+    if (V.perf && V.rk) {
+      var hs = st ? 150 : 128; g.font = "800 " + hs + "px " + F; shvSp(g, "-4px"); g.fillStyle = ink; y += hs * 1.05; g.fillText("J'ai battu", X - 4, y); y += hs * .98;
+      g.fillText("un ", X - 4, y); var w1 = g.measureText("un ").width; g.fillStyle = ba; g.fillText(V.rk, X - 4 + w1, y); var w2 = g.measureText(V.rk).width; g.fillStyle = ink; g.fillText(".", X - 4 + w1 + w2, y); shvSp(g, "0px");
+    }
+    g.fillStyle = mut; g.font = "600 38px " + F; y += st ? 74 : 60; var cx = String(V.ctx || ""); while (g.measureText(cx).width > MW && cx.length > 8) cx = cx.slice(0, -2); if (cx !== String(V.ctx || "")) cx = cx.replace(/\s+\S*$/, "") + "…"; g.fillText(cx, X, y);
+    // le tableau de score : un set gagné s'écrit clair, un set perdu s'écrit gris
+    var sets = (V.sets || []).slice(0, 3), rh = st ? 190 : 160, py = y + (st ? 56 : 40), ns = sets.length, cw = st ? 150 : 132, fs = st ? 124 : 108;
+    g.fillStyle = "rgba(255,255,255,.06)"; shvRR(g, X, py, MW, rh * 2 + 40, 64); g.fill();
+    g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X + 54, py + 20 + rh, MW - 108, 3);
+    [[V.me, 0, null], [V.opp && V.opp.n, 1, V.opp && V.opp.rk]].forEach(function (r, i) {
+      var ry = py + 20 + i * rh, mid = ry + rh / 2, nx = X + 54, nmax = MW - 108 - ns * cw - 20;
+      g.fillStyle = i ? mut : ink; g.font = "800 56px " + F; var nm = String(r[0] || ""); while (g.measureText(nm).width > nmax && nm.length > 3) nm = nm.slice(0, -1); if (nm !== String(r[0] || "")) nm = nm.trim() + "…";
+      g.fillText(nm, nx, r[2] ? mid - 6 : mid + 20);
+      if (r[2]) { g.fillStyle = ba; g.beginPath(); g.arc(nx + 15, mid + 38, 15, 0, 6.3); g.fill(); g.font = "800 42px " + F; g.fillText(r[2], nx + 44, mid + 53); }
+      g.textAlign = "center"; g.font = "900 " + fs + "px " + F;
+      sets.forEach(function (x, j) { var v = x[i], o = x[1 - i]; g.fillStyle = v > o ? ink : dim; g.fillText(String(v), X + MW - 54 - (ns - j - .5) * cw, mid + fs * .36); });
+      g.textAlign = "left";
+    });
+    y = py + rh * 2 + 40;
+    // pastilles : points gagnés, rang de la perf dans la saison
+    if ((V.pills || []).length) { y += st ? 44 : 32; var px = X; g.font = "800 40px " + F;
+      V.pills.forEach(function (pp) { var tw = g.measureText(pp[0]).width + 68; if (px + tw > X + MW) return; g.fillStyle = shvHex(pp[1], .16); shvRR(g, px, y, tw, 92, 46); g.fill(); g.fillStyle = pp[1]; g.fillText(pp[0], px + 34, y + 60); px += tw + 22; }); y += 92; }
+    // Ace et sa phrase, au-dessus du pied
+    var fy = H - (st ? 150 : 90), ar = st ? 150 : Math.max(80, Math.min(112, (fy - 110 - y - 40) / 2)), acy = fy - 110 - ar;
+    shvAce(g, X + ar, acy, ar);
+    var bx = X + ar * 2 + 34, bw = W - X - bx; g.font = "800 " + (st ? 50 : 44) + "px " + F; var ls = shvWrap(g, V.say || "", bw - 72).slice(0, 4), lh = st ? 62 : 54, bh = ls.length * lh + 64, by = Math.max(y + 24, acy - bh / 2); // la bulle à côté d'Ace, jamais sur les pastilles
+    g.fillStyle = ink; shvRR(g, bx, by, bw, bh, 44); g.fill(); g.beginPath(); g.moveTo(bx + 10, by + bh - 50); g.lineTo(bx - 22, by + bh + 4); g.lineTo(bx + 58, by + bh - 4); g.fill();
+    g.fillStyle = "#16181C"; ls.forEach(function (l, k) { g.fillText(l, bx + 36, by + 32 + lh * .78 + k * lh); });
+    shvFoot(g, W, H, fmt, { cta: "Calcule ta montée" }, ink, "#8E9387", ba);
+    return cv;
+  }
   function shvDraw(V, fmt) {
     var sty = V.stys ? (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) : V.sty;
     if (sty === "balle") return shvDrawBalle(V, fmt);
     if (sty === "tableau") return shvDrawTableau(V, fmt);
     if (sty === "parcours") return shvDrawParcours(V, fmt);
+    if (sty === "win") return shvDrawWin(V, fmt);
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 84, MW = W - 2 * X, col = V.col || "#D4E64A", ink = "#F4F2EE", mut = "#B9B7B0";
     g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H);
@@ -20803,14 +20844,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return cv;
   }
   // 4.59 : l'image d'une victoire (bouton de la fiche du match, et toast d'Ace après une perf)
+  function ptsShown(m, c, pts) { var nt = matchNet(m, c); return nt != null && nt > 0 && nt < pts ? nt : pts; }
+  // 4.71.0 : ce qu'Ace dit sur le visuel d'une victoire, tiré du score (une perf a sa phrase)
+  function winSay(m, perf) {
+    if (perf) return "Celle-là, on l'encadre.";
+    var st = setsOf(m.score).filter(function (x) { return x && x.length === 2; }), lost = 0, close = true;
+    st.forEach(function (x, i) { if (i < 2) { lost += x[1]; if (x[0] - x[1] > 2 && !(x[0] === 7)) close = false; } });
+    if (st.length >= 3) return "Gagné au 3e set : tu n'as rien lâché.";
+    if (st.length === 2 && close) return "Deux sets serrés, deux fois devant à la fin. Ça, c'est du mental.";
+    if (st.length === 2 && lost <= 4) return "En deux sets, sans trembler.";
+    return "Le travail est fait. On passe au suivant ?";
+  }
   function winShareV(m) {
       var gap = 0; try { var oi = E.idx(m.oppRank), ci = E.idx(S.profile.rank); if (oi != null && ci != null) gap = oi - ci; } catch (e) {}
       var sq = []; try { sq = knownMatches(false).filter(function (x) { return !x.wo && (x.result === "V" || x.result === "D") && x.date <= m.date; }).sort(byDateDesc).slice(0, 6).reverse().map(function (x) { return x.result; }); } catch (e) {}
       var nvq = sq.filter(function (r) { return r === "V"; }).length, on = nameCase(m.opp || "ton adversaire").replace(/^(\S+)\s+(\S)\S*$/, "$1 $2.");
+      var pf = false, pl = []; try { pf = isPerfWin(m); var c = ctx(), p0 = countedMap(c.proj.next)[m.id], pv = p0 != null ? ptsShown(m, c, p0) : null; if (pv > 0) pl.push(["+" + pv + " pts au bilan", "#D4E64A"]);
+        if (pf) { var d0 = E.iso(new Date(E.parseDate(m.date).getTime() - 365 * 864e5)), nP = knownMatches(false).filter(function (x) { return x.date && x.date <= m.date && x.date > d0 && isPerfWin(x); }).length; if (nP) pl.push([(nP === 1 ? "1re" : nP + "e") + " perf de la saison", "#6FC28F"]); } } catch (e) {}
       return { key: "victoire-" + m.id, eb: "Victoire" + (m.comp ? " · " + String(m.comp).slice(0, 28) : ""), col: "#6FC28F", title: S.profile.name ? "Bien joué, " + S.profile.name + "." : "Victoire !",
         sets: setsOf(m.score).slice(0, 3), opp: { n: on, rk: m.oppRank || "" }, badge: gap > 0 ? "Perf · +" + plural(gap, "échelon", "échelons") : "", sq: sq.length >= 3 ? sq : null,
         line: sq.length >= 3 ? plural(nvq, "victoire", "victoires") + " sur les " + sq.length + " derniers matchs" : "", cta: "Suis ta saison",
-        text: "Victoire " + (m.score || "") + " contre " + on + (m.oppRank ? " (" + m.oppRank + ")" : "") + " ! Suivi avec Montée." };
+        text: "Victoire " + (m.score || "") + " contre " + on + (m.oppRank ? " (" + m.oppRank + ")" : "") + " ! Suivi avec Montée.",
+        sty: "win", perf: pf, rk: T.normRank(m.oppRank || ""), ctx: m.comp ? String(m.comp) : fdate(m.date), me: (S.profile.name || "Moi").split(" ")[0], say: winSay(m, pf), pills: pl };
   }
   function shareVisual(V) { UI.shv = V; if (!UI.shvF) UI.shvF = "45"; loadCardFonts().then(function () { UI.sheet = { k: "shv", v: V.key || "1" }; render(); }); }
   function shvSend() {

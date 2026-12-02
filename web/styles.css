@@ -8253,6 +8253,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .mm-tbs-c b.me { color: var(--n-ok2, #6FC28F); } .mm-tbs-c b.him { color: #E88A5E; }
 .mm-tbe + .mm-start { margin-top: 10px; }
 
+/* 4.71.0 (Yann, 2/12) : partager une victoire, un vrai bouton sous le score */
+.btn.mx-share { width: 100%; min-height: 54px; justify-content: center; gap: 10px; border: 0; border-radius: 18px; background: var(--balle); color: var(--on-balle); font-size: 17px; font-weight: 800; }
+.btn.mx-share svg { width: 21px; height: 21px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
