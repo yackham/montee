@@ -48,6 +48,10 @@ import java.util.TimeZone;
 })
 public class TenupPlugin extends Plugin {
 
+    /** 4.78.0 (Yann, 2/12) : sélecteur natif de date et d'heure (calendrier d'Android, puis l'heure par pas de 10 min). */
+    @PluginMethod
+    public void pickWhen(PluginCall call) { NatPicker.show(getActivity(), call); }
+
     @PluginMethod
     public void connect(final PluginCall call) {
         final String script = call.getString("script");
