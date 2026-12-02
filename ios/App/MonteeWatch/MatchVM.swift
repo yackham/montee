@@ -36,6 +36,7 @@ struct Live: Codable {
     var t0 = Date()
     var t1: Date? = nil
     var forced: Int? = nil     // résultat choisi si le match s'arrête avant la fin (0 = victoire, 1 = défaite)
+    var ab: Bool? = nil        // 4.77 : arrêté par un abandon (le score part avec « ab. »)
     var sent = false
     var changeAt: Date? = nil
     var changeSeen = -1
@@ -376,7 +377,7 @@ final class MatchVM: ObservableObject {
         guard var l = live, !l.sent else { return }
         // 4.76 (Yann, 2/12) : après « Terminer », ↶ annule seulement l'arrêt : on revient au score, aucun point n'est effacé
         if l.forced != nil {
-            l.forced = nil; l.t1 = nil
+            l.forced = nil; l.ab = nil; l.t1 = nil
             live = l; save(); buzz(.retry)
             return
         }
@@ -386,7 +387,7 @@ final class MatchVM: ObservableObject {
         l.howAsk = nil; l.howDone = nil
         if var tt = l.evT, !tt.isEmpty { tt.removeLast(); l.evT = tt }
         l.t1 = nil
-        l.forced = nil
+        l.forced = nil; l.ab = nil
         live = l
         save()
         buzz(.retry)
@@ -436,9 +437,10 @@ final class MatchVM: ObservableObject {
     }
 
     /// Arrêt avant la fin (abandon, pluie…) : on choisit le résultat
-    func stop(result: Int) {
+    func stop(result: Int, ab: Bool = false) {
         guard var l = live else { return }
         l.forced = result
+        l.ab = ab ? true : nil
         l.t1 = l.t1 ?? Date()
         live = l
         save()
@@ -452,6 +454,7 @@ final class MatchVM: ObservableObject {
         let res = l.forced ?? M.winner ?? 0
         var score = M.scoreText
         if l.forced != nil && (M.games[0] + M.games[1]) > 0 { score += (score.isEmpty ? "" : " ") + "\(M.games[0])-\(M.games[1])" }
+        if l.forced != nil && l.ab == true { score += (score.isEmpty ? "" : " ") + "ab." } // 4.77 : comme sur Ten'Up
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"

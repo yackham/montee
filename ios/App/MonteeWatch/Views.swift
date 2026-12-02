@@ -119,6 +119,7 @@ struct Wide: ButtonStyle {
 /// Une option d'un écran de confirmation
 struct ConfirmOption {
     let t: String
+    var s: String? = nil       // 4.77 : une précision sous le titre (« victoire · ab. »)
     var bg: Color = .balle
     var fg: Color = .black
     let action: () -> Void
@@ -138,8 +139,13 @@ struct ConfirmScreen: View {
                 if let n = note { Text(n).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
                 ForEach(0..<options.count, id: \.self) { i in
                     let o = options[i]
-                    Button(o.t) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { o.action() } }
-                        .buttonStyle(Wide(bg: o.bg, fg: o.fg))
+                    Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { o.action() } } label: {
+                        VStack(spacing: 0) {
+                            Text(o.t)
+                            if let sub = o.s { Text(sub).font(.system(size: 11, weight: .bold)).opacity(0.75) }
+                        }
+                    }
+                    .buttonStyle(Wide(bg: o.bg, fg: o.fg))
                 }
                 Button(cancel) { dismiss() }.buttonStyle(Wide())
             }.padding(.top, 4)
@@ -1521,6 +1527,7 @@ struct MatchMenu: View {
     @ObservedObject var d = Draft.shared
     @Environment(\.dismiss) private var dismiss
     @State private var askEnd = false
+    @State private var askStop = false
     @State private var askCancel = false
     @State private var askServer = false
     @State private var showStats = false
@@ -1534,7 +1541,8 @@ struct MatchMenu: View {
                 Text(setsLine(M) + " · " + M.pointText(0) + "-" + M.pointText(1))
                     .font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
                 HStack(spacing: 8) {
-                    MenuTile(icon: "xmark", t: "Abandon", bg: Color.terre.opacity(0.22), fg: .terre) { askCancel = true }
+                    // 4.77 (Yann, maquette validée le 2/12) : « Abandon » annulait tout ; l'abandon passe par Terminer
+                    MenuTile(icon: "trash", t: "Annuler", s: "rien n'est gardé") { askCancel = true }
                     MenuTile(icon: vm.paused ? "play.fill" : "pause.fill", t: vm.paused ? "Reprendre" : "Pause",
                              s: vm.paused ? "chrono arrêté" : "stoppe le chrono") { vm.togglePause() }
                 }
@@ -1558,7 +1566,14 @@ struct MatchMenu: View {
             .padding(.top, 0) // 3.42.1 : les boutons remontent juste sous la croix
         }
         .fullScreenCover(isPresented: $askEnd) {
-            ConfirmScreen(title: "Le match s'arrête", note: "Abandon, pluie… Tu as :",
+            // 4.77 : qui abandonne (score + « ab. »), ou un arrêt (pluie, nuit) qui garde Gagné / Perdu
+            ConfirmScreen(title: "Le match s'arrête", note: setsLine(M) + " · que s'est-il passé ?",
+                          options: [ConfirmOption(t: hw(vm.her, "Il abandonne", "Elle abandonne"), s: "victoire · ab.", bg: .gazon, fg: .encre) { vm.stop(result: 0, ab: true) },
+                                    ConfirmOption(t: "J'abandonne", s: "défaite · ab.", bg: .terre, fg: terreInk) { vm.stop(result: 1, ab: true) },
+                                    ConfirmOption(t: "Arrêt", s: "pluie, nuit… puis Gagné ou Perdu", bg: Color.card, fg: .white) { askStop = true }])
+        }
+        .fullScreenCover(isPresented: $askStop) {
+            ConfirmScreen(title: "Le match s'arrête", note: "Pluie, nuit… Tu as :",
                           options: [ConfirmOption(t: "Gagné", bg: .gazon, fg: .encre) { vm.stop(result: 0) },
                                     ConfirmOption(t: "Perdu", bg: .terre, fg: terreInk) { vm.stop(result: 1) }])
         }
@@ -2113,7 +2128,8 @@ struct EndView: View {
         // 4.76 : match arrêté avant la fin (« Terminer ») : on le dit, ↶ revient au score sans effacer de point
         if vm.live?.forced != nil {
             let g = M.games, n = M.sets.count + 1
-            return g[0] + g[1] > 0 ? "Match arrêté · \(g[0])-\(g[1]) au \(n == 1 ? "1er" : "\(n)e") set" : "Match arrêté"
+            let w = vm.live?.ab == true ? "Abandon" : "Match arrêté" // 4.77
+            return g[0] + g[1] > 0 ? "\(w) · \(g[0])-\(g[1]) au \(n == 1 ? "1er" : "\(n)e") set" : w
         }
         if won {
             guard vm.live?.hom != false, let w = PhoneLink.shared.ctx.winPts, winPtsFor(vm.live?.name) != nil else { return nil }

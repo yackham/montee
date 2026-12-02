@@ -8350,6 +8350,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .dx-go.md-stop { color: var(--n-ko, var(--terre-dark, #B5462F)); }
 .md-stp { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 18px 16px; } .md-stp b { font-size: 17px; } .md-stp .small { line-height: 1.4; }
 .dx-go.md-stop-y { background: color-mix(in srgb, var(--n-ko, var(--terre-dark, #B5462F)) 18%, var(--card)); color: var(--n-ko, var(--terre-dark, #B5462F)); box-shadow: none; }
+.dx-go.md-ab-y { background: color-mix(in srgb, var(--n-ok, var(--gazon-dark, #2F7A4F)) 18%, var(--card)); color: var(--n-ok, var(--gazon-dark, #2F7A4F)); box-shadow: none; }
+.md-ab-v { color: var(--n-ok, var(--gazon-dark, #2F7A4F)); }
+.md-ab-d { color: var(--n-ko, var(--terre-dark, #B5462F)); }
 .md-stp-n { text-align: center; margin-top: 12px; }
 /* 4.74.0 (Yann, 2/12, maquette A) : Ce qui se joue pour toi = le gain d'abord, barre à repère, la défaite en une ligne à plat */
 .ff-stake .stw-w { display: flex; flex-direction: column; gap: 2px; }
