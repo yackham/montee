@@ -9107,27 +9107,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         (ed ? '<span class="nm2-l">Tes doubles fautes</span><div class="nm2-seg">' + DF_LAB.map(function (x, i) { return '<button class="' + (n.df === i ? "on" : "") + '" data-a="numDf" data-id="' + id + '" data-v="' + i + '" aria-pressed="' + (n.df === i) + '">' + x + "</button>"; }).join("") + "</div>" +
           '<div class="rl2-ft"><button class="btn soft small" data-a="numDone" data-id="' + id + '">Terminé</button></div>' : "") + "</div>";
     }
-    if (!ed) {
+    // 4.72.0 (Yann, 2/12) : un match saisi après coup ne demande plus les breaks de mémoire (souvenirs faux = stats fausses) ; les chiffres déjà donnés restent affichés
       if (numFilled(m) || m.srv1) {
         n = numOf(m);
-        return '<div class="card nm2 ro"><div class="rl2-h"><span class="eyebrow">Tes chiffres</span><button class="linkbtn" data-a="numEd" data-id="' + id + '">Modifier</button></div><div class="nm2-ro">' +
+        return '<div class="card nm2 ro"><div class="rl2-h"><span class="eyebrow">Tes chiffres</span></div><div class="nm2-ro">' +
           (n.bw != null || n.bl != null ? '<span class="nm2-k"><b>' + (n.bw != null ? n.bw : "–") + '</b><small>breaks pris</small></span><span class="nm2-k"><b>' + (n.bl != null ? n.bl : "–") + '</b><small>breaks perdus</small></span>' : "") +
           (n.df != null ? '<span class="nm2-k"><b>' + DF_LAB[n.df] + '</b><small>doubles fautes</small></span>' : "") + "</div>" +
           (m.srv1 ? '<span class="nm2-net">' + (m.srv1 === "me" ? "Tu as servi en premier" : (m.oppSexe === "F" ? "Elle" : "Il") + " a servi en premier") + (breakNet(m) ? " · écart de breaks : <b>" + (breakNet(m).net > 0 ? "+" : breakNet(m).net < 0 ? "−" : "") + Math.abs(breakNet(m).net) + "</b>" : "") + "</span>" : "") + "</div>";
       }
-      return '<button class="card nm2-cta" data-a="numEd" data-id="' + id + '"><span class="nm2-ic">' + svg('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>', 2.2) + '</span><span class="grow"><b>Tes chiffres · 10 s</b><small>Breaks pris et perdus, doubles fautes</small></span><span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>";
-    }
-    var step = function (k, lab0) {
-      var v = k === "bw" && n.bw != null ? numOf(m).bw : n[k];
-      return '<div class="nm2-st"><span>' + lab0 + '</span><span class="nm2-ctl"><button data-a="numStep" data-id="' + id + '" data-k="' + k + '" data-v="-1" aria-label="Moins">−</button><b>' + (v != null ? v : "–") + '</b><button data-a="numStep" data-id="' + id + '" data-k="' + k + '" data-v="1" aria-label="Plus">+</button></span></div>';
-    };
-    var bnE = breakNet(m);
-    return '<div class="card nm2"><span class="eyebrow">Tes chiffres · 10 s</span><span class="small">Ce que le score ne dit pas. À la louche, ça suffit.</span>' +
-      '<span class="nm2-l">Qui a servi en premier ?</span><div class="nm2-seg">' + [["me", "Moi"], ["opp", m.oppSexe === "F" ? "Elle" : "Lui"]].map(function (x) { return '<button class="' + (m.srv1 === x[0] ? "on" : "") + '" data-a="numSrv" data-id="' + id + '" data-v="' + x[0] + '" aria-pressed="' + (m.srv1 === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
-      (bnE ? '<span class="nm2-net">Avec le score : <b>' + (bnE.net > 0 ? "+" : bnE.net < 0 ? "−" : "") + Math.abs(bnE.net) + "</b> break" + (Math.abs(bnE.net) > 1 ? "s" : "") + " d'écart" + (bnE.min ? " (au moins " + plural(bnE.min, "break") + ")" : "") + ". Donne tes breaks pris, Montée en déduit les perdus.</span>" : "") +
-      step("bw", "Breaks pris") + (bnE && n.bw != null ? '<div class="nm2-st nm2-ded"><span>Breaks perdus <small>déduit du score</small></span><b>' + numOf(m).bl + "</b></div>" : bnE ? "" : step("bl", "Breaks perdus")) +
-      '<span class="nm2-l">Tes doubles fautes</span><div class="nm2-seg">' + DF_LAB.map(function (x, i) { return '<button class="' + (n.df === i ? "on" : "") + '" data-a="numDf" data-id="' + id + '" data-v="' + i + '" aria-pressed="' + (n.df === i) + '">' + x + "</button>"; }).join("") + "</div>" +
-      '<div class="rl2-ft"><button class="btn soft small" data-a="numDone" data-id="' + id + '">Terminé</button></div></div>';
+    return "";
   }
   // Tendances (Courbes › Ton jeu) : victoires contre défaites, tes 10 derniers débriefs
   function numTrendHtml() {
@@ -14402,11 +14390,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.55 (Yann, maquettes B et C) : « Raconte-le » et « Tes chiffres » pas encore remplis, regroupés en lignes ; une fois remplis, leurs cartes reviennent
   function toCompleteHtml(m) {
     if (!m || m.wo || !(m.result === "V" || m.result === "D")) return "";
-    var fOpen = (UI.feltEd || {})[m.id], nOpen = (UI.numEd || {})[m.id], fTodo = !(m.felt || []).length && !fOpen, nTodo = !m.serve && !numFilled(m) && !m.srv1 && !nOpen;
+    var fOpen = (UI.feltEd || {})[m.id], nOpen = (UI.numEd || {})[m.id], fTodo = !(m.felt || []).length && !fOpen, nTodo = false, live = !m.serve && !m.wev && !m.watch && !numGl(m) && !numFilled(m) && !m.srv1;
     var out = (fTodo ? "" : feltHtml(m)) + (nTodo ? "" : numHtml(m)), rows = [];
     if (fTodo) rows.push('<button class="hx-tr" data-a="feltEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Raconte-le</b><span class="small">' + (m.result === "V" ? "Qu'est-ce qui a fait la différence ?" : "Comment tu l'as senti ?") + " · 20 s</span></span>" + I.next + "</button>");
     if (nTodo) rows.push('<button class="hx-tr" data-a="numEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Tes chiffres</b><span class="small">Breaks pris et perdus, doubles fautes · 10 s</span></span>' + I.next + "</button>");
-    return (rows.length ? '<div class="card td3 hx-todo"><div class="td3-h"><span class="eyebrow">À compléter</span><span class="small">' + (rows.length > 1 ? "≈ 30 s" : fTodo ? "20 s" : "10 s") + "</span></div>" + rows.join("") + "</div>" : "") + out;
+    // 4.72.0 (Yann, 2/12) : plus de breaks à donner de mémoire ; le direct les compte tout seul
+    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Ton prochain match, compté en direct</b><span class="small">2 touches au changement de côté : breaks, service et jeu par jeu, sans rien retenir</span></span>' + I.next + "</button>");
+    return (rows.length ? '<div class="card td3 hx-todo"><div class="td3-h"><span class="eyebrow">' + (nT ? "À compléter" : "La prochaine fois") + '</span><span class="small">' + (nT ? (nT > 1 ? "≈ 30 s" : fTodo ? "20 s" : "10 s") : "") + "</span></div>" + rows.join("") + "</div>" : "") + out;
   }
   function analyseHtml(m, heroImp) {
     if (!m || !m.date || !(m.result === "V" || m.result === "D")) return "";
