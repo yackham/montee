@@ -8360,7 +8360,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .dx-go.md-ab-y { background: color-mix(in srgb, var(--n-ok, var(--gazon-dark, #2F7A4F)) 18%, var(--card)); color: var(--n-ok, var(--gazon-dark, #2F7A4F)); box-shadow: none; }
 .md-ab-v { color: var(--n-ok, var(--gazon-dark, #2F7A4F)); }
 .md-ab-d { color: var(--n-ko, var(--terre-dark, #B5462F)); }
-/* 4.79.0 (Yann, maquette validée le 2/12) : ton ressenti au changement de côté (3 têtes, comme la montre) et la carte « Tes sensations » */
+/* 4.79.0 (Yann, maquette validée le 2/12 ; pastilles en encre sur fond teinté et chiffres --gazon-dark/--terre-dark comme .wpt / .kw-kn, contraste AA dans les 12 thèmes) : ton ressenti au changement de côté (3 têtes, comme la montre) et la carte « Tes sensations » */
 .dx-feel.md-fl { grid-template-columns: repeat(3, 1fr); }
 .rs-card .kp-enc { margin-top: 12px; }
 .rs-r { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
@@ -8368,12 +8368,12 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rs-r .grow b { font-size: 15px; }
 .rs-r small { color: var(--muted); font-size: 13px; }
 .rs-p { flex: none; min-width: 58px; text-align: center; font-size: 12.5px; font-weight: 800; border-radius: 99px; padding: 4px 9px; }
-.rs-p.t { color: var(--n-info, var(--ink)); background: color-mix(in srgb, #5B7FD6 16%, transparent); }
-.rs-p.b { color: var(--n-ok, var(--gazon-dark, #2F7A4F)); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
-.rs-p.f { color: var(--n-ko, var(--terre-dark, #B5462F)); background: color-mix(in srgb, var(--terre) 16%, transparent); }
+.rs-p.t { color: var(--ink); background: color-mix(in srgb, #5B7FD6 16%, transparent); }
+.rs-p.b { color: var(--ink); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
+.rs-p.f { color: var(--ink); background: color-mix(in srgb, var(--terre) 16%, transparent); }
 .rs-v { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rs-v.g { color: var(--n-ok, var(--gazon-dark, #2F7A4F)); }
-.rs-v.r { color: var(--n-ko, var(--terre-dark, #B5462F)); }
+.rs-v.g { color: var(--n-ok, var(--gazon-dark)); }
+.rs-v.r { color: var(--terre-dark); }
 .rs-ref .grow b, .rs-ref .rs-v { color: var(--muted); }
 .rs-say { margin-top: 14px !important; }
 .rs-inv { padding: 4px 0 12px; }
