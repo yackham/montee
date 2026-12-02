@@ -18,6 +18,8 @@ struct WOpp: Codable, Identifiable, Hashable {
     var pc: String? = nil
     var hom: Bool? = nil
     var fmt: String? = nil
+    /// 4.76 : « F » quand l'adversaire est une joueuse (la montre dit alors « elle »)
+    var sx: String? = nil
     /// 3.42 : le plan de jeu préparé sur l'iPhone (3 consignes) et son jeu (forces / faiblesses)
     var plan: [WStep]? = nil
     var forts: [String]? = nil
@@ -66,6 +68,8 @@ struct WCtx: Codable {
     // 3.34 : ta photo (miniature JPEG en base64) et ton initiale, en bas de l'écran de score
     var photo: String? = nil
     var initial: String? = nil
+    /// 4.76 : ton sexe (« F » ou « H »), pour proposer « une joueuse » d'abord quand tu saisis un adversaire
+    var mySx: String? = nil
     var mental: [WMental]? = nil
     var opps: [WOpp] = []
     /// 3.46.5 : « À venir » (comme la frise de l'iPhone) et « Tes copains » (joueurs suivis)
@@ -123,6 +127,7 @@ extension WCtx {
         rings = try? c.decodeIfPresent(WRings.self, forKey: .rings)
         photo = try? c.decodeIfPresent(String.self, forKey: .photo)
         initial = try? c.decodeIfPresent(String.self, forKey: .initial)
+        mySx = try? c.decodeIfPresent(String.self, forKey: .mySx)
         mental = try? c.decodeIfPresent([WMental].self, forKey: .mental)
         opps = (try? c.decodeIfPresent([WOpp].self, forKey: .opps)) ?? []
         cal = try? c.decodeIfPresent([WCal].self, forKey: .cal)
@@ -217,6 +222,8 @@ struct WNext: Codable { var id: String? = nil; var name: String; var rank: Strin
     var plan: [WStep]? = nil; var forts: [String]? = nil; var faibles: [String]? = nil; var last: String? = nil
     /// 3.49 : votre face-à-face (toutes saisons) ; rv = le plan est celui de la revanche
     var fv: Int? = nil; var fd: Int? = nil; var fseq: String? = nil; var rv: Bool? = nil
+    /// 4.76 : « F » quand l'adversaire est une joueuse
+    var sx: String? = nil
     /// 4.16 : couleur de la balle des chances (calculée par l'iPhone)
     var pc: String? = nil }
 /// Ta raquette principale
@@ -337,7 +344,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     func opp(for oid: String) -> WOpp? {
         if let o = ctx.opps.first(where: { $0.id == oid }) { return o }
         if let nx = ctx.nextOpp, oid.isEmpty || nx.id == oid {
-            return WOpp(id: (nx.id ?? "").isEmpty ? "new" : nx.id!, name: nx.name, rank: nx.rank, p: nx.p, tip: nx.tip, plan: nx.plan, forts: nx.forts, faibles: nx.faibles)
+            return WOpp(id: (nx.id ?? "").isEmpty ? "new" : nx.id!, name: nx.name, rank: nx.rank, p: nx.p, tip: nx.tip, sx: nx.sx, plan: nx.plan, forts: nx.forts, faibles: nx.faibles)
         }
         return nil
     }

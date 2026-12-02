@@ -278,7 +278,8 @@ func gameStreak(srv0: Int, fmt: String, ev: [Ev]) -> Int {
 /// Les cartes possibles à ce moment du match, la plus utile d'abord.
 /// 3.42.2 : les chiffres du match passent avant les consignes génériques ; une consigne du plan
 /// ne remonte que si le moment s'y prête (5-5, début de match, set décisif…).
-func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
+func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = false) -> [Cue] {
+    let Il = her ? "Elle" : "Il", le = her ? "la" : "le"
     let me = M.stats[0], him = M.stats[1]
     func pct(_ a: Int, _ b: Int) -> Int { b == 0 ? 0 : Int((Double(a) * 100 / Double(b)).rounded()) }
     var out: [Cue] = []
@@ -294,7 +295,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
             out.append(Cue(id: "set-lost", fromWatch: true, t: "On repart !", s: s, prio: 20))
         } else {
             out.append(Cue(id: "set-won", fromWatch: true, t: M.setsWon[0] == 1 && M.setsWon[1] == 0 ? "Un set à zéro !" : "Set gagné !",
-                           s: me.pts >= 12 && pct(me.firstIn, me.pts) >= 60 ? "\(pct(me.firstIn, me.pts)) % de 1res balles : continue comme ça." : "Même plan, même rythme. Il va réagir.", prio: 20))
+                           s: me.pts >= 12 && pct(me.firstIn, me.pts) >= 60 ? "\(pct(me.firstIn, me.pts)) % de 1res balles : continue comme ça." : "Même plan, même rythme. \(Il) va réagir.", prio: 20))
         }
     }
     // --- 4.73 (Yann, 2/12) : avant le tie-break et le super tie-break, la phrase d'Ace (même idée que sur le téléphone)
@@ -308,7 +309,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
     }
     // --- Le moment du match
     if streak <= -3 {
-        out.append(Cue(id: "m-lost", fromWatch: true, t: "Casse son rythme", s: "Il enchaîne \(-streak) jeux. Prends ton temps, 1re balle au centre.", prio: 11))
+        out.append(Cue(id: "m-lost", fromWatch: true, t: "Casse son rythme", s: "\(Il) enchaîne \(-streak) jeux. Prends ton temps, 1re balle au centre.", prio: 11))
     } else if streak >= 3 {
         out.append(Cue(id: "m-won", fromWatch: true, t: "Ne change rien", s: "\(streak) jeux d'affilée pour toi. Même plan, même rythme.", prio: 8))
     }
@@ -316,7 +317,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
         out.append(Cue(id: "m-sfs", fromWatch: false, t: "Tu sers pour le set", s: "1re balle, du poids, pas de risque inutile.", prio: 12))
     }
     if !M.inTB && b == 5 && a <= 4 && M.server == 1 {
-        out.append(Cue(id: "m-rfs", fromWatch: false, t: "Il sert pour le set", s: "Rien à perdre : avance en retour, fais-le jouer.", prio: 12))
+        out.append(Cue(id: "m-rfs", fromWatch: false, t: "\(Il) sert pour le set", s: "Rien à perdre : avance en retour, fais-\(le) jouer.", prio: 12))
     }
     // --- Ton service
     if me.games >= 3 && me.held == me.games && me.pts >= 12 && pct(me.firstWon, max(1, me.firstIn)) >= 70 {
@@ -332,14 +333,14 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
         out.append(Cue(id: "s-df", fromWatch: true, t: "Sécurise ta 2e", s: "\(me.df) doubles fautes : vise le centre du carré, avec effet.", prio: 9))
     }
     if me.games >= 3 && me.games - me.held >= 2 {
-        out.append(Cue(id: "s-broken", fromWatch: true, t: "Il lit ton service", s: "Breaké \(me.games - me.held) fois sur \(me.games). Varie : corps, T, slice large.", prio: 9))
+        out.append(Cue(id: "s-broken", fromWatch: true, t: "\(Il) lit ton service", s: "Breaké \(me.games - me.held) fois sur \(me.games). Varie : corps, T, slice large.", prio: 9))
     }
     // --- Son service, ton retour
     if him.games >= 3 && him.held == him.games && pct(him.firstWon, max(1, him.firstIn)) >= 72 {
-        out.append(Cue(id: "r-wall", fromWatch: true, t: "Recule en retour", s: "Il gagne \(pct(him.firstWon, him.firstIn)) % derrière sa 1re. Bloque, remets en jeu long.", prio: 8))
+        out.append(Cue(id: "r-wall", fromWatch: true, t: "Recule en retour", s: "\(Il) gagne \(pct(him.firstWon, him.firstIn)) % derrière sa 1re. Bloque, remets en jeu long.", prio: 8))
     }
     if him.secPts >= 8 && pct(him.secWon, him.secPts) < 45 {
-        out.append(Cue(id: "r-sec", fromWatch: true, t: "Attaque sa 2e balle", s: "Il n'en gagne que \(him.secWon) sur \(him.secPts). Avance d'un pas.", prio: 9))
+        out.append(Cue(id: "r-sec", fromWatch: true, t: "Attaque sa 2e balle", s: "\(Il) n'en gagne que \(him.secWon) sur \(him.secPts). Avance d'un pas.", prio: 9))
     }
     if him.df >= 3 && him.df > me.df {
         out.append(Cue(id: "r-df", fromWatch: true, t: "Sa 2e balle craque", s: "\(him.df) doubles fautes. Mets-lui la pression en retour.", prio: 7))

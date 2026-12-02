@@ -182,6 +182,8 @@ struct CLive: Codable {
     var train: Bool? = nil
     var t0: Double? = nil
     var paused: Bool? = nil
+    /// 4.76 : contre une joueuse, « Elle » au lieu de « Lui »
+    var her: Bool? = nil
 }
 
 struct MEntry: TimelineEntry {
@@ -344,7 +346,7 @@ struct LiveView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MATCH EN COURS").font(.system(size: 11, weight: .heavy)).foregroundColor(.red)
                     HStack { Text("Toi" + (l.srvMe ? " •" : "")).bold(); Spacer(); Text(l.me).font(.system(size: 16, weight: .heavy)).foregroundColor(mBalle) }
-                    HStack { Text("Lui" + (l.srvMe ? "" : " •")).bold(); Spacer(); Text(l.him).font(.system(size: 16, weight: .heavy)) }
+                    HStack { Text((l.her == true ? "Elle" : "Lui") + (l.srvMe ? "" : " •")).bold(); Spacer(); Text(l.him).font(.system(size: 16, weight: .heavy)) }
                 }.font(.system(size: 13))
             default:
                 ZStack {

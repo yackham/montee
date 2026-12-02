@@ -625,7 +625,7 @@ struct OppDetail: View {
                     OppCoach(nx: nx)
                 }
                 NavigationLink {
-                    if link.canPlay { ServerView(opp: WOpp(id: (nx.id ?? "").isEmpty ? "new" : nx.id!, name: nx.name, rank: nx.rank, p: nx.p, tip: nx.tip, plan: nx.plan, forts: nx.forts, faibles: nx.faibles)) } else { PlusView() }
+                    if link.canPlay { ServerView(opp: WOpp(id: (nx.id ?? "").isEmpty ? "new" : nx.id!, name: nx.name, rank: nx.rank, p: nx.p, tip: nx.tip, sx: nx.sx, plan: nx.plan, forts: nx.forts, faibles: nx.faibles)) } else { PlusView() }
                 } label: { Label("Lancer le match", systemImage: "play.fill") }
                 .buttonStyle(Wide(bg: .balle, fg: .black))
             }
@@ -902,7 +902,7 @@ struct SetupView: View {
             // 3.36 : la façon de compter d'abord ; le format du 3e set se choisit en route, à 1 set partout
             VStack(alignment: .leading, spacing: 7) {
                 SectionLabel(t: "COMMENT TU COMPTES ?")
-                ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Moi / Lui, juste le score", on: !d.adv) { d.adv = false }
+                ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Deux boutons, juste le score", on: !d.adv) { d.adv = false }
                 ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes, aces, stats de service", on: d.adv) { d.adv = true }
                 SectionLabel(t: "LE MATCH").padding(.top, 4)
                 Segmented(a: "Homologué", b: "Libre", first: d.hom) { d.hom = $0 }
@@ -986,19 +986,23 @@ struct RankView: View {
 struct NameView: View {
     let rank: String
     @State private var name = ""
+    /// 4.76 (Yann, 2/12) : joueur ou joueuse (par défaut, comme toi : les simples se jouent entre joueurs du même sexe)
+    @State private var her = isHer(PhoneLink.shared.ctx.mySx)
+    var sx: String? { her ? "F" : nil }
     var fallback: String { rank.isEmpty ? "Adversaire" : "Adversaire " + rank }
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
+                Segmented(a: "Un joueur", b: "Une joueuse", first: !her) { her = !$0 }
                 TextField("Son nom (facultatif)", text: $name)
                 HStack(spacing: 6) {
                     NavigationLink {
-                        ServerView(opp: WOpp(id: "new", name: fallback, rank: rank))
+                        ServerView(opp: WOpp(id: "new", name: fallback, rank: rank, sx: sx))
                     } label: {
                         Text("Passer").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity)
                     }
                     NavigationLink {
-                        ServerView(opp: WOpp(id: "new", name: name.trimmingCharacters(in: .whitespaces).isEmpty ? fallback : name, rank: rank))
+                        ServerView(opp: WOpp(id: "new", name: name.trimmingCharacters(in: .whitespaces).isEmpty ? fallback : name, rank: rank, sx: sx))
                     } label: {
                         Text("OK").font(.system(size: 14, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }
@@ -1014,10 +1018,11 @@ struct NameView: View {
 /// Choix du serveur : un tap sélectionne, « Lancer le match » valide (plus de départ par erreur)
 struct ServeChoice: View {
     @Binding var srv: Int?
+    var her = false
     var body: some View {
         HStack(spacing: 8) {
             pick(0, "Moi")
-            pick(1, "Lui")
+            pick(1, her ? "Elle" : "Lui")
         }
     }
     func pick(_ v: Int, _ t: String) -> some View {
@@ -1050,7 +1055,7 @@ struct ServerView: View {
                         .background(Color.card).clipShape(Capsule())
                 }.buttonStyle(.plain)
                 Text("Ou directement : qui sert ?").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
-                ServeChoice(srv: $srv)
+                ServeChoice(srv: $srv, her: isHer(opp.sx))
                 Button { if let s = srv { start(s) } } label: {
                     Text("Lancer le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                 }
@@ -1147,7 +1152,7 @@ struct WarmupView: View {
                     Text("contre " + (wu?.opp.name ?? "")).font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1)
                 }
                 Text("Qui sert ?").font(.system(size: 13, weight: .heavy)).padding(.top, 2)
-                ServeChoice(srv: $srv)
+                ServeChoice(srv: $srv, her: isHer(wu?.opp.sx))
                 Button { go() } label: {
                     Text("Lancer le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                 }
@@ -1197,7 +1202,7 @@ struct GuidedWarm: View {
     var phrase: String {
         if let t = wu?.opp.plan?.first?.t, !t.isEmpty { return t }
         if let t = wu?.opp.tip, !t.isEmpty { return t }
-        return "Premier jeu, première balle avec de la marge, et fais-le jouer."
+        return "Premier jeu, première balle avec de la marge, et fais-" + hw(isHer(wu?.opp.sx), "le", "la") + " jouer."
     }
 }
 
@@ -1383,8 +1388,8 @@ struct ScoreLine: View {
     var body: some View {
         let col: Color = who == 0 ? .gazon : .terre
         HStack(spacing: 7) {
-            Text(who == 0 ? "TOI" : "LUI").font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
-                .frame(width: 24, alignment: .trailing)
+            Text(who == 0 ? "TOI" : hw(MatchVM.shared.her, "LUI", "ELLE")).font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
+                .lineLimit(1).frame(width: MatchVM.shared.her ? 31 : 24, alignment: .trailing)
             ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
                 Text("\(who == 0 ? s.a : s.b)").font(.system(size: 15, weight: .heavy)).foregroundColor(.secondary)
             }
@@ -1412,7 +1417,7 @@ struct AdvScore: View {
         VStack(spacing: 2) {
             ScoreHeader(M: M)
             HChevron(up: true).stroke(Color.terre, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 110, height: 9).padding(.top, 2)
-            Text("POINT POUR LUI").font(.system(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.terre)
+            Text("POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.system(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.terre)
             Spacer(minLength: 4)
             ScoreLine(M: M, who: 1)
             ScoreLine(M: M, who: 0)
@@ -1442,7 +1447,7 @@ struct AdvScore: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: "Point pour toi") { vm.tap(.me) }
-        .accessibilityAction(named: "Point pour lui") { vm.tap(.him) }
+        .accessibilityAction(named: Text("Point pour " + hw(vm.her, "lui", "elle"))) { vm.tap(.him) }
         .accessibilityAction(named: "Faute") { vm.tap(.fault) }
     }
 }
@@ -1459,13 +1464,13 @@ struct SimpleScore: View {
             Spacer(minLength: 2)
             HStack(spacing: 6) {
                 BigButton(t: "Moi", bg: .gazon, fg: .encre, height: 54) { vm.tap(.me) }
-                BigButton(t: "Lui", bg: .terre, fg: terreInk, height: 54) { vm.tap(.him) }
+                BigButton(t: hw(vm.her, "Lui", "Elle"), bg: .terre, fg: terreInk, height: 54) { vm.tap(.him) }
             }
         }
     }
     func row(_ who: Int) -> some View {
         HStack(spacing: 8) {
-            Text(who == 0 ? "Toi" : "Lui").font(.system(size: 14, weight: .bold))
+            Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.system(size: 14, weight: .bold))
             if M.server == who { Circle().fill(Color.balle).frame(width: 7, height: 7) }
             Spacer()
             ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
@@ -1525,7 +1530,7 @@ struct MatchMenu: View {
                              s: vm.paused ? "chrono arrêté" : "stoppe le chrono") { vm.togglePause() }
                 }
                 HStack(spacing: 8) {
-                    MenuTile(icon: "arrow.left.arrow.right", t: "Serveur", s: M.server == 0 ? "c'est toi" : "c'est lui") { askServer = true }
+                    MenuTile(icon: "arrow.left.arrow.right", t: "Serveur", s: M.server == 0 ? "c'est toi" : hw(vm.her, "c'est lui", "c'est elle")) { askServer = true }
                     MenuTile(icon: "chart.bar.fill", t: "Stats") { showStats = true }
                 }
                 Button { askEnd = true } label: {
@@ -1557,8 +1562,8 @@ struct MatchMenu: View {
             // Confirmation : changer de serveur en plein match peut tout décaler
             let next = 1 - M.server
             ConfirmScreen(title: "Changer de serveur ?",
-                          note: "Le score reste " + scoreNow(M) + ".\nC'est " + (next == 0 ? "toi" : "lui") + " qui servira ce jeu.",
-                          options: [ConfirmOption(t: next == 0 ? "Oui, je sers" : "Oui, il sert", bg: .balle, fg: .black) { vm.switchServer() }])
+                          note: "Le score reste " + scoreNow(M) + ".\nC'est " + (next == 0 ? "toi" : hw(vm.her, "lui", "elle")) + " qui servira ce jeu.",
+                          options: [ConfirmOption(t: next == 0 ? "Oui, je sers" : hw(vm.her, "Oui, il sert", "Oui, elle sert"), bg: .balle, fg: .black) { vm.switchServer() }])
         }
         .fullScreenCover(isPresented: $showStats) { StatsView(M: M) }
         .fullScreenCover(isPresented: $showMode) { ModeView() }
@@ -1582,7 +1587,7 @@ struct ModeView: View {
         ScrollView {
             VStack(spacing: 8) {
                 Text("Façon de compter").font(.system(size: 15, weight: .heavy))
-                ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Boutons Moi / Lui", on: !d.adv) { d.adv = false; dismiss() }
+                ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Deux boutons, juste le score", on: !d.adv) { d.adv = false; dismiss() }
                 ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes et aces", on: d.adv) { d.adv = true; dismiss() }
                 Text("Le score ne bouge pas. Les stats de service ne comptent qu'en avancé.")
                     .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
@@ -1759,7 +1764,7 @@ struct DuelRows: View {
             HStack {
                 Text("● TOI").foregroundColor(.gazon)
                 Spacer()
-                Text("LUI ●").foregroundColor(.terre)
+                Text(hw(MatchVM.shared.her, "LUI", "ELLE") + " ●").foregroundColor(.terre)
             }
             .font(.system(size: 10, weight: .heavy)).kerning(0.6)
             row(pct(a.firstIn, a.pts), "1res balles", pct(b.firstIn, b.pts), rate(a.firstIn, a.pts), rate(b.firstIn, b.pts), true)
@@ -1914,7 +1919,7 @@ struct HowView: View {
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text(mine ? "POINT POUR TOI" : "POINT POUR LUI").font(.system(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
+                    Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.system(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
                     Spacer()
                     Text(ptsText).font(.system(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
@@ -1954,7 +1959,7 @@ struct HowView: View {
         let L = ["0", "15", "30", "40"]
         let a = M.pts[0], b = M.pts[1]
         if a == 0 && b == 0 { return "\(M.games[0])-\(M.games[1])" }
-        if a >= 3 && b >= 3 { return a == b ? "Égalité" : (a > b ? "Av. toi" : "Av. lui") }
+        if a >= 3 && b >= 3 { return a == b ? "Égalité" : (a > b ? "Av. toi" : hw(vm.her, "Av. lui", "Av. elle")) }
         return L[min(a, 3)] + "-" + L[min(b, 3)]
     }
     func choice(_ t: String, _ c: Color, _ a: @escaping () -> Void) -> some View {

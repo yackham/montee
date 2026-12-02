@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.75.1",
+    VERSION: "4.75.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -21841,7 +21841,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var d = {}; try { d = widgetData(); } catch (e) {}
     try { d.hrThr = hrThr(); } catch (e) {} // 3.55.3 (Yann) : la montre colore avec TES zones
     var o = [], seen = {};
-    var add = function (x) { if (!x.name || seen[x.id]) return; seen[x.id] = 1; if (x.p != null && x.pc == null) x.pc = ballHexWatch(x.p); o.push(Object.assign(x, watchCoach(x.name))); };
+    var add = function (x) { if (!x.name || seen[x.id]) return; seen[x.id] = 1; if (x.p != null && x.pc == null) x.pc = ballHexWatch(x.p); if (x.sx == null) x.sx = watchSx(x.id, x.name); o.push(Object.assign(x, watchCoach(x.name))); };
     plans().filter(function (x) { return dGap(x.day) >= 0; }).forEach(function (pl) { add({ id: pl.id, name: pl.name, rank: pl.rank || "", p: pl.p, tag: "Prévu " + dayLab(pl.day), hom: pl.hom, fmt: pl.fmt }); });
     Object.keys(S.scout || {}).map(function (k) { return { k: k, sc: S.scout[k] }; }).filter(function (x) { return x.sc && x.sc.profil; })
       .sort(function (a, b) { return (b.sc.ts || 0) - (a.sc.ts || 0); }).slice(0, 6).forEach(function (x) {
@@ -21860,13 +21860,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var nx = null, plN = nextMatch(), ls = S.lastScout || {}; // 4.23.1 : le match le plus proche (prévu, tournoi ou poule), comme le widget
     if (plN) nx = { id: plN.id, name: plN.name, rank: plN.rank || "", when: plN.when, p: plN.p != null ? plN.p : null, h2h: ls.id === plN.id ? ls.h2h || "" : "", tip: ls.id === plN.id ? ls.tip || "" : "", tipS: ls.id === plN.id ? ls.tipS || "" : "", mode: ls.id === plN.id && ls.k ? ls.k : null, gap: ls.id === plN.id ? ls.gap : null };
     else if (ls.name) nx = { id: ls.id || "", name: nameCase(ls.name), rank: ls.rank || "", when: "", p: ls.p != null ? ls.p : null, h2h: ls.h2h || "", tip: ls.tip || "", tipS: ls.tipS || "", mode: ls.k || null, gap: ls.gap != null ? ls.gap : null };
-    if (nx) Object.assign(nx, watchCoach(nx.name));
+    if (nx) { Object.assign(nx, watchCoach(nx.name)); nx.sx = watchSx(nx.id, nx.name); }
     if (nx && nx.p != null) nx.pc = ballHexWatch(nx.p); // 4.16 : couleur de la balle des chances (même calcul que l'iPhone)
     var last = null; try { var pm = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); })[0]; if (pm) last = pm.result + " " + (pm.score || "") + " · " + (pm.opp || "") ; } catch (e) {}
     var day = null; try { var dz = friseItems().filter(function (z) { return !z.dim && dGap(z.d) === 0 && (z.pl || z.t || z.team) && !z.todo && !z.rel && !z.bd; })[0];
       if (dz) { var dn = String(dz.title || "").replace(/<[^>]+>/g, "").split(" · "), oid = dz.pl ? String(dz.pl.id) : dz.oid ? String(dz.oid) : null;
         day = { k: dz.team ? "team" : dz.pl ? "match" : "tour", t: dn[0], r: dn[1] || (dz.pl && dz.pl.rank) || "", s: String(dz.sub || "").replace(/<[^>]+>/g, ""), time: dz.time ? dz.time.replace(":", "h") : "", st: String(dz.st || "").replace(/<[^>]+>/g, ""), oid: oid };
-        if (oid && !dz.team && !seen[oid]) { seen[oid] = 1; o.unshift(Object.assign({ id: oid, name: dn[0], rank: day.r, p: dz.pl ? dz.pl.p : null, tag: "Aujourd'hui", hom: dz.pl ? dz.pl.hom : null, fmt: dz.pl ? dz.pl.fmt : null }, watchCoach(dn[0]))); } } } catch (e) {}
+        if (oid && !dz.team && !seen[oid]) { seen[oid] = 1; o.unshift(Object.assign({ id: oid, name: dn[0], rank: day.r, p: dz.pl ? dz.pl.p : null, tag: "Aujourd'hui", hom: dz.pl ? dz.pl.hom : null, fmt: dz.pl ? dz.pl.fmt : null, sx: watchSx(oid, dn[0]) }, watchCoach(dn[0]))); } } } catch (e) {}
     var lastM = null; try { var pl0 = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); })[0];
       if (pl0 && dGap(pl0.date) >= -3 && dGap(pl0.date) <= 0) lastM = { r: pl0.result, opp: pl0.opp && !isAnon(pl0.opp) ? nameCase(pl0.opp) : "Un " + pl0.oppRank, rank: pl0.oppRank || "", score: pl0.score || "", pts: d.last && d.last[0] && d.last[0].r === pl0.result ? d.last[0].right : "", when: dayLab(pl0.date) }; } catch (e) {}
     var rel = d.releaseIso ? E.parseDate(d.releaseIso) : null;
@@ -21888,7 +21888,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ann: (function () { try { return watchAnnCtx(); } catch (e) { return null; } })(),
       fol: (function () { try { return Object.keys(S.follow || {}).map(function (k) { var f = S.follow[k], nw = f.news && Date.now() - (f.newsAt || 0) < 14 * 864e5 ? f.news : null; return { n: nameCase(f.name || ""), r: f.rank || "", s: nw ? (nw.t || nw.tag || "") : "rien de neuf", up: nw && nw.k === "up" ? 1 : nw && nw.k === "dn" ? -1 : 0, at: nw ? f.newsAt : 0 }; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 6).map(function (x) { delete x.at; return x; }); } catch (e) { return []; } })(),
       // 3.34 : ta photo (petite) et ton initiale, en bas de l'écran de score du mode avancé
-      photo: photoThumb(), initial: (S.profile.name || ((S.tenup.me || {}).prenom) || "?").charAt(0).toUpperCase(),
+      photo: photoThumb(), mySx: mySex() || null, initial: (S.profile.name || ((S.tenup.me || {}).prenom) || "?").charAt(0).toUpperCase(),
       // 3.33 : complications rondes : les 7 derniers jours (0 rien, 1 match, 2 entraînement), et la défense
       weekDays: (function () { var by = activity(), o = []; for (var i = 6; i >= 0; i--) { var dd = today(); dd.setDate(dd.getDate() - i); var a = by[E.iso(dd)]; o.push(a ? (a.m ? 1 : 2) : 0); } return o; })(),
       defLate: (function () { try { return !!defendThreat(ctx()); } catch (e) { return false; } })(),
@@ -21909,6 +21909,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.61 : la séance du jour, prête sur la montre (Entraînement → « Séance du jour » ou « Libre »)
       seance: (function () { try { return sjDayOk() ? sjWatchJson(sjPlan()) : null; } catch (e) { return null; } })(),
       sjOk: isSup() || S.sjFreeM !== E.iso(today()).slice(0, 7) };
+  }
+  // 4.76 (Yann, 2/12) : joueuse ou joueur, pour que la montre dise « elle » : sa fiche Ten'Up (par son id, sinon par son nom),
+  // sinon ton propre sexe (les simples se jouent entre joueurs du même sexe). « F » ou null.
+  function watchSx(id, name) {
+    var sxOf = function (sc) { return sc ? String((sc.profil && sc.profil.sexe) || (sc.hit && sc.hit.sexe) || "") : ""; };
+    var sx = sxOf((S.scout || {})[String(id || "")]);
+    if (!sx && name) { var n = String(name).toLowerCase(); Object.keys(S.scout || {}).some(function (k) { var sc = S.scout[k], p = sc && sc.profil; if (p && nameCase([p.prenom, p.nom].filter(Boolean).join(" ")).toLowerCase() === n) { sx = sxOf(sc); return true; } return false; }); }
+    if (!sx) sx = mySex();
+    return /^F/i.test(sx) ? "F" : null;
   }
   // Mental pour la montre : mêmes calculs que la carte Mental des Courbes
   function watchMental() {
