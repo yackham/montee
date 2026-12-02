@@ -14512,7 +14512,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (fTodo) rows.push('<button class="hx-tr" data-a="feltEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Raconte-le</b><span class="small">' + (m.result === "V" ? "Qu'est-ce qui a fait la différence ?" : "Comment tu l'as senti ?") + " · 20 s</span></span>" + I.next + "</button>");
     if (nTodo) rows.push('<button class="hx-tr" data-a="numEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Tes chiffres</b><span class="small">Breaks pris et perdus, doubles fautes · 10 s</span></span>' + I.next + "</button>");
     // 4.72.0 (Yann, 2/12) : plus de breaks à donner de mémoire ; le direct les compte tout seul
-    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Débloque l\'analyse jeu par jeu</b><span class="small">Compte ton prochain match en direct, 2 touches au changement de côté. Ace te dira où il s\'est joué : ton service, tes breaks, le moment clé.</span></span>' + I.next + "</button>");
+    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Débloque l\'analyse jeu par jeu</b><span class="small">Compte ton prochain match en direct, 2 touches au changement de côté. Ace te dira où il s\'est joué (ton service, tes breaks, le moment clé), et il te répond quand tu lui dis comment tu te sens.</span></span>' + I.next + "</button>");
     return (rows.length ? '<div class="card td3 hx-todo"><div class="td3-h"><span class="eyebrow">' + (nT ? "À compléter" : "La prochaine fois") + '</span><span class="small">' + (nT ? (nT > 1 ? "≈ 30 s" : fTodo ? "20 s" : "10 s") : "") + "</span></div>" + rows.join("") + "</div>" : "") + out;
   }
   function analyseHtml(m, heroImp) {
@@ -24428,7 +24428,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (st.stbNext) L.G.s.push({ g: "", tb: [a, b] }); else { var cur = L.G.s[L.G.s.length - 1]; cur.g += a > b ? "1" : "0"; cur.tb = [a, b]; }
       UI.mdTb = null; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
-    mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
+    mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; if (L.fp) { var n2 = mdState().A.n; L.fp = L.fp.filter(function (x) { return x.n <= n2; }); } /* 4.79.0 : un ressenti noté sur des jeux corrigés part avec eux */ save(); render(); },
     mdGo: function () { go("direct"); },
     // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
     mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
