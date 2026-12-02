@@ -119,6 +119,7 @@ struct Wide: ButtonStyle {
 /// Une option d'un écran de confirmation
 struct ConfirmOption {
     let t: String
+    var s: String? = nil       // 4.77 : une précision sous le titre (« victoire · ab. »)
     var bg: Color = .balle
     var fg: Color = .black
     let action: () -> Void
@@ -138,8 +139,13 @@ struct ConfirmScreen: View {
                 if let n = note { Text(n).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
                 ForEach(0..<options.count, id: \.self) { i in
                     let o = options[i]
-                    Button(o.t) { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { o.action() } }
-                        .buttonStyle(Wide(bg: o.bg, fg: o.fg))
+                    Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { o.action() } } label: {
+                        VStack(spacing: 0) {
+                            Text(o.t)
+                            if let sub = o.s { Text(sub).font(.system(size: 11, weight: .bold)).opacity(0.75) }
+                        }
+                    }
+                    .buttonStyle(Wide(bg: o.bg, fg: o.fg))
                 }
                 Button(cancel) { dismiss() }.buttonStyle(Wide())
             }.padding(.top, 4)
@@ -252,6 +258,7 @@ struct HomeButton: View {
 struct HomeView: View {
     @ObservedObject var link = PhoneLink.shared
     @ObservedObject var draft = Draft.shared
+    @ObservedObject var vm = MatchVM.shared
     @State private var play = false
     @State private var forme = false
     var c: WCtx { link.ctx }
@@ -260,6 +267,8 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 9) {
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
+                // 4.77 : un match reporté attend en tête de l'accueil
+                if vm.parked != nil { ParkedCard() }
                 if let dy = c.day { DayCard(day: dy) }
                 else if let lm = c.lastM { AfterCard(m: lm) }
                 // 3.30 : classement visé, et en face le + pour lancer un match ou un entraînement
@@ -1126,22 +1135,26 @@ struct PreMatchAce: View {
 
 /// 4.76 (audit montre, maquette validée) : ta routine entre les points, les mêmes 3 étapes que sur le téléphone
 struct RoutineSteps: View {
+    // 4.77 (Yann : « pas joli ») : comme la maquette validée, 3 petites tuiles égales, le numéro au-dessus, le mot dessous, sans carte autour
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.leading, 4)
+            HStack(spacing: 4) {
                 ForEach(Array(["Respire", "Tes cordes", "Ta cible"].enumerated()), id: \.offset) { i, t in
-                    HStack(spacing: 3) {
-                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.black)
-                            .frame(width: 15, height: 15).background(Circle().fill(Color.balle))
-                        Text(t).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 3) {
+                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.balle)
+                            .frame(width: 17, height: 17).background(Circle().fill(Color.balle.opacity(0.2)))
+                        Text(t).font(.system(size: 11, weight: .heavy)).multilineTextAlignment(.center)
+                            .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(.horizontal, 4).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.card))
                 }
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Entre les points : respire, tes cordes, ta cible")
     }
 }
 
@@ -1521,6 +1534,7 @@ struct MatchMenu: View {
     @ObservedObject var d = Draft.shared
     @Environment(\.dismiss) private var dismiss
     @State private var askEnd = false
+    @State private var askStop = false
     @State private var askCancel = false
     @State private var askServer = false
     @State private var showStats = false
@@ -1534,9 +1548,9 @@ struct MatchMenu: View {
                 Text(setsLine(M) + " · " + M.pointText(0) + "-" + M.pointText(1))
                     .font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
                 HStack(spacing: 8) {
-                    MenuTile(icon: "xmark", t: "Abandon", bg: Color.terre.opacity(0.22), fg: .terre) { askCancel = true }
-                    MenuTile(icon: vm.paused ? "play.fill" : "pause.fill", t: vm.paused ? "Reprendre" : "Pause",
-                             s: vm.paused ? "chrono arrêté" : "stoppe le chrono") { vm.togglePause() }
+                    // 4.77 (Yann, maquette validée le 2/12) : « Abandon » annulait tout ; l'abandon passe par Terminer
+                    MenuTile(icon: "trash", t: "Annuler", s: "efface tout", bg: Color.terre.opacity(0.22), fg: .terre) { askCancel = true }
+                    MenuTile(icon: vm.paused ? "play.fill" : "pause.fill", t: vm.paused ? "Reprendre" : "Pause") { vm.togglePause() }
                 }
                 HStack(spacing: 8) {
                     MenuTile(icon: "arrow.left.arrow.right", t: "Serveur", s: M.server == 0 ? "c'est toi" : hw(vm.her, "c'est lui", "c'est elle")) { askServer = true }
@@ -1558,9 +1572,16 @@ struct MatchMenu: View {
             .padding(.top, 0) // 3.42.1 : les boutons remontent juste sous la croix
         }
         .fullScreenCover(isPresented: $askEnd) {
-            ConfirmScreen(title: "Le match s'arrête", note: "Abandon, pluie… Tu as :",
-                          options: [ConfirmOption(t: "Gagné", bg: .gazon, fg: .encre) { vm.stop(result: 0) },
-                                    ConfirmOption(t: "Perdu", bg: .terre, fg: terreInk) { vm.stop(result: 1) }])
+            // 4.77 : qui abandonne (score + « ab. »), ou un arrêt (pluie, nuit) qui garde Gagné / Perdu
+            ConfirmScreen(title: "Le match s'arrête", note: setsLine(M) + " · que s'est-il passé ?",
+                          options: [ConfirmOption(t: hw(vm.her, "Il abandonne", "Elle abandonne"), s: "victoire · ab.", bg: .gazon, fg: .encre) { vm.stop(result: 0, ab: true) },
+                                    ConfirmOption(t: "J'abandonne", s: "défaite · ab.", bg: .terre, fg: terreInk) { vm.stop(result: 1, ab: true) },
+                                    ConfirmOption(t: "Match reporté", s: "pluie, nuit… tu le reprendras", bg: Color.card, fg: .white) { askStop = true }])
+        }
+        .fullScreenCover(isPresented: $askStop) {
+            // 4.77 (Yann : « le match est juste reporté, faudrait pouvoir le relancer plus tard ») : ni gagné ni perdu
+            ConfirmScreen(title: "Match reporté", note: setsLine(M) + " · " + M.pointText(0) + "-" + M.pointText(1) + ".\nIl t'attendra sur l'accueil. Rien n'est enregistré.",
+                          options: [ConfirmOption(t: "Reporter le match", bg: .balle, fg: .black) { vm.park(); dismiss() }], cancel: "Continuer le match")
         }
         .fullScreenCover(isPresented: $askCancel) {
             ConfirmScreen(title: "Annuler ce match ?", note: "Rien ne sera enregistré.",
@@ -1684,8 +1705,9 @@ struct MenuTile: View {
             VStack(spacing: 2) {
                 Image(systemName: icon).font(.system(size: 18, weight: .heavy))
                 Text(t).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                if let s = s { Text(s).font(.system(size: 11, weight: .bold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.8) }
+                if let s = s { Text(s).font(.system(size: 11, weight: .bold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7) }
             }
+            .padding(.horizontal, 8).padding(.vertical, 8) // 4.77 (Yann) : le texte ne touche jamais les bords de la tuile
             .foregroundColor(fg)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(bg)
@@ -2113,7 +2135,8 @@ struct EndView: View {
         // 4.76 : match arrêté avant la fin (« Terminer ») : on le dit, ↶ revient au score sans effacer de point
         if vm.live?.forced != nil {
             let g = M.games, n = M.sets.count + 1
-            return g[0] + g[1] > 0 ? "Match arrêté · \(g[0])-\(g[1]) au \(n == 1 ? "1er" : "\(n)e") set" : "Match arrêté"
+            let w = vm.live?.ab == true ? "Abandon" : "Match arrêté" // 4.77
+            return g[0] + g[1] > 0 ? "\(w) · \(g[0])-\(g[1]) au \(n == 1 ? "1er" : "\(n)e") set" : w
         }
         if won {
             guard vm.live?.hom != false, let w = PhoneLink.shared.ctx.winPts, winPtsFor(vm.live?.name) != nil else { return nil }
@@ -2758,6 +2781,72 @@ struct DayCard: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+    }
+}
+
+/// 4.77 (Yann, maquette validée le 2/12) : le match reporté, en tête de l'accueil
+struct ParkedCard: View {
+    @ObservedObject var vm = MatchVM.shared
+    var body: some View {
+        if let p = vm.parked, let M = vm.parkedState {
+            VStack(alignment: .leading, spacing: 3) {
+                Eyebrow(t: "Match en attente · " + parkedWhen(p.pausedAt ?? p.t0))
+                Text(p.name.isEmpty ? "Ton match" : p.name).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+                if !p.rank.isEmpty { RankTag(r: p.rank, size: 11.5).foregroundColor(.secondary) }
+                Text(parkedScore(M)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                NavigationLink { ResumeView() } label: { Label("Reprendre", systemImage: "play.fill") }
+                    .buttonStyle(Wide(bg: .balle, fg: .black)).padding(.top, 3)
+            }
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+        }
+    }
+}
+func parkedScore(_ M: MatchState) -> String {
+    let s = M.scoreText, g = "\(M.games[0])-\(M.games[1])", pt = M.pointText(0) + "-" + M.pointText(1)
+    return (s.isEmpty ? "" : s + " · ") + g + (pt == "0-0" ? "" : " · " + pt)
+}
+func parkedWhen(_ d: Date) -> String {
+    let cal = Calendar.current
+    if cal.isDateInToday(d) { return "aujourd'hui" }
+    if cal.isDateInYesterday(d) { return "depuis hier" }
+    let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "'depuis le' d MMM"
+    return f.string(from: d)
+}
+/// La reprise : Ace dit où on en est, la routine, puis on relance (même score, même serveur)
+struct ResumeView: View {
+    @ObservedObject var vm = MatchVM.shared
+    @State private var askDrop = false
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            if let p = vm.parked, let M = vm.parkedState {
+                let her = isHer(p.sx)
+                let who = M.server == 0 ? "Tu sers." : (p.name.split(separator: " ").first.map(String.init) ?? hw(her, "Il", "Elle")) + " sert."
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 7) {
+                        AceBall(mood: "concentree", size: 40, replay: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("On reprend à " + "\(M.games[0])-\(M.games[1])" + (M.pointText(0) + "-" + M.pointText(1) == "0-0" ? "." : ", " + M.pointText(0) + "-" + M.pointText(1) + "."))
+                                .font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text(who + " Ta routine, une cible simple.").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    RoutineSteps()
+                    Button { Workout.shared.authorize { MatchVM.shared.resumeParked() } } label: {
+                        Text("Reprendre le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryStyle())
+                    Button("Effacer ce match") { askDrop = true }.buttonStyle(Wide(fg: .secondary))
+                }
+            }
+        }
+        .navigationTitle("Reprendre")
+        .containerBackground(appGradient, for: .navigation)
+        .fullScreenCover(isPresented: $askDrop) {
+            ConfirmScreen(title: "Effacer ce match ?", note: "Il ne sera jamais enregistré.",
+                          options: [ConfirmOption(t: "Effacer", bg: .terre, fg: terreInk) { vm.dropParked(); dismiss() }], cancel: "Garder")
+        }
     }
 }
 
