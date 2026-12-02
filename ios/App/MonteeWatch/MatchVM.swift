@@ -401,6 +401,13 @@ final class MatchVM: ObservableObject {
         save()
     }
 
+    /// 4.72 (Yann, 2/12) : à la fin du temps de pause, le match reprend tout seul (plus besoin de toucher « Reprendre » au premier point)
+    func autoResume(at n: Int) {
+        guard let l = live, l.ev.count == n, l.changeSeen != n, showChange else { return }
+        dismissChange()
+        buzz(.start)
+    }
+
     func switchServer() {
         guard var l = live else { return }
         l.srv0 = 1 - l.srv0

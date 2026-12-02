@@ -1805,6 +1805,16 @@ struct ChangeView: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
     var body: some View {
+        content
+            // 4.72 (Yann, 2/12) : le temps de pause écoulé, on reprend tout seul (même chose sur le téléphone)
+            .task(id: vm.live?.ev.count ?? -1) {
+                let n = vm.live?.ev.count ?? -1
+                let left = Double(M.rest) - Date().timeIntervalSince(vm.live?.changeAt ?? Date())
+                if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
+                if !Task.isCancelled { vm.autoResume(at: n) }
+            }
+    }
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 Text(M.setBreak ? "FIN DU SET" : "CHANGEMENT DE CÔTÉ").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.balle)

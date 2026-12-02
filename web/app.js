@@ -14395,7 +14395,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (fTodo) rows.push('<button class="hx-tr" data-a="feltEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Raconte-le</b><span class="small">' + (m.result === "V" ? "Qu'est-ce qui a fait la différence ?" : "Comment tu l'as senti ?") + " · 20 s</span></span>" + I.next + "</button>");
     if (nTodo) rows.push('<button class="hx-tr" data-a="numEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Tes chiffres</b><span class="small">Breaks pris et perdus, doubles fautes · 10 s</span></span>' + I.next + "</button>");
     // 4.72.0 (Yann, 2/12) : plus de breaks à donner de mémoire ; le direct les compte tout seul
-    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Ton prochain match, compté en direct</b><span class="small">2 touches au changement de côté : breaks, service et jeu par jeu, sans rien retenir</span></span>' + I.next + "</button>");
+    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Débloque l\'analyse jeu par jeu</b><span class="small">Compte ton prochain match en direct, 2 touches au changement de côté. Ace te dira où il s\'est joué : ton service, tes breaks, le moment clé.</span></span>' + I.next + "</button>");
     return (rows.length ? '<div class="card td3 hx-todo"><div class="td3-h"><span class="eyebrow">' + (nT ? "À compléter" : "La prochaine fois") + '</span><span class="small">' + (nT ? (nT > 1 ? "≈ 30 s" : fTodo ? "20 s" : "10 s") : "") + "</span></div>" + rows.join("") + "</div>" : "") + out;
   }
   function analyseHtml(m, heroImp) {
@@ -18119,12 +18119,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<div class="md-ace">' + coBall("md:end", won ? "joie" : "reflexion", "sm") + '<div class="md-bub"><b>' + (won ? "Bien joué !" : "On en tire quelque chose.") + "</b><p>" + plural(A.held[0], "jeu de service tenu", "jeux de service tenus") + " sur " + A.held[1] + ", " + plural(A.brk[0], "break", "breaks") + " sur ses " + A.brk[1] + " jeux de service. Enregistre le match : mon bilan t'attend sur sa fiche.</p></div></div>" +
         '<button class="md-btn" data-a="mdSave">Enregistrer le match</button><button class="md-lnk" data-a="mdUndo">Corriger le dernier changement de côté</button></div>';
     }
+    // 4.72.0 (Yann, 2/12) : le temps de pause écoulé, le match reprend tout seul (aussi après une app rouverte)
+    if (L.cue && mdLeft(L) <= 0) { L.cue = null; save(); }
     if (L.cue) {
+      // 4.72.0 (Yann, maquette validée 2/12) : le tableau des sets, qui sert ensuite, le jeu qui vient, Ace, ton plan, la pause en barre, et corriger sans reprendre
       var c = L.cue, plan = []; try { plan = (watchCoach(L.opp || "").plan || []).slice(0, 2); } catch (e) {}
-      return '<div class="screen md">' + top("Changement de côté") + mdScoreHtml(st) + mdFrise(st) +
-        '<div class="md-ace">' + coBall("md:cue", c.cl === "r" ? "reflexion" : "joie", "sm") + '<div class="md-bub"><span class="wpt ' + c.cl + '">' + esc(c.tag) + "</span><b>" + esc(c.t) + "</b><p>" + esc(c.s) + "</p></div></div>" +
+      var nl = (L.last || []).length;
+      return '<div class="screen md">' + top("Changement de côté") + mdBoard(L, st) + '<div class="md-nx"><span>' + esc(mdNextLine(L, st)) + "</span></div>" +
+        '<div class="md-ace md-ace2">' + coBall("md:cue", c.cl === "r" ? "reflexion" : "joie", "xl") + '<div class="md-bub"><span class="wpt ' + c.cl + '">' + esc(c.tag) + "</span><b>" + esc(c.t) + "</b><p>" + esc(c.s) + "</p></div></div>" +
         (plan.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan.map(function (x) { return '<div class="md-row"><span>' + esc(x.t) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
-        '<div class="md-timer"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><button class="md-btn soft" data-a="mdResume">Reprendre</button></div>';
+        '<div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' +
+        '<button class="md-btn soft" data-a="mdResume">Reprendre</button>' +
+        '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button></div>";
     }
     var n = mdPend(st), P = UI.mdPick || [], s = '<div class="screen md">' + top("Changement de côté");
     if (st.tbNow || st.stbNext) {
@@ -18160,8 +18166,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     k = JSON.stringify(P); if (k === LIVE_K) return; LIVE_K = k;
     try { var r = Tenup.liveSet({ json: k }); if (r && r.catch) r.catch(function () {}); } catch (e) {}
   }
+  function mdLeft(L) { return ((L.cueAt || 0) + (L.cueLen || 90) * 1000 - Date.now()) / 1000; }
+  function mdBarPct(L) { return Math.max(0, Math.min(100, mdLeft(L) / (L.cueLen || 90) * 100)).toFixed(1); }
+  // Le tableau des sets du changement de côté : sets finis en petit, le set en cours en grand ; « au service » sur celui qui sert ensuite
+  function mdBoard(L, st) {
+    var cols = st.A.sets.map(function (x) { return x.stb ? [x.tb[0], x.tb[1]] : [x.me, x.him]; });
+    if (st.setOver && !st.over) cols.push([0, 0]);
+    var on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "Lui", w = on.split(/\s+/), sn = w.length > 1 ? w[0].charAt(0) + ". " + w.slice(1).join(" ") : on;
+    var last = cols.length - 1, srv = '<i class="md-srv">au service</i>', lead = st.a > st.b ? "tu mènes" : st.b > st.a ? (L.oppSexe === "F" ? "elle mène" : "il mène") : "égalité";
+    var row = function (nm, k) { return '<span class="md-bn">' + nm + (st.next === k && !st.over ? srv : "") + "</span>" + cols.map(function (x, j) { return j === last ? '<span class="md-bc' + (k ? " bot" : " top") + '">' + x[k] + "</span>" : '<span class="md-bs' + (x[k] > x[1 - k] ? " w" : "") + '">' + x[k] + "</span>"; }).join(""); };
+    return '<div class="md-b"><div class="md-bh"><span>' + wpSetN(Math.min(st.set, last)) + (st.a + st.b ? " · " + plural(st.a + st.b, "jeu", "jeux") : "") + "</span><b>" + lead + '</b></div><div class="md-bt" style="--n:' + cols.length + '"><span></span>' + cols.map(function (x, j) { return '<span class="md-bhd">' + (j ? j + 1 + "e" : "1er") + "</span>"; }).join("") + row("Toi", 0) + row(esc(sn), 1) + "</div>" +
+      (st.setOver ? "" : '<div class="md-bf"><small>' + wpSetN(st.set) + "</small>" + mdFrise(st) + "</div>") + "</div>";
+  }
+  // La ligne du jeu qui vient
+  function mdNextLine(L, st) {
+    var me = st.next === 0, il = L.oppSexe === "F" ? "elle" : "il", n = st.a + st.b + 1;
+    if (st.stbNext) return "Super tie-break · " + (me ? "tu sers en premier" : il + " sert en premier");
+    if (st.tbNow) return "Tie-break · " + (me ? "tu sers en premier" : il + " sert en premier");
+    if (st.setOver) return wpSetN(st.set) + " · " + (me ? "tu sers en premier" : il + " sert en premier");
+    return (n === 1 ? "1er" : n + "e") + " jeu · " + (me ? "tu sers : tiens ton service" : il + " sert : à toi de " + (L.oppSexe === "F" ? "la" : "le") + " breaker");
+  }
   function mdClock(L) { var r = Math.max(0, Math.round(((L.cueAt || 0) + (L.cueLen || 90) * 1000 - Date.now()) / 1000)); return Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0"); }
-  function mdTick() { var el = document.getElementById("md-clock"); if (!el || !S.mdLive || !S.mdLive.cue) { clearInterval(mdTimer); mdTimer = null; return; } el.textContent = mdClock(S.mdLive); }
+  function mdTick() { var el = document.getElementById("md-clock"); if (!el || !S.mdLive || !S.mdLive.cue) { clearInterval(mdTimer); mdTimer = null; return; }
+    if (mdLeft(S.mdLive) <= 0) { clearInterval(mdTimer); mdTimer = null; S.mdLive.cue = null; UI.mdPick = []; save(); haptic("success"); render(); return; } // 4.72.0 : reprise toute seule
+    el.textContent = mdClock(S.mdLive); var br = document.getElementById("md-bar"); if (br) br.style.width = mdBarPct(S.mdLive) + "%"; }
   function mdPush(L, wins) { var G = L.G, before = MonteePlay.games(G).n, last = []; L.hist = (L.hist || []).concat([JSON.stringify(G)]).slice(-30);
     wins.forEach(function (w) { var cur = MonteePlay.gameState(G); if (cur.setOver) G.s.push({ g: "" }); G.s[G.s.length - 1].g += w ? "1" : "0"; last.push(before + last.length); });
     L.last = last; }
