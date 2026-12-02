@@ -8367,6 +8367,21 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ff-stake .stw-l .tx { color: var(--muted); flex: 1; min-width: 0; }
 .ff-stake .stw-l > b { font-weight: 800; white-space: nowrap; color: var(--ink); } .ff-stake .stw-l > b.t { color: var(--terre); }
 
+/* 4.75.0 : poule, « Si tu gagnes tes N matchs » (style de Ce qui se joue pour toi) et son détail à plat */
+.awn-d { border-top: 1px solid var(--line); padding-top: 10px; }
+.awn-d summary { list-style: none; font-size: 13.5px; font-weight: 700; color: var(--acc-ink, var(--ink)); cursor: pointer; }
+.awn-d summary::-webkit-details-marker { display: none; }
+.awn-d summary::after { content: " ›"; }
+.awn-d[open] summary { margin-bottom: 4px; }
+.awn-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--muted); }
+.awn-r + .awn-r { border-top: 1px solid var(--line); }
+.awn-r > b { color: var(--gazon); font-weight: 800; white-space: nowrap; } .awn-r > b.t { color: var(--terre); }
+/* 4.75.0 : l'annonce de montée version 1 (Yann, 2/12) : « Tu montes ● 15/1 » en grand, grosse balle à halo, pastille « Montée ! » */
+.awn-c .stw-w > b.up { display: flex; align-items: center; gap: 10px; }
+.awn-c .stw-w > b.up .rk-tag { font-size: inherit; color: inherit; } .awn-c .stw-w > b.up .rk-tag::before { width: 18px; height: 18px; margin-right: 8px; vertical-align: 3px; }
+.awn-c .stw-pin.up { padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--balle) 22%, var(--card)); color: var(--ink); top: -32px; }
+.awn-c .stw-pin.up::after { display: none; }
+.awn-c .stw-goal.big { width: 34px; height: 34px; margin-top: -17px; margin-left: -17px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--balle) 30%, transparent); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
