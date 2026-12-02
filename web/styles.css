@@ -1333,10 +1333,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 .ff-who .ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; margin-top: 1px; } .ff-who .ic svg { width: 12px; height: 12px; stroke-width: 3.6; }
 .ff-who .ok .ic { background: var(--gazon); color: var(--on-acc-g); } .ff-who .ko .ic { background: var(--terre); color: var(--on-acc-t); } .ff-who .nu .ic { background: var(--line); color: var(--ink); }
 
-.ff-stake { gap: 10px; } .ff-stake .stk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ff-stake .sb { background: var(--chip); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
-.ff-stake .sb .k { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); } .ff-stake .sb b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
-.ff-stake .sb span:last-child { font-size: 13px; color: var(--muted); line-height: 1.35; } .ff-stake .sb.g b { color: var(--gazon); } .ff-stake .sb.t b { color: var(--terre); }
+.ff-stake { gap: 10px; }
 .ff-stake .prog { height: 12px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden; } .ff-stake .prog i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 99px; }
 .ff-stake .pl { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
 
@@ -4372,7 +4369,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .ff-oh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ff-jj { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 7px 13px; background: var(--balle); color: var(--on-balle); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
 .ff-stake .prog { height: 14px; }
-.ff-stake .pl .g { color: var(--gazon); font-weight: 800; }
 
 .ff-rps summary { font-weight: 700; }
 .ff-rps .rp { margin-top: 10px; }
@@ -6558,9 +6554,6 @@ button.ob-r, a.ob-r { cursor: pointer; }
 /* Fiche joueur : classement avec sa balle, « Si tu gagnes / Si tu perds » à plat */
 .pl-top .rk-tag.pl-tagrk { flex: none; font-size: 15px; }
 .ff-odds.id-dock { margin-top: 40px; }
-.ff-stake .stk2 { gap: 0 !important; }
-.ff-stake .stk2 .sb { background: transparent !important; box-shadow: none !important; padding: 4px 14px !important; }
-.ff-stake .stk2 .sb + .sb { border-left: 1px solid var(--line); }
 .card .id-pill + .ff-jj, .ff-oh .id-pill { align-self: center; }
 .tq-bil.id-dock .id-pill { align-self: flex-start; }
 .mmt-c .sb { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
@@ -8348,6 +8341,30 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.73.1 (Yann, 2/12) : « Ton point du jour » : un peu de couleur sur les icônes des lignes, sans pastille */
 .pdj-v2 .pdj-s i[style*="--c"] { color: color-mix(in srgb, var(--c) 85%, var(--ink)); font-weight: 800; }
 .kw-mo .wp-h { flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 56px; } /* 4.73.1 : place pour Ace en coin */
+/* 4.74.0 (Yann, 2/12, maquette A) : Ce qui se joue pour toi = le gain d'abord, barre à repère, la défaite en une ligne à plat */
+.ff-stake .stw-w { display: flex; flex-direction: column; gap: 2px; }
+.ff-stake .stw-w .k { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.ff-stake .stw-w > b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; color: var(--gazon); }
+.ff-stake .stw-w > b.z { color: var(--ink); }
+.ff-stake .stw-w > span:last-child { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.ff-stake .stw-w > span:last-child b { color: var(--ink); font-weight: 800; }
+.ff-stake .stw-bar { position: relative; margin-top: 4px; }
+.ff-stake .stw-bar.has-g { margin-top: 26px; }
+.ff-stake .stw-bar .prog { height: 10px; margin-right: 8px; }
+.ff-stake .stw-bar .prog > i { background: var(--gazon); border-radius: 99px; }
+.ff-stake .stw-bar .prog > i.gn { border-radius: 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--gazon) 60%, transparent) 0 4px, color-mix(in srgb, var(--gazon) 30%, transparent) 4px 8px); }
+.ff-stake .stw-goal { position: absolute; right: 0; top: 5px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--balle); box-shadow: 0 0 0 3px var(--card); }
+.ff-stake .stw-pin { position: absolute; top: -24px; translate: -50% 0; transform-origin: 50% 100%; font-size: 12.5px; font-weight: 800; color: var(--gazon); white-space: nowrap; }
+.ff-stake .stw-pin::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--gazon); }
+.ff-stake .stw-pin.l { translate: -10px 0; transform-origin: 10px 100%; } .ff-stake .stw-pin.l::after { left: 10px; }
+.ff-stake .stw-pin.r { translate: calc(-100% + 10px) 0; transform-origin: calc(100% - 10px) 100%; } .ff-stake .stw-pin.r::after { left: auto; right: 6px; margin-left: 0; }
+.ff-stake .stw-bar .pl { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.ff-stake .stw-bar .pl b { color: var(--ink); font-weight: 800; }
+.ff-stake .stw-l { display: flex; align-items: baseline; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; font-size: 14px; line-height: 1.35; }
+.ff-stake .stw-l .kk { font-weight: 800; color: var(--ink); white-space: nowrap; }
+.ff-stake .stw-l .tx { color: var(--muted); flex: 1; min-width: 0; }
+.ff-stake .stw-l > b { font-weight: 800; white-space: nowrap; color: var(--ink); } .ff-stake .stw-l > b.t { color: var(--terre); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8450,5 +8467,3 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
-
-

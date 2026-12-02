@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.73.1",
+    VERSION: "4.74.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1566,11 +1566,11 @@
       mxIo([rg], function () { mTw(900, 150, function (k) { bf.style.transform = "translateY(" + (dY * (1 - k)).toFixed(1) + "px)"; }, function () { bf.style.transform = ""; }); pct(rg.querySelector("text"), 150); }, 0.5);
       var oh = scr.querySelector(".ff-odds .row1 .h"); if (oh) { oh.style.setProperty("--d", "350ms"); mxRe(oh, "mx-in"); }
     }
-    // Ce qui se joue : « Si tu gagnes » puis « Si tu perds » arrivent, les points défilent, la barre du bilan se remplit
+    // Ce qui se joue : le gain puis la ligne « Si tu perds » arrivent, les points défilent, la barre du bilan se remplit
     var stk = scr.querySelector(".ff-stake");
     if (stk) {
-      var sb = mxQ(".stk2 > div, .ff-deal-r > div", stk); sb.forEach(function (b, i) { b.style.setProperty("--i", i); b.classList.remove("mx-on"); b.classList.add("mx-in2"); });
-      mxIo([stk], function () { sb.forEach(function (b, i) { mxRe(b, "mx-on"); num(b.querySelector("b"), 250 + i * 90); }); mxSet(stk.querySelector(".pl .g"), "mx-pop", 0, 1200); }, 0.3);
+      var sb = mxQ(".stw-w, .stw-l", stk); sb.forEach(function (b, i) { b.style.setProperty("--i", i); b.classList.remove("mx-on"); b.classList.add("mx-in2"); });
+      mxIo([stk], function () { sb.forEach(function (b, i) { mxRe(b, "mx-on"); num(b.querySelector("b"), 250 + i * 90); }); mxSet(stk.querySelector(".stw-pin"), "mx-pop", 0, 1200); }, 0.3);
       grow([stk.querySelector(".prog")], 350);
     }
     var deal = scr.querySelector(".ff-deal");
@@ -8196,13 +8196,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var W = null; try { W = stakeWL(hi); } catch (e) {} if (!W) return ""; // 4.29 : le même calcul que la phrase d'Ace avant un match
     var b = W.b, w = W.w, g = W.g, lo = W.lo, nx = b.next, after = w.next.total, gap = nx.norme - after, up1 = W.up1, down = W.down;
     var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / nx.norme * 100))); };
-    var winTxt = up1 ? "Tu passes la norme " + nx.label + " : montée à la prochaine sortie" : g > 0 ? "Ton bilan " + nx.label + " passe à " + after + " / " + nx.norme : "Victoire hors quota : pas de points de plus";
-    var lossTxt = lo < 0 ? (down ? "Tu perdrais ta montée : défaite" : "Défaite") + " contre moins bien classé, une victoire de moins comptée" : hi >= D.me ? "Défaite contre un joueur de ton échelon ou au-dessus : rien n'est retiré" : "Elle ne change pas ton bilan";
-    var tail = up1 ? "<b>Une victoire te fait monter " + nx.label + ".</b>" : gap > 0 && g > 0 ? "Après une victoire, <b>il te manquera " + gap + " pts pour monter " + nx.label + "</b>." : gap > 0 ? "Il te manque " + gap + " pts pour monter " + nx.label + "." : "";
+    // 4.74.0 (Yann, 2/12, maquette A) : le gain d'abord, la défaite en une ligne à plat (en terre seulement si elle coûte), barre à repère
+    var rk = '<span class="rk-tag">' + esc(nx.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
+    var winTxt = up1 ? "Tu passes la norme " + rk + " : montée à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
+    var lossTxt = lo < 0 ? (down ? "tu perdrais ta montée : " : "") + "il est moins bien classé, une victoire de moins comptée" : "rien n'est retiré";
     var him = hi < D.me ? "Pour lui : te battre vaudrait une perf (+" + E.BAREME.win(D.me - hi - 1) + " pts). Il jouera libéré." : hi === D.me ? "Pour lui aussi, c'est un match à son échelon." : "Pour lui : il a plus à perdre que toi.";
-    return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span><div class="stk2"><div class="sb g"><span class="k">Si tu gagnes</span><b>' + (g > 0 ? "+" + g : "0") + " pt" + (Math.abs(g) > 1 ? "s" : "") + "</b><span>" + esc(winTxt) + '</span></div><div class="sb t"><span class="k">Si tu perds</span><b>' + (lo < 0 ? lo : "0") + " pt" + (Math.abs(lo) > 1 ? "s" : "") + "</b><span>" + esc(lossTxt) + "</span></div></div>" +
-      '<div class="prog"><i style="width:' + pct(nx.total) + '%;background:var(--gazon)"></i>' + (g > 0 ? '<i style="left:' + pct(nx.total) + "%;width:" + Math.max(0, pct(after) - pct(nx.total)) + '%;background:color-mix(in srgb,var(--gazon) 45%,transparent)"></i>' : "") + '</div><div class="pl"><span>' + nx.total + " aujourd'hui</span>" + (g > 0 ? '<span class="g">' + after + " si tu gagnes</span>" : "") + "<span>" + nx.norme + " pour " + esc(nx.label) + "</span></div>" +
-      (tail ? '<span class="p">' + tail + "</span>" : "") + '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
+    var p0 = pct(nx.total), p1 = pct(after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
+    return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span>' +
+      '<div class="stw-w"><span class="k">Si tu gagnes</span><b class="' + (g > 0 ? "g" : "z") + '">' + (g > 0 ? "+" + g : "0") + pts(g) + "</b><span>" + winTxt + "</span></div>" +
+      '<div class="stw-bar' + (g > 0 && after < nx.norme ? " has-g" : "") + '">' + (g > 0 && after < nx.norme ? '<span class="stw-pin' + pin + '" style="left:' + p1 + '%">' + after + " si tu gagnes</span>" : "") +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn" style="left:calc(' + p0 + "% + 2px);width:calc(" + (p1 - p0) + '% - 2px)"></i>' : "") + '</div><span class="stw-goal"></span>' +
+      '<div class="pl"><span><b>' + nx.total + "</b> aujourd'hui</span><span><b>" + nx.norme + "</b> pour " + rk + "</span></div></div>" +
+      '<div class="stw-l"><span class="kk">Si tu perds</span><span class="tx">' + esc(lossTxt) + '</span><b class="' + (lo < 0 ? "t" : "z") + '">' + (lo < 0 ? "−" + Math.abs(lo) : "0") + pts(lo) + "</b></div>" +
+      '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
   }
   // 4.12.0 : l'alerte « il va monter / descendre » dans Ce qui se joue pour toi (au jour du match programmé, s'il y en a un)
   function rkHe(id) { var sc = (S.scout || {})[String(id || "")], sx = String((sc && ((sc.profil && sc.profil.sexe) || (sc.hit && sc.hit.sexe))) || ""); return /^F/i.test(sx) ? "Elle" : "Il"; }
