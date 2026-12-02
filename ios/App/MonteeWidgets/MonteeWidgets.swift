@@ -513,6 +513,7 @@ struct LiveMatchWidget: Widget {
             .foregroundColor(.white)
             .activityBackgroundTint(Color(red: 22 / 255, green: 24 / 255, blue: 20 / 255).opacity(0.85))
             .activitySystemActionForegroundColor(.white)
+            .widgetURL(URL(string: "montee://open/direct")) // 4.75.1 : toucher le score ramène au match
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -538,6 +539,7 @@ struct LiveMatchWidget: Widget {
                 Text(liveCur(ctx.state)).font(.system(size: 12, weight: .heavy).monospacedDigit()).foregroundColor(kLiveBalle)
             }
             .keylineTint(kLiveBalle)
+            .widgetURL(URL(string: "montee://open/direct"))
         }
     }
 }

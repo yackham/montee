@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.75.0",
+    VERSION: "4.75.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1025,7 +1025,7 @@
     if (SK) { html = (kidBlocked(parts) || parts[0] === "reglages" ? html : kidVoice(html)).replace(/<div class="screen[^"]*">/, function (m) { return m + kidBand(); }); document.body.classList.add("kid-on"); } else document.body.classList.remove("kid-on"); // 4.15 : son profil, dit en haut de chaque écran
     var kvFrom = html.length; // 4.18.1 : les feuilles ouvertes sur son profil sont aussi à la 3e personne (pas « Profils », ni la conversation d'Ace)
     if (UI.mmOv) { html += UI.mmOv; UI.mmOv = null; }
-    else html += mmPill() || sjPill();
+    else html += mmPill() || mdPill() || sjPill();
     if (UI.menu) html += menuHtml();
     if (UI.leaveAsk) html += leaveSheet();
     if (UI.sheet) html += sheetHtml();
@@ -2582,6 +2582,7 @@
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
     if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
+    if (UI.tzBusy) s += '<div class="tz-busy" role="status"><span class="spin"></span>Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
     if (UI.tzErr || (S.tzr && !S.tzr.list)) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">' + esc(UI.tzErr || "Montée n'a pas encore trouvé la liste des tournois.") + ' En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span>' + '<button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
     tzFavs(false);
     var K = P.kind || "all", KL = { all: "Tous", tournoi: "Tournois", tmc: "TMC", indiv: "Indivs" };
@@ -10255,6 +10256,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var R = mmReplay(L), sc = mmScore(R) + (R.tb ? (R.sets.length ? " " : "") + R.tb.p[0] + "-" + R.tb.p[1] : R.cur[0] + R.cur[1] ? (R.sets.length ? " " : "") + R.cur[0] + "-" + R.cur[1] : "");
     setTimeout(mmTickOn, 0);
     return '<button class="mm-pill" data-a="mmResume" aria-label="Reprendre le match en cours"><i class="dot"></i><span class="grow"><b>' + (R.done || L.t1 ? "Match terminé · à enregistrer" : "Match en cours") + "</b><small>" + esc((L.name || "").replace(/\b([A-ZÀ-Ü])([A-ZÀ-Ü]+)\b/g, function (w, a, b) { return a + b.toLowerCase(); })) + (sc ? " · " + esc(sc) : "") + '</small></span><span class="clk" id="mm-pill-clock">' + (R.done || L.t1 ? "›" : mmClock(Date.now() - L.t0)) + "</span></button>";
+  }
+  // 4.75.1 (recette de Yann, 2/12) : le match en direct a aussi sa pastille sur tous les écrans, pour y revenir (comme le mode match)
+  function mdScoreList(L, st) { var sc = []; /* même lecture que l'écran verrouillé (liveSync) */
+    st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) sc.push(x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him); });
+    if (!st.over && !st.setOver && st.a + st.b) sc.push(st.a + "-" + st.b); return sc; }
+  // 4.75.1 : la feuille « Le match » (••• en haut du match) : changer le format, arrêter le suivi (avec confirmation dans la feuille)
+  var DET_MDM = function () {
+    var L = S.mdLive; if (!L || !L.G) return null;
+    var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st), on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "", stb = L.G.fmt === "stb";
+    var sub = [on ? "Contre " + on : "", st.over ? "match terminé" : wpSetN(st.set).replace(/^Le /, "") + (st.a + st.b ? ", " + st.a + "-" + st.b : "")].filter(Boolean).join(" · ");
+    if (UI.mdStop) return { title: "Le match", sub: sub, body: '<div class="kp-enc md-stp"><b>Arrêter le suivi ?</b><span class="small">' + (sc.length ? "Le score (" + esc(sc.join(" ")) + ") et tes notes de ce match seront effacés." : "Ce match sera effacé.") + " Tu ne pourras pas les retrouver.</span>" +
+      '<button class="dx-go md-stop-y" data-a="mdStopYes">Oui, arrêter et effacer</button><button class="dx-go soft" data-a="mdStopNo">Non, je continue le match</button></div><p class="small md-stp-n">Le match a bien eu lieu ? Va jusqu\'au bout et enregistre-le, même s\'il a été interrompu.</p>' };
+    return { title: "Le match", sub: sub, body: '<div class="kp-enc"><div class="kp-eh"><span>Format du match</span><b>' + (stb ? "2 sets + super TB" : "3 sets") + "</b></div>" +
+      '<div class="md-mf">' + mdSeg("mdFmt", [{ l: "3 sets", s: "classique", v: "3", on: !stb }, { l: "2 sets", s: "+ super tie-break", v: "stb", on: stb }]) +
+      '<span class="small">Tu t\'es trompé au départ ? Change-le ici. Les 2 premiers sets restent tels quels ; le 3e set suit le format choisi (en super tie-break, tu me donnes juste son score à la fin).</span></div></div>' +
+      '<div class="kp-enc"><div class="kp-eh"><span>Arrêter le suivi</span></div><div class="md-mf"><span class="small">Match annulé, interrompu par la pluie, lancé par erreur… Le suivi s\'arrête et rien n\'est enregistré.</span>' +
+      '<button class="dx-go soft md-stop" data-a="mdStop">Arrêter le suivi de ce match</button></div></div>' };
+  };
+  function mdPill() {
+    var L = S.mdLive; if (!L || !L.G || !S.onboarded || route() === "direct" || Date.now() - (L.at || 0) > 12 * 3600e3) return "";
+    var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st);
+    var on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "";
+    return '<button class="mm-pill" data-a="mdGo" aria-label="Revenir au match en cours"><i class="dot"></i><span class="grow"><b>' + (st.over ? "Match terminé · à enregistrer" : L.cue ? "Changement de côté" : "Match en cours") + "</b><small>" + esc([on, sc.join(" ")].filter(Boolean).join(" · ") || "Touche pour revenir au match") + '</small></span><span class="clk">›</span></button>';
   }
   // Chrono et repos : mis à jour chaque seconde sans tout redessiner
   var mmTick = null;
@@ -18209,7 +18233,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function feelFace(i, sz) { var f = FEEL_ACE[i]; return '<span class="fa-face ' + f[2] + '">' + aceX("feel:" + i, f[0], sz || 40, f[1], "st") + "</span>"; }
   function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
-    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + '</b><span style="width:34px"></span></div>'; };
+    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.75.1 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
     if (!L || !L.G) {
       var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "3" }; })();
       var od = mdOdds(D), plan = mdPlan(D), first = D.opp ? nameCase(D.opp).split(/\s+/)[0] : "", IL = window.MonteeIll;
@@ -18270,9 +18294,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<div class="screen md dx">' + top("Changement de côté") + mdBoard(L, st) + '<div class="md-nx"><span>' + esc(mdNextLine(L, st)) + "</span></div>" +
         dxSay("md:cue", cm, c.cl === "r" ? "r" : c.cl === "y" ? "i" : "g", c.tag, c.t, c.s, cm === "concentree" ? { band: 1 } : null) +
         (plan2.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan2.map(function (x, i) { return '<div class="dx-pl' + (i ? "" : " f") + '"><i>' + (i + 1) + "</i><span><b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
-        '<div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' +
-        '<button class="dx-go soft" data-a="mdResume">Reprendre maintenant</button>' +
-        '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button></div>";
+        '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button>" +
+        '<div class="dx-dock"><div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' + /* 4.75.1 : fixés en bas (recette de Yann) */
+        '<button class="dx-go" data-a="mdResume">Reprendre maintenant</button></div></div>';
     }
     var n = mdPend(st), P = UI.mdPick || [], s = '<div class="screen md dx">';
     if (st.tbNow || st.stbNext) {
@@ -18293,7 +18317,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (p == null) break; if (p === 1) a++; else b++; srv = 1 - srv;
         if ((a >= 6 || b >= 6) && Math.abs(a - b) >= 2 || a === 7 || b === 7 || (a === 6 && b === 6)) done = true;
       }
-      var Pk = P.slice(0, rows.length).filter(function (x) { return x != null; }), ok = Pk.length === rows.length && rows.length > 0, pv = mdPreview(L, Pk), re = mdReact(L, st, Pk);
+      var Pk = P.slice(0, rows.length).filter(function (x) { return x != null; }), ok = Pk.length === rows.length && rows.length > 0, pv = (UI.mdReady = ok, mdPreview(L, Pk)), re = mdReact(L, st, Pk);
       s += top(g0 || st.set ? "Changement de côté" : "Le 1er jeu") + mdBoard(pv.L, pv.st) +
         '<div class="md-card"><span class="md-eb">' + (rows.length > 1 ? "Les 2 jeux depuis la reprise" : g0 || st.set ? "Le jeu depuis la reprise" : "Le 1er jeu") + '</span><div class="md-gm">' + rows.join("") + "</div>" +
         (re ? '<div class="dx-live ' + (re.g === 1 ? "g" : re.g === 0 ? "r" : "") + ' ace-multi">' + aceX("md:re:" + Pk.join(""), re.m, 44, re.m === "concentree" ? { band: 1 } : null) + "<span><b>" + esc(re.b) + "</b>" + esc(re.p) + "</span></div>" : '<span class="md-note">Dans l\'ordre : le tableau suit au fur et à mesure.</span>') + "</div>" +
@@ -19355,7 +19379,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
@@ -23981,7 +24005,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") UI.mdStop = 0; UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       out.forEach(function (k) { delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
@@ -24246,13 +24270,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     shareLater: function (el) { if (stack[stack.length - 1] === route()) stack.pop(); location.replace("#/match/" + el.dataset.v); window.scrollTo(0, 0); },
     mdStart: function () { var D = UI.mdNew || {}; if (D.f == null) return; S.mdLive = { opp: (D.opp || "").trim(), rank: D.rank || "", oid: D.oid || null, at: Date.now(), oppSexe: D.oppSexe || "", G: { f: D.f, fmt: D.fmt === "stb" ? "stb" : "3", s: [{ g: "" }] }, hist: [] }; UI.mdPick = []; save(); haptic("success"); render(); },
     mdPick: function (el) { var v = el.dataset.v.split(":"), P = UI.mdPick = (UI.mdPick || []).slice(0, +v[0]); P[+v[0]] = +v[1]; render(); },
-    mdOk: function () { var L = S.mdLive, P = (UI.mdPick || []).filter(function (x) { return x != null; }); if (!L || !P.length) return; mdPush(L, P.map(function (x) { return x === 1; })); UI.mdPick = []; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
+    mdOk: function () { var L = S.mdLive, P = (UI.mdPick || []).filter(function (x) { return x != null; }); if (!L || !P.length) return; if (!UI.mdReady) { toast("Touche aussi le 2e jeu."); haptic("warning"); return; } UI.mdReady = false; mdPush(L, P.map(function (x) { return x === 1; })); UI.mdPick = []; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdTbOk: function () { var L = S.mdLive, T = UI.mdTb || [], a = parseInt(T[0], 10), b = parseInt(T[1], 10); if (!L || isNaN(a) || isNaN(b) || a === b) { toast("Donne le score du tie-break."); return; }
       var st = mdState(); if (!mmTbOk(a, b, st.stbNext)) { toast(st.stbNext ? "Un super tie-break se gagne à 10 points, avec 2 d'écart." : "Un tie-break se gagne à 7 points, avec 2 d'écart."); return; } /* 4.72.0 : un score impossible ne passe plus */ L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.last = [];
       if (st.stbNext) L.G.s.push({ g: "", tb: [a, b] }); else { var cur = L.G.s[L.G.s.length - 1]; cur.g += a > b ? "1" : "0"; cur.tb = [a, b]; }
       UI.mdTb = null; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
+    mdGo: function () { go("direct"); },
+    // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
+    mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
+      L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.G.fmt = v; var s3 = L.G.s[2];
+      if (s3 && v === "stb" && String(s3.g || "").length) L.G.s = L.G.s.slice(0, 2); /* le 3e set devient un super tie-break à saisir */
+      else if (s3 && v === "3" && !String(s3.g || "").length && s3.tb) L.G.s[2] = { g: "" }; /* le super tie-break saisi redevient un 3e set en jeux */
+      L.cue = null; L.last = []; UI.mdPick = []; UI.mdTb = null; save(); haptic("light"); toast(v === "stb" ? "Format : 2 sets + super tie-break." : "Format : 3 sets."); render(); },
+    mdStop: function () { UI.mdStop = 1; render(); },
+    mdStopNo: function () { UI.mdStop = 0; UI.sheet = null; render(); },
+    mdStopYes: function () { UI.mdStop = 0; UI.sheet = null; clearInterval(mdTimer); mdTimer = null; S.mdLive = null; UI.mdPick = []; UI.mdTb = null; UI.mdNew = null; save(); toast("Suivi arrêté. Rien n'a été enregistré."); go(""); },
     mdQuit: function () { clearInterval(mdTimer); mdTimer = null; if (S.mdLive && !MonteePlay.games(S.mdLive.G).n) { S.mdLive = null; save(); } back(); },
     mdRevanche: function () { var L = S.mdLive; if (!L || !L.oid) return; A.mdSave(); UI.mdRev = String(L.oid); },
     mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A; UI.mdRev = null;
