@@ -227,13 +227,14 @@
       // 4.6.0 : recherche de tournois, adresse relevée sur le vrai Ten'Up le 25/11/2026 (fil Vitre, 57 tournois) : la page de
       // résultats renvoie son flux de composants serveur (en-tête RSC) ; les tournois sont dans {"nbResultats": N, "cards": [...]}, 24 par page.
       var baseT = "/recherche/tournois/resultats?searchType=ville&pratique=TENNIS&ville=" + encodeURIComponent(A.ville || "") + "&lat=" + A.lat + "&lng=" + A.lng +
-        "&distance=" + (A.km >= 1000 ? "nationwide" : (A.km || 30)) /* 4.44.1 : « Partout » = nationwide, comme la jauge de Ten'Up */ + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", allT = [], totT = 0;
+        "&distance=" + (A.km >= 1000 ? "nationwide" : (A.km || 30)) /* 4.44.1 : « Partout » = nationwide, comme la jauge de Ten'Up */ + "&dateDebut=" + A.from + "&dateFin=" + A.to + "&utiliserMesDonnees=true&sort=DISTANCE&page=", byT = [], totT = 0;
       var pageT = function (n) { return fetch(location.origin + baseT + n, { credentials: "include", headers: { "RSC": "1" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) {
         var o = cardsFrom(t); if (!o) throw new Error("format"); totT = o.nbResultats || 0;
-        (o.cards || []).forEach(function (c) { var m = cardMap(c); if (m) allT.push(m); });
-        if (allT.length < totT && n < 8 && (o.cards || []).length) return pageT(n + 1);
+        var pgT = byT[n] = []; (o.cards || []).forEach(function (c) { var m = cardMap(c); if (m) pgT.push(m); }); // 4.80.0 : rangés par page, l'ordre de Ten'Up est gardé
+        // 4.79.0 (Yann : « accélérer le chargement ») : la 1re page donne le total ; les suivantes (8 au plus) sont lues ensemble, pas l'une après l'autre
+        if (n === 1 && pgT.length < totT && (o.cards || []).length) { var more = []; for (var k = 2; k <= Math.min(8, Math.ceil(totT / o.cards.length)); k++) more.push(pageT(k)); return Promise.all(more); }
       }); };
-      return pageT(1).then(function () { var seen = {}; return ok({ list: allT.filter(function (c) { if (seen[c.id]) return false; seen[c.id] = 1; return true; }), total: totT, at: Date.now() }); }).catch(err);
+      return pageT(1).then(function () { var seen = {}, allT = [].concat.apply([], byT.filter(Boolean)); return ok({ list: allT.filter(function (c) { if (seen[c.id]) return false; seen[c.id] = 1; return true; }), total: totT, at: Date.now() }); }).catch(err);
     }
     if (KIND === "favs" || KIND === "favSet" || KIND === "favDel") {
       // 4.11 : tes favoris Ten'Up ; après un ajout ou un retrait, on relit la liste pour vérifier
@@ -291,14 +292,24 @@
             .then(function (d) { return ok({ days: dispoDays(d), src: "api", at: Date.now(), raw: dispoRaw(d) }); }); });
       }).catch(err);
     }
+    if (KIND === "fiches") {
+      // 4.79.0 (Yann : « accélérer le chargement ») : les fiches de la liste des tournois en UNE lecture (une seule page Ten'Up cachée au lieu d'une par fiche),
+      // 3 à la fois comme le fait une page web, 20 s au plus : une fiche pas lue à temps sera relue au passage suivant
+      var LF = (A.list || []).slice(0, 12), outF = [], t0F = Date.now(), nxF = 0;
+      var oneF = function () { var id = LF[nxF++]; if (id == null) return Promise.resolve(); if (Date.now() - t0F > 20000) return oneF();
+        return tenupQuery("fiche", { t: id, light: A.light }).then(function (x) { x = String(x || ""); if (x.indexOf("MONTEE1") === 0) outF.push({ id: id, f: JSON.parse(x.slice(7)) }); else if (/connecte-toi/.test(x)) throw new Error("auth"); }).then(oneF); };
+      return Promise.all([oneF(), oneF(), oneF()]).then(function () { return ok({ list: outF }); }).catch(err);
+    }
     if (KIND === "fiche") {
       // 4.6.0 : fiche publique d'un tournoi (relevée le 25/11/2026) : contact du juge-arbitre (mailJa, telephoneJa), clôture,
       // inscription et paiement en ligne, épreuves ; le lieu via /installations/{idLieu} (adresse, lat, lng).
       var numF = String(A.t || "").replace(/^\D+_?/, ""), PB = location.origin + "/api/back/public/v1/";
       var jF = function (u) { return fetch(PB + u, { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
+      // 4.80.0 : la fiche et ses épreuves demandées en même temps (avant : l'une après l'autre)
+      var epF = jF("tournois/" + numF + "/epreuves").then(null, function () { return null; });
       return jF("tournois/" + numF).then(function (d) {
         var f = ficheMap(d); // 4.11 : classements min / max, format (TMC) et dotation de chaque épreuve, liste publique
-        return jF("tournois/" + numF + "/epreuves").then(function (l) { epMerge(f, l); return [d, f]; }, function () { return [d, f]; });
+        return epF.then(function (l) { if (l) epMerge(f, l); return [d, f]; });
       }).then(function (df) {
         var d = df[0], f = df[1]; if (!d || !d.idLieu || A.light) return f; // 4.11 : lecture légère pour la liste (sans lieu ni page du tournoi)
         return jF("installations/" + d.idLieu).then(function (l) { var x = lieuMap(l); Object.keys(x).forEach(function (k) { f[k] = x[k]; }); return f; }, function () { return f; });
