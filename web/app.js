@@ -202,7 +202,9 @@
   }
   function dGap(iso) { return Math.round((E.parseDate(iso) - today()) / 864e5); }
   function dayLab(iso) { var g = dGap(iso), d = E.parseDate(iso); return g === 0 ? "aujourd'hui" : g === 1 ? "demain" : g === -1 ? "hier" : JOURS[d.getDay()].slice(0, 3) + ". " + d.getDate() + (g > 6 || g < 0 ? " " + MOIS[d.getMonth()] : ""); }
-  function plans() { var a = (S.plans || []).filter(function (x) { return x && x.day && dGap(x.day) >= -2; }); if (a.length !== (S.plans || []).length) { S.plans = a; save(); } a.forEach(function (x) { try { planP(x); } catch (e) {} }); /* 3.47.3 : même % que sa fiche ; 4.2.3 : toujours le calcul commun, fiche lue ou non */ return a.slice().sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : 0; }); }
+  /* 4.72.0 (Yann, 2/12) : un match prévu déjà joué (même joueur, à un jour près, quel que soit le chemin : montre, direct, formulaire, Ten'Up) n'est plus « à venir » */
+  function planPlayed(x) { if (!x.name || x.tour) return false; var pd = E.parseDate(x.day); return (S.matches || []).some(function (m) { return m.date && m.opp && (m.result === "V" || m.result === "D") && Math.abs(E.parseDate(m.date) - pd) <= 864e5 && samePerson(m.opp, x.name); }); }
+  function plans() { var a = (S.plans || []).filter(function (x) { return x && x.day && dGap(x.day) >= -2 && !(dGap(x.day) <= 0 && planPlayed(x)); }); if (a.length !== (S.plans || []).length) { S.plans = a; save(); } a.forEach(function (x) { try { planP(x); } catch (e) {} }); /* 3.47.3 : même % que sa fiche ; 4.2.3 : toujours le calcul commun, fiche lue ou non */ return a.slice().sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : 0; }); }
   function planOf(id) { return plans().filter(function (x) { return x.id === String(id); })[0]; }
   function plural(n, s, p) { return n + " " + (n > 1 ? (p || s + "s") : s); }
   // Classement « effectif » : dès qu'une montée est acquise pour la prochaine sortie, Montée te passe
