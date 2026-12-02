@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.69.0",
+    VERSION: "4.70.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9086,16 +9086,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     return { net: net, per: per, min: minB };
   }
+  // 4.70.0 : match suivi au changement de côté → les breaks viennent des jeux comptés (même calcul que « Les chiffres du match »), rien à redemander
+  function numGl(m) { var A = glOf(m); return A && A.n >= 4 ? { bw: A.brk[0], bl: A.held[1] - A.held[0], srv1: m.gl.f ? "opp" : "me" } : null; }
   function numOf(m) {
+    var g = numGl(m); if (g) return { bw: g.bw, bl: g.bl, df: (m.num || {}).df };
     var n = m.num || {}, o = { bw: n.bw, bl: n.bl, df: n.df }, bn = breakNet(m);
     // avec le premier serveur, les breaks perdus se déduisent des breaks pris (le score fixe l'écart)
     if (bn) { if (o.bw != null) { o.bw = Math.max(o.bw, bn.net, 0); o.bl = o.bw - bn.net; } else if (o.bl != null) o.bw = Math.max(0, o.bl + bn.net); }
     return o;
   }
-  function numFilled(m) { var n = m.num; return !!(n && (n.bw != null || n.bl != null || n.df != null)); }
+  function numFilled(m) { var n = m.num; return !!(numGl(m) || n && (n.bw != null || n.bl != null || n.df != null)); }
   function numHtml(m) {
     if (m.wo || m.serve || !(m.result === "V" || m.result === "D")) return "";
-    var n = numOf(m), ed = (UI.numEd || {})[m.id], id = esc(m.id);
+    var n = numOf(m), ed = (UI.numEd || {})[m.id], id = esc(m.id), g = numGl(m);
+    if (g) { // jeux comptés pendant le match : les breaks sont lus, seules les doubles fautes restent à dire
+      var gs = g.srv1 === "me" ? "Tu as servi en premier" : (m.oppSexe === "F" ? "Elle" : "Il") + " a servi en premier";
+      return '<div class="card nm2' + (ed ? "" : " ro") + '"><div class="rl2-h"><span class="eyebrow">Tes chiffres</span>' + (ed ? "" : '<button class="linkbtn" data-a="numEd" data-id="' + id + '">' + (n.df != null ? "Modifier" : "Ajouter") + "</button>") + '</div><div class="nm2-ro">' +
+        '<span class="nm2-k"><b>' + g.bw + '</b><small>breaks pris</small></span><span class="nm2-k"><b>' + g.bl + "</b><small>breaks perdus</small></span>" + (n.df != null && !ed ? '<span class="nm2-k"><b>' + DF_LAB[n.df] + "</b><small>doubles fautes</small></span>" : "") + "</div>" +
+        '<span class="nm2-net">' + gs + " · comptés pendant le match</span>" +
+        (ed ? '<span class="nm2-l">Tes doubles fautes</span><div class="nm2-seg">' + DF_LAB.map(function (x, i) { return '<button class="' + (n.df === i ? "on" : "") + '" data-a="numDf" data-id="' + id + '" data-v="' + i + '" aria-pressed="' + (n.df === i) + '">' + x + "</button>"; }).join("") + "</div>" +
+          '<div class="rl2-ft"><button class="btn soft small" data-a="numDone" data-id="' + id + '">Terminé</button></div>' : "") + "</div>";
+    }
     if (!ed) {
       if (numFilled(m) || m.srv1) {
         n = numOf(m);
@@ -10041,6 +10052,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (R.tb) { var p = R.tb.p[0] + R.tb.p[1], kk = p === 0 ? 0 : Math.floor((p + 1) / 2); R.server = kk % 2 === 0 ? R.tb.x0 : mmOther(R.tb.x0); }
     else R.server = srv(R.gi);
     return R;
+  }
+  // 4.70.0 : le mode match (depuis la fiche d'un adversaire) garde ses jeux au format du match en direct (play.js : G = { f, fmt, s }),
+  // pour que la fiche ait « Ton match, jeu par jeu », « Mon bilan » et « Tes chiffres » (avant, seul le score était gardé)
+  function mmGl(L, R) {
+    var q = (R.games || []).map(function (x) { return x.w === "me" ? "1" : "0"; }), s = [];
+    R.sets.forEach(function (x) {
+      if (x.sup) { s.push({ g: "", tb: [x.g[0], x.g[1]] }); return; }
+      if (x.tbl != null) { var hi = x.tbl >= 6 ? x.tbl + 2 : 7; s.push({ g: q.splice(0, 12).join("") + (x.w === 0 ? "1" : "0"), tb: x.w === 0 ? [hi, x.tbl] : [x.tbl, hi] }); return; }
+      s.push({ g: q.splice(0, x.g[0] + x.g[1]).join("") });
+    });
+    if (q.length) s.push({ g: q.join("") });
+    return (R.games || []).length >= 4 ? { f: L.srv0 === "him" ? 1 : 0, fmt: L.fmt === "stb" ? "stb" : "3", s: s } : null;
   }
   function mmScore(R) {
     return R.sets.map(function (x) { return x.sup ? x.g[0] + "-" + x.g[1] : x.g[0] + "-" + x.g[1] + (x.tbl != null ? "(" + x.tbl + ")" : ""); }).join(" ");
@@ -14538,16 +14561,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (mA && !mA.wo && (mA.result === "V" || mA.result === "D")) { try { anA = analyse(mA); } catch (e) {} }
     if (official) s += officialCardHtml(m, pts, anA);
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
-    var midH = isNew ? "" : wpHtml(mA) + glHtml(mA) + analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
+    // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
+    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
     if (!isNew && (S.anNew || []).indexOf(m.id) >= 0) { S.anNew = S.anNew.filter(function (x) { return x !== m.id; }); save(); }
-    if (official) s += (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
+    if (official) s += playH + (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
     if (!isNew && official) s += hcMatchLine(m) + hrMatchCard(m);
     if (!isNew && !official) {
       s += '<div class="card ink" style="flex-direction:row;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column;gap:3px"><span style="font-size:13px;color:var(--sub)">' + esc(fdate(m.date)) + " · " + esc((KINDS.filter(function (k) { return k[0] === m.kind; })[0] || ["", "Match"])[1]) + (m.comp ? '</span><span style="font-size:12px;color:var(--sub);line-height:1.3">' + esc(m.comp) : "") + '</span><span style="font-size:20px;font-weight:600">' + esc(nameCase(m.opp) || "Adversaire") + " · " + esc(m.oppRank) + '</span><span style="color:#E6E0D8">' + esc(m.score || "") + "</span></span>" +
         '<span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span style="height:32px;padding:0 12px;border-radius:16px;background:' + (m.result === "V" ? "var(--balle)" : "var(--terre-soft)") + ";color:" + (m.result === "V" ? "var(--on-balle)" : "var(--terre-dark)") + ';font-weight:700;display:flex;align-items:center">' + (m.result === "V" ? "Victoire" : "Défaite") + (m.wo ? " (WO)" : "") + "</span>" +
         (m.result === "V" ? '<span style="color:var(--hl);font-weight:600;font-size:14px">' + (!counts(m) ? "ne compte pas" : pts != null ? "+" + (function () { var nt = matchNet(m, c); return nt != null && nt > 0 && nt < pts ? nt : pts; })() + " pts" : "hors quota") + "</span>" : "") + "</span></div>";
     }
-    if (!isNew && !official) s += lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
+    if (!isNew && !official) s += playH + lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
     // 3.47 (Yann) : le face-à-face remonte sous l'en-tête du match (bilan + pastilles V/D), au lieu d'être tout en bas
     if (!isNew && m.opp && !isAnon(m.opp) && nameKey(m.opp).length >= 3) {
       var hk = nameKey(m.opp), hm = knownMatches(false).filter(function (x) { return x.opp && nameKey(x.opp) === hk && !x.wo && (x.result === "V" || x.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
@@ -24318,6 +24342,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var sc = mmScore(R) + (!R.done && (R.cur[0] + R.cur[1]) ? (R.sets.length ? " " : "") + R.cur[0] + "-" + R.cur[1] : "");
       var sc0 = (S.scout || {})[L.id], pr = (sc0 && sc0.profil) || {};
       UI.mmPrefill = { opp: [pr.prenom ? pr.prenom.charAt(0) + pr.prenom.slice(1).toLowerCase() : "", pr.nom || ""].join(" ").trim() || L.name, rank: T.normRank(pr.classement || L.rank) || "", r: res, score: sc, minutes: Math.max(1, Math.round(((L.t1 || Date.now()) - L.t0) / 60000)), feel: L.feel || null };
+      var glM = mmGl(L, R); if (glM) UI.mmPrefill.gl = glM;
       var plD = planOf(L.id); if (plD && !plD.hom) UI.mmPrefill.kind = "amical";
       S.plans = (S.plans || []).filter(function (x) { return x.id !== String(L.id); });
       S.mmLive = null; save(); UI.mmOpen = null; UI.mmEnd = false; mmWake(false); UI.draft = null; go("match/new");
