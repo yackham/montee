@@ -298,7 +298,7 @@
       var LF = (A.list || []).slice(0, 12), outF = [], t0F = Date.now(), nxF = 0;
       var oneF = function () { var id = LF[nxF++]; if (id == null) return Promise.resolve(); if (Date.now() - t0F > 20000) return oneF();
         return tenupQuery("fiche", { t: id, light: A.light }).then(function (x) { x = String(x || ""); if (x.indexOf("MONTEE1") === 0) outF.push({ id: id, f: JSON.parse(x.slice(7)) }); else if (/connecte-toi/.test(x)) throw new Error("auth"); }).then(oneF); };
-      return Promise.all([oneF(), oneF(), oneF()]).then(function () { return ok({ list: outF }); }).catch(err);
+      return Promise.all([oneF(), oneF(), oneF()]).then(function () { if (LF.length && !outF.length) throw new Error("aucune fiche lue"); return ok({ list: outF }); }).catch(err); // 4.80.1 : rien lu = échec (la page cachée prend le relais)
     }
     if (KIND === "fiche") {
       // 4.6.0 : fiche publique d'un tournoi (relevée le 25/11/2026) : contact du juge-arbitre (mailJa, telephoneJa), clôture,
