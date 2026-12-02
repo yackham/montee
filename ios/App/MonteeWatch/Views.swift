@@ -1132,22 +1132,26 @@ struct PreMatchAce: View {
 
 /// 4.76 (audit montre, maquette validée) : ta routine entre les points, les mêmes 3 étapes que sur le téléphone
 struct RoutineSteps: View {
+    // 4.77 (Yann : « pas joli ») : comme la maquette validée, 3 petites tuiles égales, le numéro au-dessus, le mot dessous, sans carte autour
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.leading, 4)
+            HStack(spacing: 4) {
                 ForEach(Array(["Respire", "Tes cordes", "Ta cible"].enumerated()), id: \.offset) { i, t in
-                    HStack(spacing: 3) {
-                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.black)
-                            .frame(width: 15, height: 15).background(Circle().fill(Color.balle))
-                        Text(t).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 3) {
+                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.balle)
+                            .frame(width: 17, height: 17).background(Circle().fill(Color.balle.opacity(0.2)))
+                        Text(t).font(.system(size: 11, weight: .heavy)).multilineTextAlignment(.center)
+                            .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(.horizontal, 4).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.card))
                 }
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Entre les points : respire, tes cordes, ta cible")
     }
 }
 
