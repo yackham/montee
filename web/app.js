@@ -10379,6 +10379,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<button class="dx-go soft md-stop" data-a="mdStop">Arrêter le suivi de ce match</button></div></div>' };
   };
   function mdPill() {
+    if (wlOn() && S.onboarded && route() !== "direct") return wlPill();
     var L = S.mdLive; if (!L || !L.G || !S.onboarded || route() === "direct" || Date.now() - (L.at || 0) > 12 * 3600e3) return "";
     var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st);
     var on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "";
@@ -14825,7 +14826,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var main = racketFor("match");
         if (main) { base.racketId = main.id; base.string = main.string || ""; base.tension = main.tension || null; base.tensionCross = main.tensionCross != null ? main.tensionCross : null; base._auto = !isNew; }
       }
-      if (isNew && UI.mmPrefill) { base._pre = !UI.mmPrefill.rank ? 1 : UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; /* 4.72.0 : sans classement de l'adversaire, on ouvre l'étape où il se donne (avant : étape 3, champ caché) */ var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.live) { base._live = mp.live; base._plId = mp.plId != null ? String(mp.plId) : null; } if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.whow) base.whow = mp.whow; }
+      if (isNew && UI.mmPrefill) { base._pre = !UI.mmPrefill.rank ? 1 : UI.mmPrefill.score ? 3 : UI.mmPrefill.r ? 2 : 1; /* 4.72.0 : sans classement de l'adversaire, on ouvre l'étape où il se donne (avant : étape 3, champ caché) */ var mp = UI.mmPrefill; UI.mmPrefill = null; base.opp = mp.opp; base.oppRank = mp.rank; base.result = mp.r; if (mp.gl) base.gl = mp.gl; if (mp.score) base.score = mp.score; if (mp.minutes) base.minutes = mp.minutes; if (mp.feel) base.feel = mp.feel; if (mp.kind) base.kind = mp.kind; if (mp.serve) base.serve = mp.serve; if (mp.hr) base.hr = mp.hr; if (mp.kcal) base.kcal = mp.kcal; if (mp.date) base.date = mp.date; if (mp.wid) base._wid = mp.wid; if (mp.oid) base.oid = String(mp.oid); if (mp.live) { base._live = mp.live; base._plId = mp.plId != null ? String(mp.plId) : null; } if (mp.watch) base.watch = true; if (mp.wev) { base.wev = mp.wev; base.wsrv = mp.wsrv; base.wfmt = mp.wfmt; if (mp.wbase) base.wbase = mp.wbase; } if (mp.wevT) base.wevT = mp.wevT; if (mp.wt0) base.wt0 = mp.wt0; if (mp.wmax) base.wmax = mp.wmax; if (mp.wfeel) base.wfeel = mp.wfeel; if (mp.whow) base.whow = mp.whow; }
       // 3.55 (audit, validé) : un match neuf reprend les conditions de ta dernière saisie (surface, lieu)
       if (isNew) { var lastC = S.matches.filter(function (x) { return x.source !== "exemple" && (x.surface || x.indoor != null); }).sort(byDateDesc)[0]; if (lastC) { base.surface = SURFACES.indexOf(lastC.surface) >= 0 ? lastC.surface : ""; base.indoor = lastC.indoor != null ? lastC.indoor : null; } UI.condOpen = false; }
       if (isNew && UI.hcPrefillM) { var hm = UI.hcPrefillM; UI.hcPrefillM = null; base.date = hcIso(hm.start); base.minutes = hcMin(hm); base.hid = hm.id; base.hat = hm.start; }
@@ -18094,10 +18095,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Stats de service d'un match compté à la montre : toi à gauche, lui à droite
   // 3.47 : rejoue le match point par point (même règles que la montre) pour situer chaque double faute
   // 4.28.0 : le replay vit dans play.js (MonteePlay), avec la lecture du match point par point : un seul calcul
-  function wReplay(ev, srv0, fmt) { return MonteePlay.replay(ev, srv0, fmt); }
+  function wReplay(ev, srv0, fmt, bG) { return MonteePlay.replay(ev, srv0, fmt, bG); } /* 4.83 : bG = jeux saisis au téléphone avant la reprise par la montre */
   function dfImpact(m) {
     if (!m.wev || m.wsrv == null) return null;
-    var R = wReplay(m.wev, m.wsrv, m.wfmt || "full"), L = R.pts.filter(function (x) { return x.df; });
+    var R = wReplay(m.wev, m.wsrv, m.wfmt || "full", m.wbase), L = R.pts.filter(function (x) { return x.df; });
     if (!L.length) return null;
     var his = L.filter(function (x) { return x.s === 1; }), mine = L.filter(function (x) { return x.s === 0; });
     // un jeu « donné » : il a fait une double faute dans un jeu qu'il a perdu ET elle tombait sur une balle de break ou à 30-40 / égalité décisive
@@ -18115,7 +18116,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!m || m.wo || !m.wev || m.wsrv == null || m.dbl) return null;
     var T0 = m.wevT && m.wevT.length === m.wev.length ? m.wevT : null, k = m.id + "|" + m.wev + "|" + (T0 ? T0.length : 0) + "|" + m.result + "|" + (m.whow || []).length;
     if (WP_C[m.id] && WP_C[m.id].k === k) return WP_C[m.id].v;
-    var P = null; try { P = MonteePlay.read(m.wev, m.wsrv, m.wfmt || "full", T0, m.whow); } catch (e) {}
+    var P = null; try { P = MonteePlay.read(m.wev, m.wsrv, m.wfmt || "full", T0, m.whow, m.wbase); } catch (e) {}
     var v = P && P.sets.length ? wpReads(m, P) : null; WP_C[m.id] = { k: k, v: v }; return v;
   }
   function wpSetN(i) { return (i + 1) + (i ? "e" : "er") + " set"; }
@@ -18346,12 +18347,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ----- L'écran en direct -----
   var mdTimer = null;
-  function mdState() { var L = S.mdLive; return L && L.G ? MonteePlay.gameState(L.G) : null; }
+  function mdState(L) { L = L || S.mdLive; return L && L.G ? MonteePlay.gameState(L.G) : null; }
   // Combien de jeux à dire à ce changement de côté : 1 au début d'un set, puis 2 (on change de côté après les jeux impairs)
   function mdPend(st) { return st.tbNow ? 0 : (st.a + st.b) % 2 === 0 ? 1 : 2; }
   // Le conseil d'Ace au changement de côté : mêmes règles que la montre (coachCues), au niveau du jeu
   function mdCue(L) {
-    var st = mdState(), A = st.A, G = L.G, last = L.last || [], me = st.next === 0, sw = st.sw, sl = st.sl;
+    var st = mdState(L), A = st.A, G = L.G, last = L.last || [], me = st.next === 0, sw = st.sw, sl = st.sl;
     var setJustOver = st.setOver;
     if (st.stbNext) return { cl: "y", tag: "Super tie-break", t: "Tout repart à zéro.", s: "Premier à 10, 2 points d'écart. Des 1res balles sûres, de la marge, et fais-le jouer : c'est lui qui doit prendre les risques." };
     if (st.tbNow) return { cl: "y", tag: "Tie-break", t: "Chaque point compte double.", s: "1res balles sûres, de la marge, fais-le jouer. Tu me donnes son score à la fin." };
@@ -18371,7 +18372,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return { cl: "n", tag: me ? "Tu sers" : "Il sert", t: st.a + "-" + st.b + ", un jeu à la fois.", s: me ? "Ta routine avant chaque 1re balle, une cible simple." : "En retour : de la marge, en profondeur, au centre." };
   }
   function mdSeg(a, items) { return '<div class="md-seg' + (items.some(function (x) { return x.s; }) ? " two" : "") + '" role="group">' + items.map(function (x) { return '<button class="' + (x.on ? "on " : "") + (x.k || "") + '" data-a="' + a + '" data-v="' + esc(String(x.v)) + '" aria-pressed="' + !!x.on + '">' + (x.s ? "<b>" + esc(x.l) + "</b><small>" + esc(x.s) + "</small>" : esc(x.l)) + "</button>"; }).join("") + "</div>"; }
-  function mdFrise(st) { var si = st.set, gs = st.A.games.filter(function (g) { return g.set === si; }); return '<div class="md-g">' + gs.map(function (g) { return '<i class="' + (g.w ? "w" : "l") + (g.srv === 0 ? " s" : "") + '"></i>'; }).join("") + '<i class="n"></i></div>'; }
+  function mdFrise(st, n0) { var si = st.set, gs = st.A.games.filter(function (g) { return g.set === si; }); return '<div class="md-g">' + gs.map(function (g) { return '<i class="' + (g.w ? "w" : "l") + (g.srv === 0 ? " s" : "") + (n0 && st.A.games.indexOf(g) < n0 ? " ph" : "") + '"></i>'; }).join("") + '<i class="n"></i></div>'; }
   function mdScoreHtml(st) {
     var lead = st.a > st.b ? "tu mènes" : st.b > st.a ? "il mène" : "égalité", sets = st.sw || st.sl ? (st.sw === st.sl ? " · 1 set partout" : st.sw > st.sl ? " · tu as gagné le 1er" : " · il a gagné le 1er") : "";
     return '<div class="md-sc"><span class="big">' + st.a + "<em>–</em>" + st.b + "</span><small>" + wpSetN(st.set) + " · " + lead + sets + "</small></div>";
@@ -18448,6 +18449,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mdFlRow(L, st) { var cur = mdFlNow(L, st).cur, k = cur && cur.k; return '<div class="md-card"><span class="md-eb">Tu te sens comment ?</span><div class="dx-feel md-fl ace-multi" role="group" aria-label="Ton ressenti">' + FL_K.map(function (x) { return '<button class="' + (k === x[0] ? "on" : "") + '" data-a="mdFl" data-v="' + x[0] + '" aria-pressed="' + (k === x[0]) + '">' + feelFace(x[1]) + "<span>" + x[2] + "</span></button>"; }).join("") + "</div></div>"; }
   function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
+    if (wlOn()) return wlHtml(); /* 4.83 : ta montre compte, le téléphone suit */
     var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.75.1 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
     if (!L || !L.G) {
       var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "3" }; })();
@@ -18558,11 +18560,81 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="md-card"><div class="dx-mini"><small>Pour</small>' + mdSeg("shvFmtP", [{ l: "Publication", s: "format 4:5", v: "45", on: f === "45" }, { l: "Story", s: "format 9:16", v: "916", on: f === "916" }]) + "</div></div>" +
       '<div class="dx-dock"><button class="dx-go" data-a="shareNow" data-v="' + esc(m.id) + '">' + (perf ? "Partager ma perf" : "Partager ma victoire") + '</button><button class="md-lnk" data-a="shareLater" data-v="' + esc(m.id) + '">Plus tard</button></div></div>'; /* 4.76.1 (Yann) : « Plus tard » visible sans défiler, les deux boutons fixés en bas */
   };
+  // 4.83 (Yann, 2/12, maquette validée, option B) : ta montre compte le match point par point et l'envoie à chaque point ;
+  // le téléphone le suit en direct (toi au changement de côté, ou ton coach en tribune). Aucun serveur : liaison directe montre-iPhone.
+  // Un seul calcul : le score par play.js (toGames, gameState), ton service par srvTrend, les points par read ; Ace = la carte que ta montre
+  // affiche au changement de côté, ou mdCue quand ta montre n'en a pas (mêmes mots, voir coachCues dans Engine.swift).
+  function wlOn() { var W = S.wLive; return !!(W && typeof W.ev === "string" && Date.now() - (W.rcv || 0) < (W.over ? 30 * 60e3 : 4 * 3600e3)); }
+  function wlApply(j) {
+    var o = null, was = wlOn(); try { o = j && j !== "end" ? JSON.parse(j) : null; } catch (e) { o = null; }
+    if (!o || typeof o.ev !== "string") { if (S.wLive) { delete S.wLive; save(); if (route() === "direct" && !(S.mdLive && S.mdLive.G)) go(""); else render(); } return; }
+    o.rcv = Date.now(); S.wLive = o; save();
+    if (o.la && IOS && Tenup && typeof Tenup.liveSet === "function") { try { var r = Tenup.liveSet({ json: JSON.stringify(o.la) }); if (r && r.catch) r.catch(function () {}); } catch (e) {} } /* l'écran verrouillé démarre ici (l'app au premier plan) ; ensuite le téléphone le met à jour seul */
+    if (route() === "direct" || was !== wlOn()) render();
+  }
+  function wlTake() {
+    if (!IOS || !Tenup || typeof Tenup.watchLive !== "function") return;
+    Promise.resolve(Tenup.watchLive()).then(function (r) { if (r && typeof r.json === "string") wlApply(r.json); }).catch(function () {});
+  }
+  function wlGames(W) { var G = MonteePlay.toGames(W.ev, W.srv0 ? 1 : 0, W.fmt === "stb" ? "stb" : "full", W.base); if (!G.s.length) G.s.push({ g: "" }); /* pas encore de jeu fini : le 1er set commence */ return { G: G, st: MonteePlay.gameState(G) }; }
+  function wlPill() {
+    var W = S.wLive, x = wlGames(W), sc = x.st.A.sets.map(function (s) { return s.stb ? s.tb[0] + "-" + s.tb[1] : s.me + "-" + s.him; });
+    var on = W.name && !isAnon(W.name) ? nameCase(W.name) : "", pts = W.pts && !W.over ? W.pts[0] + "-" + W.pts[1] : "";
+    return '<button class="mm-pill" data-a="mdGo" aria-label="Suivre le match compté sur ta montre"><i class="dot"></i><span class="grow"><b>' + (W.over ? "Match terminé sur ta montre" : W.chg ? "Changement de côté" : "Ton match en direct") + "</b><small>" + esc([on, sc.join(" "), pts].filter(Boolean).join(" · ") || "Compté sur ta montre") + '</small></span><span class="clk">›</span></button>';
+  }
+  // 4.84 (Yann : « pas de raté ») : la montre se tait (batterie, hors de portée) : le téléphone reprend la main au score des jeux finis, avec sa saisie habituelle
+  function wlMute(W) { return !!(W && !W.over && Date.now() - (W.rcv || 0) > 8 * 60e3); }
+  function wlScore(G, st) { return st.A.sets.filter(function (x, i) { return i < G.s.length - 1 || st.setOver; }).map(function (x) { return x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him; }).concat(st.setOver ? [] : [st.a + "-" + st.b]).join(" "); }
+  function wlBack() {
+    var W = S.wLive; if (!W) return; var G = JSON.parse(JSON.stringify(wlGames(W).G)), st = MonteePlay.gameState(G);
+    var L = S.mdLive;
+    if (L && W.from && L.at === W.from) { L.G = G; L.hist = []; L.cue = null; }
+    else S.mdLive = { opp: W.name || "", rank: W.rank || "", oid: null, at: Date.now(), oppSexe: /^F/i.test(W.sx || "") ? "F" : "", G: G, hist: [] };
+    S.mdLive.wback = 1; /* si la montre envoie plus tard son match, il ne remplace pas ce suivi */
+    S.wLive = null; save(); haptic("success"); render();
+  }
+  function wlHtml() {
+    var W = S.wLive, x = wlGames(W), G = x.G, st = x.st, srv0 = W.srv0 ? 1 : 0, fmt = W.fmt === "stb" ? "stb" : "full", her = /^F/i.test(W.sx || "");
+    var B0 = null; try { B0 = W.base ? MonteePlay.baseOf(W.base) : null; } catch (e) { B0 = null; } /* 4.83 (lot 2) : repris par la montre : les jeux d'avant viennent du téléphone */
+    var Lx = { opp: W.name || "", rank: W.rank || "", oppSexe: her ? "F" : "", G: G, n0: B0 ? B0.n : 0 }, il = her ? "elle" : "il";
+    var pts = W.chg && !W.over ? "" : W.over ? (st.sw > st.sl ? "match gagné" : "match terminé") : W.pts && W.pts.length === 2 ? W.pts[0] + "-" + W.pts[1] + " · " + (W.srvMe ? "tu sers" : il + " sert") : "";
+    var top = '<div class="md-top"><button class="md-x" data-a="wlClose" aria-label="Fermer">' + I.cross + "</button><b>" + (W.chg && !W.over ? "Changement de côté" : "Ton match en direct") + '</b><span style="width:34px"></span></div>';
+    var hm = new Date(W.rcv || Date.now()), hh = hm.getHours() + " h " + String(hm.getMinutes()).padStart(2, "0");
+    var nx = W.over ? "Match terminé : enregistre-le sur ta montre, il arrive ici tout seul" : W.pause ? "Match en pause sur ta montre" : W.chg ? mdNextLine(Lx, st) : "Ta montre compte · dernier point à " + hh;
+    var s = '<div class="screen md dx wlv">' + top + mdBoard(Lx, st, pts) + '<div class="md-nx"><span class="wlv-live' + (W.over || W.pause ? " off" : "") + '">' + esc(nx) + "</span></div>";
+    if (W.chg && !W.over) {
+      var c = W.cue && W.cue.s ? W.cue : null, id = c ? String(c.id || "") : "", f = null;
+      if (c) { var good = /^(m-won|set-won|s-strong|r-break|r-sec|r-df|m-clutch)$/.test(id), bad = /^(m-lost|set-lost|s-broken|s-drop|s-first|s-sec|s-df)$/.test(id);
+        s += dxSay("wl:" + id, good ? "joie" : bad ? "reflexion" : "concentree", good ? "g" : bad ? "r" : "i", "Ta montre te dit", c.t, c.s, good || bad ? null : { band: 1 }); }
+      else if (!st.over) { try { f = mdCue(Lx); } catch (e) { f = null; }
+        if (f) s += dxSay("wl:" + f.tag, f.cl === "r" ? "reflexion" : f.cl === "y" ? "concentree" : "joie", f.cl === "r" ? "r" : f.cl === "y" ? "i" : "g", f.tag, f.t, f.s, f.cl === "y" ? { band: 1 } : null); }
+    }
+    var T = null; try { T = MonteePlay.srvTrend(W.ev, srv0, fmt, W.base); } catch (e) { T = null; }
+    if (T && T.games.length) {
+      var pc = function (a, n) { return n ? Math.round(a * 100 / n) : 0; }, held = T.games.filter(function (g) { return g.w === 0; }).length, gs = T.games.slice(-8), k0 = T.games.length - gs.length;
+      var bars = gs.map(function (g, i) { var ko = T.drop && k0 + i >= T.games.length - 2; return '<div><i class="' + (ko ? "ko" : "") + '" style="height:' + Math.max(8, pc(g.fi, g.pts)) + '%"></i><small>' + (g.no === 1 ? "1er" : g.no + "e") + "</small></div>"; }).join("");
+      var row = function (l, d, v, sub, ko) { return '<div class="wlv-r"><span>' + esc(l) + (d ? "<small>" + esc(d) + "</small>" : "") + '</span><em class="' + (ko ? "ko" : "") + '">' + v + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</em></div>"; };
+      var rows = T.last ? row("1re balle", "sur tes 2 derniers jeux de service", pc(T.last.fi, T.last.pts) + " %", pc(T.before.fi, T.before.pts) + " % avant", T.drop === "first") +
+        row("Points gagnés à ton service", "sur tes 2 derniers jeux de service", T.last.won + " sur " + T.last.pts, T.before.won + " sur " + T.before.pts + " avant", T.drop === "won") :
+        row("1re balle", "dedans, depuis le début", pc(T.all.fi, T.all.pts) + " %", "", false) + row("Points gagnés à ton service", "depuis le début", T.all.won + " sur " + T.all.pts, "", false);
+      rows += row("Doubles fautes", T.last && T.last.df ? T.last.df + " sur tes 2 derniers jeux de service" : "depuis le début", String(T.all.df), "", false);
+      s += '<div class="md-card"><div class="wlv-h"><span class="md-eb">Ton service</span>' + (T.drop ? '<b class="ko">↓ en baisse</b>' : "<b>" + held + " jeu" + (held > 1 ? "x" : "") + " tenu" + (held > 1 ? "s" : "") + " sur " + T.games.length + "</b>") + "</div>" +
+        '<div class="wlv-bars" aria-hidden="true">' + bars + '</div><span class="md-note wlv-bn">1re balle dedans, jeu de service par jeu de service' + (st.set || G.s.length > 1 ? " (numéro du jeu dans le set)" : "") + "</span>" + rows + (B0 ? '<span class="md-note wlv-bn">Depuis que ta montre compte, à ' + esc(B0.sets.map(function (x) { return x.a + "-" + x.b; }).concat([B0.games[0] + "-" + B0.games[1]]).join(" ")) + ". Les jeux d'avant, plus clairs dans le tableau, ont été saisis sur ton téléphone.</span>" : "") + "</div>";
+    }
+    var R = null; try { R = MonteePlay.read(W.ev, srv0, fmt, null, W.how, W.base); } catch (e) { R = null; }
+    var U = R && R.key && R.key.how, mr = "";
+    if (U) mr += '<div class="wlv-r"><span>Points gagnés<small>toi, puis ' + esc(her ? "elle" : "lui") + "</small></span><em>" + U.won + " – " + U.lost + "</em></div>";
+    if (U && U.mw + U.mf + U.hw + U.hf) mr += '<div class="wlv-r"><span>Tes coups gagnants · fautes directes<small>notés sur ta montre (« Comment ? »)</small></span><em>' + U.mw + " · " + U.mf + "</em></div>";
+    if (W.hr && W.hr.avg > 0) mr += '<div class="wlv-r"><span>Cardio<small>moyenne depuis le début, en battements par minute</small></span><em>' + Math.round(W.hr.avg) + (W.hr.max > 0 ? "<small>max " + Math.round(W.hr.max) + "</small>" : "") + "</em></div>";
+    if (mr) s += '<div class="md-card"><span class="md-eb">Le match</span>' + mr + "</div>";
+    return s + '<span class="md-note">' + (W.over ? "Ces chiffres restent ici jusqu'à ce que ta montre envoie le match." : "La saisie se fait sur ta montre. Cet écran suit chaque point, même si quelqu'un d'autre tient ton téléphone.") + "</span>" +
+      (wlMute(W) ? '<span class="md-note">Plus rien de ta montre depuis ' + esc(hh) + " (batterie, trop loin ?).</span>" + '<button class="md-lnk" data-a="wlBack">Continuer sur le téléphone, à ' + esc(wlScore(G, st)) + "</button>" : "") + "</div>";
+  }
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
   var LIVE_K = "";
   function liveSync() {
-    if (!IOS || !Tenup || !Tenup.liveSet) return; var L = S.mdLive, k = "";
+    if (!IOS || !Tenup || !Tenup.liveSet) return; if (wlOn()) return; /* 4.83 : c'est la montre qui tient l'écran verrouillé */ var L = S.mdLive, k = "";
     if (!L || !L.G) { if (LIVE_K) { LIVE_K = ""; try { var r0 = Tenup.liveEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
     var st = MonteePlay.gameState(L.G), me = [], him = [];
     st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) { me.push(x.stb ? x.tb[0] : x.me); him.push(x.stb ? x.tb[1] : x.him); } });
@@ -18575,14 +18647,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mdLeft(L) { return ((L.cueAt || 0) + (L.cueLen || 90) * 1000 - Date.now()) / 1000; }
   function mdBarPct(L) { return Math.max(0, Math.min(100, mdLeft(L) / (L.cueLen || 90) * 100)).toFixed(1); }
   // Le tableau des sets du changement de côté : sets finis en petit, le set en cours en grand ; « au service » sur celui qui sert ensuite
-  function mdBoard(L, st) {
+  function mdBoard(L, st, pts) {
     var cols = st.A.sets.map(function (x) { return x.stb ? [x.tb[0], x.tb[1]] : [x.me, x.him]; });
     if (st.setOver && !st.over) cols.push([0, 0]);
     var on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "Lui", w = on.split(/\s+/), sn = w.length > 1 ? w[0].charAt(0) + ". " + w.slice(1).join(" ") : on;
     var last = cols.length - 1, srv = '<i class="md-srv">au service</i>', lead = st.a > st.b ? "tu mènes" : st.b > st.a ? (L.oppSexe === "F" ? "elle mène" : "il mène") : "égalité";
     var row = function (nm, k) { return '<span class="md-bn">' + nm + (st.next === k && !st.over ? srv : "") + "</span>" + cols.map(function (x, j) { return j === last ? '<span class="md-bc' + (k ? " bot" : " top") + '">' + x[k] + "</span>" : '<span class="md-bs' + (x[k] > x[1 - k] ? " w" : "") + '">' + x[k] + "</span>"; }).join(""); };
-    return '<div class="md-b"><div class="md-bh"><span>' + wpSetN(Math.min(st.set, last)) + (st.a + st.b ? " · " + plural(st.a + st.b, "jeu", "jeux") : "") + "</span><b>" + lead + '</b></div><div class="md-bt" style="--n:' + cols.length + '"><span></span>' + cols.map(function (x, j) { return '<span class="md-bhd">' + (j ? j + 1 + "e" : "1er") + "</span>"; }).join("") + row("Toi", 0) + row(esc(sn), 1) + "</div>" +
-      (st.setOver ? "" : '<div class="md-bf"><small>' + wpSetN(st.set) + "</small>" + mdFrise(st) + "</div>") + "</div>";
+    return '<div class="md-b"><div class="md-bh"><span>' + wpSetN(Math.min(st.set, last)) + (st.a + st.b ? " · " + plural(st.a + st.b, "jeu", "jeux") : "") + "</span><b>" + (pts || lead) + '</b></div><div class="md-bt" style="--n:' + cols.length + '"><span></span>' + cols.map(function (x, j) { return '<span class="md-bhd">' + (j ? j + 1 + "e" : "1er") + "</span>"; }).join("") + row("Toi", 0) + row(esc(sn), 1) + "</div>" +
+      (st.setOver ? "" : '<div class="md-bf"><small>' + wpSetN(st.set) + "</small>" + mdFrise(st, L.n0) + "</div>") + "</div>";
   }
   // La ligne du jeu qui vient
   function mdNextLine(L, st) {
@@ -18997,7 +19069,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (topic === "physique") {
       mood = "concentree";
       var C = P.curve, timed = C.every(function (x) { return x[0] != null; }), end = timed ? C[C.length - 1][0] : C.length, cut = end * 2 / 3;
-      var pts = MonteePlay.replay(m.wev, m.wsrv, m.wfmt || "full").pts, a1 = [0, 0], a2 = [0, 0];
+      var pts = MonteePlay.replay(m.wev, m.wsrv, m.wfmt || "full", m.wbase).pts, a1 = [0, 0], a2 = [0, 0];
       pts.forEach(function (p, i) { if (p.s !== 0) return; var t = timed ? C[i][0] : i, z = t < cut ? a1 : a2; z[1]++; if (p.w === 0) z[0]++; });
       var p1 = wpPc(a1[0], a1[1]), p2 = wpPc(a2[0], a2[1]), drop = p1 != null && p2 != null && p2 <= p1 - 8;
       var mins = timed ? Math.round(end / 60) : m.minutes || 0;
@@ -22143,6 +22215,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       winPts: (function () { try { return watchWinPts(); } catch (e) { return null; } })(),
       // 4.33 (Yann, maquette validée) : annoter le match depuis la montre (mêmes raisons, surface, lieu et raquette que la feuille de l'iPhone)
       ann: (function () { try { return watchAnnCtx(); } catch (e) { return null; } })(),
+      // 4.83 (lot 2) : le match suivi au téléphone, pour que la montre le reprenne au bon score (pas pendant un tie-break : son score se donne à la fin)
+      md: (function () { try { var L = S.mdLive; if (!L || !L.G || L.wpre || !L.at || Date.now() - L.at > 12 * 3600e3) return null; var st = MonteePlay.gameState(L.G); if (st.over || st.tbNow || st.stbNext || L.ab) return null;
+        var sc = st.A.sets.filter(function (x, i) { return i < L.G.s.length - 1 || st.setOver; }).map(function (x) { return x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him; }); if (!st.setOver) sc.push(st.a + "-" + st.b);
+        return { k: L.at, opp: L.opp ? nameCase(L.opp) : "", rank: L.rank || "", oid: L.oid ? String(L.oid) : null, sx: L.oppSexe === "F" ? "F" : null, G: L.G, score: sc.join(" "), srvMe: st.next === 0 }; } catch (e) { return null; } })(),
       fol: (function () { try { return Object.keys(S.follow || {}).map(function (k) { var f = S.follow[k], nw = f.news && Date.now() - (f.newsAt || 0) < 14 * 864e5 ? f.news : null; return { n: nameCase(f.name || ""), r: f.rank || "", s: nw ? (nw.t || nw.tag || "") : "rien de neuf", up: nw && nw.k === "up" ? 1 : nw && nw.k === "dn" ? -1 : 0, at: nw ? f.newsAt : 0 }; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 6).map(function (x) { delete x.at; return x; }); } catch (e) { return []; } })(),
       // 3.34 : ta photo (petite) et ton initiale, en bas de l'écran de score du mode avancé
       photo: photoThumb(), mySx: mySex() || null, initial: (S.profile.name || ((S.tenup.me || {}).prenom) || "?").charAt(0).toUpperCase(),
@@ -22270,7 +22346,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var day = S.matches.filter(function (m) { return !m.dbl && m.date === w.date && !m.wev; });
       var m = day.filter(function (x) { return w.name && x.opp && sameName(x.opp, w.name); })[0] || (day.length === 1 && day[0].result === w.result ? day[0] : null);
       if (!m) return true;
-      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR; if (w.feel && w.feel.length) m.wfeel = w.feel.slice(0, 40); if (w.how && w.how.length) m.whow = w.how.slice(0, 600);
+      m.wev = w.ev; m.wsrv = w.srv0 != null ? w.srv0 : 0; m.wfmt = w.fmt || "full"; if (w.gbase) m.wbase = w.gbase; if (w.evT) m.wevT = w.evT; if (w.t0) m.wt0 = w.t0; if (w.maxHR) m.wmax = w.maxHR; if (w.feel && w.feel.length) m.wfeel = w.feel.slice(0, 40); if (w.how && w.how.length) m.whow = w.how.slice(0, 600);
       if (w.serve && !m.serve) m.serve = w.serve; if (w.hr && !m.hr) m.hr = w.hr; if (w.kcal && !m.kcal) m.kcal = w.kcal; if (w.minutes && !m.minutes) m.minutes = w.minutes; m.watch = true;
       if (m.hrc && !m.hrc.none) delete m.hrc; // relue avec la bonne fenêtre et le score
       n++; return false;
@@ -22425,17 +22501,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (UI.draft || UI.mmOpen || !(S.watchIn || []).length) return;
     // Le match reste en attente tant qu'il n'est pas enregistré (carte sur l'Accueil si on quitte le formulaire)
     var w = S.watchIn[0];
-    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null, whow: w.how && w.how.length ? w.how.slice(0, 600) : null };
+    UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wbase: w.gbase || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null, whow: w.how && w.how.length ? w.how.slice(0, 600) : null };
     if (w.oid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(w.oid); });
     // 4.76 (Yann, 2/12) : un match fini compté à la montre s'ouvre dans la même fin de match que le match en direct (Victoire !, Ace, ressenti, revanche),
     // puis le même formulaire. Pas pour un match arrêté avant la fin, ni si un match en direct est en cours sur le téléphone.
     if (S.mdLive && S.mdLive.wpre && S.mdLive.wpre.wid === w.wid) { UI.mmPrefill = null; go("direct"); return; } // déjà ouvert : on y revient
     var wab = /(^|\s)ab\.?$/.test(String(w.score || "").trim()); /* 4.77 : un abandon compté à la montre finit aussi sur l'écran de fin */
-    var G = null; try { if (w.ev && !S.mdLive) { G = MonteePlay.toGames(w.ev, w.srv0 ? 1 : 0, w.fmt === "stb" ? "stb" : "full"); if (!MonteePlay.gameState(G).over && !wab) G = null; } } catch (e) { G = null; }
+    // 4.83 (lot 2) : le match lancé au téléphone puis repris par la montre revient ici en entier (jeux du téléphone + points de la montre)
+    var mine = !!(w.gbase && S.mdLive && S.mdLive.at && !S.mdLive.wback && w.gfrom === S.mdLive.at); /* 4.84 : wback = le téléphone a repris la main, son suivi prime */
+    var G = null; try { if (w.ev && (!S.mdLive || mine)) { G = MonteePlay.toGames(w.ev, w.srv0 ? 1 : 0, w.fmt === "stb" ? "stb" : "full", w.gbase); if (!MonteePlay.gameState(G).over && !wab) G = null; } } catch (e) { G = null; }
     if (G) {
       S.mdLive = { G: G, opp: w.name || "", rank: UI.mmPrefill.rank, oid: w.oid ? String(w.oid) : null, oppSexe: watchSx(w.oid, w.name) === "F" ? "F" : "", at: Date.now(), wmin: w.minutes || null, wpre: UI.mmPrefill, feel: null, ab: wab ? (w.result === "V" ? "opp" : "me") : null };
       UI.mmPrefill = null; save(); go("direct"); return;
     }
+    if (mine) S.mdLive = null; /* repris par la montre puis arrêté avant la fin : le suivi du téléphone s'arrête aussi */
     save(); go("match/new"); toast("Vérifie et enregistre.");
   }
   function syncWidgets(force) {
@@ -22537,7 +22616,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     setTimeout(function () { try { teamsRefresh(); } catch (e) {} }, 12000); // 3.50 : tes équipes // 3.49 : ta poule à jour (et ce que la relance en arrière-plan a déjà vu)
     notifRecheck(); // 4.4.7
     supCheck(false);
-    watchSync(true); watchTake(); watchStatusCheck();
+    watchSync(true); watchTake(); wlTake(); watchStatusCheck();
     hcWake();
     try { if (watchAttach()) render(); } catch (e) {}
     try { if (dedupeManualTwins()) render(); } catch (e) {}
@@ -23000,7 +23079,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mmss = function (sec) { var mn = Math.round(sec / 60); return mn < 60 ? mn + " min" : Math.floor(mn / 60) + " h" + (mn % 60 ? " " + (mn % 60 < 10 ? "0" : "") + (mn % 60) : ""); };
     var avgIn = function (a, b) { var s0 = 0, n0 = 0; raw.forEach(function (x) { if (x[0] >= a && x[0] < b) { s0 += x[1]; n0++; } }); return n0 ? Math.round(s0 / n0) : null; };
     var ET = hrEvT(m, H), off = ET ? 0 : null; // heure de chaque point (notée par la montre, ou estimée au prorata)
-    if (off != null && m.wev && m.wsrv != null) { try { R = wReplay(m.wev, m.wsrv, m.wfmt || "full"); } catch (e) { R = null; } }
+    if (off != null && m.wev && m.wsrv != null) { try { R = wReplay(m.wev, m.wsrv, m.wfmt || "full", m.wbase); } catch (e) { R = null; } }
     if (R) { var best = null; R.pts.forEach(function (p) { var tt = ET.t[p.i]; if (tt != null && tt >= 0 && tt <= pk && (!best || tt >= ET.t[best.i])) best = p; }); pt = best; }
     if (pt) out.push({ c: 4, t: "Ton cœur s'est emballé " + (pt.tb ? (ET.ap ? "vers le tie-break du " : "au tie-break du ") + (pt.set + 1) + (pt.set ? "e" : "er") + " set" : "au " + (pt.set + 1) + (pt.set ? "e" : "er") + " set, " + (ET.ap ? "vers " : "à ") + pt.g[0] + "-" + pt.g[1]), s: H.max + " bpm, ton maximum du match." });
     else if (MK && MK.length) { var fk = pk / H.dur, kk = MK.filter(function (x) { return fk >= x.a && fk <= x.b; })[0] || MK[MK.length - 1], ki = MK.indexOf(kk), inTb = kk.tb != null && fk >= kk.tb;
@@ -23041,7 +23120,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function hrMarks(m, H, W) {
     var ET = hrEvT(m, H); if (!ET || m.wsrv == null) return null;
-    var R = null; try { R = wReplay(m.wev, m.wsrv, m.wfmt || "full"); } catch (e) { return null; }
+    var R = null; try { R = wReplay(m.wev, m.wsrv, m.wfmt || "full", m.wbase); } catch (e) { return null; }
     if (!R || !R.pts.length) return null;
     var sets = [], cur = null;
     R.pts.forEach(function (p) { var tt = ET.t[p.i]; if (tt == null || tt < 0) return; if (!cur || cur.set !== p.set) { cur = { set: p.set, a: tt, b: tt, tb: null }; sets.push(cur); } cur.b = tt; if (p.tb && cur.tb == null) cur.tb = tt; });
@@ -23326,8 +23405,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.81.0", // 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
-    pages: [
+    v: "4.84.0", // 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    pages: (IOS ? [
+      // 4.83 (Yann, 2/12/2026, maquette validée, option B) : la montre compte, le téléphone suit en direct (iPhone seulement)
+      // 4.84 (Yann, 2/12/2026) : un match lancé sur l'iPhone se reprend sur la montre
+      { hero: true, title: "Montée 4.84", text: "Ta montre compte ton match, ton iPhone le suit point par point. Pour toi au changement de côté, ou pour ton coach en tribune." },
+      { tag: "Nouveau", tone: "rose", title: "Reprends sur ta montre", text: "Match lancé sur ton iPhone ? Touche l'activité en direct sur ta montre, ou « Je compte ici » : elle repart du score. Les jeux d'avant restent plus clairs dans le tableau, tes stats point par point démarrent là." },
+      { tag: "Nouveau", tone: "rose", title: "Ton match en direct", text: "Lance ton match sur la montre : chaque point arrive sur ton iPhone. Le score, ton service jeu par jeu (il baisse ? tu le vois), tes points gagnés et ton cardio. L'écran verrouillé suit aussi." },
+      { tag: "Amélioré", tone: "bleu", title: "Ace voit ton service baisser", text: "Si ta 1re balle s'effondre sur tes 2 derniers jeux de service, Ace te le dit au changement de côté, avec les chiffres et quoi faire. Les mêmes mots sur la montre et le téléphone." }
+    ] : []).concat([
       // 4.76 (Yann, 2/12/2026, audit de la montre validé) : seulement sur iPhone (la montre est une Apple Watch)
       // 4.81 (Yann, 2/12/2026, maquette validée) : ton ressenti au changement de côté, sur la montre et le téléphone
       { hero: true, title: "Montée 4.81", text: "Dis à Ace comment tu te sens au changement de côté : il te répond tout de suite, avec ton score et tes derniers points." },
@@ -23335,7 +23421,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.77 (Yann, 2/12/2026, maquette validée) : un abandon en cours de match
       { hero: true, title: "Montée 4.77", text: "Un adversaire qui abandonne en plein match ? Ton match est enregistré comme il faut, avec « ab. » dans le score." },
       { tag: "Nouveau", tone: "rose", title: "L'abandon", text: "Pendant un match suivi, touche ••• puis « Julie abandonne » ou « J'abandonne » : le score s'arrête là et part avec « ab. », comme sur Ten'Up. Sur la montre, c'est dans « Terminer »." }
-    ].concat(IOS ? [
+    ]).concat(IOS ? [
       { hero: true, title: "Montée 4.76", text: "Ta montre, plus juste et plus nette : elle suit ton match prévu, parle de ton adversaire comme il faut, et ton match arrive tout prêt sur l'iPhone." },
       { tag: "Amélioré", tone: "bleu", title: "Ta montre", text: "Le format de ton match est déjà choisi, « elle » contre une joueuse, la balle des chances et du classement comme sur le téléphone, le changement de côté sur un seul écran. À la fin, l'iPhone ouvre l'écran de fin du match, pas un formulaire." }
     ] : []).concat([
@@ -24582,6 +24668,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; if (L.fp) { var n2 = mdState().A.n; L.fp = L.fp.filter(function (x) { return x.n <= n2; }); } /* 4.79.0 : un ressenti noté sur des jeux corrigés part avec eux */ save(); render(); },
     mdGo: function () { go("direct"); },
+    wlClose: function () { back(); },
+    wlBack: function () { wlBack(); },
     // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
     mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
       L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.G.fmt = v; var s3 = L.G.s[2];
@@ -26059,6 +26147,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   if (NATIVE) {
     try { nativeWake(); } catch (e) {}
     try { var lwm = Tenup && Tenup.addListener && Tenup.addListener("watchMatch", function () { watchTake(); }); if (lwm && lwm.catch) lwm.catch(function () {}); } catch (e) {}
+    try { var lwl = Tenup && Tenup.addListener && Tenup.addListener("watchLive", function () { wlTake(); }); if (lwl && lwl.catch) lwl.catch(function () {}); } catch (e) {}
     try { var lw = Tenup && Tenup.addListener && Tenup.addListener("widgetAction", function () { try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {} }); if (lw && lw.catch) lw.catch(function () {}); } catch (e) {}
     try {
       var l = AppP && AppP.addListener("appStateChange", function (st) { if (st && st.isActive) nativeWake(); else { UI.bgAt = Date.now(); try { syMomentsPush(); } catch (e) {} } }); // 4.5.0 : en partant, le téléphone sait quand relire

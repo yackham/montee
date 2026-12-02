@@ -8,6 +8,8 @@
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>fr.montennis.app</string>
+	<key>WKSupportsLiveActivityLaunchAttributeTypes</key>
+	<array/>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>workout-processing</string>

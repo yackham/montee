@@ -968,6 +968,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "storeManage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchSync", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchTake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "watchLive", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchWarm", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchSeance", returnType: CAPPluginReturnPromise),
@@ -976,10 +977,12 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         NotificationCenter.default.addObserver(self, selector: #selector(watchMatchArrived), name: WatchLink.matchArrived, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(watchLiveArrived), name: WatchLink.liveArrived, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(widgetActionArrived), name: .monteeWidgetAction, object: nil)
     }
     @objc func widgetActionArrived() { notifyListeners("widgetAction", data: [:]) }
     @objc func watchMatchArrived() { notifyListeners("watchMatch", data: [:]) }
+    @objc func watchLiveArrived() { notifyListeners("watchLive", data: [:]) }
 
     // ---------- Montée+ : achats intégrés (StoreKit 2, vérifiés par Apple, sans serveur) ----------
     @objc func storeProducts(_ call: CAPPluginCall) {
@@ -1059,6 +1062,10 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Matchs comptés à la montre, pas encore repris par l'app (une seule fois)
     @objc func watchTake(_ call: CAPPluginCall) {
         call.resolve(["items": WatchLink.shared.take()])
+    }
+    /// 4.83 : le match en cours sur la montre, tel qu'elle l'a envoyé au dernier point (rien si aucun match en cours)
+    @objc func watchLive(_ call: CAPPluginCall) {
+        call.resolve(["json": WatchLink.shared.liveJson ?? "end"])
     }
     @objc func watchStatus(_ call: CAPPluginCall) {
         let s = WCSession.isSupported() ? WCSession.default : nil
@@ -2005,6 +2012,10 @@ enum MonteeStoreKit {
 final class WatchLink: NSObject, WCSessionDelegate {
     static let shared = WatchLink()
     static let matchArrived = Notification.Name("monteeWatchMatch")
+    static let liveArrived = Notification.Name("monteeWatchLive")
+    private let liveKey = "montee.watch.live"
+    /// 4.83 : le dernier état du match compté sur la montre (gardé si l'app est relancée)
+    var liveJson: String? { UserDefaults.standard.string(forKey: liveKey) }
     private let pendingKey = "montee.watch.pending"
     private var lastJson: String?
 
@@ -2088,6 +2099,21 @@ final class WatchLink: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         if let j = userInfo["match"] as? String { store(j) }
     }
+    /// 4.83 : le match en cours, point par point (message direct, ou dernier état laissé dans le contexte quand l'iPhone était loin)
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let j = message["live"] as? String { gotLive(j) }
+        if let j = message["match"] as? String { store(j) }
+    }
+    func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        if let j = applicationContext["live"] as? String { gotLive(j) }
+    }
+    private func gotLive(_ j: String) {
+        let d = UserDefaults.standard
+        if j == "end" { d.removeObject(forKey: liveKey) } else { d.set(j, forKey: liveKey) }
+        // l'écran verrouillé suit même si l'app est en arrière-plan (elle seule peut le faire démarrer, au premier plan)
+        if #available(iOS 16.2, *) { LiveMatch.fromWatch(j) }
+        DispatchQueue.main.async { NotificationCenter.default.post(name: WatchLink.liveArrived, object: nil) }
+    }
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         // 3.47 : un match envoyé en direct quand l'iPhone est joignable (plus rapide que la file d'attente du système)
         if let j = message["match"] as? String { store(j); replyHandler(["ok": 1]); return }
@@ -2136,13 +2162,24 @@ enum LiveMatch {
         let st = MonteeMatchAttributes.ContentState(me: p.me ?? [], him: p.him ?? [], cur: p.cur ?? 0, serveMe: p.serveMe ?? true,
                                                     setLab: p.setLab ?? "", tip: p.tip ?? "", over: p.over ?? false)
         let content = ActivityContent(state: st, staleDate: Date().addingTimeInterval(4 * 3600))
-        if let a = Activity<MonteeMatchAttributes>.activities.first {
+        if let a = Activity<MonteeMatchAttributes>.activities.first(where: { $0.activityState == .active }) {
             Task { await a.update(content) }
         } else {
             let at = MonteeMatchAttributes(opp: p.opp ?? "", rank: p.rank ?? "", title: p.title ?? "Match en direct")
             _ = try? Activity<MonteeMatchAttributes>.request(attributes: at, content: content, pushType: nil)
         }
     }
+    /// 4.83 : le match compté sur la montre (« la » = le contenu préparé par la montre ; « end » = plus de match en cours)
+    static func fromWatch(_ j: String) {
+        if j == "end" {
+            Task { for a in Activity<MonteeMatchAttributes>.activities where a.attributes.title == watchTitle { await a.end(nil, dismissalPolicy: .after(Date().addingTimeInterval(15 * 60))) } }
+            return
+        }
+        guard let d = j.data(using: .utf8), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              let la = o["la"], let d2 = try? JSONSerialization.data(withJSONObject: la), let s = String(data: d2, encoding: .utf8) else { return }
+        set(s)
+    }
+    static let watchTitle = "En direct de ta montre"
     static func end() {
         Task {
             for a in Activity<MonteeMatchAttributes>.activities {

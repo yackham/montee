@@ -92,6 +92,20 @@ struct WCtx: Codable {
     var winPts: WWinPts? = nil
     /// 4.33 : annoter le match depuis la montre (raisons, surfaces, raquettes, surface et lieu du jour), tout préparé par l'iPhone
     var ann: WAnnCtx? = nil
+    /// 4.83 (lot 2) : le match suivi en ce moment sur l'iPhone, que la montre peut reprendre
+    var md: WMd? = nil
+}
+
+/// 4.83 (lot 2) : le match suivi sur l'iPhone (k = son identifiant, G = ses jeux, score = « 6-4 4-3 », srvMe = tu sers au prochain jeu)
+struct WMd: Codable, Equatable {
+    var k: Double
+    var opp: String
+    var rank: String
+    var oid: String? = nil
+    var sx: String? = nil
+    var G: GBase
+    var score: String
+    var srvMe: Bool
 }
 
 /// 3.92.1 : lecture tolérante. Avant, un seul champ illisible faisait rejeter tout l'envoi de l'iPhone, et la montre gardait les anciennes données (ex. celles d'un autre compte).
@@ -143,6 +157,7 @@ extension WCtx {
         aceQs = try? c.decodeIfPresent([WAceQ].self, forKey: .aceQs)
         winPts = try? c.decodeIfPresent(WWinPts.self, forKey: .winPts)
         ann = try? c.decodeIfPresent(WAnnCtx.self, forKey: .ann)
+        md = try? c.decodeIfPresent(WMd.self, forKey: .md)
     }
 }
 
@@ -305,6 +320,26 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
             s.sendMessage(["match": json], replyHandler: { _ in }, errorHandler: { _ in _ = s.transferUserInfo(["match": json]) })
         } else {
             _ = s.transferUserInfo(["match": json])
+        }
+    }
+
+    /// 4.83 : le match en cours, à chaque point (nil = plus de match en cours). En direct si l'iPhone est joignable ;
+    /// sinon le dernier état attend dans le contexte (il remplace le précédent, rien ne s'empile) et arrive dès que l'iPhone revient.
+    private var lastLive = ""
+    func sendLive(_ d: [String: Any]?) {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated else { return }
+        var j = "end"
+        if let d = d, let data = try? JSONSerialization.data(withJSONObject: d), let t = String(data: data, encoding: .utf8) { j = t }
+        if j == lastLive { return }
+        if j == "end" && lastLive.isEmpty { return } // rien n'a été envoyé : rien à arrêter
+        lastLive = j
+        let msg: [String: Any] = ["live": j]
+        if s.isReachable {
+            s.sendMessage(msg, replyHandler: nil) { _ in try? s.updateApplicationContext(msg) }
+        } else {
+            try? s.updateApplicationContext(msg)
         }
     }
 
