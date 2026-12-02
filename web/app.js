@@ -1880,11 +1880,11 @@
       (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
     return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + "</span></div>" +
       '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
-      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn' + (A.up ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
-  function trGain(rank) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: TR_KIND })).gain; } catch (e) { return null; } }
+  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + r.time : "") : "date à venir"; }
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
@@ -8229,16 +8229,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // la norme atteinte (avec la victoire ou déjà) : la barre va plus loin que la balle, qui se place sur la norme
     var over = Math.max(after, nx.total) >= nx.norme, den = over ? Math.max(after, nx.total) * 1.12 : nx.norme;
     var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
-    // 4.74.0 (Yann, 2/12, maquette A) : le gain d'abord, la défaite en une ligne à plat (en terre seulement si elle coûte), barre à repère
+    // 4.74.0 (Yann, 2/12, maquette A ; victoire qui fait monter = « Tu montes ● 15/2 » en grand, option 1) : le gain d'abord, la défaite en une ligne à plat (en terre seulement si elle coûte), barre à repère
     var rk = '<span class="rk-tag">' + esc(nx.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
-    var winTxt = up1 ? "<b>Une victoire et tu montes</b> " + rk + " à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
+    var winTxt = up1 ? "<b>+" + g + " pts</b> : tu passes la norme, montée à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
     var lossTxt = lo < 0 ? (down ? "tu perdrais ta montée : " : "") + "il est moins bien classé, une victoire de moins comptée" : "rien n'est retiré";
     var him = hi < D.me ? "Pour lui : te battre vaudrait une perf (+" + E.BAREME.win(D.me - hi - 1) + " pts). Il jouera libéré." : hi === D.me ? "Pour lui aussi, c'est un match à son échelon." : "Pour lui : il a plus à perdre que toi.";
     var p0 = pct(nx.total), p1 = pct(after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
     return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span>' +
-      '<div class="stw-w"><span class="k">Si tu gagnes</span><b class="' + (g > 0 ? "g" : "z") + '">' + (g > 0 ? "+" + g : "0") + pts(g) + "</b><span>" + winTxt + "</span></div>" +
-      '<div class="stw-bar' + (g > 0 ? " has-g" : "") + '">' + (g > 0 ? '<span class="stw-pin' + (up1 ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (up1 ? "Montée " + nx.label + " !" : after + " si tu gagnes") + "</span>" : "") +
-      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal"' + (over ? ' style="left:' + pct(nx.norme) + '%"' : "") + "></span>" +
+      '<div class="stw-w"><span class="k">Si tu gagnes</span>' + (up1 ? '<b class="g up">Tu montes ' + rk + "</b>" : '<b class="' + (g > 0 ? "g" : "z") + '">' + (g > 0 ? "+" + g : "0") + pts(g) + "</b>") + "<span>" + winTxt + "</span></div>" +
+      '<div class="stw-bar' + (g > 0 ? " has-g" : "") + '">' + (up1 ? '<span class="stw-pin up" style="left:' + pct(nx.norme) + '%">Montée !</span>' : g > 0 ? '<span class="stw-pin' + pin + '" style="left:' + p1 + '%">' + after + " si tu gagnes</span>" : "") +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn' + (up1 ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (up1 ? " big" : "") + '"' + (over ? ' style="left:' + pct(nx.norme) + '%"' : "") + "></span>" +
       '<div class="pl"><span><b>' + nx.total + "</b> aujourd'hui</span><span><b>" + nx.norme + "</b> pour " + rk + "</span></div></div>" +
       '<div class="stw-l"><span class="kk">Si tu perds</span><span class="tx">' + esc(lossTxt) + '</span><b class="' + (lo < 0 ? "t" : "z") + '">' + (lo < 0 ? "−" + Math.abs(lo) : "0") + pts(lo) + "</b></div>" +
       '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
@@ -18232,7 +18232,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (st.over) {
       var A = st.A, won = st.sw > st.sl, ls = A.sets[A.sets.length - 1], close = ls && (ls.stb || ls.tb) && Math.abs(ls.tb[0] - ls.tb[1]) <= 2;
       var mins = Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), dur = mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") : mins + " min";
-      var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank) : null;
+      var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank, "tournoi") : null; // 4.74.0 : même calcul que l'avant-match (le match du direct est enregistré en « tournoi » ; TR_KIND pouvait rester sur « champ » d'un autre écran : +60 au lieu de +40)
       try { perf = won && !!L.rank && isPerf(fm, ctx().cur); } catch (e) {}
       var held = A.held, brk = A.brk, hs = held[0] + " sur " + held[1], bs = brk[0] + " sur " + brk[1];
       var pills = won ? (perf ? '<span class="y">★ Perf</span>' : "") + (gain > 0 ? '<span class="g">+' + gain + " pts</span>" : "") : (close ? "<span>À 2 points près</span>" : "");

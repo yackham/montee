@@ -8357,7 +8357,13 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ff-stake .stw-pin { position: absolute; top: -24px; translate: -50% 0; transform-origin: 50% 100%; font-size: 12.5px; font-weight: 800; color: var(--gazon); white-space: nowrap; }
 .ff-stake .stw-pin::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--gazon); }
 .ff-stake .stw-goal[style] { right: auto; margin-left: -9px; }
-.ff-stake .stw-pin.up { color: var(--ink); } .ff-stake .stw-pin.up::after { border-top-color: var(--ink); }
+.ff-stake .stw-w > b.up { display: flex; align-items: center; gap: 12px; }
+.ff-stake .stw-w > b.up .rk-tag { color: var(--gazon); font-size: inherit; } .ff-stake .stw-w > b.up .rk-tag::before { width: 16px; height: 16px; margin-right: 8px; vertical-align: 3px; }
+.ff-stake .stw-pin.up { top: -30px; color: var(--ink); background: color-mix(in srgb, var(--balle) 22%, var(--card)); padding: 2px 9px; border-radius: 99px; } .ff-stake .stw-pin.up::after { display: none; }
+.ff-stake .stw-goal.big { width: 26px; height: 26px; margin-top: -13px; box-shadow: 0 0 0 3px var(--card), 0 0 0 8px color-mix(in srgb, var(--balle) 35%, transparent); }
+.ff-stake .stw-goal.big[style] { margin-left: -13px; }
+.ff-stake .stw-bar.has-g:has(.stw-pin.up) { margin-top: 32px; }
+.ff-stake .stw-bar .prog > i.gn.bl { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--balle) 85%, transparent) 0 4px, color-mix(in srgb, var(--balle) 45%, transparent) 4px 8px); }
 .ff-stake .stw-pin.l { translate: -10px 0; transform-origin: 10px 100%; } .ff-stake .stw-pin.l::after { left: 10px; }
 .ff-stake .stw-pin.r { translate: calc(-100% + 10px) 0; transform-origin: calc(100% - 10px) 100%; } .ff-stake .stw-pin.r::after { left: auto; right: 6px; margin-left: 0; }
 .ff-stake .stw-bar .pl { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
@@ -8376,12 +8382,6 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .awn-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--muted); }
 .awn-r + .awn-r { border-top: 1px solid var(--line); }
 .awn-r > b { color: var(--gazon); font-weight: 800; white-space: nowrap; } .awn-r > b.t { color: var(--terre); }
-/* 4.75.0 : l'annonce de montée version 1 (Yann, 2/12) : « Tu montes ● 15/1 » en grand, grosse balle à halo, pastille « Montée ! » */
-.awn-c .stw-w > b.up { display: flex; align-items: center; gap: 10px; }
-.awn-c .stw-w > b.up .rk-tag { font-size: inherit; color: inherit; } .awn-c .stw-w > b.up .rk-tag::before { width: 18px; height: 18px; margin-right: 8px; vertical-align: 3px; }
-.awn-c .stw-pin.up { padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--balle) 22%, var(--card)); color: var(--ink); top: -32px; }
-.awn-c .stw-pin.up::after { display: none; }
-.awn-c .stw-goal.big { width: 34px; height: 34px; margin-top: -17px; margin-left: -17px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--balle) 30%, transparent); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
