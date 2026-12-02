@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.81.0",
+    VERSION: "4.82.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -857,7 +857,7 @@
     if (location.hash.indexOf("#import=") === 0) return handleImportHash();
     // 4.21 (Yann) : quitter Ace par un lien garde toute la conversation (bulle « Continuer avec Ace » sur toutes les pages, jusqu'au ✕)
     aceKeep();
-    var r = route(); UI.sheet = UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : null; UI.tzOpenNx = null; UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
+    var r = route(); UI.sheet = UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = null; UI.plHost = null;
     if (!/^tournoi\//.test(r)) { UI.trR = null; UI.trHits = null; }
@@ -7440,14 +7440,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return true;
   }
   // Plus de joueurs suivis que permis (fin de Montée+, ou suivis d'avant la 4.17) : il choisit qui il garde
+  // 4.82 (Yann, 2/12) : les joueurs non gardés passent « en pause » (plus relus ni notifiés) ; avec Montée+, ils reviennent tous
+  function folPzBack() {
+    var P = S.folPause || {}, ids = Object.keys(P); if (!ids.length) return 0;
+    S.follow = S.follow || {}; var n = 0;
+    ids.forEach(function (id) { if (!S.follow[id] && Object.keys(S.follow).length < folMax()) { S.follow[id] = P[id]; n++; } if (S.follow[id]) delete P[id]; });
+    if (!Object.keys(P).length) delete S.folPause;
+    return n;
+  }
   function folKeepCheck() {
-    if (!PLUS || isSup() || UI.sheet || Object.keys(S.follow || {}).length <= folMax()) return;
+    if (PLUS && isSup() && S.folPause) { var nb = folPzBack(); if (nb) { save(); syncNative(); toast(nb > 1 ? nb + " joueurs reviennent dans tes suivis." : "Un joueur revient dans tes suivis."); render(); } return; }
+    if (!PLUS || isSup() || UI.sheet || route() === "soutenir" || Object.keys(S.follow || {}).length <= folMax()) return;
     UI.folKeep = folActive(); UI.sheet = { k: "folKeep", v: "1" }; render();
   }
   function folAdd(hit, name, rank, club) {
     var id = String(hit.id); S.follow = S.follow || {};
     if (S.follow[id]) { delete S.follow[id]; save(); toast("Tu ne suis plus " + name + "."); render(); return; }
     if (folFull()) return;
+    if (S.folPause && S.folPause[id]) { delete S.folPause[id]; if (!Object.keys(S.folPause).length) delete S.folPause; }
     var sc = (S.scout || {})[id];
     S.follow[id] = { id: id, name: name, rank: rank || "", club: club || "", hit: hit, snap: sc ? folSnap(sc) : null, at: sc ? Date.now() : 0, seen: true };
     save(); toast("Tu suis " + name + "."); render();
@@ -7481,7 +7491,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.56 (audit P3, Yann OK 1/12) : « Ils jouent avec toi » : tes coéquipiers (feuilles de match) et les joueurs que tu croises souvent, à suivre d'un toucher
   function folSugs() {
     var F = S.follow || {}, me = String((S.tenup && S.tenup.id) || ""), out = [], seen = {};
-    var add = function (o) { if (!o.id || seen[o.id] || F[o.id] || o.id === me || /^[nm]:/.test(o.id)) return; seen[o.id] = 1; out.push(o); };
+    var add = function (o) { if (!o.id || seen[o.id] || F[o.id] || (S.folPause || {})[o.id] || o.id === me || /^[nm]:/.test(o.id)) return; seen[o.id] = 1; out.push(o); };
     var mates = [];
     try { myTeams(true).forEach(function (c) { kpPl(c).forEach(function (p) { if (kpMe(p) || !p.n) return; var n = (p.R && p.R.nR) || 0; if (n) mates.push({ id: String(p.id), name: nameCase(p.n), rank: kpRk(p), n: n, sub: "coéquipier · " + plural(n, "rencontre") }); }); }); } catch (e) {}
     mates.sort(function (a, b) { return b.n - a.n; });
@@ -7489,6 +7499,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       .map(function (x) { return { id: String(x.oid), name: nameCase(x.name), rank: x.rank || "", club: x.oclub || "", sub: "joué " + (x.v + x.d) + " fois · " + x.v + " – " + x.d }; });
     mates.slice(0, 2).forEach(add); opps.forEach(function (o) { if (out.length < 3) add(o); }); mates.forEach(function (o) { if (out.length < 3) add(o); }); // 2 coéquipiers au plus, puis tes adversaires
     return out.slice(0, 3);
+  }
+  // 4.82 (Yann, 2/12) : « En pause » : ceux qu'il n'a pas gardés en repassant au gratuit, à reprendre d'un toucher
+  function folPzHtml() {
+    var P = S.folPause || {}, L = Object.keys(P).map(function (k) { return P[k]; }).filter(Boolean).sort(function (a, b) { return nameCase(a.name) < nameCase(b.name) ? -1 : 1; });
+    if (!L.length) return "";
+    return '<span class="fol-sec">En pause<span>' + L.length + '</span></span><div class="blk">' + L.map(function (f) {
+      var nm = nameCase(f.name), sc = (S.scout || {})[f.id], rk = (sc && folSnap(sc).rank) || f.rank || "", club = f.club || "";
+      var meta = (rk ? '<b class="rk-tag fol-rk">' + esc(rk) + "</b>" : "") + (rk && club ? " · " : "") + (club ? '<span class="fol-club">' + esc(clubCase(club)) + "</span>" : "");
+      return '<div class="row fol2 fol-pz" data-a="folPzOpen" data-id="' + esc(f.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + "</span>" +
+        (meta ? '<span class="s fol-meta">' + meta + "</span>" : "") + '<span class="s fol-what">Résultats en pause</span></span>' +
+        '<button class="go-pill" data-a="folPzBack" data-id="' + esc(f.id) + '">Reprendre</button></div>';
+    }).join("") + '</div><p class="small">Montée ne lit plus leurs résultats. Avec Montée+, ils reviennent tous dans tes suivis. Sans, « Reprendre » prend la place d\'un suivi : arrête d\'abord d\'en suivre un.</p>';
   }
   function folSugHtml() {
     var L = UI.folSugL = folSugs(); if (!L.length) return "";
@@ -7548,6 +7570,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (fn.length) s += '<span class="fol-sec">Du nouveau<span>' + fn.length + '</span></span><div class="blk fol-new">' + fn.map(frow).join("") + "</div>";
         if (fo.length) s += (fn.length ? '<span class="fol-sec">Les autres<span>' + fo.length + "</span></span>" : "") + '<div class="blk">' + fo.map(frow).join("") + "</div>";
       }
+      try { s += folPzHtml(); } catch (e) {}
       try { s += folSugHtml(); } catch (e) {}
     } else if (ft === "rec") {
       s += '<div class="blk">' + (rec.length ? rec.map(function (x) { var pr = x.sc.profil || {}, nm = [pr.prenom, pr.nom].filter(Boolean).join(" "); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + ' <span class="muted" style="font-weight:400">· ' + esc(pr.classement || "") + '</span></span><span class="s">' + esc(pr.club || "") + "</span></span>" + I.next + "</button>"; }).join("") : '<span class="small" style="padding:10px 0">Les fiches que tu ouvres apparaîtront ici.</span>') + "</div>";
@@ -16361,9 +16384,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (ids.length <= mx) return null;
       var row = function (id) { var f = S.follow[id], sc = (S.scout || {})[id], rk = (sc && folSnap(sc).rank) || f.rank || "", on = keep.indexOf(id) >= 0, nm = nameCase(f.name || "");
         return '<label class="rc-row"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + (rk ? '<span class="rk-tag">' + esc(rk) + "</span>" : "classement inconnu") + '</small></span><input type="checkbox" role="switch" data-a="folKeepTog" data-v="' + esc(id) + '"' + (on ? " checked" : "") + (!on && n >= mx ? " disabled" : "") + ' aria-label="Garder ' + esc(nm) + '"></label>'; };
-      return { title: "Qui gardes-tu ?", sub: "Sans Montée+, tu suis " + mx + " joueurs. Choisis ceux que tu gardes : les autres ne seront plus suivis.",
-        body: '<div class="rc-sec">Tu gardes · ' + n + " sur " + mx + "</div>" + ids.map(row).join("") +
-          '<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px"><button class="btn primary" data-a="folKeepOk"' + (n ? "" : " disabled") + ">Garder " + (n > 1 ? "ces " + n : n ? "celui-là" : "") + '</button><button class="btn soft" data-a="folKeepPlus">Garder les ' + ids.length + " avec Montée+</button></div>" };
+      // 4.82 (Yann, 2/12) : feuille obligatoire (ni croix, ni glisser, ni retour), boutons fixés en bas, les autres passent « en pause »
+      return { title: "Qui gardes-tu ?", lock: true, sub: "Sans Montée+, tu suis " + mx + " joueurs. Les autres passent « en pause » : tu les retrouves dans Suivis, sans leurs résultats.",
+        body: '<div class="rc-sec">Tu gardes · ' + n + " sur " + mx + "</div>" + ids.map(row).join(""),
+        foot: '<button class="btn primary" data-a="folKeepOk"' + (n ? "" : " disabled") + ">Garder " + (n > 1 ? "ces " + n : n ? "celui-là" : "") + '</button><button class="btn soft" data-a="folKeepPlus">Garder les ' + ids.length + " avec Montée+</button>" };
     },
     race: function () {
       var ins = raceIn(), me = curIdx(), all = Object.keys(S.follow || {}).map(function (k) { var f = S.follow[k], sc = (S.scout || {})[k]; return { id: k, name: nameCase(f.name), rank: (sc && folSnap(sc).rank) || f.rank || "" }; });
@@ -19582,6 +19606,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
+    // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
+    if (d.lock) return '<div class="sheet-bg"></div><div class="sheet big sh-lock" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + "</div>" +
+      (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>";
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
   }
@@ -24155,6 +24182,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     followKnown: function (el) { var x = oppIndex().filter(function (o) { return o.key === el.dataset.v; })[0]; if (!x || !x.oid) return; var pr = x.name.split(" "); folAdd({ id: x.oid, nom: pr.slice(1).join(" "), prenom: pr[0], rank: x.rank, club: x.oclub || "" }, x.name, x.rank, x.oclub); },
     folHelpOk: function () { S.folHelp = true; save(); render(); },
     fafTab: function (el) { UI.fafTab = el.dataset.v; render(); try { mxTabIn(el); } catch (e) {} },
+    folPzOpen: function (el) { var f = (S.folPause || {})[el.dataset.id]; if (f && f.hit) openScout(f.hit); },
+    folPzBack: function (el) { var id = el.dataset.id, f = (S.folPause || {})[id]; if (!f) return; if (folFull()) return;
+      S.follow = S.follow || {}; S.follow[id] = f; delete S.folPause[id]; if (!Object.keys(S.folPause).length) delete S.folPause; save(); syncNative(); toast("Tu suis à nouveau " + nameCase(f.name) + "."); render(); },
     folOpen: function (el) { var f = (S.follow || {})[el.dataset.id]; if (f && f.hit) openScout(f.hit); },
     folSug: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); folAdd({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }, o.name, o.rank, o.club); },
     folSugOpen: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); openScout({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }); },
@@ -24250,7 +24280,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
-      out.forEach(function (k) { delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
+      S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
       toast(out.length ? "Tu suis " + keep.length + " joueur" + (keep.length > 1 ? "s" : "") + "." : "C'est noté.");
     },
     folKeepPlus: function () { UI.sheet = null; UI.supFrom = "suivis"; go("soutenir"); },
@@ -25910,7 +25940,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sh = null, y0 = 0, dy = 0, t0 = 0, x0s = 0;
     document.addEventListener("touchstart", function (e) {
       sh = null; if (e.touches.length !== 1) return;
-      var t = e.target.closest && e.target.closest(".sheet"); if (!t || t.scrollTop > 0) return;
+      var t = e.target.closest && e.target.closest(".sheet"); if (!t || t.scrollTop > 0 || t.classList.contains("sh-lock")) return;
       // 3.44.3 : clavier ouvert : glisser vers le bas ferme le clavier, pas la feuille
       if (document.body.classList.contains("kb")) { var ae = document.activeElement; if (ae && ae.blur && t.contains(ae)) { sh = null; return; } }
       // 3.45.2 : un geste qui part d'une liste qui défile à l'horizontale (jours, classements) ne ferme jamais la feuille
@@ -26029,6 +26059,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (UI.leaveAsk) { UI.leaveAsk = false; render(); return; }
         if (UI.ace && !UI.sheet) { aceBackKey(); render(); return; } // 4.21 : retour = on range le fil dans la bulle (rien ne se perd)
         if (!S.aceSeen && document.querySelector(".ace-intro")) { S.aceSeen = 1; save(); render(); return; }
+        if (document.querySelector(".sh-lock")) return; // 4.82 : feuille à choix obligatoire
         if (UI.sheet) { UI.sheet = null; render(); return; }
         if (UI.plSched != null) { UI.plSched = null; UI.plHost = null; render(); return; } // 3.57.3 : feuilles de l'épreuve : le retour les ferme d'abord
         if (UI.trR) { UI.trR = null; UI.trHits = null; render(); return; }

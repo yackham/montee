@@ -8440,6 +8440,14 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .awn-r + .awn-r { border-top: 1px solid var(--line); }
 .awn-r > b { color: var(--gazon); font-weight: 800; white-space: nowrap; } .awn-r > b.t { color: var(--terre); } .awn-r > b.z { color: var(--muted); }
 .awn-r .awn-s { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+/* 4.82 (Yann, 2/12) : feuille à choix obligatoire (« Qui gardes-tu ? ») : pas de croix ni de poignée, boutons fixés en bas */
+.sheet.big.sh-lock { padding-top: 22px; padding-bottom: 0; }
+.sh-dock { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px; margin: 6px -18px 0; padding: 10px 18px calc(14px + var(--sab)); background: var(--bg); box-shadow: 0 -12px 18px -14px rgba(0,0,0,.45); }
+:root[data-theme="nuit"] .sh-dock { background: #1E2025; }
+.sh-dock .btn { min-height: 48px; }
+/* 4.82 : Suivis › En pause : en retrait, sans grisé du classement */
+.fol-pz .ini { opacity: .6; }
+.fol-pz .t { color: var(--muted); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
