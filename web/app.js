@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.72.0",
+    VERSION: "4.73.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -968,6 +968,7 @@
       case "creneau": html = V.creneau(parts[1]); break;
       case "seance": html = V.seance(parts[1]); break;
       case "direct": html = V.direct(); break;
+      case "partage": html = V.partage(parts[1]); break;
       case "chantier": html = V.chantier(); break;
       case "courbes": html = V.courbes(); break;
       case "perso": html = V.perso(parts[1]); break;
@@ -9814,7 +9815,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (!mine.length && !D) s += '<div class="card"><span style="font-size:15px"><b>Jamais joué.</b> ' + (common0.length ? "Vos adversaires communs sont plus haut." : "Pas encore d\'adversaire commun cette saison.") + "</span></div>";
     var statsHtml = s.slice(s0); s = s.slice(0, s0) + (tab === "plan" && !mixed ? planHtml : tab === "pal" ? palHtml(rows, id, name, pr) : statsHtml);
-    if (D && UI.mmOpen === String(id)) UI.mmOv = mmHtml(D, name, pr); // ajouté hors de .screen (sinon « fixed » est piégé par l'animation)
+    if (D && UI.mmOpen === String(id)) {
+      var mmL = mmLiveFor(id);
+      if (mmL && mmL.t0) UI.mmOv = mmHtml(D, name, pr); /* un match commencé avec l'ancien mode match se termine dans ce mode ; ajouté hors de .screen (sinon « fixed » est piégé par l'animation) */
+      else {
+        /* 4.73.0 (Yann, 2/12) : un seul parcours de match. Lancer le match depuis sa fiche ouvre le match en direct, avec tes chances et ton plan de la fiche */
+        var odF = D.od || {}, mineF = (D.mine || []).filter(function (m) { return m.result === "V" || m.result === "D"; }), mvF = mineF.filter(function (m) { return m.result === "V"; }).length, plF = planOf(id), luiF = her ? "elle" : "lui";
+        UI.mdNew = { opp: name || "", rank: pr.classement || "", oid: plF ? plF.id : null, oppSexe: her ? "F" : "", f: null, fmt: (plF && plF.fmt === "stb") || UI.mmFmt === "stb" ? "stb" : "3",
+          sub: plF ? (dGap(plF.day) === 0 ? "Ton match du jour" : "Ton match du " + fdate(plF.day)) : "Match en direct",
+          od: odF.p != null ? { p: odF.p, head: odF.head || "Tes chances", sub: [odF.gain > 0 ? "+" + odF.gain + " pts si tu gagnes" : "", mineF.length ? mvF + " V – " + (mineF.length - mvF) + " D contre " + luiF : "1er match contre " + luiF].filter(Boolean).join(" · ") } : null,
+          plan: (D.reperes || []).slice(0, 2).map(function (x) { return { t: x.t, s: x.go || "" }; }) };
+        UI.mmOpen = null; UI.mdPick = []; mmWake(false);
+        setTimeout(function () { location.replace("#/direct"); }, 0);
+      }
+    }
     if (mixed) s = s.replace(/<button data-a="plTab" data-v="plan" class="[^"]*"[^>]*>Plan de jeu<\/button>/, "").replace('data-v="stats" class="' + (tab === "pal" ? "" : ""), 'data-v="stats" class="' + (tab === "pal" ? "" : "on"));
     if (mixed) s = s.replace('<div class="seg pl-tabs"', '<div class="card ff-mixed"><span class="eyebrow">' + (her ? "Joueuse" : "Joueur") + '</span><span>Les classements ' + (her ? "femmes" : "hommes") + ' et ' + (her ? "hommes" : "femmes") + ' ne se comparent pas : pas de pronostic ni de plan de jeu. ' + (her ? "Son" : "Son") + ' palmarès et ses stats restent là.</span></div><div class="seg pl-tabs"');
     if (her) s = feminize(s);
@@ -11265,7 +11279,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
 
   // ---------- Notation dans le flow : une carte sur l'accueil ----------
-  var FEEL = ["Galère", "Bof", "Correct", "Bien", "Au top"];
+  var FEEL = ["À plat", "Dur", "Correct", "Bien", "En feu"]; /* 4.73.0 (Yann, 2/12) : les 5 têtes d'Ace (feelFace) partout */
   // ---------- Annoter en 10 secondes ----------
   // Les matchs récents sans raquette : raquette, surface, intérieur/ext. et ressenti en quelques taps.
   function qaPending(m) {
@@ -11446,7 +11460,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var gear = o.racketId ? setupLabel(o) : "";
     return '<div class="card rate"><span class="eyebrow">À noter · un geste</span><span style="font-size:20px;font-weight:600;letter-spacing:-.02em">Comment tu t\'es senti ?</span>' +
       '<span class="small" style="color:inherit;opacity:.8">' + what + " · " + esc(fdate(o.date)) + (gear ? "<br>Avec ta " + esc(gear) : "") + "</span>" +
-      '<div class="rate-row" role="group" aria-label="Ta note de 1 à 5">' + FEEL.map(function (l, i) { return '<button data-a="rate" data-t="' + x.t + '" data-id="' + o.id + '" data-v="' + (i + 1) + '"><b>' + (i + 1) + "</b><span>" + l + "</span></button>"; }).join("") + "</div>" +
+      '<div class="rate-row ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button data-a="rate" data-t="' + x.t + '" data-id="' + o.id + '" data-v="' + (i + 1) + '" aria-label="' + l + '">' + feelFace(i, 34) + "<span>" + l + "</span></button>"; }).join("") + "</div>" +
       '<div style="display:flex;justify-content:space-between;align-items:center"><button class="linkbtn" data-a="rateSkip" data-t="' + x.t + '" data-id="' + o.id + '" style="padding:0">Pas cette fois</button>' + (list.length > 1 ? '<span class="small">encore ' + (list.length - 1) + " à noter</span>" : "") + "</div></div>";
   }
   function party() {
@@ -11799,7 +11813,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var seen = false, keep = sc.querySelector(".ace-prio .ace-peek .cbl-b");
     Array.prototype.forEach.call(sc.querySelectorAll(".ace-off, .ace-gone"), function (el) { el.classList.remove("ace-off", "ace-gone"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace")) return;
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ace-multi")) return; // 4.73.0 : écrans du match et têtes du ressenti (.ace-multi, maquettes validées par Yann)
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }
@@ -11813,14 +11827,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { aceOnce(root); } catch (e) {}
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
-      var sz = el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50, b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
+      var sz = +el.getAttribute("data-s") || (el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50), b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
       el.appendChild(b); if ((el.classList.contains("cmd") || md === "rebond") && Balle.commando) Balle.commando(b); // 4.58 : Ace commando (Ton prochain combat) ; 4.65 : aussi après une défaite quand un match arrive (« je retourne au combat »)
       var fin = /^(joie|arrivee|fier|rebond|rire|surpris|reflexion|service)$/.test(md) ? 1 : md === "repos" ? 0.1 : md === "dort" ? 0.25 : 0.55, base = Balle.M[md] ? Balle.M[md](fin) : {};
+      var bx = el.getAttribute("data-x"); if (bx) { try { base = Object.assign({}, base, JSON.parse(bx)); } catch (e) {} } /* 4.73.0 : une pose précise (bandeau, joues, étoiles…) */
       var red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, fr = el.closest(".ace-fresh .ace-av");
       // 4.4 (Ace plus vivant) : il parle pendant que sa réponse s'écrit, puis prend l'humeur de sa réponse ; en grand, il respire, cligne et regarde autour
       if (fr && !red && Balle.play2) { b.pose(Balle.M.repos(0.1)); var nw = fr.parentNode.querySelectorAll(".aw").length, dur = Math.max(900, Math.min(2400, nw * 28 + 300));
         setTimeout(function () { if (!b.isConnected) return; Balle.play2(b, "parle", dur, base); setTimeout(function () { if (b.isConnected && !b._busy) Balle.play2(b, md, 1600, base); }, dur + 40); }, 900); }
-      else if (UI.coPlayed[id + md] || sz < 30) b.pose(base);
+      else if (UI.coPlayed[id + md] || sz < 30 || el.classList.contains("st")) b.pose(base);
       else { UI.coPlayed[id + md] = 1; var du = md === "repos" ? 3000 : md === "reflexion" ? 2600 : md === "service" ? 1900 : 1600; if (sz >= 72 && Balle.play2) Balle.play2(b, md, du, base); else Balle.play(b, md, du); }
       if (sz >= 72 && Balle.live && el.closest(".ace-hero")) Balle.live(b, base);
       // 4.65 (Yann, 1/12) : Ace posé sur une carte avec ses « … » reste vivant et regarde sa bulle de temps en temps (rien si mouvement réduit)
@@ -14054,7 +14069,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="field inline"><span class="lbl">' + (isMatch ? "Durée" : "Ajuster") + (isMatch ? '<span class="small" style="display:block;font-weight:400">' + (m.minutes ? ((m.watch || m._wid) && !m.minEdited ? "comptée à ta montre · " : "corrigée par toi · ") + '<button class="linkbtn" data-a="dminReset" style="padding:0;min-height:0;font-size:inherit">estimer</button>' : "estimée d'après le score") + "</span>" : "") + '</span><span class="stepper"><button data-a="dmin" data-v="-15" aria-label="Moins 15 minutes">−</button><span>' + fmtDur(v) + '</span><button data-a="dmin" data-v="15" aria-label="Plus 15 minutes">+</button></span></div>';
   }
   function feelHtml(m, label) {
-    return '<div class="field"><span class="lbl">' + esc(label) + '</span><div class="rate-row soft">' + FEEL.map(function (l, i) { return '<button data-a="dset" data-k="feel" data-v="' + (i + 1) + '" class="' + (m.feel === i + 1 ? "on" : "") + '" aria-pressed="' + (m.feel === i + 1) + '"><b>' + (i + 1) + "</b><span>" + l + "</span></button>"; }).join("") + "</div></div>";
+    return '<div class="field"><span class="lbl">' + esc(label) + '</span><div class="rate-row soft ace-multi">' + FEEL.map(function (l, i) { return '<button data-a="dset" data-k="feel" data-v="' + (i + 1) + '" class="' + (m.feel === i + 1 ? "on" : "") + '" aria-pressed="' + (m.feel === i + 1) + '">' + feelFace(i, 34) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>";
   }
   function gearHtml(m) {
     var r = racket(m.racketId), IL = window.MonteeIll;
@@ -14473,7 +14488,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var tot = nx.total, add = v && pts != null ? pts : 0, pT = Math.min(100, tot / nx.norme * 100), pA = Math.min(pT, add / nx.norme * 100);
       bar = '<div class="hx-bar"><i style="width:' + (pT - pA).toFixed(1) + '%"></i><i class="a" style="left:' + (pT - pA).toFixed(1) + "%;width:" + pA.toFixed(1) + '%"></i></div>';
     }
-    var s = '<div class="card off-card hx ' + (v ? "v" : "d") + '"><div class="hx-ill">' + (v ? surfIll(PAL_ILL.vic, m.surface) : PAL_ILL.loss) + "</div>" +
+    var s = '<div class="card off-card hx ' + (v ? "v" : "d") + '"><div class="hx-ill ace-multi">' + (v ? surfIll(PAL_ILL.vic, m.surface).replace(/<g opacity="1">[\s\S]*?<\/g>/, "") : PAL_ILL.loss.replace(/<g opacity="0.85">[\s\S]*?<\/g>/, "")) + '<span class="hx-ace">' + (v ? aceX("hx:" + m.id, "joie", 76, { happy: 1, spark: 1 }) : aceX("hx:" + m.id, "repos", 72, { cheek: .6, smile: 26, open: 1 })) + "</span></div>" + /* 4.73.0 (Yann, 2/12) : Ace sur l'illustration, à la place de la petite balle */
       '<div class="off-top"><span class="off-res ' + (v ? "v" : "d") + '">' + (v ? "Victoire" : "Défaite") + (m.wo ? " (WO)" : "") + "</span>" + (badge ? '<span class="hx-badge">' + esc(badge) + "</span>" : "") + "</div>" +
       '<div class="off-opp"><span class="off-name">' + esc(isAnon(m.opp) ? "Joueur anonyme" : nameCase(m.opp)) + '</span><span class="off-rank">' + esc(m.oppRank || "?") + "</span></div>" +
       '<span class="small hx-meta">' + esc(fdate(m.date)) + " · " + esc(m.comp || kind) + (isManual(m) ? " · " + (m._wid || m.watch ? "compté à la montre" : "saisi à la main") + "</span>" : ' · <span class="hx-ok">' + I.check + " officiel Ten'Up</span></span>") +
@@ -18102,57 +18117,164 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var lead = st.a > st.b ? "tu mènes" : st.b > st.a ? "il mène" : "égalité", sets = st.sw || st.sl ? (st.sw === st.sl ? " · 1 set partout" : st.sw > st.sl ? " · tu as gagné le 1er" : " · il a gagné le 1er") : "";
     return '<div class="md-sc"><span class="big">' + st.a + "<em>–</em>" + st.b + "</span><small>" + wpSetN(st.set) + " · " + lead + sets + "</small></div>";
   }
+  // 4.73.0 (Yann, maquettes validées le 2/12) : UN seul parcours de match, chaleureux. Avant-match illustré avec Ace, saisie au changement de côté
+  // où Ace réagit à ce que tu touches, tie-breaks au score final avec Ace, fin de match fêtée (ou réconfortante), puis le partage.
+  function aceX(id, mood, sz, x, cls) { return '<span class="cbl-b' + (cls ? " " + cls : "") + '" data-id="' + esc(id) + '" data-m="' + (mood || "repos") + '" data-s="' + (sz || 50) + '" style="width:' + (sz || 50) + "px;height:" + Math.round((sz || 50) * 1.1) + 'px;margin:0"' + (x ? " data-x='" + JSON.stringify(x) + "'" : "") + ' aria-hidden="true"></span>'; }
+  function dxIll(svgS) { return String(svgS || "").replace("<svg", '<svg preserveAspectRatio="xMidYMid slice"'); }
+  function dxSay(id, mood, cl, tag, b, p, x) { return '<div class="dx-say ace-multi">' + aceX(id, mood, 58, x) + '<div class="dx-b' + (cl ? " " + cl : "") + '">' + (tag ? '<span class="dx-tag">' + esc(tag) + "</span>" : "") + "<b>" + esc(b) + "</b>" + (p ? "<p>" + esc(p) + "</p>" : "") + "</div></div>"; }
+  // Tes chances : celles de sa fiche si tu viens de là, sinon le calcul commun du prochain match (coStake)
+  function mdOdds(D) {
+    if (D.od && D.od.p != null) return D.od;
+    if (!D.rank) return null;
+    try { var k = coStake({ rank: D.rank, name: D.opp || "", tid: D.oid || "", pl: D.oid ? planOf(D.oid) : null }); if (k.p == null) return null; return { p: k.p, head: "Tes chances", sub: k.g > 0 ? "+" + k.g + " pts si tu gagnes" : "" }; } catch (e) { return null; }
+  }
+  function mdPlan(D) { if (D.plan && D.plan.length) return D.plan; var p = []; try { p = (watchCoach(D.opp || "").plan || []).map(function (x) { return { t: x.t, s: x.s || "" }; }); } catch (e) {} return p.slice(0, 2); }
+  // La saisie en cours appliquée au match, pour que le tableau suive les touches
+  function mdPreview(L, P) { var L2 = JSON.parse(JSON.stringify(L)); if (P.length) mdPush(L2, P.map(function (x) { return x === 1; })); return { L: L2, st: MonteePlay.gameState(L2.G) }; }
+  // Ce qu'Ace dit pendant que tu touches les jeux : la fin d'un set d'abord, puis les breaks, puis les jeux de service
+  function mdReact(L, st0, P) {
+    if (!P.length) return null;
+    var il = L.oppSexe === "F" ? "elle" : "il", Il = cap1(il), srv = st0.next, a = st0.a, b = st0.b, ev = [];
+    P.forEach(function (w) { ev.push({ me: srv === 0, w: w === 1 }); if (w === 1) a++; else b++; srv = 1 - srv; });
+    var pv = mdPreview(L, P).st, sc = a + "-" + b, brkW = ev.some(function (e) { return !e.me && e.w; }), brkL = ev.some(function (e) { return e.me && !e.w; }), holds = ev.filter(function (e) { return e.me && e.w; }).length;
+    if (pv.over) return pv.sw > pv.sl ? { g: 1, m: "joie", b: "Balle de match gagnée !", p: "Valide, et on fête ça." } : { g: 0, m: "reflexion", b: "C'est fini.", p: "Valide : je te dis ce qu'on en garde." };
+    if (pv.setOver || (a >= 6 || b >= 6) && Math.abs(a - b) >= 2) return a > b ? { g: 1, m: "joie", b: "Set pour toi, " + sc + " !", p: "Nouveau set, compteurs à zéro : reste sur ce que tu fais bien." } : { g: 0, m: "reflexion", b: Il + " prend le set, " + sc + ".", p: "Un set, pas le match. Respire, et repars de ta routine." };
+    if (a === 6 && b === 6) return { g: 2, m: "concentree", b: "6-6, tie-break !", p: "Valide : je te dis comment l'aborder." };
+    if (brkW && holds) return { g: 1, m: "surpris", b: "Break, puis service tenu : " + sc + " !", p: (pv.next === 1 ? Il + " sert pour rester dans le set. Toi, tu joues libéré : la pression est sur " + (L.oppSexe === "F" ? "elle" : "lui") + "." : "Continue : tu tiens les commandes.") };
+    if (brkW) return { g: 1, m: "surpris", b: "Break ! " + sc + ".", p: "Maintenant, confirme-le : premier service, jeu simple." };
+    if (brkL) return { g: 0, m: "reflexion", b: Il + " t'a breaké, " + sc + ".", p: "Un break, pas un set. On va le chercher sur son service." };
+    if (holds) return { g: 1, m: "joie", b: "Service tenu, " + sc + ".", p: "Tranquille. On continue comme ça." };
+    return { g: 2, m: "repos", b: "Son service, c'était prévu : " + sc + ".", p: "Le break viendra : fais-le jouer." };
+  }
+  // Ton match en 3 moments, lus dans les jeux (même calcul que la fiche : MonteePlay.games)
+  function mdMoments(A, won) {
+    var out = [], L = A.games, il = "il";
+    var fb = L.filter(function (x) { return x.srv === 1 && x.w; })[0];
+    if (fb) out.push({ i: "↗", c: "g", b: "Le break à " + fb.a + "-" + fb.b, s: wpSetN(fb.set) + " : tu prends son service" + (fb.a === fb.b ? " au bon moment" : "") + "." });
+    if (A.runL && A.runL.n >= 3) out.push({ i: "↺", c: "b", b: "Le trou du " + wpSetN(A.runL.set), s: A.runL.n + " jeux perdus de suite à partir de " + A.runL.a + "-" + A.runL.b + "." });
+    var ls = A.sets[A.sets.length - 1];
+    if (ls && ls.tb) { var t = ls.tb, sup = ls.stb; out.push({ i: "★", c: "y", b: sup ? "Le super tie-break" : "Le tie-break", s: t[0] + "-" + t[1] + (t[0] > t[1] ? " : la fin, c'est toi." : " : ça s'est joué là.") }); }
+    else if (A.runW && A.runW.n >= 3 && out.length < 3) out.push({ i: "★", c: "y", b: "Ta série de " + A.runW.n + " jeux", s: "À partir de " + A.runW.a + "-" + A.runW.b + " : " + (won ? "c'est là que tu as fait la différence." : "la preuve que tu peux le bousculer.") });
+    return out.slice(0, 3);
+  }
+  function mdFinalBoard(L, st) {
+    var cols = st.A.sets.map(function (x) { return x.stb ? [x.tb[0], x.tb[1], "STB"] : [x.me, x.him]; }), on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "Lui", w = on.split(/\s+/), sn = w.length > 1 ? w[0].charAt(0) + ". " + w.slice(1).join(" ") : on;
+    var last = st.A.sets[st.A.sets.length - 1], how = last && last.stb ? "au super tie-break" : last && last.tb ? "au tie-break" : plural(st.A.sets.length, "set", "sets");
+    var row = function (nm, k) { return '<span class="md-bn">' + esc(nm) + "</span>" + cols.map(function (x) { return '<span class="md-bs' + (x[k] > x[1 - k] ? " w" : "") + '">' + x[k] + "</span>"; }).join(""); };
+    return '<div class="md-b"><div class="md-bh"><span>Score final</span><b>' + how + '</b></div><div class="md-bt dx-fin" style="--n:' + cols.length + '"><span></span>' + cols.map(function (x, j) { return '<span class="md-bhd">' + (x[2] || (j ? j + 1 + "e" : "1er")) + "</span>"; }).join("") + row("Toi", 0) + row(sn, 1) + "</div></div>";
+  }
+  // Les 5 têtes d'Ace du ressenti (Yann, 2/12 : « à répercuter dans toute l'appli »), les mêmes partout
+  var FEEL_ACE = [["dort", { sx: 1.14, sy: .84 }, "zz"], ["decue", {}, "goutte"], ["repos", { smile: 12, open: 1 }, ""], ["joie", { cheek: 1, smile: 40, open: 1 }, "brille"], ["rire", { band: 1, cheek: 1 }, "feu"]];
+  function feelFace(i, sz) { var f = FEEL_ACE[i]; return '<span class="fa-face ' + f[2] + '">' + aceX("feel:" + i, f[0], sz || 40, f[1], "st") + "</span>"; }
+  function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
     var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + '</b><span style="width:34px"></span></div>'; };
     if (!L || !L.G) {
-      var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "stb" }; })();
-      return '<div class="screen md">' + top("Match en direct") +
-        '<div class="md-card"><span class="md-eb">Ton match</span>' + (D.opp ? '<div class="md-vs"><span>Contre ' + esc(nameCase(D.opp)) + "</span>" + acRk(D.rank) + "</div>" + (D.sub ? '<span class="md-s">' + esc(D.sub) + "</span>" : "") :
-          '<input type="text" class="md-in" data-md="opp" placeholder="Contre qui ? Prénom et nom" aria-label="Ton adversaire" autocomplete="off" value="' + esc(D.opp || "") + '">') + "</div>" +
-        '<div class="md-card"><div class="md-lab">Qui sert en premier ?</div>' + mdSeg("mdSet", [{ l: "Toi", v: "f:0", on: D.f === 0 }, { l: "Lui", v: "f:1", on: D.f === 1 }]) +
-        '<div class="md-lab">Format</div>' + mdSeg("mdSet", [{ l: "3 sets", s: "classique", v: "fmt:3", on: D.fmt === "3" }, { l: "2 sets", s: "+ super tie-break", v: "fmt:stb", on: D.fmt === "stb" }]) + "</div>" +
-        '<div class="md-ace">' + coBall("md:go", "joie", "sm") + '<div class="md-bub"><b>Range ton téléphone.</b><p>Tu ne le sors qu\'aux changements de côté : deux touches pour dire qui a gagné les jeux, et je te dis quoi faire pour la suite.</p></div></div>' +
-        '<button class="md-btn" data-a="mdStart"' + (D.f == null ? " disabled" : "") + ">C'est parti</button></div>";
+      var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "3" }; })();
+      var od = mdOdds(D), plan = mdPlan(D), first = D.opp ? nameCase(D.opp).split(/\s+/)[0] : "", IL = window.MonteeIll;
+      var lui = D.oppSexe === "F" ? "elle" : "lui", il = D.oppSexe === "F" ? "Elle" : "Il";
+      var hero = '<div class="dx-hero ace-multi"><div class="dx-ill">' + dxIll(IL && IL.welcome ? IL.welcome() : "") + '<span class="dx-acep">' + aceX("md:start", "concentree", 104, { band: 1 }) + "</span></div>" +
+        '<span class="dx-hi">' + esc(D.sub || "Match en direct") + "</span>" +
+        (D.opp ? '<h1 class="dx-h">Toi contre <em>' + esc(first) + "</em>.<br>On y va ensemble.</h1>" + '<div class="dx-vs">' + esc(nameCase(D.opp)) + acRk(D.rank) + "</div>" :
+          '<h1 class="dx-h">On y va ensemble.</h1><input type="text" class="md-in" data-md="opp" placeholder="Contre qui ? Prénom et nom" aria-label="Ton adversaire" autocomplete="off" value="' + esc(D.opp || "") + '">') +
+        (od ? '<div class="dx-od"><span class="ob">' + oddsBall(od.p, 72) + "</span><span><b>" + esc(od.head || "Tes chances") + "</b><span>" + esc(od.sub || "") + "</span></span></div>" : "") + "</div>";
+      var say = dxSay("md:plan", "parle", "", "Ace", plan.length ? "Mon plan contre " + lui : "Range ton téléphone.", (plan.length ? plan[0].t.replace(/\.?$/, ".") + " " : "") + "Je te parle à chaque changement de côté : deux touches pour les jeux, et je te dis quoi faire pour la suite.");
+      var planC = plan.length ? '<div class="md-card"><span class="md-eb">Ton plan en ' + plural(plan.length, "point", "points") + "</span>" + plan.map(function (x, i) { return '<div class="dx-pl' + (i ? "" : " f") + '"><i>' + (i + 1) + "</i><span><b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "";
+      var rout = '<div class="md-card"><span class="md-eb">Ta routine entre les points</span><div class="dx-rt"><span><i>1</i>Dos au filet,<br>tu respires</span><span><i>2</i>Tu regardes<br>tes cordes</span><span><i>3</i>Tu choisis<br>ta cible</span></div></div>';
+      var him = D.opp ? first : "Ton adversaire";
+      var dock = '<div class="dx-dock"><div class="dx-mini"><small>Format du match</small>' + mdSeg("mdSet", [{ l: "3 sets", s: "classique", v: "fmt:3", on: D.fmt !== "stb" }, { l: "2 sets", s: "+ super tie-break", v: "fmt:stb", on: D.fmt === "stb" }]) + "</div>" +
+        '<div class="dx-mini"><small>Qui sert en premier ?</small>' + mdSeg("mdSet", [{ l: "Toi", v: "f:0", on: D.f === 0 }, { l: him, v: "f:1", on: D.f === 1 }]) + "</div>" +
+        (D.f == null ? '<button class="dx-go dx-wait" data-a="mdStart" aria-disabled="true">Choisis qui sert pour lancer le match</button>' : '<button class="dx-go" data-a="mdStart">C\'est parti · ' + (D.f === 0 ? "tu sers" : (D.opp ? esc(him) : "ton adversaire") + " sert") + "</button>") + "</div>";
+      return '<div class="screen md dx">' + top("Ton match") + hero + say + planC + rout + '<button class="md-lnk" data-a="mdPast">Déjà joué ? Saisir le résultat</button>' + dock + "</div>";
     }
     var st = mdState();
     if (st.over) {
-      var A = st.A, won = st.sw > st.sl;
-      return '<div class="screen md">' + top("Fin du match") + '<div class="md-sc"><span class="big md-fin">' + esc(A.score) + "</span><small>" + (won ? "Victoire" : "Défaite") + " contre " + esc(nameCase(L.opp || "ton adversaire")) + "</small></div>" +
-        '<div class="md-ace">' + coBall("md:end", won ? "joie" : "reflexion", "sm") + '<div class="md-bub"><b>' + (won ? "Bien joué !" : "On en tire quelque chose.") + "</b><p>" + plural(A.held[0], "jeu de service tenu", "jeux de service tenus") + " sur " + A.held[1] + ", " + plural(A.brk[0], "break", "breaks") + " sur ses " + A.brk[1] + " jeux de service. Enregistre le match : mon bilan t'attend sur sa fiche.</p></div></div>" +
-        '<button class="md-btn" data-a="mdSave">Enregistrer le match</button><button class="md-lnk" data-a="mdUndo">Corriger le dernier changement de côté</button></div>';
+      var A = st.A, won = st.sw > st.sl, ls = A.sets[A.sets.length - 1], close = ls && (ls.stb || ls.tb) && Math.abs(ls.tb[0] - ls.tb[1]) <= 2;
+      var mins = Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), dur = mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") : mins + " min";
+      var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank) : null;
+      try { perf = won && !!L.rank && isPerf(fm, ctx().cur); } catch (e) {}
+      var held = A.held, brk = A.brk, hs = held[0] + " sur " + held[1], bs = brk[0] + " sur " + brk[1];
+      var pills = won ? (perf ? '<span class="y">★ Perf</span>' : "") + (gain > 0 ? '<span class="g">+' + gain + " pts</span>" : "") : (close ? "<span>À 2 points près</span>" : "");
+      if (!won && L.rank && mdLossLo(fm) === 0) pills += '<span class="g">Ton bilan ne bouge pas</span>'; /* seulement si c'est vrai : le bilan calculé avec et sans ce match */
+      var mo = mdMoments(A, won), sayE;
+      if (won) sayE = ls && (ls.stb || ls.tb) ? ["fier", "g", "Gagné au mental.", "Tu as tenu " + (ls.stb ? "le super tie-break" : "le tie-break") + " au bout. Ça, c'est un match qui te fait monter. Garde cette sensation."] :
+        brk[0] >= 2 ? ["fier", "g", "Ton retour a fait la différence.", plural(brk[0], "break", "breaks") + " sur ses jeux de service. Garde cette sensation."] : ["fier", "g", "Bien joué !", "Ton service a tenu " + hs + ". Propre."];
+      else sayE = close || A.sets.length >= 3 ? ["parle", "", "Tu étais dans le match jusqu'au bout.", "Ça s'est joué à peu de choses. Ce soir, tu te reposes. Demain, on en tire une chose."] : ["parle", "", "On en tire quelque chose.", "Ce soir, tu te reposes. Demain, on regarde ce qui a coûté, et on prépare la suite."];
+      var keep = [], nxt = null;
+      if (!won) {
+        if (held[1] && held[0] * 10 >= held[1] * 6) keep.push(["Ton service a tenu", plural(held[0], "jeu de service", "jeux de service") + " sur " + held[1] + "."]);
+        if (A.won) keep.push(["Tu as pris un set", "La preuve que tu peux " + (L.oppSexe === "F" ? "la" : "le") + " battre."]);
+        else if (brk[0]) keep.push(["Tu l'as breaké", plural(brk[0], "fois", "fois") + " sur ses jeux de service."]);
+        nxt = brk[1] && brk[0] * 4 < brk[1] ? ["Son service", plural(brk[0], "break", "breaks") + " en " + brk[1] + " jeux. La prochaine fois : retour long au centre, pour lui enlever les angles."] :
+          held[1] ? ["Ton service", hs + " tenus. La prochaine fois : premières balles à 70 %, au corps, pour ne pas lui donner de rythme."] : null;
+      }
+      var surf = ""; try { var pl0 = L.oid ? planOf(L.oid) : null; surf = (pl0 && pl0.surface) || ""; } catch (e) {}
+      var hero2 = '<div class="dx-hero big ace-multi">' + (won ? dxConf() : "") + '<div class="dx-ill' + (won ? "" : " gris") + '">' + dxIll(won ? surfIll(PAL_ILL.vic, surf).replace(/<g opacity="1">[\s\S]*?<\/g>/, "") : PAL_ILL.loss.replace(/<g opacity="0.85">[\s\S]*?<\/g>/, "")) +
+        '<span class="dx-acep">' + (won ? aceX("md:win", "joie", 120, { happy: 1, spark: 1 }) : aceX("md:loss", "repos", 112, { cheek: .6, smile: 26, open: 1 })) + "</span></div>" +
+        '<div class="dx-res"><span class="t' + (won ? " v" : " d") + '">' + (won ? "Victoire !" : "Défaite, la tête haute") + "</span><small>contre " + esc(onm) + (L.rank ? " · " + esc(T.normRank(L.rank) || L.rank) : "") + " · " + dur + "</small></div>" +
+        (pills ? '<div class="dx-pills">' + pills + "</div>" : "") + "</div>";
+      var moC = won && mo.length ? '<div class="md-card"><span class="md-eb">Ton match en ' + plural(mo.length, "moment", "moments") + "</span>" + mo.map(function (x, i) { return '<div class="dx-mo' + (i ? "" : " f") + '"><i class="' + x.c + '">' + x.i + "</i><span><b>" + esc(x.b) + "</b><small>" + esc(x.s) + "</small></span></div>"; }).join("") + "</div>" : "";
+      var kk = won ? '<div class="dx-k"><span><b>' + hs + "</b><small>jeux de service tenus</small></span><span><b>" + bs + "</b><small>breaks sur son service</small></span></div>" : "";
+      var keepC = keep.length ? '<div class="md-card"><span class="md-eb">Ce que tu gardes</span>' + keep.map(function (x, i) { return '<div class="dx-mo' + (i ? "" : " f") + '"><i class="g">✓</i><span><b>' + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></span></div>"; }).join("") + "</div>" : "";
+      var nxtC = nxt ? '<div class="md-card"><span class="md-eb">Pour la revanche</span><div class="dx-mo f"><i class="b">→</i><span><b>' + esc(nxt[0]) + "</b><small>" + esc(nxt[1]) + "</small></span></div></div>" : "";
+      return '<div class="screen md dx">' + top("Fin du match") + hero2 + mdFinalBoard(L, st) + dxSay("md:end", sayE[0], sayE[1], "Ace", sayE[2], sayE[3]) + moC + kk + keepC + nxtC + mdFeelHtml(L) +
+        '<button class="dx-go" data-a="mdSave">Enregistrer le match</button>' + (!won && L.oid ? '<button class="dx-go soft" data-a="mdRevanche">Programmer la revanche</button>' : "") + '<button class="md-lnk" data-a="mdUndo">↶ Corriger le dernier changement de côté</button></div>';
     }
     // 4.72.0 (Yann, 2/12) : le temps de pause écoulé, le match reprend tout seul (aussi après une app rouverte)
     if (L.cue && mdLeft(L) <= 0) { L.cue = null; save(); }
     if (L.cue) {
       // 4.72.0 (Yann, maquette validée 2/12) : le tableau des sets, qui sert ensuite, le jeu qui vient, Ace, ton plan, la pause en barre, et corriger sans reprendre
-      var c = L.cue, plan = []; try { plan = (watchCoach(L.opp || "").plan || []).slice(0, 2); } catch (e) {}
-      var nl = (L.last || []).length;
-      return '<div class="screen md">' + top("Changement de côté") + mdBoard(L, st) + '<div class="md-nx"><span>' + esc(mdNextLine(L, st)) + "</span></div>" +
-        '<div class="md-ace md-ace2">' + coBall("md:cue", c.cl === "r" ? "reflexion" : "joie", "xl") + '<div class="md-bub"><span class="wpt ' + c.cl + '">' + esc(c.tag) + "</span><b>" + esc(c.t) + "</b><p>" + esc(c.s) + "</p></div></div>" +
-        (plan.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan.map(function (x) { return '<div class="md-row"><span>' + esc(x.t) + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
+      var c = L.cue, plan2 = []; try { plan2 = (watchCoach(L.opp || "").plan || []).slice(0, 2); } catch (e) {}
+      var nl = (L.last || []).length, cm = c.cl === "r" ? "reflexion" : c.cl === "y" ? "concentree" : "joie";
+      return '<div class="screen md dx">' + top("Changement de côté") + mdBoard(L, st) + '<div class="md-nx"><span>' + esc(mdNextLine(L, st)) + "</span></div>" +
+        dxSay("md:cue", cm, c.cl === "r" ? "r" : c.cl === "y" ? "i" : "g", c.tag, c.t, c.s, cm === "concentree" ? { band: 1 } : null) +
+        (plan2.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan2.map(function (x, i) { return '<div class="dx-pl' + (i ? "" : " f") + '"><i>' + (i + 1) + "</i><span><b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
         '<div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' +
-        '<button class="md-btn soft" data-a="mdResume">Reprendre</button>' +
+        '<button class="dx-go soft" data-a="mdResume">Reprendre maintenant</button>' +
         '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button></div>";
     }
-    var n = mdPend(st), P = UI.mdPick || [], s = '<div class="screen md">' + top("Changement de côté");
+    var n = mdPend(st), P = UI.mdPick || [], s = '<div class="screen md dx">';
     if (st.tbNow || st.stbNext) {
-      var T = UI.mdTb || ["", ""];
-      s += '<div class="md-card"><span class="md-eb">' + (st.stbNext ? "Super tie-break" : wpSetN(st.set) + " · tie-break") + '</span><div class="md-lab">Son score</div><div class="md-tb"><label><small>Toi</small><input type="number" inputmode="numeric" min="0" max="40" data-md="tb0" value="' + esc(T[0]) + '"></label><em>–</em><label><small>Lui</small><input type="number" inputmode="numeric" min="0" max="40" data-md="tb1" value="' + esc(T[1]) + '"></label></div></div>' +
-        mdScoreHtml(st) + '<button class="md-btn" data-a="mdTbOk">Valider</button>';
+      var T2 = UI.mdTb || [0, 0], ta = +T2[0] || 0, tb = +T2[1] || 0, okT = mmTbOk(ta, tb, st.stbNext), il2 = L.oppSexe === "F" ? "Elle" : "Il", fn = L.opp && !isAnon(L.opp) ? nameCase(L.opp).split(/\s+/)[0] : L.oppSexe === "F" ? "Elle" : "Lui";
+      var A2 = st.A, h2 = A2.held, prevSet = A2.sets[A2.sets.length - 1];
+      var tbSay = st.stbNext ? ["On remet les compteurs à zéro.", (prevSet && prevSet.him > prevSet.me ? il2 + " a gagné le " + wpSetN(A2.sets.length - 1).replace(/^Le /, "").toLowerCase() + ", pas le match. " : "Tu as l'élan du set que tu viens de prendre. ") + "Les 3 premiers points donnent le ton : vise large en retour et pars devant. Premier à 10, 2 points d'écart."] :
+        ["Point par point.", (h2[1] && h2[0] * 10 >= h2[1] * 7 ? "Tu as tenu " + h2[0] + " de tes " + h2[1] + " jeux de service : ton service est ton arme. " : "") + "Entre chaque point, ta routine. Le score, tu me le donnes à la fin."];
+      var step = function (k, nm, v) { return '<div class="dx-st"><b>' + esc(nm) + '</b><span class="dx-ctl"><button data-a="mdTbStep" data-v="' + k + ':-1" aria-label="Un point de moins">−</button><em>' + v + '</em><button data-a="mdTbStep" data-v="' + k + ':1" aria-label="Un point de plus">+</button></span></div>'; };
+      var lbl = okT ? "Valider " + ta + "-" + tb + " · " + (st.stbNext ? (ta > tb ? "Victoire" : "Défaite") : (ta > tb ? wpSetN(st.set).replace(/^Le /, "") + " pour toi" : wpSetN(st.set).replace(/^Le /, "") + " pour " + (L.oppSexe === "F" ? "elle" : "lui"))) : st.stbNext ? "Premier à 10, 2 points d'écart" : "Premier à 7, 2 points d'écart";
+      s += top(st.stbNext ? "Super tie-break" : "Tie-break") + mdBoard(L, st) + dxSay("md:tb", "concentree", "i", st.stbNext ? "Super tie-break" : "Tie-break", tbSay[0], tbSay[1], { band: 1 }) +
+        '<div class="md-card"><span class="md-eb">Le score à la fin du ' + (st.stbNext ? "super tie-break" : "tie-break") + "</span>" + step(0, "Toi", ta) + step(1, fn, tb) + "</div>" +
+        '<button class="dx-go' + (okT ? "" : " dx-wait") + '" data-a="mdTbOk">' + lbl + "</button>" + (L.G.s.some(function (x) { return x.g || x.tb; }) ? '<button class="md-lnk" data-a="mdUndo">↶ Corriger le dernier changement de côté</button>' : "");
     } else {
       var g0 = st.a + st.b, rows = [], a = st.a, b = st.b, srv = st.next, done = false;
       for (var i = 0; i < n && !done; i++) {
         var p = P[i];
-        rows.push('<div class="md-gm-r"><span>' + (g0 + i ? (g0 + i + 1) + "e" : "1er") + " jeu<small>" + (srv === 0 ? "tu sers" : "il sert") + "</small></span>" + mdSeg("mdPick", [{ l: "Gagné", v: i + ":1", on: p === 1, k: "v" }, { l: "Perdu", v: i + ":0", on: p === 0, k: "d" }]) + "</div>");
+        rows.push('<div class="md-gm-r"><span>' + (g0 + i ? (g0 + i + 1) + "e" : "1er") + " jeu<small>" + (srv === 0 ? "tu sers" : (L.oppSexe === "F" ? "elle sert" : "il sert")) + "</small></span>" + mdSeg("mdPick", [{ l: "Gagné", v: i + ":1", on: p === 1, k: "v" }, { l: "Perdu", v: i + ":0", on: p === 0, k: "d" }]) + "</div>");
         if (p == null) break; if (p === 1) a++; else b++; srv = 1 - srv;
         if ((a >= 6 || b >= 6) && Math.abs(a - b) >= 2 || a === 7 || b === 7 || (a === 6 && b === 6)) done = true;
       }
-      var ok = P.length >= rows.length && rows.length && P.slice(0, rows.length).every(function (x) { return x != null; });
-      s += '<div class="md-card"><span class="md-eb">' + wpSetN(st.set) + " · " + (rows.length > 1 ? "les 2 derniers jeux" : "le dernier jeu") + '</span><div class="md-gm">' + rows.join("") + "</div></div>" +
-        '<div class="md-sc"><span class="big">' + a + "<em>–</em>" + b + "</span><small>" + wpSetN(st.set) + (st.sw || st.sl ? " · " + st.sw + " set" + (st.sw > 1 ? "s" : "") + " à " + st.sl : "") + "</small></div>" + mdFrise(st) +
-        '<button class="md-btn" data-a="mdOk"' + (ok ? "" : " disabled") + ">Valider</button>" + (L.G.s.some(function (x) { return x.g || x.tb; }) ? '<button class="md-lnk" data-a="mdUndo">Corriger le dernier changement de côté</button>' : '<span class="md-note">Un tie-break ? Tu me donnes juste son score à la fin.</span>');
+      var Pk = P.slice(0, rows.length).filter(function (x) { return x != null; }), ok = Pk.length === rows.length && rows.length > 0, pv = mdPreview(L, Pk), re = mdReact(L, st, Pk);
+      s += top(g0 || st.set ? "Changement de côté" : "Le 1er jeu") + mdBoard(pv.L, pv.st) +
+        '<div class="md-card"><span class="md-eb">' + (rows.length > 1 ? "Les 2 jeux depuis la reprise" : g0 || st.set ? "Le jeu depuis la reprise" : "Le 1er jeu") + '</span><div class="md-gm">' + rows.join("") + "</div>" +
+        (re ? '<div class="dx-live ' + (re.g === 1 ? "g" : re.g === 0 ? "r" : "") + ' ace-multi">' + aceX("md:re:" + Pk.join(""), re.m, 44, re.m === "concentree" ? { band: 1 } : null) + "<span><b>" + esc(re.b) + "</b>" + esc(re.p) + "</span></div>" : '<span class="md-note">Dans l\'ordre : le tableau suit au fur et à mesure.</span>') + "</div>" +
+        '<button class="dx-go' + (ok ? "" : " dx-wait") + '" data-a="mdOk">' + (ok ? (rows.length > 1 ? "Valider les 2 jeux" : "Valider le jeu") : rows.length > 1 ? "Touche les 2 jeux" : "Touche le jeu") + "</button>" +
+        (L.G.s.some(function (x) { return x.g || x.tb; }) ? '<button class="md-lnk" data-a="mdUndo">↶ Corriger le changement de côté d\'avant</button>' : '<span class="md-note">Un tie-break ? Tu me donnes juste son score à la fin.</span>');
     }
     return s + "</div>";
+  };
+  function mdLossLo(fm) { try { var c = ctx(); if (!c.proj || !c.proj.next || c.proj.status === "top") return null; var all = allMatches(), wi = E.project(all.concat([fm]), c.cur, c.sex, c.opts), wo = E.project(all, c.cur, c.sex, c.opts); return wi.next && wo.next ? wi.next.total - wo.next.total : null; } catch (e) { return null; } }
+  function dxConf() { var c = ["var(--balle)", "var(--n-ok, #6FC28F)", "var(--n-info, #7FB0E8)", "#F4F7E1", "var(--terre, #C9673D)"], s = ""; for (var i = 0; i < 22; i++) s += '<i class="dx-cf" style="left:' + ((i * 37) % 100) + "%;top:" + ((i * 53) % 60) + "%;transform:rotate(" + ((i * 47) % 180) + "deg);background:" + c[i % 5] + ";animation-delay:" + ((i % 7) * 0.18).toFixed(2) + 's"></i>'; return '<div class="dx-sp" aria-hidden="true">' + s + "</div>"; }
+  // Après l'enregistrement d'une victoire comptée en direct : le bel écran pour la partager (Yann, 2/12 : « d'abord on enregistre, ensuite on partage »)
+  V.partage = function (id) {
+    var m = S.matches.filter(function (x) { return x.id === id; })[0]; if (!m || m.result !== "V") { go("match/" + id); return ""; }
+    var perf = false; try { perf = isPerfWin(m); } catch (e) {}
+    if (!UI.shvPL) { UI.shvPL = 1; Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { if (route() === "partage/" + id) render(); }); } /* les polices et le vrai Ace avant de dessiner l'aperçu */
+    var V0 = winShareV(m), f = UI.shvF === "916" ? "916" : "45", img = ""; try { img = shvDraw(V0, f).toDataURL("image/png"); } catch (e) {}
+    var rk = T.normRank(m.oppRank || "") || m.oppRank || "";
+    return '<div class="screen md dx"><div class="md-top"><button class="md-x" data-a="shareLater" data-v="' + esc(m.id) + '" aria-label="Fermer">' + I.cross + "</button><b>C'est enregistré</b><span style=\"width:34px\"></span></div>" +
+      '<div class="dx-ok ace-multi">' + aceX("md:shr", "fier", 64, { cheek: 1 }) + '<div><span class="dx-okc">✓ Match enregistré</span><b>' + (perf ? "Celle-là, elle se montre." : "Tu la montres ?") + "</b><p>" + (perf ? "Ta perf contre un " + esc(rk) + " est dans ta saison. Tu la partages ?" : "Ta victoire est dans ta saison. Une image prête pour Instagram, WhatsApp ou Messages.") + "</p></div></div>" +
+      (img ? '<div class="dx-pv"><img src="' + img + '" alt="Aperçu de l\'image partagée"' + (f === "916" ? ' class="st"' : "") + "></div>" : "") +
+      '<div class="md-card"><div class="dx-mini"><small>Pour</small>' + mdSeg("shvFmtP", [{ l: "Publication", s: "format 4:5", v: "45", on: f === "45" }, { l: "Story", s: "format 9:16", v: "916", on: f === "916" }]) + "</div></div>" +
+      '<button class="dx-go" data-a="shareNow" data-v="' + esc(m.id) + '">' + (perf ? "Partager ma perf" : "Partager ma victoire") + '</button><button class="md-lnk" data-a="shareLater" data-v="' + esc(m.id) + '">Plus tard</button></div>';
   };
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
@@ -21562,7 +21684,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   // 4.7 : ce que rapporte une victoire contre le prochain adversaire (le même calcul que la carte « Ton match » d'Ace : coStake)
-  function watchWinPts() { var o = coUpMatches(30)[0]; if (!o) return null; var st = coStake(o); return st && st.g ? { n: o.name || "", g: st.g } : null; }
+  function watchWinPts() { var o = coUpMatches(30)[0]; if (!o) return null; var st = coStake(o); var pf = false; try { pf = isPerf({ result: "V", oppRank: o.rank || "" }, ctx().cur); } catch (e) {} return st && st.g ? { n: o.name || "", g: st.g, p: pf } : null; } /* 4.73.0 : p = une victoire serait une perf (pastille « ★ Perf » de la montre) */
   // 4.23.1 : LE prochain match (match prévu, tour de tournoi ou match de poule avec un adversaire connu), le plus proche en date.
   // Lu dans « Ce qui arrive » (friseItems), pour que le widget, la montre et l'accueil montrent le même match.
   function nextMatch() {
@@ -22856,8 +22978,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.72.0" : "4.72.0", // 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.73.0" : "4.73.0", // 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.73 (Yann, 2/12/2026, maquettes validées) : un seul parcours de match, chaleureux, avec Ace du début à la fin
+      { hero: true, title: "Montée 4.73", text: "Ton match, avec Ace du début à la fin : ton plan avant, ce qu'il pense à chaque changement de côté, et une vraie fête quand tu gagnes." },
+      { tag: "Nouveau", tone: "rose", title: "Ace réagit à ton score", text: "Au changement de côté, touche tes deux jeux : le tableau suit, et Ace te dit ce que ça change. Un break, un set, un tie-break : il a le mot juste et la suite à jouer." },
+      { tag: "Amélioré", tone: "bleu", title: "Tes ressentis ont la tête d'Ace", text: "À plat, dur, correct, bien, en feu : choisis la tête d'Ace qui te ressemble, sur le téléphone comme sur la montre. Et sur la montre, la fin du match tient sur un écran : ↶ pour corriger, ✓ pour enregistrer." },
       // 4.70-4.72 (Yann, 2/12/2026, maquettes validées)
       { hero: true, title: "Montée 4.72", text: "Tu as gagné ? Partage-le avec Ace : ta victoire, ta perf, ta montée et ta saison, le score en vedette." },
       { tag: "Nouveau", tone: "rose", title: "Partager ma victoire", text: "Sur la fiche du match, sous le score : « Partager ma victoire », ou « ma perf » quand tu bats mieux classé. En story ou en post, avec le score, tes points et le mot d'Ace." },
@@ -23909,7 +24035,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var i = S.trainings.findIndex(function (x) { return x.id === clean.id; });
       if (i >= 0) S.trainings[i] = clean; else S.trainings.push(clean);
       S.onboarded = true; save(); UI.draft = null;
-      toast(clean.feel === 5 && jk("r-top", true) ? "Au top. Tes jambes en reparleront demain." : i >= 0 ? "Entraînement mis à jour." : "Entraînement ajouté : " + fmtDur(clean.minutes) + " de jeu.", true);
+      toast(clean.feel === 5 && jk("r-top", true) ? "En feu. Tes jambes en reparleront demain." : i >= 0 ? "Entraînement mis à jour." : "Entraînement ajouté : " + fmtDur(clean.minutes) + " de jeu.", true);
       if (i >= 0) back(); else { UI.actTab = "t"; go("palmares"); }
     },
     delTraining: function () {
@@ -24064,7 +24190,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     apLive: function () { UI.actPlus = false; UI.mdNew = null; UI.mdPick = []; go("direct"); },
     // 4.32.0 : le match en direct (saisi au changement de côté)
     mdSet: function (el) { var v = el.dataset.v.split(":"), D = UI.mdNew = UI.mdNew || {}; if (v[0] === "f") D.f = +v[1]; else D.fmt = v[1]; render(); },
-    mdStart: function () { var D = UI.mdNew || {}; if (D.f == null) return; S.mdLive = { opp: (D.opp || "").trim(), rank: D.rank || "", oid: D.oid || null, at: Date.now(), G: { f: D.f, fmt: D.fmt || "stb", s: [{ g: "" }] }, hist: [] }; UI.mdPick = []; save(); haptic("success"); render(); },
+    mdPast: function () { var D = UI.mdNew || {}; UI.mmPrefill = { opp: D.opp || "", rank: D.rank || "", oid: D.oid || null }; UI.draft = null; go("match/new"); },
+    mdTbStep: function (el) { var v = el.dataset.v.split(":"), T = UI.mdTb = (UI.mdTb || [0, 0]).map(function (x) { return +x || 0; }); T[+v[0]] = Math.max(0, Math.min(40, T[+v[0]] + (+v[1]))); haptic("light"); render(); },
+    mdFeel: function (el) { if (!S.mdLive) return; var v = +el.dataset.v; S.mdLive.feel = S.mdLive.feel === v ? null : v; save(); haptic("light"); render(); },
+    shvFmtP: function (el) { UI.shvF = el.dataset.v === "916" ? "916" : "45"; render(); },
+    shareNow: function (el) { var m = mById(el.dataset.v); if (!m) return; UI.shv = winShareV(m); UI.shvF = UI.shvF === "916" ? "916" : "45"; haptic("light"); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shvSend(); }); },
+    shareLater: function (el) { if (stack[stack.length - 1] === route()) stack.pop(); location.replace("#/match/" + el.dataset.v); window.scrollTo(0, 0); },
+    mdStart: function () { var D = UI.mdNew || {}; if (D.f == null) return; S.mdLive = { opp: (D.opp || "").trim(), rank: D.rank || "", oid: D.oid || null, at: Date.now(), oppSexe: D.oppSexe || "", G: { f: D.f, fmt: D.fmt === "stb" ? "stb" : "3", s: [{ g: "" }] }, hist: [] }; UI.mdPick = []; save(); haptic("success"); render(); },
     mdPick: function (el) { var v = el.dataset.v.split(":"), P = UI.mdPick = (UI.mdPick || []).slice(0, +v[0]); P[+v[0]] = +v[1]; render(); },
     mdOk: function () { var L = S.mdLive, P = (UI.mdPick || []).filter(function (x) { return x != null; }); if (!L || !P.length) return; mdPush(L, P.map(function (x) { return x === 1; })); UI.mdPick = []; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdTbOk: function () { var L = S.mdLive, T = UI.mdTb || [], a = parseInt(T[0], 10), b = parseInt(T[1], 10); if (!L || isNaN(a) || isNaN(b) || a === b) { toast("Donne le score du tie-break."); return; }
@@ -24074,8 +24206,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
     mdQuit: function () { clearInterval(mdTimer); mdTimer = null; if (S.mdLive && !MonteePlay.games(S.mdLive.G).n) { S.mdLive = null; save(); } back(); },
-    mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A;
-      UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: st.sw > st.sl ? "V" : "D", score: A.score, minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G, live: "md", plId: L.oid || null };
+    mdRevanche: function () { var L = S.mdLive; if (!L || !L.oid) return; A.mdSave(); UI.mdRev = String(L.oid); },
+    mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A; UI.mdRev = null;
+      UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: st.sw > st.sl ? "V" : "D", score: A.score, minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G, live: "md", plId: L.oid || null, feel: L.feel || null };
       // 4.72.0 (Yann, « qu'il ne les perde pas ») : le match en direct reste gardé tant que la fiche n'est pas enregistrée (avant : effacé dès l'ouverture du formulaire)
       UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
     apTrain: function () { UI.actPlus = false; UI.draft = null; go("entrainement/new"); },
@@ -24557,7 +24690,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rate: function (el) {
       var arr = el.dataset.t === "t" ? (S.trainings || []) : S.matches, o = arr.filter(function (x) { return x.id === el.dataset.id; })[0];
       if (!o || UI.rateBusy) return; o.feel = +el.dataset.v; save();
-      var msg = o.feel === 5 && el.dataset.t === "t" && jk("r-top", true) ? "Au top. Tes jambes en reparleront demain." : "Noté : " + FEEL[o.feel - 1].toLowerCase() + ".";
+      var msg = o.feel === 5 && el.dataset.t === "t" && jk("r-top", true) ? "En feu. Tes jambes en reparleront demain." : "Noté : " + FEEL[o.feel - 1].toLowerCase() + ".";
       var card = el.closest(".card.rate"), it = card && card.closest(".td3-i");
       if (!card || mRM()) { toast(msg, true); render(); return; }
       // 3.81 (maquette lot 3 validée) : la case fait un pop, la coche se dessine sur la carte, la ligne de « À faire » se replie
@@ -24974,6 +25107,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // La fiche du match remplace le formulaire : le retour ramène là d'où tu venais, pas au formulaire vide
       if (stack[stack.length - 1] === "match/new") stack.pop();
       if (wasDemo && !S.profile.rank) { UI.afterProfil = "match/" + clean.id; toast("Ton match est gardé, l'exemple est effacé. Indique ton classement pour voir ce qu'il te rapporte."); go("profil"); window.scrollTo(0, 0); return; }
+      if (m._live && clean.result === "D" && UI.mdRev) { var rv = UI.mdRev; UI.mdRev = null; UI.jj = { id: rv, step: "plan", day: "", hom: true, fmt: "full", other: false }; go("joueur/" + rv); window.scrollTo(0, 0); return; } /* 4.73.0 : « Programmer la revanche », après l'enregistrement */
+      if (m._live && clean.result === "V" && !clean.wo) { go("partage/" + clean.id); window.scrollTo(0, 0); return; } /* 4.73.0 (Yann) : d'abord on enregistre, ensuite le bel écran pour partager */
       go("match/" + clean.id); window.scrollTo(0, 0);
     },
     demoExit: function () { demoPurge(); save(); go("tenup"); window.scrollTo(0, 0); },
