@@ -97,6 +97,15 @@ public final class MonteeBilling implements PurchasesUpdatedListener {
         return ph.isEmpty() ? null : ph.get(ph.size() - 1).getFormattedPrice();
     }
 
+    /** 4.79.0 : vrai si une offre de ce produit commence par une phase gratuite (Play ne renvoie que les offres auxquelles le joueur a droit). */
+    public static boolean hasTrial(ProductDetails d) {
+        List<ProductDetails.SubscriptionOfferDetails> offers = d.getSubscriptionOfferDetails();
+        if (offers == null) return false;
+        for (ProductDetails.SubscriptionOfferDetails o : offers)
+            for (ProductDetails.PricingPhase ph : o.getPricingPhases().getPricingPhaseList()) if (ph.getPriceAmountMicros() == 0) return true;
+        return false;
+    }
+
     /** Achats et abonnements actifs (et accusés de réception, obligatoires sous 3 jours). */
     public void owned(final Owned cb) {
         ready(c -> {

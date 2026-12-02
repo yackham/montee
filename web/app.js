@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.79.0",
+    VERSION: "4.81.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2381,7 +2381,10 @@
   function tzSearch(force) {
     var P = tzPrefs(); if (!NATIVE || !S.tenup.linked || S.tenup.expired || offline() || UI.tzBusy || !P.lat) return;
     // 4.11.1 : « v411 » dans la clé : une liste gardée d'avant la 4.11 (tous les tournois, même interdits) est relue ; sinon, on complète ses fiches
-    if (!force && S.tzr && S.tzr.q === P.cp + "/" + P.km + "/" + P.wk + "/v411" && Date.now() - (S.tzr.at || 0) < 12 * 3600e3) { tzFicheAuto(); return; }
+    // 4.80.1 (Yann : « si on passe de 8 à 4 semaines, ça relance une recherche ? ») : une recherche plus étroite que la liste gardée (même ville,
+    // moins de km ou moins de semaines) se filtre sur le téléphone, sans redemander à Ten'Up ; seule une recherche plus large relit Ten'Up
+    var q0 = S.tzr && String(S.tzr.q || "").split("/");
+    if (!force && q0 && q0[3] === "v411" && q0[0] === String(P.cp) && +q0[1] >= P.km && +q0[2] >= P.wk && Date.now() - (S.tzr.at || 0) < 12 * 3600e3) { tzFicheAuto(); return; }
     UI.tzBusy = true; var td = today(), to = new Date(td.getTime() + P.wk * 7 * 864e5);
     tenupQuery("tournois", { from: E.iso(td), to: E.iso(to), ville: P.city || "", lat: P.lat, lng: P.lng, km: P.km }).then(function (r) {
       UI.tzBusy = false;
@@ -2501,10 +2504,10 @@
     return { a: A, f: [], facts: [], x: XH, mood: "concentree" };
   }
   function tzAll() {
-    var P = tzPrefs(), L = (S.tzr && S.tzr.list) || [], td = E.iso(today());
+    var P = tzPrefs(), L = (S.tzr && S.tzr.list) || [], td = E.iso(today()), tw = E.iso(new Date(today().getTime() + P.wk * 7 * 864e5)); // 4.80.1 : la période choisie, même avant la nouvelle recherche
     // 4.43.1 (Yann : « je devrais voir Seloncourt et voir que j'y suis en liste d'attente ») : un tournoi où tu es déjà inscrit
     // ou en liste d'attente reste dans la liste (tzLine le dit), mais n'est jamais le conseil d'Ace (tzBest)
-    return L.filter(function (t) { return t.from >= td && !tzYouth(t); })
+    return L.filter(function (t) { return t.from >= td && t.from <= tw && !tzYouth(t); })
       .map(tzEval).filter(function (v) { var me = tzMine(v.t.id); return (v.ep || me) && (v.km == null || v.km <= P.km * 1.25); });
   }
   // 4.11 (Yann) : le filtre Tous / Tournois / TMC / Indivs ; la liste, le conseil d'Ace et sa conversation suivent le même filtre
@@ -2513,11 +2516,25 @@
   function tzFicheAuto() { // 4.11 : les fiches (épreuves, classements, surface, dotation) de toute la liste, en lecture légère, au rythme d'un humain
     if (UI.tzFiBusy) return; UI.tzFi = UI.tzFi || {};
     var todo = tzAll().sort(function (a, b) { return b.score - a.score; }).slice(0, 30).filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; });
-    if (!todo.length) return; UI.tzFiBusy = true; var ch = Promise.resolve();
+    if (!todo.length) return; UI.tzFiBusy = true;
     // 4.11.1 (Yann : « les infos ne sont lues qu'en ouvrant la fiche ») : chaque tuile se complète dès que sa fiche est lue, sans attendre les 30
     var paint = function () { if (route() === "trouver" && !UI.sheet && !UI.ace) render(); };
-    todo.forEach(function (v) { UI.tzFi[v.t.id] = 1; /* 4.11.1 (Yann) : les inscrits ne sont lus qu'à l'ouverture d'une fiche, comme sur Ten'Up */ ch = ch.then(function () { return tzFiche(v.t, true); }).then(paint).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }); });
-    ch.then(function () { UI.tzFiBusy = false; save(); if (route() === "trouver") render(); });
+    /* 4.11.1 (Yann) : les inscrits ne sont lus qu'à l'ouverture d'une fiche, comme sur Ten'Up */
+    tzFichesBatch(todo.map(function (v) { return v.t; }), paint).then(function () { UI.tzFiBusy = false; save(); if (route() === "trouver") render(); });
+  }
+  // 4.79.0 (Yann : « accélérer le chargement sans tout péter ») : avant, une page Ten'Up cachée était chargée pour CHAQUE fiche (30 fiches ≈ 1 min) ;
+  // maintenant 6 fiches par lecture (les 6 premières tuiles se complètent ensemble), même rythme calme entre deux lectures. Une fiche pas lue sera relue à l'ouverture suivante.
+  function tzFichesBatch(L, paint) {
+    var ch = Promise.resolve(); UI.tzFi = UI.tzFi || {};
+    for (var i = 0; i < L.length; i += 6) (function (part) {
+      part.forEach(function (t) { UI.tzFi[t.id] = 1; });
+      ch = ch.then(function () { return tenupQuery("fiches", { list: part.map(function (t) { return t.id; }), light: 1 }); }).then(function (r) {
+        var got = {}; ((r && r.list) || []).forEach(function (x) { got[x.id] = x.f; });
+        part.forEach(function (t) { if (got[t.id]) tzFicheSet(t, got[t.id]); else delete UI.tzFi[t.id]; });
+        if (paint) paint();
+      }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); });
+    })(L.slice(i, i + 6));
+    return ch;
   }
   // 4.11 : tes favoris, ceux de Ten'Up (le même cœur des deux côtés) ; relus toutes les 30 min, et après chaque cœur touché
   function tzFavs(force) {
@@ -2540,9 +2557,8 @@
   }
   function tzFavFiches(V) { // une lecture légère par favori pas encore lu, au rythme d'un humain
     if (UI.tzFavFi) return; UI.tzFi = UI.tzFi || {}; var todo = V.filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; }).slice(0, 10); if (!todo.length) return;
-    UI.tzFavFi = true; var ch = Promise.resolve();
-    todo.forEach(function (v) { UI.tzFi[v.t.id] = 1; ch = ch.then(function () { return tzFiche(v.t, true); }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }); });
-    ch.then(function () { UI.tzFavFi = false; save(); try { scheduleOuvNotif(); } catch (e) {} if (route() === "tournoi" && !UI.sheet) render(); });
+    UI.tzFavFi = true;
+    tzFichesBatch(todo.map(function (v) { return v.t; })).then(function () { UI.tzFavFi = false; save(); try { scheduleOuvNotif(); } catch (e) {} if (route() === "tournoi" && !UI.sheet) render(); });
   }
   // 4.11.1 (maquette validée par Yann le 25/11) : Ta saison et Trouver un tournoi, en deux tuiles côte à côte
   function meTilesHtml() {
@@ -2554,16 +2570,19 @@
       : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
+  function tzFicheSet(t, r) { ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
     if (!NATIVE || !S.tenup.linked) return Promise.resolve();
     return tenupQuery("fiche", { t: t.id, light: quiet ? 1 : 0 }).then(function (r) {
-      if (!r || r.error) return; ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name;
+      if (!r || r.error) return; tzFicheSet(t, r);
       if (quiet) return; save(); if (UI.sheet && UI.sheet.k === "tz") render();
     });
   }
   function tzBillet(d) { var x = E.parseDate(d); return '<span class="tz-d"><small>' + esc(JOURS[x.getDay()].slice(0, 3)) + ".</small><b>" + dN(x) + "</b><small>" + esc(MOIS[x.getMonth()]) + "</small></span>"; }
   // 4.11 (Yann, 25/11/2026) : la tuile tient sur 3 lignes : lieu et prix (« en ligne » si Ten'Up le fait payer en ligne) ;
   // classement de l'épreuve (balle jaune), TMC ou Indivs, surface (pictos habituels), dotation ; le cœur remplace la flèche
+  var TZ_PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  var TZ_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   var TZ_CUP = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg>';
   var TZ_HEART = '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
   function tzKindOf(v) { var t = v.t, e = v.ep || {}; if (t.kind === "indiv" || /individuel/i.test(t.name || "")) return "indiv";
@@ -2589,15 +2608,19 @@
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
     s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, calés sur ta saison.</p>';
     if (!P.lat) return s + '<div class="card tz-cp"><b>D\'où pars-tu ?</b><span class="small">Ton code postal, pour la distance. Il reste sur ton téléphone.</span><div class="tz-cpf"><input id="tz-cp" inputmode="numeric" autocomplete="postal-code" enterkeyhint="go" maxlength="5" placeholder="Code postal" value="' + esc(P.cp || "") + '"><button class="btn primary small" data-a="tzCp">OK</button></div></div></div>';
-    s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
+    // 4.80.1 (Yann, 2/12, maquette A) : « Où et quand » dans un encart à part, les types de tournoi en dessous avec leur nombre
+    var tzTo = new Date(today().getTime() + P.wk * 7 * 864e5);
+    s += '<div class="blk tz-where"><button class="tz-wr" data-a="tzWhere">' + TZ_PIN + "<b>" + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</b><i aria-hidden="true">›</i></button>' +
+      '<button class="tz-wr" data-a="tzWhere">' + TZ_CAL + "<b>" + P.wk + ' semaines</b><span class="tz-ws">jusqu\'au ' + dN(tzTo) + " " + MOIS[tzTo.getMonth()] + '</span><i aria-hidden="true">›</i></button></div>';
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
-    if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
-    if (UI.tzBusy) s += '<div class="tz-busy" role="status"><span class="spin"></span>Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
+    if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + skList("Je cherche les tournois sur Ten'Up · " + esc(tzKmLab(P.km, 1)) + "…", 5) + "</div>"; // 4.80.0 : squelette (maquette du 27/11)
+    if (UI.tzBusy) s += '<div class="tz-busy" role="status">' + RALLY + 'Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
     if (UI.tzErr || (S.tzr && !S.tzr.list)) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">' + esc(UI.tzErr || "Montée n'a pas encore trouvé la liste des tournois.") + ' En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span>' + '<button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
     tzFavs(false);
     var K = P.kind || "all", KL = { all: "Tous", tournoi: "Tournois", tmc: "TMC", indiv: "Indivs" };
-    if (tzAll().length) s += '<div class="tz-k" role="group" aria-label="Type de compétition">' + ["all", "tournoi", "tmc", "indiv"].map(function (k) { return '<button class="chip' + (K === k ? " on" : "") + '" data-a="tzKind" data-v="' + k + '" aria-pressed="' + (K === k) + '">' + KL[k] + "</button>"; }).join("") + "</div>";
+    var tzA = tzAll(), tzN = { all: tzA.length, tournoi: 0, tmc: 0, indiv: 0 }; tzA.forEach(function (v) { tzN[tzKindOf(v)]++; }); // 4.80.1 : le nombre de chaque type (même calcul que la liste)
+    if (tzA.length) s += '<div class="tz-k" role="group" aria-label="Type de compétition">' + ["all", "tournoi", "tmc", "indiv"].map(function (k) { return '<button class="chip' + (K === k ? " on" : "") + (tzN[k] ? "" : " z") + '" data-a="tzKind" data-v="' + k + '" aria-pressed="' + (K === k) + '" aria-label="' + KL[k] + " : " + tzN[k] + '">' + KL[k] + '<span class="tz-n" aria-hidden="true">' + tzN[k] + "</span></button>"; }).join("") + "</div>";
     var all = tzShown(); if (!all.length) return s + (tzAll().length ? viduel("tz", K === "tmc" ? "Pas de TMC pour toi" : K === "indiv" ? "Pas d'indivs pour toi" : "Pas de tournoi classique pour toi", "Rien de ce genre dans ce rayon et ces dates. Essaie « Tous », ou élargis la distance.", "") : viduel("tz", "Rien d'ouvert pour toi", "Aucun tournoi pour toi dans ce rayon et ces dates. Élargis la distance ou les semaines.", "")) + "</div>";
     var rec = all.slice().sort(function (a, b) { return b.score - a.score; }), best = tzBest(all);
     if (best) s += '<button class="card tz-ace id-dock" data-a="tzOpen" data-v="' + esc(best.t.id) + '">' + acePeek("tz:" + best.t.id, "Pourquoi lui ?") + coBall("tz:" + best.t.id, "joie") + '</span><span class="eyebrow">Le conseil d\'Ace</span><b>' + esc(best.t.name) + "</b><span>" + esc(fdate(best.t.from)) + " · " + esc(tzWhyCmp(best, all)) + "</span></button>";
@@ -2632,6 +2655,24 @@
     if (m === "date") return d ? esc(d) : ph((empty || "Choisir") + " ›");
     if (!d) return ph((empty || "Pas encore fixée") + " ›");
     return esc(d) + (h ? " à " + esc(h) : " · " + ph("heure ? ›"));
+  }
+  // 4.78.1 : ouvre le sélecteur natif et ne répond qu'une fois le choix validé (OK). cb(date, heure). Aussi pour « Autre » de Programmer un match :
+  // le champ date du navigateur, sur iPhone, se remplit avec aujourd'hui dès l'ouverture, et l'écran redessiné le refermait (Yann, 2/12).
+  function natAsk(cfg, dv0, tv0, cb) {
+    var m = cfg.m || "datetime";
+    if (Tenup && NATIVE) {
+      var tint = getComputedStyle(document.documentElement).getPropertyValue("--gazon").trim();
+      Tenup.pickWhen({ mode: m, date: dv0 || "", time: tv0 || "", min: cfg.min || "", max: cfg.max || "", hMin: (cfg.rg || [])[0] || 0, hMax: (cfg.rg || [])[1] || 24 * 60 - NW_STEP, step: NW_STEP, title: cfg.t || "", dark: themeDark(), tint: /^#[0-9a-f]{6}$/i.test(tint) ? tint : "" })
+        .then(function (r) { if (r && r.ok) cb(r.date || "", r.time || ""); }).catch(function () {});
+      return;
+    }
+    // Navigateur (aperçu, captures) : le champ natif du navigateur
+    var inp = document.createElement("input"); inp.type = m === "date" ? "date" : m === "time" ? "time" : "datetime-local"; inp.step = NW_STEP * 60;
+    inp.style.cssText = "position:fixed;left:50%;top:50%;width:1px;height:1px;opacity:0"; if (cfg.min && m !== "time") inp.min = m === "date" ? cfg.min : cfg.min + "T00:00";
+    inp.value = m === "date" ? dv0 || "" : m === "time" ? tv0 || "" : dv0 ? dv0 + "T" + (tv0 || "18:00") : "";
+    inp.addEventListener("change", function () { var v = inp.value; if (v) { if (m === "time") cb("", v.slice(0, 5)); else if (m === "date") cb(v, ""); else cb(v.slice(0, 10), v.slice(11, 16)); } });
+    inp.addEventListener("blur", function () { setTimeout(function () { inp.remove(); }, 300); });
+    document.body.appendChild(inp); try { inp.showPicker(); } catch (e) { inp.focus(); }
   }
   function natWhen(o) {
     var m = o.mode || "datetime", dv = String(o.day || ""), tv = String(o.time || "").slice(0, 5);
@@ -2696,7 +2737,7 @@
     dzLoad(t);
     var agC = agConflicts(t); // 4.42 (Yann, 28/11) : une indispo de l'Agenda que ce tournoi ne suit pas encore, la même alerte que dans l'Agenda
     if (agC.length) { var agOff = agC.every(function (iso) { return !(agWantDay(t, iso) || []).length; }); s += '<div class="card ob-c ag-enc"><button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + (agOff ? "Ton indispo de l'Agenda" : "Tes horaires de l'Agenda") + '</span><span class="s">' + esc((agOff ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(agC)) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button></div>"; }
-    if (!D) return s + '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : NATIVE && S.tenup.linked ? "Lecture de tes dispos sur Ten'Up…" : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>";
+    if (!D) return s + (!UI.dzErr && NATIVE && S.tenup.linked ? skList("Lecture de tes dispos sur Ten'Up…", 4) + "</div>" : '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>"); // 4.80.0 : squelette
     var can = Dl.ok && !!D.map, E1 = dzEd(t), n = Object.keys(E1).length;
     var hbOk = NATIVE && S.tenup.linked; // 4.10 : les créneaux habituels se changent depuis Montée, pour tous les tournois
     if (hbOk) hbLoad(); // 4.11.1 (Yann : « j'ai modifié mes horaires habituels, rien n'a changé ») : comparer au profil tel qu'il est maintenant
@@ -2786,7 +2827,7 @@
   }
   function DET_HB() { // la semaine
     var H = UI.hb || {}; hbLoad();
-    if (!H.week) return { title: "Tes créneaux habituels", body: '<p class="small">' + esc(H.err ? "Ten'Up : " + H.err : "Lecture de tes créneaux sur Ten'Up…") + "</p>" };
+    if (!H.week) return { title: "Tes créneaux habituels", body: H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : '<div class="sk-flat" aria-hidden="true">' + skRows(3) + "</div>" + skMsg("Lecture de tes créneaux sur Ten'Up…") }; // 4.80.0 : squelette
     var ch = !T.weekSame(H.week, H.prof.week), rows = "";
     for (var wd = 1; wd <= 7; wd++) { var sl = H.week[wd] || [], c = !T.dzSame(sl, H.prof.week[wd] || []);
       rows += '<button class="dz-o" data-a="hbDay" data-v="' + wd + '"><span class="grow"><span class="t">' + hbDayName(wd) + '</span><span class="s">' + (sl.length ? esc(sl.map(dzSl).join(" · ")) : '<span class="hb-offt">Pas dispo</span>') + (c ? ' · <span class="hb-ch1">changé</span>' : "") + "</span></span>" + I.next + "</button>"; }
@@ -4514,7 +4555,7 @@
       '<div class="lc-vnd">' + tile(U.length, pre ? "montées probables" : U.length > 1 ? "montées" : "montée", "v") + tile(D.length, pre ? "descentes probables" : D.length > 1 ? "descentes" : "descente", "d") + tile(L.n, "joueurs du club", "") + "</div></div>";
     var blk = function (t, A) { return A.length ? '<h3 class="lc-gh">' + t + "<small>" + A.length + '</small></h3><div class="blk lc-list">' + A.map(function (o) { return lmRow(o, pre, k++); }).join("") + "</div>" : ""; };
     s += blk("Dames", G.dam) + blk("Messieurs", G.mes) + blk("Jeunes", G.jeu) + blk(pre ? "Ils pourraient descendre" : "Ils descendent", D);
-    if (!U.length && !D.length) s += '<div class="card"><span class="small">' + (UI.lmBusy || UI.kpBusy ? RALLY + 'Lecture des classements sur Ten\'Up · ' + L.read + "/" + L.n + " joueurs" : "Personne n'a changé de classement à la sortie du " + dN(rl) + " " + MOIS_L[rl.getMonth()] + ".") + "</span></div>";
+    if (!U.length && !D.length) s += UI.lmBusy || UI.kpBusy ? skList("Lecture des classements sur Ten'Up · " + L.read + "/" + L.n + " joueurs", 4) /* 4.80.0 : squelette */ : '<div class="card"><span class="small">' + ("Personne n'a changé de classement à la sortie du " + dN(rl) + " " + MOIS_L[rl.getMonth()] + ".") + "</span></div>";
     s += '<p class="lm-note lm-foot">' + (pre ? "Estimation d'après la simulation Ten'Up de chacun, comme pour la flèche de l'effectif. Le classement officiel sort le " + lmDayLab(L.nx) + "." : "D'après le classement officiel publié le " + lmDayLab(L.rel) + ".") + " Joueurs du club : ceux qui ont joué au moins une rencontre par équipes pour le club cette saison.</p>";
     if (!pre && U.length) s += '<button class="go-pill lm-go" data-a="sheet" data-k="lmMsg">Féliciter sur WhatsApp</button>';
     return s + "</div>";
@@ -4660,7 +4701,7 @@
     var Q = UI.kidQ || (UI.kidQ = { q: "" }), hits = Q.hits, b = "";
     b += '<div class="sbar sbf ps-bar">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) + '<input id="kid-q" type="search" value="' + esc(Q.q) + '" placeholder="Prénom et nom" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button class="sb-go ready" data-a="kidFind"' + (Q.busy ? " disabled" : "") + ">" + (Q.busy ? "…" : "Chercher") + "</button></div>";
     if (!NATIVE) b += '<span class="small">La recherche sur Ten\'Up se fait depuis l\'appli Android ou iPhone.</span>';
-    if (Q.busy) b += '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    if (Q.busy) b += '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     else if (hits && hits.length) b += '<div class="kd-st">' + (hits.length > 1 ? "Lequel ?" : "C'est lui ou elle ?") + "</div>" + hits.slice(0, 8).map(function (h, j) {
       var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), rk = T.normRank(h.rank) || "";
       return '<button class="kd-r" data-a="kidAdd" data-v="' + j + '"><span class="kd-av">' + esc(kidInit({ prenom: nm })) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + (rk ? '<span class="rk-tag">' + esc(rk) + "</span> · " : "") + esc([h.age ? h.age + " ans" : "", h.club ? clubCase(h.club) : ""].filter(Boolean).join(" · ")) + '</small></span><span class="kd-pick' + (j ? " ghost" : "") + '">Ajouter</span></button>';
@@ -5116,7 +5157,7 @@
     };
     if (!UI.insTried) { UI.insTried = true; setTimeout(function () { insRefresh(); }, 50); }
     teamsRefresh(); setTimeout(function () { try { clubRefresh(); } catch (e) {} }, 0); var tb = teamsBlk();
-    var syncH = NATIVE && S.tenup && S.tenup.linked ? '<div class="ins-bar"><span>' + (UI.insBusy ? "Lecture de Ten'Up…" : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up") + '</span><button class="ins-go' + (UI.insBusy ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>" : "";
+    var syncH = NATIVE && S.tenup && S.tenup.linked ? '<div class="ins-bar"><span>' + (UI.insBusy ? RALLY + "Lecture de Ten'Up…" : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up") + '</span><button class="ins-go' + (UI.insBusy ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>" : "";
     // 3.50.3 (maquette validée) : deux onglets, « Toi » (tournois, indivs) et « Mes équipes »
     // 3.50.4 (Yann) : les onglets toujours là (sauf si tu as caché tes équipes dans Réglages), avec un « viduel » quand c'est vide
     // 3.81 (Yann, maquette validée) : un 3e onglet « Le club » dès que le club est connu
@@ -5473,7 +5514,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (me ? '<span class="small">✓ Toi (' + esc(trNm(me.name)) + ") retiré de la liste. Les numéros restent sur ton téléphone.</span>" : '<span class="small">Les numéros restent sur ton téléphone.</span>') +
       '<button class="linkbtn" data-a="trImpBack" style="align-self:center">‹ Revenir au mail</button><div class="spacer"></div>' +
       // 3.70.8 (Yann) : pas de poule remplie avant la fin de la recherche Ten'Up (sinon les adversaires restent sans fiche : ni résultats, ni projection)
-      (NATIVE && nBusy ? '<button class="btn primary" disabled aria-disabled="true"><span class="spin"></span> Recherche sur Ten\'Up… ' + (ppl.length - nBusy) + "/" + ppl.length + "</button>" :
+      (NATIVE && nBusy ? '<button class="btn primary" disabled aria-disabled="true">' + RALLY + ' Recherche sur Ten\'Up… ' + (ppl.length - nBusy) + "/" + ppl.length + "</button>" :
         '<button class="btn primary" data-a="trImpCreate">' + (I0.into ? "Remplir ma poule" : P.fmt === "poule" ? "Créer ma poule" : "Créer l'épreuve") + "</button>") + "</div>";
     return s;
   }
@@ -5522,7 +5563,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hits = UI.trHits && UI.trHitsQ === q ? UI.trHits : null;
     if (hits && hits.length) s += '<span class="tq-lab">Sur Ten\'Up · ' + plural(hits.length, "joueur") + "</span>" + hits.slice(0, 6).map(function (h, j) { var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return '<button class="tq-row" data-a="trPick" data-v="' + j + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc([h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (h.rank ? '<span class="tq-rk">' + esc(T.normRank(h.rank) || h.rank) + "</span>" : "") + "</button>"; }).join("");
     else if (hits) s += '<span class="tq-none">Pas trouvé sur Ten\'Up, ou joueur anonyme. Choisis son classement : son nom reste noté.</span>';
-    else if (UI.trBusy) s += '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    else if (UI.trBusy) s += '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     if (R.manual) {
       var cur = curIdx(), lo = Math.max(0, (cur < 0 ? 0 : cur) - 6), L = (E.ECHELONS || []).slice(lo, lo + 13), o = trTgt(R);
       s += '<span class="tq-lab">Son classement</span><div class="tq-rks">' + ["NC"].concat(L).map(function (r) { return '<button class="tq-pill' + (o.rank === r ? " on" : "") + '" data-a="trRk" data-v="' + r + '">' + r + "</button>"; }).join("") + "</div>";
@@ -7357,6 +7398,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       tqNext();
     });
   }
+  var TQ_DIRECT = /^(tournois|fiche|fiches|favs|search|searchMany|player|ranks|inscrits)$/; // lectures seules, sans page ni écran Ten'Up
   function tenupQuery(kind, args) {
     if (!NATIVE || !Tenup || !Tenup.query) return Promise.resolve({ error: "web" });
     // 4.15 : sur le profil de ton enfant, rien de ton compte (inscriptions, dispos, équipes, favoris) n'est lu ni écrit
@@ -7369,7 +7411,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (pri) TQ_Q.forEach(function (it, i) { if (it.key === rk && !it.pri) { TQ_Q.splice(i, 1); tqFront(it); } }); // déjà en file en fond : elle passe devant
       return TQ_PEND[rk].then(function (x) { return x && typeof x === "object" ? JSON.parse(JSON.stringify(x)) : x; }); // une copie : chacun peut la modifier
     }
-    var pr = tenupSerial(function () { return Tenup.query({ script: T.queryScript(kind, args) }); }, pri, rk).then(function (r) {
+    // 4.80.1 (Yann : « gagner les 5 s d'ouverture ») : une lecture seule passe d'abord en direct (iPhone : comme en arrière-plan ; Android : rien ne change pour l'instant),
+    // la page Ten'Up cachée complète reste le secours. Jamais pour une écriture (dispos, favoris…).
+    var direct = TQ_DIRECT.test(kind) ? 1 : 0;
+    var pr = tenupSerial(function () { return Tenup.query({ script: T.queryScript(kind, args), direct: direct }); }, pri, rk).then(function (r) {
       var pl = T.decode((r && r.data) || "");
       if (!pl) { tenupFail(""); return { error: "Ten'Up n'a pas répondu" }; }
       if (pl.error && /maintenance/.test(pl.error)) { tenupFail(pl.error); return { error: "Ten'Up est en maintenance : réessaie plus tard" }; }
@@ -10778,11 +10823,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return ids;
     }).catch(function () { return null; });
   }
+  function supTrial(id) { return id !== "plus_vie" && !(UI.supNoTrial && UI.supNoTrial[id]); }
   function supPrices() {
     if (!STORE || UI.supPrices) return;
     UI.supPrices = {};
     Promise.resolve(Tenup.storeProducts({ ids: CONFIG.PRODUCTS.map(function (p) { return p.id; }) })).then(function (r) {
-      (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; });
+      UI.supNoTrial = {};
+      // 4.80.0 : le store dit si ce joueur a VRAIMENT droit à un essai (offre configurée + jamais abonné) ; sinon on n'écrit pas « 1 mois offert »
+      (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; if (p.trial === false) UI.supNoTrial[p.id] = 1; });
       UI.supReady = true; if (route() === "soutenir") render();
     }).catch(function () {});
   }
@@ -10933,26 +10981,33 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI.supPick = pick;
     // 4.50.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
     var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
+    // 4.79.0 (ami de Yann sur Android, 2/12 : « j'ai l'impression que ça m'abonne à l'année ») : on dit qu'on choisit, et que l'essai vaut pour les deux
+    s += '<div class="sup-q"><b>Choisis ta formule</b><span>' + (supTrial("plus_saison") && supTrial("plus_mois") ? "Le mois offert vaut pour les deux. Tu ne paies qu\'à la fin, et seulement la formule choisie." : "Résiliable à tout moment, tu ne paies que la formule choisie.") + "</span></div>";
     s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
       var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
       return '<button class="plus-tier' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="pt-rd" aria-hidden="true"></span><span class="pt-l"><b>' + esc(p.name) + (p.best ? ' <i class="pt-tag">Recommandé</i>' : "") + "</b><small>" + esc(note) + '</small></span><span class="pt-r"><b>' + esc(price(p)) + "</b><small>" + esc(p.per) + "</small></span></button>";
     }).join("") + "</div>";
     if (vieP && pick !== "plus_vie") s += '<button class="linkbtn sup-vie" data-a="supPick" data-v="plus_vie">Ou payer une seule fois : ' + esc(price(vieP)) + " à vie</button>";
-    var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0];
-    if (cur.id !== "plus_vie") {
+    var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0], tr = supTrial(cur.id);
+    if (tr) {
       var t0 = today(), tEnd = new Date(t0.getTime() + 30 * 864e5), tWarn = new Date(tEnd.getTime() - 3 * 864e5), nx = R.pl;
       s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="pw-tl">' +
         '<div class="on"><small>Aujourd\'hui</small><b>Tout Montée+ est ouvert</b><span>' + esc(nx ? "Ton plan contre " + nx.name + ", ton cap" + (IOS ? ", ta montre sans limite." : ", tes chances.") : "Ton bilan avec Ace, ton cap, tes plans de match" + (IOS ? ", ta montre sans limite." : ".")) + "</span></div>" +
         "<div><small>" + esc(fdate(tWarn)) + " · 3 jours avant la fin</small><b>Montée te prévient</b><span>Avec ce que ce mois t'a apporté. Tu décides à ce moment-là.</span></div>" +
-        "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Sauf si tu annules avant. Rien n'est prélevé pendant l'essai.</span></div></div></div>";
+        "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Seulement si tu n'as pas résilié. Résilier pendant l'essai = 0 € : " + (IOS ? "Réglages › ton nom › Abonnements." : "Google Play › Paiements et abonnements.") + "</span></div></div></div>";
     }
     if (STORE) {
-      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : "Essayer 1 mois offert")) + "</button>" +
-        (cur.id !== "plus_vie" ? '<span class="small pw-price">puis ' + esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment</span>" : "");
+      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : (tr ? "Essayer 1 mois offert · " : "S'abonner · ") + esc(cur.name))) + "</button>" +
+        (cur.id !== "plus_vie" ? '<span class="small pw-price">' + (tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu résilies pendant l'essai" : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</span>" : "");
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
-      s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
+      s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
-      s += '<div class="sup-bar"><span class="grow"><b>' + (cur.id === "plus_vie" ? "À vie · " + esc(price(cur)) : "1 mois offert") + "</b><small>" + (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : "puis " + esc(price(cur)) + " " + esc(cur.per)) + '</small></span><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (cur.id === "plus_vie" ? "Acheter" : "Essayer") + "</button></div>";
+      // 4.80.0 : le choix de la formule est DANS la barre (avant, « Essayer » prenait la Saison sans la montrer)
+      var subs = CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie"; });
+      s += '<div class="sup-bar sup-bar2"><div class="sup-tabs" role="radiogroup" aria-label="Formule">' + subs.map(function (p) {
+        var on = pick === p.id;
+        return '<button class="sup-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="sup-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><b>" + esc(p.name) + '</b><span class="sup-pr">' + esc(price(p)) + " <small>/ " + esc(p.per.replace(/^par /, "")) + "</small></span><i>" + (p.id === "plus_saison" ? (supPerMonth(price(p)) ? "soit " + esc(supPerMonth(price(p))) + " par mois" : "la plus avantageuse") : "le plus souple") + "</i></button>";
+      }).join("") + '</div><div class="sup-row"><span class="grow"><b>' + (cur.id === "plus_vie" ? "À vie · " + esc(price(cur)) : tr ? "1 mois offert" : esc(cur.name) + " · " + esc(price(cur))) + "</b><small>" + (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · rien à payer avant" : esc(cur.per) + " · résiliable à tout moment") + '</small></span><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (cur.id === "plus_vie" ? "Acheter" : tr ? "Essayer" : "S'abonner") + "</button></div></div>";
       s += '<p class="small plus-legal"><a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions d\'utilisation</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
@@ -12475,7 +12530,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push((Dl.ok ? (m.dispoLim ? Dl.txt.replace(/^Modifiables/, "Tu peux encore les changer") : "Tu peux les changer d'ici") : Dl.txt).replace(/\.?$/, "."));
       if (D) { var days = [], d = E.parseDate(t.from), end = E.parseDate(t.to || t.from); while (d <= end && days.length < 21) { days.push(E.iso(d)); d = new Date(d.getTime() + 864e5); }
         XH += acCard("Tes dispos, jour par jour", days.map(function (iso) { var z = dzDay(t, D, iso); return acRow({ l: esc(dzDayName(iso)), s: z.amb ? "À vérifier sur Ten'Up" : z.slots.length ? esc(z.slots.map(dzSl).join(" · ")) : "Pas dispo", v: z.ex ? '<span class="hb-ch1">changé</span>' : "" }); }).join(""));
-      } else XH += acCard("", '<p class="small">' + esc(UI.dzErr ? "Ten'Up : " + UI.dzErr : "Je lis tes dispos sur Ten'Up…") + "</p>");
+      } else XH += acCard("", UI.dzErr ? '<p class="small">' + esc("Ten'Up : " + UI.dzErr) + "</p>" : skMsg("Je lis tes dispos sur Ten'Up…"));
       if (Dl.ok) F.push(["Changer mes dispos", null, "#/dispos/" + t.id]);
       return { a: A, x: XH, f: F, facts: [], mood: "concentree" };
     }
@@ -12483,7 +12538,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       hbLoad(); var H = UI.hb || {}; if (!S.hbSeen) { S.hbSeen = 1; save(); }
       A.push("Tes créneaux habituels servent pour <b>tous</b> tes tournois, sauf les jours que tu changes pour un tournoi.");
       XH += H.prof ? acCard("Ta semaine sur Ten'Up", [1, 2, 3, 4, 5, 6, 7].map(function (wd) { var sl = H.prof.week[wd] || []; return acRow({ l: esc(hbDayName(wd)), s: sl.length ? esc(sl.map(dzSl).join(" · ")) : "Pas dispo" }); }).join(""))
-        : acCard("", '<p class="small">' + esc(H.err ? "Ten'Up : " + H.err : "Je lis tes créneaux sur Ten'Up…") + "</p>");
+        : acCard("", H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : skMsg("Je lis tes créneaux sur Ten'Up…"));
       F.push(["Changer mes créneaux habituels", null, null, ["hb", ""]]);
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
@@ -14158,7 +14213,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!mTuOn()) return '<span class="small">Prénom et nom complets : Montée retrouve sa fiche Ten\'Up.</span>';
     if (m.oid && m._tuName && nameKey(m._tuName) === nameKey(m.opp || "")) return '<div class="mtu-ok">' + I.check + '<span class="grow">Trouvé sur Ten\'Up' + (m._tuInfo ? " · " + esc(m._tuInfo) : "") + '</span><button class="linkbtn" data-a="plOpen" data-v="' + esc(m.oid) + '">Sa fiche ›</button></div>';
     var hits = UI.mHits && UI.mHitsQ === (m.opp || "") ? UI.mHits : null, s = "";
-    if (UI.mBusy) s = '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    if (UI.mBusy) s = '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     else if (hits && hits.length) s = '<span class="tq-lab">Sur Ten\'Up · ' + plural(hits.length, "joueur") + "</span>" + hits.slice(0, 6).map(function (h, j) { var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return '<button class="tq-row" data-a="mTuPick" data-v="' + j + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc([h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (h.rank ? '<span class="tq-rk">' + esc(T.normRank(h.rank) || h.rank) + "</span>" : "") + "</button>"; }).join("") + '<button class="linkbtn tq-man" data-a="mTuNone">Aucun de ceux-là ? Garder mon nom</button>';
     else if (hits) s = '<span class="tq-none">Pas trouvé sur Ten\'Up (orthographe, ou joueur anonyme). Choisis son classement ci-dessous.</span>';
     else if (UI.mNone && UI.mNone === (m.opp || "")) s = '<span class="tq-none">Nom gardé tel quel : choisis son classement ci-dessous.</span>';
@@ -16639,6 +16694,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   var JJ_CAL = svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', 2.2);
   function jjKeep() { var i = document.getElementById("jj-date"); if (i && UI.jj && i.value) UI.jj.day = i.value; }
+  // 4.79.1 (Yann, 2/12, maquette B) : Ace sur la feuille « Programmer un match ». Pas une consigne (« plutôt une phrase rassurante ou drôle,
+  // un chiffre clé ») : le titre qui donne envie d'y aller, LE chiffre (chances de sa fiche, points du calcul commun), puis un mot qui fait sourire.
+  function jjAce(J, nm, mv) {
+    var sc = (S.scout || {})[J.id], pr = (sc && sc.profil) || {}, ls = S.lastScout && S.lastScout.id === J.id ? S.lastScout : {};
+    var rank = pr.classement || ls.rank || "", pc = ls.p != null ? Math.round(ls.p) : null, g = null, H = null;
+    try { g = rank && !mv ? trGain(rank) : null; } catch (e) {} // il monte ou descend : les points (avant / après la sortie) sont dans l'encart juste en dessous, pas en double
+    try { H = coH2h(nameKey(nm)); } catch (e) {} // même source que « La revanche » de sa fiche (tous tes matchs connus)
+    var lm = H && H.ms[0], rev = !!(lm && lm.result === "D"), set3 = rev && String(lm.score || "").trim().split(/\s+/).length >= 3;
+    var b = rev ? "La revanche est posée." : pc != null && pc >= 60 ? "C'est noté. Tu pars devant." : pc != null && pc < 40 ? "C'est noté. On va le chercher." : "C'est noté. Match ouvert.";
+    var nb = pc != null ? (pc < 50 && pc >= 5 ? pc + " % : une chance sur " + Math.round(100 / pc) + "." : pc + " % de chances.") : "";
+    if (g > 0) nb += (nb ? " Et +" : "Une victoire : +") + g + " pts au bout.";
+    // Les clins d'œil (le ton de Yann : slogans détournés, répliques cultes sans nom, jamais de vraie personne citée). Un par adversaire, stable.
+    var F = rev ? ["Il t'a battu une fois, pas pour toujours.", "Fais-le ou ne le fais pas. Il n'y a pas d'essai. Bon, si : tu as encore une 2e balle."] :
+      pc != null && pc >= 60 ? ["Le seul piège : te croire déjà sous la douche.", "Favori, c'est un pronostic, pas un résultat. Va le chercher quand même."] :
+      pc != null && pc < 40 ? ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi."] :
+      ["Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas. Il n'y a pas d'essai."];
+    var hk = 0; String(J.id).split("").forEach(function (c) { hk = (hk * 31 + c.charCodeAt(0)) % 997; });
+    if (mv) F = mv.dir === "up" ? ["Il monte " + lab(mv.proj) + " en " + MOIS_L[mv.rel.getMonth()] + " : il est en forme. Raison de plus pour l'arrêter."] : ["Il descend " + lab(mv.proj) + " en " + MOIS_L[mv.rel.getMonth()] + ". Et toi, c'est quand que tu montes ?"];
+    var fun = set3 ? "La dernière fois, ça s'est joué au 3e set. Ce coup-ci, c'est toi qui finis le travail." : F[hk % F.length];
+    return dxSay("jj:ace", "concentree", "", "Ace", b, (nb ? nb + " " : "") + fun);
+  }
   function jjHtml() {
     var J = UI.jj, sc = (S.scout || {})[J.id], pr = (sc && sc.profil) || {}, nm = nameCase([pr.prenom, pr.nom].filter(Boolean).join(" ") || (S.lastScout && S.lastScout.id === J.id && S.lastScout.name) || "lui");
     var head = function (t) { return '<div class="sh-grab"></div><div class="sh-head"><b>' + t + '</b><button class="iconbtn sm" data-a="jjClose" aria-label="Fermer">' + I.cross + "</button></div>"; };
@@ -16650,17 +16726,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="jj-opt" data-a="jjLater"><i>' + JJ_CAL + "</i><span><b>Plus tard</b><small>Choisis le jour du match</small></span></button>";
       return s + "</div>";
     }
-    // 3.47 (Yann) : les jours en bande (comme un calendrier), « Autre » ouvre directement le calendrier du téléphone ; type et 3e set en segments
-    var days = []; for (var i = 0; i < 7; i++) { var d = new Date(today().getTime() + i * 864e5); days.push(E.iso(d)); }
-    var inList = days.indexOf(J.day) >= 0 && !J.other, JW = ["DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."];
-    var mv = rkMoveOf(J.id), af = function (x) { return mv && x >= mv.relI ? " rkm-af " + mv.dir : ""; }; // 4.12.0 : point sur les jours après sa sortie
-    var dayTile = function (x, i) { var d = E.parseDate(x); return '<button class="jj-d' + (inList && J.day === x ? " on" : "") + af(x) + '" data-a="jjDay" data-v="' + x + '"><small>' + (i === 0 ? "AUJ." : i === 1 ? "DEM." : JW[d.getDay()]) + "</small><b>" + d.getDate() + "</b><small>" + MOIS[d.getMonth()].replace(/\.$/, "") + "</small></button>"; };
-    var od = !inList && J.day ? E.parseDate(J.day) : null;
-    var other = '<label class="jj-d jj-o' + (od ? " on" + af(J.day) : "") + '">' + (od ? "<small>" + JW[od.getDay()] + "</small><b>" + od.getDate() + "</b><small>" + MOIS[od.getMonth()].replace(/\.$/, "") + "</small>" : JJ_CAL + "<small>Autre</small>") + '<input type="date" id="jj-date" min="' + E.iso(today()) + '" value="' + esc(od ? J.day : "") + '" aria-label="Choisir une autre date"></label>';
+    // 4.78.1 (Yann, 2/12 : « simplifie-moi cet écran avec un simple composant de sélection de date ») : plus de bande des 7 jours ni de
+    // « Autre » (sur iPhone, son calendrier se refermait aussitôt sur aujourd'hui) ; une ligne « Jour » qui ouvre le sélecteur natif commun.
+    var mv = rkMoveOf(J.id);
     var seg = function (a, opts) { return '<div class="seg jj-seg">' + opts.map(function (o) { return '<button class="' + (o[2] ? "on" : "") + '" data-a="' + a + '" data-v="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
-    s += head("Match contre " + esc(nm)) +
-      '<span class="jj-k">Jour</span><div class="jj-days">' + days.map(dayTile).join("") + other + "</div>" +
-      (mv ? rkMoveHtml(mv, J.day && !J.other || od ? J.day : "", rkHe(J.id), J.day ? "Point " + (mv.dir === "up" ? "vert" : "rouge") + " : les jours après sa " + (mv.dir === "up" ? "montée" : "descente") + " probable." : "") : "") +
+    s += head("Match contre " + esc(nm)) + jjAce(J, nm, mv) +
+      '<div class="tq-enc">' + tqRow("Jour", natWhen({ mode: "date", day: J.day, dA: 'id="jj-date"', min: E.iso(today()), empty: "Choisir", cls: "tq-nw", lab: "Jour du match", title: "Jour du match" })) + "</div>" +
+      (mv ? rkMoveHtml(mv, J.day || "", rkHe(J.id), "") : "") +
       '<span class="jj-k">Type</span>' + seg("jjHom", [["1", "Homologué", J.hom], ["0", "Libre", !J.hom]]) +
       '<span class="jj-k">3e set</span>' + seg("jjFmt", [["full", "Set classique", J.fmt !== "stb"], ["stb", "Super tie-break", J.fmt === "stb"]]) +
       '<button class="btn primary" data-a="jjSave">' + (J.edit ? "Enregistrer" : "Programmer") + "</button>" +
@@ -22536,7 +22608,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         step(1, "Ouvre l'onglet « Simu » de Ten'Up", '<a class="btn soft small" href="https://tenup.fft.fr" target="_blank" rel="noopener" style="margin-top:4px;background:var(--chip)">Ouvrir Ten\'Up</a>') +
         step(2, "Enregistre la page en PDF", ios ? "Capture d'écran › touche l'aperçu › <b>Page entière</b> › <b>OK › Enregistrer le PDF dans Fichiers</b>." :
           android ? "Menu ⋮ › <b>Partager</b> › <b>Imprimer</b> › <b>Enregistrer au format PDF</b>." : "Menu du navigateur › <b>Imprimer</b> › <b>Enregistrer au format PDF</b>.") +
-        step(3, "Donne-le à Montée", '<label class="btn primary small" style="margin-top:4px;cursor:pointer">' + (UI.loading ? '<span class="spin"></span> Lecture…' : "Choisir le PDF") + '<input type="file" accept="application/pdf,.pdf" data-a="pdfFile" hidden></label>') +
+        step(3, "Donne-le à Montée", '<label class="btn primary small" style="margin-top:4px;cursor:pointer">' + (UI.loading ? '' + RALLY + ' Lecture…' : "Choisir le PDF") + '<input type="file" accept="application/pdf,.pdf" data-a="pdfFile" hidden></label>') +
         "</div></div>";
     }
     s += '<details class="card"><summary style="font-weight:600;cursor:pointer;min-height:28px">Ça ne marche pas ?</summary>' +
@@ -22969,7 +23041,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<div class="card" style="gap:2px">' + [["Montée lit tes séances de tennis", IOS ? " enregistrées par ton Apple Watch ou ton iPhone dans l'app Santé : date, heure, durée." : " enregistrées dans Google Health, Samsung Health ou par ta montre : date, heure, durée. Montre Huawei : Huawei Santé ne partage pas avec Health Connect, passe par l'appli Health Sync."], ["Les jours de match sont écartés.", " Ton match est déjà dans ton palmarès : pas de doublon dans tes heures de jeu."], ["Rien ne s'ajoute sans toi.", " Tu valides chaque séance, et tu y notes ta raquette et ton ressenti si tu veux."]].map(function (x, i) { return '<div class="pt"><span class="n">' + (i + 1) + "</span><span><b>" + esc(x[0]) + "</b>" + esc(x[1]) + "</span></div>"; }).join("") + "</div>" +
         '<div class="alert" style="margin-top:4px"><span class="badge ok">' + I.check + '</span><span style="font-size:14px">Montée lit seulement. Elle n\'écrit rien dans tes données santé et n\'envoie rien : tout reste sur ton téléphone.</span></div>';
       if (UI.hcDenied) s += '<div class="alert"><span class="badge ko">' + I.warn + '</span><span style="font-size:14px">' + (IOS ? "L\'autorisation n\'a pas été donnée. Active-la dans Réglages → Santé → Accès aux données et appareils → Montée → Entraînements." : "L\'autorisation n\'a pas été donnée. Tu peux l\'activer dans Health Connect : « Montée » → autoriser « Exercice ».") + '</span></div><button class="btn soft" data-a="hcSettings" style="background:var(--card)">Ouvrir Health Connect</button>';
-      s += '<div class="savebar-space"></div><div class="savebar" style="flex-direction:column;gap:6px"><button class="btn primary" data-a="hcConnect"' + (UI.hcWait ? " disabled" : "") + ">" + (UI.hcWait ? '<span class="spin"></span> En attente de ' + HC_NAME + '…' : "Connecter " + HC_NAME) + '</button><span class="small" style="text-align:center">Tu pourras te déconnecter quand tu veux, dans Réglages.</span></div>';
+      s += '<div class="savebar-space"></div><div class="savebar" style="flex-direction:column;gap:6px"><button class="btn primary" data-a="hcConnect"' + (UI.hcWait ? " disabled" : "") + ">" + (UI.hcWait ? '' + RALLY + ' En attente de ' + HC_NAME + '…' : "Connecter " + HC_NAME) + '</button><span class="small" style="text-align:center">Tu pourras te déconnecter quand tu veux, dans Réglages.</span></div>';
       return s + "</div>";
     }
     var lost = st && !st.granted;
@@ -22990,7 +23062,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!UI.hc || !UI.hc.sessions) {
       if (UI.hc && UI.hc.err && !UI.hc.busy) return s + '<div class="card"><b>' + HC_NAME + ' n\'a pas répondu</b><span style="font-size:14.5px;line-height:1.45">' + (UI.hc.err === "non autorisé" ? "Montée n'a pas (ou plus) l'autorisation de lire « Exercice ». Active-la dans Health Connect." : "La lecture de tes séances a échoué. Réessaie dans un instant.") + '</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft small" data-a="hcRetry" style="background:var(--chip)">Réessayer</button><button class="btn soft small" data-a="hcSettings" style="background:var(--chip)">Ouvrir Health Connect</button></div></div></div>';
       if (!UI.hc || !UI.hc.busy) hcLoad(30, true);
-      return s + '<div class="card empty"><b>Lecture de tes séances…</b><span class="small">Quelques secondes.</span></div></div>';
+      return s + skList("Lecture de tes séances…", 3) + "</div>"; // 4.80.0 : squelette
     }
     var done = S.health.done || {}, md = hcMatchDays(), lim = Date.now() - 30 * 864e5;
     var list = hcSessions().filter(function (x) { return !done[x.id] && x.start >= lim && x.end - x.start >= 10 * 60000; }).sort(function (a, b) { return b.start - a.start; });
@@ -23165,11 +23237,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.79.0", // 4.79 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.81.0", // 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.76 (Yann, 2/12/2026, audit de la montre validé) : seulement sur iPhone (la montre est une Apple Watch)
-      // 4.79 (Yann, 2/12/2026, maquette validée) : ton ressenti au changement de côté, sur la montre et le téléphone
-      { hero: true, title: "Montée 4.79", text: "Dis à Ace comment tu te sens au changement de côté : il te répond tout de suite, avec ton score et tes derniers points." },
+      // 4.81 (Yann, 2/12/2026, maquette validée) : ton ressenti au changement de côté, sur la montre et le téléphone
+      { hero: true, title: "Montée 4.81", text: "Dis à Ace comment tu te sens au changement de côté : il te répond tout de suite, avec ton score et tes derniers points." },
       { tag: "Nouveau", tone: "rose", title: "Dur, à plat, bien", text: "Une touche au changement de côté, sur la montre ou le téléphone : Ace te donne une consigne pour le jeu d'après, puis te dit ce qui a suivi. Après le match, la carte « Tes sensations » montre ce que tu as ressenti, et ce qui s'est vraiment passé juste après." },
       // 4.77 (Yann, 2/12/2026, maquette validée) : un abandon en cours de match
       { hero: true, title: "Montée 4.77", text: "Un adversaire qui abandonne en plein match ? Ton match est enregistré comme il faut, avec « ab. » dans le score." },
@@ -24104,19 +24176,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         el.innerHTML = nwText(m, dv, tv, cfg.e); el.classList.toggle("v", !!(m === "time" ? tv : dv)); haptic("light");
         [di, ti].forEach(function (x) { if (x) { x.dispatchEvent(new Event("input", { bubbles: true })); x.dispatchEvent(new Event("change", { bubbles: true })); } });
       };
-      if (Tenup && NATIVE) {
-        var tint = getComputedStyle(document.documentElement).getPropertyValue("--gazon").trim();
-        Tenup.pickWhen({ mode: m, date: di ? di.value : "", time: ti ? ti.value : "", min: cfg.min || "", max: cfg.max || "", hMin: (cfg.rg || [])[0] || 0, hMax: (cfg.rg || [])[1] || 24 * 60 - NW_STEP, step: NW_STEP, title: cfg.t || "", dark: themeDark(), tint: /^#[0-9a-f]{6}$/i.test(tint) ? tint : "" })
-          .then(function (r) { if (r && r.ok) done(m === "time" ? null : r.date || "", m === "date" ? null : r.time || ""); }).catch(function () {});
-        return;
-      }
-      // Navigateur (aperçu, captures) : le champ natif du navigateur
-      var inp = document.createElement("input"); inp.type = m === "date" ? "date" : m === "time" ? "time" : "datetime-local"; inp.step = NW_STEP * 60;
-      inp.style.cssText = "position:fixed;left:50%;top:50%;width:1px;height:1px;opacity:0"; if (cfg.min && m !== "time") inp.min = m === "date" ? cfg.min : cfg.min + "T00:00";
-      var dv0 = di ? di.value : "", tv0 = ti ? ti.value : ""; inp.value = m === "date" ? dv0 : m === "time" ? tv0 : dv0 ? dv0 + "T" + (tv0 || "18:00") : "";
-      inp.addEventListener("change", function () { var v = inp.value; if (v) { if (m === "time") done(null, v.slice(0, 5)); else if (m === "date") done(v, null); else done(v.slice(0, 10), v.slice(11, 16)); } });
-      inp.addEventListener("blur", function () { setTimeout(function () { inp.remove(); }, 300); });
-      document.body.appendChild(inp); try { inp.showPicker(); } catch (e) { inp.focus(); }
+      natAsk(cfg, di ? di.value : "", ti ? ti.value : "", function (d, t) { done(m === "time" ? null : d, m === "date" ? null : t); });
     },
     btwSet: function () { var B = btwInfo(), inp = app.querySelector('[data-btw="t"]'), v = inp && inp.value; if (!B || !/^\d{1,2}:\d{2}$/.test(v || "")) { toast("Indique l'heure de ton prochain match."); return; } S.btw = { k: B.key, t: v }; save(); haptic("light"); render(); },
     btwEdit: function () { delete S.btw; save(); render(); },
@@ -24700,7 +24760,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.supBusy = true; render();
       Promise.resolve(Tenup.storeBuy({ id: UI.supPick })).then(function (r) {
         UI.supBusy = false; r = r || {};
-        if (r.state === "ok") { var first = !S.supEver, pk = UI.supPick; supSet((r.ids && r.ids.length) ? r.ids : [pk]); if (first && pk !== "plus_vie" && !IOS) trialSet({ id: pk, start: Date.now(), end: Date.now() + 30 * 864e5 }, "local"); supCheck(); haptic("success"); render(); window.scrollTo(0, 0); }
+        if (r.state === "ok") { var first = !S.supEver, pk = UI.supPick; supSet((r.ids && r.ids.length) ? r.ids : [pk]); if (first && supTrial(pk) && !IOS) trialSet({ id: pk, start: Date.now(), end: Date.now() + 30 * 864e5 }, "local"); supCheck(); haptic("success"); render(); window.scrollTo(0, 0); }
         else if (r.state === "pending") { render(); toast("Achat en attente de validation : Montée+ s'activera dès qu'il sera confirmé."); }
         else if (r.state === "cancel") render();
         else { render(); toast(buyErr(r.state)); }
@@ -24809,7 +24869,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     jjNow: function () { var id = UI.jj && UI.jj.id, pl = planOf(id); UI.jj = null; if (pl) UI.mmFmt = pl.fmt; A.mmOpen(); },
     jjLater: function () { var pl = planOf(UI.jj.id); UI.jj = { id: UI.jj.id, step: "plan", day: pl ? pl.day : "", hom: pl ? pl.hom : true, fmt: pl ? pl.fmt : "full", other: false }; render(); },
     jjEdit: function (el) { var pl = planOf(el.dataset.id); if (!pl) return; UI.jj = { id: pl.id, step: "plan", day: pl.day, hom: pl.hom, fmt: pl.fmt, other: dGap(pl.day) > 6, edit: true }; render(); },
-    jjDay: function (el) { jjKeep(); UI.jj.other = el.dataset.v === "other"; if (!UI.jj.other) UI.jj.day = el.dataset.v; render(); },
     jjHom: function (el) { jjKeep(); UI.jj.hom = el.dataset.v === "1"; render(); },
     jjFmt: function (el) { jjKeep(); UI.jj.fmt = el.dataset.v; render(); },
     jjSave: function () {

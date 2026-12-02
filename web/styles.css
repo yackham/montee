@@ -3470,13 +3470,6 @@ a.pl-g { text-decoration: none; color: inherit; }
 .sm-lg .unk { color: var(--muted); }
 .sm-lg i.sm-unk { box-shadow: inset 0 0 0 1px var(--muted); }
 /* 3.47 : feuille « Match contre … » : bande de jours + « Autre » = calendrier du téléphone */
-.jj-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.jj-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; border: 0; border-radius: 16px; background: var(--chip); color: var(--ink); font: inherit; cursor: pointer; overflow: hidden; }
-.jj-d small { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
-.jj-d b { font-size: 21px; font-weight: 800; line-height: 1.05; }
-.jj-d.on { background: var(--balle); color: var(--on-balle); } .jj-d.on small { color: var(--on-balle); opacity: .75; }
-.jj-o svg { width: 20px; height: 20px; color: var(--ink); margin-bottom: 2px; }
-.jj-o input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .jj-seg { margin-bottom: 2px; }
 /* 3.47 : fiche du match en consultation, plus compacte */
 .card.rl2.ro { gap: 8px; padding: 14px 16px; }
@@ -6558,6 +6551,22 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .sup-bar small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .sup-bar .btn { width: auto; margin: 0; padding: 11px 18px; font-size: 14.5px; }
 .screen:has(.sup-bar) { padding-bottom: calc(180px + var(--sab)); }
+/* 4.79.0 (ami de Yann sur Android, 2/12) : la barre montre le choix Saison / Mensuel avant « Essayer » ; tuiles sans contour, choisie = fond doux de l'accent */
+.sup-bar.sup-bar2 { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; }
+.screen:has(.sup-bar2) { padding-bottom: calc(270px + var(--sab)); }
+.sup-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sup-t { position: relative; border: none; font: inherit; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 1px; line-height: 1.2; cursor: pointer; transition: background .2s; min-width: 0; }
+.sup-t b { font-size: 15px; font-weight: 700; padding-right: 22px; }
+.sup-t .sup-pr { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sup-t .sup-pr small { font-weight: 600; color: var(--muted); font-size: 12px; }
+.sup-t i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup-t.on { background: var(--balle-soft); }
+.sup-t.on i { color: var(--acc-ink, var(--ink)); }
+.sup-ck { position: absolute; top: 9px; right: 10px; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, transparent); display: grid; place-items: center; font-size: 12px; font-weight: 900; line-height: 1; }
+.sup-t.on .sup-ck { background: var(--balle); color: var(--on-balle); }
+.sup-row { display: flex; align-items: center; gap: 10px; padding: 0 2px 0 10px; }
+.sup-q { display: flex; flex-direction: column; gap: 2px; margin: 6px 4px 0; }
+.sup-q b { font-size: 16px; } .sup-q span { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
 /* Fiche joueur : classement avec sa balle, « Si tu gagnes / Si tu perds » à plat */
 .pl-top .rk-tag.pl-tagrk { flex: none; font-size: 15px; }
 .ff-odds.id-dock { margin-top: 40px; }
@@ -7202,6 +7211,16 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .tz-k { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
 .tz-k .chip { min-height: 36px; font-size: 14px; background: var(--card); box-shadow: none; }
 .tz-k .chip.on { background: var(--gazon); color: var(--on-gazon); font-weight: 700; }
+/* 4.80.1 (Yann, 2/12, maquette A) : « Où et quand » en encart, les types avec leur nombre en pastille douce */
+.tz-where { padding: 2px 16px; margin: 2px 0 4px; }
+.tz-wr { appearance: none; border: 0; background: none; font: inherit; color: var(--ink); width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 0; text-align: left; min-height: 48px; }
+.tz-wr + .tz-wr { border-top: 1px solid var(--line); }
+.tz-wr svg { color: var(--muted); flex: none; } .tz-wr b { flex: 1; min-width: 0; font-size: 15.5px; } .tz-wr i { font-style: normal; color: var(--muted); }
+.tz-ws { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.tz-k { gap: 6px; flex-wrap: nowrap; } .tz-k .chip { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 8px; white-space: nowrap; }
+.tz-n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 1px 5px; border-radius: 99px; font-size: 12px; font-weight: 800; text-align: center; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--on-gazon) 20%, transparent); color: var(--on-gazon); }
+.tz-k .chip.z:not(.on) { color: var(--muted); }
 .tz-t .tz-ln { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 13.5px; }
 .tz-t .tz-ln .rk-tag { font-size: 13.5px; }
 .tz-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); padding: 2px 7px; border-radius: 6px; }
@@ -7268,9 +7287,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .rkm-two span { font-size: 13px; color: var(--muted); }
 .rkm-two b { display: block; font-size: 18px; font-weight: 800; color: var(--ink); }
 .rkm-two .dn b { color: var(--terre); } .rkm-two .up b { color: var(--gazon); }
-.jj-d.rkm-af::after { content: ""; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--terre); }
-.jj-d.rkm-af.up::after { background: var(--gazon); }
-.jj-d.on.rkm-af::after { box-shadow: 0 0 0 2px var(--balle); }
 .rkm-pa { display: block; margin-top: 8px; padding: 9px 0 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--ink); }
 .rkm-pa b { font-weight: 800; } .rkm-pa b.dn { color: color-mix(in srgb, var(--terre) 78%, var(--ink)); } .rkm-pa b.up { color: var(--gazon); }
 
@@ -7434,6 +7450,8 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 /* 4.25.0 (Yann, 27/11, maquette validée) : chargement en squelette partout où l'app lit Ten'Up (même bloc que .lm-sk) */
 .sk-b { display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 10%, transparent); animation: lmSk 1.4s ease-in-out infinite; }
 .sk-card { gap: 12px; } .sk-card .lm-sk:first-child { border-top: 0; padding-top: 4px; }
+/* 4.80.0 : le même squelette à plat dans une feuille (lignes séparées d'un trait fin, sans carte autour) */
+.sk-flat .lm-sk:first-child { border-top: 0; padding-top: 4px; }
 .sk-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sk-hd { display: flex; gap: 14px; align-items: center; margin: 6px 2px 4px; }
 .sk-hd .sk-b { flex: none; } .sk-hd .sk-c { flex: 1; min-width: 0; display: grid; gap: 8px; } .sk-hd .sk-c .sk-b { flex: initial; }
@@ -8350,7 +8368,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .kw-mo .wp-h { flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 56px; } /* 4.73.1 : place pour Ace en coin */
 /* 4.75.1 (recette de Yann, 2/12) : la recherche de tournois montre qu'elle charge quand la liste s'agrandit */
 .tz-busy { display: flex; align-items: center; gap: 8px; margin: 2px 0 10px; font-size: 13.5px; font-weight: 700; color: var(--page-muted, var(--muted)); }
-.tz-busy .spin { width: 14px; height: 14px; border-width: 2px; border-color: var(--line); border-top-color: var(--gazon); flex: none; }
+.tz-busy .rally-l { flex: none; }
 /* 4.75.1 (maquette validée par Yann le 2/12) : feuille « Le match » du match en direct : format, arrêter le suivi */
 .md-mf { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 14px; } .md-mf .small { line-height: 1.4; }
 .md-mf .md-seg { background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -8362,6 +8380,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .md-ab-d { color: var(--n-ko, var(--terre-dark, #B5462F)); }
 /* 4.79.0 (Yann, maquette validée le 2/12 ; pastilles en encre sur fond teinté et chiffres --gazon-dark/--terre-dark comme .wpt / .kw-kn, contraste AA dans les 12 thèmes) : ton ressenti au changement de côté (3 têtes, comme la montre) et la carte « Tes sensations » */
 .dx-feel.md-fl { grid-template-columns: repeat(3, 1fr); }
+.dx-feel.md-fl button.on { background: color-mix(in srgb, var(--balle) 18%, transparent); }
 .rs-card .kp-enc { margin-top: 12px; }
 .rs-r { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .rs-r .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -8431,10 +8450,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .card.hero.h3 .go, .card .go-pill, .card .mp-go, .go-pill, .mmt-btn { box-shadow: none !important; border-color: transparent !important; background: color-mix(in srgb, var(--ink) 8%, transparent) !important; color: var(--ink) !important; }
 
 /* 2. Choix sélectionnés : le fond se teinte de la couleur du choix, le trait disparaît */
-.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me, .jj-d.on.rkm-af::after { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--balle) 8%, var(--card)) !important; }
+.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--balle) 8%, var(--card)) !important; }
 :root[data-theme="lin"] :is(.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me),
 :root:not([data-theme]) :is(.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me) { background: color-mix(in srgb, var(--balle) 22%, var(--card)) !important; }
-.jj-d.on.rkm-af::after { background: transparent !important; }
 .rl2-p.on, .gw-c.on.f, .ti-hc.on, .gc-b.on, .tr-box.on, .sj-pk button.on, .fq-btn.on, .kp-dz button.on.y, .kp-opt > span.on, .kp-hr.on, .an-t.on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 18%, var(--card)) !important; }
 .gw.o .gw-c.on.f, .an-t.D.on, .kp-dz button.on.n { box-shadow: none !important; background: color-mix(in srgb, var(--terre) 18%, var(--card)) !important; }
 .gw-c.on.w { box-shadow: none !important; background: color-mix(in srgb, #E09A1A 18%, var(--card)) !important; }

@@ -987,7 +987,16 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             var out = [[String: Any]]()
             if let ps = try? await Product.products(for: ids) {
-                for p in ps { out.append(["id": p.id, "price": p.displayPrice]) }
+                for p in ps {
+                    var o: [String: Any] = ["id": p.id, "price": p.displayPrice]
+                    // 4.79.0 : « 1 mois offert » seulement si l'App Store propose vraiment un essai gratuit à ce joueur
+                    if let sub = p.subscription {
+                        let free = sub.introductoryOffer?.paymentMode == .freeTrial
+                        let ok = await sub.isEligibleForIntroOffer
+                        o["trial"] = free && ok
+                    }
+                    out.append(o)
+                }
             }
             call.resolve(["products": out])
         }
@@ -1356,6 +1365,17 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func query(_ call: CAPPluginCall) {
         let script = call.getString("script") ?? ""
         if script.isEmpty { call.reject("script manquant"); return }
+        // 4.80.1 (Yann : « gagner les 5 s d'ouverture ») : une lecture seule (direct) passe d'abord par la lecture directe,
+        // déjà utilisée en arrière-plan depuis la 4.24.1 (pas de page Ten'Up à charger) ; si elle n'aboutit pas, la page cachée complète comme avant.
+        if call.getBool("direct") ?? false {
+            NativeTenup.run(script: script, timeout: 22) { direct in
+                if direct.hasPrefix("MONTEE1") { call.resolve(["data": direct]); return }
+                TenupSilentRefresh.run(script: script, timeout: 30) { text in
+                    call.resolve(["data": text])
+                }
+            }
+            return
+        }
         TenupSilentRefresh.run(script: script, timeout: 30) { text in
             call.resolve(["data": text])
         }
