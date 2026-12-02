@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.77.0",
+    VERSION: "4.77.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1860,11 +1860,17 @@
   function trAllWin(t) {
     var c = ctx(), p = c.proj; if (p.status === "top" || !p.next) return null;
     var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }), td = E.iso(today()), k = t.kind === "champ" ? "champ" : "tournoi";
-    var fk = left.map(function (x, i) { var r = T.normRank(rkOn(x, x.day) || x.rank || ""); return E.idx(r) == null ? null : { id: "_allw" + i, date: td, result: "V", oppRank: r, kind: k, opp: trNm(x.name) }; });
+    var fk = left.map(function (x, i) { var r = T.normRank(rkOn(x, x.day) || x.rank || ""); return E.idx(r) == null ? null : { id: "_allw" + i, date: td, result: "V", oppRank: r, kind: k, comp: t.name || "", opp: trNm(x.name) }; });
     if (!fk.length || fk.some(function (f) { return !f; })) return null;
     var a = E.project(allMatches().concat(fk), c.cur, c.sex, c.opts), gain = a.next.total - p.next.total;
     var late = left.some(function (x) { return !x.day || E.parseDate(String(x.day).slice(0, 10)) >= p.release; });
-    return { n: left.length, gain: gain, now: p.next.total, after: a.next.total, norme: p.next.norme, label: p.next.label, up: a.status === "montee" && p.status !== "montee", upTo: a.projected, already: p.status === "montee", late: late, release: p.release, rows: E.releaseDiff(p.next, a.next) };
+    // 4.75.1 (Yann : « il manque une victoire et les bonus ») : chaque victoire, même hors quota (0 pt), et le plafond des bonus championnat
+    // (les 3 meilleurs sur 12 mois, ou 5 : ceux de tes indivs déjà joués en prennent), lus dans le même calcul (E.champBonuses du bilan)
+    var cnt = a.next.counted.map(function (w) { return w.m; }), cb = k === "champ" ? E.champBonuses(E.windowMatches(allMatches().concat(fk), a.release, c.opts.today || today()), a.next.calc) : [];
+    var wins = fk.map(function (f) { var w = a.next.counted.filter(function (x) { return x.m === f; })[0]; return { m: f, pts: w ? w.pts : 0, hq: cnt.indexOf(f) < 0 }; });
+    var cb0 = k === "champ" ? E.champBonuses(E.windowMatches(allMatches(), p.release, c.opts.today || today()), p.next.calc) : [];
+    var ch = k === "champ" ? { max: E.BAREME.champ(a.next.calc).max, had: cb0.filter(function (x) { return x.on; }).length, mine: cb.filter(function (x) { return x.on && /^_allw/.test(x.m.id); }).length } : null;
+    return { wins: wins, ch: ch, n: left.length, gain: gain, now: p.next.total, after: a.next.total, norme: p.next.norme, label: p.next.label, up: a.status === "montee" && p.status !== "montee", upTo: a.projected, already: p.status === "montee", late: late, release: p.release, rows: E.releaseDiff(p.next, a.next) };
   }
   // 4.75.0 : la carte « Si tu gagnes tes N matchs » de la poule, au style de « Ce qui se joue pour toi » (barre à repère, balle visée)
   function poolWinHtml(A) {
@@ -1874,10 +1880,14 @@
     var over = A.after >= A.norme, den = over ? A.after * 1.12 : A.norme, pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
     var p0 = pct(A.now), p1 = pct(A.after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
     // le détail à plat : tes victoires d'abord, puis les bonus, puis (en une ligne) les victoires plus faibles qui sortent du quota
-    var win = A.rows.filter(function (r) { return r.k === "in"; }), bon = A.rows.filter(function (r) { return r.k === "bonus"; }), out = A.rows.filter(function (r) { return r.k !== "in" && r.k !== "bonus"; });
-    var row = function (l, v) { return '<div class="awn-r"><span>' + l + "</span><b" + (v < 0 ? ' class="t"' : "") + ">" + (v > 0 ? "+" : "−") + Math.abs(v) + "</b></div>"; };
-    var rows = win.map(function (r) { var m = r.w.m; return row((/^_allw/.test(m.id) ? "Victoire contre " : "Revient dans ton bilan : ") + esc(nameCase(m.opp || "un joueur")) + ' <b class="rk-tag">' + esc(m.oppRank) + "</b>", r.pts); }).join("") +
-      bon.map(function (r) { return row(esc(r.label), r.pts); }).join("") +
+    var back = A.rows.filter(function (r) { return r.k === "in" && !/^_allw/.test(r.w.m.id); }), bon = A.rows.filter(function (r) { return r.k === "bonus"; }), out = A.rows.filter(function (r) { return r.k !== "in" && r.k !== "bonus" && r.pts; });
+    var row = function (l, v, sub) { return '<div class="awn-r"><span>' + l + (sub ? '<small class="awn-s">' + sub + "</small>" : "") + "</span><b" + (v < 0 ? ' class="t"' : v === 0 ? ' class="z"' : "") + ">" + (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0") + "</b></div>"; };
+    // le plafond FFT : seuls les 3 meilleurs bonus championnat des 12 mois comptent (5 à partir de −2/6)
+    var C = A.ch, chSub = C && C.had ? "Les " + C.max + " meilleurs sur 12 mois comptent, tu en as déjà " + C.had + (C.had >= C.max ? " : tes victoires ne font que remplacer les plus faibles" : "") : "";
+    var rows = A.wins.map(function (w) { return row("Victoire contre " + esc(nameCase(w.m.opp || "un joueur")) + ' <b class="rk-tag">' + esc(w.m.oppRank) + "</b>", w.pts, w.hq ? "Hors quota : tes victoires comptées valent mieux" : ""); }).join("") +
+      back.map(function (r) { return row("Revient dans ton bilan : " + esc(nameCase(r.w.m.opp || "un joueur")) + ' <b class="rk-tag">' + esc(r.w.m.oppRank) + "</b>", r.pts); }).join("") +
+      bon.map(function (r) { return row(esc(r.label), r.pts, r.key === "bonusCh" ? chSub : ""); }).join("") +
+      (C && !bon.some(function (r) { return r.key === "bonusCh"; }) ? row("Bonus championnat (indivs)", 0, chSub) : "") +
       (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
     return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + "</span></div>" +
       '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
