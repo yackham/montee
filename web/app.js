@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.83.0",
+    VERSION: "4.84.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1889,7 +1889,7 @@
       bon.map(function (r) { return row(esc(r.label), r.pts, r.key === "bonusCh" ? chSub : ""); }).join("") +
       (C && !bon.some(function (r) { return r.key === "bonusCh"; }) ? row("Bonus championnat (indivs)", 0, chSub) : "") +
       (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
-    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + (A.up && A.n >= 2 && jk("y-poule-" + A.n) ? '<span class="jk jk-y">' + esc(((["", "", "Deux", "Trois", "Quatre", "Cinq", "Six"])[A.n] || A.n) + " matchs, " + (["", "", "deux", "trois", "quatre", "cinq", "six"][A.n] || A.n) + " victoires. C'est le programme.") + "</span>" : "") + "</span></div>" +
+    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + (A.up && A.n >= 2 ? jkY("poule", E.iso(A.release) + A.n).replace("{prog}", esc(((["", "", "Deux", "Trois", "Quatre", "Cinq", "Six"])[A.n] || A.n) + " matchs, " + (["", "", "deux", "trois", "quatre", "cinq", "six"][A.n] || A.n) + " victoires. C'est le programme.")) : "") + "</span></div>" +
       '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
       '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn' + (A.up ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
@@ -11953,39 +11953,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Après une défaite : seulement « rebond » (rassurant, jamais une blague sur le score).
   // Yann (2/12 23 h 32) : la phrase seule, sèche. Jamais de rallonge qui commente la blague (« Elle l'était », « Toi, tu l'as fait »).
   var JK_Y = { // phrases validées une à une par Yann (page Oui / Non du 2/12, 23 h 41) : n'ajouter que ce qu'il a validé
-    ouvert: ["Que la balle soit avec toi.", "Le point le plus important, c'est le suivant.", "Ton adversaire aussi a mal dormi.", "Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas, il n'y a pas d'essai."],
-    fav: ["Le seul piège : te croire déjà sous la douche.", "Les matchs gagnés d'avance n'existent que sur le papier.", "Sur un malentendu, il peut gagner. Pas de malentendu.", "Ne sous-estime jamais le petit poucet."],
-    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi.", "Sur un malentendu, ça peut marcher.", "David contre Goliath. Et David avait une bonne raquette."],
-    rev: ["La revanche est un plat qui se mange en deux sets.", "Il garde un bon souvenir de votre dernier match. Change-lui ça."],
-    win: ["Tout vient à point à qui sait servir.", "Le talent gagne des jeux, la tête gagne des matchs.", "Parole de balle : je préfère quand c'est toi qui tapes.", "Les points, c'est comme les balles neuves : ça fait toujours plaisir."],
-    perf: ["Le classement dit ce que tu étais. Ce match dit ce que tu es.", "Ça, c'est une perf qu'on encadre."],
-    rebond: ["Parole de balle : on se fait taper dessus, et on rebondit.", "On ne perd jamais : on gagne ou on apprend."],
+    ouvert: ["Que la balle soit avec toi.", "Le point le plus important, c'est le suivant.", "Ton adversaire aussi a mal dormi.", "Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas, il n'y a pas d'essai.", "Un match, c'est comme une boîte de chocolats.", "Il ne peut en rester qu'un.", "Que le meilleur gagne. De préférence toi."],
+    fav: ["Le seul piège : te croire déjà sous la douche.", "Les matchs gagnés d'avance n'existent que sur le papier.", "Sur un malentendu, il peut gagner. Pas de malentendu.", "Ne sous-estime jamais le petit poucet.", "Un grand pouvoir implique de grandes responsabilités.", "Reste humble. Gagne quand même."],
+    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi.", "Sur un malentendu, ça peut marcher.", "David contre Goliath. Et David avait une bonne raquette.", "Ils ne savaient pas que c'était impossible, alors ils l'ont fait.", "Dans les films, c'est toujours l'outsider qui gagne.", "Va le chercher. Il ne viendra pas tout seul."],
+    rev: ["La revanche est un plat qui se mange en deux sets.", "Il garde un bon souvenir de votre dernier match. Change-lui ça.", "Le retour du Jedi."],
+    win: ["Tout vient à point à qui sait servir.", "Le talent gagne des jeux, la tête gagne des matchs.", "Parole de balle : je préfère quand c'est toi qui tapes.", "Les points, c'est comme les balles neuves : ça fait toujours plaisir.", "Mission accomplie.", "Veni, vidi, vici.", "Le travail paie."],
+    perf: ["Le classement dit ce que tu étais. Ce match dit ce que tu es.", "Ça, c'est une perf qu'on encadre.", "Houston, on a une perf.", "Le genre de match qu'on raconte au club-house.", "Il va s'en souvenir. Toi aussi."],
+    rebond: ["Parole de balle : on se fait taper dessus, et on rebondit.", "On ne perd jamais : on gagne ou on apprend.", "Demain est un autre jour.", "Ce qui ne te tue pas te rend plus fort.", "Même Rocky a pris des coups."],
     serre: ["Un match serré perdu, c'est un match serré gagné qui se prépare.", "Deux points de plus et on parlait d'autre chose."],
-    ose: ["Qui ne tente rien n'a pas de points.", "Petit à petit, la balle fait son classement."],
-    reste: ["Rome ne s'est pas faite en un jour. Ton classement non plus.", "Le classement prend son temps. Toi aussi, tu as le droit."],
-    insc: ["Ce qui est fait n'est plus à faire.", "Le plus dur est fait. Enfin, presque."],
-    vide: ["Le meilleur moment pour jouer un match, c'était hier. Le deuxième, c'est ce week-end.", "Rien ici. Ta raquette commence à prendre la poussière."],
-    pause: ["Ta raquette demande de tes nouvelles.", "Le tennis, c'est comme le vélo. Sauf qu'il faut quelqu'un en face."],
-    entr: ["Ce que tu travailles ici, il ne le verra pas venir.", "La sueur de l'entraînement, ce sont des points en match."],
-    // saison 2 (Yann, 3/12 0 h 09) : références grand public, sans nom
-    premier: ["Il ne te connaît pas encore. Profites-en."],
-    tb: ["Habile.", "Nerfs d'acier."],
-    remontee: ["Je reviendrai. Et tu es revenu.", "Le premier set, c'était pour l'échauffer.", "Il y avait encore du bon en toi."],
-    serie: ["Tu es l'élu.", "On ne change pas une équipe qui gagne. Même pas les chaussettes.", "Vers l'infini et au-delà."],
-    serieD: ["Comme Kenny, tu reviens toujours.", "Les séries, ça se termine. Les bonnes comme les autres."],
+    ose: ["Qui ne tente rien n'a pas de points.", "Petit à petit, la balle fait son classement.", "Impossible n'est pas français.", "Tu rates 100 % des balles que tu ne frappes pas.", "Une victoire après l'autre."],
+    reste: ["Rome ne s'est pas faite en un jour. Ton classement non plus.", "Le classement prend son temps. Toi aussi, tu as le droit.", "Le classement fait du sur-place. Pas toi."],
+    insc: ["Ce qui est fait n'est plus à faire.", "Le plus dur est fait. Enfin, presque.", "Les jeux sont faits.", "Rendez-vous est pris."],
+    vide: ["Le meilleur moment pour jouer un match, c'était hier. Le deuxième, c'est ce week-end.", "Rien ici. Ta raquette commence à prendre la poussière.", "Page blanche. Le meilleur moment pour écrire."],
+    pause: ["Ta raquette demande de tes nouvelles.", "Le tennis, c'est comme le vélo. Sauf qu'il faut quelqu'un en face.", "Le court t'appelle. Tu décroches ?", "Ça fait longtemps. Le filet n'a pas bougé."],
+    entr: ["Ce que tu travailles ici, il ne le verra pas venir.", "La sueur de l'entraînement, ce sont des points en match.", "C'est en forgeant qu'on devient forgeron.", "Sueur aujourd'hui, sourire demain."],
+    // saisons 2 et 3 (Yann, 3/12 0 h 09 et 0 h 18) : références grand public, sans nom, pour que les phrases tournent
+    poule: ["{prog}", "Tout est entre tes mains. Et dans ta raquette."],
+    premier: ["Il ne te connaît pas encore. Profites-en.", "Une page blanche. Écris-la."],
+    tb: ["Habile.", "Nerfs d'acier.", "J'adore quand un plan se déroule sans accroc."],
+    remontee: ["Je reviendrai. Et tu es revenu.", "Le premier set, c'était pour l'échauffer.", "Il y avait encore du bon en toi.", "Remontada.", "Rien n'est fini tant que ce n'est pas fini."],
+    serie: ["Tu es l'élu.", "On ne change pas une équipe qui gagne. Même pas les chaussettes.", "Vers l'infini et au-delà.", "Chaud bouillant.", "Plus rien ne t'arrête.", "Combo x{n}."],
+    serieD: ["Comme Kenny, tu reviens toujours.", "Les séries, ça se termine. Les bonnes comme les autres.", "Les grands retours commencent toujours par une mauvaise passe."],
     wo: ["Il a choisi la pilule bleue.", "La victoire la plus reposante de la saison."],
     attente: ["Patience tu dois avoir, jeune padawan.", "Le classement, c'est comme la blanquette : ça mijote."],
-    monte: ["Mon précieux.", "Vers l'infini et au-delà."],
-    raquette: ["Que la corde soit avec toi."],
-    matin: ["Le café d'abord. Le revers ensuite."],
-    midi: ["Comment est votre blanquette ?", "Le gras, c'est la vie. Mais pas avant un match."],
-    soir: ["Les meilleurs matchs se jouent à la lumière des projecteurs."],
-    planUp: ["Pilule bleue, tu restes au fond. Pilule rouge, tu montes au filet.", "100 % des gagnants ont tenté leur chance."],
-    planOuvert: ["Respectez mon autorité.", "Que la balle soit avec toi.", "Le point le plus important, c'est le suivant."],
-    montre: ["Tout vient à point à qui sait servir.", "Jeu, set et sourire."]
+    monte: ["Mon précieux.", "Vers l'infini et au-delà.", "Nouveau niveau débloqué.", "Level up."],
+    raquette: ["Que la corde soit avec toi.", "Corde neuve, revers neuf."],
+    matin: ["Le café d'abord. Le revers ensuite.", "Debout, champion."],
+    midi: ["Comment est votre blanquette ?", "Le gras, c'est la vie. Mais pas avant un match.", "La sieste attendra."],
+    soir: ["Les meilleurs matchs se jouent à la lumière des projecteurs.", "Les projecteurs, c'est pour toi.", "Nocturne. Les grands matchs se jouent le soir."],
+    planUp: ["Pilule bleue, tu restes au fond. Pilule rouge, tu montes au filet.", "100 % des gagnants ont tenté leur chance.", "J'adore quand un plan se déroule sans accroc."],
+    planOuvert: ["Respectez mon autorité.", "Que la balle soit avec toi.", "Le point le plus important, c'est le suivant.", "Vous ne passerez pas !", "J'adore quand un plan se déroule sans accroc."],
+    montre: ["Tout vient à point à qui sait servir.", "Jeu, set et sourire.", "Mission accomplie.", "Veni, vidi, vici.", "Habile."]
   };
   // Une phrase stable pour un même objet (seed), la suivante de la famille si elle vient de servir
-  // 4.83.0 : nombre de résultats identiques d'affilée jusqu'à ce match (lui compris), forfaits exclus
+  // 4.84.0 : nombre de résultats identiques d'affilée jusqu'à ce match (lui compris), forfaits exclus
   function jkStreak(m) {
     var ms = allMatches().filter(function (x) { return (x.result === "V" || x.result === "D") && !x.wo && (x.date || "") <= (m.date || ""); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
     var i = ms.indexOf(m); if (i < 0) i = ms.map(function (x) { return x.id; }).indexOf(m.id); if (i < 0) return 1;
@@ -12338,7 +12339,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
     it.push(cxIt("", "Dans la tête", tete[0], tete[1]));
     cxPlanWatch(o.key, it[0], it[it.length - 1]);
-    // 4.83.0 : le clin d'œil va sur l'heure du match s'il y en a une (matin, midi, soir), sinon sur « Dans la tête »
+    // 4.84.0 : le clin d'œil va sur l'heure du match s'il y en a une (matin, midi, soir), sinon sur « Dans la tête »
     var hf = hr == null ? "" : hr < 10 ? "matin" : hr >= 19 ? "soir" : hr >= 12 && hr < 15 ? "midi" : "", hy = hf ? jkY(hf, seed) : "";
     if (hy) it[hi0] = it[hi0].replace(/<\/p><\/div>$/, hy + "</p></div>");
     else { var jy = jkY(rev ? "rev" : fav ? "fav" : up ? "planUp" : "planOuvert", seed); if (jy) it[it.length - 1] = it[it.length - 1].replace(/<\/p><\/div>$/, jy + "</p></div>"); }
@@ -14761,7 +14762,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else t += " On regarde la suite ?";
     var st0 = []; try { st0 = setsTb(m.score); } catch (e) {}
     var wTb = st0.some(function (x) { return x[0] === 7 && x[1] === 6; }), wRem = st0.length >= 3 && st0[0][0] < st0[0][1];
-    t += jkY(wTb ? "tb" : wRem ? "remontee" : jkStreak(m) >= 3 ? "serie" : perf ? "perf" : "win", m.id);
+    var wSt = jkStreak(m);
+    t += jkY(wTb ? "tb" : wRem ? "remontee" : wSt >= 3 ? "serie" : perf ? "perf" : "win", m.id).replace("{n}", wSt);
     return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: perf ? "fier" : "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
   // 3.75 : après ta dernière défaite (60 j), Ace arrive déçue puis se concentre sur la suite (jamais de fête)
