@@ -75,3 +75,11 @@ test("la montre lit les jeux du téléphone de la même façon (Engine.swift bas
   assert.match(sw, /if stb \{ gi \+= 1 \}/); // un super tie-break compte pour un jeu, comme dans play.js
   assert.match(sw, /func replay\(srv0: Int, fmt: String, ev: \[Ev\], base: GBase\? = nil\)/);
 });
+
+test("4.84 : la montre se tait, le téléphone reprend la main (wlBack) sans être écrasé ensuite", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  assert.match(src, /function wlMute\(W\) \{ return !!\(W && !W\.over && Date\.now\(\) - \(W\.rcv \|\| 0\) > 8 \* 60e3\); \}/);
+  assert.match(src, /S\.mdLive\.wback = 1;/);
+  assert.match(src, /!S\.mdLive\.wback && w\.gfrom === S\.mdLive\.at/);
+  assert.match(src, /wlBack: function \(\) \{ wlBack\(\); \}/);
+});

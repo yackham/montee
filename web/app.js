@@ -18552,6 +18552,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var on = W.name && !isAnon(W.name) ? nameCase(W.name) : "", pts = W.pts && !W.over ? W.pts[0] + "-" + W.pts[1] : "";
     return '<button class="mm-pill" data-a="mdGo" aria-label="Suivre le match compté sur ta montre"><i class="dot"></i><span class="grow"><b>' + (W.over ? "Match terminé sur ta montre" : W.chg ? "Changement de côté" : "Ton match en direct") + "</b><small>" + esc([on, sc.join(" "), pts].filter(Boolean).join(" · ") || "Compté sur ta montre") + '</small></span><span class="clk">›</span></button>';
   }
+  // 4.84 (Yann : « pas de raté ») : la montre se tait (batterie, hors de portée) : le téléphone reprend la main au score des jeux finis, avec sa saisie habituelle
+  function wlMute(W) { return !!(W && !W.over && Date.now() - (W.rcv || 0) > 8 * 60e3); }
+  function wlScore(G, st) { return st.A.sets.filter(function (x, i) { return i < G.s.length - 1 || st.setOver; }).map(function (x) { return x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him; }).concat(st.setOver ? [] : [st.a + "-" + st.b]).join(" "); }
+  function wlBack() {
+    var W = S.wLive; if (!W) return; var G = JSON.parse(JSON.stringify(wlGames(W).G)), st = MonteePlay.gameState(G);
+    var L = S.mdLive;
+    if (L && W.from && L.at === W.from) { L.G = G; L.hist = []; L.cue = null; }
+    else S.mdLive = { opp: W.name || "", rank: W.rank || "", oid: null, at: Date.now(), oppSexe: /^F/i.test(W.sx || "") ? "F" : "", G: G, hist: [] };
+    S.mdLive.wback = 1; /* si la montre envoie plus tard son match, il ne remplace pas ce suivi */
+    S.wLive = null; save(); haptic("success"); render();
+  }
   function wlHtml() {
     var W = S.wLive, x = wlGames(W), G = x.G, st = x.st, srv0 = W.srv0 ? 1 : 0, fmt = W.fmt === "stb" ? "stb" : "full", her = /^F/i.test(W.sx || "");
     var B0 = null; try { B0 = W.base ? MonteePlay.baseOf(W.base) : null; } catch (e) { B0 = null; } /* 4.83 (lot 2) : repris par la montre : les jeux d'avant viennent du téléphone */
@@ -18586,7 +18597,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (U && U.mw + U.mf + U.hw + U.hf) mr += '<div class="wlv-r"><span>Tes coups gagnants · fautes directes<small>notés sur ta montre (« Comment ? »)</small></span><em>' + U.mw + " · " + U.mf + "</em></div>";
     if (W.hr && W.hr.avg > 0) mr += '<div class="wlv-r"><span>Cardio<small>moyenne depuis le début, en battements par minute</small></span><em>' + Math.round(W.hr.avg) + (W.hr.max > 0 ? "<small>max " + Math.round(W.hr.max) + "</small>" : "") + "</em></div>";
     if (mr) s += '<div class="md-card"><span class="md-eb">Le match</span>' + mr + "</div>";
-    return s + '<span class="md-note">' + (W.over ? "Ces chiffres restent ici jusqu'à ce que ta montre envoie le match." : "La saisie se fait sur ta montre. Cet écran suit chaque point, même si quelqu'un d'autre tient ton téléphone.") + "</span></div>";
+    return s + '<span class="md-note">' + (W.over ? "Ces chiffres restent ici jusqu'à ce que ta montre envoie le match." : "La saisie se fait sur ta montre. Cet écran suit chaque point, même si quelqu'un d'autre tient ton téléphone.") + "</span>" +
+      (wlMute(W) ? '<span class="md-note">Plus rien de ta montre depuis ' + esc(hh) + " (batterie, trop loin ?).</span>" + '<button class="md-lnk" data-a="wlBack">Continuer sur le téléphone, à ' + esc(wlScore(G, st)) + "</button>" : "") + "</div>";
   }
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
@@ -22466,7 +22478,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (S.mdLive && S.mdLive.wpre && S.mdLive.wpre.wid === w.wid) { UI.mmPrefill = null; go("direct"); return; } // déjà ouvert : on y revient
     var wab = /(^|\s)ab\.?$/.test(String(w.score || "").trim()); /* 4.77 : un abandon compté à la montre finit aussi sur l'écran de fin */
     // 4.83 (lot 2) : le match lancé au téléphone puis repris par la montre revient ici en entier (jeux du téléphone + points de la montre)
-    var mine = !!(w.gbase && S.mdLive && S.mdLive.at && w.gfrom === S.mdLive.at);
+    var mine = !!(w.gbase && S.mdLive && S.mdLive.at && !S.mdLive.wback && w.gfrom === S.mdLive.at); /* 4.84 : wback = le téléphone a repris la main, son suivi prime */
     var G = null; try { if (w.ev && (!S.mdLive || mine)) { G = MonteePlay.toGames(w.ev, w.srv0 ? 1 : 0, w.fmt === "stb" ? "stb" : "full", w.gbase); if (!MonteePlay.gameState(G).over && !wab) G = null; } } catch (e) { G = null; }
     if (G) {
       S.mdLive = { G: G, opp: w.name || "", rank: UI.mmPrefill.rank, oid: w.oid ? String(w.oid) : null, oppSexe: watchSx(w.oid, w.name) === "F" ? "F" : "", at: Date.now(), wmin: w.minutes || null, wpre: UI.mmPrefill, feel: null, ab: wab ? (w.result === "V" ? "opp" : "me") : null };
@@ -24627,6 +24639,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; if (L.fp) { var n2 = mdState().A.n; L.fp = L.fp.filter(function (x) { return x.n <= n2; }); } /* 4.79.0 : un ressenti noté sur des jeux corrigés part avec eux */ save(); render(); },
     mdGo: function () { go("direct"); },
     wlClose: function () { back(); },
+    wlBack: function () { wlBack(); },
     // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
     mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
       L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.G.fmt = v; var s3 = L.G.s[2];
