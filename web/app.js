@@ -8195,17 +8195,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = D.c, hi = D.hi; if (c.proj.status === "top" || !c.proj.next) return "";
     var W = null; try { W = stakeWL(hi); } catch (e) {} if (!W) return ""; // 4.29 : le même calcul que la phrase d'Ace avant un match
     var b = W.b, w = W.w, g = W.g, lo = W.lo, nx = b.next, after = w.next.total, gap = nx.norme - after, up1 = W.up1, down = W.down;
-    var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / nx.norme * 100))); };
+    // la norme atteinte (avec la victoire ou déjà) : la barre va plus loin que la balle, qui se place sur la norme
+    var over = Math.max(after, nx.total) >= nx.norme, den = over ? Math.max(after, nx.total) * 1.12 : nx.norme;
+    var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
     // 4.74.0 (Yann, 2/12, maquette A) : le gain d'abord, la défaite en une ligne à plat (en terre seulement si elle coûte), barre à repère
     var rk = '<span class="rk-tag">' + esc(nx.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
-    var winTxt = up1 ? "Tu passes la norme " + rk + " : montée à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
+    var winTxt = up1 ? "<b>Une victoire et tu montes</b> " + rk + " à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
     var lossTxt = lo < 0 ? (down ? "tu perdrais ta montée : " : "") + "il est moins bien classé, une victoire de moins comptée" : "rien n'est retiré";
     var him = hi < D.me ? "Pour lui : te battre vaudrait une perf (+" + E.BAREME.win(D.me - hi - 1) + " pts). Il jouera libéré." : hi === D.me ? "Pour lui aussi, c'est un match à son échelon." : "Pour lui : il a plus à perdre que toi.";
     var p0 = pct(nx.total), p1 = pct(after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
     return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span>' +
       '<div class="stw-w"><span class="k">Si tu gagnes</span><b class="' + (g > 0 ? "g" : "z") + '">' + (g > 0 ? "+" + g : "0") + pts(g) + "</b><span>" + winTxt + "</span></div>" +
-      '<div class="stw-bar' + (g > 0 && after < nx.norme ? " has-g" : "") + '">' + (g > 0 && after < nx.norme ? '<span class="stw-pin' + pin + '" style="left:' + p1 + '%">' + after + " si tu gagnes</span>" : "") +
-      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn" style="left:calc(' + p0 + "% + 2px);width:calc(" + (p1 - p0) + '% - 2px)"></i>' : "") + '</div><span class="stw-goal"></span>' +
+      '<div class="stw-bar' + (g > 0 ? " has-g" : "") + '">' + (g > 0 ? '<span class="stw-pin' + (up1 ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (up1 ? "Montée " + nx.label + " !" : after + " si tu gagnes") + "</span>" : "") +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal"' + (over ? ' style="left:' + pct(nx.norme) + '%"' : "") + "></span>" +
       '<div class="pl"><span><b>' + nx.total + "</b> aujourd'hui</span><span><b>" + nx.norme + "</b> pour " + rk + "</span></div></div>" +
       '<div class="stw-l"><span class="kk">Si tu perds</span><span class="tx">' + esc(lossTxt) + '</span><b class="' + (lo < 0 ? "t" : "z") + '">' + (lo < 0 ? "−" + Math.abs(lo) : "0") + pts(lo) + "</b></div>" +
       '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
