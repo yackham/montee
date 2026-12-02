@@ -16669,10 +16669,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function jjKeep() { var i = document.getElementById("jj-date"); if (i && UI.jj && i.value) UI.jj.day = i.value; }
   // 4.79.1 (Yann, 2/12, maquette B) : Ace sur la feuille « Programmer un match ». Pas une consigne (« plutôt une phrase rassurante ou drôle,
   // un chiffre clé ») : le titre qui donne envie d'y aller, LE chiffre (chances de sa fiche, points du calcul commun), puis un mot qui fait sourire.
-  function jjAce(J, nm) {
+  function jjAce(J, nm, mv) {
     var sc = (S.scout || {})[J.id], pr = (sc && sc.profil) || {}, ls = S.lastScout && S.lastScout.id === J.id ? S.lastScout : {};
     var rank = pr.classement || ls.rank || "", pc = ls.p != null ? Math.round(ls.p) : null, g = null, H = null;
-    try { g = rank ? trGain(rank) : null; } catch (e) {}
+    try { g = rank && !mv ? trGain(rank) : null; } catch (e) {} // il monte ou descend : les points (avant / après la sortie) sont dans l'encart juste en dessous, pas en double
     try { H = coH2h(nameKey(nm)); } catch (e) {} // même source que « La revanche » de sa fiche (tous tes matchs connus)
     var lm = H && H.ms[0], rev = !!(lm && lm.result === "D"), set3 = rev && String(lm.score || "").trim().split(/\s+/).length >= 3;
     var b = rev ? "La revanche est posée." : pc != null && pc >= 60 ? "C'est noté. Tu pars devant." : pc != null && pc < 40 ? "C'est noté. On va le chercher." : "C'est noté. Match ouvert.";
@@ -16684,6 +16684,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       pc != null && pc < 40 ? ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi."] :
       ["Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas. Il n'y a pas d'essai."];
     var hk = 0; String(J.id).split("").forEach(function (c) { hk = (hk * 31 + c.charCodeAt(0)) % 997; });
+    if (mv) F = mv.dir === "up" ? ["Il monte " + lab(mv.proj) + " en " + MOIS_L[mv.rel.getMonth()] + " : il est en forme. Raison de plus pour l'arrêter."] : ["Il descend " + lab(mv.proj) + " en " + MOIS_L[mv.rel.getMonth()] + ". Et toi, c'est quand que tu montes ?"];
     var fun = set3 ? "La dernière fois, ça s'est joué au 3e set. Ce coup-ci, c'est toi qui finis le travail." : F[hk % F.length];
     return dxSay("jj:ace", "concentree", "", "Ace", b, (nb ? nb + " " : "") + fun);
   }
@@ -16702,7 +16703,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // « Autre » (sur iPhone, son calendrier se refermait aussitôt sur aujourd'hui) ; une ligne « Jour » qui ouvre le sélecteur natif commun.
     var mv = rkMoveOf(J.id);
     var seg = function (a, opts) { return '<div class="seg jj-seg">' + opts.map(function (o) { return '<button class="' + (o[2] ? "on" : "") + '" data-a="' + a + '" data-v="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
-    s += head("Match contre " + esc(nm)) + jjAce(J, nm) +
+    s += head("Match contre " + esc(nm)) + jjAce(J, nm, mv) +
       '<div class="tq-enc">' + tqRow("Jour", natWhen({ mode: "date", day: J.day, dA: 'id="jj-date"', min: E.iso(today()), empty: "Choisir", cls: "tq-nw", lab: "Jour du match", title: "Jour du match" })) + "</div>" +
       (mv ? rkMoveHtml(mv, J.day || "", rkHe(J.id), "") : "") +
       '<span class="jj-k">Type</span>' + seg("jjHom", [["1", "Homologué", J.hom], ["0", "Libre", !J.hom]]) +
