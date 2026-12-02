@@ -318,7 +318,30 @@
     return rows.length ? { u: u, span: span, rows: rows, tot: cnt(function () { return true; }) } : null;
   }
 
-  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter };
+  // 4.83 (Yann, 2/12) : ton service jeu par jeu, pour voir s'il baisse en plein match (écran du téléphone qui suit la montre, et Ace).
+  // Jeux de service finis, hors tie-break. « Avant » = tous les jeux d'avant les 2 derniers. Même règle dans Engine.swift (serveDrop) : à garder identiques.
+  function srvTrend(ev, srv0, fmt) {
+    if (!ev || srv0 == null) return null;
+    var R = replay(ev, srv0, fmt || "full"), G = [], cur = null;
+    R.pts.forEach(function (p) {
+      if (p.s !== 0 || p.tb) { cur = null; return; }
+      var key = p.set + "|" + (p.g[0] + p.g[1]);
+      if (!cur || cur.key !== key) { cur = { key: key, set: p.set, no: p.g[0] + p.g[1] + 1, pts: 0, fi: 0, won: 0, df: 0, w: null }; G.push(cur); }
+      cur.pts++; if (!p.sec) cur.fi++; if (p.w === 0) cur.won++; if (p.df) cur.df++;
+      if (p.gw != null) cur.w = p.gw;
+    });
+    G = G.filter(function (g) { return g.w != null; });
+    var sum = function (A) { var o = { pts: 0, fi: 0, won: 0, df: 0, n: A.length }; A.forEach(function (g) { o.pts += g.pts; o.fi += g.fi; o.won += g.won; o.df += g.df; }); return o; };
+    var last = G.length >= 4 ? sum(G.slice(-2)) : null, before = G.length >= 4 ? sum(G.slice(0, -2)) : null, drop = null;
+    if (last && before.pts >= 8 && last.pts >= 6) {
+      var p1 = function (o) { return Math.round(o.fi * 100 / o.pts); }, pw = function (o) { return Math.round(o.won * 100 / o.pts); };
+      if (p1(before) - p1(last) >= 20) drop = "first"; else if (pw(before) - pw(last) >= 25) drop = "won";
+    }
+    var dfAt = null; G.forEach(function (g) { if (g.df && dfAt == null) dfAt = g; });
+    return { games: G, all: sum(G), last: last, before: before, drop: drop, dfFirst: dfAt ? { set: dfAt.set, no: dfAt.no } : null };
+  }
+
+  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);

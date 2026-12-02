@@ -8448,6 +8448,25 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.82 : Suivis › En pause : en retrait, sans grisé du classement */
 .fol-pz .ini { opacity: .6; }
 .fol-pz .t { color: var(--muted); }
+/* 4.83 : le match compté sur ta montre, suivi en direct sur le téléphone (lignes à plat dans les encarts, couleur en accent seulement) */
+.wlv-live { display: inline-flex; align-items: center; gap: 8px; }
+.wlv-live::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-ok, var(--gazon-dark)); }
+.wlv-live.off::before { background: var(--muted); }
+.wlv-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.wlv-h b { font-size: 13px; font-weight: 800; color: var(--muted); }
+.wlv-h b.ko, .wlv-r em.ko { color: var(--n-ko, var(--terre-dark)); }
+.wlv-bars { display: flex; gap: 8px; align-items: flex-end; height: 92px; padding-top: 4px; }
+.wlv-bars div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.wlv-bars i { display: block; width: 100%; max-height: calc(100% - 20px); border-radius: 7px; background: color-mix(in srgb, var(--ink) 22%, transparent); }
+.wlv-bars i.ko { background: color-mix(in srgb, var(--n-ko, var(--terre-dark)) 60%, transparent); }
+.wlv-bars small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.md-note.wlv-bn { text-align: left; margin-top: -4px; }
+.wlv-r { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.wlv-h + .wlv-r, .md-eb + .wlv-r { border-top: 0; padding-top: 2px; }
+.wlv-r > span { font-size: 15px; font-weight: 700; color: var(--ink); min-width: 0; }
+.wlv-r > span small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.wlv-r > em { flex: none; font-style: normal; font-size: 17px; font-weight: 850; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.wlv-r > em small { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

@@ -308,6 +308,26 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    /// 4.83 : le match en cours, à chaque point (nil = plus de match en cours). En direct si l'iPhone est joignable ;
+    /// sinon le dernier état attend dans le contexte (il remplace le précédent, rien ne s'empile) et arrive dès que l'iPhone revient.
+    private var lastLive = ""
+    func sendLive(_ d: [String: Any]?) {
+        guard WCSession.isSupported() else { return }
+        let s = WCSession.default
+        guard s.activationState == .activated else { return }
+        var j = "end"
+        if let d = d, let data = try? JSONSerialization.data(withJSONObject: d), let t = String(data: data, encoding: .utf8) { j = t }
+        if j == lastLive { return }
+        if j == "end" && lastLive.isEmpty { return } // rien n'a été envoyé : rien à arrêter
+        lastLive = j
+        let msg: [String: Any] = ["live": j]
+        if s.isReachable {
+            s.sendMessage(msg, replyHandler: nil) { _ in try? s.updateApplicationContext(msg) }
+        } else {
+            try? s.updateApplicationContext(msg)
+        }
+    }
+
     /// 4.33 : l'annotation du match, par le même chemin que le match (l'iPhone range tout ce qui arrive sous « match »)
     func send(ann: OutAnn) {
         guard let d = try? JSONEncoder().encode(ann), let j = String(data: d, encoding: .utf8) else { return }
