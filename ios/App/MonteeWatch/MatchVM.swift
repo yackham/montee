@@ -128,10 +128,14 @@ final class MatchVM: ObservableObject {
     static let shared = MatchVM()
     @Published var live: Live?
     @Published var warmup: WarmUp?
+    /// 4.77 (Yann, maquette validée le 2/12) : un match reporté (pluie, nuit) attend sur l'accueil, rien n'est enregistré
+    @Published var parked: Live?
+    private let pkey = "montee.parked"
     private let key = "montee.live"
     private let wkey = "montee.warmup"
 
     init() {
+        if let d = UserDefaults.standard.data(forKey: pkey), let p = try? JSONDecoder().decode(Live.self, from: d) { parked = p }
         if let d = UserDefaults.standard.data(forKey: key), let l = try? JSONDecoder().decode(Live.self, from: d) {
             live = l
             if l.t1 == nil { DispatchQueue.main.async { Workout.shared.start() } }
@@ -479,6 +483,45 @@ final class MatchVM: ObservableObject {
         live = l
         save()
         buzz(.success)
+    }
+
+    private func saveParked() {
+        if let p = parked, let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: pkey) }
+        else { UserDefaults.standard.removeObject(forKey: pkey) }
+    }
+    /// Score d'un match reporté, pour sa carte de l'accueil
+    var parkedState: MatchState? {
+        guard let p = parked else { return nil }
+        return replay(srv0: p.srv0, fmt: p.fmt, ev: p.ev)
+    }
+    /// 4.77 : reporter le match. Le score est mis de côté, la séance Santé s'arrête (la partie jouée y reste), rien n'est envoyé à l'iPhone
+    func park() {
+        guard var l = live, l.t1 == nil, !l.sent else { return }
+        if l.pausedAt == nil { l.pausedAt = Date() } // le temps d'attente ne compte pas dans la durée du match
+        l.changeAt = nil; l.forced = nil; l.ab = nil
+        parked = l
+        saveParked()
+        Workout.shared.end(save: true)
+        live = nil
+        save()
+        buzz(.stop)
+    }
+    /// Reprendre le match reporté : même score, même serveur, une nouvelle séance Santé
+    func resumeParked() {
+        guard var l = parked, live == nil, warmup == nil else { return }
+        if let p = l.pausedAt { l.pausedTotal = (l.pausedTotal ?? 0) + Date().timeIntervalSince(p); l.pausedAt = nil }
+        parked = nil
+        saveParked()
+        live = l
+        save()
+        Workout.shared.start()
+        buzz(.start)
+    }
+    /// Le match ne se rejouera pas : on l'efface
+    func dropParked() {
+        if let p = parked, p.free, p.ev.count < 3 { PhoneLink.shared.refundFree() }
+        parked = nil
+        saveParked()
     }
 
     /// Match annulé : rien n'est envoyé, la séance n'est pas gardée

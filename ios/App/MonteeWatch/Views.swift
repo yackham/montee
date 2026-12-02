@@ -258,6 +258,7 @@ struct HomeButton: View {
 struct HomeView: View {
     @ObservedObject var link = PhoneLink.shared
     @ObservedObject var draft = Draft.shared
+    @ObservedObject var vm = MatchVM.shared
     @State private var play = false
     @State private var forme = false
     var c: WCtx { link.ctx }
@@ -266,6 +267,8 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 9) {
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
+                // 4.77 : un match reporté attend en tête de l'accueil
+                if vm.parked != nil { ParkedCard() }
                 if let dy = c.day { DayCard(day: dy) }
                 else if let lm = c.lastM { AfterCard(m: lm) }
                 // 3.30 : classement visé, et en face le + pour lancer un match ou un entraînement
@@ -1574,12 +1577,12 @@ struct MatchMenu: View {
             ConfirmScreen(title: "Le match s'arrête", note: setsLine(M) + " · que s'est-il passé ?",
                           options: [ConfirmOption(t: hw(vm.her, "Il abandonne", "Elle abandonne"), s: "victoire · ab.", bg: .gazon, fg: .encre) { vm.stop(result: 0, ab: true) },
                                     ConfirmOption(t: "J'abandonne", s: "défaite · ab.", bg: .terre, fg: terreInk) { vm.stop(result: 1, ab: true) },
-                                    ConfirmOption(t: "Arrêt", s: "pluie, nuit… puis Gagné ou Perdu", bg: Color.card, fg: .white) { askStop = true }])
+                                    ConfirmOption(t: "Match reporté", s: "pluie, nuit… tu le reprendras", bg: Color.card, fg: .white) { askStop = true }])
         }
         .fullScreenCover(isPresented: $askStop) {
-            ConfirmScreen(title: "Le match s'arrête", note: "Pluie, nuit… Tu as :",
-                          options: [ConfirmOption(t: "Gagné", bg: .gazon, fg: .encre) { vm.stop(result: 0) },
-                                    ConfirmOption(t: "Perdu", bg: .terre, fg: terreInk) { vm.stop(result: 1) }])
+            // 4.77 (Yann : « le match est juste reporté, faudrait pouvoir le relancer plus tard ») : ni gagné ni perdu
+            ConfirmScreen(title: "Match reporté", note: setsLine(M) + " · " + M.pointText(0) + "-" + M.pointText(1) + ".\nIl t'attendra sur l'accueil. Rien n'est enregistré.",
+                          options: [ConfirmOption(t: "Reporter le match", bg: .balle, fg: .black) { vm.park(); dismiss() }], cancel: "Continuer le match")
         }
         .fullScreenCover(isPresented: $askCancel) {
             ConfirmScreen(title: "Annuler ce match ?", note: "Rien ne sera enregistré.",
@@ -2779,6 +2782,72 @@ struct DayCard: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+    }
+}
+
+/// 4.77 (Yann, maquette validée le 2/12) : le match reporté, en tête de l'accueil
+struct ParkedCard: View {
+    @ObservedObject var vm = MatchVM.shared
+    var body: some View {
+        if let p = vm.parked, let M = vm.parkedState {
+            VStack(alignment: .leading, spacing: 3) {
+                Eyebrow(t: "Match en attente · " + parkedWhen(p.pausedAt ?? p.t0))
+                Text(p.name.isEmpty ? "Ton match" : p.name).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+                if !p.rank.isEmpty { RankTag(r: p.rank, size: 11.5).foregroundColor(.secondary) }
+                Text(parkedScore(M)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                NavigationLink { ResumeView() } label: { Label("Reprendre", systemImage: "play.fill") }
+                    .buttonStyle(Wide(bg: .balle, fg: .black)).padding(.top, 3)
+            }
+            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+        }
+    }
+}
+func parkedScore(_ M: MatchState) -> String {
+    let s = M.scoreText, g = "\(M.games[0])-\(M.games[1])", pt = M.pointText(0) + "-" + M.pointText(1)
+    return (s.isEmpty ? "" : s + " · ") + g + (pt == "0-0" ? "" : " · " + pt)
+}
+func parkedWhen(_ d: Date) -> String {
+    let cal = Calendar.current
+    if cal.isDateInToday(d) { return "aujourd'hui" }
+    if cal.isDateInYesterday(d) { return "depuis hier" }
+    let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "'depuis le' d MMM"
+    return f.string(from: d)
+}
+/// La reprise : Ace dit où on en est, la routine, puis on relance (même score, même serveur)
+struct ResumeView: View {
+    @ObservedObject var vm = MatchVM.shared
+    @State private var askDrop = false
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            if let p = vm.parked, let M = vm.parkedState {
+                let her = isHer(p.sx)
+                let who = M.server == 0 ? "Tu sers." : (p.name.split(separator: " ").first.map(String.init) ?? hw(her, "Il", "Elle")) + " sert."
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 7) {
+                        AceBall(mood: "concentree", size: 40, replay: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("On reprend à " + "\(M.games[0])-\(M.games[1])" + (M.pointText(0) + "-" + M.pointText(1) == "0-0" ? "." : ", " + M.pointText(0) + "-" + M.pointText(1) + "."))
+                                .font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text(who + " Ta routine, une cible simple.").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    RoutineSteps()
+                    Button { Workout.shared.authorize { MatchVM.shared.resumeParked() } } label: {
+                        Text("Reprendre le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PrimaryStyle())
+                    Button("Effacer ce match") { askDrop = true }.buttonStyle(Wide(fg: .secondary))
+                }
+            }
+        }
+        .navigationTitle("Reprendre")
+        .containerBackground(appGradient, for: .navigation)
+        .fullScreenCover(isPresented: $askDrop) {
+            ConfirmScreen(title: "Effacer ce match ?", note: "Il ne sera jamais enregistré.",
+                          options: [ConfirmOption(t: "Effacer", bg: .terre, fg: terreInk) { vm.dropParked(); dismiss() }], cancel: "Garder")
+        }
     }
 }
 
