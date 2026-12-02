@@ -7212,6 +7212,16 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .tz-k { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 2px; }
 .tz-k .chip { min-height: 36px; font-size: 14px; background: var(--card); box-shadow: none; }
 .tz-k .chip.on { background: var(--gazon); color: var(--on-gazon); font-weight: 700; }
+/* 4.80.1 (Yann, 2/12, maquette A) : « Où et quand » en encart, les types avec leur nombre en pastille douce */
+.tz-where { padding: 2px 16px; margin: 2px 0 4px; }
+.tz-wr { appearance: none; border: 0; background: none; font: inherit; color: var(--ink); width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 0; text-align: left; min-height: 48px; }
+.tz-wr + .tz-wr { border-top: 1px solid var(--line); }
+.tz-wr svg { color: var(--muted); flex: none; } .tz-wr b { flex: 1; min-width: 0; font-size: 15.5px; } .tz-wr i { font-style: normal; color: var(--muted); }
+.tz-ws { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.tz-k { gap: 6px; flex-wrap: nowrap; } .tz-k .chip { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 8px; white-space: nowrap; }
+.tz-n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 1px 5px; border-radius: 99px; font-size: 12px; font-weight: 800; text-align: center; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--on-gazon) 20%, transparent); color: var(--on-gazon); }
+.tz-k .chip.z:not(.on) { color: var(--muted); }
 .tz-t .tz-ln { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 13.5px; }
 .tz-t .tz-ln .rk-tag { font-size: 13.5px; }
 .tz-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); padding: 2px 7px; border-radius: 6px; }
