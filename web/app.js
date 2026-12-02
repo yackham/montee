@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.78.0",
+    VERSION: "4.78.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2632,6 +2632,24 @@
     if (m === "date") return d ? esc(d) : ph((empty || "Choisir") + " ›");
     if (!d) return ph((empty || "Pas encore fixée") + " ›");
     return esc(d) + (h ? " à " + esc(h) : " · " + ph("heure ? ›"));
+  }
+  // 4.78.1 : ouvre le sélecteur natif et ne répond qu'une fois le choix validé (OK). cb(date, heure). Aussi pour « Autre » de Programmer un match :
+  // le champ date du navigateur, sur iPhone, se remplit avec aujourd'hui dès l'ouverture, et l'écran redessiné le refermait (Yann, 2/12).
+  function natAsk(cfg, dv0, tv0, cb) {
+    var m = cfg.m || "datetime";
+    if (Tenup && NATIVE) {
+      var tint = getComputedStyle(document.documentElement).getPropertyValue("--gazon").trim();
+      Tenup.pickWhen({ mode: m, date: dv0 || "", time: tv0 || "", min: cfg.min || "", max: cfg.max || "", hMin: (cfg.rg || [])[0] || 0, hMax: (cfg.rg || [])[1] || 24 * 60 - NW_STEP, step: NW_STEP, title: cfg.t || "", dark: themeDark(), tint: /^#[0-9a-f]{6}$/i.test(tint) ? tint : "" })
+        .then(function (r) { if (r && r.ok) cb(r.date || "", r.time || ""); }).catch(function () {});
+      return;
+    }
+    // Navigateur (aperçu, captures) : le champ natif du navigateur
+    var inp = document.createElement("input"); inp.type = m === "date" ? "date" : m === "time" ? "time" : "datetime-local"; inp.step = NW_STEP * 60;
+    inp.style.cssText = "position:fixed;left:50%;top:50%;width:1px;height:1px;opacity:0"; if (cfg.min && m !== "time") inp.min = m === "date" ? cfg.min : cfg.min + "T00:00";
+    inp.value = m === "date" ? dv0 || "" : m === "time" ? tv0 || "" : dv0 ? dv0 + "T" + (tv0 || "18:00") : "";
+    inp.addEventListener("change", function () { var v = inp.value; if (v) { if (m === "time") cb("", v.slice(0, 5)); else if (m === "date") cb(v, ""); else cb(v.slice(0, 10), v.slice(11, 16)); } });
+    inp.addEventListener("blur", function () { setTimeout(function () { inp.remove(); }, 300); });
+    document.body.appendChild(inp); try { inp.showPicker(); } catch (e) { inp.focus(); }
   }
   function natWhen(o) {
     var m = o.mode || "datetime", dv = String(o.day || ""), tv = String(o.time || "").slice(0, 5);
@@ -16650,17 +16668,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="jj-opt" data-a="jjLater"><i>' + JJ_CAL + "</i><span><b>Plus tard</b><small>Choisis le jour du match</small></span></button>";
       return s + "</div>";
     }
-    // 3.47 (Yann) : les jours en bande (comme un calendrier), « Autre » ouvre directement le calendrier du téléphone ; type et 3e set en segments
-    var days = []; for (var i = 0; i < 7; i++) { var d = new Date(today().getTime() + i * 864e5); days.push(E.iso(d)); }
-    var inList = days.indexOf(J.day) >= 0 && !J.other, JW = ["DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."];
-    var mv = rkMoveOf(J.id), af = function (x) { return mv && x >= mv.relI ? " rkm-af " + mv.dir : ""; }; // 4.12.0 : point sur les jours après sa sortie
-    var dayTile = function (x, i) { var d = E.parseDate(x); return '<button class="jj-d' + (inList && J.day === x ? " on" : "") + af(x) + '" data-a="jjDay" data-v="' + x + '"><small>' + (i === 0 ? "AUJ." : i === 1 ? "DEM." : JW[d.getDay()]) + "</small><b>" + d.getDate() + "</b><small>" + MOIS[d.getMonth()].replace(/\.$/, "") + "</small></button>"; };
-    var od = !inList && J.day ? E.parseDate(J.day) : null;
-    var other = '<label class="jj-d jj-o' + (od ? " on" + af(J.day) : "") + '">' + (od ? "<small>" + JW[od.getDay()] + "</small><b>" + od.getDate() + "</b><small>" + MOIS[od.getMonth()].replace(/\.$/, "") + "</small>" : JJ_CAL + "<small>Autre</small>") + '<input type="date" id="jj-date" min="' + E.iso(today()) + '" value="' + esc(od ? J.day : "") + '" aria-label="Choisir une autre date"></label>';
+    // 4.78.1 (Yann, 2/12 : « simplifie-moi cet écran avec un simple composant de sélection de date ») : plus de bande des 7 jours ni de
+    // « Autre » (sur iPhone, son calendrier se refermait aussitôt sur aujourd'hui) ; une ligne « Jour » qui ouvre le sélecteur natif commun.
+    var mv = rkMoveOf(J.id);
     var seg = function (a, opts) { return '<div class="seg jj-seg">' + opts.map(function (o) { return '<button class="' + (o[2] ? "on" : "") + '" data-a="' + a + '" data-v="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
     s += head("Match contre " + esc(nm)) +
-      '<span class="jj-k">Jour</span><div class="jj-days">' + days.map(dayTile).join("") + other + "</div>" +
-      (mv ? rkMoveHtml(mv, J.day && !J.other || od ? J.day : "", rkHe(J.id), J.day ? "Point " + (mv.dir === "up" ? "vert" : "rouge") + " : les jours après sa " + (mv.dir === "up" ? "montée" : "descente") + " probable." : "") : "") +
+      '<div class="tq-enc">' + tqRow("Jour", natWhen({ mode: "date", day: J.day, dA: 'id="jj-date"', min: E.iso(today()), empty: "Choisir", cls: "tq-nw", lab: "Jour du match", title: "Jour du match" })) + "</div>" +
+      (mv ? rkMoveHtml(mv, J.day || "", rkHe(J.id), "") : "") +
       '<span class="jj-k">Type</span>' + seg("jjHom", [["1", "Homologué", J.hom], ["0", "Libre", !J.hom]]) +
       '<span class="jj-k">3e set</span>' + seg("jjFmt", [["full", "Set classique", J.fmt !== "stb"], ["stb", "Super tie-break", J.fmt === "stb"]]) +
       '<button class="btn primary" data-a="jjSave">' + (J.edit ? "Enregistrer" : "Programmer") + "</button>" +
@@ -24045,19 +24059,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         el.innerHTML = nwText(m, dv, tv, cfg.e); el.classList.toggle("v", !!(m === "time" ? tv : dv)); haptic("light");
         [di, ti].forEach(function (x) { if (x) { x.dispatchEvent(new Event("input", { bubbles: true })); x.dispatchEvent(new Event("change", { bubbles: true })); } });
       };
-      if (Tenup && NATIVE) {
-        var tint = getComputedStyle(document.documentElement).getPropertyValue("--gazon").trim();
-        Tenup.pickWhen({ mode: m, date: di ? di.value : "", time: ti ? ti.value : "", min: cfg.min || "", max: cfg.max || "", hMin: (cfg.rg || [])[0] || 0, hMax: (cfg.rg || [])[1] || 24 * 60 - NW_STEP, step: NW_STEP, title: cfg.t || "", dark: themeDark(), tint: /^#[0-9a-f]{6}$/i.test(tint) ? tint : "" })
-          .then(function (r) { if (r && r.ok) done(m === "time" ? null : r.date || "", m === "date" ? null : r.time || ""); }).catch(function () {});
-        return;
-      }
-      // Navigateur (aperçu, captures) : le champ natif du navigateur
-      var inp = document.createElement("input"); inp.type = m === "date" ? "date" : m === "time" ? "time" : "datetime-local"; inp.step = NW_STEP * 60;
-      inp.style.cssText = "position:fixed;left:50%;top:50%;width:1px;height:1px;opacity:0"; if (cfg.min && m !== "time") inp.min = m === "date" ? cfg.min : cfg.min + "T00:00";
-      var dv0 = di ? di.value : "", tv0 = ti ? ti.value : ""; inp.value = m === "date" ? dv0 : m === "time" ? tv0 : dv0 ? dv0 + "T" + (tv0 || "18:00") : "";
-      inp.addEventListener("change", function () { var v = inp.value; if (v) { if (m === "time") done(null, v.slice(0, 5)); else if (m === "date") done(v, null); else done(v.slice(0, 10), v.slice(11, 16)); } });
-      inp.addEventListener("blur", function () { setTimeout(function () { inp.remove(); }, 300); });
-      document.body.appendChild(inp); try { inp.showPicker(); } catch (e) { inp.focus(); }
+      natAsk(cfg, di ? di.value : "", ti ? ti.value : "", function (d, t) { done(m === "time" ? null : d, m === "date" ? null : t); });
     },
     btwSet: function () { var B = btwInfo(), inp = app.querySelector('[data-btw="t"]'), v = inp && inp.value; if (!B || !/^\d{1,2}:\d{2}$/.test(v || "")) { toast("Indique l'heure de ton prochain match."); return; } S.btw = { k: B.key, t: v }; save(); haptic("light"); render(); },
     btwEdit: function () { delete S.btw; save(); render(); },
@@ -24747,7 +24749,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     jjNow: function () { var id = UI.jj && UI.jj.id, pl = planOf(id); UI.jj = null; if (pl) UI.mmFmt = pl.fmt; A.mmOpen(); },
     jjLater: function () { var pl = planOf(UI.jj.id); UI.jj = { id: UI.jj.id, step: "plan", day: pl ? pl.day : "", hom: pl ? pl.hom : true, fmt: pl ? pl.fmt : "full", other: false }; render(); },
     jjEdit: function (el) { var pl = planOf(el.dataset.id); if (!pl) return; UI.jj = { id: pl.id, step: "plan", day: pl.day, hom: pl.hom, fmt: pl.fmt, other: dGap(pl.day) > 6, edit: true }; render(); },
-    jjDay: function (el) { jjKeep(); UI.jj.other = el.dataset.v === "other"; if (!UI.jj.other) UI.jj.day = el.dataset.v; render(); },
     jjHom: function (el) { jjKeep(); UI.jj.hom = el.dataset.v === "1"; render(); },
     jjFmt: function (el) { jjKeep(); UI.jj.fmt = el.dataset.v; render(); },
     jjSave: function () {
