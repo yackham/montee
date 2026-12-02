@@ -8609,7 +8609,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     D.ffWhy = why;
     var rev = lm && lm.result === "D", eb = rev ? '<span class="eyebrow id-pill c-terre">La revanche</span>' : '<span class="eyebrow id-pill c-dur">Le match</span>';
     var last = lm ? '<span class="ff-last ' + (lm.result === "V" ? "v" : "d") + '">' + (lm.result === "V" ? "Victoire" : "Défaite") + (lm.score ? " " + esc(lm.score) : "") + (lm.date ? " · " + esc(fdate(lm.date)) : "") + "</span>" : '<span class="ff-last">Premier match</span>';
-    return '<div class="card ff-odds ff-o2"><div class="ff-oh">' + eb + last + '</div><div class="row1">' + ring + '<div><span class="ff-k">Tes chances aujourd\'hui</span><span class="h">' + esc(od.head) + '</span></div></div><span class="p">' + esc(od.txt) + "</span><!--FFACE-->" + jkY(rev ? "rev" : od.p != null && od.p >= 0.6 ? "fav" : od.p != null && od.p < 0.4 ? "out" : "ouvert", (lm && lm.date || "") + od.head) + ndH + bd + "</div>";
+    return '<div class="card ff-odds ff-o2"><div class="ff-oh">' + eb + last + '</div><div class="row1">' + ring + '<div><span class="ff-k">Tes chances aujourd\'hui</span><span class="h">' + esc(od.head) + '</span></div></div><span class="p">' + esc(od.txt) + "</span><!--FFACE-->" + jkY(rev ? "rev" : od.p != null && od.p >= 0.6 ? "fav" : od.p != null && od.p < 0.4 ? "out" : !lm ? "premier" : "ouvert", (lm && lm.date || "") + od.head) + ndH + bd + "</div>";
   }
   function ffBandCard(D) {
     var me = D.me, band = D.hp.filter(function (m) { var o = E.idx(m.oppRank); return o >= me - 1 && o <= me + 1; }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
@@ -11150,7 +11150,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = cardPeriod("done"); if (!P.ms.length) return "";
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo;
     return '<div class="card key card-home"><span class="eyebrow">Le classement est sorti</span><b style="font-size:20px;letter-spacing:-.02em">' + (up ? "Tu es " + esc(P.rankTo) + ". Bravo !" : P.month.split(" ")[0] + " : " + P.v + " V – " + P.d + " D") + "</b>" +
-      '<span class="small">Ta carte du mois est prête : partage-la en story.</span>' + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : "") + '<div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
+      '<span class="small">Ta carte du mois est prête : partage-la en story.</span>' + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : up && E.idx(T.normRank(P.rankTo)) > E.idx(T.normRank(P.rankFrom)) ? jkY("monte", key) : "") + '<div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
   }
 
   // ---------- Ta charge de jeu : trop, ou pas assez, avant ton prochain match ----------
@@ -11791,7 +11791,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
       '<span class="sr-only">' + num + " sur " + of + " points pour " + esc(tgt) + '</span><span class="h3-num" aria-hidden="true"><b>' + num + '</b><span>/ ' + of + " pts pour <b>" + esc(tgt) + "</b></span></span>" + gauge +
-      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
+      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("attente", E.iso(p.release)) : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
   }
 
 
@@ -11954,8 +11954,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Yann (2/12 23 h 32) : la phrase seule, sèche. Jamais de rallonge qui commente la blague (« Elle l'était », « Toi, tu l'as fait »).
   var JK_Y = { // phrases validées une à une par Yann (page Oui / Non du 2/12, 23 h 41) : n'ajouter que ce qu'il a validé
     ouvert: ["Que la balle soit avec toi.", "Le point le plus important, c'est le suivant.", "Ton adversaire aussi a mal dormi.", "Pile ou face ? Non : c'est toi qui lances la pièce.", "Fais-le ou ne le fais pas, il n'y a pas d'essai."],
-    fav: ["Le seul piège : te croire déjà sous la douche.", "Les matchs gagnés d'avance n'existent que sur le papier."],
-    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi."],
+    fav: ["Le seul piège : te croire déjà sous la douche.", "Les matchs gagnés d'avance n'existent que sur le papier.", "Sur un malentendu, il peut gagner. Pas de malentendu.", "Ne sous-estime jamais le petit poucet."],
+    out: ["100 % des gagnants ont tenté leur chance.", "Sur le papier, il est devant. Heureusement, on ne joue pas sur du papier.", "Les exploits, ça se programme aussi.", "Sur un malentendu, ça peut marcher.", "David contre Goliath. Et David avait une bonne raquette."],
     rev: ["La revanche est un plat qui se mange en deux sets.", "Il garde un bon souvenir de votre dernier match. Change-lui ça."],
     win: ["Tout vient à point à qui sait servir.", "Le talent gagne des jeux, la tête gagne des matchs.", "Parole de balle : je préfère quand c'est toi qui tapes.", "Les points, c'est comme les balles neuves : ça fait toujours plaisir."],
     perf: ["Le classement dit ce que tu étais. Ce match dit ce que tu es.", "Ça, c'est une perf qu'on encadre."],
@@ -11967,9 +11967,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     vide: ["Le meilleur moment pour jouer un match, c'était hier. Le deuxième, c'est ce week-end.", "Rien ici. Ta raquette commence à prendre la poussière."],
     pause: ["Ta raquette demande de tes nouvelles.", "Le tennis, c'est comme le vélo. Sauf qu'il faut quelqu'un en face."],
     entr: ["Ce que tu travailles ici, il ne le verra pas venir.", "La sueur de l'entraînement, ce sont des points en match."],
+    // saison 2 (Yann, 3/12 0 h 09) : références grand public, sans nom
+    premier: ["Il ne te connaît pas encore. Profites-en."],
+    tb: ["Habile.", "Nerfs d'acier."],
+    remontee: ["Je reviendrai. Et tu es revenu.", "Le premier set, c'était pour l'échauffer.", "Il y avait encore du bon en toi."],
+    serie: ["Tu es l'élu.", "On ne change pas une équipe qui gagne. Même pas les chaussettes.", "Vers l'infini et au-delà."],
+    serieD: ["Comme Kenny, tu reviens toujours.", "Les séries, ça se termine. Les bonnes comme les autres."],
+    wo: ["Il a choisi la pilule bleue.", "La victoire la plus reposante de la saison."],
+    attente: ["Patience tu dois avoir, jeune padawan.", "Le classement, c'est comme la blanquette : ça mijote."],
+    monte: ["Mon précieux.", "Vers l'infini et au-delà."],
+    raquette: ["Que la corde soit avec toi."],
+    matin: ["Le café d'abord. Le revers ensuite."],
+    midi: ["Comment est votre blanquette ?", "Le gras, c'est la vie. Mais pas avant un match."],
+    soir: ["Les meilleurs matchs se jouent à la lumière des projecteurs."],
+    planUp: ["Pilule bleue, tu restes au fond. Pilule rouge, tu montes au filet.", "100 % des gagnants ont tenté leur chance."],
+    planOuvert: ["Respectez mon autorité.", "Que la balle soit avec toi.", "Le point le plus important, c'est le suivant."],
     montre: ["Tout vient à point à qui sait servir.", "Jeu, set et sourire."]
   };
   // Une phrase stable pour un même objet (seed), la suivante de la famille si elle vient de servir
+  // 4.83.0 : nombre de résultats identiques d'affilée jusqu'à ce match (lui compris), forfaits exclus
+  function jkStreak(m) {
+    var ms = allMatches().filter(function (x) { return (x.result === "V" || x.result === "D") && !x.wo && (x.date || "") <= (m.date || ""); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
+    var i = ms.indexOf(m); if (i < 0) i = ms.map(function (x) { return x.id; }).indexOf(m.id); if (i < 0) return 1;
+    var n = 0; for (var k = i; k < ms.length && ms[k].result === m.result; k++) n++; return n;
+  }
   function jkY(fam, seed) { var t = jkYTxt(fam, seed); return t ? '<span class="jk jk-y">' + esc(t) + "</span>" : ""; }
   function jkYTxt(fam, seed) {
     var L = JK_Y[fam]; if (!L) return ""; var h = 0; String(seed || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; });
@@ -12306,6 +12327,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { hd = "Ton plan"; it.push(cxIt("g", "Contre lui", "Les 3 premiers jeux pour le lire.", "Son coup le plus sûr, celui qu'il évite, sa position en retour. Ensuite, joue sur ce qu'il évite.")); }
     var up = pc != null && pc < 40, fav = pc != null && pc >= 60, rev = lm && lm.result === "D";
     var hm = /^(\d{1,2})[:h]/.exec(o.time || ""), hr = hm ? +hm[1] : null, ht = coHour(o.time);
+    var hi0 = it.length;
     if (hr != null && hr < 10) it.push(cxIt("y", "À " + ht, "Match du matin : lève-toi 2 h avant.", "Petit-déjeuner au moins 1 h 30 avant, 10 minutes d'échauffement de plus que d'habitude. Le corps est froid : 1res balles à 80 % sur les deux premiers jeux."));
     else if (hr != null && hr >= 19) it.push(cxIt("y", "À " + ht, "Match du soir : mange léger avant 18 h.", "Et arrive tôt : la journée t'a déjà fatigué, ton échauffement doit te réveiller, pas te finir."));
     else if (hr != null && hr >= 12 && hr < 15) it.push(cxIt("y", "À " + ht, "Match de début d'après-midi : déjeuner 3 h avant.", "Pâtes ou riz, pas de plat lourd. Une banane et de l'eau dans le sac pour le 2e set."));
@@ -12316,7 +12338,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
     it.push(cxIt("", "Dans la tête", tete[0], tete[1]));
     cxPlanWatch(o.key, it[0], it[it.length - 1]);
-    var jy = jkY(rev ? "rev" : fav ? "fav" : up ? "out" : "ouvert", seed); if (jy) it[it.length - 1] = it[it.length - 1].replace(/<\/p><\/div>$/, jy + "</p></div>");
+    // 4.83.0 : le clin d'œil va sur l'heure du match s'il y en a une (matin, midi, soir), sinon sur « Dans la tête »
+    var hf = hr == null ? "" : hr < 10 ? "matin" : hr >= 19 ? "soir" : hr >= 12 && hr < 15 ? "midi" : "", hy = hf ? jkY(hf, seed) : "";
+    if (hy) it[hi0] = it[hi0].replace(/<\/p><\/div>$/, hy + "</p></div>");
+    else { var jy = jkY(rev ? "rev" : fav ? "fav" : up ? "planUp" : "planOuvert", seed); if (jy) it[it.length - 1] = it[it.length - 1].replace(/<\/p><\/div>$/, jy + "</p></div>"); }
     return cxPlan(hd, it);
   }
   // 4.68.0 (Yann, 1/12) : le plan d'Ace part sur la montre avec ce match : « Contre lui » au début, « Dans la tête » quand ça se serre
@@ -14710,6 +14735,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return s;
   }
   function jkMatch(m) {
+    if (m.result === "V" && m.wo) return jkY("wo", m.id); // 4.83.0
     if (m.result !== "V" || m.wo) return ""; var st = []; try { st = setsTb(m.score); } catch (e) {}
     if (st.some(function (x) { return x[0] === 6 && x[1] === 0; })) return jkLine("m-60", "Un 6-0. Pense à lui offrir un café.");
     if (st.some(function (x) { return x[0] === 7 && x[1] === 6; })) return jkLine("m-tb", "Nerfs d'acier ou chance insolente ? On écrit nerfs d'acier.");
@@ -14733,7 +14759,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
     else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
     else t += " On regarde la suite ?";
-    t += jkY(perf ? "perf" : "win", m.id);
+    var st0 = []; try { st0 = setsTb(m.score); } catch (e) {}
+    var wTb = st0.some(function (x) { return x[0] === 7 && x[1] === 6; }), wRem = st0.length >= 3 && st0[0][0] < st0[0][1];
+    t += jkY(wTb ? "tb" : wRem ? "remontee" : jkStreak(m) >= 3 ? "serie" : perf ? "perf" : "win", m.id);
     return coachBubble("mt", [{ id: "mt:win:" + m.id, mood: perf ? "fier" : "joie", t: t, act: { l: "On en parle", a: "ace", v: "win" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
   // 3.75 : après ta dernière défaite (60 j), Ace arrive déçue puis se concentre sur la suite (jamais de fête)
@@ -14752,7 +14780,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var o = E.idx(T.normRank(m.oppRank || "")), cur = null; try { cur = ctx().cur; } catch (e) {}
     // 4.28.0 : compté à la montre, Ace dit où le match s'est joué (même lecture que « Ton match, point par point »)
     var t = W ? "<b>" + esc(W.say) + "</b> " + esc(W.facts) + " On regarde pourquoi ?" : "<b>" + (tight ? "Ça s'est joué à rien." : "Pas ton jour, ça arrive.") + "</b>" + (o != null && cur != null && o > cur ? " En face, il était mieux classé : ce n'est pas une contre-perf." : "") + " On regarde ce qui vient ensuite ?";
-    t += jkY(tight ? "serre" : "rebond", m.id);
+    t += jkY(jkStreak(m) >= 3 ? "serieD" : tight ? "serre" : "rebond", m.id);
     return coachBubble("mt", [{ id: "mt:loss:" + m.id, mood: "decue", t: t, act: { l: "On en parle", a: "ace", v: "loss" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
 
@@ -25127,7 +25155,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var d = F.date && F.date <= E.iso(today()) ? F.date : E.iso(today());
       r.restrings = (r.restrings || []).concat([d]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); r.brokenOpen = false;
       r.rsInfo = r.rsInfo || {}; r.rsInfo[d] = { string: r.string || "", type: stringType(r), tension: r.tension || null, tensionCross: r.tensionCross != null ? r.tensionCross : null };
-      save(); UI.rsFlow = null; toast("C'est noté : le compteur de " + r.name + " repart à zéro.", true); go("raquette/" + r.id);
+      save(); UI.rsFlow = null; toast("C'est noté : le compteur de " + r.name + " repart à zéro." + ((function (x) { return x ? " " + x : ""; })(jkYTxt("raquette", r.id))), true); go("raquette/" + r.id);
     },
     breakNow: function (el) {
       var r = racket(el.dataset.id); if (!r) return;
