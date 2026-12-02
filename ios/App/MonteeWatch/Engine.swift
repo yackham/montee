@@ -59,6 +59,9 @@ struct MatchState {
     var stats = [ServeStats(), ServeStats()]
     var last = ""           // dernière action, pour le bouton Annuler
     var server = 0
+    /// 4.79 : chaque point joué, dans l'ordre : qui l'a gagné (0 = toi) et le jeu où il s'est joué (gi), pour ton ressenti
+    var plog: [Int] = []
+    var pgi: [Int] = []
 
     /// 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super tie-break : le moment où les tie-breaks basculent (même seuil que l'analyse de l'iPhone)
     var tbReset: Bool { inTB && winner == nil && pts[0] == pts[1] && pts[0] == (superTB ? 5 : 3) }
@@ -189,6 +192,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev]) -> MatchState {
                 M.stats[s].pts += 1; M.stats[s].secPts += 1; M.stats[s].df += 1
                 M.second = false
                 M.last = "Double faute"
+                M.plog.append(1 - s); M.pgi.append(M.gi)
                 point(1 - s, server: s)
             }
         case .me, .him:
@@ -204,6 +208,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev]) -> MatchState {
             }
             M.second = false
             M.last = w == 0 ? "Point Moi" : "Point Lui"
+            M.plog.append(w); M.pgi.append(M.gi)
             point(w, server: s)
         case .ace:
             // Ace / service gagnant : point au serveur, compté sur 1re ou 2e balle
@@ -218,6 +223,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev]) -> MatchState {
             }
             M.second = false
             M.last = "Ace"
+            M.plog.append(s); M.pgi.append(M.gi)
             point(s, server: s)
         }
     }
@@ -378,4 +384,48 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
         out.append(Cue(id: st.id, fromWatch: false, t: st.t, s: st.s ?? "", prio: p))
     }
     return out.sorted { $0.prio > $1.prio }
+}
+
+
+// MARK: - 4.79.0 (Yann, maquette validée le 2/12) : ton ressenti au changement de côté, enfin utile
+// Les règles de web/play.js (feelCue, feelFollow), recopiées mot pour mot : la montre et le téléphone disent la même chose.
+
+/// La carte d'Ace qui répond à ta touche (ou qui dit ce qui l'a suivie) : k « t » dur, « f » à plat, « b » bien
+struct FeelCue: Equatable { let k: String; let ey: String; let t: String; let s: String; let m: String; let ok: Bool }
+
+func feelUnit(_ n: Int, _ u: String) -> String { u == "jeux" ? (n > 1 ? "jeux" : "jeu") : (n > 1 ? "points" : "point") }
+
+/// Les points gagnés depuis le jeu `fromGi` (les 2 derniers jeux : M.gi - 2)
+func pointsSince(_ M: MatchState, fromGi g: Int) -> (won: Int, n: Int) {
+    var w = 0, n = 0
+    for (i, x) in M.pgi.enumerated() where x >= g { n += 1; if M.plog[i] == 0 { w += 1 } }
+    return (w, n)
+}
+
+func feelCue(_ k: String, prev: String?, me: Bool, a: Int, b: Int, tight: Bool, behind: Bool, won: Int, n: Int, u: String = "points", bpm: Int, mins: Int, il: String) -> FeelCue {
+    let un = feelUnit(won, u), hole = n >= 4 && won * 10 <= n * 4
+    if k == "t" {
+        if prev == "t" { return FeelCue(k: k, ey: "Dur, encore", t: "On remet à zéro : ce jeu est un nouveau match.", s: "Un seul mot dans la tête : jambes. Tu bouges avant chaque " + (me ? "1re balle" : "retour") + ".", m: "concentree", ok: false) }
+        if tight { return FeelCue(k: k, ey: "Tu dis dur", t: "C'est la pression, normal à \(a)-\(b).", s: "Souffle long, une seule cible, ta routine complète sur chaque point.", m: "concentree", ok: false) }
+        if hole { return FeelCue(k: k, ey: "Tu dis dur", t: "\(won) \(un) sur \(n) : un trou.", s: "Pas ton niveau. Ce jeu : " + (me ? "1re au corps, une balle de plus." : "retour au centre, profond."), m: "concentree", ok: false) }
+        return FeelCue(k: k, ey: "Tu dis dur", t: "Ça accroche : c'est un match.", s: me ? "Tu sers : ta routine, 1re au corps." : "En retour : de la marge, au centre.", m: "concentree", ok: false)
+    }
+    if k == "f" {
+        let hm = mins >= 60 ? "\(mins / 60) h " + String(format: "%02d", mins % 60) : "\(mins) min"
+        if bpm >= 165 || mins >= 90 { return FeelCue(k: k, ey: "Tu dis à plat", t: (bpm >= 165 ? "Cardio à \(bpm), " : "") + hm + " de match.", s: "Bois 3 gorgées maintenant. 1re à 80 %, échanges courts.", m: "repos", ok: false) }
+        return FeelCue(k: k, ey: "Tu dis à plat", t: "L'énergie, ça se fabrique.", s: "Petits sauts entre les points, regarde tes cordes, une intention par point.", m: "repos", ok: false)
+    }
+    if behind { return FeelCue(k: k, ey: "Tu dis bien", t: "Tu joues bien : c'est \(il) qui prend ses points.", s: "Garde ton plan, ça va tourner.", m: "joie", ok: true) }
+    return FeelCue(k: k, ey: "Tu dis bien", t: n >= 4 && won * 2 > n ? "\(won) \(un) sur \(n), tu es dedans." : "Tu es dedans.", s: "Le piège, c'est relâcher. Même cible qu'à 30-30, même à 30-0.", m: "joie", ok: true)
+}
+
+/// Au changement d'après : ce qui a suivi ta touche (la consigne, c'est celle du moment : s vide)
+func feelFollow(_ k: String, won: Int, n: Int, u: String = "points") -> FeelCue? {
+    guard n > 0 else { return nil }
+    let ok = won * 2 >= n, w = k == "t" ? "dur" : k == "f" ? "à plat" : "bien"
+    let end: String
+    if k == "t" { end = ok ? ". Ta routine marche." : ". On garde la routine." }
+    else if k == "f" { end = ok ? ". Ça tient." : ". Bois encore, raccourcis les points." }
+    else { end = ok ? ". Tu restes dedans." : ". On resserre : même routine." }
+    return FeelCue(k: k, ey: "Depuis ton « " + w + " »", t: "\(won) " + feelUnit(won, u) + " sur \(n)" + end, s: "", m: ok ? "joie" : "concentree", ok: ok)
 }

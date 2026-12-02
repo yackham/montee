@@ -268,7 +268,57 @@
     return G;
   }
 
-  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames };
+
+  // ===== 4.79.0 (Yann, maquette validée le 2/12) : ton ressenti au changement de côté, enfin utile =====
+  // Les mêmes règles sur la montre (Engine.swift feelCue, recopiées mot pour mot) et sur le téléphone.
+  // k : "t" dur, "f" à plat, "b" bien. o : { prev (ta touche au changement d'avant), me (tu sers ce jeu), a, b (jeux du set),
+  // tight (score serré), behind (tu es mené), won, n, u ("points" ou "jeux" : ce que tu as gagné récemment), bpm, mins, il }.
+  // Renvoie la carte d'Ace : { k, ey (le titre), t, s, m (sa tête), cl ("i", "g", "r") }.
+  function unitOf(n, u) { return u === "jeux" ? (n > 1 ? "jeux" : "jeu") : (n > 1 ? "points" : "point"); }
+  function feelCue(k, o) {
+    o = o || {}; var il = o.il || "il", u = unitOf(o.won, o.u || "points"), hole = o.n >= 4 && o.won * 10 <= o.n * 4;
+    if (k === "t") {
+      if (o.prev === "t") return { k: k, ey: "Dur, encore", t: "On remet à zéro : ce jeu est un nouveau match.", s: "Un seul mot dans la tête : jambes. Tu bouges avant chaque " + (o.me ? "1re balle" : "retour") + ".", m: "concentree", cl: "i" };
+      if (o.tight) return { k: k, ey: "Tu dis dur", t: "C'est la pression, normal à " + o.a + "-" + o.b + ".", s: "Souffle long, une seule cible, ta routine complète sur chaque point.", m: "concentree", cl: "i" };
+      if (hole) return { k: k, ey: "Tu dis dur", t: o.won + " " + u + " sur " + o.n + " : un trou.", s: "Pas ton niveau. Ce jeu : " + (o.me ? "1re au corps, une balle de plus." : "retour au centre, profond."), m: "concentree", cl: "i" };
+      return { k: k, ey: "Tu dis dur", t: "Ça accroche : c'est un match.", s: o.me ? "Tu sers : ta routine, 1re au corps." : "En retour : de la marge, au centre.", m: "concentree", cl: "i" };
+    }
+    if (k === "f") {
+      var hm = o.mins >= 60 ? Math.floor(o.mins / 60) + " h " + String(o.mins % 60).padStart(2, "0") : (o.mins || 0) + " min";
+      if (o.bpm >= 165 || o.mins >= 90) return { k: k, ey: "Tu dis à plat", t: (o.bpm >= 165 ? "Cardio à " + o.bpm + ", " : "") + hm + " de match.", s: "Bois 3 gorgées maintenant. 1re à 80 %, échanges courts.", m: "repos", cl: "r" };
+      return { k: k, ey: "Tu dis à plat", t: "L'énergie, ça se fabrique.", s: "Petits sauts entre les points, regarde tes cordes, une intention par point.", m: "repos", cl: "r" };
+    }
+    if (o.behind) return { k: k, ey: "Tu dis bien", t: "Tu joues bien : c'est " + il + " qui prend ses points.", s: "Garde ton plan, ça va tourner.", m: "joie", cl: "g" };
+    return { k: k, ey: "Tu dis bien", t: o.n >= 4 && o.won * 2 > o.n ? o.won + " " + u + " sur " + o.n + ", tu es dedans." : "Tu es dedans.", s: "Le piège, c'est relâcher. Même cible qu'à 30-30, même à 30-0.", m: "joie", cl: "g" };
+  }
+  // Au changement d'après : ce qui a suivi ta touche (le reste de la carte, c'est la consigne du moment)
+  function feelFollow(k, won, n, u) {
+    if (!n) return null; var ok = won * 2 >= n, w = { t: "dur", f: "à plat", b: "bien" }[k];
+    var t = won + " " + unitOf(won, u || "points") + " sur " + n + (k === "t" ? (ok ? ". Ta routine marche." : ". On garde la routine.") : k === "f" ? (ok ? ". Ça tient." : ". Bois encore, raccourcis les points.") : (ok ? ". Tu restes dedans." : ". On resserre : même routine."));
+    return { k: k, ey: "Depuis ton « " + w + " »", t: t, ok: ok };
+  }
+  // Une touche « k|set|a-b » (le score du set au changement ; à la fin d'un set, le score du set fini)
+  function feelRead(x) { var p = String(x).split("|"), sc = String(p[2] || "0-0").split("-"); return { k: p[0], set: (+p[1] || 1) - 1, a: +sc[0] || 0, b: +sc[1] || 0, sc: p[2] || "" }; }
+  function setEnd(a, b) { return (a >= 6 || b >= 6) && (Math.abs(a - b) >= 2 || a + b === 13); }
+  // Après le match : chaque touche, ce que tu as gagné juste avant et juste après. Montre : les points des 2 jeux d'avant et d'après ;
+  // téléphone (jeux seulement) : les 4 jeux d'avant et d'après. tot = tout le match, pour comparer.
+  function feelAfter(fl, m) {
+    if (!fl || !fl.length) return null;
+    var units = [], u;
+    if (m.wev && m.wev.length) { u = "points"; replay(m.wev, m.wsrv || 0, m.wfmt || "full").pts.forEach(function (p) { if (!p.sup) units.push({ set: p.set, g: p.g[0] + p.g[1], w: p.w === 0 }); }); }
+    else if (m.gl) { u = "jeux"; var A = games(m.gl); if (!A) return null; A.games.forEach(function (g) { if (!g.tb) units.push({ set: g.set, g: g.a + g.b, w: !!g.w }); }); }
+    else return null;
+    var span = u === "points" ? 2 : 4, cnt = function (f) { var x = units.filter(f); return { won: x.filter(function (y) { return y.w; }).length, n: x.length }; };
+    var rows = fl.map(function (x) {
+      var r = feelRead(x), end = setEnd(r.a, r.b), si = end ? r.set + 1 : r.set, g0 = end ? 0 : r.a + r.b;
+      var aft = cnt(function (y) { return y.set === si && y.g >= g0 && y.g < g0 + span; });
+      var bef = end ? cnt(function (y) { return y.set === r.set && y.g >= r.a + r.b - span; }) : cnt(function (y) { return y.set === r.set && y.g >= g0 - span && y.g < g0; });
+      return { k: r.k, set: r.set, sc: r.sc, aft: aft, bef: bef };
+    }).filter(function (r) { return r.aft.n; });
+    return rows.length ? { u: u, span: span, rows: rows, tot: cnt(function () { return true; }) } : null;
+  }
+
+  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);
