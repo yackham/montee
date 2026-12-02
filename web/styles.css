@@ -8394,7 +8394,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .awn-d[open] summary { margin-bottom: 4px; }
 .awn-r { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--muted); }
 .awn-r + .awn-r { border-top: 1px solid var(--line); }
-.awn-r > b { color: var(--gazon); font-weight: 800; white-space: nowrap; } .awn-r > b.t { color: var(--terre); }
+.awn-r > b { color: var(--gazon); font-weight: 800; white-space: nowrap; } .awn-r > b.t { color: var(--terre); } .awn-r > b.z { color: var(--muted); }
+.awn-r .awn-s { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
