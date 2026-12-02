@@ -49,3 +49,19 @@ test("matchs sans date ou après la sortie : « à la sortie qui suit ton dernie
   const t = poule(["15/3"]); delete t.pool[0].day;
   assert.strictEqual(load(joueur(), "15/2")(t).late, true);
 });
+// 4.75.1 (Yann : « il manque une victoire et les bonus ») : chaque victoire est listée, même hors quota, et le plafond des bonus est dit
+test("toutes les victoires listées (hors quota à 0) et la somme du détail = le gain", () => {
+  const A = load(joueur(), "15/2")(poule(["30/2", "15/2", "15/1"]));
+  assert.strictEqual(A.wins.length, 3);
+  const hq = A.wins.filter((w) => w.hq);
+  assert.ok(hq.every((w) => w.pts === 0));
+  const others = A.rows.filter((r) => !(r.k === "in" && /^_allw/.test(r.w.m.id))).reduce((a, r) => a + r.pts, 0);
+  assert.strictEqual(A.wins.reduce((a, w) => a + w.pts, 0) + others, A.gain);
+});
+test("bonus championnat : plafond des 3 meilleurs, ceux déjà pris comptés", () => {
+  const ms = joueur().concat(["2026-01-10", "2026-02-10", "2026-03-10"].map((d, i) => ({ id: "c" + i, date: d, result: "V", oppRank: "15/3", kind: "champ", comp: "Indivs seniors", score: "6-4 6-4" })));
+  const A = load(ms, "15/2")(poule(["15/3", "15/2"]));
+  assert.strictEqual(A.ch.max, 3);
+  assert.strictEqual(A.ch.had, 3);
+  assert.ok(!A.rows.some((r) => r.k === "bonus" && r.key === "bonusCh"), "déjà 3 bonus de même valeur : rien de plus");
+});
