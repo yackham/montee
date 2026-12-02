@@ -246,7 +246,29 @@
     return { a: setOver ? 0 : a, b: setOver ? 0 : b, set: setOver ? G.s.length : G.s.length - 1, setOver: setOver, sw: sw, sl: sl, over: over, next: next, tbNow: !setOver && a === 6 && b === 6, stbNext: stbNext, A: A };
   }
 
-  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState };
+  // 4.76 (Yann, 2/12) : le match compté à la montre, point par point, remis en jeux (G) : il s'ouvre dans la même fin de match
+  // que le match en direct du téléphone. Le jeu pas fini (match arrêté) n'est pas compté.
+  function toGames(ev, srv0, fmt) {
+    var R = replay(ev, srv0, fmt), G = { f: srv0 ? 1 : 0, fmt: fmt === "stb" ? "stb" : "3", s: [] }, cur = null;
+    var flush = function () {
+      if (!cur || cur.w == null) return;
+      var st = G.s[cur.set] || (G.s[cur.set] = { g: "" });
+      if (cur.sup) { st.g = ""; st.tb = [cur.a, cur.b]; return; }
+      st.g += cur.w === 0 ? "1" : "0";
+      if (cur.tb) st.tb = [cur.a, cur.b];
+    };
+    R.pts.forEach(function (p) {
+      var key = p.set + "|" + (p.g[0] + p.g[1]) + "|" + (p.tb ? 1 : 0);
+      if (!cur || cur.key !== key) { flush(); cur = { key: key, set: p.set, tb: p.tb, sup: p.sup, a: 0, b: 0, w: null }; }
+      if (p.w === 0) cur.a++; else cur.b++;
+      if (p.gw != null) cur.w = p.gw;
+    });
+    flush();
+    for (var i = 0; i < G.s.length; i++) if (!G.s[i]) G.s[i] = { g: "" };
+    return G;
+  }
+
+  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);

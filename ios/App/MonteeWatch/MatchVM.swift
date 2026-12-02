@@ -56,7 +56,14 @@ struct Live: Codable {
     var how: [String]? = nil
     var howAsk: Int? = nil      // le point dont on demande « Comment ? » (écran plein, 3 s)
     var howDone: String? = nil  // le choix qui vient d'être fait (« Noté », une demi-seconde)
+    /// 4.76 (Yann, 2/12) : « F » contre une joueuse : « ELLE », « elle sert »… partout pendant le match
+    var sx: String? = nil
 }
+
+/// 4.76 : l'adversaire est une joueuse
+func isHer(_ sx: String?) -> Bool { (sx ?? "").uppercased().hasPrefix("F") }
+/// 4.76 : le mot qui va avec l'adversaire (« lui » ou « elle », « le » ou « la »…)
+func hw(_ her: Bool, _ m: String, _ f: String) -> String { her ? f : m }
 
 /// Échauffement avant le match : la séance Santé tourne déjà, le serveur se choisit à la fin
 struct WarmUp: Codable {
@@ -115,6 +122,8 @@ struct OutMatch: Codable {
 }
 
 final class MatchVM: ObservableObject {
+    /// 4.76 : le match en cours se joue contre une joueuse
+    var her: Bool { isHer(live?.sx) }
     static let shared = MatchVM()
     @Published var live: Live?
     @Published var warmup: WarmUp?
@@ -252,7 +261,7 @@ final class MatchVM: ObservableObject {
             let M = state
             var sets = M.scoreText
             if M.games[0] + M.games[1] > 0 || sets.isEmpty { sets += (sets.isEmpty ? "" : " ") + "\(M.games[0])-\(M.games[1])" }
-            dict = ["on": true, "me": M.pointText(0), "him": M.pointText(1), "sets": sets, "srvMe": M.server == 0]
+            dict = ["on": true, "me": M.pointText(0), "him": M.pointText(1), "sets": sets, "srvMe": M.server == 0, "her": isHer(l.sx)]
         }
         if let d = try? JSONSerialization.data(withJSONObject: dict) { sharedDefaults?.set(d, forKey: "montee.liveScore") }
         WidgetCenter.shared.reloadTimelines(ofKind: "MonteeLive")
@@ -272,6 +281,7 @@ final class MatchVM: ObservableObject {
         let link = PhoneLink.shared
         live = Live(oid: opp.id, name: opp.name, rank: opp.rank, hom: hom, fmt: fmt, srv0: srv0)
         live?.plan = opp.plan
+        live?.sx = opp.sx
         live?.free = !link.hasPlus && !link.freeUsed
         warmup = nil
         saveWarm()
@@ -363,7 +373,14 @@ final class MatchVM: ObservableObject {
     }
 
     func undo() {
-        guard var l = live, !l.ev.isEmpty, !l.sent else { return }
+        guard var l = live, !l.sent else { return }
+        // 4.76 (Yann, 2/12) : après « Terminer », ↶ annule seulement l'arrêt : on revient au score, aucun point n'est effacé
+        if l.forced != nil {
+            l.forced = nil; l.t1 = nil
+            live = l; save(); buzz(.retry)
+            return
+        }
+        guard !l.ev.isEmpty else { return }
         l.ev.removeLast()
         if let h = l.how { l.how = h.filter { (Int($0.dropLast()) ?? 0) < l.ev.count } }
         l.howAsk = nil; l.howDone = nil
@@ -378,7 +395,7 @@ final class MatchVM: ObservableObject {
     /// 3.42 : la consigne du changement de côté, choisie au moment du changement (pas pendant l'affichage)
     func pickCue(_ M: MatchState, _ l: inout Live) {
         let st = gameStreak(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
-        let cands = coachCues(M, plan: l.plan ?? [], streak: st)
+        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx))
         guard !cands.isEmpty else { l.cueId = nil; return }
         var seen = l.cueN ?? [:]
         var best = cands[0], bestS = Int.min

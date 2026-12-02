@@ -113,3 +113,23 @@ test("tie-break : série finale, 1re balle avant / après 3-3, jeu de confirmati
   assert.strictEqual(t.late.n + t.early.n, 10);
   assert.ok(P.state.level.n > 0 && P.conf.n >= 0);
 });
+
+test("4.76 : un match de la montre remis en jeux donne le même score que le replay", () => {
+  const G = P.toGames(F.ev, 0, "full"), st = P.gameState(G);
+  assert.strictEqual(st.over, true);
+  assert.strictEqual(st.A.score, "4-6 6-4 1-6");
+});
+
+test("4.76 : tie-break et super tie-break de la montre remis en jeux", () => {
+  const g = (w) => (w === 0 ? "mmmm" : "llll");
+  // 6-6 en alternant les jeux, tie-break 7-5 pour toi, puis 0-6 et un super tie-break 10-8
+  let ev = "";
+  for (let i = 0; i < 12; i++) ev += g(i % 2);
+  ev += "mlmlmlmlmlmm";
+  for (let i = 0; i < 6; i++) ev += g(1);
+  ev += "mlmlmlmlmlmlmlmlmm";
+  const G = P.toGames(ev, 0, "stb"), st = P.gameState(G);
+  assert.strictEqual(st.over, true);
+  assert.deepStrictEqual(st.A.sets.map((x) => (x.stb ? "STB " + x.tb.join("-") : x.me + "-" + x.him)), ["7-6", "0-6", "STB 10-8"]);
+  assert.deepStrictEqual(G.s[0].tb, [7, 5]);
+});
