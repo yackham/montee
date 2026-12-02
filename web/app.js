@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.79.0",
+    VERSION: "4.80.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2513,11 +2513,25 @@
   function tzFicheAuto() { // 4.11 : les fiches (épreuves, classements, surface, dotation) de toute la liste, en lecture légère, au rythme d'un humain
     if (UI.tzFiBusy) return; UI.tzFi = UI.tzFi || {};
     var todo = tzAll().sort(function (a, b) { return b.score - a.score; }).slice(0, 30).filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; });
-    if (!todo.length) return; UI.tzFiBusy = true; var ch = Promise.resolve();
+    if (!todo.length) return; UI.tzFiBusy = true;
     // 4.11.1 (Yann : « les infos ne sont lues qu'en ouvrant la fiche ») : chaque tuile se complète dès que sa fiche est lue, sans attendre les 30
     var paint = function () { if (route() === "trouver" && !UI.sheet && !UI.ace) render(); };
-    todo.forEach(function (v) { UI.tzFi[v.t.id] = 1; /* 4.11.1 (Yann) : les inscrits ne sont lus qu'à l'ouverture d'une fiche, comme sur Ten'Up */ ch = ch.then(function () { return tzFiche(v.t, true); }).then(paint).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }); });
-    ch.then(function () { UI.tzFiBusy = false; save(); if (route() === "trouver") render(); });
+    /* 4.11.1 (Yann) : les inscrits ne sont lus qu'à l'ouverture d'une fiche, comme sur Ten'Up */
+    tzFichesBatch(todo.map(function (v) { return v.t; }), paint).then(function () { UI.tzFiBusy = false; save(); if (route() === "trouver") render(); });
+  }
+  // 4.79.0 (Yann : « accélérer le chargement sans tout péter ») : avant, une page Ten'Up cachée était chargée pour CHAQUE fiche (30 fiches ≈ 1 min) ;
+  // maintenant 6 fiches par lecture (les 6 premières tuiles se complètent ensemble), même rythme calme entre deux lectures. Une fiche pas lue sera relue à l'ouverture suivante.
+  function tzFichesBatch(L, paint) {
+    var ch = Promise.resolve(); UI.tzFi = UI.tzFi || {};
+    for (var i = 0; i < L.length; i += 6) (function (part) {
+      part.forEach(function (t) { UI.tzFi[t.id] = 1; });
+      ch = ch.then(function () { return tenupQuery("fiches", { list: part.map(function (t) { return t.id; }), light: 1 }); }).then(function (r) {
+        var got = {}; ((r && r.list) || []).forEach(function (x) { got[x.id] = x.f; });
+        part.forEach(function (t) { if (got[t.id]) tzFicheSet(t, got[t.id]); else delete UI.tzFi[t.id]; });
+        if (paint) paint();
+      }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); });
+    })(L.slice(i, i + 6));
+    return ch;
   }
   // 4.11 : tes favoris, ceux de Ten'Up (le même cœur des deux côtés) ; relus toutes les 30 min, et après chaque cœur touché
   function tzFavs(force) {
@@ -2540,9 +2554,8 @@
   }
   function tzFavFiches(V) { // une lecture légère par favori pas encore lu, au rythme d'un humain
     if (UI.tzFavFi) return; UI.tzFi = UI.tzFi || {}; var todo = V.filter(function (v) { return v.t.eps == null && !UI.tzFi[v.t.id]; }).slice(0, 10); if (!todo.length) return;
-    UI.tzFavFi = true; var ch = Promise.resolve();
-    todo.forEach(function (v) { UI.tzFi[v.t.id] = 1; ch = ch.then(function () { return tzFiche(v.t, true); }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }); });
-    ch.then(function () { UI.tzFavFi = false; save(); try { scheduleOuvNotif(); } catch (e) {} if (route() === "tournoi" && !UI.sheet) render(); });
+    UI.tzFavFi = true;
+    tzFichesBatch(todo.map(function (v) { return v.t; })).then(function () { UI.tzFavFi = false; save(); try { scheduleOuvNotif(); } catch (e) {} if (route() === "tournoi" && !UI.sheet) render(); });
   }
   // 4.11.1 (maquette validée par Yann le 25/11) : Ta saison et Trouver un tournoi, en deux tuiles côte à côte
   function meTilesHtml() {
@@ -2554,10 +2567,11 @@
       : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
+  function tzFicheSet(t, r) { ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
     if (!NATIVE || !S.tenup.linked) return Promise.resolve();
     return tenupQuery("fiche", { t: t.id, light: quiet ? 1 : 0 }).then(function (r) {
-      if (!r || r.error) return; ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name;
+      if (!r || r.error) return; tzFicheSet(t, r);
       if (quiet) return; save(); if (UI.sheet && UI.sheet.k === "tz") render();
     });
   }
@@ -2592,8 +2606,8 @@
     s += '<div class="tz-f"><button class="tz-chip" data-a="tzWhere">' + esc((P.city || P.cp) + " · " + tzKmLab(P.km)) + '</button><button class="tz-chip" data-a="tzWhere">' + P.wk + " semaines</button></div>";
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
-    if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
-    if (UI.tzBusy) s += '<div class="tz-busy" role="status"><span class="spin"></span>Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
+    if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + skList("Je cherche les tournois sur Ten'Up · " + esc(tzKmLab(P.km, 1)) + "…", 5) + "</div>"; // 4.80.0 : squelette (maquette du 27/11)
+    if (UI.tzBusy) s += '<div class="tz-busy" role="status">' + RALLY + 'Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
     if (UI.tzErr || (S.tzr && !S.tzr.list)) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">' + esc(UI.tzErr || "Montée n'a pas encore trouvé la liste des tournois.") + ' En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span>' + '<button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
     tzFavs(false);
     var K = P.kind || "all", KL = { all: "Tous", tournoi: "Tournois", tmc: "TMC", indiv: "Indivs" };
@@ -2714,7 +2728,7 @@
     dzLoad(t);
     var agC = agConflicts(t); // 4.42 (Yann, 28/11) : une indispo de l'Agenda que ce tournoi ne suit pas encore, la même alerte que dans l'Agenda
     if (agC.length) { var agOff = agC.every(function (iso) { return !(agWantDay(t, iso) || []).length; }); s += '<div class="card ob-c ag-enc"><button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + (agOff ? "Ton indispo de l'Agenda" : "Tes horaires de l'Agenda") + '</span><span class="s">' + esc((agOff ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(agC)) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button></div>"; }
-    if (!D) return s + '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : NATIVE && S.tenup.linked ? "Lecture de tes dispos sur Ten'Up…" : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>";
+    if (!D) return s + (!UI.dzErr && NATIVE && S.tenup.linked ? skList("Lecture de tes dispos sur Ten'Up…", 4) + "</div>" : '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>"); // 4.80.0 : squelette
     var can = Dl.ok && !!D.map, E1 = dzEd(t), n = Object.keys(E1).length;
     var hbOk = NATIVE && S.tenup.linked; // 4.10 : les créneaux habituels se changent depuis Montée, pour tous les tournois
     if (hbOk) hbLoad(); // 4.11.1 (Yann : « j'ai modifié mes horaires habituels, rien n'a changé ») : comparer au profil tel qu'il est maintenant
@@ -2804,7 +2818,7 @@
   }
   function DET_HB() { // la semaine
     var H = UI.hb || {}; hbLoad();
-    if (!H.week) return { title: "Tes créneaux habituels", body: '<p class="small">' + esc(H.err ? "Ten'Up : " + H.err : "Lecture de tes créneaux sur Ten'Up…") + "</p>" };
+    if (!H.week) return { title: "Tes créneaux habituels", body: H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : '<div class="sk-flat" aria-hidden="true">' + skRows(3) + "</div>" + skMsg("Lecture de tes créneaux sur Ten'Up…") }; // 4.80.0 : squelette
     var ch = !T.weekSame(H.week, H.prof.week), rows = "";
     for (var wd = 1; wd <= 7; wd++) { var sl = H.week[wd] || [], c = !T.dzSame(sl, H.prof.week[wd] || []);
       rows += '<button class="dz-o" data-a="hbDay" data-v="' + wd + '"><span class="grow"><span class="t">' + hbDayName(wd) + '</span><span class="s">' + (sl.length ? esc(sl.map(dzSl).join(" · ")) : '<span class="hb-offt">Pas dispo</span>') + (c ? ' · <span class="hb-ch1">changé</span>' : "") + "</span></span>" + I.next + "</button>"; }
@@ -4532,7 +4546,7 @@
       '<div class="lc-vnd">' + tile(U.length, pre ? "montées probables" : U.length > 1 ? "montées" : "montée", "v") + tile(D.length, pre ? "descentes probables" : D.length > 1 ? "descentes" : "descente", "d") + tile(L.n, "joueurs du club", "") + "</div></div>";
     var blk = function (t, A) { return A.length ? '<h3 class="lc-gh">' + t + "<small>" + A.length + '</small></h3><div class="blk lc-list">' + A.map(function (o) { return lmRow(o, pre, k++); }).join("") + "</div>" : ""; };
     s += blk("Dames", G.dam) + blk("Messieurs", G.mes) + blk("Jeunes", G.jeu) + blk(pre ? "Ils pourraient descendre" : "Ils descendent", D);
-    if (!U.length && !D.length) s += '<div class="card"><span class="small">' + (UI.lmBusy || UI.kpBusy ? RALLY + 'Lecture des classements sur Ten\'Up · ' + L.read + "/" + L.n + " joueurs" : "Personne n'a changé de classement à la sortie du " + dN(rl) + " " + MOIS_L[rl.getMonth()] + ".") + "</span></div>";
+    if (!U.length && !D.length) s += UI.lmBusy || UI.kpBusy ? skList("Lecture des classements sur Ten'Up · " + L.read + "/" + L.n + " joueurs", 4) /* 4.80.0 : squelette */ : '<div class="card"><span class="small">' + ("Personne n'a changé de classement à la sortie du " + dN(rl) + " " + MOIS_L[rl.getMonth()] + ".") + "</span></div>";
     s += '<p class="lm-note lm-foot">' + (pre ? "Estimation d'après la simulation Ten'Up de chacun, comme pour la flèche de l'effectif. Le classement officiel sort le " + lmDayLab(L.nx) + "." : "D'après le classement officiel publié le " + lmDayLab(L.rel) + ".") + " Joueurs du club : ceux qui ont joué au moins une rencontre par équipes pour le club cette saison.</p>";
     if (!pre && U.length) s += '<button class="go-pill lm-go" data-a="sheet" data-k="lmMsg">Féliciter sur WhatsApp</button>';
     return s + "</div>";
@@ -4678,7 +4692,7 @@
     var Q = UI.kidQ || (UI.kidQ = { q: "" }), hits = Q.hits, b = "";
     b += '<div class="sbar sbf ps-bar">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) + '<input id="kid-q" type="search" value="' + esc(Q.q) + '" placeholder="Prénom et nom" autocomplete="off" autocapitalize="words" enterkeyhint="search"><button class="sb-go ready" data-a="kidFind"' + (Q.busy ? " disabled" : "") + ">" + (Q.busy ? "…" : "Chercher") + "</button></div>";
     if (!NATIVE) b += '<span class="small">La recherche sur Ten\'Up se fait depuis l\'appli Android ou iPhone.</span>';
-    if (Q.busy) b += '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    if (Q.busy) b += '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     else if (hits && hits.length) b += '<div class="kd-st">' + (hits.length > 1 ? "Lequel ?" : "C'est lui ou elle ?") + "</div>" + hits.slice(0, 8).map(function (h, j) {
       var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), rk = T.normRank(h.rank) || "";
       return '<button class="kd-r" data-a="kidAdd" data-v="' + j + '"><span class="kd-av">' + esc(kidInit({ prenom: nm })) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + (rk ? '<span class="rk-tag">' + esc(rk) + "</span> · " : "") + esc([h.age ? h.age + " ans" : "", h.club ? clubCase(h.club) : ""].filter(Boolean).join(" · ")) + '</small></span><span class="kd-pick' + (j ? " ghost" : "") + '">Ajouter</span></button>';
@@ -5134,7 +5148,7 @@
     };
     if (!UI.insTried) { UI.insTried = true; setTimeout(function () { insRefresh(); }, 50); }
     teamsRefresh(); setTimeout(function () { try { clubRefresh(); } catch (e) {} }, 0); var tb = teamsBlk();
-    var syncH = NATIVE && S.tenup && S.tenup.linked ? '<div class="ins-bar"><span>' + (UI.insBusy ? "Lecture de Ten'Up…" : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up") + '</span><button class="ins-go' + (UI.insBusy ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>" : "";
+    var syncH = NATIVE && S.tenup && S.tenup.linked ? '<div class="ins-bar"><span>' + (UI.insBusy ? RALLY + "Lecture de Ten'Up…" : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up") + '</span><button class="ins-go' + (UI.insBusy ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>" : "";
     // 3.50.3 (maquette validée) : deux onglets, « Toi » (tournois, indivs) et « Mes équipes »
     // 3.50.4 (Yann) : les onglets toujours là (sauf si tu as caché tes équipes dans Réglages), avec un « viduel » quand c'est vide
     // 3.81 (Yann, maquette validée) : un 3e onglet « Le club » dès que le club est connu
@@ -5491,7 +5505,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (me ? '<span class="small">✓ Toi (' + esc(trNm(me.name)) + ") retiré de la liste. Les numéros restent sur ton téléphone.</span>" : '<span class="small">Les numéros restent sur ton téléphone.</span>') +
       '<button class="linkbtn" data-a="trImpBack" style="align-self:center">‹ Revenir au mail</button><div class="spacer"></div>' +
       // 3.70.8 (Yann) : pas de poule remplie avant la fin de la recherche Ten'Up (sinon les adversaires restent sans fiche : ni résultats, ni projection)
-      (NATIVE && nBusy ? '<button class="btn primary" disabled aria-disabled="true"><span class="spin"></span> Recherche sur Ten\'Up… ' + (ppl.length - nBusy) + "/" + ppl.length + "</button>" :
+      (NATIVE && nBusy ? '<button class="btn primary" disabled aria-disabled="true">' + RALLY + ' Recherche sur Ten\'Up… ' + (ppl.length - nBusy) + "/" + ppl.length + "</button>" :
         '<button class="btn primary" data-a="trImpCreate">' + (I0.into ? "Remplir ma poule" : P.fmt === "poule" ? "Créer ma poule" : "Créer l'épreuve") + "</button>") + "</div>";
     return s;
   }
@@ -5540,7 +5554,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hits = UI.trHits && UI.trHitsQ === q ? UI.trHits : null;
     if (hits && hits.length) s += '<span class="tq-lab">Sur Ten\'Up · ' + plural(hits.length, "joueur") + "</span>" + hits.slice(0, 6).map(function (h, j) { var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return '<button class="tq-row" data-a="trPick" data-v="' + j + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc([h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (h.rank ? '<span class="tq-rk">' + esc(T.normRank(h.rank) || h.rank) + "</span>" : "") + "</button>"; }).join("");
     else if (hits) s += '<span class="tq-none">Pas trouvé sur Ten\'Up, ou joueur anonyme. Choisis son classement : son nom reste noté.</span>';
-    else if (UI.trBusy) s += '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    else if (UI.trBusy) s += '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     if (R.manual) {
       var cur = curIdx(), lo = Math.max(0, (cur < 0 ? 0 : cur) - 6), L = (E.ECHELONS || []).slice(lo, lo + 13), o = trTgt(R);
       s += '<span class="tq-lab">Son classement</span><div class="tq-rks">' + ["NC"].concat(L).map(function (r) { return '<button class="tq-pill' + (o.rank === r ? " on" : "") + '" data-a="trRk" data-v="' + r + '">' + r + "</button>"; }).join("") + "</div>";
@@ -10802,7 +10816,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI.supPrices = {};
     Promise.resolve(Tenup.storeProducts({ ids: CONFIG.PRODUCTS.map(function (p) { return p.id; }) })).then(function (r) {
       UI.supNoTrial = {};
-      // 4.79.0 : le store dit si ce joueur a VRAIMENT droit à un essai (offre configurée + jamais abonné) ; sinon on n'écrit pas « 1 mois offert »
+      // 4.80.0 : le store dit si ce joueur a VRAIMENT droit à un essai (offre configurée + jamais abonné) ; sinon on n'écrit pas « 1 mois offert »
       (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; if (p.trial === false) UI.supNoTrial[p.id] = 1; });
       UI.supReady = true; if (route() === "soutenir") render();
     }).catch(function () {});
@@ -10975,7 +10989,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
-      // 4.79.0 : le choix de la formule est DANS la barre (avant, « Essayer » prenait la Saison sans la montrer)
+      // 4.80.0 : le choix de la formule est DANS la barre (avant, « Essayer » prenait la Saison sans la montrer)
       var subs = CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie"; });
       s += '<div class="sup-bar sup-bar2"><div class="sup-tabs" role="radiogroup" aria-label="Formule">' + subs.map(function (p) {
         var on = pick === p.id;
@@ -12503,7 +12517,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push((Dl.ok ? (m.dispoLim ? Dl.txt.replace(/^Modifiables/, "Tu peux encore les changer") : "Tu peux les changer d'ici") : Dl.txt).replace(/\.?$/, "."));
       if (D) { var days = [], d = E.parseDate(t.from), end = E.parseDate(t.to || t.from); while (d <= end && days.length < 21) { days.push(E.iso(d)); d = new Date(d.getTime() + 864e5); }
         XH += acCard("Tes dispos, jour par jour", days.map(function (iso) { var z = dzDay(t, D, iso); return acRow({ l: esc(dzDayName(iso)), s: z.amb ? "À vérifier sur Ten'Up" : z.slots.length ? esc(z.slots.map(dzSl).join(" · ")) : "Pas dispo", v: z.ex ? '<span class="hb-ch1">changé</span>' : "" }); }).join(""));
-      } else XH += acCard("", '<p class="small">' + esc(UI.dzErr ? "Ten'Up : " + UI.dzErr : "Je lis tes dispos sur Ten'Up…") + "</p>");
+      } else XH += acCard("", UI.dzErr ? '<p class="small">' + esc("Ten'Up : " + UI.dzErr) + "</p>" : skMsg("Je lis tes dispos sur Ten'Up…"));
       if (Dl.ok) F.push(["Changer mes dispos", null, "#/dispos/" + t.id]);
       return { a: A, x: XH, f: F, facts: [], mood: "concentree" };
     }
@@ -12511,7 +12525,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       hbLoad(); var H = UI.hb || {}; if (!S.hbSeen) { S.hbSeen = 1; save(); }
       A.push("Tes créneaux habituels servent pour <b>tous</b> tes tournois, sauf les jours que tu changes pour un tournoi.");
       XH += H.prof ? acCard("Ta semaine sur Ten'Up", [1, 2, 3, 4, 5, 6, 7].map(function (wd) { var sl = H.prof.week[wd] || []; return acRow({ l: esc(hbDayName(wd)), s: sl.length ? esc(sl.map(dzSl).join(" · ")) : "Pas dispo" }); }).join(""))
-        : acCard("", '<p class="small">' + esc(H.err ? "Ten'Up : " + H.err : "Je lis tes créneaux sur Ten'Up…") + "</p>");
+        : acCard("", H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : skMsg("Je lis tes créneaux sur Ten'Up…"));
       F.push(["Changer mes créneaux habituels", null, null, ["hb", ""]]);
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
@@ -14186,7 +14200,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!mTuOn()) return '<span class="small">Prénom et nom complets : Montée retrouve sa fiche Ten\'Up.</span>';
     if (m.oid && m._tuName && nameKey(m._tuName) === nameKey(m.opp || "")) return '<div class="mtu-ok">' + I.check + '<span class="grow">Trouvé sur Ten\'Up' + (m._tuInfo ? " · " + esc(m._tuInfo) : "") + '</span><button class="linkbtn" data-a="plOpen" data-v="' + esc(m.oid) + '">Sa fiche ›</button></div>';
     var hits = UI.mHits && UI.mHitsQ === (m.opp || "") ? UI.mHits : null, s = "";
-    if (UI.mBusy) s = '<span class="tq-none">Recherche sur Ten\'Up…</span>';
+    if (UI.mBusy) s = '<span class="tq-none">' + RALLY + 'Recherche sur Ten\'Up…</span>';
     else if (hits && hits.length) s = '<span class="tq-lab">Sur Ten\'Up · ' + plural(hits.length, "joueur") + "</span>" + hits.slice(0, 6).map(function (h, j) { var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return '<button class="tq-row" data-a="mTuPick" data-v="' + j + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc([h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ")) + "</small></span>" + (h.rank ? '<span class="tq-rk">' + esc(T.normRank(h.rank) || h.rank) + "</span>" : "") + "</button>"; }).join("") + '<button class="linkbtn tq-man" data-a="mTuNone">Aucun de ceux-là ? Garder mon nom</button>';
     else if (hits) s = '<span class="tq-none">Pas trouvé sur Ten\'Up (orthographe, ou joueur anonyme). Choisis son classement ci-dessous.</span>';
     else if (UI.mNone && UI.mNone === (m.opp || "")) s = '<span class="tq-none">Nom gardé tel quel : choisis son classement ci-dessous.</span>';
@@ -22504,7 +22518,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         step(1, "Ouvre l'onglet « Simu » de Ten'Up", '<a class="btn soft small" href="https://tenup.fft.fr" target="_blank" rel="noopener" style="margin-top:4px;background:var(--chip)">Ouvrir Ten\'Up</a>') +
         step(2, "Enregistre la page en PDF", ios ? "Capture d'écran › touche l'aperçu › <b>Page entière</b> › <b>OK › Enregistrer le PDF dans Fichiers</b>." :
           android ? "Menu ⋮ › <b>Partager</b> › <b>Imprimer</b> › <b>Enregistrer au format PDF</b>." : "Menu du navigateur › <b>Imprimer</b> › <b>Enregistrer au format PDF</b>.") +
-        step(3, "Donne-le à Montée", '<label class="btn primary small" style="margin-top:4px;cursor:pointer">' + (UI.loading ? '<span class="spin"></span> Lecture…' : "Choisir le PDF") + '<input type="file" accept="application/pdf,.pdf" data-a="pdfFile" hidden></label>') +
+        step(3, "Donne-le à Montée", '<label class="btn primary small" style="margin-top:4px;cursor:pointer">' + (UI.loading ? '' + RALLY + ' Lecture…' : "Choisir le PDF") + '<input type="file" accept="application/pdf,.pdf" data-a="pdfFile" hidden></label>') +
         "</div></div>";
     }
     s += '<details class="card"><summary style="font-weight:600;cursor:pointer;min-height:28px">Ça ne marche pas ?</summary>' +
@@ -22937,7 +22951,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<div class="card" style="gap:2px">' + [["Montée lit tes séances de tennis", IOS ? " enregistrées par ton Apple Watch ou ton iPhone dans l'app Santé : date, heure, durée." : " enregistrées dans Google Health, Samsung Health ou par ta montre : date, heure, durée. Montre Huawei : Huawei Santé ne partage pas avec Health Connect, passe par l'appli Health Sync."], ["Les jours de match sont écartés.", " Ton match est déjà dans ton palmarès : pas de doublon dans tes heures de jeu."], ["Rien ne s'ajoute sans toi.", " Tu valides chaque séance, et tu y notes ta raquette et ton ressenti si tu veux."]].map(function (x, i) { return '<div class="pt"><span class="n">' + (i + 1) + "</span><span><b>" + esc(x[0]) + "</b>" + esc(x[1]) + "</span></div>"; }).join("") + "</div>" +
         '<div class="alert" style="margin-top:4px"><span class="badge ok">' + I.check + '</span><span style="font-size:14px">Montée lit seulement. Elle n\'écrit rien dans tes données santé et n\'envoie rien : tout reste sur ton téléphone.</span></div>';
       if (UI.hcDenied) s += '<div class="alert"><span class="badge ko">' + I.warn + '</span><span style="font-size:14px">' + (IOS ? "L\'autorisation n\'a pas été donnée. Active-la dans Réglages → Santé → Accès aux données et appareils → Montée → Entraînements." : "L\'autorisation n\'a pas été donnée. Tu peux l\'activer dans Health Connect : « Montée » → autoriser « Exercice ».") + '</span></div><button class="btn soft" data-a="hcSettings" style="background:var(--card)">Ouvrir Health Connect</button>';
-      s += '<div class="savebar-space"></div><div class="savebar" style="flex-direction:column;gap:6px"><button class="btn primary" data-a="hcConnect"' + (UI.hcWait ? " disabled" : "") + ">" + (UI.hcWait ? '<span class="spin"></span> En attente de ' + HC_NAME + '…' : "Connecter " + HC_NAME) + '</button><span class="small" style="text-align:center">Tu pourras te déconnecter quand tu veux, dans Réglages.</span></div>';
+      s += '<div class="savebar-space"></div><div class="savebar" style="flex-direction:column;gap:6px"><button class="btn primary" data-a="hcConnect"' + (UI.hcWait ? " disabled" : "") + ">" + (UI.hcWait ? '' + RALLY + ' En attente de ' + HC_NAME + '…' : "Connecter " + HC_NAME) + '</button><span class="small" style="text-align:center">Tu pourras te déconnecter quand tu veux, dans Réglages.</span></div>';
       return s + "</div>";
     }
     var lost = st && !st.granted;
@@ -22958,7 +22972,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!UI.hc || !UI.hc.sessions) {
       if (UI.hc && UI.hc.err && !UI.hc.busy) return s + '<div class="card"><b>' + HC_NAME + ' n\'a pas répondu</b><span style="font-size:14.5px;line-height:1.45">' + (UI.hc.err === "non autorisé" ? "Montée n'a pas (ou plus) l'autorisation de lire « Exercice ». Active-la dans Health Connect." : "La lecture de tes séances a échoué. Réessaie dans un instant.") + '</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn soft small" data-a="hcRetry" style="background:var(--chip)">Réessayer</button><button class="btn soft small" data-a="hcSettings" style="background:var(--chip)">Ouvrir Health Connect</button></div></div></div>';
       if (!UI.hc || !UI.hc.busy) hcLoad(30, true);
-      return s + '<div class="card empty"><b>Lecture de tes séances…</b><span class="small">Quelques secondes.</span></div></div>';
+      return s + skList("Lecture de tes séances…", 3) + "</div>"; // 4.80.0 : squelette
     }
     var done = S.health.done || {}, md = hcMatchDays(), lim = Date.now() - 30 * 864e5;
     var list = hcSessions().filter(function (x) { return !done[x.id] && x.start >= lim && x.end - x.start >= 10 * 60000; }).sort(function (a, b) { return b.start - a.start; });
