@@ -373,7 +373,14 @@ final class MatchVM: ObservableObject {
     }
 
     func undo() {
-        guard var l = live, !l.ev.isEmpty, !l.sent else { return }
+        guard var l = live, !l.sent else { return }
+        // 4.76 (Yann, 2/12) : après « Terminer », ↶ annule seulement l'arrêt : on revient au score, aucun point n'est effacé
+        if l.forced != nil {
+            l.forced = nil; l.t1 = nil
+            live = l; save(); buzz(.retry)
+            return
+        }
+        guard !l.ev.isEmpty else { return }
         l.ev.removeLast()
         if let h = l.how { l.how = h.filter { (Int($0.dropLast()) ?? 0) < l.ev.count } }
         l.howAsk = nil; l.howDone = nil

@@ -387,6 +387,6 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         }
         guard link.canPlay else { return }
         let opp = o ?? link.opp(for: "") ?? WOpp(id: "new", name: "", rank: "")
-        Workout.shared.authorize { vm.beginWarmup(opp: opp, hom: opp.hom ?? Draft.shared.hom, fmt: "?", guided: true) }
+        Workout.shared.authorize { vm.beginWarmup(opp: opp, hom: opp.hom ?? Draft.shared.hom, fmt: knownFmt(opp.fmt) ?? (Draft.shared.fmt == "stb" ? "stb" : "full"), guided: true) }
     }
 }

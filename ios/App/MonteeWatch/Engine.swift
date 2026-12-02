@@ -291,17 +291,18 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
             let s: String
             if me.games >= 2 && me.held * 10 >= me.games * 6 { s = "Tu as tenu \(me.held) jeux de service sur \(me.games) : ton service tient, garde ton plan." }
             else if him.df >= 2 { s = "Sa 2e balle craque (\(him.df) doubles fautes) : avance d'un pas en retour." }
-            else { s = "Nouveau set, 0-0. Un point à la fois, 1re balle au centre." }
+            else { s = "Nouveau set, tout repart à zéro. Ton 1er jeu de service compte double : 1re au corps, une balle de plus." }
             out.append(Cue(id: "set-lost", fromWatch: true, t: "On repart !", s: s, prio: 20))
         } else {
             out.append(Cue(id: "set-won", fromWatch: true, t: M.setsWon[0] == 1 && M.setsWon[1] == 0 ? "Un set à zéro !" : "Set gagné !",
                            s: me.pts >= 12 && pct(me.firstIn, me.pts) >= 60 ? "\(pct(me.firstIn, me.pts)) % de 1res balles : continue comme ça." : "Même plan, même rythme. \(Il) va réagir.", prio: 20))
         }
     }
+    // --- 4.76 (audit montre) : mêmes mots que l'Ace du téléphone (mdCue) pour les mêmes moments
     // --- 4.73 (Yann, 2/12) : avant le tie-break et le super tie-break, la phrase d'Ace (même idée que sur le téléphone)
     if M.inTB && M.pts == [0, 0] {
-        if M.superTB { out.append(Cue(id: "stb-go", fromWatch: false, t: "On remet les compteurs à zéro", s: "Les 3 premiers points donnent le ton : vise large en retour et pars devant. Premier à 10.", prio: 40)) }
-        else { out.append(Cue(id: "tb-go", fromWatch: false, t: "Tie-break : point par point", s: "Entre chaque point, ta routine. 1re balle avec de la marge.", prio: 40)) }
+        if M.superTB { out.append(Cue(id: "stb-go", fromWatch: false, t: "Super tie-break", s: "Tout repart à zéro. Premier à 10, 2 points d'écart : 1res balles sûres, de la marge, fais-\(le) jouer.", prio: 40)) }
+        else { out.append(Cue(id: "tb-go", fromWatch: false, t: "Tie-break", s: "Chaque point compte double. 1res balles sûres, de la marge, fais-\(le) jouer.", prio: 40)) }
     }
     // --- 4.68 : le reset du 3-3 au tie-break (le changement de côté tombe pile à 3-3)
     if M.tbReset {
@@ -309,15 +310,15 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
     }
     // --- Le moment du match
     if streak <= -3 {
-        out.append(Cue(id: "m-lost", fromWatch: true, t: "Casse son rythme", s: "\(Il) enchaîne \(-streak) jeux. Prends ton temps, 1re balle au centre.", prio: 11))
+        out.append(Cue(id: "m-lost", fromWatch: true, t: "Casse son rythme", s: "\(Il) enchaîne \(-streak) jeux. Prends ton temps entre les points, 1re balle au centre, fais-\(le) jouer un coup de plus.", prio: 11))
     } else if streak >= 3 {
-        out.append(Cue(id: "m-won", fromWatch: true, t: "Ne change rien", s: "\(streak) jeux d'affilée pour toi. Même plan, même rythme.", prio: 8))
+        out.append(Cue(id: "m-won", fromWatch: true, t: "Ne change rien", s: "\(streak) jeux d'affilée pour toi. Même plan, même rythme : c'est \(her ? "elle" : "lui") qui doit trouver une solution.", prio: 8))
     }
     if !M.inTB && a == 5 && b <= 4 && M.server == 0 {
-        out.append(Cue(id: "m-sfs", fromWatch: false, t: "Tu sers pour le set", s: "1re balle, du poids, pas de risque inutile.", prio: 12))
+        out.append(Cue(id: "m-sfs", fromWatch: false, t: "Tu sers pour le set", s: "1re balle, du poids. Pas de risque inutile : ta routine, une cible simple.", prio: 12))
     }
     if !M.inTB && b == 5 && a <= 4 && M.server == 1 {
-        out.append(Cue(id: "m-rfs", fromWatch: false, t: "\(Il) sert pour le set", s: "Rien à perdre : avance en retour, fais-\(le) jouer.", prio: 12))
+        out.append(Cue(id: "m-rfs", fromWatch: false, t: "\(Il) sert pour le set", s: "Rien à perdre. Avance en retour et fais-\(le) jouer.", prio: 12))
     }
     // --- Ton service
     if me.games >= 3 && me.held == me.games && me.pts >= 12 && pct(me.firstWon, max(1, me.firstIn)) >= 70 {
@@ -333,7 +334,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
         out.append(Cue(id: "s-df", fromWatch: true, t: "Sécurise ta 2e", s: "\(me.df) doubles fautes : vise le centre du carré, avec effet.", prio: 9))
     }
     if me.games >= 3 && me.games - me.held >= 2 {
-        out.append(Cue(id: "s-broken", fromWatch: true, t: "\(Il) lit ton service", s: "Breaké \(me.games - me.held) fois sur \(me.games). Varie : corps, T, slice large.", prio: 9))
+        out.append(Cue(id: "s-broken", fromWatch: true, t: "\(Il) lit ton service", s: "Breaké \(me.games - me.held) fois sur \(me.games). Varie : au corps, dans le T, slice large. Et une 1re balle de plus.", prio: 9))
     }
     // --- Son service, ton retour
     if him.games >= 3 && him.held == him.games && pct(him.firstWon, max(1, him.firstIn)) >= 72 {
@@ -349,7 +350,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
         out.append(Cue(id: "r-bp", fromWatch: true, t: "Tes balles de break", s: "\(him.bpFaced - him.bpSaved) converties sur \(him.bpFaced). Sur la prochaine, retour long au centre.", prio: 8))
     }
     if him.games >= 3 && him.games - him.held >= 2 {
-        out.append(Cue(id: "r-break", fromWatch: true, t: "Ton retour fait mal", s: "Tu l'as breaké \(him.games - him.held) fois. Garde la même position.", prio: 6))
+        out.append(Cue(id: "r-break", fromWatch: true, t: "Ton retour fait mal", s: "Tu l'as breaké \(him.games - him.held) fois. Garde la même position en retour, et remets en jeu long.", prio: 6))
     }
     if me.bpFaced >= 4 && pct(me.bpSaved, me.bpFaced) >= 70 {
         out.append(Cue(id: "m-clutch", fromWatch: true, t: "Solide sous pression", s: "\(me.bpSaved) balles de break sauvées sur \(me.bpFaced). Fais-toi confiance.", prio: 5))

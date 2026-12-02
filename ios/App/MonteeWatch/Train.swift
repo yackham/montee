@@ -688,7 +688,6 @@ struct ZoneMinutes: View {
                 VStack(spacing: 3) {
                     Capsule().fill(ZONE_COLORS[i].opacity(sec[i] > 0 || on ? 1 : 0.28))
                         .frame(height: on ? 9 : 6)
-                        .overlay(Capsule().stroke(on ? Color.white : Color.clear, lineWidth: 1.5))
                     Text(mins(sec[i])).font(.system(size: 10, weight: .heavy)).monospacedDigit()
                         .foregroundColor(on ? .white : .secondary).lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -798,7 +797,6 @@ struct TrainControls: View {
                 Button { askEnd = true } label: {
                     Label("Terminer", systemImage: "stop.fill").font(.system(size: 16, weight: .heavy)).foregroundColor(.balle)
                         .frame(maxWidth: .infinity, minHeight: 46).background(Color.balle.opacity(0.2))
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.balle.opacity(0.45), lineWidth: 1))
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }.buttonStyle(.plain)
             }
@@ -1012,7 +1010,7 @@ struct SeanceStepView: View {
                     Button { vm.countStep(-1) } label: { Image(systemName: "minus") }.buttonStyle(Wide()).frame(width: 44)
                     VStack(spacing: 0) {
                         Text("\(vm.count(at: i))" + (s.n.map { "/\($0)" } ?? "")).font(.system(size: 20, weight: .heavy)).monospacedDigit()
-                        Text(c).font(.system(size: 9, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                        Text(c).font(.system(size: 10, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
                     }.frame(maxWidth: .infinity)
                     Button { vm.countStep(1) } label: { Image(systemName: "plus") }.buttonStyle(PrimaryStyle()).frame(width: 44)
                 }
@@ -1046,12 +1044,12 @@ struct GageBox: View {
     let s: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Gage · " + who).font(.system(size: 9.5, weight: .heavy)).foregroundColor(.terre).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
+            Text("Gage · " + who).font(.system(size: 10.5, weight: .heavy)).foregroundColor(.terre).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
             Text(t).font(.system(size: 13.5, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
             if let s = s { Text(s).font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(8).frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.terre, lineWidth: 1.4))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.terre.opacity(0.16))) // 4.76 : fond doux teinté, plus de contour
     }
 }
 
@@ -1097,8 +1095,7 @@ struct DuelView: View {
                 Text("\(v)").font(.system(size: 34, weight: .heavy)).monospacedDigit().foregroundColor(.white)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
-            .background(RoundedRectangle(cornerRadius: 18).fill(me ? Color(red: 0.14, green: 0.15, blue: 0.06) : Color.card))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(me ? Color.balle : Color.clear, lineWidth: 1.6))
+            .background(RoundedRectangle(cornerRadius: 18).fill(me ? Color.balle.opacity(0.2) : Color.card))
         }.buttonStyle(.plain)
     }
 }
@@ -1169,12 +1166,11 @@ struct RotationView: View {
                 ForEach(Array(courts.enumerated()), id: \.offset) { c, players in
                     let me = players.contains("Toi")
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Terrain \(c + 1)" + (me ? " · toi" : "")).font(.system(size: 9.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
+                        Text("Terrain \(c + 1)" + (me ? " · toi" : "")).font(.system(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
                         Text(players.joined(separator: ", ")).font(.system(size: 12.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 8).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(me ? Color.balle : Color.clear, lineWidth: 1.4))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(me ? Color.balle.opacity(0.2) : Color.card))
                 }
                 if !nextMv.isEmpty {
                     Text("Puis : " + nextMv.joined(separator: ", ") + (nextMv.count > 1 ? " changent" : " change") + " de terrain")
@@ -1207,7 +1203,7 @@ struct MontanteView: View {
                 }
                 Text("Qui a gagné ?").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
                 ForEach(Array(courts.enumerated()), id: \.offset) { c, players in
-                    Text("Terrain \(c + 1)").font(.system(size: 9.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
+                    Text("Terrain \(c + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
                         ForEach(players, id: \.self) { n in
                             let on = vm.mtPicked(c, n)
@@ -1278,8 +1274,7 @@ struct TrainChoiceView: View {
             }
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.card))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(seance ? Color.balle : Color.clear, lineWidth: 1.6))
+        .background(RoundedRectangle(cornerRadius: 16).fill(seance ? Color.balle.opacity(0.18) : Color.card))
     }
 }
 

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.75.2",
+    VERSION: "4.76.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -18255,7 +18255,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var st = mdState();
     if (st.over) {
       var A = st.A, won = st.sw > st.sl, ls = A.sets[A.sets.length - 1], close = ls && (ls.stb || ls.tb) && Math.abs(ls.tb[0] - ls.tb[1]) <= 2;
-      var mins = Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), dur = mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") : mins + " min";
+      var mins = L.wmin || Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), dur = mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") : mins + " min";
       var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank, "tournoi") : null; // 4.74.0 : même calcul que l'avant-match (le match du direct est enregistré en « tournoi » ; TR_KIND pouvait rester sur « champ » d'un autre écran : +60 au lieu de +40)
       try { perf = won && !!L.rank && isPerf(fm, ctx().cur); } catch (e) {}
       var held = A.held, brk = A.brk, hs = held[0] + " sur " + held[1], bs = brk[0] + " sur " + brk[1];
@@ -18283,7 +18283,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var keepC = keep.length ? '<div class="md-card"><span class="md-eb">Ce que tu gardes</span>' + keep.map(function (x, i) { return '<div class="dx-mo' + (i ? "" : " f") + '"><i class="g">✓</i><span><b>' + esc(x[0]) + "</b><small>" + esc(x[1]) + "</small></span></div>"; }).join("") + "</div>" : "";
       var nxtC = nxt ? '<div class="md-card"><span class="md-eb">Pour la revanche</span><div class="dx-mo f"><i class="b">→</i><span><b>' + esc(nxt[0]) + "</b><small>" + esc(nxt[1]) + "</small></span></div></div>" : "";
       return '<div class="screen md dx">' + top("Fin du match") + hero2 + mdFinalBoard(L, st) + dxSay("md:end", sayE[0], sayE[1], "Ace", sayE[2], sayE[3]) + moC + kk + keepC + nxtC + mdFeelHtml(L) +
-        '<button class="dx-go" data-a="mdSave">Enregistrer le match</button>' + (!won && L.oid ? '<button class="dx-go soft" data-a="mdRevanche">Programmer la revanche</button>' : "") + '<button class="md-lnk" data-a="mdUndo">↶ Corriger le dernier changement de côté</button></div>';
+        '<button class="dx-go" data-a="mdSave">Enregistrer le match</button>' + (!won && L.oid ? '<button class="dx-go soft" data-a="mdRevanche">Programmer la revanche</button>' : "") + (L.wpre ? "" : '<button class="md-lnk" data-a="mdUndo">↶ Corriger le dernier changement de côté</button>') + "</div>";
     }
     // 4.72.0 (Yann, 2/12) : le temps de pause écoulé, le match reprend tout seul (aussi après une app rouverte)
     if (L.cue && mdLeft(L) <= 0) { L.cue = null; save(); }
@@ -18662,7 +18662,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var F = (m.wfeel || []).map(function (x) { var p = String(x).split("|"); return { k: p[0], set: +p[1] || 1, sc: p[2] || "" }; }).filter(function (x) { return x.k === k; });
     if (!F.length) return "";
     var at = F.slice(0, 3).map(function (x) { return x.sc + " au " + wpSetN(x.set - 1); }).join(", ");
-    return k === "t" ? "Et à la montre, tu t'es dit <b>tendu</b> à " + esc(at) + ". C'est là qu'on met ta routine de 15 secondes, pas plus tard." : "À la montre, tu t'es dit <b>fatigué</b> à " + esc(at) + ". Regarde si ton service a suivi à ce moment-là : c'est le signe le plus fiable.";
+    return k === "t" ? "Et à la montre, tu as dit <b>dur</b> à " + esc(at) + ". C'est là qu'on met ta routine de 15 secondes, pas plus tard." : "À la montre, tu t'es dit <b>à plat</b> à " + esc(at) + ". Regarde si ton service a suivi à ce moment-là : c'est le signe le plus fiable.";
   }
   // Les questions qu'un joueur se pose après son match, seulement celles où Ace a du vrai à dire, la plus utile d'abord
   var WP_Q = { moments: "C'est quoi, mes moments clés ?", pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
@@ -22170,6 +22170,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var w = S.watchIn[0];
     UI.mmPrefill = { wid: w.wid, opp: w.name || "", rank: T.normRank(w.rank || "") || "", r: w.result, score: w.score || "", minutes: w.minutes || null, kind: w.hom === false ? "amical" : null, serve: w.serve || null, hr: w.hr || null, kcal: w.kcal || null, date: w.date || null, oid: w.oid || null, watch: true, wev: w.ev || null, wsrv: w.srv0 != null ? w.srv0 : null, wfmt: w.fmt || null, wevT: w.evT || null, wt0: w.t0 || null, wmax: w.maxHR || null, wfeel: w.feel && w.feel.length ? w.feel.slice(0, 40) : null, whow: w.how && w.how.length ? w.how.slice(0, 600) : null };
     if (w.oid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(w.oid); });
+    // 4.76 (Yann, 2/12) : un match fini compté à la montre s'ouvre dans la même fin de match que le match en direct (Victoire !, Ace, ressenti, revanche),
+    // puis le même formulaire. Pas pour un match arrêté avant la fin, ni si un match en direct est en cours sur le téléphone.
+    if (S.mdLive && S.mdLive.wpre && S.mdLive.wpre.wid === w.wid) { UI.mmPrefill = null; go("direct"); return; } // déjà ouvert : on y revient
+    var G = null; try { if (w.ev && !S.mdLive) { G = MonteePlay.toGames(w.ev, w.srv0 ? 1 : 0, w.fmt === "stb" ? "stb" : "full"); if (!MonteePlay.gameState(G).over) G = null; } } catch (e) { G = null; }
+    if (G) {
+      S.mdLive = { G: G, opp: w.name || "", rank: UI.mmPrefill.rank, oid: w.oid ? String(w.oid) : null, oppSexe: watchSx(w.oid, w.name) === "F" ? "F" : "", at: Date.now(), wmin: w.minutes || null, wpre: UI.mmPrefill, feel: null };
+      UI.mmPrefill = null; save(); go("direct"); return;
+    }
     save(); go("match/new"); toast("Vérifie et enregistre.");
   }
   function syncWidgets(force) {
@@ -23059,8 +23067,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: IOS ? "4.73.0" : "4.73.0", // 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: IOS ? "4.76.0" : "4.73.0", // 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.76 (Yann, 2/12/2026, audit de la montre validé) : seulement sur iPhone (la montre est une Apple Watch)
+    ].concat(IOS ? [
+      { hero: true, title: "Montée 4.76", text: "Ta montre, plus juste et plus nette : elle suit ton match prévu, parle de ton adversaire comme il faut, et ton match arrive tout prêt sur l'iPhone." },
+      { tag: "Amélioré", tone: "bleu", title: "Ta montre", text: "Le format de ton match est déjà choisi, « elle » contre une joueuse, la balle des chances et du classement comme sur le téléphone, le changement de côté sur un seul écran. À la fin, l'iPhone ouvre l'écran de fin du match, pas un formulaire." }
+    ] : []).concat([
       // 4.73 (Yann, 2/12/2026, maquettes validées) : un seul parcours de match, chaleureux, avec Ace du début à la fin
       { hero: true, title: "Montée 4.73", text: "Ton match, avec Ace du début à la fin : ton plan avant, ce qu'il pense à chaque changement de côté, et une vraie fête quand tu gagnes." },
       { tag: "Nouveau", tone: "rose", title: "Ace réagit à ton score", text: "Au changement de côté, touche tes deux jeux : le tableau suit, et Ace te dit ce que ça change. Un break, un set, un tie-break : il a le mot juste et la suite à jouer." },
@@ -23253,7 +23266,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { tag: "Nouveau", tone: "bleu", title: "Des widgets en plus", vis: "suiv28", text: "Joueurs suivis en petit, moyen et grand : qui a joué, qui monte. L'adversaire existe aussi en carré, et le grand widget Montée devient ton palmarès. Les nouvelles de tes suivis arrivent dès que tu ouvres Montée." },
       { tag: "Nouveau", tone: "rose", title: "3 complications de plus", vis: "cplx28", text: "Gratuites : « Lancer un entraînement », « Ta semaine » (ton temps de jeu sur 7 jours), et le chrono de la séance en cours dans « En direct »." },
       { tag: "Nouveau", tone: "bleu", title: "Montée+", vis: "plus25", text: "Le mode match au poignet, ses complications, tes stats de service et tous les thèmes. 1 match au poignet offert chaque mois ; l'entraînement et le calcul du classement restent gratuits." }
-    ]
+    ])
   };
 
 
@@ -24300,6 +24313,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdRevanche: function () { var L = S.mdLive; if (!L || !L.oid) return; A.mdSave(); UI.mdRev = String(L.oid); },
     mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A; UI.mdRev = null;
       UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: st.sw > st.sl ? "V" : "D", score: A.score, minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G, live: "md", plId: L.oid || null, feel: L.feel || null };
+      if (L.wpre) UI.mmPrefill = Object.assign({}, L.wpre, { gl: L.G, live: "md", plId: L.oid || null, feel: L.feel || null }); // 4.76 : un match de la montre garde tout ce qu'elle a mesuré
       // 4.72.0 (Yann, « qu'il ne les perde pas ») : le match en direct reste gardé tant que la fiche n'est pas enregistrée (avant : effacé dès l'ouverture du formulaire)
       UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
     apTrain: function () { UI.actPlus = false; UI.draft = null; go("entrainement/new"); },
