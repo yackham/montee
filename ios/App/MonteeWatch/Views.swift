@@ -2096,6 +2096,7 @@ struct EndView: View {
     @ObservedObject var vm = MatchVM.shared
     @Environment(\.accessibilityReduceMotion) private var reduce
     var won: Bool { (vm.live?.forced ?? M.winner ?? 0) == 0 }
+    static let winks = ["Tout vient à point à qui sait servir.", "Jeu, set et sourire.", "Mission accomplie.", "Veni, vidi, vici.", "Habile."]
     var body: some View {
         ZStack(alignment: .top) {
             backdrop.ignoresSafeArea()
@@ -2115,6 +2116,12 @@ struct EndView: View {
                     Text(p).font(.system(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(Capsule().fill(won ? Color.gazon.opacity(0.28) : Color.terre.opacity(0.3)))
+                }
+                // 4.84.0 (Yann, 2/12, phrases validées) : le clin d'œil d'Ace sous la victoire, seul, en petit
+                if won {
+                    Text(Self.winks[Int(Date().timeIntervalSince1970 / 86400) % Self.winks.count])
+                        .font(.system(size: 11, weight: .semibold)).italic().foregroundColor(.white.opacity(0.72))
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                 }
             }
             .padding(.top, 2)
