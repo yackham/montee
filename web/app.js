@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.82.0",
+    VERSION: "4.83.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2247,7 +2247,7 @@
     });
     // Désinscription : on ne retire qu'une épreuve créée par Ten'Up, à venir, où tu n'as rien saisi (ni tour, ni poule, ni lien). Jamais sur une liste vide (lecture ratée ?)
     if (list.length) S.tours = S.tours.filter(function (t) { return !(t.src === "tenup" && t.tuid && !seen[t.tuid] && t.from > td && !(t.rounds || []).length && !(t.pool || []).length && !t.resUrl); });
-    news.forEach(function (t) { toast("Liste d'attente : tu es inscrit à " + t.name + " !"); if (S.notif && np("insc")) try { LN.schedule({ notifications: [{ id: 1300 + (parseInt(String(t.tuid).replace(/\D/g, ""), 10) % 90 || 1), title: "Tu es inscrit !", body: t.name + " : tu passes de la liste d'attente au tableau.", extra: { url: "montee://open/tournoi/" + t.id } }] }).catch(function () {}); } catch (e) {} });
+    news.forEach(function (t) { toast("Liste d'attente : tu es inscrit à " + t.name + " !" + ((function (x) { return x ? " " + x : ""; })(jkYTxt("insc", t.tuid || t.name)))); if (S.notif && np("insc")) try { LN.schedule({ notifications: [{ id: 1300 + (parseInt(String(t.tuid).replace(/\D/g, ""), 10) % 90 || 1), title: "Tu es inscrit !", body: t.name + " : tu passes de la liste d'attente au tableau.", extra: { url: "montee://open/tournoi/" + t.id } }] }).catch(function () {}); } catch (e) {} });
   }
   function insRefresh(force) {
     if (SK) return Promise.resolve(); // 4.15 : ses inscriptions restent dans son compte Ten'Up
@@ -2269,7 +2269,7 @@
       return Promise.resolve().then(function () { return Tenup.openPage({ url: url, title: title || "Ten'Up" }); })
         .then(function () { if (!(S.tenup && S.tenup.linked)) return; var had = {}; (S.tours || []).forEach(function (t) { if (t.tuid) had[t.tuid] = 1; });
           return insRefresh(true).then(function () { var nw = (S.tours || []).filter(function (t) { return t.tuid && !had[t.tuid]; })[0];
-            if (nw) { toast("Inscription ajoutée : " + nw.name, true); location.hash = "#/tournoi/" + nw.id; } }); }, function () { window.open(url, "_blank"); });
+            if (nw) { toast("Inscription ajoutée : " + nw.name + "." + ((function (x) { return x ? " " + x : ""; })(jkYTxt("insc", nw.id))), true); location.hash = "#/tournoi/" + nw.id; } }); }, function () { window.open(url, "_blank"); });
     }
     try { window.open(url, "_blank"); } catch (e) {}
     return Promise.resolve();
@@ -11150,7 +11150,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = cardPeriod("done"); if (!P.ms.length) return "";
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo;
     return '<div class="card key card-home"><span class="eyebrow">Le classement est sorti</span><b style="font-size:20px;letter-spacing:-.02em">' + (up ? "Tu es " + esc(P.rankTo) + ". Bravo !" : P.month.split(" ")[0] + " : " + P.v + " V – " + P.d + " D") + "</b>" +
-      '<span class="small">Ta carte du mois est prête : partage-la en story.</span><div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
+      '<span class="small">Ta carte du mois est prête : partage-la en story.</span>' + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : "") + '<div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
   }
 
   // ---------- Ta charge de jeu : trop, ou pas assez, avant ton prochain match ----------
