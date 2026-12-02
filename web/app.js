@@ -14599,7 +14599,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (fTodo) rows.push('<button class="hx-tr" data-a="feltEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Raconte-le</b><span class="small">' + (m.result === "V" ? "Qu'est-ce qui a fait la différence ?" : "Comment tu l'as senti ?") + " · 20 s</span></span>" + I.next + "</button>");
     if (nTodo) rows.push('<button class="hx-tr" data-a="numEd" data-id="' + esc(m.id) + '"><span class="grow"><b>Tes chiffres</b><span class="small">Breaks pris et perdus, doubles fautes · 10 s</span></span>' + I.next + "</button>");
     // 4.72.0 (Yann, 2/12) : plus de breaks à donner de mémoire ; le direct les compte tout seul
-    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Débloque l\'analyse jeu par jeu</b><span class="small">Compte ton prochain match en direct, 2 touches au changement de côté. Ace te dira où il s\'est joué : ton service, tes breaks, le moment clé.</span></span>' + I.next + "</button>");
+    var nT = rows.length; if (live) rows.push('<button class="hx-tr" data-a="apLive"><span class="grow"><b>Débloque l\'analyse jeu par jeu</b><span class="small">Compte ton prochain match en direct, 2 touches au changement de côté. Ace te dira où il s\'est joué (ton service, tes breaks, le moment clé), et il te répond quand tu lui dis comment tu te sens.</span></span>' + I.next + "</button>");
     return (rows.length ? '<div class="card td3 hx-todo"><div class="td3-h"><span class="eyebrow">' + (nT ? "À compléter" : "La prochaine fois") + '</span><span class="small">' + (nT ? (nT > 1 ? "≈ 30 s" : fTodo ? "20 s" : "10 s") : "") + "</span></div>" + rows.join("") + "</div>" : "") + out;
   }
   function analyseHtml(m, heroImp) {
@@ -18267,7 +18267,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (wpOf(m)) return ""; var A = glOf(m); if (!A || A.n < 4) return "";
     return '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, jeu par jeu</span></div><b class="sv2-h">' + glHead(A, m.result === "V") + "</b>" + glCurve(A) +
       wpBilanHtml(m, glBilan(m)) + '<button class="acr wbl-more" data-a="sheet" data-k="mdg" data-v="' + esc(m.id) + '"><span class="acr-l"><b>Les chiffres du match</b><small>jeux tenus, breaks, le jeu d\'après un break, set par set</small></span>' + WP_GO + "</button>" +
-      '<span class="small md-note">Saisi au changement de côté, je compte les jeux. Avec la montre, je lis chaque point (1er point du jeu, échanges, balles de break).</span></div>';
+      '<span class="small md-note">Saisi au changement de côté, je compte les jeux. Avec la montre, je lis chaque point (1er point du jeu, échanges, balles de break).</span></div>' + flCardHtml(m);
   }
   var DET_MDG = function (v) {
     var m = S.matches.filter(function (x) { return x.id === v; })[0], A = glOf(m); if (!A) return null;
@@ -18374,6 +18374,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Les 5 têtes d'Ace du ressenti (Yann, 2/12 : « à répercuter dans toute l'appli »), les mêmes partout
   var FEEL_ACE = [["dort", { sx: 1.14, sy: .84 }, "zz"], ["decue", {}, "goutte"], ["repos", { smile: 12, open: 1 }, ""], ["joie", { cheek: 1, smile: 40, open: 1 }, "brille"], ["rire", { band: 1, cheek: 1 }, "feu"]];
   function feelFace(i, sz) { var f = FEEL_ACE[i]; return '<span class="fa-face ' + f[2] + '">' + aceX("feel:" + i, f[0], sz || 40, f[1], "st") + "</span>"; }
+  // 4.79.0 (Yann, maquette validée le 2/12 : « on le prévoit aussi sur la partie téléphone ») : ton ressenti au changement de côté,
+  // la même rangée que sur la montre (À plat, Dur, Bien) et la même réponse d'Ace (MonteePlay.feelCue / feelFollow : un seul calcul).
+  // Gardé dans S.mdLive.fp [{ k, tag : "|set|a-b" comme la montre, n : jeux joués au changement }], envoyé avec le match (wfeel).
+  var FL_K = [["f", 0, "À plat"], ["t", 1, "Dur"], ["b", 3, "Bien"]];
+  function mdFlTag(st) { var A = st.A; if (st.setOver) { var x = A.sets[st.set - 1] || { me: 0, him: 0 }; return "|" + st.set + "|" + x.me + "-" + x.him; } return "|" + (st.set + 1) + "|" + st.a + "-" + st.b; }
+  function mdFlNow(L, st) { var n = st.A.n, fp = L.fp || []; return { n: n, cur: fp.filter(function (x) { return x.n === n; })[0] || null, prev: fp.filter(function (x) { return x.n < n && n - x.n <= 3; }).pop() || null }; }
+  function mdFlCue(L, st, c) {
+    var F = mdFlNow(L, st), A = st.A, il = L.oppSexe === "F" ? "elle" : "il";
+    if (F.cur) {
+      var rec = A.games.slice(-4), close = function (a, b) { return a + 1 >= 6 && a + 1 - b >= 2; }, me = st.next === 0;
+      var r = MonteePlay.feelCue(F.cur.k, { prev: F.prev && F.prev.k, me: me, a: st.a, b: st.b, tight: st.a >= 4 && st.b >= 4 || me && close(st.a, st.b) || !me && close(st.b, st.a) || st.tbNow,
+        behind: st.b > st.a || st.a === st.b && st.sl > st.sw, won: rec.filter(function (g) { return g.w; }).length, n: rec.length, u: "jeux", bpm: 0, mins: Math.round((Date.now() - (L.at || Date.now())) / 60000), il: il });
+      return { m: r.m, cl: r.cl, tag: r.ey, b: r.t, p: r.s };
+    }
+    if (F.prev) { var aft = A.games.slice(F.prev.n), f = MonteePlay.feelFollow(F.prev.k, aft.filter(function (g) { return g.w; }).length, aft.length, "jeux"); if (f) return { m: f.ok ? "joie" : "concentree", cl: f.ok ? "g" : "i", tag: f.ey, b: f.t, p: c.s }; }
+    return null;
+  }
+  function mdFlRow(L, st) { var cur = mdFlNow(L, st).cur, k = cur && cur.k; return '<div class="md-card"><span class="md-eb">Tu te sens comment ?</span><div class="dx-feel md-fl ace-multi" role="group" aria-label="Ton ressenti">' + FL_K.map(function (x) { return '<button class="' + (k === x[0] ? "on" : "") + '" data-a="mdFl" data-v="' + x[0] + '" aria-pressed="' + (k === x[0]) + '">' + feelFace(x[1]) + "<span>" + x[2] + "</span></button>"; }).join("") + "</div></div>"; }
   function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
     var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.75.1 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
@@ -18435,8 +18453,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.72.0 (Yann, maquette validée 2/12) : le tableau des sets, qui sert ensuite, le jeu qui vient, Ace, ton plan, la pause en barre, et corriger sans reprendre
       var c = L.cue, plan2 = []; try { plan2 = (watchCoach(L.opp || "").plan || []).slice(0, 2); } catch (e) {}
       var nl = (L.last || []).length, cm = c.cl === "r" ? "reflexion" : c.cl === "y" ? "concentree" : "joie";
+      var fc = mdFlCue(L, st, c); // 4.79.0 : ta touche de ressenti, ou ce qui a suivi celle d'avant
       return '<div class="screen md dx">' + top("Changement de côté") + mdBoard(L, st) + '<div class="md-nx"><span>' + esc(mdNextLine(L, st)) + "</span></div>" +
-        dxSay("md:cue", cm, c.cl === "r" ? "r" : c.cl === "y" ? "i" : "g", c.tag, c.t, c.s, cm === "concentree" ? { band: 1 } : null) +
+        (fc ? dxSay("md:fl:" + fc.tag, fc.m, fc.cl, fc.tag, fc.b, fc.p, fc.m === "concentree" ? { band: 1 } : null) : dxSay("md:cue", cm, c.cl === "r" ? "r" : c.cl === "y" ? "i" : "g", c.tag, c.t, c.s, cm === "concentree" ? { band: 1 } : null)) + mdFlRow(L, st) +
         (plan2.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan2.map(function (x, i) { return '<div class="dx-pl' + (i ? "" : " f") + '"><i>' + (i + 1) + "</i><span><b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
         '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button>" +
         '<div class="dx-dock"><div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' + /* 4.75.1 : fixés en bas (recette de Yann) */
@@ -18555,6 +18574,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (rows ? '<div class="kw-rs"><span class="kw-rh">' + (won ? "Ce qui t'a fait gagner" : "Ce qui t'a coûté le match") + "</span>" + rows + "</div>" : "") +
       '<button class="kw-go" data-a="ace" data-v="mx:pourquoi:' + esc(m.id) + '">' + (won ? "On en parle" : "Ce qu'on fait maintenant") + "</button></div>";
   }
+  // ===== 4.79.0 (Yann, maquette validée le 2/12) : « Tes sensations », ton ressenti croisé avec ce qui a suivi (MonteePlay.feelAfter, un seul calcul) =====
+  var FL_W = { t: "Dur", f: "À plat", b: "Bien" };
+  function flSum(rows) { var w = 0, n = 0; rows.forEach(function (r) { w += r.aft.won; n += r.aft.n; }); return { won: w, n: n, p: n ? Math.round(w * 100 / n) : 0 }; }
+  // La leçon d'Ace : ce qui marche, le piège, puis une consigne. Deux phrases au plus, seulement quand l'écart avec ton match est net.
+  function flLesson(F) {
+    var u = F.u, tp = F.tot.n ? Math.round(F.tot.won * 100 / F.tot.n) : 0, by = function (k) { return F.rows.filter(function (r) { return r.k === k; }); }, out = [];
+    var T = flSum(by("t")), B = flSum(by("b")), Fl = flSum(by("f")), b0 = by("b").sort(function (x, y) { return x.aft.won / x.aft.n - y.aft.won / y.aft.n; })[0];
+    if (T.n >= 4 && T.p >= tp + 5) out.push("<b>Quand tu dis dur, tu te relèves</b> : " + T.won + " " + u + " sur " + T.n + " juste après, au-dessus de ton match (" + tp + " %). Ta routine marche, garde-la.");
+    else if (T.n >= 4 && T.p <= tp - 5) out.push("<b>Quand tu dis dur, ça continue de filer</b> : " + T.won + " " + u + " sur " + T.n + " juste après. <b>La prochaine fois :</b> souffle long et une seule cible, dès le changement de côté.");
+    if (B.n >= 4 && B.p <= tp - 10) out.push("<b>Le piège, c'est quand ça va bien</b> : à " + esc(b0.sc) + ", " + b0.aft.won + " " + u + " sur " + b0.aft.n + " derrière. <b>Pour la suite :</b> quand tu dis bien, même routine et même cible qu'à 30-30, même à 30-0.");
+    if (out.length < 2 && Fl.n >= 4 && Fl.p <= tp - 5) out.push("<b>À plat, ça a lâché</b> : " + Fl.won + " " + u + " sur " + Fl.n + " juste après. Bois à chaque changement de côté dès le 2e set, pas quand ça va mal.");
+    if (!out.length) out.push("<b>Tes sensations collent au score</b> : rien ne décroche après tes touches (" + tp + " % sur le match). Continue de les noter : c'est sur plusieurs matchs que je vois ce qui revient.");
+    return out;
+  }
+  // Tes sensations sur tes 6 derniers matchs (Montée+) : combien de fois chaque touche, et ce que tu gagnes juste après
+  function flHist(m) {
+    var L = knownMatches(false).filter(function (x) { return x.wfeel && x.wfeel.length && x.date && (!m.date || x.date <= m.date); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(-6), R = {};
+    L.forEach(function (x) { var F = MonteePlay.feelAfter(x.wfeel, x); if (!F) return; F.rows.forEach(function (r) { var o = R[r.k] = R[r.k] || { k: r.k, c: 0, w: 0, n: 0, late: 0 }; o.c++; o.w += r.aft.won; o.n += r.aft.n; if (r.set >= 2) o.late++; }); });
+    return { nM: L.length, rows: ["t", "f", "b"].map(function (k) { return R[k]; }).filter(function (o) { return o && o.c >= 2 && o.n; }) };
+  }
+  function flCardHtml(m) {
+    var F = m.wfeel && m.wfeel.length ? MonteePlay.feelAfter(m.wfeel, m) : null; if (!F) return "";
+    var cls = { t: "t", f: "f", b: "b" }, tp = F.tot.n ? Math.round(F.tot.won * 100 / F.tot.n) : 0;
+    var row = function (r) { var p = Math.round(r.aft.won * 100 / r.aft.n); return '<div class="lc-r rs-r"><span class="rs-p ' + cls[r.k] + '">' + FL_W[r.k] + '</span><span class="grow"><b>' + esc(r.sc) + " au " + wpSetN(r.set) + "</b><small>" + (r.bef.n ? "avant : " + uN(r.bef.won, F.u) + " sur " + r.bef.n : "au début du set") + '</small></span><span class="rs-v ' + (p >= tp ? "g" : "r") + '">' + r.aft.won + "/" + r.aft.n + "</span></div>"; };
+    var H = flHist(m), lk = PLUS_LOCK();
+    var hist = H.nM >= 2 && H.rows.length ? '<div class="kp-enc rs-plus"><div class="kp-eh">Sur tes ' + H.nM + ' derniers matchs<span class="wpt y">Montée+</span></div>' +
+      (lk ? '<p class="small rs-inv">' + plusInv("Avec Montée+, je suis tes sensations match après match : quand « dur » te réussit, et où « à plat » revient.") + "</p>" :
+        H.rows.map(function (o) { var p = Math.round(o.w * 100 / o.n); return '<div class="lc-r rs-r"><span class="rs-p ' + cls[o.k] + '">' + FL_W[o.k] + '</span><span class="grow"><b>' + plural(o.c, "fois", "fois") + (o.late === o.c ? ", toutes au 3e set" : "") + "</b><small>" + (o.late === o.c ? "ton vrai sujet : le physique" : p >= 50 ? "tu repars presque toujours" : "ça te coûte des " + F.u) + '</small></span><span class="rs-v ' + (p >= 50 ? "g" : "r") + '">' + p + " %</span></div>"; }).join("")) + "</div>" : "";
+    return '<div class="card kw rs-card"><div class="wp-h"><span class="eyebrow">Tes sensations</span><span class="small">' + plural(F.rows.length, "notée", "notées") + (m.wev ? " à la montre" : " au changement de côté") + "</span></div>" +
+      '<div class="kp-enc"><div class="kp-eh">Les ' + F.span + " jeux d'après<b>" + F.u + " pour toi</b></div>" + F.rows.map(row).join("") +
+      '<div class="lc-r rs-r rs-ref"><span class="grow"><b>Sur tout le match</b><small>pour comparer</small></span><span class="rs-v">' + F.tot.won + "/" + F.tot.n + " · " + tp + " %</span></div></div>" +
+      '<p class="kw-p rs-say">' + flLesson(F).join("<br>") + "</p>" + hist + "</div>";
+  }
+  function uN(n, u) { return u === "jeux" ? plural(n, "jeu", "jeux") : plural(n, "point"); }
   // Tes moments clés, dans l'ordre, set par set : gagné, perdu, perdu sur ta faute de service
   function wpKeyHtml(m, W) {
     var K = W.P.key; if (!K || K.all.n < 12) return "";
@@ -18583,7 +18636,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function wpHtml(m) {
     var W = wpOf(m); if (!W) return "";
     var lk = PLUS_LOCK() && !mdmMatch(m); // 4.31.0 (Yann : « que le gratuit ne se dise pas que j'abuse ») : ce match en entier est gratuit ; Montée+ = tes matchs dans le temps
-    var s = (lk ? "" : chHtml(m, false)) + (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
+    var s = (lk ? "" : chHtml(m, false)) + (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + flCardHtml(m) + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
     s += wpBilanHtml(m) + wpMoreRow(m); // 4.31.0 : le bilan d'Ace d'abord, les chiffres (jeux, lignes, sections) dans la feuille
     var hL = wpHist(m, 6); if (!lk && hL.length >= 3) s += '<div class="wp-h wp-h2"><span class="eyebrow">Ton service, match après match</span><span class="small">' + hL.length + ' matchs</span></div>' + wpTrend(hL, m) + '<button class="acr" data-a="ace" data-v="mx:pareil:' + esc(m.id) + '"><span class="acr-l"><b>C\'est pareil sur mes derniers matchs ?</b><small>ce qui revient, ce qui progresse</small></span>' + WP_GO + '</button>';
     var chL = lk ? chHtml(m, true) : ""; s += chL; // 4.49.0 : le chantier, en gratuit : son nom, le suivi avec Montée+ (un seul encart, avec « c'est pareil »)
@@ -18809,12 +18862,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return k === "t" ? "Et à la montre, tu as dit <b>dur</b> à " + esc(at) + ". C'est là qu'on met ta routine de 15 secondes, pas plus tard." : "À la montre, tu t'es dit <b>à plat</b> à " + esc(at) + ". Regarde si ton service a suivi à ce moment-là : c'est le signe le plus fiable.";
   }
   // Les questions qu'un joueur se pose après son match, seulement celles où Ace a du vrai à dire, la plus utile d'abord
-  var WP_Q = { moments: "C'est quoi, mes moments clés ?", pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
+  var WP_Q = { moments: "C'est quoi, mes moments clés ?", pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", sens: "Et mes sensations ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
   function wpQLab(topic, m) { return (m && m.result === "V" && WP_Q[topic + "_v"]) || WP_Q[topic] || ""; }
   function wpQs(m, skip) {
     var W = wpOf(m); if (!W) return [];
-    var P = W.P, won = m.result === "V", L = ["bascule", "service", "retour", "tete", "physique", "garde", "travaille", "pareil", "rejoue"];
-    var has = { bascule: !!W.turn, service: P.srv.n >= 10, retour: P.ret.n >= 10, tete: P.hot.srv.n + P.hot.ret.n >= 8, physique: P.sets.length >= 2, garde: true, travaille: !won || !!W.next, pareil: wpHist(m, 6).length >= 3, rejoue: !won && !!m.opp && !isAnon(m.opp) };
+    var P = W.P, won = m.result === "V", L = ["bascule", "sens", "service", "retour", "tete", "physique", "garde", "travaille", "pareil", "rejoue"];
+    var has = { bascule: !!W.turn, service: P.srv.n >= 10, retour: P.ret.n >= 10, tete: P.hot.srv.n + P.hot.ret.n >= 8, physique: P.sets.length >= 2, sens: !!(m.wfeel && m.wfeel.length && MonteePlay.feelAfter(m.wfeel, m)), garde: true, travaille: !won || !!W.next, pareil: wpHist(m, 6).length >= 3, rejoue: !won && !!m.opp && !isAnon(m.opp) };
     var bad = W.rows.filter(function (r) { return r.bad; })[0], top = bad ? { kfirst: "service", kdf: "service", first: "service", bp: "service", hot: "tete", run: "tete", set: "physique", rally: "travaille" }[bad.id] : null;
     if (top) L = ["bascule", top].concat(L.filter(function (t) { return t !== "bascule" && t !== top; }));
     return L.filter(function (t) { return has[t] && t !== skip; }).map(function (t) { return [wpQLab(t, m), "mx:" + t + ":" + m.id, null, null, t === "pareil" ? "plus" : null]; });
@@ -18884,6 +18937,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (P.reb.n >= 4) rt2.push({ l: "Après un jeu perdu", s: "jeu suivant gagné", v: P.reb.won + "/" + P.reb.n, cl: P.reb.won * 2 >= P.reb.n ? "g" : "r" });
       var ft = wpFeelTx(m, "t"); if (ft) A.push(ft);
       XH += wpPressHtml(m, lk) + cardRows("Les moments", rt2, "run");
+    } else if (topic === "sens") { // 4.79.0 : la même leçon que la carte « Tes sensations »
+      mood = "concentree"; var Fs = MonteePlay.feelAfter(m.wfeel || [], m);
+      if (Fs) { A = A.concat(flLesson(Fs)); XH += cardRows("Tes sensations", Fs.rows.map(function (r) { var p = Math.round(r.aft.won * 100 / r.aft.n); return { l: FL_W[r.k] + " à " + esc(r.sc), s: "au " + wpSetN(r.set) + ", les " + Fs.span + " jeux d'après", v: r.aft.won + "/" + r.aft.n, cl: p * Fs.tot.n >= Fs.tot.won * 100 ? "g" : "r" }; })); }
     } else if (topic === "physique") {
       mood = "concentree";
       var C = P.curve, timed = C.every(function (x) { return x[0] != null; }), end = timed ? C[C.length - 1][0] : C.length, cut = end * 2 / 3;
@@ -23213,9 +23269,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.77.0", // 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.81.0", // 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.76 (Yann, 2/12/2026, audit de la montre validé) : seulement sur iPhone (la montre est une Apple Watch)
+      // 4.81 (Yann, 2/12/2026, maquette validée) : ton ressenti au changement de côté, sur la montre et le téléphone
+      { hero: true, title: "Montée 4.81", text: "Dis à Ace comment tu te sens au changement de côté : il te répond tout de suite, avec ton score et tes derniers points." },
+      { tag: "Nouveau", tone: "rose", title: "Dur, à plat, bien", text: "Une touche au changement de côté, sur la montre ou le téléphone : Ace te donne une consigne pour le jeu d'après, puis te dit ce qui a suivi. Après le match, la carte « Tes sensations » montre ce que tu as ressenti, et ce qui s'est vraiment passé juste après." },
       // 4.77 (Yann, 2/12/2026, maquette validée) : un abandon en cours de match
       { hero: true, title: "Montée 4.77", text: "Un adversaire qui abandonne en plein match ? Ton match est enregistré comme il faut, avec « ab. » dans le score." },
       { tag: "Nouveau", tone: "rose", title: "L'abandon", text: "Pendant un match suivi, touche ••• puis « Julie abandonne » ou « J'abandonne » : le score s'arrête là et part avec « ab. », comme sur Ten'Up. Sur la montre, c'est dans « Terminer »." }
@@ -24447,6 +24506,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdSet: function (el) { var v = el.dataset.v.split(":"), D = UI.mdNew = UI.mdNew || {}; if (v[0] === "f") D.f = +v[1]; else D.fmt = v[1]; render(); },
     mdPast: function () { var D = UI.mdNew || {}; UI.mmPrefill = { opp: D.opp || "", rank: D.rank || "", oid: D.oid || null }; UI.draft = null; go("match/new"); },
     mdTbStep: function (el) { var v = el.dataset.v.split(":"), T = UI.mdTb = (UI.mdTb || [0, 0]).map(function (x) { return +x || 0; }); T[+v[0]] = Math.max(0, Math.min(40, T[+v[0]] + (+v[1]))); haptic("light"); render(); },
+    mdFl: function (el) { var L = S.mdLive; if (!L || !L.G) return; var st = mdState(), n = st.A.n, k = el.dataset.v, fp = (L.fp || []).filter(function (x) { return x.n !== n; }), was = (L.fp || []).filter(function (x) { return x.n === n; })[0];
+      if (!was || was.k !== k) fp.push({ k: k, tag: mdFlTag(st), n: n }); L.fp = fp; save(); haptic("light"); render(); },
     mdFeel: function (el) { if (!S.mdLive) return; var v = +el.dataset.v; S.mdLive.feel = S.mdLive.feel === v ? null : v; save(); haptic("light"); render(); },
     shvFmtP: function (el) { UI.shvF = el.dataset.v === "916" ? "916" : "45"; render(); },
     shareNow: function (el) { var m = mById(el.dataset.v); if (!m) return; UI.shv = winShareV(m); UI.shvF = UI.shvF === "916" ? "916" : "45"; haptic("light"); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shvSend(); }); },
@@ -24459,7 +24520,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (st.stbNext) L.G.s.push({ g: "", tb: [a, b] }); else { var cur = L.G.s[L.G.s.length - 1]; cur.g += a > b ? "1" : "0"; cur.tb = [a, b]; }
       UI.mdTb = null; haptic("light"); if (mdState().over) { L.cue = null; save(); render(); } else mdCueOpen(L); },
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
-    mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
+    mdUndo: function () { var L = S.mdLive; if (L && L.ab) { L.ab = null; save(); render(); return; } if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; if (L.fp) { var n2 = mdState().A.n; L.fp = L.fp.filter(function (x) { return x.n <= n2; }); } /* 4.79.0 : un ressenti noté sur des jeux corrigés part avec eux */ save(); render(); },
     mdGo: function () { go("direct"); },
     // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
     mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
@@ -24478,6 +24539,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdSave: function () { var L = S.mdLive; if (!L) return; var st = mdState(), A = st.A; UI.mdRev = null;
       UI.mmPrefill = { opp: L.opp || "", rank: L.rank || "", r: L.ab ? (L.ab === "opp" ? "V" : "D") : st.sw > st.sl ? "V" : "D", score: mdScoreAb(L, A), minutes: Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), oid: L.oid || null, gl: L.G, live: "md", plId: L.oid || null, feel: L.feel || null };
       if (L.wpre) UI.mmPrefill = Object.assign({}, L.wpre, { gl: L.G, live: "md", plId: L.oid || null, feel: L.feel || null }); // 4.76 : un match de la montre garde tout ce qu'elle a mesuré
+      var fl = (L.fp || []).map(function (x) { return x.k + x.tag; }); if (fl.length) UI.mmPrefill.wfeel = (UI.mmPrefill.wfeel || []).concat(fl).slice(0, 40); // 4.79.0 : ton ressenti au changement de côté
       // 4.72.0 (Yann, « qu'il ne les perde pas ») : le match en direct reste gardé tant que la fiche n'est pas enregistrée (avant : effacé dès l'ouverture du formulaire)
       UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
     apTrain: function () { UI.actPlus = false; UI.draft = null; go("entrainement/new"); },

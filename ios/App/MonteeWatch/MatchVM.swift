@@ -52,6 +52,8 @@ struct Live: Codable {
     var cueCache: Cue? = nil
     /// 4.68 (Yann, 1/12) : ton ressenti au changement de côté (« t » tendu, « b » bien, « f » fatigué) : « k|set|jeux », envoyé à l'iPhone pour Ace
     var feel: [String]? = nil
+    /// 4.79 : le jeu (gi) de chaque touche de ressenti, par « |set|jeux », pour savoir ce qui l'a suivie
+    var feelG: [String: Int]? = nil
     /// 4.68 (Yann, 1/12, maquette 2 validée) : comment le point s'est joué, « indice dans ev » + « w » (coup gagnant du gagnant du point)
     /// ou « f » (faute directe de celui qui le perd). Rien touché en 3 s = faute provoquée, rien n'est noté.
     var how: [String]? = nil
@@ -363,6 +365,7 @@ final class MatchVM: ObservableObject {
         var f = (l.feel ?? []).filter { !$0.hasSuffix(tag) }
         f.append(k + tag)
         l.feel = f
+        var g = l.feelG ?? [:]; g[tag] = M.gi; l.feelG = g
         live = l
         save()
         buzz(.click)
@@ -375,6 +378,26 @@ final class MatchVM: ObservableObject {
     func feelNow(_ M: MatchState) -> String? {
         let tag = feelTag(M)
         return live?.feel?.last(where: { $0.hasSuffix(tag) }).map { String($0.prefix(1)) }
+    }
+
+    /// 4.79.0 (Yann, maquette validée le 2/12) : Ace répond à ta touche (même règles que le téléphone, Engine.swift feelCue),
+    /// ou, si tu n'as rien touché à ce changement, il te dit ce qui a suivi ta touche du changement d'avant
+    func feelCard(_ M: MatchState) -> FeelCue? {
+        guard let l = live else { return nil }
+        let G = l.feelG ?? [:]
+        let prev = (l.feel ?? []).compactMap { e -> (String, Int)? in
+            let tg = String(e.dropFirst()); guard let g = G[tg], g < M.gi, M.gi - g <= 3 else { return nil }; return (String(e.prefix(1)), g)
+        }.max { $0.1 < $1.1 }
+        if let k = feelNow(M) {
+            let a = M.games[0], b = M.games[1], me = M.server == 0
+            func closes(_ x: Int, _ y: Int) -> Bool { x + 1 >= 6 && x + 1 - y >= 2 }
+            let r = pointsSince(M, fromGi: M.gi - 2), sw = M.setsWon
+            let mins = max(0, Int((Date().timeIntervalSince(l.t0) - (l.pausedTotal ?? 0)) / 60))
+            return feelCue(k, prev: prev?.0, me: me, a: a, b: b, tight: (a >= 4 && b >= 4) || (me && closes(a, b)) || (!me && closes(b, a)) || M.inTB,
+                           behind: b > a || (a == b && sw[1] > sw[0]), won: r.won, n: r.n, bpm: Int(Workout.shared.bpm.rounded()), mins: mins, il: her ? "elle" : "il")
+        }
+        if let p = prev { let r = pointsSince(M, fromGi: p.1); return feelFollow(p.0, won: r.won, n: r.n) }
+        return nil
     }
 
     func undo() {

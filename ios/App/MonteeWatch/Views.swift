@@ -1868,7 +1868,10 @@ struct ChangeView: View {
                         }
                     }
                 }
-                if let c = vm.cue(M) {
+                if let f = vm.feelCard(M) {
+                    // 4.79.0 (Yann, maquette validée le 2/12) : Ace répond à ton ressenti, ou dit ce qui a suivi ta touche d'avant
+                    FeelCueCard(f: f, s: f.s.isEmpty ? (vm.cue(M)?.s ?? "") : f.s)
+                } else if let c = vm.cue(M) {
                     // 3.42 : une seule carte, choisie selon le score ou les chiffres du match
                     // 4.7 (maquette validée) : c'est Ace qui la dit, avec sa tête du moment ; carte neutre, la couleur en accent
                     HStack(alignment: .top, spacing: 7) {
@@ -1883,7 +1886,7 @@ struct ChangeView: View {
                     .padding(.vertical, 9).padding(.leading, 6).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.card))
                 }
-                if vm.cue(M) == nil, (vm.live?.plan ?? []).isEmpty, let t = changeLine(M) { Quote(t: t, ace: true) }
+                if vm.cue(M) == nil, vm.feelCard(M) == nil, (vm.live?.plan ?? []).isEmpty, let t = changeLine(M) { Quote(t: t, ace: true) }
                 // 4.68 (Yann, 1/12) : ton ressenti en une touche ; Ace s'en sert dans l'analyse du match sur l'iPhone
                 FeelRow(M: M)
                 // 4.76 (audit montre) : tout tient sur le 1er écran : chrono, Ace, ressenti, Reprendre ; le plan, le duel et ↶ en dessous
@@ -2017,6 +2020,25 @@ struct FeelFace: View {
         .accessibilityHidden(true)
     }
 }
+/// 4.79.0 : la carte d'Ace qui répond à ton ressenti, au même endroit et du même dessin que la consigne du moment
+struct FeelCueCard: View {
+    let f: FeelCue
+    let s: String
+    var body: some View {
+        let col = FEELS.first { $0.0 == f.k }?.2 ?? .balle
+        HStack(alignment: .top, spacing: 7) {
+            AceBall(mood: f.m, size: 38, replay: true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(f.ey.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(f.ey.hasPrefix("Depuis") ? (f.ok ? .gazon : .balle) : col)
+                Text(f.t).font(.system(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                if !s.isEmpty { Text(s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
+        .padding(.vertical, 9).padding(.leading, 6).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.card))
+    }
+}
+
 /// 4.68 : « Comment tu te sens ? » : tendu, bien, fatigué. Une touche, rien d'obligatoire ; 4.73 : la tête d'Ace qui va avec
 struct FeelRow: View {
     let M: MatchState
