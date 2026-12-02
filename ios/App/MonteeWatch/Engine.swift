@@ -160,6 +160,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev]) -> MatchState {
                     M.change = true; M.setBreak = true; M.rest = 120
                 } else if g[0] == 6 && g[1] == 6 {
                     M.inTB = true; M.superTB = false; M.tbFirst = serverFor(M.gi, srv0)
+                    M.change = true; M.rest = 25   // 4.73 (Yann, 2/12) : à 6-6, Ace dit comment aborder le tie-break (25 s, reprise toute seule)
                 } else if tot % 2 == 1 {
                     M.change = true; M.rest = tot == 1 ? 0 : 90
                 }
@@ -295,6 +296,11 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
             out.append(Cue(id: "set-won", fromWatch: true, t: M.setsWon[0] == 1 && M.setsWon[1] == 0 ? "Un set à zéro !" : "Set gagné !",
                            s: me.pts >= 12 && pct(me.firstIn, me.pts) >= 60 ? "\(pct(me.firstIn, me.pts)) % de 1res balles : continue comme ça." : "Même plan, même rythme. Il va réagir.", prio: 20))
         }
+    }
+    // --- 4.73 (Yann, 2/12) : avant le tie-break et le super tie-break, la phrase d'Ace (même idée que sur le téléphone)
+    if M.inTB && M.pts == [0, 0] {
+        if M.superTB { out.append(Cue(id: "stb-go", fromWatch: false, t: "On remet les compteurs à zéro", s: "Les 3 premiers points donnent le ton : vise large en retour et pars devant. Premier à 10.", prio: 40)) }
+        else { out.append(Cue(id: "tb-go", fromWatch: false, t: "Tie-break : point par point", s: "Entre chaque point, ta routine. 1re balle avec de la marge.", prio: 40)) }
     }
     // --- 4.68 : le reset du 3-3 au tie-break (le changement de côté tombe pile à 3-3)
     if M.tbReset {

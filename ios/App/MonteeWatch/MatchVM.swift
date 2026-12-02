@@ -305,7 +305,9 @@ final class MatchVM: ObservableObject {
         live = l
         save()
         // 3.47 (retour testeur) : sentir sans regarder : ton point ≠ son point ≠ faute ; changement de côté et fin de set bien marqués
-        if M.winner != nil { buzz(.success); DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { WKInterfaceDevice.current().play(.success) } }
+        // 4.73 (Yann, 2/12) : victoire = vibration de fête (trois « succès » en cascade) ; défaite = une seule tape douce
+        if M.winner == 0 { buzz(.success); for k in 1...2 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(k)) { WKInterfaceDevice.current().play(.success) } } }
+        else if M.winner != nil { buzz(.click) }
         else if M.setBreak { buzz(.notification) }
         else if M.change { buzz(.start) }
         else if e == .fault { buzz(M.second ? .retry : .directionDown) }   // 1re faute : « retry » ; double faute = son point

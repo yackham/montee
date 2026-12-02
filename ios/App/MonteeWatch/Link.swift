@@ -182,7 +182,7 @@ struct WAnnCtx: Codable, Hashable {
 struct OutAnn: Codable { var kind = "ann"; var t0: Double; var felt: [String]; var s: String?; var i: Bool?; var rk: String? }
 
 /// 4.7 : ce que rapporte une victoire contre le prochain adversaire (n = son nom)
-struct WWinPts: Codable, Hashable { var n: String; var g: Int }
+struct WWinPts: Codable, Hashable { var n: String; var g: Int; var p: Bool? = nil }  // 4.73 : p = une victoire serait une perf
 /// 3.81 : ton match du jour (match prévu, tour de tournoi, rencontre par équipes)
 struct WDay: Codable, Hashable { var k: String? = nil; var t: String; var r: String? = nil; var s: String? = nil; var time: String? = nil; var st: String? = nil; var oid: String? = nil }
 /// 3.81 : ton dernier match (moins de 3 jours) pour l'après-match
