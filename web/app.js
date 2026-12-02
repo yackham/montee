@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.74.0",
+    VERSION: "4.75.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1854,6 +1854,36 @@
   }
   var WAIT_P = '<span class="op-wait" role="status" aria-label="Lecture de sa fiche Ten\'Up">' + '<span class="rally-l" aria-hidden="true"><i></i></span>Lecture…</span>';
   var TR_KIND = "tournoi"; // 3.44.2 : en indivs, une victoire rapporte aussi le bonus championnat
+  // 4.75.0 (Yann, 2/12) : SI TU GAGNES TOUT CE QUI RESTE dans une poule, en un seul calcul (E.project avec toutes les victoires d'un coup) :
+  // le quota de victoires comptées, le bonus championnat et le bonus sans défaite jouent ensemble, au lieu d'additionner les gains un par un.
+  function trAllWin(t) {
+    var c = ctx(), p = c.proj; if (p.status === "top" || !p.next) return null;
+    var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }), td = E.iso(today()), k = t.kind === "champ" ? "champ" : "tournoi";
+    var fk = left.map(function (x, i) { var r = T.normRank(rkOn(x, x.day) || x.rank || ""); return E.idx(r) == null ? null : { id: "_allw" + i, date: td, result: "V", oppRank: r, kind: k, opp: trNm(x.name) }; });
+    if (!fk.length || fk.some(function (f) { return !f; })) return null;
+    var a = E.project(allMatches().concat(fk), c.cur, c.sex, c.opts), gain = a.next.total - p.next.total;
+    var late = left.some(function (x) { return !x.day || E.parseDate(String(x.day).slice(0, 10)) >= p.release; });
+    return { n: left.length, gain: gain, now: p.next.total, after: a.next.total, norme: p.next.norme, label: p.next.label, up: a.status === "montee" && p.status !== "montee", upTo: a.projected, already: p.status === "montee", late: late, release: p.release, rows: E.releaseDiff(p.next, a.next) };
+  }
+  // 4.75.0 : la carte « Si tu gagnes tes N matchs » de la poule, au style de « Ce qui se joue pour toi » (barre à repère, balle visée)
+  function poolWinHtml(A) {
+    var rk = '<span class="rk-tag">' + esc(A.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
+    var when = A.late ? "à la sortie qui suit ton dernier match" : "à la prochaine sortie, " + flong(A.release);
+    var txt = A.up ? "<b>+" + A.gain + pts(A.gain) + "</b> : tu passes la norme, montée " + when + "." : A.after < A.norme ? "Il te manquera ensuite <b>" + (A.norme - A.after) + " pts</b> pour monter " + rk + "." : "Ton bilan passe à " + A.after + " / " + A.norme + ".";
+    var over = A.after >= A.norme, den = over ? A.after * 1.12 : A.norme, pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
+    var p0 = pct(A.now), p1 = pct(A.after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
+    // le détail à plat : tes victoires d'abord, puis les bonus, puis (en une ligne) les victoires plus faibles qui sortent du quota
+    var win = A.rows.filter(function (r) { return r.k === "in"; }), bon = A.rows.filter(function (r) { return r.k === "bonus"; }), out = A.rows.filter(function (r) { return r.k !== "in" && r.k !== "bonus"; });
+    var row = function (l, v) { return '<div class="awn-r"><span>' + l + "</span><b" + (v < 0 ? ' class="t"' : "") + ">" + (v > 0 ? "+" : "−") + Math.abs(v) + "</b></div>"; };
+    var rows = win.map(function (r) { var m = r.w.m; return row((/^_allw/.test(m.id) ? "Victoire contre " : "Revient dans ton bilan : ") + esc(nameCase(m.opp || "un joueur")) + ' <b class="rk-tag">' + esc(m.oppRank) + "</b>", r.pts); }).join("") +
+      bon.map(function (r) { return row(esc(r.label), r.pts); }).join("") +
+      (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
+    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + "</span></div>" +
+      '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn' + (A.up ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
+      '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
+      '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
+  }
   function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + r.time : "") : "date à venir"; }
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
@@ -5101,6 +5131,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (pot > 0 && c.proj.status !== "top" && c.proj.next) { var now = c.proj.next.total, nm = c.proj.next.norme, pc = Math.min(100, Math.round(now * 100 / Math.max(1, nm))), pc2 = Math.min(100, Math.round((now + pot) * 100 / Math.max(1, nm)));
         trB = '<div class="card tq-bil"><div class="tq-bh"><span class="eyebrow id-pill id-dot c-dur">Ton bilan ' + esc(lab(tgtI)) + '</span><b>' + now + ' → <span style="color:var(--gazon)">' + (now + pot) + "</span> / " + nm + '</b></div><span class="tq-bar"><i style="width:' + pc + '%"></i><i class="p" style="width:' + Math.max(0, pc2 - pc) + '%"></i></span><span class="small">' + (now + pot >= nm ? "Si tu gagnes tous tes matchs prévus, tu passes la norme " + esc(lab(tgtI)) + "." : "Si tu gagnes tous tes matchs prévus.") + "</span></div>";
       }
+      if (poule) { var AW = trAllWin(t); if (AW) trB = AW.gain > 0 ? poolWinHtml(AW) : ""; }
       var bil = ren ? trB : trB ? dockAce(trB, trS, trT, null, (poule ? "poule:" : "tour:") + t.id) : coachBubble(trS, trT); // 3.73
       if (t.ins) s += '<div class="ins-st"><span class="ins-p' + (t.wait ? " w" : t.ins.due > 0 ? " d" : "") + '">' + esc(insLab(t)) + "</span><span class=\"small\">" + esc([t.ins.cat, t.ins.club && t.ins.club !== t.ins.city ? insCase(t.ins.club) : "", insCase(t.ins.city || "")].filter(Boolean).join(" · ")) + '</span></div>';
       // 4.22.0 (Yann, choix B) : deux onglets, « Mon tournoi » (bilan, chemin ou poule) et « Infos pratiques » (lieu, juge-arbitre, indispos, paiement)
@@ -11941,7 +11972,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var names = left.map(function (x) { return nameCase(x.name); }), played = P.st.some(function (x) { return x.v + x.d > 0; });
       var who = left.length === 1 ? "Reste " + names[0] : "Restent " + names.slice(0, -1).join(", ") + " et " + names[names.length - 1];
       var top = played && pos ? (pos === 1 ? "Tu es 1er de ta poule" + (jk("pl-1", true) ? " (tu peux le glisser dans la conversation, l'air de rien)" : "") + ". " : "Tu es " + pos + "e de ta poule. ") : "";
-      var gain = now < nm && now + pot >= nm ? " : " + (left.length > 1 ? "gagne les " + left.length : "gagne-le") + " et tu passes la norme " + esc(nx.label) + "." : pot > 0 ? " : jusqu'à +" + pot + " pts pour ton bilan " + esc(nx.label) + "." : ".";
+      var AW = trAllWin(t), gl = left.length > 1 ? "gagne les " + left.length : "gagne-le";
+      var gain = AW ? (AW.up ? " : " + gl + " et tu montes " + esc(lab(AW.upTo)) + "." : AW.gain > 0 ? " : " + gl + " et ton bilan " + esc(nx.label) + " prend +" + AW.gain + " pts." : ".") : now < nm && now + pot >= nm ? " : " + gl + " et tu passes la norme " + esc(nx.label) + "." : pot > 0 ? " : jusqu'à +" + pot + " pts pour ton bilan " + esc(nx.label) + "." : ".";
       return [{ id: "pl:" + t.id + ":" + pos + ":" + left.length, mood: pos === 1 && played ? "joie" : "concentree", fresh: true, t: "<b>" + top + esc(who) + "</b>" + gain, act: { l: "Je joue qui d'abord ?", a: "ace", v: "poule:" + t.id } }];
     }
     var r = (t.rounds || []).filter(function (x) { return !x.res; })[0]; if (!r) return [];
