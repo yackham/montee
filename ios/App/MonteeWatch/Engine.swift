@@ -60,6 +60,9 @@ struct MatchState {
     var last = ""           // dernière action, pour le bouton Annuler
     var server = 0
 
+    /// 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super tie-break : le moment où les tie-breaks basculent (même seuil que l'analyse de l'iPhone)
+    var tbReset: Bool { inTB && winner == nil && pts[0] == pts[1] && pts[0] == (superTB ? 5 : 3) }
+
     var setsWon: [Int] { [sets.filter { $0.a > $0.b }.count, sets.filter { $0.b > $0.a }.count] }
 
     /// Balle de break : le relanceur mène dans un jeu normal (30-40, 15-40, 0-40, avantage)
@@ -292,6 +295,10 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0) -> [Cue] {
             out.append(Cue(id: "set-won", fromWatch: true, t: M.setsWon[0] == 1 && M.setsWon[1] == 0 ? "Un set à zéro !" : "Set gagné !",
                            s: me.pts >= 12 && pct(me.firstIn, me.pts) >= 60 ? "\(pct(me.firstIn, me.pts)) % de 1res balles : continue comme ça." : "Même plan, même rythme. Il va réagir.", prio: 20))
         }
+    }
+    // --- 4.68 : le reset du 3-3 au tie-break (le changement de côté tombe pile à 3-3)
+    if M.tbReset {
+        out.append(Cue(id: "tb-reset", fromWatch: false, t: "Reset du 3-3", s: "15 secondes. Une longue expiration, choisis ta cible, 1re balle au corps.", prio: 30))
     }
     // --- Le moment du match
     if streak <= -3 {

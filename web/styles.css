@@ -8200,6 +8200,12 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ace-cont-n { background: var(--on-balle, #15170F); color: var(--balle); }
 .ace-cont-t small { color: color-mix(in srgb, var(--on-balle, #15170F) 78%, transparent); }
 .ace-cont-x { background: radial-gradient(circle, color-mix(in srgb, var(--on-balle, #15170F) 14%, transparent) 15px, transparent 16px); color: var(--on-balle, #15170F); }
+/* 4.68.0 (lot 5) : la carte « Nouveau match » quand Ace a regardé le match à la montre */
+.card.an-home a.an-hrow { text-decoration: none; color: inherit; align-self: stretch; }
+.card.an-home a.an-hrow .grow { flex: 1; }
+.card.an-home .kw-say p { font-size: 16px; }
+.card.an-home .kw-go { margin-top: 2px; }
+
 /* 4.68 (Yann, 1/12) : écran Sortie : le haut en 3 repères (plus de doublon avec « Ton classement » de l'accueil), une ligne par piste,
    feuille « Ton bilan au … » en encarts (ce qui a bougé depuis la dernière sortie, ce qui compte). Sans contour, accents par le texte. */
 .card.pj-reps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px; }

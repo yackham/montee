@@ -1213,6 +1213,8 @@ struct MatchView: View {
             EndView(M: M)
         } else if vm.needsThird {
             ThirdSetView(M: M)
+        } else if vm.live?.howAsk != nil || vm.live?.howDone != nil {
+            HowView(M: M).id(vm.live?.howAsk ?? -1)   // 4.68 : « Comment ? » d'abord, puis le changement de côté
         } else if vm.showChange {
             ChangeView(M: M)
         } else {
@@ -1342,14 +1344,20 @@ struct ScoreHeader: View {
             }
             .frame(width: 58, alignment: .leading)
             Spacer(minLength: 0)
-            if let imp = M.importance, !imp.mine, !(M.inTB && M.superTB) {
+            if M.tbReset {
+                // 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super : 15 s, souffle, cible
+                Text("RESET · 15 S").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(Color.balle.opacity(0.16)))
+                    .fixedSize()
+            } else if let imp = M.importance, !imp.mine, !(M.inTB && M.superTB) {
                 // 3.56 (maquette 9) : point important à sauver : le rappel tête et corps
                 Text("RESPIRE").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(goalColor("tet"))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(goalColor("tet").opacity(0.16)))
                     .fixedSize()
             }
-            if M.inTB && M.superTB {
+            if M.inTB && M.superTB && !M.tbReset {
                 Text("SUPER TB").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
@@ -1528,6 +1536,8 @@ struct MatchMenu: View {
                 }.buttonStyle(.plain)
                 SectionLabel(t: "RÉGLAGES").frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
                 SettingRow(k: "Comptage", v: d.adv ? "Avancé" : "Simple") { showMode = true }
+                // 4.68 : « Comment ? » après chaque point (coup gagnant, faute directe), un toucher pour l'éteindre ou le rallumer
+                SettingRow(k: "Comment le point", v: d.howOn ? "Oui" : "Non") { d.howOn.toggle() }
                 if vm.thirdReached {
                     SettingRow(k: "3e set", v: vm.live?.fmt == "stb" ? "Super TB" : "Classique") { showThird = true }
                 }
@@ -1849,6 +1859,8 @@ struct ChangeView: View {
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
                 }
+                // 4.68 (Yann, 1/12) : ton ressenti en une touche ; Ace s'en sert dans l'analyse du match sur l'iPhone
+                FeelRow(M: M)
                 DuelRows(M: M)
                 if vm.cue(M) == nil, (vm.live?.plan ?? []).isEmpty, let t = changeLine(M) { Quote(t: t) }
                 Button { vm.dismissChange() } label: {
@@ -1868,6 +1880,108 @@ struct ChangeView: View {
         var parts = M.sets.map { "\($0.a)-\($0.b)" }
         if M.games[0] + M.games[1] > 0 || parts.isEmpty { parts.append("\(M.games[0])-\(M.games[1])") }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// 4.68 (Yann, 1/12, maquette 2 validée) : « Comment ? » en plein écran, 3 s après un point joué.
+/// Point pour lui : son coup gagnant / ma faute ; point pour toi : mon coup gagnant / sa faute. Glisser = point suivant.
+struct HowView: View {
+    let M: MatchState
+    @ObservedObject var vm = MatchVM.shared
+    var body: some View {
+        let l = vm.live
+        let i = l?.howAsk ?? -1
+        let mine = l?.howDone.map { $0.hasPrefix("m") } ?? (i >= 0 && i < (l?.ev.count ?? 0) && l?.ev[i] == .me)
+        let col: Color = mine ? .gazon : .terre
+        if let k = l?.howDone {
+            VStack(spacing: 8) {
+                Image(systemName: "checkmark").font(.system(size: 24, weight: .heavy)).foregroundColor(.black)
+                    .frame(width: 54, height: 54).background(Circle().fill(col))
+                Text(k.hasSuffix("w") ? (mine ? "Mon coup gagnant" : "Son coup gagnant") : (mine ? "Sa faute" : "Ma faute"))
+                    .font(.system(size: 17, weight: .heavy))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text(mine ? "POINT POUR TOI" : "POINT POUR LUI").font(.system(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
+                    Spacer()
+                    Text(ptsText).font(.system(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
+                }
+                Text("Comment ?").font(.system(size: 17, weight: .heavy))
+                choice(mine ? "Mon coup gagnant" : "Son coup gagnant", col) { vm.setHow("w") }
+                choice(mine ? "Sa faute" : "Ma faute", col) { vm.setHow("f") }
+                TimelineView(.animation(minimumInterval: 0.1)) { _ in
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.white.opacity(0.12))
+                            Capsule().fill(Color.balle).frame(width: g.size.width * left)
+                        }
+                    }.frame(height: 5)
+                }
+                // 4.68 (Yann) : un point donné par erreur s'annule tout de suite, sans attendre les 3 secondes
+                HStack(spacing: 7) {
+                    CornerButton(icon: "arrow.uturn.backward") { vm.undo() }
+                        .accessibilityLabel("Annuler ce point")
+                    Text("Rien touché en 3 s : faute provoquée").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 18).onEnded { g in
+                let dx = g.translation.width, dy = g.translation.height
+                guard abs(dy) >= abs(dx) else { vm.skipHow(); return }
+                vm.tap(dy > 0 ? .me : .him)   // le point suivant, comme sur l'écran de score
+            })
+        }
+    }
+    @State private var t0 = Date()
+    var left: CGFloat { CGFloat(max(0, 1 - Date().timeIntervalSince(t0) / MatchVM.howWindow)) }
+    var ptsText: String {
+        if M.inTB { return "\(M.pts[0])-\(M.pts[1])" }
+        let L = ["0", "15", "30", "40"]
+        let a = M.pts[0], b = M.pts[1]
+        if a == 0 && b == 0 { return "\(M.games[0])-\(M.games[1])" }
+        if a >= 3 && b >= 3 { return a == b ? "Égalité" : (a > b ? "Av. toi" : "Av. lui") }
+        return L[min(a, 3)] + "-" + L[min(b, 3)]
+    }
+    func choice(_ t: String, _ c: Color, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            HStack(spacing: 7) {
+                Circle().fill(c).frame(width: 9, height: 9)
+                Text(t).font(.system(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.card))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+let FEELS: [(String, String, Color)] = [("t", "Tendu", goalColor("tet")), ("b", "Bien", Color.gazon), ("f", "Fatigué", Color.terre)]
+/// 4.68 : « Comment tu te sens ? » : tendu, bien, fatigué. Une touche, la couleur en accent, rien d'obligatoire
+struct FeelRow: View {
+    let M: MatchState
+    @ObservedObject var vm = MatchVM.shared
+    var body: some View {
+        let cur = vm.feelNow(M)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("TU TE SENS COMMENT ?").font(.system(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
+            HStack(spacing: 5) {
+                ForEach(FEELS, id: \.0) { k, t, c in
+                    Button { vm.setFeel(k, M) } label: {
+                        Text(t).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                            .foregroundColor(cur == k ? .black : c)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(Capsule().fill(cur == k ? c : c.opacity(0.16)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(cur == k ? .isSelected : [])
+                }
+            }
+        }
     }
 }
 
@@ -1957,7 +2071,7 @@ struct EndView: View {
                     Text("✓ Envoyé à l'iPhone · séance Tennis enregistrée").font(.system(size: 12, weight: .bold)).foregroundColor(.gazon)
                         .fixedSize(horizontal: false, vertical: true)
                     if vm.live?.hom == false || !canAnn {
-                        Text(vm.live?.hom == false ? "Match libre : sans effet sur le classement." : "Le résumé t'attend sur ton iPhone.")
+                        Text(vm.live?.hom == false ? "Match libre : sans effet sur le classement." : "La suite sur ton iPhone : Ace t'y attend avec l'essentiel du match.")
                             .font(.system(size: 11)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     // 4.33 : proposé une seule fois, ici, quand tu as déjà la montre en main ; « Fermer » ne change rien
@@ -1986,6 +2100,12 @@ struct EndView: View {
     var aceEnd: String {
         let me = M.stats[0], him = M.stats[1]
         let free = vm.live?.hom == false
+        // 4.68 (Yann, 1/12) : un set au tie-break, c'est là que le match s'est joué : Ace le dit, le détail est sur l'iPhone
+        if vm.live?.forced == nil, let t = M.sets.last(where: { $0.tb != nil || $0.sup == true }) {
+            let tw = t.a > t.b, sup = t.sup == true
+            if won && tw { return "Bien joué ! Tu l'as pris \(sup ? "au super tie-break" : "au tie-break"). Je te montre à quel moment sur ton iPhone." }
+            if !won && !tw { return "Dur. Ça s'est joué \(sup ? "au super tie-break" : "au tie-break"), à quelques points. Je te montre où sur ton iPhone." }
+        }
         if won {
             if !free, let g = winPtsFor(vm.live?.name) { return "Bien joué ! +\(g) pts au bilan quand Ten'Up aura le résultat." }
             if him.bpFaced > 0, him.bpFaced - him.bpSaved >= 2 { return "Bien joué ! \(him.bpFaced - him.bpSaved) breaks : ton retour a fait la différence." }
