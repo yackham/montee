@@ -1549,9 +1549,8 @@ struct MatchMenu: View {
                     .font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
                 HStack(spacing: 8) {
                     // 4.77 (Yann, maquette validée le 2/12) : « Abandon » annulait tout ; l'abandon passe par Terminer
-                    MenuTile(icon: "trash", t: "Annuler", s: "efface tout") { askCancel = true }
-                    MenuTile(icon: vm.paused ? "play.fill" : "pause.fill", t: vm.paused ? "Reprendre" : "Pause",
-                             s: vm.paused ? "chrono arrêté" : "stoppe le chrono") { vm.togglePause() }
+                    MenuTile(icon: "trash", t: "Annuler", s: "efface tout", bg: Color.terre.opacity(0.22), fg: .terre) { askCancel = true }
+                    MenuTile(icon: vm.paused ? "play.fill" : "pause.fill", t: vm.paused ? "Reprendre" : "Pause") { vm.togglePause() }
                 }
                 HStack(spacing: 8) {
                     MenuTile(icon: "arrow.left.arrow.right", t: "Serveur", s: M.server == 0 ? "c'est toi" : hw(vm.her, "c'est lui", "c'est elle")) { askServer = true }
@@ -1708,7 +1707,7 @@ struct MenuTile: View {
                 Text(t).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                 if let s = s { Text(s).font(.system(size: 11, weight: .bold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            .padding(.horizontal, 8) // 4.77 (Yann) : le texte ne touche jamais les bords de la tuile
+            .padding(.horizontal, 8).padding(.vertical, 8) // 4.77 (Yann) : le texte ne touche jamais les bords de la tuile
             .foregroundColor(fg)
             .frame(maxWidth: .infinity, minHeight: 60)
             .background(bg)
