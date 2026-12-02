@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.70.0",
+    VERSION: "4.71.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10041,14 +10041,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if ((Math.max(c[0], c[1]) >= 6 && Math.abs(c[0] - c[1]) >= 2) || Math.max(c[0], c[1]) === 7) {
           R.sets.push({ g: [c[0], c[1]], w: c[0] > c[1] ? 0 : 1 }); R.cur = [0, 0];
           if (tot % 2 === 1) { R.change = true; R.setBreak = true; R.rest = 120; }
-        } else if (c[0] === 6 && c[1] === 6) { R.tb = { p: [0, 0], sup: false, x0: srv(R.gi) }; R.change = false; }
+        } else if (c[0] === 6 && c[1] === 6) { R.tb = { p: [0, 0], sup: false, x0: srv(R.gi), k0: k + 1 }; R.change = false; }
         else if (tot % 2 === 1) { R.change = true; R.rest = tot === 1 ? 0 : 90; }
       }
       var sw2 = won();
       if (sw2[0] === 2 || sw2[1] === 2) { R.done = sw2[0] === 2 ? "V" : "D"; R.change = false; return; }
-      if (!R.tb && sw2[0] === 1 && sw2[1] === 1 && L.fmt === "stb" && R.cur[0] + R.cur[1] === 0 && R.sets.length === 2) R.tb = { p: [0, 0], sup: true, x0: srv(R.gi) };
+      if (!R.tb && sw2[0] === 1 && sw2[1] === 1 && L.fmt === "stb" && R.cur[0] + R.cur[1] === 0 && R.sets.length === 2) R.tb = { p: [0, 0], sup: true, x0: srv(R.gi), k0: k + 1 };
     });
     var sw3 = won(); R.won = sw3;
+    if (R.tb && R.tb.k0 == null) R.tb.k0 = (L.ev || []).length; // super tie-break ouvert dès le départ (format changé à un set partout)
     if (R.tb) { var p = R.tb.p[0] + R.tb.p[1], kk = p === 0 ? 0 : Math.floor((p + 1) / 2); R.server = kk % 2 === 0 ? R.tb.x0 : mmOther(R.tb.x0); }
     else R.server = srv(R.gi);
     return R;
@@ -10064,6 +10065,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     if (q.length) s.push({ g: q.join("") });
     return (R.games || []).length >= 4 ? { f: L.srv0 === "him" ? 1 : 0, fmt: L.fmt === "stb" ? "stb" : "3", s: s } : null;
+  }
+  // 4.71.0 (Yann, maquette validée) : le tie-break se donne d'un coup à la fin (seul son score compte pour les stats)
+  function mmTbOk(a, b, sup) { var tg = sup ? 10 : 7, hi = Math.max(a, b), d = Math.abs(a - b); return hi >= tg && d >= 2 && (hi === tg || d === 2); }
+  function mmTbSeq(a, b) {
+    var w = a > b ? "m" : "h", l = a > b ? "h" : "m", W = Math.max(a, b), Lp = Math.min(a, b), out = [], i;
+    for (i = 0; i < Lp; i++) { out.push(l); if (i < W - 1) out.push(w); }
+    for (i = Math.min(Lp, W - 1); i < W - 1; i++) out.push(w);
+    return out.concat([w]);
   }
   function mmScore(R) {
     return R.sets.map(function (x) { return x.sup ? x.g[0] + "-" + x.g[1] : x.g[0] + "-" + x.g[1] + (x.tbl != null ? "(" + x.tbl + ")" : ""); }).join(" ");
@@ -10171,7 +10180,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 2. Pendant (+ 3. changement de côté, discret)
     var setCol = function (who) { return R.sets.map(function (x) { var g = x.g[who === "me" ? 0 : 1], o = x.g[who === "me" ? 1 : 0]; return '<span class="st' + (g > o ? " w" : "") + '">' + g + "</span>"; }).join(""); };
     var curV = function (w) { return R.tb ? R.tb.p[w] : R.cur[w]; };
-    var row = function (who, lab, w) { return '<div class="mm-row ' + who + '"><span class="n">' + esc(lab) + (R.server === who ? '<i class="srv" aria-label="au service"></i>' : "") + "</span>" + setCol(who) + '<span class="cur">' + curV(w) + "</span></div>"; };
+    var tbEnd = R.tb && !L.tbPts; // tie-break : le score à la fin (par défaut) ou point par point
+    var row = function (who, lab, w) { return '<div class="mm-row ' + who + '"><span class="n">' + esc(lab) + (R.server === who && !tbEnd ? '<i class="mm-srvp">au service</i>' : "") + "</span>" + setCol(who) + '<span class="cur">' + curV(w) + "</span></div>"; };
     var pz = L.pz && Date.now() - L.pz < (L.rest || 0) * 1000 ? L : null;
     var s2 = '<div class="mm-top"><span class="mm-k" style="padding:0">' + (R.tb ? (R.tb.sup ? "SUPER TIE-BREAK" : "TIE-BREAK") : "EN MATCH") + '</span><span class="mm-clock" id="mm-clock">' + mmClock(Date.now() - L.t0) + "</span></div>" +
       '<div class="mm-board">' + row("me", "Toi", 0) + row("him", him, 1) + "</div>" +
@@ -10179,8 +10189,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (R.sets.length === 2 ? '<div class="mm-fmt"><span>3e set</span><button class="mm-chip' + (L.fmt !== "stb" ? " on" : "") + '" data-a="mmFmtLive" data-v="full">Set classique</button><button class="mm-chip' + (L.fmt === "stb" ? " on" : "") + '" data-a="mmFmtLive" data-v="stb">Super tie-break</button></div>' : "") +
       (L.chg ? '<button class="mm-chg" data-a="mmChgOk">' + (pz ? '<span class="mm-ring" id="mm-ring" data-end="' + (L.pz + L.rest * 1000) + '" data-tot="' + L.rest + '"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="100 100"/></svg><b id="mm-rest">' + mmClock(L.pz + L.rest * 1000 - Date.now()) + "</b></span>" : "") + "<span><b>" + (L.setBreak ? "Fin du set · changement de côté" : "Changement de côté") + "</b><small>Touche pour masquer</small></span></button>" : "") +
       mmCoachHtml(mmCoach(R, D));
-    var f2 = '<div class="mm-tap"><button class="me" data-a="mmPt" data-v="m"><b>+1</b><span>' + (R.tb ? "Point" : "Jeu") + ' pour toi</span></button><button class="him" data-a="mmPt" data-v="h"><b>+1</b><span>' + (R.tb ? "Point" : "Jeu") + " pour " + esc(him.toLowerCase() === "lui" ? "lui" : him) + "</span></button></div>" +
-      '<div class="mm-quick"><button class="linkbtn" data-a="mmUndo"' + ((L.ev || []).length ? "" : " disabled") + ">↶ Annuler</button><button class=\"linkbtn\" data-a=\"mmEnd\">Fin du match ›</button></div>";
+    var hN = esc(him.toLowerCase() === "lui" ? "lui" : him), il = String(pr.sexe || "").trim().charAt(0).toUpperCase() === "F" ? "elle" : "il", f2;
+    if (tbEnd) {
+      var ts = UI.mmTbS && UI.mmTbS.k === R.tb.k0 + ":" + R.sets.length ? UI.mmTbS.v : R.tb.p.slice(), ok = mmTbOk(ts[0], ts[1], R.tb.sup);
+      var stp = function (lab, i, cl) { return '<div class="mm-tbs-r"><b>' + esc(lab) + '</b><span class="mm-tbs-c"><button data-a="mmTbStep" data-k="' + i + '" data-v="-1" aria-label="Moins">−</button><b class="' + cl + '">' + ts[i] + '</b><button data-a="mmTbStep" data-k="' + i + '" data-v="1" aria-label="Plus">+</button></span></div>'; };
+      f2 = '<div class="mm-tbe"><span class="mm-when">' + (R.tb.sup ? "Super tie-break" : "Tie-break") + ' · le score à la fin</span><p>Joue-le tranquille et donne le score à la fin : pour tes stats, seul le score compte.</p>' +
+        stp("Toi", 0, "me") + stp(him, 1, "him") + "</div>" +
+        '<button class="btn mm-start" data-a="mmTbOk"' + (ok ? "" : " disabled") + ">" + (ok ? "Valider " + ts[0] + "-" + ts[1] + (R.tb.sup ? " · " + (ts[0] > ts[1] ? "Victoire" : "Défaite") : "") : "Entre le score final") + "</button>" +
+        '<div class="mm-quick"><button class="linkbtn" data-a="mmUndo">↶ Annuler</button><button class="linkbtn" data-a="mmTbMode" data-v="1">Point par point</button><button class="linkbtn" data-a="mmEnd">Fin du match ›</button></div>';
+    } else {
+      // Chaque bouton dit ce qu'il veut dire selon qui sert : l'ordre des jeux fait les breaks
+      var meS = R.server === "me", sub = function (t) { return R.tb ? "" : "<small>" + t + "</small>"; };
+      f2 = (!R.tb && !R.sets.length ? '<p class="mm-tip">Un jeu à la fois, dans l\'ordre où il se joue : je sais qui sert, donc qui breake.</p>' : "") +
+        '<div class="mm-tap"><button class="me" data-a="mmPt" data-v="m"><b>+1</b><span>' + (R.tb ? "Point" : "Jeu") + " pour toi</span>" + sub(meS ? "tu tiens ton service" : "tu le breakes") + '</button><button class="him" data-a="mmPt" data-v="h"><b>+1</b><span>' + (R.tb ? "Point" : "Jeu") + " pour " + hN + "</span>" + sub(meS ? il + " te breake" : il + " tient son service") + "</button></div>" +
+        '<div class="mm-quick"><button class="linkbtn" data-a="mmUndo"' + ((L.ev || []).length ? "" : " disabled") + ">↶ Annuler</button>" + (R.tb ? '<button class="linkbtn" data-a="mmTbMode" data-v="0">Score à la fin</button>' : "") + '<button class="linkbtn" data-a="mmEnd">Fin du match ›</button></div>';
+    }
     return shell(s2, "live", f2);
   }
   // Pastille « match en cours », visible sur tous les écrans tant qu'un match suivi n'est pas enregistré
@@ -24316,6 +24339,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       L.chg = R.change; L.setBreak = R.setBreak; L.rest = R.rest; L.pz = R.change ? Date.now() : null; UI.mmWarned = false;
       if (R.done) L.t1 = Date.now();
       save(); haptic(R.change || R.done ? "medium" : "light"); render(); mmTickOn();
+    },
+    mmTbMode: function (el) { var L = S.mmLive; if (!L) return; L.tbPts = el.dataset.v === "1"; UI.mmTbS = null; save(); render(); },
+    mmTbStep: function (el) {
+      var L = S.mmLive; if (!L) return; var R = mmReplay(L); if (!R.tb) return;
+      var k = R.tb.k0 + ":" + R.sets.length, v = UI.mmTbS && UI.mmTbS.k === k ? UI.mmTbS.v.slice() : R.tb.p.slice(), i = +el.dataset.k;
+      v[i] = Math.max(0, Math.min(40, v[i] + +el.dataset.v)); UI.mmTbS = { k: k, v: v }; haptic("light"); render();
+    },
+    mmTbOk: function () {
+      var L = S.mmLive; if (!L) return; var R = mmReplay(L); if (!R.tb) return;
+      var k = R.tb.k0 + ":" + R.sets.length, v = UI.mmTbS && UI.mmTbS.k === k ? UI.mmTbS.v : R.tb.p; if (!mmTbOk(v[0], v[1], R.tb.sup)) return;
+      L.ev = L.ev.slice(0, R.tb.k0).concat(mmTbSeq(v[0], v[1])); UI.mmTbS = null;
+      R = mmReplay(L); L.chg = R.change; L.setBreak = R.setBreak; L.rest = R.rest; L.pz = R.change ? Date.now() : null; UI.mmWarned = false;
+      if (R.done) L.t1 = Date.now();
+      save(); haptic("medium"); render(); mmTickOn();
     },
     mmUndo: function () {
       var L = S.mmLive; if (!L || !(L.ev || []).length) return;

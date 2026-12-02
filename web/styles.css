@@ -8238,6 +8238,21 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .mbs-nx { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 2px 2px; font-size: 14px; color: var(--muted); text-decoration: none; }
 .mbs-nx b { color: var(--ink); font-size: 14px; font-weight: 700; } .mbs-nx svg { flex: none; width: 18px; height: 18px; }
 .mbs-kv { padding-bottom: 8px; } .mbs-kv .kv { padding: 5px 0; }
+/* 4.71.0 (Yann, maquette validée 2/12) : mode match, qui sert et ce que veut dire chaque bouton ; tie-break donné à la fin */
+.mm-row .mm-srvp { font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(212,230,74,.16); color: #D4E64A; }
+.mm-tap button small { font-size: 12.5px; font-weight: 700; opacity: .85; text-transform: none; letter-spacing: 0; }
+.mm-tip { font-size: 13px; color: #9DA1AB; text-align: center; margin: 0 0 10px; line-height: 1.4; }
+.mm-tbe { margin-top: auto; background: #1C1E23; border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; }
+.mm-tbe p { font-size: 14px; color: #C9CCD3; margin: 6px 0 4px; line-height: 1.4; }
+.mm-tbs-r { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+.mm-tbs-r + .mm-tbs-r { border-top: 1px solid rgba(255,255,255,.08); }
+.mm-tbs-r > b { font-size: 17px; }
+.mm-tbs-c { display: flex; align-items: center; gap: 14px; }
+.mm-tbs-c button { width: 48px; height: 48px; border: 0; border-radius: 14px; background: #272930; color: #F2F3F5; font: inherit; font-size: 24px; font-weight: 800; }
+.mm-tbs-c b { min-width: 40px; text-align: center; font-size: 30px; font-variant-numeric: tabular-nums; }
+.mm-tbs-c b.me { color: var(--n-ok2, #6FC28F); } .mm-tbs-c b.him { color: #E88A5E; }
+.mm-tbe + .mm-start { margin-top: 10px; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8340,4 +8355,5 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
 
