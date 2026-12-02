@@ -3470,13 +3470,6 @@ a.pl-g { text-decoration: none; color: inherit; }
 .sm-lg .unk { color: var(--muted); }
 .sm-lg i.sm-unk { box-shadow: inset 0 0 0 1px var(--muted); }
 /* 3.47 : feuille « Match contre … » : bande de jours + « Autre » = calendrier du téléphone */
-.jj-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.jj-d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 66px; border: 0; border-radius: 16px; background: var(--chip); color: var(--ink); font: inherit; cursor: pointer; overflow: hidden; }
-.jj-d small { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
-.jj-d b { font-size: 21px; font-weight: 800; line-height: 1.05; }
-.jj-d.on { background: var(--balle); color: var(--on-balle); } .jj-d.on small { color: var(--on-balle); opacity: .75; }
-.jj-o svg { width: 20px; height: 20px; color: var(--ink); margin-bottom: 2px; }
-.jj-o input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .jj-seg { margin-bottom: 2px; }
 /* 3.47 : fiche du match en consultation, plus compacte */
 .card.rl2.ro { gap: 8px; padding: 14px 16px; }
@@ -7284,9 +7277,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .rkm-two span { font-size: 13px; color: var(--muted); }
 .rkm-two b { display: block; font-size: 18px; font-weight: 800; color: var(--ink); }
 .rkm-two .dn b { color: var(--terre); } .rkm-two .up b { color: var(--gazon); }
-.jj-d.rkm-af::after { content: ""; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--terre); }
-.jj-d.rkm-af.up::after { background: var(--gazon); }
-.jj-d.on.rkm-af::after { box-shadow: 0 0 0 2px var(--balle); }
 .rkm-pa { display: block; margin-top: 8px; padding: 9px 0 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--ink); }
 .rkm-pa b { font-weight: 800; } .rkm-pa b.dn { color: color-mix(in srgb, var(--terre) 78%, var(--ink)); } .rkm-pa b.up { color: var(--gazon); }
 
@@ -8430,10 +8420,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .card.hero.h3 .go, .card .go-pill, .card .mp-go, .go-pill, .mmt-btn { box-shadow: none !important; border-color: transparent !important; background: color-mix(in srgb, var(--ink) 8%, transparent) !important; color: var(--ink) !important; }
 
 /* 2. Choix sélectionnés : le fond se teinte de la couleur du choix, le trait disparaît */
-.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me, .jj-d.on.rkm-af::after { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--balle) 8%, var(--card)) !important; }
+.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--balle) 8%, var(--card)) !important; }
 :root[data-theme="lin"] :is(.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me),
 :root:not([data-theme]) :is(.ace-tile.hot, .pat.on, .mode-opt.on, .skin-row button.on, .sup-tier.on, .plus-tier.on, .du-w button.me) { background: color-mix(in srgb, var(--balle) 22%, var(--card)) !important; }
-.jj-d.on.rkm-af::after { background: transparent !important; }
 .rl2-p.on, .gw-c.on.f, .ti-hc.on, .gc-b.on, .tr-box.on, .sj-pk button.on, .fq-btn.on, .kp-dz button.on.y, .kp-opt > span.on, .kp-hr.on, .an-t.on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 18%, var(--card)) !important; }
 .gw.o .gw-c.on.f, .an-t.D.on, .kp-dz button.on.n { box-shadow: none !important; background: color-mix(in srgb, var(--terre) 18%, var(--card)) !important; }
 .gw-c.on.w { box-shadow: none !important; background: color-mix(in srgb, #E09A1A 18%, var(--card)) !important; }
