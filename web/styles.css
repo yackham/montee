@@ -8347,6 +8347,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 
 /* 4.73.1 (Yann, 2/12) : « Ton point du jour » : un peu de couleur sur les icônes des lignes (pastille douce teintée, sans contour) */
 .pdj-v2 .pdj-s i[style*="--c"] { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c) 20%, transparent); color: color-mix(in srgb, var(--c) 75%, var(--ink)); font-size: 15px; font-weight: 800; }
+.kw-mo .wp-h { flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 56px; } /* 4.73.1 : place pour Ace en coin */
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

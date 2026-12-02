@@ -18355,7 +18355,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var won = m.result === "V", pick = won ? best : worst;
     var say = pick ? "<b>Au " + wpSetN(pick.i) + ", " + plural(pick.w, "moment clé gagné", "moments clés gagnés") + " sur " + pick.n + "</b>" + (!won && pick.f ? ", dont " + plural(pick.f, "perdu", "perdus") + " sur une faute de service." : ".") : "";
     var lab = function (k) { return k.w ? "gagné" : k.f ? (k.df ? "double faute" : "perdu sur 1re manquée") : "perdu"; };
-    return '<div class="card kw"><div class="wp-h"><span class="eyebrow">Tes moments clés, dans l\'ordre</span><span class="small">' + K.all.won + " gagnés sur " + K.all.n + "</span></div>" +
+    /* 4.73.1 (Yann, maquette v2 validée le 2/12) : carte condensée, Ace en coin avec « … » qui explique la carte */
+    return '<div class="card kw kw-mo id-dock ace-multi">' + acePeek("mx:moments:" + m.id, true) + coBall("kwmo:" + m.id, "repos") + '</span><div class="wp-h"><span class="eyebrow">Tes moments clés</span><span class="small">' + K.all.won + " gagnés sur " + K.all.n + ", dans l'ordre</span></div>" +
       '<div class="kw-ks">' + by.map(function (L, i) { var x = W.P.sets[i], w = L.filter(function (k) { return k.w; }).length;
         return '<div class="kw-kr" role="img" aria-label="' + esc(wpSetN(i) + " : " + w + " moments clés gagnés sur " + L.length + ". " + L.map(lab).join(", ")) + '"><span class="kw-kl">' + wpSetN(i).replace(" set", "") + " set<b>" + x.me + "-" + x.him + '</b></span><span class="kw-kd">' + L.map(function (k) { return '<i class="' + (k.w ? "w" : k.f ? "f" : "") + '">' + (k.f ? "F" : "") + "</i>"; }).join("") + '</span><b class="kw-kn' + (L.length >= 5 && w / L.length < 0.4 ? " r" : "") + '">' + w + "/" + L.length + "</b></div>"; }).join("") +
       '<div class="kw-lg"><span><i class="w"></i>gagné</span><span><i></i>perdu</span><span><i class="f"></i>perdu sur ta faute de service</span></div></div>' +
@@ -18599,7 +18600,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return k === "t" ? "Et à la montre, tu t'es dit <b>tendu</b> à " + esc(at) + ". C'est là qu'on met ta routine de 15 secondes, pas plus tard." : "À la montre, tu t'es dit <b>fatigué</b> à " + esc(at) + ". Regarde si ton service a suivi à ce moment-là : c'est le signe le plus fiable.";
   }
   // Les questions qu'un joueur se pose après son match, seulement celles où Ace a du vrai à dire, la plus utile d'abord
-  var WP_Q = { pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
+  var WP_Q = { moments: "C'est quoi, mes moments clés ?", pourquoi: "Pourquoi j'ai perdu ?", pourquoi_v: "Pourquoi j'ai gagné ?", bascule: "Où ça a basculé ?", service: "Mon service, il s'est passé quoi ?", retour: "Et mon retour ?", tete: "Dans la tête, j'ai lâché ?", tete_v: "Où j'ai eu chaud ?", physique: "Physiquement, j'ai tenu ?", garde: "Qu'est-ce que je garde ?", garde_v: "Qu'est-ce qui a marché ?", travaille: "Qu'est-ce que je travaille ?", pareil: "C'est pareil sur mes derniers matchs ?", rejoue: "Si je le rejoue ?" };
   function wpQLab(topic, m) { return (m && m.result === "V" && WP_Q[topic + "_v"]) || WP_Q[topic] || ""; }
   function wpQs(m, skip) {
     var W = wpOf(m); if (!W) return [];
@@ -18630,7 +18631,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hS = P.hot.srv, oS = { n: P.srv.n - hS.n, won: P.srv.won - hS.won }; oS.pct = wpPc(oS.won, oS.n);
     var hR = P.hot.ret, oR = { n: P.ret.n - hR.n, won: P.ret.won - hR.won }; oR.pct = wpPc(oR.won, oR.n);
     var rowOf = function (id) { return W.rows.filter(function (r) { return r.id === id; })[0]; };
-    if (topic === "pourquoi") { // 4.44.0 : le verdict, sa preuve, puis le bilan (constat, pourquoi, ce qu'on fait)
+    if (topic === "moments") { // 4.73.1 (Yann, 2/12) : Ace explique la carte « Tes moments clés »
+      var K = P.key, by = P.sets.map(function (x, i) { var L = K.seq.filter(function (q) { return q.set === i; }); return { i: i, n: L.length, w: L.filter(function (q) { return q.w; }).length }; }).filter(function (x) { return x.n >= 5; });
+      var pk = null; by.forEach(function (x) { var r = x.w / x.n; if (!pk || (won ? r > pk.w / pk.n : r < pk.w / pk.n)) pk = x; });
+      A.push("<b>Un moment clé, c'est un point qui pèse :</b> une balle de break, pour toi ou contre toi, un point à partir de 30-30 (30-30, égalité, avantage) ou un point de tie-break.");
+      A.push("Chaque rond en est un, dans l'ordre du match. Vert : tu l'as gagné. Gris : c'est " + (m.oppSexe === "F" ? "elle" : "lui") + ". F : tu l'as perdu sur ton service, en double faute ou après une 1re balle manquée. À droite : combien tu en gagnes dans le set.");
+      if (pk && by.length > 1) A.push("<b>Ici, c'est au " + wpSetN(pk.i) + (won ? " que tu fais la différence : " : " que ça bascule : ") + pk.w + " sur " + pk.n + ".</b>");
+    } else if (topic === "pourquoi") { // 4.44.0 : le verdict, sa preuve, puis le bilan (constat, pourquoi, ce qu'on fait)
       mood = won ? "joie" : "reflexion"; XH += wpAce(m, A, false);
       var uT = wpHowTx(m, P); if (uT) A.push(uT);
     } else if (topic === "bascule") {
