@@ -48,3 +48,30 @@ test("le téléphone n'a qu'un calcul : le score par toGames, le service par srv
   assert.match(wl, /MonteePlay\.srvTrend/);
   assert.match(app, /function wlGames[^\n]*MonteePlay\.toGames/);
 });
+
+// Lot 2 : un match lancé au téléphone (jeux), repris par la montre (points) : les points repartent du score du téléphone, rien n'est inventé.
+test("reprise par la montre : le score de départ vient des jeux du téléphone", () => {
+  const bG = { f: 0, fmt: "3", s: [{ g: "1011010" }] }; // 4-3, il sert le 8e jeu
+  assert.deepStrictEqual(P.baseOf(bG), { sets: [], games: [4, 3], gi: 7, n: 7 });
+  const G = P.toGames("mmmm" + "llll", 0, "full", bG); // break au 8e jeu, puis il breake au 9e
+  assert.deepStrictEqual(G.s, [{ g: "101101010" }]);
+  assert.strictEqual(P.gameState(G).a, 5);
+  const P2 = P.replay("mmmm", 0, "full", bG).pts;
+  assert.deepStrictEqual([P2[0].s, P2[0].g, P2.length], [1, [4, 3], 4]); // il sert, à 4-3
+});
+
+test("reprise après un set fini : le 2e set commence à la montre", () => {
+  const bG = { f: 1, fmt: "stb", s: [{ g: "1101001011" }] }; // 6-4 pour toi, il servait en premier
+  const B = P.baseOf(bG);
+  assert.deepStrictEqual([B.sets, B.games, B.gi], [[{ a: 6, b: 4 }], [0, 0], 10]);
+  assert.deepStrictEqual(P.toGames("mmmm", 1, "stb", bG).s, [{ g: "1101001011" }, { g: "1" }]);
+  // le service jeu par jeu ne compte que les points de la montre
+  assert.strictEqual(P.srvTrend("mmmm", 1, "stb", bG).games.length, 0); // le 11e jeu : c'est lui qui sert
+});
+
+test("la montre lit les jeux du téléphone de la même façon (Engine.swift baseState)", () => {
+  const sw = fs.readFileSync(path.join(__dirname, "../ios/App/MonteeWatch/Engine.swift"), "utf8");
+  assert.match(sw, /func baseState\(_ b: GBase\)/);
+  assert.match(sw, /if stb \{ gi \+= 1 \}/); // un super tie-break compte pour un jeu, comme dans play.js
+  assert.match(sw, /func replay\(srv0: Int, fmt: String, ev: \[Ev\], base: GBase\? = nil\)/);
+});

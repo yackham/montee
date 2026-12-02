@@ -92,6 +92,20 @@ struct WCtx: Codable {
     var winPts: WWinPts? = nil
     /// 4.33 : annoter le match depuis la montre (raisons, surfaces, raquettes, surface et lieu du jour), tout préparé par l'iPhone
     var ann: WAnnCtx? = nil
+    /// 4.83 (lot 2) : le match suivi en ce moment sur l'iPhone, que la montre peut reprendre
+    var md: WMd? = nil
+}
+
+/// 4.83 (lot 2) : le match suivi sur l'iPhone (k = son identifiant, G = ses jeux, score = « 6-4 4-3 », srvMe = tu sers au prochain jeu)
+struct WMd: Codable, Equatable {
+    var k: Double
+    var opp: String
+    var rank: String
+    var oid: String? = nil
+    var sx: String? = nil
+    var G: GBase
+    var score: String
+    var srvMe: Bool
 }
 
 /// 3.92.1 : lecture tolérante. Avant, un seul champ illisible faisait rejeter tout l'envoi de l'iPhone, et la montre gardait les anciennes données (ex. celles d'un autre compte).
@@ -143,6 +157,7 @@ extension WCtx {
         aceQs = try? c.decodeIfPresent([WAceQ].self, forKey: .aceQs)
         winPts = try? c.decodeIfPresent(WWinPts.self, forKey: .winPts)
         ann = try? c.decodeIfPresent(WAnnCtx.self, forKey: .ann)
+        md = try? c.decodeIfPresent(WMd.self, forKey: .md)
     }
 }
 

@@ -269,6 +269,8 @@ struct HomeView: View {
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
+                // 4.83 (lot 2, maquette validée) : le match suivi sur l'iPhone se reprend ici (toucher l'activité en direct ouvre cet accueil)
+                if let md = c.md, vm.parked == nil, UserDefaults.standard.double(forKey: "montee.mdTaken") != md.k { PhoneMatchCard(md: md) }
                 if let dy = c.day { DayCard(day: dy) }
                 else if let lm = c.lastM { AfterCard(m: lm) }
                 // 3.30 : classement visé, et en face le + pour lancer un match ou un entraînement
@@ -2802,6 +2804,32 @@ struct DayCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
+    }
+}
+
+/// 4.83 (lot 2, Yann 2/12, maquette validée) : « Reprendre ton match ? » : le match suivi sur l'iPhone, au même score
+struct PhoneMatchCard: View {
+    let md: WMd
+    @ObservedObject var link = PhoneLink.shared
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Eyebrow(t: "Match en cours sur ton iPhone")
+            Text(md.opp.isEmpty ? "Ton match" : md.opp).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+            if !md.rank.isEmpty { RankTag(r: md.rank, size: 11.5).foregroundColor(.secondary) }
+            Text(md.score + " · " + (md.srvMe ? "tu sers" : (isHer(md.sx) ? "elle sert" : "il sert"))).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+            if link.canPlay {
+                Button {
+                    UserDefaults.standard.set(md.k, forKey: "montee.mdTaken")
+                    Workout.shared.authorize { MatchVM.shared.takeOver(md) }
+                } label: { Text("Je compte ici") }
+                    .buttonStyle(Wide(bg: .balle, fg: .black)).padding(.top, 3)
+                Text("Les points repartent de ce score. Ton iPhone suit chaque point.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Ton match offert du mois est utilisé. Abonne-toi dans Montée sur ton iPhone : menu › Montée+.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.card))
     }
 }

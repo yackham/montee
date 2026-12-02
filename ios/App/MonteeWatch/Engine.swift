@@ -119,9 +119,32 @@ struct MatchState {
 
 func serverFor(_ gi: Int, _ srv0: Int) -> Int { gi % 2 == 0 ? srv0 : 1 - srv0 }
 
-func replay(srv0: Int, fmt: String, ev: [Ev]) -> MatchState {
+/// 4.83 (lot 2) : les jeux saisis sur l'iPhone avant que la montre reprenne le match (même format que l'app : un caractère par jeu,
+/// « 1 » gagné, « 0 » perdu ; tb = score du tie-break ; set sans jeux + tb = super tie-break). Même lecture que MonteePlay.baseOf (play.js).
+struct GSet: Codable, Equatable { var g: String; var tb: [Int]? = nil }
+struct GBase: Codable, Equatable { var f: Int; var fmt: String; var s: [GSet] }
+func baseState(_ b: GBase) -> (sets: [SetScore], games: [Int], gi: Int) {
+    var sets: [SetScore] = [], cur = [0, 0], gi = 0
+    for (i, st) in b.s.enumerated() {
+        var a = 0, c = 0
+        for ch in st.g { if ch == "1" { a += 1 } else { c += 1 } }
+        gi += st.g.count
+        let stb = st.g.isEmpty && st.tb != nil
+        if stb { gi += 1 }
+        let over = stb || ((a >= 6 || c >= 6) && (abs(a - c) >= 2 || a + c == 13))
+        if over {
+            if stb, let t = st.tb, t.count == 2 { sets.append(SetScore(a: t[0], b: t[1], tb: nil, sup: true)) }
+            else if a + c == 13, let t = st.tb, t.count == 2 { sets.append(SetScore(a: a, b: c, tb: min(t[0], t[1]), sup: false)) }
+            else { sets.append(SetScore(a: a, b: c)) }
+        } else if i == b.s.count - 1 { cur = [a, c] }
+    }
+    return (sets, cur, gi)
+}
+
+func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState {
     var M = MatchState()
     M.server = srv0
+    if let b = base { let B = baseState(b); M.sets = B.sets; M.games = B.games; M.gi = B.gi }
 
     func currentServer() -> Int {
         if M.inTB {
@@ -260,16 +283,17 @@ func changeLine(_ M: MatchState) -> String? {
 struct Cue: Codable, Equatable { let id: String; let fromWatch: Bool; let t: String; let s: String; let prio: Int }
 
 /// Qui a gagné les derniers jeux : > 0 = toi (nombre de jeux d'affilée), < 0 = lui
-func gameStreak(srv0: Int, fmt: String, ev: [Ev]) -> Int {
+func gameStreak(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> Int {
     var winners: [Int] = [], prevTotal = 0
+    if base != nil { let M0 = replay(srv0: srv0, fmt: fmt, ev: [], base: base); prevTotal = M0.sets.reduce(0) { $0 + $1.a + $1.b } + M0.games[0] + M0.games[1] } // 4.83 : les jeux du téléphone ne comptent pas comme un jeu qui vient de finir
     var k = 0
     while k < ev.count {
         k += 1
-        let M = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k)))
+        let M = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k)), base: base)
         let total = M.sets.reduce(0) { $0 + $1.a + $1.b } + M.games[0] + M.games[1]
         if total > prevTotal {
             // le jeu qui vient de finir : celui dont le compteur a monté
-            let prev = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k - 1)))
+            let prev = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k - 1)), base: base)
             let a0 = prev.sets.reduce(0) { $0 + $1.a } + prev.games[0], a1 = M.sets.reduce(0) { $0 + $1.a } + M.games[0]
             winners.append(a1 > a0 ? 0 : 1)
             prevTotal = total
@@ -285,12 +309,12 @@ func gameStreak(srv0: Int, fmt: String, ev: [Ev]) -> Int {
 /// Tes jeux de service finis (hors tie-break) ; les 2 derniers contre tous ceux d'avant (au moins 4 jeux, 8 points avant, 6 points dans les 2 derniers).
 /// « first » : la 1re balle perd 20 points de % ou plus ; sinon « won » : les points gagnés à ton service perdent 25 points de % ou plus.
 struct ServeDrop { let kind: String; let lastPct: Int; let beforePct: Int; let lastWon: Int; let lastPts: Int }
-func serveDrop(srv0: Int, fmt: String, ev: [Ev]) -> ServeDrop? {
+func serveDrop(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> ServeDrop? {
     guard !ev.isEmpty else { return nil }
     var games: [(fi: Int, pts: Int, won: Int)] = []
-    var snap = ServeStats(), gi = 0
+    var snap = ServeStats(), gi = base == nil ? 0 : replay(srv0: srv0, fmt: fmt, ev: [], base: base).gi
     for k in 1...ev.count {
-        let M = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k)))
+        let M = replay(srv0: srv0, fmt: fmt, ev: Array(ev.prefix(k)), base: base)
         if M.gi != gi {
             let s = M.stats[0]
             if s.games > snap.games {

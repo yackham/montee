@@ -61,6 +61,9 @@ struct Live: Codable {
     var howDone: String? = nil  // le choix qui vient d'être fait (« Noté », une demi-seconde)
     /// 4.76 (Yann, 2/12) : « F » contre une joueuse : « ELLE », « elle sert »… partout pendant le match
     var sx: String? = nil
+    /// 4.83 (lot 2) : match lancé sur l'iPhone puis repris ici : les jeux saisis sur l'iPhone (les points repartent de ce score), et l'identifiant du suivi de l'iPhone
+    var base: GBase? = nil
+    var from: Double? = nil
 }
 
 /// 4.76 : l'adversaire est une joueuse
@@ -122,6 +125,9 @@ struct OutMatch: Codable {
     var feel: [String]? = nil
     /// 4.68 : comment les points se sont joués (voir Live.how)
     var how: [String]? = nil
+    /// 4.83 (lot 2) : repris de l'iPhone : les jeux d'avant la reprise, et le suivi de l'iPhone qu'il remplace
+    var gbase: GBase? = nil
+    var gfrom: Double? = nil
 }
 
 final class MatchVM: ObservableObject {
@@ -196,7 +202,7 @@ final class MatchVM: ObservableObject {
 
     var state: MatchState {
         guard let l = live else { return MatchState() }
-        return replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
+        return replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base)
     }
 
     /// 3.36 : le format du 3e set se choisit à 1 set partout (fmt « ? » = pas encore choisi, joué comme un set classique)
@@ -279,6 +285,8 @@ final class MatchVM: ObservableObject {
         let w = Workout.shared
         if w.avg > 0 { d["hr"] = ["avg": w.avg, "max": w.maxBpm] }
         if !over && showChange, let c = cue(M) { d["cue"] = ["id": c.id, "t": c.t, "s": c.s] }
+        if let b = l.base, let bd = try? JSONEncoder().encode(b), let bo = try? JSONSerialization.jsonObject(with: bd) { d["base"] = bo }
+        if let f = l.from { d["from"] = f }
         // l'écran verrouillé de l'iPhone (même structure que MonteeMatchAttributes) : sets finis, puis le set en cours
         var me = M.sets.map { $0.a }, him = M.sets.map { $0.b }
         if !over || M.games[0] + M.games[1] > 0 { me.append(M.games[0]); him.append(M.games[1]) }
@@ -318,6 +326,23 @@ final class MatchVM: ObservableObject {
         }
     }
 
+    /// 4.83 (lot 2, Yann 2/12) : reprendre ici le match suivi sur l'iPhone, au score de l'iPhone (jeux), puis point par point
+    func takeOver(_ md: WMd) {
+        guard live == nil, warmup == nil else { return }
+        let link = PhoneLink.shared
+        var l = Live(oid: md.oid ?? "new", name: md.opp, rank: md.rank, hom: true, fmt: md.G.fmt == "stb" ? "stb" : "full", srv0: md.G.f == 1 ? 1 : 0)
+        l.base = md.G
+        l.from = md.k
+        l.sx = md.sx
+        l.plan = link.ctx.opps.first { $0.id == md.oid }?.plan
+        l.free = !link.hasPlus && !link.freeUsed
+        live = l
+        save()
+        link.useFree()
+        Workout.shared.start()
+        buzz(.start)
+    }
+
     func begin(opp: WOpp, hom: Bool, fmt: String, srv0: Int) {
         let link = PhoneLink.shared
         live = Live(oid: opp.id, name: opp.name, rank: opp.rank, hom: hom, fmt: fmt, srv0: srv0)
@@ -340,7 +365,7 @@ final class MatchVM: ObservableObject {
         tt.append(Int(Date().timeIntervalSince(l.t0)))
         l.evT = tt
         l.ev.append(e)
-        let M = replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
+        let M = replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base)
         if M.winner != nil { l.t1 = Date() }
         if M.change { l.changeAt = Date(); pickCue(M, &l) }
         // 4.68 : point joué (pas un ace ni une double faute) : « Comment ? » 3 secondes, sauf si tu l'as éteint
@@ -456,8 +481,8 @@ final class MatchVM: ObservableObject {
 
     /// 3.42 : la consigne du changement de côté, choisie au moment du changement (pas pendant l'affichage)
     func pickCue(_ M: MatchState, _ l: inout Live) {
-        let st = gameStreak(srv0: l.srv0, fmt: l.fmt, ev: l.ev)
-        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx), drop: serveDrop(srv0: l.srv0, fmt: l.fmt, ev: l.ev))
+        let st = gameStreak(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base)
+        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx), drop: serveDrop(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base))
         guard !cands.isEmpty else { l.cueId = nil; return }
         var seen = l.cueN ?? [:]
         var best = cands[0], bestS = Int.min
@@ -533,7 +558,9 @@ final class MatchVM: ObservableObject {
                            maxHR: w.maxHR,
                            srv0: l.srv0,
                            feel: l.feel,
-                           how: l.how)
+                           how: l.how,
+                           gbase: l.base,
+                           gfrom: l.from)
         if let d = try? JSONEncoder().encode(out), let j = String(data: d, encoding: .utf8) { PhoneLink.shared.send(match: j) }
         w.end(save: true)
         l.sent = true
@@ -549,7 +576,7 @@ final class MatchVM: ObservableObject {
     /// Score d'un match reporté, pour sa carte de l'accueil
     var parkedState: MatchState? {
         guard let p = parked else { return nil }
-        return replay(srv0: p.srv0, fmt: p.fmt, ev: p.ev)
+        return replay(srv0: p.srv0, fmt: p.fmt, ev: p.ev, base: p.base)
     }
     /// 4.77 : reporter le match. Le score est mis de côté, la séance Santé s'arrête (la partie jouée y reste), rien n'est envoyé à l'iPhone
     func park() {
