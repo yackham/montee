@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.73.3",
+    VERSION: "4.75.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1566,11 +1566,11 @@
       mxIo([rg], function () { mTw(900, 150, function (k) { bf.style.transform = "translateY(" + (dY * (1 - k)).toFixed(1) + "px)"; }, function () { bf.style.transform = ""; }); pct(rg.querySelector("text"), 150); }, 0.5);
       var oh = scr.querySelector(".ff-odds .row1 .h"); if (oh) { oh.style.setProperty("--d", "350ms"); mxRe(oh, "mx-in"); }
     }
-    // Ce qui se joue : « Si tu gagnes » puis « Si tu perds » arrivent, les points défilent, la barre du bilan se remplit
+    // Ce qui se joue : le gain puis la ligne « Si tu perds » arrivent, les points défilent, la barre du bilan se remplit
     var stk = scr.querySelector(".ff-stake");
     if (stk) {
-      var sb = mxQ(".stk2 > div, .ff-deal-r > div", stk); sb.forEach(function (b, i) { b.style.setProperty("--i", i); b.classList.remove("mx-on"); b.classList.add("mx-in2"); });
-      mxIo([stk], function () { sb.forEach(function (b, i) { mxRe(b, "mx-on"); num(b.querySelector("b"), 250 + i * 90); }); mxSet(stk.querySelector(".pl .g"), "mx-pop", 0, 1200); }, 0.3);
+      var sb = mxQ(".stw-w, .stw-l", stk); sb.forEach(function (b, i) { b.style.setProperty("--i", i); b.classList.remove("mx-on"); b.classList.add("mx-in2"); });
+      mxIo([stk], function () { sb.forEach(function (b, i) { mxRe(b, "mx-on"); num(b.querySelector("b"), 250 + i * 90); }); mxSet(stk.querySelector(".stw-pin"), "mx-pop", 0, 1200); }, 0.3);
       grow([stk.querySelector(".prog")], 350);
     }
     var deal = scr.querySelector(".ff-deal");
@@ -1854,7 +1854,37 @@
   }
   var WAIT_P = '<span class="op-wait" role="status" aria-label="Lecture de sa fiche Ten\'Up">' + '<span class="rally-l" aria-hidden="true"><i></i></span>Lecture…</span>';
   var TR_KIND = "tournoi"; // 3.44.2 : en indivs, une victoire rapporte aussi le bonus championnat
-  function trGain(rank) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: TR_KIND })).gain; } catch (e) { return null; } }
+  // 4.75.0 (Yann, 2/12) : SI TU GAGNES TOUT CE QUI RESTE dans une poule, en un seul calcul (E.project avec toutes les victoires d'un coup) :
+  // le quota de victoires comptées, le bonus championnat et le bonus sans défaite jouent ensemble, au lieu d'additionner les gains un par un.
+  function trAllWin(t) {
+    var c = ctx(), p = c.proj; if (p.status === "top" || !p.next) return null;
+    var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }), td = E.iso(today()), k = t.kind === "champ" ? "champ" : "tournoi";
+    var fk = left.map(function (x, i) { var r = T.normRank(rkOn(x, x.day) || x.rank || ""); return E.idx(r) == null ? null : { id: "_allw" + i, date: td, result: "V", oppRank: r, kind: k, opp: trNm(x.name) }; });
+    if (!fk.length || fk.some(function (f) { return !f; })) return null;
+    var a = E.project(allMatches().concat(fk), c.cur, c.sex, c.opts), gain = a.next.total - p.next.total;
+    var late = left.some(function (x) { return !x.day || E.parseDate(String(x.day).slice(0, 10)) >= p.release; });
+    return { n: left.length, gain: gain, now: p.next.total, after: a.next.total, norme: p.next.norme, label: p.next.label, up: a.status === "montee" && p.status !== "montee", upTo: a.projected, already: p.status === "montee", late: late, release: p.release, rows: E.releaseDiff(p.next, a.next) };
+  }
+  // 4.75.0 : la carte « Si tu gagnes tes N matchs » de la poule, au style de « Ce qui se joue pour toi » (barre à repère, balle visée)
+  function poolWinHtml(A) {
+    var rk = '<span class="rk-tag">' + esc(A.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
+    var when = A.late ? "à la sortie qui suit ton dernier match" : "à la prochaine sortie, " + flong(A.release);
+    var txt = A.up ? "<b>+" + A.gain + pts(A.gain) + "</b> : tu passes la norme, montée " + when + "." : A.after < A.norme ? "Il te manquera ensuite <b>" + (A.norme - A.after) + " pts</b> pour monter " + rk + "." : "Ton bilan passe à " + A.after + " / " + A.norme + ".";
+    var over = A.after >= A.norme, den = over ? A.after * 1.12 : A.norme, pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
+    var p0 = pct(A.now), p1 = pct(A.after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
+    // le détail à plat : tes victoires d'abord, puis les bonus, puis (en une ligne) les victoires plus faibles qui sortent du quota
+    var win = A.rows.filter(function (r) { return r.k === "in"; }), bon = A.rows.filter(function (r) { return r.k === "bonus"; }), out = A.rows.filter(function (r) { return r.k !== "in" && r.k !== "bonus"; });
+    var row = function (l, v) { return '<div class="awn-r"><span>' + l + "</span><b" + (v < 0 ? ' class="t"' : "") + ">" + (v > 0 ? "+" : "−") + Math.abs(v) + "</b></div>"; };
+    var rows = win.map(function (r) { var m = r.w.m; return row((/^_allw/.test(m.id) ? "Victoire contre " : "Revient dans ton bilan : ") + esc(nameCase(m.opp || "un joueur")) + ' <b class="rk-tag">' + esc(m.oppRank) + "</b>", r.pts); }).join("") +
+      bon.map(function (r) { return row(esc(r.label), r.pts); }).join("") +
+      (out.length ? row(out.length > 1 ? out.length + " victoires plus faibles sortent du quota" : "Une victoire plus faible sort du quota", out.reduce(function (a, r) { return a + r.pts; }, 0)) : "");
+    return '<div class="card tq-bil ff-stake awn-c"><div class="stw-w"><span class="k">Si tu gagnes ' + (A.n > 1 ? "tes " + A.n + " matchs" : "ton dernier match") + '</span><b class="g' + (A.up ? ' up">Tu montes <span class="rk-tag">' + esc(lab(A.upTo)) + "</span>" : '">+' + A.gain + pts(A.gain)) + "</b><span>" + txt + "</span></div>" +
+      '<div class="stw-bar has-g"><span class="stw-pin' + (A.up ? " up" : "") + pin + '" style="left:' + p1 + '%">' + (A.up ? "Montée !" : A.after + " si tu gagnes tout") + "</span>" +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (p1 > p0 ? '<i class="gn' + (A.up ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (A.up ? " big" : "") + '"' + (over ? ' style="left:' + pct(A.norme) + '%"' : "") + "></span>" +
+      '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
+      '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
+  }
+  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + r.time : "") : "date à venir"; }
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
@@ -2552,7 +2582,7 @@
     if ((!NATIVE || !S.tenup.linked) && !(S.tzr && S.tzr.list)) return s + viduel("tz", "Relie Ten'Up", "La recherche passe par ton compte Ten'Up, depuis ton téléphone.", "") + "</div>";
     tzSearch(false);
     if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + '<div class="card"><span class="small">Recherche sur Ten\'Up…</span></div></div>';
-    if (UI.tzBusy) s += '<div class="tz-busy" role="status"><span class="spin"></span>Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.73.3 (recette de Yann) : la liste s'agrandit, on le voit
+    if (UI.tzBusy) s += '<div class="tz-busy" role="status"><span class="spin"></span>Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
     if (UI.tzErr || (S.tzr && !S.tzr.list)) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">' + esc(UI.tzErr || "Montée n'a pas encore trouvé la liste des tournois.") + ' En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span>' + '<button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
     tzFavs(false);
     var K = P.kind || "all", KL = { all: "Tous", tournoi: "Tournois", tmc: "TMC", indiv: "Indivs" };
@@ -5102,6 +5132,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (pot > 0 && c.proj.status !== "top" && c.proj.next) { var now = c.proj.next.total, nm = c.proj.next.norme, pc = Math.min(100, Math.round(now * 100 / Math.max(1, nm))), pc2 = Math.min(100, Math.round((now + pot) * 100 / Math.max(1, nm)));
         trB = '<div class="card tq-bil"><div class="tq-bh"><span class="eyebrow id-pill id-dot c-dur">Ton bilan ' + esc(lab(tgtI)) + '</span><b>' + now + ' → <span style="color:var(--gazon)">' + (now + pot) + "</span> / " + nm + '</b></div><span class="tq-bar"><i style="width:' + pc + '%"></i><i class="p" style="width:' + Math.max(0, pc2 - pc) + '%"></i></span><span class="small">' + (now + pot >= nm ? "Si tu gagnes tous tes matchs prévus, tu passes la norme " + esc(lab(tgtI)) + "." : "Si tu gagnes tous tes matchs prévus.") + "</span></div>";
       }
+      if (poule) { var AW = trAllWin(t); if (AW) trB = AW.gain > 0 ? poolWinHtml(AW) : ""; }
       var bil = ren ? trB : trB ? dockAce(trB, trS, trT, null, (poule ? "poule:" : "tour:") + t.id) : coachBubble(trS, trT); // 3.73
       if (t.ins) s += '<div class="ins-st"><span class="ins-p' + (t.wait ? " w" : t.ins.due > 0 ? " d" : "") + '">' + esc(insLab(t)) + "</span><span class=\"small\">" + esc([t.ins.cat, t.ins.club && t.ins.club !== t.ins.city ? insCase(t.ins.club) : "", insCase(t.ins.city || "")].filter(Boolean).join(" · ")) + '</span></div>';
       // 4.22.0 (Yann, choix B) : deux onglets, « Mon tournoi » (bilan, chemin ou poule) et « Infos pratiques » (lieu, juge-arbitre, indispos, paiement)
@@ -8196,14 +8227,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = D.c, hi = D.hi; if (c.proj.status === "top" || !c.proj.next) return "";
     var W = null; try { W = stakeWL(hi); } catch (e) {} if (!W) return ""; // 4.29 : le même calcul que la phrase d'Ace avant un match
     var b = W.b, w = W.w, g = W.g, lo = W.lo, nx = b.next, after = w.next.total, gap = nx.norme - after, up1 = W.up1, down = W.down;
-    var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / nx.norme * 100))); };
-    var winTxt = up1 ? "Tu passes la norme " + nx.label + " : montée à la prochaine sortie" : g > 0 ? "Ton bilan " + nx.label + " passe à " + after + " / " + nx.norme : "Victoire hors quota : pas de points de plus";
-    var lossTxt = lo < 0 ? (down ? "Tu perdrais ta montée : défaite" : "Défaite") + " contre moins bien classé, une victoire de moins comptée" : hi >= D.me ? "Défaite contre un joueur de ton échelon ou au-dessus : rien n'est retiré" : "Elle ne change pas ton bilan";
-    var tail = up1 ? "<b>Une victoire te fait monter " + nx.label + ".</b>" : gap > 0 && g > 0 ? "Après une victoire, <b>il te manquera " + gap + " pts pour monter " + nx.label + "</b>." : gap > 0 ? "Il te manque " + gap + " pts pour monter " + nx.label + "." : "";
+    // la norme atteinte (avec la victoire ou déjà) : la barre va plus loin que la balle, qui se place sur la norme
+    var over = Math.max(after, nx.total) >= nx.norme, den = over ? Math.max(after, nx.total) * 1.12 : nx.norme;
+    var pct = function (x) { return Math.max(2, Math.min(100, Math.round(x / den * 100))); };
+    // 4.74.0 (Yann, 2/12, maquette A ; victoire qui fait monter = « Tu montes ● 15/2 » en grand, option 1) : le gain d'abord, la défaite en une ligne à plat (en terre seulement si elle coûte), barre à repère
+    var rk = '<span class="rk-tag">' + esc(nx.label) + "</span>", pts = function (x) { return Math.abs(x) > 1 ? " pts" : " pt"; };
+    var winTxt = up1 ? "<b>+" + g + " pts</b> : tu passes la norme, montée à la prochaine sortie." : gap > 0 ? (g > 0 ? "Il te manquera ensuite <b>" + gap + " pts</b> pour monter " : "Victoire hors quota, pas de points de plus. Il te manque <b>" + gap + " pts</b> pour monter ") + rk : "Tu tiens déjà la norme " + rk + " : montée à la prochaine sortie.";
+    var lossTxt = lo < 0 ? (down ? "tu perdrais ta montée : " : "") + "il est moins bien classé, une victoire de moins comptée" : "rien n'est retiré";
     var him = hi < D.me ? "Pour lui : te battre vaudrait une perf (+" + E.BAREME.win(D.me - hi - 1) + " pts). Il jouera libéré." : hi === D.me ? "Pour lui aussi, c'est un match à son échelon." : "Pour lui : il a plus à perdre que toi.";
-    return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span><div class="stk2"><div class="sb g"><span class="k">Si tu gagnes</span><b>' + (g > 0 ? "+" + g : "0") + " pt" + (Math.abs(g) > 1 ? "s" : "") + "</b><span>" + esc(winTxt) + '</span></div><div class="sb t"><span class="k">Si tu perds</span><b>' + (lo < 0 ? lo : "0") + " pt" + (Math.abs(lo) > 1 ? "s" : "") + "</b><span>" + esc(lossTxt) + "</span></div></div>" +
-      '<div class="prog"><i style="width:' + pct(nx.total) + '%;background:var(--gazon)"></i>' + (g > 0 ? '<i style="left:' + pct(nx.total) + "%;width:" + Math.max(0, pct(after) - pct(nx.total)) + '%;background:color-mix(in srgb,var(--gazon) 45%,transparent)"></i>' : "") + '</div><div class="pl"><span>' + nx.total + " aujourd'hui</span>" + (g > 0 ? '<span class="g">' + after + " si tu gagnes</span>" : "") + "<span>" + nx.norme + " pour " + esc(nx.label) + "</span></div>" +
-      (tail ? '<span class="p">' + tail + "</span>" : "") + '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
+    var p0 = pct(nx.total), p1 = pct(after), pin = p1 < 22 ? " l" : p1 > 78 ? " r" : "";
+    return '<div class="card key ff-stake"><span class="eyebrow id-pill id-tag c-gazon"><span>Ce qui se joue pour toi</span></span>' +
+      '<div class="stw-w"><span class="k">Si tu gagnes</span>' + (up1 ? '<b class="g up">Tu montes ' + rk + "</b>" : '<b class="' + (g > 0 ? "g" : "z") + '">' + (g > 0 ? "+" + g : "0") + pts(g) + "</b>") + "<span>" + winTxt + "</span></div>" +
+      '<div class="stw-bar' + (g > 0 ? " has-g" : "") + '">' + (up1 ? '<span class="stw-pin up" style="left:' + pct(nx.norme) + '%">Montée !</span>' : g > 0 ? '<span class="stw-pin' + pin + '" style="left:' + p1 + '%">' + after + " si tu gagnes</span>" : "") +
+      '<div class="prog"><i style="width:' + p0 + '%"></i>' + (g > 0 && p1 > p0 ? '<i class="gn' + (up1 ? " bl" : "") + '" style="left:calc(' + p0 + "% - 10px);width:calc(" + (p1 - p0) + '% + 10px)"></i>' : "") + '</div><span class="stw-goal' + (up1 ? " big" : "") + '"' + (over ? ' style="left:' + pct(nx.norme) + '%"' : "") + "></span>" +
+      '<div class="pl"><span><b>' + nx.total + "</b> aujourd'hui</span><span><b>" + nx.norme + "</b> pour " + rk + "</span></div></div>" +
+      '<div class="stw-l"><span class="kk">Si tu perds</span><span class="tx">' + esc(lossTxt) + '</span><b class="' + (lo < 0 ? "t" : "z") + '">' + (lo < 0 ? "−" + Math.abs(lo) : "0") + pts(lo) + "</b></div>" +
+      '<span class="small">' + esc(him) + "</span>" + ffMoveHtml(D) + "</div>";
   }
   // 4.12.0 : l'alerte « il va monter / descendre » dans Ce qui se joue pour toi (au jour du match programmé, s'il y en a un)
   function rkHe(id) { var sc = (S.scout || {})[String(id || "")], sx = String((sc && ((sc.profil && sc.profil.sexe) || (sc.hit && sc.hit.sexe))) || ""); return /^F/i.test(sx) ? "Elle" : "Il"; }
@@ -10218,11 +10257,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     setTimeout(mmTickOn, 0);
     return '<button class="mm-pill" data-a="mmResume" aria-label="Reprendre le match en cours"><i class="dot"></i><span class="grow"><b>' + (R.done || L.t1 ? "Match terminé · à enregistrer" : "Match en cours") + "</b><small>" + esc((L.name || "").replace(/\b([A-ZÀ-Ü])([A-ZÀ-Ü]+)\b/g, function (w, a, b) { return a + b.toLowerCase(); })) + (sc ? " · " + esc(sc) : "") + '</small></span><span class="clk" id="mm-pill-clock">' + (R.done || L.t1 ? "›" : mmClock(Date.now() - L.t0)) + "</span></button>";
   }
-  // 4.73.3 (recette de Yann, 2/12) : le match en direct a aussi sa pastille sur tous les écrans, pour y revenir (comme le mode match)
+  // 4.75.1 (recette de Yann, 2/12) : le match en direct a aussi sa pastille sur tous les écrans, pour y revenir (comme le mode match)
   function mdScoreList(L, st) { var sc = []; /* même lecture que l'écran verrouillé (liveSync) */
     st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) sc.push(x.stb ? x.tb[0] + "-" + x.tb[1] : x.me + "-" + x.him); });
     if (!st.over && !st.setOver && st.a + st.b) sc.push(st.a + "-" + st.b); return sc; }
-  // 4.73.3 : la feuille « Le match » (••• en haut du match) : changer le format, arrêter le suivi (avec confirmation dans la feuille)
+  // 4.75.1 : la feuille « Le match » (••• en haut du match) : changer le format, arrêter le suivi (avec confirmation dans la feuille)
   var DET_MDM = function () {
     var L = S.mdLive; if (!L || !L.G) return null;
     var st = MonteePlay.gameState(L.G), sc = mdScoreList(L, st), on = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "", stb = L.G.fmt === "stb";
@@ -11957,7 +11996,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var names = left.map(function (x) { return nameCase(x.name); }), played = P.st.some(function (x) { return x.v + x.d > 0; });
       var who = left.length === 1 ? "Reste " + names[0] : "Restent " + names.slice(0, -1).join(", ") + " et " + names[names.length - 1];
       var top = played && pos ? (pos === 1 ? "Tu es 1er de ta poule" + (jk("pl-1", true) ? " (tu peux le glisser dans la conversation, l'air de rien)" : "") + ". " : "Tu es " + pos + "e de ta poule. ") : "";
-      var gain = now < nm && now + pot >= nm ? " : " + (left.length > 1 ? "gagne les " + left.length : "gagne-le") + " et tu passes la norme " + esc(nx.label) + "." : pot > 0 ? " : jusqu'à +" + pot + " pts pour ton bilan " + esc(nx.label) + "." : ".";
+      var AW = trAllWin(t), gl = left.length > 1 ? "gagne les " + left.length : "gagne-le";
+      var gain = AW ? (AW.up ? " : " + gl + " et tu montes " + esc(lab(AW.upTo)) + "." : AW.gain > 0 ? " : " + gl + " et ton bilan " + esc(nx.label) + " prend +" + AW.gain + " pts." : ".") : now < nm && now + pot >= nm ? " : " + gl + " et tu passes la norme " + esc(nx.label) + "." : pot > 0 ? " : jusqu'à +" + pot + " pts pour ton bilan " + esc(nx.label) + "." : ".";
       return [{ id: "pl:" + t.id + ":" + pos + ":" + left.length, mood: pos === 1 && played ? "joie" : "concentree", fresh: true, t: "<b>" + top + esc(who) + "</b>" + gain, act: { l: "Je joue qui d'abord ?", a: "ace", v: "poule:" + t.id } }];
     }
     var r = (t.rounds || []).filter(function (x) { return !x.res; })[0]; if (!r) return [];
@@ -18193,7 +18233,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function feelFace(i, sz) { var f = FEEL_ACE[i]; return '<span class="fa-face ' + f[2] + '">' + aceX("feel:" + i, f[0], sz || 40, f[1], "st") + "</span>"; }
   function mdFeelHtml(L) { return '<div class="md-card"><span class="md-eb">Comment tu t\'es senti ?</span><div class="dx-feel ace-multi" role="group" aria-label="Ton ressenti">' + FEEL.map(function (l, i) { return '<button class="' + (L.feel === i + 1 ? "on" : "") + '" data-a="mdFeel" data-v="' + (i + 1) + '" aria-pressed="' + (L.feel === i + 1) + '">' + feelFace(i) + "<span>" + l + "</span></button>"; }).join("") + "</div></div>"; }
   V.direct = function () {
-    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.73.3 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
+    var L = S.mdLive, top = function (t) { return '<div class="md-top"><button class="md-x" data-a="mdQuit" aria-label="Quitter">' + I.cross + "</button><b>" + t + "</b>" + (L && L.G ? '<button class="md-x" data-a="sheet" data-k="mdm" aria-label="Le match : format, arrêter le suivi">' + I.more + "</button>" : '<span style="width:34px"></span>') + "</div>"; }; // 4.75.1 (maquette validée par Yann le 2/12) : ••• = feuille « Le match »
     if (!L || !L.G) {
       var D = UI.mdNew = UI.mdNew || (function () { var n = null; try { n = nextMatch(); } catch (e) {} return { opp: n && dGap(n.day) <= 1 ? n.name : "", rank: n && dGap(n.day) <= 1 ? n.rank : "", oid: n && dGap(n.day) <= 1 && n.pl ? n.id : null, sub: n && dGap(n.day) <= 1 ? n.sub || n.when : "", f: null, fmt: "3" }; })();
       var od = mdOdds(D), plan = mdPlan(D), first = D.opp ? nameCase(D.opp).split(/\s+/)[0] : "", IL = window.MonteeIll;
@@ -18216,7 +18256,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (st.over) {
       var A = st.A, won = st.sw > st.sl, ls = A.sets[A.sets.length - 1], close = ls && (ls.stb || ls.tb) && Math.abs(ls.tb[0] - ls.tb[1]) <= 2;
       var mins = Math.max(1, Math.round((Date.now() - (L.at || Date.now())) / 60000)), dur = mins >= 60 ? Math.floor(mins / 60) + " h " + String(mins % 60).padStart(2, "0") : mins + " min";
-      var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank) : null;
+      var onm = L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "ton adversaire", fm = { id: "_md", result: won ? "V" : "D", opp: L.opp || "", oppRank: L.rank || "", date: E.iso(today()), score: A.score, kind: "tournoi" }, perf = false, gain = won && L.rank ? trGain(L.rank, "tournoi") : null; // 4.74.0 : même calcul que l'avant-match (le match du direct est enregistré en « tournoi » ; TR_KIND pouvait rester sur « champ » d'un autre écran : +60 au lieu de +40)
       try { perf = won && !!L.rank && isPerf(fm, ctx().cur); } catch (e) {}
       var held = A.held, brk = A.brk, hs = held[0] + " sur " + held[1], bs = brk[0] + " sur " + brk[1];
       var pills = won ? (perf ? '<span class="y">★ Perf</span>' : "") + (gain > 0 ? '<span class="g">+' + gain + " pts</span>" : "") : (close ? "<span>À 2 points près</span>" : "");
@@ -18255,7 +18295,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         dxSay("md:cue", cm, c.cl === "r" ? "r" : c.cl === "y" ? "i" : "g", c.tag, c.t, c.s, cm === "concentree" ? { band: 1 } : null) +
         (plan2.length ? '<div class="md-card"><span class="md-eb">Ton plan pour ce match</span>' + plan2.map(function (x, i) { return '<div class="dx-pl' + (i ? "" : " f") + '"><i>' + (i + 1) + "</i><span><b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
         '<button class="md-lnk" data-a="mdUndo">↶ Je me suis trompé : corriger ' + (nl > 1 ? "les " + nl + " derniers jeux" : nl === 1 ? "le dernier jeu" : "le tie-break") + "</button>" +
-        '<div class="dx-dock"><div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' + /* 4.73.3 : fixés en bas (recette de Yann) */
+        '<div class="dx-dock"><div class="md-tm"><div class="md-tm-r"><span>Reprise dans</span><b id="md-clock">' + mdClock(L) + '</b></div><div class="md-tm-b"><i id="md-bar" style="width:' + mdBarPct(L) + '%"></i></div></div>' + /* 4.75.1 : fixés en bas (recette de Yann) */
         '<button class="dx-go" data-a="mdResume">Reprendre maintenant</button></div></div>';
     }
     var n = mdPend(st), P = UI.mdPick || [], s = '<div class="screen md dx">';
@@ -24238,7 +24278,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mdResume: function () { if (S.mdLive) { S.mdLive.cue = null; save(); } clearInterval(mdTimer); mdTimer = null; UI.mdPick = []; render(); },
     mdUndo: function () { var L = S.mdLive; if (!L || !(L.hist || []).length) return; L.G = JSON.parse(L.hist.pop()); L.cue = null; L.last = []; UI.mdPick = []; save(); render(); },
     mdGo: function () { go("direct"); },
-    // 4.73.3 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
+    // 4.75.1 : changer le format en cours de match. Les 2 premiers sets ne bougent pas ; le 3e set est relu dans le nouveau format (corrigeable par ↶)
     mdFmt: function (el) { var L = S.mdLive, v = el.dataset.v === "stb" ? "stb" : "3"; if (!L || !L.G || (L.G.fmt === "stb" ? "stb" : "3") === v) return;
       L.hist = (L.hist || []).concat([JSON.stringify(L.G)]).slice(-30); L.G.fmt = v; var s3 = L.G.s[2];
       if (s3 && v === "stb" && String(s3.g || "").length) L.G.s = L.G.s.slice(0, 2); /* le 3e set devient un super tie-break à saisir */
