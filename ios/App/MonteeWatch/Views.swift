@@ -1,11 +1,14 @@
 import SwiftUI
 import WatchKit
 
-/// Figtree, la police de l'iPhone, sur la montre (reste de la 4.86).
+/// 4.89.1 (Yann, 3/12) : Figtree, la police de l'iPhone, pour les titres et les chiffres (14 pt et plus) ;
+/// les petits textes gardent la police de la montre (SF Compact, plus étroite et plus lisible en petit).
 /// Taille fixe comme .system(size:) avant : la mise en page ne bouge pas.
 /// Si la police manque, SwiftUI retombe tout seul sur la police système.
 extension Font {
+    static let figMin: CGFloat = 14
     static func fig(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        if size < figMin { return .system(size: size, weight: weight) }
         let n: String
         if weight == .black { n = "Figtree-Black" }
         else if weight == .heavy { n = "Figtree-ExtraBold" }
