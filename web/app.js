@@ -3819,6 +3819,54 @@
   function tmHist() { var k = {}; S.matches.forEach(function (m) { k[m.date + "|" + m.result + "|" + (m.oppRank || "")] = 1; }); return (S.histMatches || []).filter(function (m) { return m && m.date && !k[m.date + "|" + m.result + "|" + (m.oppRank || "")]; }); }
   function tmPoolS() { return S.matches.filter(function (m) { return !m.dbl; }).concat(tmHist().filter(function (m) { return !m.dbl; })); }
   function tmPoolD() { return (S.doubles || []).concat(tmHist().filter(function (m) { return m.dbl; })); }
+  // 4.89.0 (maquette M3 validée le 4/12) : « Pour finir 1er ». Points de la poule de Ten'Up (c.pts, règle FFT art. 114). Une place est
+  // ACQUISE seulement avec strictement plus de points que chaque autre équipe au pire : chaque adversaire gagne toutes ses rencontres
+  // restantes, et une rencontre de ton équipe qui n'est pas une victoire compte comme une défaite. L'égalité (départage aux scores) ne compte pas.
+  function tmFirst(c) {
+    var P = c.pts || {}, me = c.me.mine, T = c.teams || []; if (!me || !T.length || P.v == null) return null;
+    var cur = {}; T.forEach(function (t) { cur[t.id] = t.pts != null ? +t.pts : (t.v || 0) * P.v + (t.n || 0) * (P.n || 0) + (t.d || 0) * (P.d || 0); });
+    var R = (c.renc || []).filter(function (r) { return !tmDone(r) && cur[r.a] != null && cur[r.b] != null; }), mine = R.filter(function (r) { return r.a === me || r.b === me; });
+    if (!mine.length) return null;
+    // garde-fou : sans le calendrier complet de la poule (chaque équipe, le même nombre de rencontres), pas de calcul plutôt qu'un faux « acquis »
+    var nb = T.map(function (t) { return (c.renc || []).filter(function (r) { return r.a === t.id || r.b === t.id; }).length; });
+    if (nb.some(function (x) { return x !== nb[0]; })) return null;
+    var others = T.filter(function (t) { return t.id !== me; });
+    var safe = function (W) { // W : ids des rencontres que tu gagnes, les autres perdues
+      var my = cur[me] + mine.reduce(function (a, r) { return a + (W.indexOf(r.id) >= 0 ? P.v : (P.d || 0)); }, 0);
+      return others.every(function (t) { var mx = cur[t.id] + R.reduce(function (a, r) { if (r.a !== t.id && r.b !== t.id) return a; if (r.a === me || r.b === me) return a + (W.indexOf(r.id) >= 0 ? (P.d || 0) : P.v); return a + P.v; }, 0); return mx < my; });
+    };
+    if (safe([])) return { done: true, mine: mine };
+    var ids = mine.map(function (r) { return r.id; });
+    if (!safe(ids)) { // même en gagnant tout, ça dépend des autres : encore jouable ?
+      var myMax = cur[me] + mine.length * P.v;
+      var reach = others.every(function (t) { return cur[t.id] + R.filter(function (r) { return (r.a === t.id || r.b === t.id) && r.a !== me && r.b !== me; }).length * (P.d || 0) + mine.filter(function (r) { return r.a === t.id || r.b === t.id; }).length * (P.d || 0) <= myMax; });
+      return reach ? { all: true, mine: mine } : null;
+    }
+    var subs = function (n, k) { var out = []; (function go(i, acc) { if (acc.length === k) { out.push(acc.slice()); return; } for (var j = i; j < n.length; j++) { acc.push(n[j]); go(j + 1, acc); acc.pop(); } })(0, []); return out; };
+    for (var k = 1; k <= ids.length; k++) {
+      var S2 = subs(ids, k), ok = S2.filter(safe); if (!ok.length) continue;
+      if (ok.length === S2.length) return { k: k, any: true, mine: mine };
+      var must = ids.filter(function (id) { return ok.every(function (w) { return w.indexOf(id) >= 0; }); });
+      var withMust = S2.filter(function (w) { return must.every(function (id) { return w.indexOf(id) >= 0; }); });
+      if (must.length && withMust.every(safe)) return { k: k, must: must, mine: mine };
+      return { k: k, set: ok[0], mine: mine };
+    }
+    return null;
+  }
+  function tmFirstHtml(c) {
+    var F = null; try { F = tmFirst(c); } catch (e) { F = null; } if (!F) return "";
+    var me = c.me.mine, M = F.mine, byId = function (id) { return M.filter(function (r) { return r.id === id; })[0]; };
+    var vs = function (r) { var o = tmNm(r.a === me ? r.bn : r.an); return (r.dom === me ? "contre " : "chez ") + esc(o) + " le " + kpDay(r.d); };
+    var t, nW = function (n) { return n === 1 ? "une" : n === 2 ? "deux" : String(n); };
+    if (F.done) t = "<b>Tu finis 1er quoi qu'il arrive.</b>";
+    else if (F.all) t = "Gagne tes " + (M.length > 1 ? M.length + " rencontres" : "rencontre") + " : la 1re place dépendra aussi des autres résultats.";
+    else if (F.any) t = F.k === M.length ? "<b>Gagne " + (M.length > 1 ? "tes " + M.length + " rencontres" : "ta dernière rencontre") + "</b> et tu finis 1er." : "<b>" + (F.k === 1 ? "Une victoire" : nW(F.k).charAt(0).toUpperCase() + nW(F.k).slice(1) + " victoires") + " sur les " + M.length + " rencontres</b>, contre n'importe qui, et tu finis 1er.";
+    else if (F.must) { var rest = F.k - F.must.length, nm = F.must.map(function (id) { return vs(byId(id)); }).join(" et ");
+      t = "<b>Gagne " + nm + (rest ? " et " + nW(rest) + " des " + (M.length - F.must.length) + " autres" : "") + "</b> : tu finis 1er quoi qu'il arrive."; }
+    else t = "<b>Gagne " + F.set.map(function (id) { return vs(byId(id)); }).join(" et ") + "</b> : tu finis 1er quoi qu'il arrive.";
+    return '<div class="tm-f1"><span class="eyebrow">Pour finir 1er</span><p>' + (F.done ? "" : "Il reste " + plural(M.length, "rencontre") + ". ") + t + "</p>" +
+      '<p class="small">Je recalcule après chaque rencontre, avec les points de la poule. À égalité de points, le départage se fait aux scores des rencontres (je ne le compte pas d\'avance). La montée de division dépend du règlement de ton comité.</p></div>';
+  }
   function tmMine(c, r) {
     if (c.cl) return { s: [], d: [] }; // équipe du club où tu ne joues pas : pas de « tes matchs »
     var me = c.me.mine, vs = r.a === me ? r.bn : r.an;
@@ -4251,7 +4299,7 @@
       '<table><tr><th></th><th>Équipe</th><th>V-N-D</th><th>Pts</th></tr>' + T2.map(function (t) {
         return '<tr class="' + (t.id === me ? "me" : "") + '"><td>' + (t.cl || "") + "</td><td>" + esc(tmNm(t.nom)) + (t.id === me && t.cl === 1 ? TM_CUP : "") + '</td><td class="vnd">' + (t.v || 0) + "-" + (t.n || 0) + "-" + (t.d || 0) + '</td><td class="pt"><b>' + (t.pts != null ? t.pts : "") + "</b></td></tr>";
       }).join("") + "</table>" +
-      '<span class="small">Victoire ' + c.pts.v + " pts, nul " + c.pts.n + ", défaite " + c.pts.d + ". " + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span></div>";
+      '<span class="small">Victoire ' + c.pts.v + " pts, nul " + c.pts.n + ", défaite " + c.pts.d + ". " + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>";
     // 3.50.4 (Yann) : ton impact sur l'équipe : avec toi / sans toi, tes matchs, ta part des matchs gagnés
     if (!c.cl) s += teamImpactHtml(c);
     else s += lcHill(c) + '<button class="go-pill lc-shp" data-a="lcShare" data-k="team" data-v="' + esc(c.id) + '">' + I.share + "Partager le bilan de l'équipe</button>"; // 3.81 : équipe du club : sa place journée après journée, partage
@@ -4271,7 +4319,9 @@
         return '<div class="card tm-j"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + (kx && g.L.indexOf(kx) >= 0 ? kpCompoCard(c, kx) : "") + "</div>"; }).join("");
     };
     var R = c.renc || [], up = R.filter(function (r) { return !tmDone(r) && r.d >= td; }), done = R.filter(function (r) { return tmDone(r) || r.d < td; });
-    if (up.length) s += '<h2 class="tm-gh">À venir</h2>' + groups(up, false);
+    if (up.length) s += '<h2 class="tm-gh">À venir</h2>' + groups(up, false) +
+      // 4.89.0 (maquette M3 validée le 4/12) : les rencontres vont dans le calendrier du téléphone par la feuille commune « Ajouter à ton calendrier »
+      (!c.cl && up.some(function (r) { return r.a === me || r.b === me; }) ? '<button class="go-pill lc-shp" data-a="calOpen">' + P_CAL + "Ajouter mes rencontres au calendrier</button>" : "");
     if (kpOn(c)) s += kpEffHtml(c); // 4.13 : l'effectif (simples, doubles, résultats, flèche)
     // 3.55 (Yann : « une timeline, plus visuel ») : les rencontres de TON équipe en frise, journée par journée (résultat, adversaire, domicile,
     // tes matchs, la place de l'équipe après la journée) ; les rencontres des autres équipes de la poule repliées en dessous
