@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.0",
+    VERSION: "4.88.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4902,6 +4902,9 @@
       if (best) D.push(best);
       if (f.nd > 1) { var rs = sel.filter(function (p) { return best.indexOf(p) < 0; }); for (var k = 0; k + 1 < rs.length && D.length < f.nd; k += 2) D.push([rs[k], rs[k + 1]]); }
     }
+    // 4.88.4 (règlements sportifs FFT 2026, art. 107-2 : « les paires de double sont désignées dans l'ordre du classement officiel ») :
+    // avec 2 doubles, la paire la plus forte au jour de la rencontre joue le double 1, que la compo vienne d'Ace ou du capitaine
+    D.forEach(function (pr) { pr.sort(by); }); if (D.length > 1) D.sort(function (u, w) { return (at(w[0]) + at(w[1])) - (at(u[0]) + at(u[1])); });
     // ce que dit Ace
     if (o.t.cl && n) ace.push(esc(o.nm) + (o.t.cl === n && n > 2 ? " est dernière" : o.t.cl === 1 ? " est en tête" : " est " + tmOrd(o.t.cl) + " sur " + n) + (o.t.j ? " (" + plural(o.t.v || 0, "victoire") + " en " + o.t.j + ")" : "") + "." + (oBest != null ? " Sur leurs feuilles, au mieux un " + esc(lab(oBest)) + "." : ""));
     if (rest) { var lo = kpOpp(c, rest.r), lj = kpJ(c, rest.r); ace.push((kpMe(rest.p) ? "Je te garde" : "Je garde " + esc(kpNm(rest.p))) + " pour " + (lj ? "la J" + lj : "le " + kpDay(rest.r.d)) + (lo.home ? " contre " : " chez ") + esc(lo.nm) + " (" + tmOrd(lo.t.cl) + ") : c'est là que la poule se joue."); }
@@ -4909,6 +4912,10 @@
     if (alt) ace.push("Il manque une réponse pour le " + tmOrd(slots.indexOf(alt) + 1) + " simple : " + esc(kpNm(alt.alt[0])) + " ou " + esc(kpNm(alt.alt[1])) + ".");
     else if (wt.length) ace.push("J'attends la réponse de " + wt.map(function (s) { return esc(kpNm(s.p)); }).join(" et ") + ".");
     if (nn) ace.push("Il manque " + plural(nn, "joueur") + " : personne d'autre n'a dit oui.");
+    // 4.88.4 : un joueur qui a dit non, mis quand même dans la compo (simple ou double) : on le dit, avant la convocation
+    var noD = []; sel.concat.apply(sel, D).forEach(function (p) { if (p && av[p.id] === 0 && noD.indexOf(p) < 0) noD.push(p); });
+    if (noD.length) { var noJ = kpJ(c, r), noW = noD.length === 1 ? (kpMe(noD[0]) ? "tu as" : esc(kpNm(noD[0])) + " a") : noD.map(function (p) { return kpMe(p) ? "toi" : esc(kpNm(p)); }).join(", ").replace(/, ([^,]*)$/, " et $1") + " ont";
+      ace.push("Attention : " + noW + " dit non pour " + (noJ ? "la J" + noJ : "le " + kpDay(r.d)) + "."); }
     if (ov) ace.push("Tu as changé la compo : l'ordre suit le classement au jour de la rencontre.");
     else if (!alt && !wt.length && !nn && need) ace.push("Assez de joueurs ont dit oui : la compo est prête.");
     if (!need) ace = ["Ten'Up ne donne pas encore le format de cette division (nombre de simples)."];
@@ -4961,7 +4968,10 @@
   }
   function kpSetDbl(cid, i, val) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!c || !r) return;
-    var X = kpPropose(c, r), D = X.D.map(function (pr) { return [pr[0].id, pr[1].id]; }); D[i] = val.split("|");
+    var X = kpPropose(c, r), D = X.D.map(function (pr) { return [pr[0].id, pr[1].id]; }), old = D[i] || [], nw = val.split("|"); D[i] = nw;
+    // 4.88.4 : un joueur ne joue qu'un double ; s'il était dans l'autre paire, il échange sa place avec celui qui sort (comme les simples)
+    var out = old.filter(function (id) { return nw.indexOf(id) < 0; });
+    D.forEach(function (pr, k) { if (k === i) return; for (var z = 0; z < 2; z++) if (nw.indexOf(pr[z]) >= 0) { var sw = out.filter(function (id) { return pr.indexOf(id) < 0; })[0]; if (sw) { pr[z] = sw; out.splice(out.indexOf(sw), 1); } } });
     var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return s.p.id; }), d: D }; save();
   }
 
