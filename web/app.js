@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.0",
+    VERSION: "4.88.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10837,7 +10837,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     // Pied
     F(500, 34); g.fillStyle = C.mut; g.fillText(P.projected ? "Calculé avant la sortie" : "Mon bilan", X, H - 150); g.fillText("avec Montée", X, H - 105);
-    F(800, 44); g.fillStyle = C.acc; g.textAlign = "right"; g.fillText("@montee.tennis", W - X, H - 118); g.textAlign = "left";
+    F(800, 40); g.fillStyle = C.acc; g.textAlign = "right"; g.fillText(SITE_URL, W - X, H - 150); F(500, 34); g.fillStyle = C.mut; g.fillText("gratuit · @montee.tennis", W - X, H - 105); g.textAlign = "left";
     if (SK) { // marque Supporter
       F(800, 30); var st = "★ SUPPORTER", sw = g.measureText(st).width + 44, sx = W - X - sw, sy = H - 240;
       g.strokeStyle = C.acc; g.lineWidth = 4; g.beginPath(); g.moveTo(sx + 22, sy); g.arcTo(sx + sw, sy, sx + sw, sy + 56, 22); g.arcTo(sx + sw, sy + 56, sx, sy + 56, 22); g.arcTo(sx, sy + 56, sx, sy, 22); g.arcTo(sx, sy, sx + sw, sy, 22); g.closePath(); g.stroke();
@@ -11165,6 +11165,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Pied de page
     line(H - 130); txt("Fait avec Montée le " + fl(t1) + " · calcul indicatif d'après le barème FFT, seul le classement officiel fait foi", X0, H - 92, 500, 16, MU);
     txt("Montée", X1, H - 92, 700, 16, MU, "right");
+    txt(SITE_URL, X1, H - 68, 500, 16, MU, "right");
     return cv;
   }
   // Un PDF d'une page A4 qui contient l'image (JPEG en hexadécimal : le fichier reste du texte, partagé par le même chemin que la sauvegarde)
@@ -17457,12 +17458,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var g = cv.getContext("2d"); g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H);
     var gr = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, W * .9); gr.addColorStop(0, "rgba(212,230,74,.16)"); gr.addColorStop(1, "rgba(212,230,74,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, Math.min(H, 1100));
     sjiPaint(g, P, W);
-    // pied : Montée, sans lien ni nom
+    // pied : Montée et l'adresse de l'app, sans nom
     var fy = H - 74; g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(64, fy - 76, W - 128, 3);
     g.fillStyle = "#D4E64A"; g.beginPath(); g.arc(84, fy - 14, 20, 0, 6.3); g.fill();
     g.fillStyle = "#F4F2EE"; g.font = "800 46px " + SHV_F; g.fillText("Montée", 120, fy);
     g.textAlign = "right"; g.fillStyle = "#F4F2EE"; g.font = "800 32px " + SHV_F; g.fillText("Prépare ta séance", W - 64, fy - 30);
-    g.fillStyle = "#9C9A94"; g.font = "700 28px " + SHV_F; g.fillText("gratuit · App Store et Google Play", W - 64, fy + 8); g.textAlign = "left";
+    g.fillStyle = "#9C9A94"; g.font = "700 28px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - 64, fy + 8); g.textAlign = "left";
     return cv;
   }
   // Partage d'une image (feuille native) avec un texte d'accompagnement ; sans partage de fichier, on enregistre l'image
@@ -21202,8 +21203,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     g.fillStyle = dot; g.beginPath(); g.arc(X + 20, fy - 14, 20, 0, 6.3); g.fill();
     g.fillStyle = ink; g.font = "800 50px " + SHV_F; g.fillText("Montée", X + 56, fy);
     g.textAlign = "right"; g.font = "800 36px " + SHV_F; g.fillText(V.cta || "Calcule ta montée", W - X, fy - 34);
-    g.fillStyle = mut; g.font = "700 31px " + SHV_F; g.fillText("gratuit · App Store et Google Play", W - X, fy + 10); g.textAlign = "left";
+    g.fillStyle = mut; g.font = "700 31px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - X, fy + 10); g.textAlign = "left";
   }
+  // 4.88.1 : l'adresse de l'app sur chaque image partagée, pour qu'un joueur qui la reçoit puisse trouver Montée (le site renvoie vers le bon store)
+  var SITE_URL = "montennis.netlify.app";
   var SHV_F = "MonteeCard, Figtree, system-ui, sans-serif";
   function shvDrawBalle(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
