@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.8",
+    VERSION: "4.90.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4482,18 +4482,21 @@
     var ids = need.slice(0, 10), rt = route(); ids.forEach(function (id) { Tr[id] = 1; }); UI.lmBusy = true; paint();
     tenupQuery("ranks", { ids: ids }).then(function (x) {
       UI.lmBusy = false;
-      if (x && !x.error && x.L) {
-        S.lm = S.lm || {}; S.lm.P = S.lm.P || {}; var t = x.at || Date.now(), per = lmPer(t), d = E.iso(new Date(t)), got = {};
-        x.L.forEach(function (o) {
-          got[o.id] = 1; var q = S.lm.P[o.id] || (S.lm.P[o.id] = { h: {} }); q.at = t; delete q.miss; if (o.sx) q.sx = o.sx; if (o.age) q.age = o.age; if (o.sim) { q.sim = o.sim; q.sa = t; }
-          if (o.rk) { q.h = q.h || {}; q.h[per] = [d, o.rk]; Object.keys(q.h).sort().slice(0, -3).forEach(function (k) { delete q.h[k]; }); }
-        });
-        ids.forEach(function (id) { if (!got[id]) { var q = S.lm.P[id] || (S.lm.P[id] = { h: {} }); q.miss = t; } }); // pas de fiche : retentée dans 3 jours
-        Object.keys(S.lm.P).forEach(function (k) { if (t - (S.lm.P[k].at || S.lm.P[k].miss || 0) > 400 * 864e5) delete S.lm.P[k]; }); // plus vu depuis plus d'un an
-        save(); try { lmNotif(); } catch (e) {}
-      }
+      if (lmStore(x, ids)) { save(); try { lmNotif(); } catch (e) {} }
       if (route() === rt) paint();
     }, function () { UI.lmBusy = false; lmPaint(); });
+  }
+  // 4.90 : une lecture « ranks » rangée dans S.lm.P (Ils montent et Ton groupe d'entraînement lisent la même chose)
+  function lmStore(x, ids) {
+    if (!x || x.error || !x.L) return false;
+    S.lm = S.lm || {}; S.lm.P = S.lm.P || {}; var t = x.at || Date.now(), per = lmPer(t), d = E.iso(new Date(t)), got = {};
+    x.L.forEach(function (o) {
+      got[o.id] = 1; var q = S.lm.P[o.id] || (S.lm.P[o.id] = { h: {} }); q.at = t; delete q.miss; if (o.sx) q.sx = o.sx; if (o.age) q.age = o.age; if (o.sim) { q.sim = o.sim; q.sa = t; }
+      if (o.rk) { q.h = q.h || {}; q.h[per] = [d, o.rk]; Object.keys(q.h).sort().slice(0, -3).forEach(function (k) { delete q.h[k]; }); }
+    });
+    ids.forEach(function (id) { if (!got[id]) { var q = S.lm.P[id] || (S.lm.P[id] = { h: {} }); q.miss = t; } }); // pas de fiche : retentée dans 3 jours
+    Object.keys(S.lm.P).forEach(function (k) { if (t - (S.lm.P[k].at || S.lm.P[k].miss || 0) > 400 * 864e5 && !sjGIds()[k]) delete S.lm.P[k]; }); // plus vu depuis plus d'un an (sauf ton groupe)
+    return true;
   }
   // 4.17 (Yann, maquette du 26/11) : le matin de la sortie, à 10 h, une notification avec les joueurs du club qui devraient monter
   // (leur estimation, la même que la carte : rien n'est lu sur Ten'Up en arrière-plan, il n'y a pas de serveur). La toucher ouvre
@@ -16988,6 +16991,81 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     save(); haptic("light"); render(); if (foc) setTimeout(function () { var x = document.getElementById("sjg-add"); if (x) x.focus(); }, 50);
   }
   function sjVenu(n) { return (S.sjHist || []).filter(function (h) { return (h.p || []).indexOf(n) >= 0; }).length; }
+  // 4.90 (Yann, maquettes du 26/11 refaites sur la 4.88 et validées le 3/12) : TON GROUPE RELIÉ À TEN'UP. Un joueur ajouté depuis Ten'Up
+  // garde son id (m.id) et sa ligne de recherche (m.h). Son classement = la lecture « ranks » de sa fiche, rangée dans S.lm.P comme pour
+  // Ils montent (lmStore), relue après chaque sortie. Balle jaune = classement officiel seulement ; un niveau noté à la main reste « niveau 30/1 ».
+  function sjTu() { return NATIVE && !!(S.tenup || {}).linked; }
+  function sjGIds() { var o = {}; (S.grps || []).forEach(function (g) { (g.m || []).forEach(function (m) { if (m.id) o[m.id] = 1; }); }); return o; }
+  // son classement : la dernière lecture de sa fiche (et s'il est monté à cette sortie), sinon celui de la recherche quand tu l'as ajouté
+  function sjRk(m) {
+    if (!m || !m.id) return null;
+    var q = ((S.lm || {}).P || {})[m.id], h = (q && q.h) || {}, ks = Object.keys(h).filter(function (k) { return h[k] && h[k][1]; }).sort(), k = ks[ks.length - 1];
+    if (k) {
+      var pk = ks[ks.length - 2], a = E.idx(T.normRank(h[k][1])), b0 = pk ? E.idx(T.normRank(h[pk][1])) : null;
+      return { r: T.normRank(h[k][1]) || h[k][1], d: h[k][0], per: k, up: a != null && b0 != null && a > b0 ? k : null, src: "fiche" };
+    }
+    return m.h && m.h.rank ? { r: T.normRank(m.h.rank) || m.h.rank, d: m.ra, per: null, up: null, src: "recherche" } : null;
+  }
+  // classement connu d'un joueur du club (fiche lue, sinon sa dernière feuille de match)
+  function sjPlRk(id, sh) {
+    var q = ((S.lm || {}).P || {})[id], h = (q && q.h) || {}, ks = Object.keys(h).sort(), best = ks.length ? h[ks[ks.length - 1]] : null;
+    (sh || []).forEach(function (o) { if (o && o[1] && (!best || o[0] > best[0])) best = o; });
+    return best ? best[1] : "";
+  }
+  // relit les fiches pas encore lues depuis la dernière sortie (10 par appel, comme Ils montent)
+  function sjGRanks() {
+    if (!sjTu() || offline() || UI.sjgBusy) return;
+    var relI = E.iso(relOnOrBefore(today())), P = (S.lm || {}).P || {}, Tr = UI.sjgTried || (UI.sjgTried = {});
+    var ids = Object.keys(sjGIds()).filter(function (id) { var q = P[id]; if (Tr[id]) return false; if (q && q.miss && Date.now() - q.miss < 3 * 864e5) return false; return !q || !q.at || lmPer(q.at) < relI; }).slice(0, 10);
+    if (!ids.length) return;
+    ids.forEach(function (id) { Tr[id] = 1; }); UI.sjgBusy = true;
+    tenupQuery("ranks", { ids: ids }).then(function (x) {
+      UI.sjgBusy = false; if (lmStore(x, ids)) save();
+      var ae = document.activeElement; if (UI.sheet && /^sj/.test(UI.sheet.k) && !(ae && ae.tagName === "INPUT")) render();
+      sjGRanks();
+    }, function () { UI.sjgBusy = false; });
+  }
+  function sjTuName(h) { var f = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")); return f.length <= 16 ? f : sjNameOk(kpShort(f)); }
+  function sjGAddTu(h) {
+    var g = sjGrpCur(), id = String((h && h.id) || ""); if (!id) return;
+    if ((g.m || []).some(function (m) { return m.id === id; })) { toast("Déjà dans ton groupe."); return; }
+    var n = sjTuName(h), same = function (x) { return (g.m || []).some(function (m) { return m.n.toLowerCase() === x.toLowerCase(); }); };
+    if (same(n)) n = sjNameOk(kpShort(nameCase([h.prenom, h.nom].join(" "))));
+    if (same(n) || n.toLowerCase() === "toi") { toast(n + " est déjà dans le groupe : retire-le d'abord, puis ajoute-le depuis Ten'Up."); return; }
+    g.m = (g.m || []).concat([{ n: n, id: id, h: { id: id, idp: h.idp || "", prenom: h.prenom || "", nom: h.nom || "", club: h.club || "", age: h.age || null, sexe: h.sexe || "", rank: h.rank || "" }, ra: E.iso(today()) }]).slice(0, 40);
+    if (UI.sjSet && UI.sjSet.pres) UI.sjSet.pres.push(n);
+    if (UI.sjG) { UI.sjG.add = ""; UI.sjG.hits = null; UI.sjG.q = null; UI.sjG.err = null; }
+    save(); haptic("light"); toast(n + " ajouté, avec son classement Ten'Up."); render(); sjGRanks();
+  }
+  // la recherche Ten'Up (même lecture que l'onglet Joueurs), en essayant les découpages du nom l'un après l'autre
+  function sjGFind(t, alt) {
+    var U = UI.sjG || (UI.sjG = { add: t }), sp = alt || nameSplits(t); if (!sp.length) return;
+    U.q = t; U.busy = true; U.err = null; U.hits = null; if (!alt) render();
+    tenupQuery("search", { nom: sp[0].nom, prenom: sp[0].prenom, cfg: S.tenup.searchCfg || null }).then(function (r) {
+      if (r && r.cfg) { S.tenup.searchCfg = r.cfg; save(); }
+      if (r && !r.error && !(r.hits || []).length && sp.length > 1) return sjGFind(t, sp.slice(1));
+      U.busy = false;
+      if (!r || r.error) U.err = tuErrMsg(r, true);
+      else U.hits = (r.hits || []).filter(function (h) { return !(S.tenup.id && String(S.tenup.id) === String(h.id)); }).slice(0, 8);
+      if (UI.sheet && UI.sheet.k === "sjGrp") render();
+    });
+  }
+  // Toucher la balle d'un joueur relié : d'où vient son classement, quand il a été lu, quand il sera relu, ses venues
+  DET.sjGM = function (n) {
+    var m = (sjGrpCur().m || []).filter(function (x) { return x.n === n; })[0]; if (!m || !m.id) return null;
+    var R = sjRk(m), h = m.h || {}, v = sjVenu(m.n), fem = /^F/i.test(h.sexe || ""), nx = E.nextRelease(today());
+    var last = (S.sjHist || []).filter(function (x) { return (x.p || []).indexOf(m.n) >= 0; }).map(function (x) { return x.d; }).sort().pop();
+    var fresh = R && R.per && R.per >= E.iso(relOnOrBefore(today()));
+    var row = function (k, val) { return "<div><span>" + k + "</span><b>" + val + "</b></div>"; };
+    var enc = function (hd, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + hd + "</span></div>" + body + "</div>"; };
+    var b = '<div class="sjt-big">' + (R ? '<b class="rk-tag">' + esc(R.r) + "</b>" : "Pas encore lu") + "</div>";
+    b += enc("Son classement", '<div class="sjt-dl">' + row("D'où il vient", R && R.src === "fiche" ? "Sa fiche Ten'Up" : "La recherche Ten'Up") + row("Lu le", R && R.d ? esc(fdate(R.d)) : "pas encore") +
+      row("Prochaine lecture", fresh ? "Après la sortie du " + esc(fdate(E.iso(nx))) : "À ta prochaine ouverture") + "</div>");
+    b += enc("À tes séances", '<div class="sjt-dl">' + row("Venu" + (fem ? "e" : ""), v ? plural(v, "fois", "fois") : "pas encore") + (last ? row("Dernière fois", esc(dayLab(last))) : "") + "</div>");
+    b += '<span class="small">Pour des équipes équilibrées, Montée compte ce classement. Tant qu\'' + (fem ? "elle" : "il") + " est relié" + (fem ? "e" : "") + ", tu ne le changes pas à la main.</span>";
+    b += '<button class="btn soft" data-a="sjGScout" data-v="' + esc(m.n) + '">Voir sa fiche joueur</button><button class="linkbtn" data-a="sjGUnlink" data-v="' + esc(m.n) + '">Ne plus ' + (fem ? "la" : "le") + " relier à Ten'Up</button>";
+    return { title: nameCase([h.prenom, h.nom].filter(Boolean).join(" ")) || m.n, sub: [h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · "), body: b };
+  };
   // Les équipes d'un terrain, dans l'ordre du tirage : à 4 un double (2 contre 2), à 5 ou 6 deux équipes de 3 (ou 3 et 2) qui jouent en double tournant, à 3 ou 2 tout le terrain ensemble
   function sjTeams(cl) { var z = cl.length; return z >= 5 ? [cl.slice(0, 3), cl.slice(3)] : z === 4 ? [cl.slice(0, 2), cl.slice(2)] : [cl.slice()]; }
   function sjPairs(order, sizes) {
@@ -16996,7 +17074,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   function sjHistBefore() { var td = E.iso(today()); return (S.sjHist || []).filter(function (h) { return h.d < td && (!h.g || h.g === sjGrpCur().id); }).slice(-3); }
-  function sjLvOf(n) { if (n === "Toi") return curIdx(); var m = (sjGrpCur().m || []).filter(function (x) { return x.n === n; })[0]; var i = m && m.lv ? E.idx(m.lv) : null; return i == null ? null : i; }
+  function sjLvOf(n) { if (n === "Toi") return curIdx(); var m = (sjGrpCur().m || []).filter(function (x) { return x.n === n; })[0], R = m && m.id ? sjRk(m) : null; var i = R ? E.idx(R.r) : m && m.lv ? E.idx(m.lv) : null; return i == null ? null : i; }
   // Le tirage : 400 mélanges au hasard, on garde celui qui refait le moins de duos récents (le plus récent pèse le plus)
   function sjDrawMake(names, sizes, avoid) {
     var H = sjHistBefore(), w = {}, bal = !!S.sjBal;
@@ -17068,7 +17146,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var b = '<div class="sjg-rl">' + [["Au hasard parmi les présents", "Les absents ne comptent pas, un invité entre dans le tirage."], ["Pas les mêmes partenaires", "Un duo des 3 dernières séances n'est refait que s'il n'y a pas d'autre choix."], ["Pas toujours le même terrain", "Et jamais deux fois de suite à l'atelier quand il y en a un."], ["Équipes équilibrées, si tu le demandes", "Avec les niveaux notés dans Ton groupe. Sinon, pur hasard."]].map(function (x, i) { return "<div><i>" + (i + 1) + "</i><span><b>" + x[0] + "</b><small>" + x[1] + "</small></span></div>"; }).join("") + "</div>";
     if (top.length) b += '<span class="mk-lbl">Les duos des ' + plural(H.length, "dernière séance", "dernières séances") + '</span><div class="sjg-dl">' + top.map(function (p) { var two = p.split("|"); return '<div><span class="grow"><b>' + esc(two.join(" et ")) + "</b><small>" + (D ? (today2.indexOf(p) >= 0 ? "ensemble aujourd'hui, pas d'autre choix" : D.order.indexOf(two[0]) >= 0 && D.order.indexOf(two[1]) >= 0 ? "séparés aujourd'hui" : "pas tous les deux là aujourd'hui") : "") + '</small></span><span class="sjg-n">' + plural(cnt[p], "fois", "fois") + "</span></div>"; }).join("") + "</div>";
     b += '<span class="mk-lbl">Les équipes</span><div class="seg sj-seg"><button data-a="sjBal" data-v="0" class="' + (S.sjBal ? "" : "on") + '">Au hasard<small>par défaut</small></button><button data-a="sjBal" data-v="1" class="' + (S.sjBal ? "on" : "") + '">Équilibrées<small>avec les niveaux</small></button></div>';
-    if (S.sjBal && !(sjGrpCur().m || []).some(function (m) { return m.lv; })) b += '<span class="small">Note le niveau de chacun dans Ton groupe pour que ça compte.</span>';
+    if (S.sjBal && !(sjGrpCur().m || []).some(function (m) { return m.lv || m.id; })) b += '<span class="small">Note le niveau de chacun dans Ton groupe pour que ça compte.</span>';
     return { title: "Comment Montée tire", sub: "Ce n'est jamais toi qui choisis : la même règle pour tout le monde, à chaque séance.", body: b };
   };
   // Ton groupe : les prénoms enregistrés une fois, le niveau facultatif, combien de fois venu
@@ -17077,18 +17155,48 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var b = "";
     if (G.length > 1 || UI.sjGNew) b += '<div class="sj-dur">' + G.map(function (x) { return '<button class="sj-chip' + (x.id === g.id ? " on" : "") + '" data-a="sjGPick" data-v="' + esc(x.id) + '">' + esc(x.t) + "</button>"; }).join("") + "</div>";
     if (G.length > 1) b += '<label class="mk-lbl" for="sjg-name">Nom du groupe</label><input class="input" id="sjg-name" data-a="sjGName" maxlength="24" value="' + esc(g.t) + '">';
-    b += '<div class="sjg-in"><input class="input" id="sjg-add" data-a="sjGAddT" maxlength="16" placeholder="Ajouter un prénom" value="' + esc(U.add) + '" enterkeyhint="done"><button class="btn primary small" data-a="sjGAdd">Ajouter</button></div>';
-    if (!(g.m || []).length) b += '<span class="small">Personne pour l\'instant. Tape les prénoms des gens avec qui tu t\'entraînes : tu n\'auras plus qu\'à cocher les présents.</span>';
-    b += '<div class="sjg-dl">' + (g.m || []).map(function (m) {
-      var v = sjVenu(m.n), lvE = U.lv === m.n;
-      return '<div><span class="sjg-av" aria-hidden="true">' + esc(m.n.charAt(0).toUpperCase()) + '</span><span class="grow"><b>' + esc(m.n) + "</b><small>" + (v ? "venu" + " " + plural(v, "fois", "fois") : "pas encore venu") + "</small></span>" +
-        (lvE ? '<input class="input sjg-lvi" data-a="sjGLvT" maxlength="6" placeholder="15/2" value="' + esc(U.lvTxt) + '" aria-label="Niveau de ' + esc(m.n) + '"><button class="go-pill" data-a="sjGLvOk">OK</button>' : '<button class="sjg-rk' + (m.lv ? " set" : "") + '" data-a="sjGLv" data-v="' + esc(m.n) + '">' + (m.lv ? esc(m.lv) : "+ niveau") + "</button>") +
+    var tu = sjTu(), enc = function (h, bl, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span>" + (bl ? "<b>" + bl + "</b>" : "") + "</div>" + body + "</div>"; };
+    if (!UI.sjgRkOnce) { UI.sjgRkOnce = 1; setTimeout(sjGRanks, 400); }
+    b += '<div class="sjg-in"><input class="input" id="sjg-add" data-a="sjGAddT" maxlength="40" placeholder="' + (tu ? "Prénom, ou nom sur Ten'Up" : "Ajouter un prénom") + '" value="' + esc(U.add) + '" enterkeyhint="done"><button class="btn primary small" id="sjg-go" data-a="sjGAdd">' + (tu && nameSplits(U.add).length ? "Chercher" : "Ajouter") + "</button></div>";
+    // 4.90 : les joueurs trouvés sur Ten'Up (même recherche que l'onglet Joueurs)
+    if (U.busy) b += enc("Sur Ten'Up", "", '<span class="small sjt-wait">Recherche en cours…</span>');
+    else if (U.err) b += '<div class="alert"><span class="badge ko">' + I.warn + "</span><span>" + esc(U.err) + "</span></div>";
+    else if (U.hits) {
+      var gid = sjGIds(), pre = esc(splitName(U.q || "").prenom || U.q || "");
+      var man = '<div class="sjt-man">' + (U.hits.length ? "Pas sur Ten'Up ? " : "Personne sur Ten'Up avec ce nom. ") + '<button class="linkbtn sjt-inl" data-a="sjGMan">Ajouter « ' + pre + " » à la main</button></div>";
+      b += enc("Sur Ten'Up", plural(U.hits.length, "joueur"), U.hits.map(function (h, i) {
+        var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), sub = [h.club, h.age ? h.age + " ans" : ""].filter(Boolean).join(" · "), inG = gid[String(h.id)];
+        return '<button class="tq-row" data-a="sjGHit" data-v="' + i + '"' + (inG ? " disabled" : "") + '><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + (h.rank ? '<b class="rk-tag">' + esc(T.normRank(h.rank) || h.rank) + "</b>" : "") +
+          (inG ? '<span class="sjt-ok" aria-label="Déjà dans ton groupe">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.8) + "</span>" : '<span class="sjt-add" aria-label="Ajouter à ton groupe">' + svg('<path d="M12 5v14M5 12h14"/>', 2.6) + "</span>") + "</button>";
+      }).join("") + man);
+    }
+    if (!(g.m || []).length) b += '<span class="small">Personne pour l\'instant. ' + (tu ? "Ajoute tes partenaires depuis Ten'Up, ou tape juste un prénom" : "Tape les prénoms des gens avec qui tu t'entraînes") + " : tu n'auras plus qu'à cocher les présents.</span>";
+    else b += enc(G.length > 1 ? esc(g.t) : "Ton groupe", plural(g.m.length, "joueur"), '<div class="sjg-dl">' + g.m.map(function (m) {
+      var v = sjVenu(m.n), lvE = U.lv === m.n, R = sjRk(m), fem = m.h && /^F/i.test(m.h.sexe || "");
+      var up = R && R.up && R.up === E.iso(relOnOrBefore(today())) ? ' · <span class="sjt-up">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.6) + "monté" + (fem ? "e" : "") + " en " + MOIS[E.parseDate(R.up).getMonth()] + "</span>" : "";
+      var right = m.id ? '<button class="sjt-rk" data-a="sjGM" data-v="' + esc(m.n) + '" aria-label="Son classement Ten\'Up">' + (R ? '<b class="rk-tag">' + esc(R.r) + "</b>" : "NC") + I.next + "</button>" :
+        lvE ? '<input class="input sjg-lvi" data-a="sjGLvT" maxlength="6" placeholder="15/2" value="' + esc(U.lvTxt) + '" aria-label="Niveau de ' + esc(m.n) + '"><button class="go-pill" data-a="sjGLvOk">OK</button>' : '<button class="sjg-rk' + (m.lv ? " set" : "") + '" data-a="sjGLv" data-v="' + esc(m.n) + '">' + (m.lv ? "niveau " + esc(m.lv) : "+ niveau") + "</button>";
+      return '<div><span class="sjg-av" aria-hidden="true">' + esc(m.n.charAt(0).toUpperCase()) + '</span><span class="grow"><b>' + esc(m.n) + "</b><small>" + (v ? "venu" + (fem ? "e" : "") + " " + plural(v, "fois", "fois") : "pas encore venu" + (fem ? "e" : "")) + up + "</small></span>" + right +
         '<button class="iconbtn sm" data-a="sjGDel" data-v="' + esc(m.n) + '" aria-label="Retirer ' + esc(m.n) + ' du groupe">' + I.cross + "</button></div>";
-    }).join("") + "</div>";
-    var have = (g.m || []).map(function (m) { return m.n.toLowerCase(); }), sug = [];
-    (S.doubles || []).slice().sort(function (a, c) { return (c.date || "") > (a.date || "") ? 1 : -1; }).forEach(function (m) { var dm = dblMate(m), pw = dm && dm.n ? nameCase(dm.n).split(" ") : [], p = pw.length ? sjNameOk(pw[0].length <= 2 ? pw.join(" ") : pw[0] + (pw[1] ? " " + pw[pw.length - 1].charAt(0).toUpperCase() + "." : "")) : ""; if (p && have.indexOf(p.toLowerCase()) < 0 && sug.indexOf(p) < 0 && sug.length < 4) sug.push(p); });
-    if (sug.length) b += '<span class="mk-lbl">Déjà dans Montée · tes partenaires de double</span><div class="sj-dur">' + sug.map(function (p) { return '<button class="sj-chip" data-a="sjGSug" data-v="' + esc(p) + '">+ ' + esc(p) + "</button>"; }).join("") + "</div>";
-    b += '<span class="small">Le niveau est facultatif : il sert seulement si tu demandes des équipes équilibrées.</span>';
+    }).join("") + "</div>");
+    var have = (g.m || []).map(function (m) { return m.n.toLowerCase(); }), sug = [], dbl = [], club = [], mine = (g.m || []).map(function (m) { return m.h ? [m.h.prenom, m.h.nom].join(" ") : m.n; }), gids = sjGIds();
+    var known = function (n) { return mine.some(function (x) { return samePerson(x, n); }); };
+    (S.doubles || []).slice().sort(function (a, c) { return (c.date || "") > (a.date || "") ? 1 : -1; }).forEach(function (m) {
+      var dm = dblMate(m); if (!dm || !dm.n) return;
+      if (tu) { var fn = nameCase(dm.n); if (nameSplits(fn).length && !/\./.test(fn.split(" ")[0]) && !known(fn) && !dbl.some(function (x) { return samePerson(x.n, fn); }) && dbl.length < 3) dbl.push({ n: fn, r: dm.r }); return; }
+      var pw = nameCase(dm.n).split(" "), p = sjNameOk(pw[0].length <= 2 ? pw.join(" ") : pw[0] + (pw[1] ? " " + pw[pw.length - 1].charAt(0).toUpperCase() + "." : "")); if (p && have.indexOf(p.toLowerCase()) < 0 && sug.indexOf(p) < 0 && sug.length < 4) sug.push(p);
+    });
+    if (tu) {
+      try { var P = lmPl(), me = String((S.tenup || {}).id || ""); club = Object.keys(P).filter(function (id) { return id !== me && !gids[id] && P[id].n && !known(nameCase(P[id].n)); }).sort(function (x, y) { return P[y].nR - P[x].nR; }).slice(0, 4).map(function (id) { return { id: id, n: nameCase(P[id].n), r: sjPlRk(id, P[id].sh) }; }); } catch (e) { club = []; }
+      var rkS = function (r) { return r ? ' <b class="rk-tag">' + esc(T.normRank(r) || r) + "</b>" : ""; };
+      if (dbl.length || club.length) b += enc("Ajouter depuis Ten'Up", "", (dbl.length ? '<div class="sjt-sub">Tes partenaires de double</div><div class="sj-dur">' + dbl.map(function (x) { return '<button class="sj-chip sjt-ch" data-a="sjGSugT" data-v="' + esc(x.n) + '">+ ' + esc(x.n) + rkS(x.r) + "</button>"; }).join("") + "</div>" : "") +
+        (club.length ? '<div class="sjt-sub">Ton club · vus sur les feuilles de match</div><div class="sj-dur">' + club.map(function (x) { return '<button class="sj-chip sjt-ch" data-a="sjGClub" data-v="' + esc(x.id) + '">+ ' + esc(x.n) + rkS(x.r) + "</button>"; }).join("") + "</div>" : ""));
+      b += '<span class="small">La balle jaune, c\'est le classement officiel lu sur Ten\'Up : il se met à jour seul à chaque classement du mois. Pour les autres, tu notes un niveau si tu veux des équipes équilibrées.</span>';
+    } else {
+      if (sug.length) b += '<span class="mk-lbl">Déjà dans Montée · tes partenaires de double</span><div class="sj-dur">' + sug.map(function (p) { return '<button class="sj-chip" data-a="sjGSug" data-v="' + esc(p) + '">+ ' + esc(p) + "</button>"; }).join("") + "</div>";
+      if (NATIVE) b += enc("Leur classement tout seul", "", '<div class="sjt-tu"><span class="small">Connecte ton compte Ten\'Up : tu ajoutes tes partenaires avec leur classement officiel, et il se met à jour chaque mois.</span><button class="btn soft" data-a="nativeConnect">Connecter Ten\'Up</button></div>');
+      b += '<span class="small">Le niveau est facultatif : il sert seulement si tu demandes des équipes équilibrées.</span>';
+    }
     b += '<button class="linkbtn" data-a="sjGNew">+ Un autre groupe</button>';
     return { title: G.length > 1 ? "Tes groupes" : "Ton groupe", sub: "", body: b };
   };
@@ -24250,7 +24358,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     sjGCycle: function () { var G = sjGrps(), i = G.indexOf(sjGrpCur()); S.grpCur = G[(i + 1) % G.length].id; save(); if (UI.sjSet) UI.sjSet.pres = null; render(); },
     sjGPick: function (el) { S.grpCur = el.dataset.v; save(); if (UI.sjSet) UI.sjSet.pres = null; UI.sjG = null; render(); },
     sjGNew: function () { var G = sjGrps(), id = "g" + uid(); G.push({ id: id, t: "Groupe " + (G.length + 1), m: [], last: [] }); S.grpCur = id; UI.sjGNew = 1; save(); if (UI.sjSet) UI.sjSet.pres = null; render(); },
-    sjGAdd: function () { sjGAddN(UI.sjG && UI.sjG.add, true); },
+    sjGAdd: function () { var t = String((UI.sjG && UI.sjG.add) || "").trim(); if (sjTu() && nameSplits(t).length) sjGFind(t); else sjGAddN(t, true); },
+    sjGHit: function (el) { var h = ((UI.sjG || {}).hits || [])[+el.dataset.v]; if (h) sjGAddTu(h); },
+    sjGMan: function () { var U = UI.sjG || {}, p = splitName(U.q || "").prenom || U.q || ""; U.hits = null; U.err = null; U.q = null; sjGAddN(p, true); },
+    sjGSugT: function (el) { UI.sjG = UI.sjG || { add: "" }; UI.sjG.add = el.dataset.v; sjGFind(el.dataset.v); },
+    sjGClub: function (el) { var P = lmPl(), p = P[el.dataset.v]; if (!p) return; var sp = splitName(nameCase(p.n)); sjGAddTu({ id: p.id, prenom: sp.prenom, nom: sp.nom, rank: sjPlRk(p.id, p.sh) }); },
+    sjGM: function (el) { UI.sheet = { k: "sjGM", v: el.dataset.v, back: "sjGrp" }; render(); },
+    sjGScout: function (el) { var m = (sjGrpCur().m || []).filter(function (x) { return x.n === el.dataset.v; })[0]; if (!m || !m.h) return; UI.sheet = null; openScout(m.h); },
+    sjGUnlink: function (el) { var m = (sjGrpCur().m || []).filter(function (x) { return x.n === el.dataset.v; })[0]; if (!m) return; var R = sjRk(m); if (R && E.idx(R.r) != null) m.lv = R.r; delete m.id; delete m.h; delete m.ra; save(); UI.sheet = { k: "sjGrp", v: 1 }; toast(m.n + " n'est plus relié à Ten'Up. Son classement reste noté comme niveau."); render(); },
     sjGSug: function (el) { sjGAddN(el.dataset.v, false); },
     sjGDel: function (el) { var g = sjGrpCur(), n = el.dataset.v; g.m = (g.m || []).filter(function (m) { return m.n !== n; }); g.last = (g.last || []).filter(function (x) { return x !== n; }); if (UI.sjSet && UI.sjSet.pres) UI.sjSet.pres = UI.sjSet.pres.filter(function (x) { return x !== n; }); save(); toast(n + " retiré du groupe."); render(); },
     sjGLv: function (el) { var m = (sjGrpCur().m || []).filter(function (x) { return x.n === el.dataset.v; })[0]; UI.sjG = UI.sjG || { add: "" }; UI.sjG.lv = el.dataset.v; UI.sjG.lvTxt = m && m.lv || ""; render(); setTimeout(function () { var x = document.querySelector(".sjg-lvi"); if (x) x.focus(); }, 50); },
@@ -24264,7 +24379,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       D.order = sjDrawMake(D.order.slice(), cs.sizes.concat(cs.bench ? [cs.bench] : []), D.order.join(",")); D.re = 1; sjHistPut(D, cs.sizes);
       save(); haptic("success"); toast("Nouveau tirage. C'était le seul du jour."); render();
     },
-    sjBal: function (el) { S.sjBal = el.dataset.v === "1"; save(); haptic("light"); render(); },
+    sjBal: function (el) { S.sjBal = el.dataset.v === "1"; save(); haptic("light"); render(); if (S.sjBal) sjGRanks(); },
     sjSetAx: function (el) { var U = UI.sjSet; if (!U) return; var id = el.dataset.v, i = U.ax.indexOf(id), max = U.mode === "grp" ? 2 : 3; if (i >= 0) U.ax.splice(i, 1); else { if (U.ax.length >= max) U.ax.shift(); U.ax.push(id); } haptic("light"); render(); },
     sjDu: function (el) {
       var L = S.sjLive; if (!L) return; var k = sjStep(L).k, b = L.P.blocks[k]; if (!b || !b.df) return;
@@ -25970,7 +26085,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (el.dataset.f === "profile.licence") { S.profile.licence = el.value.replace(/\s+/g, "").toUpperCase().slice(0, 12); save(); }
     else if (el.dataset.f === "importText") UI.importText = el.value;
     else if (el.dataset.a === "sjInvT" && UI.sjSet) UI.sjSet.invTxt = el.value;
-    else if (el.dataset.a === "sjGAddT") { UI.sjG = UI.sjG || { add: "" }; UI.sjG.add = el.value; }
+    else if (el.dataset.a === "sjGAddT") { UI.sjG = UI.sjG || { add: "" }; UI.sjG.add = el.value; var gb = document.getElementById("sjg-go"); if (gb) gb.textContent = sjTu() && nameSplits(el.value).length ? "Chercher" : "Ajouter"; }
     else if (el.dataset.a === "sjGLvT" && UI.sjG) UI.sjG.lvTxt = el.value;
     else if (el.dataset.a === "sjGName") { var gq = sjGrpCur(); gq.t = el.value.trim().slice(0, 24) || gq.t; save(); }
     else if (el.dataset.a === "sjSetMate" && UI.sjSet) UI.sjSet.mate = el.value;
