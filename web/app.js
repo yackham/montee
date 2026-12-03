@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.86.0",
+    VERSION: "4.86.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -18624,14 +18624,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var T = null; try { T = MonteePlay.srvTrend(W.ev, srv0, fmt, W.base); } catch (e) { T = null; }
     if (T && T.games.length) {
       var pc = function (a, n) { return n ? Math.round(a * 100 / n) : 0; }, held = T.games.filter(function (g) { return g.w === 0; }).length, gs = T.games.slice(-8), k0 = T.games.length - gs.length;
-      var bars = gs.map(function (g, i) { var ko = T.drop && k0 + i >= T.games.length - 2; return '<div><i class="' + (ko ? "ko" : "") + '" style="height:' + Math.max(8, pc(g.fi, g.pts)) + '%"></i><small>' + (g.no === 1 ? "1er" : g.no + "e") + "</small></div>"; }).join("");
+      /* 4.86.1 (Yann, 3/12 : « les gros cubes gris ») : chaque colonne = un jeu de service ; la hauteur remplie = 1re balle dedans (chiffre écrit dessus), la couleur = tenu (vert) ou perdu (brique), comme la frise du set */
+      var bars = gs.map(function (g) { var v = pc(g.fi, g.pts); return '<div><b>' + v + ' %</b><span class="wlv-tr"><i class="' + (g.w === 0 ? "ok" : "ko") + '" style="height:' + Math.max(6, v) + '%"></i></span><small>' + (g.no === 1 ? "1er" : g.no + "e") + "</small></div>"; }).join("");
       var row = function (l, d, v, sub, ko) { return '<div class="wlv-r"><span>' + esc(l) + (d ? "<small>" + esc(d) + "</small>" : "") + '</span><em class="' + (ko ? "ko" : "") + '">' + v + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</em></div>"; };
       var rows = T.last ? row("1re balle", "sur tes 2 derniers jeux de service", pc(T.last.fi, T.last.pts) + " %", pc(T.before.fi, T.before.pts) + " % avant", T.drop === "first") +
         row("Points gagnés à ton service", "sur tes 2 derniers jeux de service", T.last.won + " sur " + T.last.pts, T.before.won + " sur " + T.before.pts + " avant", T.drop === "won") :
         row("1re balle", "dedans, depuis le début", pc(T.all.fi, T.all.pts) + " %", "", false) + row("Points gagnés à ton service", "depuis le début", T.all.won + " sur " + T.all.pts, "", false);
       rows += row("Doubles fautes", T.last && T.last.df ? T.last.df + " sur tes 2 derniers jeux de service" : "depuis le début", String(T.all.df), "", false);
       s += '<div class="md-card"><div class="wlv-h"><span class="md-eb">Ton service</span>' + (T.drop ? '<b class="ko">↓ en baisse</b>' : "<b>" + held + " jeu" + (held > 1 ? "x" : "") + " tenu" + (held > 1 ? "s" : "") + " sur " + T.games.length + "</b>") + "</div>" +
-        '<div class="wlv-bars" aria-hidden="true">' + bars + '</div><span class="md-note wlv-bn">1re balle dedans, jeu de service par jeu de service' + (st.set || G.s.length > 1 ? " (numéro du jeu dans le set)" : "") + "</span>" + rows + (B0 ? '<span class="md-note wlv-bn">Depuis que ta montre compte, à ' + esc(B0.sets.map(function (x) { return x.a + "-" + x.b; }).concat([B0.games[0] + "-" + B0.games[1]]).join(" ")) + ". Les jeux d'avant, plus clairs dans le tableau, ont été saisis sur ton téléphone.</span>" : "") + "</div>";
+        '<div class="wlv-bars" aria-hidden="true">' + bars + '</div><span class="md-note wlv-bn">Chaque colonne, un jeu de service' + (st.set || G.s.length > 1 ? " (numéro du jeu dans le set)" : "") + ' : remplie selon ta 1re balle dedans, <em class="ok">verte</em> si tu l\'as tenu, <em class="ko">brique</em> si tu l\'as perdu.</span>' + rows + (B0 ? '<span class="md-note wlv-bn">Depuis que ta montre compte, à ' + esc(B0.sets.map(function (x) { return x.a + "-" + x.b; }).concat([B0.games[0] + "-" + B0.games[1]]).join(" ")) + ". Les jeux d'avant, plus clairs dans le tableau, ont été saisis sur ton téléphone.</span>" : "") + "</div>";
     }
     var R = null; try { R = MonteePlay.read(W.ev, srv0, fmt, null, W.how, W.base); } catch (e) { R = null; }
     var U = R && R.key && R.key.how, mr = "";
