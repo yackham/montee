@@ -18,5 +18,14 @@
 	<string>Montée lit ton rythme cardiaque et tes calories pendant le match ou l’entraînement, et ta date de naissance pour estimer tes zones cardio.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Montée enregistre ton match ou ton entraînement comme une séance Tennis dans Santé et Forme.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Figtree-Regular.ttf</string>
+		<string>Figtree-Medium.ttf</string>
+		<string>Figtree-SemiBold.ttf</string>
+		<string>Figtree-Bold.ttf</string>
+		<string>Figtree-ExtraBold.ttf</string>
+		<string>Figtree-Black.ttf</string>
+	</array>
 </dict>
 </plist>
