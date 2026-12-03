@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.85.1",
+    VERSION: "4.85.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2421,7 +2421,8 @@
       var et = (e.name || "") + " · " + (e.aud || ""); if (T.youthOnly(et)) return; // 4.9.2 : pas les épreuves jeunes (balle orange, U12…)
       if (e.aMin == null && T.seniorsPlus(et)) { if (!old) old = e; return; } // sans les âges de Ten'Up : seniors+ seulement s'il n'y a rien d'autre // seniors+ : seulement s'il n'y a rien d'ouvert à tous (l'âge n'est pas connu)
       if (!tzRgOk(e.min, e.max, cur)) return;
-      if (!best) best = e;
+      // 4.85.3 (testeur : « +35 ? +45 ? +55 ? ») : entre épreuves seniors+, celle de TA tranche d'âge (la plus haute que ton âge permet)
+      if (!best || (ag && best.aMin >= 35 && e.aMin > best.aMin)) best = e;
     });
     return best || old;
   }
@@ -2454,7 +2455,7 @@
     var td = E.iso(today());
     if (ep && ep.open && ep.open > td) return { k: "soon", txt: "Inscriptions à partir du " + fdate(ep.open).replace(/ \d{4}$/, "") };
     if (cl && close == null) return { k: "closed", txt: /complet/i.test(t.closeWhy || "") ? "Complet : inscriptions closes" : "Inscriptions closes" };
-    if (ep && ep.full) return { k: "wait", txt: "Inscription sur liste d'attente" }; // 4.26.4 (Yann) : ce que Ten'Up affiche quand l'épreuve est pleine
+    // 4.85.3 : plus de liste d'attente devinée (le champ lu ne la disait pas : tous les tournois y passaient)
     return null;
   }
   function tzWhy(v) { // la phrase d'Ace, tirée du même calcul : des faits (agenda, distance, sorties du classement), jamais un pronostic
@@ -2931,7 +2932,7 @@
       esc(e === null ? "Pas de simple pour toi" : e && !e.wait ? [e.fmt === "tmc" ? "TMC" : t.kind === "indiv" ? "Indivs" : cap1(e.name.replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), e.fee ? e.fee + " €" : ""].filter(Boolean).join(" · ") : "Lue sur Ten'Up…"));
     g += cell("Courts", sf.length ? surfPic(sf[0]) + esc(sf[0]) : "—", esc(sf.length > 1 ? "et " + sf.slice(1).join(", ").toLowerCase() : t.cov === "in" ? "Couverts" : t.cov === "out" ? "Extérieurs" : t.cov === "mix" ? "Couverts et extérieurs" : sf.length ? "" : "Pas indiqué"));
     g += cell("Dotation", tot ? TZ_CUP + esc(tot.toLocaleString("fr-FR") + " €") : "—", esc(tot ? (t.cash && t.lots ? t.cash + " € en espèces, " + t.lots + " € en lots" : t.cash ? "En espèces" : "En lots") : "Pas indiquée"));
-    var iv = v.ins && v.ins.k === "soon" ? ["Bientôt", v.ins.txt.replace(/^Inscriptions /, ""), "tzv-w"] : v.ins && v.ins.k === "wait" ? ["Liste d'attente", "L'épreuve est pleine", "tzv-w"] : v.cl && v.close == null ? ["Closes", (/complet/i.test(t.closeWhy || "") ? "Complet, depuis le " : "Depuis le ") + fdate(v.cl).replace(/ \d{4}$/, ""), "tzv-w"]
+    var iv = v.ins && v.ins.k === "soon" ? ["Bientôt", v.ins.txt.replace(/^Inscriptions /, ""), "tzv-w"] : v.cl && v.close == null ? ["Closes", (/complet/i.test(t.closeWhy || "") ? "Complet, depuis le " : "Depuis le ") + fdate(v.cl).replace(/ \d{4}$/, ""), "tzv-w"]
       : v.cl ? ["Ouvertes", "Jusqu'au " + fdate(v.cl).replace(/ \d{4}$/, ""), v.close <= 7 ? "tzv-w" : "tzv-ok"] : ["Ouvertes", "Sur Ten'Up", "tzv-ok"];
     g += cell("Inscriptions", esc(iv[0]), esc(iv[1]), iv[2]);
     b += '<div class="tzv-g">' + g + "</div>";

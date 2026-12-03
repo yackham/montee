@@ -289,3 +289,12 @@ test("4.11.4 : relecture courte du club, la division d'une équipe est lue à pa
   assert.ok(champs.length >= 1);
   champs.forEach((c) => assert.strictEqual(c.div, "DIVISION 1"));
 });
+
+test("4.85.3 : « open » de Ten'Up ne met plus une épreuve en liste d'attente (false sur presque toutes, relevé du 3/12)", () => {
+  const f = { eps: [{ id: "7", name: "Simple Messieurs 45 ans" }] };
+  T.epMerge(f, [{ eprId: 7, open: false, ageMinAutorise: 45, dateHeureOuvertureInscription: "2026-12-01T00:00:00" }]);
+  assert.equal(f.eps[0].full, undefined);
+  const app = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  assert.ok(!/L'épreuve est pleine/.test(app)); // plus de liste d'attente devinée
+  assert.ok(/best\.aMin >= 35 && e\.aMin > best\.aMin/.test(app)); // seniors+ : la tranche d'âge du joueur
+});

@@ -1097,8 +1097,8 @@
       // 4.11.1 (relevé public du 25/11) : âges autorisés (ex. Senior : 19 à 44 ans), sexe, ouverture et clôture des inscriptions de CETTE épreuve
       if (x.ageMinAutorise != null) e.aMin = +x.ageMinAutorise; if (x.ageMaxAutorise != null) e.aMax = +x.ageMaxAutorise;
       if (!e.sex) e.sex = x.messieurs && !x.dames ? "H" : x.dames && !x.messieurs ? "F" : ""; if (x.double || x.mixte) e.dbl = true;
-      // 4.26.4 (relevé 27/11 : Seloncourt « Inscription sur liste d'attente » = open false ; Héricourt ouvertes = open true)
-      if (x.open === false) e.full = true;
+      // 4.85.3 : « open » n'est PAS l'état des inscriptions (relevé public du 3/12 : false sur presque toutes les épreuves à venir,
+      // même ouvertes sur Ten'Up) : on ne le lit plus. La liste d'attente n'est pas publique ; on ne la devine pas.
       if (x.dateHeureClotureInscription) e.close = String(x.dateHeureClotureInscription).slice(0, 10); if (x.dateHeureOuvertureInscription) { e.open = String(x.dateHeureOuvertureInscription).slice(0, 10); var oh = /T(\d\d):(\d\d)/.exec(String(x.dateHeureOuvertureInscription)); if (oh && oh[1] + oh[2] !== "0000") e.openH = oh[1] + ":" + oh[2]; } // 4.43.0 : l'heure d'ouverture, quand Ten'Up la donne
       // places publiques : quotaInscrit / quotaAttente par échelon de classement (le nombre d'inscrits, lui, n'est pas public)
       var qs = function (L) { var n = 0; (L || []).forEach(function (q) { n += +(q && q.nombre) || 0; }); return n; }; if (qs(x.quotaInscrit)) e.quota = qs(x.quotaInscrit); if (qs(x.quotaAttente)) e.qWait = qs(x.quotaAttente);
