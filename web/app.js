@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.90.0",
+    VERSION: "4.91.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -17314,7 +17314,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (min <= 30) ax = ax.slice(0, 1);
     var warm = min >= 45 ? 10 : 5, cool = min >= 45 ? 5 : 3, game = mode !== "solo" && min >= 45 ? Math.max(10, Math.round((min - warm - cool) * 0.25 / 5) * 5) : 0;
     var chB = mode !== "grp" && min >= 45 && !o.noCh ? chBlock() : null; // 3.64 : le test du chantier, 5 min après l'échauffement
-    var rest = min - warm - cool - game - (chB ? chB.min : 0); while (ax.length > 1 && rest / ax.length < 10) ax.pop();
+    var fin = mode === "grp" ? (min >= 60 ? 15 : 10) : 0; // 4.91 : le jeu de fin de la séance de groupe, pris surtout sur le match du groupe
+    if (fin && game) game = Math.max(10, game - 10);
+    var rest = min - warm - cool - game - fin - (chB ? chB.min : 0); while (ax.length > 1 && rest / ax.length < 10) ax.pop();
     var per = Math.floor(rest / ax.length / 5) * 5, extra = rest - per * ax.length, B = [], G = null;
     if (mode === "grp") G = { n: o.n || 6, c: o.c || 2, cs: sjCourts(o.n || 6, o.c || 2) };
     var big = G ? Math.max.apply(null, G.cs.sizes) : 0; if (big < 5) big = 0; // 3.69 : 5 ou 6 sur un terrain, des jeux où tout le monde joue
@@ -17325,26 +17327,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ax.forEach(function (id, i) {
       // 3.64 : la variante du jour (« Changer d'exo », et pas deux fois le même exo de suite), et le « comment on joue »
       var g = goalOf(id), v = sjVar(id), x = sjXof(id, v), m = per + (i === 0 ? extra : 0);
-      B.push({ k: "ax", g: id, v: v, nw: (S.seances || []).length && !used3[id + ":" + v] ? 1 : 0, cat: g ? g.cat : "tac", t: x.t, min: m, x: sjExOf(x, mode, 2), obj: x.obj, cnt: x.cnt, n: x.n, np: mode === "solo" ? 1 : G ? (G.cs.sizes[0] || 4) : 2, how: { z: x.z, st: x.st, k: x.k, e: x.e, h: x.h }, ct: gTxt(function (z) { return z >= 5 ? (/^2 contre 2/.test(sjExOf(x, "grp", 4)) ? "" : "2 contre 2 : ") + sjExOf(x, "grp", 4) + " Les autres arbitrent et ramassent." : sjExOf(x, "grp", z); }) });
-      if (big) { B[B.length - 1].outK = "Ceux qui sortent"; B[B.length - 1].out = "arbitrent, comptent les points et ramassent. Toutes les 3 min, 2 d'entre eux rentrent."; }
+      B.push({ k: "ax", g: id, v: v, nw: (S.seances || []).length && !used3[id + ":" + v] ? 1 : 0, cat: g ? g.cat : "tac", t: x.t, min: m, x: sjExOf(x, mode, 2), obj: x.obj, cnt: x.cnt, n: x.n, np: mode === "solo" ? 1 : G ? (G.cs.sizes[0] || 4) : 2, how: { z: x.z, st: x.st, k: x.k, e: x.e, h: x.h }, ct: gTxt(function (z) { var f = sjFmt(id, z, x); return f ? f.set : sjExOf(x, "grp", z); }) });
+      if (G) { var fm = sjFmt(id, G.cs.sizes[0], x); if (fm) { var oz = G.cs.sizes.filter(function (z, j) { return z >= 4 && z !== fm.n && G.cs.sizes.indexOf(z) === j; }); oz.forEach(function (z) { var f2 = sjFmt(id, z, x); fm.rows.push(["À " + z, f2.rows.filter(function (r) { return r[0] === "Qui tourne"; })[0][1]]); }); B[B.length - 1].fm = fm; } }
       // 3.62 : aussi sur un seul terrain quand des joueurs attendent (6 sur 1 terrain) ; 3.64 : toutes les 4, 6 ou 8 min
       var bb = B[B.length - 1], rm = sjRotM(); if (G && (G.cs.sizes.length > 1 || G.cs.bench) && m >= rm * 2) { bb.rounds = Math.max(2, Math.round(m / rm)); bb.rot = m / bb.rounds; bb.bench = G.cs.bench; }
     });
     if (game) {
       var g0 = goalOf(ax[0]), gcat = ax.length > 1 ? "tet" : (g0 ? g0.cat : "tet"), mt = G && G.cs.sizes.length > 1 && !big;
       if (G && big) {
-        // 3.69 : roi du court en double puis double tournant (Yann : on ne joue pas à 3 d'un côté, et personne ne fait la queue)
-        var roi = Math.max(5, Math.round(game / 2 / 5) * 5), tri = game - roi; if (tri < 5) { tri = 5; roi = game - 5; }
-        B.push({ k: "fmt", cat: "sol", t: "Roi du court", min: roi, six: big, x: (big === 6 ? "En double, 3 paires. La paire roi défend son côté, une paire l'attaque, la 3e attend un seul point. La paire qui gagne est roi, la perdante sort et rentre au point suivant" : "En double, 2 paires et 1 joueur qui attend. La paire qui gagne est roi. Dans la paire perdante, un joueur sort (chacun son tour) et celui qui attend rentre") + (sjDefs().on && sjDefs().gage ? ", après un sprint jusqu'au filet." : ".") + " Point lancé à la main, après 3 balles d'échange. On change les paires à mi-temps.", obj: "Rester roi 3 points de suite", outK: "Qui attend", out: "un seul point, 20 secondes : on ramasse et on annonce le score.",
-          ct: G.cs.sizes.length > 1 ? G.cs.sizes.map(function (z, i) { return { k: "Terrain " + (i + 1) + " · " + z, x: z >= 5 ? "Roi du court en double : la paire qui gagne reste, la perdante sort 1 point" : z === 4 ? "Roi du court en double : la paire qui gagne reste" : "Roi du court : le gagnant reste" }; }) : null });
-        B.push({ k: "game", g: ax[0], cat: gcat, t: "Double tournant", min: tri, six: big, x: "Les équipes du tirage. On joue en double, 2 contre 2. Après chaque point, dans chaque équipe, celui qui joue depuis le plus longtemps sort et le 3e entre" + (big === 5 ? " (à 5, l'équipe de 2 joue tous les points)" : "") + ". Première équipe à 10.", obj: "Le thème jusqu'au bout", outK: "Qui attend", out: "un seul point, derrière le fond de court : on ramasse et on annonce le score.",
+        // 4.91 : le roi du court est devenu le format des exercices ; reste le double tournant, puis le jeu de fin
+        B.push({ k: "game", g: ax[0], cat: gcat, t: "Double tournant", min: game, six: big, x: "Les équipes du tirage. On joue en double, 2 contre 2. Après chaque point, dans chaque équipe, celui qui joue depuis le plus longtemps sort et le 3e entre" + (big === 5 ? " (à 5, l'équipe de 2 joue tous les points)" : "") + ". Première équipe à 10.", obj: "Le thème jusqu'au bout", outK: "Qui attend", out: "un seul point, derrière le fond de court : on ramasse et on annonce le score.",
           ct: G.cs.sizes.length > 1 ? G.cs.sizes.map(function (z, i) { return { k: "Terrain " + (i + 1) + " · " + z, x: z >= 5 ? "Double tournant : 2 contre 2, le 3e de chaque équipe entre à chaque point" : z === 4 ? "Double, on change de place à chaque point" : "À 3, le 3e tourne à chaque point" }; }) : null });
       } else B.push({ k: "game", mt: mt ? 1 : 0, g: ax[0], cat: gcat, t: mt ? "Montante-descendante" : G ? "Le match du groupe" : "Jeu à thème", min: game,
         // 3.69 : avec un seul terrain, plus de « montent d'un terrain » (il n'y en a qu'un)
         x: SJ_EX[ax[0]].game + (mt ? " Matchs de 6 min : les gagnants montent d'un terrain, les perdants descendent." : G ? " Jeux décisifs, on change les équipes à chaque jeu." : ""), obj: G ? "Le thème jusqu'au bout" : SJ_EX[ax[0]].obj,
         ct: G ? G.cs.sizes.map(function (z, i) { return { k: "Terrain " + (i + 1) + (mt && i === 0 ? " · le haut" : mt && i === G.cs.sizes.length - 1 ? " · le bas" : ""), x: z >= 4 ? "Jeux décisifs en double" : z === 3 ? "Jeux décisifs à 3, le 3e arbitre" : "Jeux décisifs en simple" }; }) : null });
     }
-    B.push({ k: "cool", cat: "cor", t: "Retour au calme", min: cool, x: "Échanges lents au centre, puis étirements des épaules et des mollets." + (G ? (big ? " Qui est resté roi le plus longtemps ?" : G.cs.sizes.length > 1 ? " Qui a gagné la montante ?" : " Qui a gagné le match du groupe ?") : ""), obj: "" });
+    if (G && fin) { var FN = sjFin(G); B.push({ k: "fin", cat: "cor", t: "Jeu de fin · " + FN.t, fin: FN.id, min: fin, x: FN.x, obj: "Finir le cœur en haut, en s'amusant", fm: { n: big || G.cs.sizes[0], all: G.cs.sizes.length > 1, t: FN.t, rows: FN.rows } }); }
+    B.push({ k: "cool", cat: "cor", t: "Retour au calme", min: cool, x: "Échanges lents au centre, puis étirements des épaules et des mollets." + (G ? (fin ? " Qui a gagné le jeu de fin ?" : G.cs.sizes.length > 1 ? " Qui a gagné la montante ?" : " Qui a gagné le match du groupe ?") : ""), obj: "" });
     var t = 0; B.forEach(function (b) { b.at = t; t += b.min; });
     sjAddDefis(B, mode, G);
     var tt = (ax.length > 1 ? sjShort(ax[0]) + " et " + sjShort(ax[1]).replace(/^./, function (c) { return c.toLowerCase(); }) : sjShort(ax[0])) + (G ? " pour le groupe" : "");
@@ -17417,7 +17417,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.64 (maquette G1) : dans le plan, chaque exercice dit comment on joue, ce qui compte, et se change
     var rich = live == null && b.how && (b.k === "ax" || b.k === "ch");
     return '<div class="sq-b' + st + (rich ? " rich" : "") + '"><span class="sq-m">' + Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2) + '</span><div class="sq-c"><div class="hd">' + catLab(b.cat) + (b.six ? '<span class="sjg-six" title="Tout le monde joue">À ' + b.six + "</span>" : "") + '<span class="du">' + esc(fmtDur(b.min)) + "</span>" + (rich && b.nw ? '<span class="sj-new">Nouveau pour toi</span>' : "") + "</div><b>" + esc(b.t) + "</b>" +
-      (rich ? sjHowHtml(b, i) : b.ct ? '<div class="ct2">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>" : "<p>" + esc(b.x) + "</p>") +
+      (rich ? sjHowHtml(b, i) : (b.ct ? '<div class="ct2">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>" : "<p>" + esc(b.x) + "</p>") + (live == null ? sjFmHtml(b) : "")) +
       (b.rot ? '<span class="ob">Toutes les <b>' + fmtDur(Math.round(b.rot)) + "</b> : " + (b.bench ? (b.ct && b.ct.length === 1 ? "des joueurs sortent à l'atelier, ceux de l'atelier rentrent." : "1 joueur par terrain sort à l'atelier, ceux de l'atelier rentrent.") : b.ct && b.ct.length === 1 ? "1 joueur sort, 1 joueur du bord rentre." : "1 joueur par terrain change de terrain.") + "</span>" : "") + // 3.62
       (b.obj && !rich ? '<span class="ob">Objectif : <b>' + esc(b.obj) + "</b></span>" : "") +
       (b.out ? '<div class="sjg-out"><span class="k">' + esc(b.outK || "") + "</span><span>" + esc(b.out) + "</span></div>" : "") + // 3.69
@@ -17473,6 +17473,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     P.blocks.forEach(function (b) {
       L.push(Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2) + " · " + b.t + " (" + fmtDur(b.min) + ")");
       if (b.ct) b.ct.forEach(function (x) { L.push("  " + x.k + " : " + x.x); }); else L.push("  " + b.x);
+      if (b.fm) { L.push("  Le format : " + b.fm.t); b.fm.rows.forEach(function (r) { L.push("  " + r[0] + " : " + r[1]); }); }
       if (b.rot) L.push("  Toutes les " + fmtDur(Math.round(b.rot)) + ", 1 joueur par terrain change de terrain.");
       if (b.obj) L.push("  Objectif : " + b.obj);
       if (b.df) { L.push("  Défi : " + b.df.t); if (b.df.gage) L.push("  Gage : " + b.df.gage.t + (b.df.gage.s ? ", " + b.df.gage.s : "")); }
@@ -17519,6 +17520,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (ct) ct = ct.map(function (x) { return { k: x.k.replace(/ · (\d+)$/, " · $1 joueurs"), x: x.x }; });
       if (ct && ct.length) ct.forEach(function (x) { parts.push({ k: x.k }); sjiWrap(g, x.x, IW).forEach(function (l) { parts.push({ t: l }); }); });
       else sjiWrap(g, b.x, IW).forEach(function (l) { parts.push({ t: l }); });
+      if (b.fm) { parts.push({ k: "Le format · " + b.fm.t }); b.fm.rows.forEach(function (r) { sjiWrap(g, r[0] + " : " + r[1], IW).forEach(function (l) { parts.push({ t: l }); }); }); } // 4.91
       if (b.rot) { g.font = "500 31px " + F; sjiWrap(g, "Toutes les " + fmtDur(Math.round(b.rot)) + " : " + (b.bench ? "des joueurs passent à l'atelier." : b.ct && b.ct.length === 1 ? "1 joueur sort, 1 joueur du bord rentre." : "1 joueur par terrain change de terrain."), IW).forEach(function (l) { parts.push({ s: l }); }); }
       var obj = null; if (b.obj) { g.font = "500 33px " + F; var ow = g.measureText("Objectif : ").width; g.font = "800 33px " + F; obj = { w: ow, l: sjiWrap(g, b.obj, IW, ow) }; }
       var dfs = [];
@@ -17699,6 +17701,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (rk + 1 < rotN && nx && nx.mv && nx.mv.length) s += '<div class="lv-next"><span>Au signal : <b>' + nx.mv.map(esc).join(", ") + "</b> " + (nx.mv.length > 1 ? "changent" : "change") + (R.sizes.length > 1 ? " de terrain" : " : " + (nx.mv.length > 1 ? "ils rentrent" : "il rentre")) + "</span></div>";
     } else if (b.ct) s += '<div class="bigct">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>";
     else s += '<div class="card"><span class="lv-x">' + esc(b.x) + "</span></div>";
+    if (grp && b.fm) s += sjFmHtml(b); // 4.91 : le format reste sous les yeux pendant l'exercice
     if (b.cnt) {
       var n = L.cnt[st.k] || 0;
       s += '<span class="mk-lbl">' + esc(b.cnt) + '</span><div class="lv-cnt"><span><b>' + n + "</b>" + (b.n ? ' <span class="muted">/ ' + b.n + "</span>" : "") + '</span><span class="pm"><button data-a="sjCnt" data-v="-1" aria-label="Retirer un">−</button><button class="on" data-a="sjCnt" data-v="1" aria-label="Ajouter un">+</button></span></div><span class="small">Facultatif : un tap par réussite.</span>';
@@ -17841,6 +17844,49 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var a = v ? (SJ_ALT[id] || [])[v - 1] : null;
     return a ? Object.assign(base, a) : base;
   }
+  // 4.91 (Yann, 3/12 : « j'ai dû adapter : quand est-ce qu'on fait la rotation de l'équipe qui attend… ») : en groupe, chaque
+  // exercice dit son FORMAT selon le nombre de joueurs sur le terrain (4, 5 ou 6) : le score, qui tourne, la contrainte, l'attente.
+  var SJ_FMT_OF = { court: "volee", att2: "sort", vsrv: "sort", first: "srv1", plus1: "p5", marge: "p5", long: "zone" };
+  var SJ_FMT = {
+    volee: { t: "Roi du court", set6: "3 équipes de 2. L'équipe roi tient un côté, une équipe l'attaque, la 3e attend derrière le fond et ramasse.", sc: "Point gagné : 1, fini par une volée : 2." },
+    sort: { t: "Le jeu qui sort", t4: "Jeux sans avantage", set6: "3 équipes de 2. Une équipe sert, une relance, la 3e attend derrière le fond.", ctr: { att2: "Une seule balle de service : la 2e balle, c'est maintenant.", vsrv: "Une seule balle de service, zone annoncée avant de servir. Point gagné sur la zone annoncée : 2." },
+      sc: "Un jeu complet, sans avantage : à 40-40, point décisif, les relanceurs choisissent le côté.", sc4: "Jeux sans avantage, on change de serveur à chaque jeu.", jeu: 1,
+      rot: { 6: "L'équipe qui perd le jeu sort. L'équipe qui entre sert, la gagnante relance.", 5: "Dans la paire qui perd le jeu, un joueur sort (chacun son tour). La paire de celui qui entre sert.", 4: "Tous les 2 jeux, on change les paires." },
+      wait: { 6: "Un jeu dure 2 à 3 min : on attend 1 jeu sur 3.", 5: "Personne n'attend plus d'un jeu." }, st0: { att2: "Le serveur n'a qu'une balle : il sert sa 2e." } },
+    srv1: { t: "Service + 1", ctr: "1re balle seulement.", sc: "Point gagné : 1. Le serveur qui gagne en 2 frappes (service, puis un coup) : 2." },
+    p5: { t: "Pas avant 5 coups", ctr: "Un point gagné avant le 5e coup ne compte pas.", rot: { 6: "L'équipe qui fait la faute sort, l'équipe qui attend entre. Score remis à 0." } },
+    zone: { t: "Zone interdite", ctr: "Une balle qui tombe devant la ligne de service : point perdu." },
+    roi: { t: "Roi du court" }
+  };
+  function sjFmt(id, z, x) {
+    if (!z || z < 4) return null;
+    var f = SJ_FMT[SJ_FMT_OF[id] || "roi"], k = z >= 6 ? 6 : z, to = z === 4 ? 5 : 3, rows = [];
+    var nm = z === 4 ? (f.t4 || "Double") + " · personne n'attend" : f.t + " · " + (z >= 6 ? "3 équipes de 2" : "2 paires + 1");
+    var ctr = typeof f.ctr === "object" ? f.ctr[id] : f.ctr; if (ctr) rows.push(["Contrainte", ctr]);
+    rows.push(["Score", f.jeu ? (z === 4 && f.sc4 ? f.sc4 : f.sc) : (f.sc ? f.sc + " " : "") + (z === 4 ? "Première paire à " : z === 5 ? "Première paire à " : "Première équipe à ") + to + "."]);
+    rows.push(["Qui tourne", (f.rot && f.rot[k]) || { 6: "L'équipe à " + to + " reste. L'autre sort, l'équipe qui attend entre. Score remis à 0.", 5: "Dans la paire perdante, un joueur sort (chacun son tour), celui qui attend entre.", 4: "Après chaque manche, on change les paires : chacun joue avec chacun." }[k]]);
+    var w = (f.wait && f.wait[k]) || { 6: "Manches de 2 min environ : on attend 1 manche sur 3.", 5: "Personne n'attend plus d'une manche." }[k]; if (w) rows.push(["Attente", w]);
+    var set = z >= 6 ? (f.set6 || "3 équipes de 2. L'équipe roi tient un côté, une équipe l'attaque, la 3e attend derrière le fond.") : z === 5 ? "2 paires sur le court, 1 joueur attend derrière le fond." : "2 paires, en double.";
+    if (f === SJ_FMT.roi) set += " " + sjExOf(x, "grp", 4); // le thème de l'exercice reste dit
+    return { n: z, t: nm, rows: rows, set: set, st0: f.st0 && f.st0[id] };
+  }
+  // Le jeu de fin (Yann : « 15 min de vache ou d'autres jeux du même genre, sympas ») : un différent à chaque séance de groupe
+  var SJ_FIN = [
+    { id: "vache", t: "La vache", x: "Tout le monde en file derrière le fond, un seul joueur en face.", rows: [["Le point", "1 contre 1, sur tout le court. Le point part d'une balle lancée."], ["Qui tourne", "Le gagnant reste. Le perdant touche le filet en courant et repart en bout de file. Le suivant entre tout de suite."], ["Score", "Chacun compte ses points gagnés. Le plus haut gagne."]] },
+    { id: "tour", t: "La tournante", z: 4, x: "Une file de chaque côté du court.", rows: [["Le jeu", "On frappe une balle, puis on court rejoindre la file d'en face."], ["Score", "Une faute, une vie perdue. À 3 vies perdues, on sort."], ["La fin", "Les 2 derniers jouent la finale en 1 contre 1, premier à 3."]] },
+    { id: "filet", t: "Le roi du filet", x: "Un roi au filet, les autres en file au fond.", rows: [["Le point", "Le joueur du fond passe, le roi volleye. 1 contre 1."], ["Qui tourne", "Le gagnant prend ou garde le filet. Le perdant court en bout de file."], ["Score", "Chacun compte ses points gagnés au filet. Le plus haut gagne."]] },
+    { id: "relais", t: "Le relais", z: 4, x: "2 équipes, une file de chaque côté du court.", rows: [["Le point", "1 contre 1 : le premier de chaque file."], ["Qui tourne", "Après chaque point, les deux joueurs sprintent jusqu'au filet, puis les suivants entrent."], ["Score", "Première équipe à 15 points."]] }
+  ];
+  function sjFin(G) {
+    var z = Math.min.apply(null, G.cs.sizes), ok = SJ_FIN.filter(function (f) { return !f.z || z >= f.z; });
+    var n = (S.seances || []).filter(function (x) { return x.mode === "grp"; }).length;
+    return ok[n % ok.length];
+  }
+  function sjFmHtml(b) {
+    var f = b.fm; if (!f) return "";
+    return '<div class="sj-fm"><div class="sj-fmh"><span class="sj-k">Le format</span><span class="sj-fmn">' + esc(f.all ? "Sur chaque terrain" : "À " + f.n) + "</span></div><b class=\"sj-fmt\">" + esc(f.t) + "</b>" +
+      f.rows.map(function (r) { return '<div class="sj-fmr"><span class="k">' + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></div>"; }).join("") + "</div>";
+  }
   function sjExOf(x, mode, size) { if (mode === "solo") return x.s; if (mode === "duo" || size === 2) return x.d; return size >= 4 ? x.g4 : x.g3; }
   // Les rotations : toutes les 4, 6 ou 8 min (Yann : « des rotations plus rapides »)
   function sjRotM() { var r = +S.sjRotM; return r === 6 || r === 8 ? r : 4; }
@@ -17875,8 +17921,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function sjHowHtml(b, i) {
     var h = b.how || {}, lv = (UI.sjLv || {})[i], np = b.np || 2;
     var setup = b.ct ? '<div class="ct2">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>" : "<p>" + esc(b.x) + "</p>";
-    var s = '<div class="sj-hw1">' + (h.z !== "" ? sjCourt(h.z, np) : "") + '<div class="sj-hw1t"><span class="sj-k">Mise en place</span>' + setup + "</div></div>";
-    if (h.st && h.st.length) s += '<span class="sj-k">Comment on joue</span><ol class="sj-ol">' + h.st.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
+    var s = '<div class="sj-hw1">' + (h.z !== "" ? sjCourt(h.z, np) : "") + '<div class="sj-hw1t"><span class="sj-k">Mise en place</span>' + setup + "</div></div>" + sjFmHtml(b);
+    var st = h.st && b.fm && b.fm.st0 ? [b.fm.st0].concat(h.st.slice(1)) : h.st;
+    if (st && st.length) s += '<span class="sj-k">Comment on joue</span><ol class="sj-ol">' + st.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>";
     if (h.k && h.k.length) s += '<span class="sj-k">Ce qui compte</span><ul class="sj-ul">' + h.k.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     if (b.obj) s += '<span class="sj-ok2">Ça marche si : <b>' + esc(b.obj) + "</b>" + (b.k === "ax" ? " sur le bloc." : "") + "</span>";
     if (lv && h[lv]) s += '<span class="sj-lv">' + (lv === "e" ? "Plus facile : " : "Plus dur : ") + esc(h[lv]) + "</span>";
@@ -23597,7 +23644,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.86.0", // 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.91.0", // 4.91 : séance de groupe, le format de chaque exercice et le jeu de fin ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: (IOS ? [
       // 4.86 (Yann, 3/12/2026, maquettes validées) : la montre prend la couleur de ton thème, chiffres en grand, anneaux façon Bevel
       { hero: true, title: "Montée 4.86", text: "Ta montre prend la couleur de ton thème, et tes chiffres respirent : un grand chiffre par ligne, comme sur ton iPhone." },
@@ -23609,6 +23656,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { tag: "Nouveau", tone: "rose", title: "Ton match en direct", text: "Lance ton match sur la montre : chaque point arrive sur ton iPhone. Le score, ton service jeu par jeu (il baisse ? tu le vois), tes points gagnés et ton cardio. L'écran verrouillé suit aussi." },
       { tag: "Amélioré", tone: "bleu", title: "Ace voit ton service baisser", text: "Si ta 1re balle s'effondre sur tes 2 derniers jeux de service, Ace te le dit au changement de côté, avec les chiffres et quoi faire. Les mêmes mots sur la montre et le téléphone." }
     ] : []).concat([
+      // 4.91 (Yann, 3/12/2026, maquette validée) : séance de groupe, chaque exercice dit son format ; 15 min de jeu de fin
+      { hero: true, title: "Montée 4.91", text: "Ta séance de groupe dit enfin comment on joue : le score, qui tourne, la contrainte. Et on finit par un jeu, le cœur en haut." },
+      { tag: "Amélioré", tone: "bleu", title: "Chaque exercice a son format", text: "À 4, 5 ou 6 sur le terrain : le score (une volée vaut 2 ?), qui reste et qui sort, l'équipe qui attend, la contrainte (une seule balle de service). Plus rien à inventer sur le court." },
+      { tag: "Nouveau", tone: "rose", title: "Le jeu de fin", text: "15 min pour finir : la vache, la tournante, le roi du filet ou le relais, un différent à chaque séance. Et ta séance part en image, le tirage dessiné dessus." },
       // 4.76 (Yann, 2/12/2026, audit de la montre validé) : seulement sur iPhone (la montre est une Apple Watch)
       // 4.81 (Yann, 2/12/2026, maquette validée) : ton ressenti au changement de côté, sur la montre et le téléphone
       { hero: true, title: "Montée 4.81", text: "Dis à Ace comment tu te sens au changement de côté : il te répond tout de suite, avec ton score et tes derniers points." },
