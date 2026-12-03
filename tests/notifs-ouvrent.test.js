@@ -1,4 +1,4 @@
-// 4.88.7 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue, pas la séance à annoter)
+// 4.88.10 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue, pas la séance à annoter)
 // Chaque notification porte une url montee://open/… et TOUTES passent par openLink (app.js) : notifs programmées par l'app,
 // notifs de la vérification en arrière-plan (iOS, Android), widgets ; app ouverte, en arrière-plan ou fermée.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), vm = require("vm");

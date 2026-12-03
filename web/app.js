@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.7",
+    VERSION: "4.88.10",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6418,7 +6418,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var winOk = p.next.winAtLevel;
       // 3.32 : dans « Ton classement », juste sous les tuiles
       var cr = function (cls, ic, html) { return '<span class="cd3-r ' + cls + '"><span class="cd3-i">' + ic + "</span><span>" + html + "</span></span>"; };
-      B.conditions = '<span class="h3-cond">' + cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Au moins 1 victoire contre un " + lab(target) + " ou mieux : <b>déjà faite</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>")) +
+      // 4.88.8 (test nouveau joueur, 3/12) : en risque de descente, la carte parle de rester : plus la condition de montée (« contre un 15/5 ») mais le chemin d'Ace pour se maintenir (même calcul : pistes → easiest → pisteLabel)
+      var keepL = ""; if (p.status === "descente" && !p.kept) { try { var kp0 = pistes(c), kz0 = kp0.goal === "keep" ? easiest(kp0) : null; keepL = kz0 ? cr("ko", I.warn, "Pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + " : <b>" + pisteLabel(kz0) + "</b> suffit") : ""; } catch (e) { keepL = ""; } }
+      B.conditions = '<span class="h3-cond">' + (p.status === "descente" && !p.kept ? keepL : cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Au moins 1 victoire contre un " + lab(target) + " ou mieux : <b>déjà faite</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>"))) +
         (c.cur <= 0 ? cr("ok", I.check, "Pas de descente possible sous 40") :
           p.status === "descente" ? "" : p.kept ? cr("ok", I.check, "Maintien à " + esc(effRank()) + " : <b>protégé</b>, " + protWhy()) : cr(p.margin >= 0 ? "ok" : "ko", p.margin >= 0 ? I.check : I.warn, "Maintien à " + esc(effRank()) + " : <b>" + (p.margin >= 0 ? "assuré" : "menacé") + "</b>, " + (p.margin >= 0 ? plural(p.margin, "pt") + " d'avance" : plural(-p.margin, "pt") + " de retard"))) +
         "</span>";
@@ -21701,7 +21703,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       list.push({ id: 1004, title: z.lost + " pts à défendre avant le " + dN(z.rel) + " " + MOIS_L[z.rel.getMonth()],
         body: (w0 ? "Ta victoire contre " + (w0.m.opp && !isAnon(w0.m.opp) ? w0.m.opp : "un " + w0.m.oppRank) + " sort de tes 12 mois. " : "") + (z.need != null ? "Une victoire contre un " + lab(z.need) + " la remplace." : "Il te faudra de nouvelles victoires pour garder " + lab(z.calc) + "."), schedule: { at: at(zd, 18, 15) } });
     }
-    // 4.88.7 : chaque rappel ouvre son écran (avant : Montée sur la dernière page vue)
+    // 4.88.10 : chaque rappel ouvre son écran (avant : Montée sur la dernière page vue)
     var RU = { 1001: "accueil", 1002: "accueil", 1003: "trouver", 1004: "courbes?to=defend" };
     list.forEach(function (n) { n.extra = { url: "montee://open/" + RU[n.id] }; });
     list = np("sortie") ? list.filter(function (n) { return n.schedule.at > now; }) : [];
@@ -21890,7 +21892,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!np("avant")) list = [];
     // 3.69 : le lendemain du match prévu, 9 h : « comment ça s'est passé ? » (score + ressenti), sinon le bilan d'Ace n'a rien à lire
     var after = [];
-    if (np("apres")) pls.forEach(function (pl, i) { var d = E.parseDate(pl.day); if (!d) return; var nx = new Date(d.getTime()); nx.setDate(nx.getDate() + 1); nx.setHours(9, 0, 0, 0); if (nx > now) after.push({ id: 1110 + i, title: "Ton match contre " + (pl.name || "ton adversaire") + " : comment ça s'est passé ?", body: "Ajoute le score et ton ressenti en 20 secondes : ton bilan du coach se met à jour.", schedule: { at: nx }, extra: { url: "montee://open/resultat/" + encodeURIComponent(pl.id) } }); }); // 4.88.7 : ouvre la saisie de CE match (avant : rien)
+    if (np("apres")) pls.forEach(function (pl, i) { var d = E.parseDate(pl.day); if (!d) return; var nx = new Date(d.getTime()); nx.setDate(nx.getDate() + 1); nx.setHours(9, 0, 0, 0); if (nx > now) after.push({ id: 1110 + i, title: "Ton match contre " + (pl.name || "ton adversaire") + " : comment ça s'est passé ?", body: "Ajoute le score et ton ressenti en 20 secondes : ton bilan du coach se met à jour.", schedule: { at: nx }, extra: { url: "montee://open/resultat/" + encodeURIComponent(pl.id) } }); }); // 4.88.10 : ouvre la saisie de CE match (avant : rien)
     list = list.concat(after);
     LN.cancel({ notifications: [{ id: 1100 }, { id: 1101 }, { id: 1102 }, { id: 1103 }, { id: 1110 }, { id: 1111 }, { id: 1112 }, { id: 1113 }] }).catch(function () {}).then(function () {
       if (list.length) return LN.schedule({ notifications: list });
@@ -22635,7 +22637,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var q = {}; (m[2].split("?")[1] || "").split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ""); });
     if (q.id && q.d) { A.slotYes({ dataset: { id: q.id, d: q.d } }); go(""); }
   }
-  // 4.88.7 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue) : UN SEUL chemin pour
+  // 4.88.10 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue) : UN SEUL chemin pour
   // tout ce qui ouvre Montée sur un écran précis : notifications programmées par l'app, notifications de la vérification en
   // arrière-plan (iOS et Android), widgets et liens montee://open/…, app ouverte, en arrière-plan ou fermée.
   // Nouvelle notification : mettre extra: { url: "montee://open/<écran>" } (ou l'url côté natif), et si l'écran demande plus
@@ -23335,7 +23337,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var diag = '<p class="small">' + HC_NAME + ' : ' + plural(hcAll().length, "séance d'exercice", "séances d'exercice") + " sur 30 jours" + (hcAll().length ? " (" + Object.keys(typesSeen).map(function (k) { return k + " " + typesSeen[k]; }).join(", ") + ")" : "") + ".</p>";
     var othersHtml = others.length ? '<button class="row hc-oth-t" data-a="hcOthers" style="background:var(--card);border-radius:18px;border:0;width:100%;text-align:left;font:inherit;color:inherit"><span class="grow"><span class="t">Autres séances · ' + others.length + '</span><span class="s">Pas marquées « tennis » par ta montre. Si c\'en était, dis-le.</span></span>' + (UI.hcOthers ? "▴" : "▾") + "</button>" +
       (UI.hcOthers ? '<div class="ses-list">' + others.slice(0, 15).map(function (x) { return '<div class="ses"><span class="grow" style="display:flex;flex-direction:column;gap:2px"><span class="t">' + esc(hcWhen(x)) + '</span><span class="src">' + esc(hcTypeLabel(x) + " · " + hcSrc(x).replace(/^[^ ]+ /, "")) + '</span></span><span class="dur">' + esc(fmtDur(hcMin(x))) + '</span><button class="btn soft small" data-a="hcIsTennis" data-id="' + esc(x.id) + '" style="background:var(--chip);flex:none">C\'est du tennis</button></div>'; }).join("") + "</div>" : "") : "";
-    // 4.88.7 (Yann, 3/12) : la notification « Nouvelle séance de tennis » ouvre LA séance, prête à annoter (raquette, ressenti) ;
+    // 4.88.10 (Yann, 3/12) : la notification « Nouvelle séance de tennis » ouvre LA séance, prête à annoter (raquette, ressenti) ;
     // plusieurs nouvelles : cette liste. Déjà ajoutée (séance de la montre rattachée) : l'entraînement lui-même.
     if (fromNotif && UI.hcFromNotif && Date.now() - UI.hcFromNotif < 120000) {
       UI.hcFromNotif = 0;

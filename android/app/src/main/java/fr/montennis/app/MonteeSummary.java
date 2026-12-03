@@ -66,7 +66,7 @@ final class MonteeSummary {
             if (o.has("state")) MonteeStore.put(ctx, "state", o.getString("state"));
             // 3.49 : la notification principale + les autres (poule, joueurs suivis, jalons…), 4 au plus par relance
             java.util.ArrayList<String> out = new java.util.ArrayList<>();
-            // 4.88.7 : par notification, titre, texte et url (montee://open/…, l'écran ouvert au toucher ; "" = l'accueil)
+            // 4.88.10 : par notification, titre, texte et url (montee://open/…, l'écran ouvert au toucher ; "" = l'accueil)
             if (o.has("title") && o.has("body")) { out.add(o.getString("title")); out.add(o.getString("body")); out.add(o.optString("url", "")); }
             JSONArray more = o.optJSONArray("more");
             if (more != null) for (int i = 0; i < more.length(); i++) {
