@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.89.0",
+    VERSION: "4.91.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6102,7 +6102,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var cpM = null; try { cpM = capData(c); } catch (e) {}
       if (cpM && cpM.n >= 2) { var lv = lab(cpM.lvl), rest = cpM.n - 1;
         return '<div class="card mp-c"><span class="eyebrow">Ce que ce match change</span>' + rows +
-          mpRow("Ton cap vers " + mpRk(lab(cpM.tgt)) + " · avant le " + esc(chRelLab(cpM.rel)), "1. Bats un joueur classé " + mpRk(lv) + ' ou mieux<span class="mp-cap1">Les tournois où tu en croises : <a href="#/trouver">Trouver un tournoi ›</a></span>', false) + // 4.89.0 : vers Trouver un tournoi (avant : Tes tournois, l'historique)
+          mpRow("Ton cap vers " + mpRk(lab(cpM.tgt)) + " · avant le " + esc(chRelLab(cpM.rel)), "1. Bats un joueur classé " + mpRk(lv) + ' ou mieux<span class="mp-cap1">Les tournois où tu en croises : <a href="#/trouver">Trouver un tournoi ›</a></span>', false) + // 4.91.0 : vers Trouver un tournoi (avant : Tes tournois, l'historique)
           mpRow(rest > 1 ? "Les " + rest + " suivantes" : "La suivante", (rest > 1 ? "2. à " + cpM.n + ". " : "2. ") + "Qui viser et ton plan contre " + (rest > 1 ? "chacun" : "lui") + ", suivis match après match", true) +
           mpPill("after", "Voir mes " + cpM.n + " étapes" + (supTrial("plus_saison") ? " · 1 mois offert" : "")) + "</div>"; }
       return '<div class="card mp-c"><span class="eyebrow">Ce que ce match change</span>' + rows + mpRow("Et ensuite ?", "Ace peut suivre ton chemin vers " + mpRk(rk1) + " match après match.", false) + mpPill("after") + "</div>"; }
@@ -6228,7 +6228,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var go = '<a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a>', rel = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead.release : c && c.proj && c.proj.release ? E.iso(c.proj.release) : null;
     if (!NATIVE || S.notifAsked || !rel) return go;
     var day = (function () { evMo = 1; try { return obDay(rel); } finally { evMo = 0; } })(), up = !!(S.ahead && S.ahead.release === rel) || (c.proj.status === "montee");
-    var j1 = arrNotifData(); // 4.89.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas (la notification est programmée par scheduleArrNotif)
+    var j1 = arrNotifData(); // 4.91.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas (la notification est programmée par scheduleArrNotif)
     return '<div class="wx-card wx-rdv">' + day + "<p><b>Rendez-vous à la sortie.</b> La veille et le matin même, je te dis où tu en es" + (up ? " et je te confirme ta montée" : "") + ".</p></div>" +
       (j1 ? '<div class="wx-card wx-rdv wx-j1"><span class="wx-j1d"><small>demain</small><b>18 h 30</b></span><p><b>Ton premier pas.</b> Je t\'envoie le match à viser et les tournois où tu peux le jouer.</p></div>' : "") +
       '<a class="btn primary" href="#/" data-a="arrNotif">' + (j1 ? "Me prévenir" : "Me prévenir le " + esc(chRelLab(E.parseDate(rel)))) + "</a>" +
@@ -21797,7 +21797,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var better = d3.every(function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o > (cur < 0 ? 0 : cur); });
     return { last: d3[0], n10: t10.length, v10: v10, better: better };
   }
-  // 4.89.0 (Yann, maquette du 4/12 : rétention du lendemain) : après l'arrivée, le lendemain à 18 h 30 ton premier pas
+  // 4.91.0 (Yann, maquette du 4/12 : rétention du lendemain) : après l'arrivée, le lendemain à 18 h 30 ton premier pas
   // (la 1re étape du cap, offerte) vers « Trouver un tournoi » ; 3 jours après, en gratuit, ton chemin vers l'aperçu Montée+.
   // Une seule fois : programmées seulement le jour de l'arrivée ; rouvrir Montée un autre jour les annule (tu es revenu).
   // Ids 2430-2431. Interrupteur « Ace » (coach). Un seul calcul : capData, comme la carte de l'accueil et la fiche.
@@ -22691,7 +22691,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var aqv = id || ""; if (sg.length > 1) { try { if (aqv !== "next" && !coMatchFind(aqv)) aqv = "next"; } catch (e) { aqv = "next"; } } else { try { aqv = aceNow().v || ""; } catch (e) {} }
         if (route() !== "") go(""); setTimeout(function () { try { aceAsk(aqv); render(); } catch (e) {} }, 80); return true;
       case "depart": var dt0 = departToday(); if (dt0) goSheet("", { k: "itin", v: { q: dt0.D.q, lat: dt0.D.lat, lng: dt0.D.lng } }); else go(""); return true; // 4.29 : « Pars dans 30 min »
-      case "apercu": goSheet("", { k: "plusPrev", v: id || "cap" }); return true; // 4.89.0 : 3 jours après l'arrivée, ton chemin : l'aperçu Montée+
+      case "apercu": goSheet("", { k: "plusPrev", v: id || "cap" }); return true; // 4.91.0 : 3 jours après l'arrivée, ton chemin : l'aperçu Montée+
       case "plus": if (trialInfo()) goSheet("", { k: "trialEnd" }); else go("soutenir"); return true;
       case "resultat": // le lendemain d'un match prévu : son résultat (tableau : la page du tournoi ; sinon la saisie, adversaire rempli)
         var pl = id ? planOf(id) : null, pt = pl && pl.tour ? tourOf(pl.tour) : null;

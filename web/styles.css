@@ -8482,7 +8482,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wx-rdv { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 16px; }
 .wx-rdv p { margin: 0; font-size: 14.5px; line-height: 1.4; }
 .wx-later { align-self: center; margin-top: 10px; }
-/* 4.89.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas */
+/* 4.91.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas */
 .wx-j1d { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 56px; text-align: center; line-height: 1.1; }
 .wx-j1d small { font-size: 12px; color: var(--muted); }
 .wx-j1d b { font-size: 17px; font-weight: 800; margin-top: 2px; }
