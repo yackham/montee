@@ -347,7 +347,10 @@ func serveDrop(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> ServeDro
 /// Les cartes possibles à ce moment du match, la plus utile d'abord.
 /// 3.42.2 : les chiffres du match passent avant les consignes génériques ; une consigne du plan
 /// ne remonte que si le moment s'y prête (5-5, début de match, set décisif…).
-func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = false, drop: ServeDrop? = nil) -> [Cue] {
+/// 4.87.0 : les points perdus d'affilée juste avant (plog = qui a gagné chaque point, dans l'ordre)
+func lostRun(_ M: MatchState) -> Int { var n = 0; for w in M.plog.reversed() { if w == 1 { n += 1 } else { break } }; return n }
+
+func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = false, drop: ServeDrop? = nil, rt: [String]? = nil, run: Int = 0) -> [Cue] {
     let Il = her ? "Elle" : "Il", le = her ? "la" : "le"
     let me = M.stats[0], him = M.stats[1]
     func pct(_ a: Int, _ b: Int) -> Int { b == 0 ? 0 : Int((Double(a) * 100 / Double(b)).rounded()) }
@@ -376,6 +379,10 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
     // --- 4.68 : le reset du 3-3 au tie-break (le changement de côté tombe pile à 3-3)
     if M.tbReset {
         out.append(Cue(id: "tb-reset", fromWatch: false, t: "Reset du 3-3", s: "15 secondes, ta routine : respire, tes cordes, ta cible. Puis 1re balle au corps.", prio: 30))
+    }
+    // --- 4.87.0 (Yann, 3/12, maquette validée) : après une série de points perdus, TA routine (ton geste, ton mot), choisie sur l'iPhone
+    if let r = rt, r.count >= 2, run >= 3 {
+        out.append(Cue(id: "rt-reset", fromWatch: false, t: "\(r[0]). \(r[1]).", s: "\(run) points de suite pour \(her ? "elle" : "lui"). Ton geste, ton mot, puis 1re balle au centre.", prio: 13))
     }
     // --- Le moment du match
     if streak <= -3 {
