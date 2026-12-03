@@ -86,6 +86,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // Montée ouverte par un lien ou un widget alors qu'elle était fermée
         if !connectionOptions.urlContexts.isEmpty { AppDelegate.open(contexts: connectionOptions.urlContexts) }
+        // 4.90.2 : Montée fermée, ouverte en touchant une notification. Depuis le passage aux scènes (4.27.2), Capacitor
+        // prend la main sur les notifications APRÈS le démarrage : iOS peut ne jamais lui donner ce toucher-là, et Montée
+        // s'ouvrait sur la dernière page vue. L'url de la notification suit donc le chemin des widgets (Tenup.takeAction,
+        // lu au démarrage de la page) ; si Capacitor la donne aussi, la page ne l'ouvre qu'une fois (openLink).
+        if let r = connectionOptions.notificationResponse,
+           let x = r.notification.request.content.userInfo["cap_extra"] as? [String: Any],
+           let u = x["url"] as? String, u.hasPrefix("montee://") {
+            MonteeStore.action = u
+        }
         for a in connectionOptions.userActivities { AppDelegate.open(activity: a) }
     }
 
@@ -1531,7 +1540,7 @@ enum MonteeSummary {
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], false) }
         if let newState = obj["state"] as? String { MonteeStore.state = newState }
         var out: [(title: String, body: String, url: String)] = []
-        if let title = obj["title"] as? String, let body = obj["body"] as? String { out.append((title: title, body: body, url: "")) }
+        if let title = obj["title"] as? String, let body = obj["body"] as? String { out.append((title: title, body: body, url: obj["url"] as? String ?? "")) } // 4.90.2 : nouveau match → son annotation
         // 3.43.2 : profil de compétiteur qui bouge, joueurs suivis (au plus 4 notifications par relance)
         if let more = obj["more"] as? [[String: Any]] {
             for m in more {
@@ -1672,7 +1681,7 @@ enum MonteeBackground {
                     log("deconnecte")
                     if !MonteeStore.expiredNotified {
                         MonteeStore.expiredNotified = true
-                        notify(title: "Ten'Up t'a déconnecté", body: "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.")
+                        notify(title: "Ten'Up t'a déconnecté", body: "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.", url: "montee://open/tenup")
                     }
                 } else if text != "MONTEE-ERR direct" {
                     // 4.18.1 : où ça a coincé : la page Ten'Up n'est jamais arrivée, ou la lecture a été trop longue
@@ -1959,7 +1968,8 @@ enum MonteeHealth {
                 let w0 = h.string(from: start)
                 let when = Calendar.current.isDateInToday(start) ? "Aujourd'hui" : Calendar.current.isDateInYesterday(start) ? "Hier" : w0.prefix(1).uppercased() + String(w0.dropFirst())
                 MonteeBackground.notify(title: count > 1 ? "\(count) nouvelles séances de tennis" : "Nouvelle séance de tennis",
-                                        body: "\(when) · \(dur). Ouvre Montée pour l'ajouter à tes entraînements, avec ta raquette.")
+                                        body: "\(when) · \(dur). Ouvre Montée pour l'ajouter à tes entraînements, avec ta raquette.",
+                                        url: "montee://open/sante/nouvelle") // 4.90.2 (Yann, 3/12) : ouvre la séance à annoter, plus la dernière page vue
             }
             done()
         }
