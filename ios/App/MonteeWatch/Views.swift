@@ -7,7 +7,8 @@ extension Color {
     static let terre = Color(red: 0.910, green: 0.541, blue: 0.369)
     /// 4.2.6 : bleu « dur » du code couleur (niveau, dates, chances), comme l'iPhone en Nuit
     static let bleuDur = Color(red: 0.553, green: 0.706, blue: 1.0)
-    static let card = Color(white: 0.16)
+    /// 4.86 : verre translucide (la lueur du thème passe à travers), même ton plus clair que le fond qu'avant
+    static let card = Color.white.opacity(0.1)
     /// 4.76 : un seul violet (mental, « impossible », conseils) au lieu de trois en dur
     static let violet = Color(red: 0.71, green: 0.61, blue: 1.0)
     static let encre = Color(red: 0.043, green: 0.141, blue: 0.086)
@@ -109,7 +110,7 @@ struct RingPill: View {
                     if let n = num { CountText(v: Double(n) * k) } else { Text(text).opacity(k < 0.5 ? 0.4 : 1) }
                 }
                 .font(.system(size: 14, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 6)
-            }.frame(width: 50, height: 50)
+            }.frame(width: 54, height: 54)
             // 4.76 (Yann, 2/12) : anneaux sobres comme sur l'iPhone : pas de pilule colorée ni de contour, libellé d'une seule couleur
             Text(label).font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.8)).lineLimit(1).minimumScaleFactor(0.8)
         }
@@ -128,6 +129,67 @@ struct CountText: View, Animatable {
     var v: Double
     var animatableData: Double { get { v } set { v = newValue } }
     var body: some View { Text("\(Int(max(0, v).rounded()))%").monospacedDigit() }
+}
+
+/// 4.86 (Yann, 3/12, maquettes validées) : grand anneau façon Bevel (chrono, pourcentage, cardio), contenu au centre
+struct BigRing<C: View>: View {
+    let value: Double
+    var color: Color = .gazon
+    var size: CGFloat = 96
+    var line: CGFloat = 8
+    @ViewBuilder let content: C
+    var body: some View {
+        ZStack {
+            Circle().stroke(color.opacity(0.22), lineWidth: line)
+            Circle().trim(from: 0, to: CGFloat(max(0.01, min(1, value))))
+                .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round)).rotationEffect(.degrees(-90))
+            content
+        }
+        .frame(width: size, height: size).frame(maxWidth: .infinity)
+    }
+}
+
+/// 4.86 : une ligne « grand chiffre, libellé gris dessous » (comme l'iPhone et Bevel)
+struct ValueRow: View {
+    let v: String
+    var unit: String? = nil
+    let label: String
+    var color: Color = .white
+    var size: CGFloat = 23
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(v).font(.system(size: size, weight: .bold)).monospacedDigit().foregroundColor(color).lineLimit(1).minimumScaleFactor(0.6)
+                if let u = unit { Text(u).font(.system(size: 13, weight: .bold)).foregroundColor(color) }
+            }
+            Text(label).font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68)).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+    }
+}
+
+/// 4.86 : un encart de lignes à plat (chaque ligne après la 1re trace son trait fin : sep)
+struct RowBox<C: View>: View {
+    @ViewBuilder let content: C
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .padding(.horizontal, 12).padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.card))
+    }
+}
+/// Trait fin entre deux lignes d'un encart
+struct RowLine: View { var body: some View { Rectangle().fill(Color.white.opacity(0.09)).frame(height: 1) } }
+
+/// 4.86 : titre de section comme sur l'iPhone : la balle jaune, puis le titre
+struct SecTitle: View {
+    let t: String
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(Color.balle).frame(width: 8, height: 8)
+            Text(t).font(.system(size: 14, weight: .bold))
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 struct Wide: ButtonStyle {
@@ -294,7 +356,7 @@ struct HomeView: View {
     var formV: Int { (c.form ?? []).filter { $0 == "V" }.count }
     var body: some View {
         ScrollView {
-            VStack(spacing: 9) {
+            VStack(spacing: 11) {
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
@@ -317,6 +379,8 @@ struct HomeView: View {
                 }
                 if !c.rank.isEmpty {
                     // Les mêmes 3 anneaux que l'accueil de l'iPhone (4.76 : nus, dans une seule carte neutre)
+                    // 4.86 (Yann, 3/12, maquette validée) : Ace sous les anneaux, dans la même carte, comme l'explication sur l'iPhone
+                    VStack(spacing: 0) {
                     HStack(spacing: 2) {
                         if let r = c.rings {
                             // 3.32 : comme sur l'iPhone : Victoires et Niveau = une page, Forme = une fiche par le bas
@@ -330,14 +394,18 @@ struct HomeView: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                    .padding(.vertical, 8).frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.card))
+                    .padding(.vertical, 4).frame(maxWidth: .infinity)
                     // 3.81 : Ace dit la phrase du moment, comme sur l'iPhone (sinon la phrase courte d'avant)
                     if let a = c.ace, !a.t.isEmpty {
-                        NavigationLink { AceDetail() } label: { AceLine(a: a) }.buttonStyle(.plain)
+                        Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.vertical, 8)
+                        NavigationLink { AceDetail() } label: { AceLine(a: a, bare: true) }.buttonStyle(.plain)
                     } else if !c.short.isEmpty {
-                        Text(c.short).font(.system(size: 13, weight: .bold)).foregroundColor(Color(white: 0.8)).multilineTextAlignment(.center)
+                        Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.vertical, 8)
+                        Text(c.short).font(.system(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.85)).multilineTextAlignment(.center)
                     }
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.card))
                 }
                 // 3.81 : « Ce qui arrive » en billets complets (avec leur en-tête)
                 if !(c.cal ?? []).isEmpty { CalTickets() }
@@ -413,21 +481,23 @@ struct VictoiresDetail: View {
     var body: some View {
         let r = link.ctx.rings
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
+                // 4.86 (Yann, 3/12, maquette validée) : grand anneau, V · D dessous (pas dans l'anneau), une ligne par groupe
                 DetailTitle(t: "Victoires · 12 mois", color: .gazon)
-                Text("\(r?.win ?? 0) %").font(.system(size: 30, weight: .heavy))
-                if let v = r?.v, let d = r?.d { Text("\(v) V · \(d) D").font(.system(size: 14, weight: .heavy)).foregroundColor(.secondary) }
-                BallBar(value: Double(r?.win ?? 0) / 100, color: .gazon)
-                ForEach(r?.groups ?? [], id: \.self) { g in
-                    let p = g.n > 0 ? Double(g.v) / Double(g.n) : 0
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(g.k).font(.system(size: 12.5, weight: .bold))
-                            Spacer(minLength: 4)
-                            Text("\(g.v)/\(g.n)").font(.system(size: 13, weight: .heavy)).foregroundColor(p >= 0.5 ? .gazon : .terre)
+                BigRing(value: Double(r?.win ?? 0) / 100, color: .gazon, size: 92, line: 9) {
+                    Text("\(r?.win ?? 0) %").font(.system(size: 26, weight: .bold)).monospacedDigit()
+                }
+                if let v = r?.v, let d = r?.d {
+                    Text("\(v) V · \(d) D").font(.system(size: 13, weight: .bold)).foregroundColor(Color(white: 0.8)).frame(maxWidth: .infinity)
+                }
+                if let gs = r?.groups, !gs.isEmpty {
+                    RowBox {
+                        ForEach(Array(gs.enumerated()), id: \.offset) { i, g in
+                            let p = g.n > 0 ? Double(g.v) / Double(g.n) : 0
+                            if i > 0 { RowLine() }
+                            ValueRow(v: "\(g.v)", unit: "sur \(g.n)", label: g.k, color: p >= 0.5 ? .gazon : .terre)
                         }
-                        BallBar(value: p, color: p >= 0.5 ? .gazon : .terre)
-                    }.padding(.top, 2)
+                    }
                 }
             }
         }.containerBackground(for: .navigation) { AppBackground() }
@@ -1526,36 +1596,60 @@ struct SimpleScore: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
     var body: some View {
-        VStack(spacing: 5) {
+        // 4.86 (Yann, 3/12, maquette validée) : deux grandes zones à toucher avec le point, les jeux du set dans une case, la frise du set dessous
+        VStack(spacing: 6) {
             ScoreHeader(M: M)
-            row(0)
-            row(1)
-            Spacer(minLength: 2)
-            HStack(spacing: 6) {
-                BigButton(t: "Moi", bg: .gazon, fg: .encre, height: 54) { vm.tap(.me) }
-                BigButton(t: hw(vm.her, "Lui", "Elle"), bg: .terre, fg: terreInk, height: 54) { vm.tap(.him) }
-            }
+            zone(0)
+            zone(1)
+            SetStrip(M: M)
         }
     }
-    func row(_ who: Int) -> some View {
-        HStack(spacing: 8) {
-            Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.system(size: 14, weight: .bold))
-            if M.server == who { Circle().fill(Color.balle).frame(width: 7, height: 7) }
-            Spacer()
-            ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
-                Text("\(who == 0 ? s.a : s.b)").font(.system(size: 17, weight: .heavy)).foregroundColor(.secondary)
+    func zone(_ who: Int) -> some View {
+        Button { vm.tap(who == 0 ? .me : .him) } label: {
+            HStack(spacing: 7) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                    if M.server == who { Text("● sert").font(.system(size: 10.5, weight: .bold)).foregroundColor(.balle) }
+                }
+                Spacer(minLength: 2)
+                Text(M.pointText(who)).font(.system(size: 34, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
+                    Text("\(who == 0 ? s.a : s.b)").font(.system(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.65)).monospacedDigit()
+                }
+                if !M.inTB || !M.superTB {
+                    Text("\(M.games[who])").font(.system(size: 17, weight: .bold)).monospacedDigit()
+                        .frame(width: 30, height: 36).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.28)))
+                }
             }
-            if !M.inTB || !M.superTB { Text("\(M.games[who])").font(.system(size: 17, weight: .heavy)) }
-            Text(M.pointText(who)).font(.system(size: 19, weight: .heavy))
-                .foregroundColor(who == 0 ? .black : .white)
-                .frame(minWidth: 38, minHeight: 27)
-                .background(who == 0 ? Color.balle : Color.card)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .foregroundColor(.white)
+            .padding(.leading, 13).padding(.trailing, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(who == 0 ? Color.gazon.opacity(0.26) : Color.terre.opacity(0.24)))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 3)
-        .background(Color.white.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .buttonStyle(.plain)
+        .accessibilityLabel(who == 0 ? "Point pour moi" : "Point pour " + hw(vm.her, "lui", "elle"))
     }
+}
+
+/// 4.86 : la frise des jeux du set en cours, comme l'écran « Ton match en direct » de l'iPhone
+struct SetStrip: View {
+    let M: MatchState
+    var body: some View {
+        let g = M.setGames
+        HStack(spacing: 3) {
+            Text(setLabel).font(.system(size: 10, weight: .bold)).foregroundColor(Color(white: 0.65)).padding(.trailing, 3)
+            ForEach(Array(g.enumerated()), id: \.offset) { _, w in
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .fill(w == 0 ? Color.gazon.opacity(0.75) : w == 1 ? Color.terre.opacity(0.65) : Color.white.opacity(0.22))
+                    .frame(width: 11, height: 11)
+            }
+            if M.winner == nil { RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Color.white.opacity(0.12)).frame(width: 11, height: 11) }
+        }
+        .frame(height: 13)
+        .accessibilityHidden(true)
+    }
+    var setLabel: String { M.sets.isEmpty ? "1er set" : "\(M.sets.count + 1)e set" }
 }
 
 /// Le bouton ••• : les commandes du match, dans le style de l'entraînement
@@ -1877,45 +1971,34 @@ struct ChangeView: View {
     private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text(M.setBreak ? "FIN DU SET" : M.inTB && M.pts == [0, 0] ? "TIE-BREAK" : "CHANGEMENT DE CÔTÉ").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.balle)
-                TimelineView(.periodic(from: .now, by: 1)) { c in
-                    let left = max(0, M.rest - Int(c.date.timeIntervalSince(vm.live?.changeAt ?? c.date)))
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(alignment: .lastTextBaseline) {
-                            Text(left > 0 ? String(format: "%d:%02d", left / 60, left % 60) : "C'est reparti")
-                                .font(.system(size: left > 0 ? 40 : 24, weight: .heavy)).monospacedDigit()
-                                .foregroundColor(left > 0 ? .white : .gazon)
-                            Spacer(minLength: 4)
-                            Text(scoreNow).font(.system(size: 13, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
-                        }
-                        if M.rest > 0 {
-                            GeometryReader { g in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.white.opacity(0.12))
-                                    Capsule().fill(left > 10 ? Color.gazon : Color.balle)
-                                        .frame(width: g.size.width * CGFloat(left) / CGFloat(max(1, M.rest)))
-                                }
-                            }.frame(height: 6)
-                        }
+                // 4.86 (Yann, 3/12, maquette validée) : le chrono au centre d'un grand anneau qui se vide, Ace à côté
+                HStack(alignment: .center, spacing: 9) {
+                    TimelineView(.periodic(from: .now, by: 1)) { c in
+                        let left = max(0, M.rest - Int(c.date.timeIntervalSince(vm.live?.changeAt ?? c.date)))
+                        BigRing(value: M.rest > 0 ? Double(left) / Double(max(1, M.rest)) : 0, color: left > 10 ? .gazon : .balle, size: 84, line: 7) {
+                            VStack(spacing: 2) {
+                                Text(left > 0 ? String(format: "%d:%02d", left / 60, left % 60) : "Go")
+                                    .font(.system(size: 24, weight: .bold)).monospacedDigit().foregroundColor(left > 0 ? .white : .gazon)
+                                Text(scoreNow).font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                            }.padding(.horizontal, 8)
+                        }.frame(width: 84)
+                    }
+                    if vm.feelCard(M) == nil, let c = vm.cue(M) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            AceBall(mood: cueMood(c), size: 26, replay: true)
+                            if c.fromWatch { Text("TA MONTRE").font(.system(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) }
+                            Text(c.t).font(.system(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                            if !c.s.isEmpty { Text(c.s).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.8)).lineLimit(3) }
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(M.setBreak ? "Fin du set" : M.inTB && M.pts == [0, 0] ? "Tie-break" : "Changement de côté")
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(.balle).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 if let f = vm.feelCard(M) {
                     // 4.79.0 (Yann, maquette validée le 2/12) : Ace répond à ton ressenti, ou dit ce qui a suivi ta touche d'avant
                     FeelCueCard(f: f, s: f.s.isEmpty ? (vm.cue(M)?.s ?? "") : f.s)
-                } else if let c = vm.cue(M) {
-                    // 3.42 : une seule carte, choisie selon le score ou les chiffres du match
-                    // 4.7 (maquette validée) : c'est Ace qui la dit, avec sa tête du moment ; carte neutre, la couleur en accent
-                    HStack(alignment: .top, spacing: 7) {
-                        AceBall(mood: cueMood(c), size: 38, replay: true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.fromWatch ? "CE QUE DIT TA MONTRE" : "MAINTENANT").font(.system(size: 11, weight: .heavy)).kerning(0.6)
-                                .foregroundColor(c.fromWatch ? .gazon : .balle)
-                            Text(c.t).font(.system(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                            if !c.s.isEmpty { Text(c.s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true) }
-                        }
-                    }
-                    .padding(.vertical, 9).padding(.leading, 6).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.card))
                 }
                 if vm.cue(M) == nil, vm.feelCard(M) == nil, (vm.live?.plan ?? []).isEmpty, let t = changeLine(M) { Quote(t: t, ace: true) }
                 // 4.68 (Yann, 1/12) : ton ressenti en une touche ; Ace s'en sert dans l'analyse du match sur l'iPhone
@@ -1928,7 +2011,7 @@ struct ChangeView: View {
                 // 3.47 (retour testeur) : les 3 consignes de ton plan, toujours sous les yeux au changement de côté
                 if let plan = vm.live?.plan, !plan.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("TON PLAN").font(.system(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
+                        SecTitle(t: "Ton plan")
                         ForEach(Array(plan.filter { ($0.th ?? "") != "obj" && ($0.th ?? "") != "planb" }.prefix(3).enumerated()), id: \.offset) { i, st in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text("\(i + 1)").font(.system(size: 11, weight: .heavy)).foregroundColor(.black)
@@ -2123,6 +2206,7 @@ struct StatsView: View {
 struct EndView: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
+    @ObservedObject var w = Workout.shared
     @Environment(\.accessibilityReduceMotion) private var reduce
     var won: Bool { (vm.live?.forced ?? M.winner ?? 0) == 0 }
     static let winks = ["Tout vient à point à qui sait servir.", "Jeu, set et sourire.", "Mission accomplie.", "Veni, vidi, vici.", "Habile."]
@@ -2130,6 +2214,7 @@ struct EndView: View {
         ZStack(alignment: .top) {
             backdrop.ignoresSafeArea()
             if won && !reduce { Fireworks().allowsHitTesting(false).accessibilityHidden(true) }
+            ScrollView {
             VStack(spacing: 6) {
                 ZStack {
                     AceBall(mood: won ? "joie" : "repos", size: 50, replay: true)
@@ -2152,8 +2237,17 @@ struct EndView: View {
                         .font(.system(size: 11, weight: .semibold)).italic().foregroundColor(.white.opacity(0.72))
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                 }
+                // 4.86 (Yann, 3/12, maquette validée) : sous le 1er écran, tes chiffres du match, un par ligne
+                RowBox {
+                    ValueRow(v: vm.elapsed(), label: "durée")
+                    if w.avg > 0 { RowLine(); ValueRow(v: "\(Int(w.avg))", unit: "bpm", label: "cardio moyen · max \(Int(w.maxBpm))") }
+                    if w.kcal > 0 { RowLine(); ValueRow(v: "\(Int(w.kcal))", unit: "kcal", label: "calories") }
+                    if M.stats[0].pts > 0 { RowLine(); ValueRow(v: pct(M.stats[0].firstIn, M.stats[0].pts), label: "de 1res balles") }
+                }
+                .padding(.top, 26)
             }
             .padding(.top, 2)
+            }
             HStack {
                 Button { vm.undo() } label: {
                     Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .heavy)).foregroundColor(.white)
@@ -2181,13 +2275,16 @@ struct EndView: View {
         return a
     }
     private func box(_ b: (Int, Int, Int)) -> some View {
+        // 4.86 : la case des sets comme sur l'iPhone : ta ligne en haut sur fond plus clair
         VStack(spacing: 0) {
-            Text("\(b.0)").font(.system(size: 19, weight: b.2 == 0 ? .heavy : .regular)).foregroundColor(b.2 == 0 ? .white : Color(white: 0.74))
-            Text("\(b.1)").font(.system(size: 19, weight: b.2 == 1 ? .heavy : .regular)).foregroundColor(b.2 == 1 ? .white : Color(white: 0.74))
+            Text("\(b.0)").font(.system(size: 19, weight: b.2 == 0 ? .bold : .regular)).foregroundColor(b.2 == 0 ? .white : Color(white: 0.74))
+                .frame(maxWidth: .infinity, minHeight: 30).background(Color.white.opacity(0.13))
+            Text("\(b.1)").font(.system(size: 19, weight: b.2 == 1 ? .bold : .regular)).foregroundColor(b.2 == 1 ? .white : Color(white: 0.7))
+                .frame(maxWidth: .infinity, minHeight: 30).background(Color.white.opacity(0.06))
         }
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-        .frame(width: 40, height: 50)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.1)))
+        .frame(width: 42)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .ignore).accessibilityLabel("\(b.0) à \(b.1)")
     }
     /// La pastille : « ★ Perf · +40 pts » (calcul de l'iPhone, si c'est le match prévu) ; « À 2 points près » après un tie-break perdu de peu
@@ -2467,15 +2564,17 @@ func cueMood(_ c: Cue) -> String {
 /// La phrase d'Ace sur l'accueil (remplace les lignes grises) ; toucher ouvre sa réponse en cartes
 struct AceLine: View {
     let a: WAce
+    /// 4.86 : sans carte quand Ace est posé dans la carte des anneaux
+    var bare: Bool = false
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            AceBall(mood: a.m ?? "repos", size: 34)
-            Text(a.t).font(.system(size: 13, weight: .bold)).lineLimit(3).minimumScaleFactor(0.85)
+            AceBall(mood: a.m ?? "repos", size: bare ? 30 : 34)
+            Text(a.t).font(.system(size: 13, weight: bare ? .semibold : .bold)).lineLimit(3).minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundColor(.secondary)
         }
-        .padding(.horizontal, 10).padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
+        .padding(.horizontal, bare ? 0 : 10).padding(.vertical, bare ? 0 : 7)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(bare ? Color.clear : Color.card))
     }
 }
 
