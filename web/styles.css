@@ -6239,6 +6239,7 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .ob-ev > svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .ob-d { flex: none; width: 42px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.15; }
 .ob-d b { display: block; font-size: 19px; color: var(--ink); }
+.ob-d small { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); }
 .ob-ev .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ob-ev .grow b { font-size: 15.5px; }
 .ob-ev .grow small { font-size: 13px; color: var(--muted); font-weight: 600; }
@@ -8471,6 +8472,22 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wlv-r > span small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
 .wlv-r > em { flex: none; font-style: normal; font-size: 17px; font-weight: 850; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
 .wlv-r > em small { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+/* 4.87.0 (Yann, maquette M1 du 3/12) : bienvenue, sous le bouton Ten'Up : ce qui se passe, puis les deux autres sorties */
+.welcome .w-sub { text-align: center; margin: 8px 0 0; }
+.w-alt { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 12px; }
+.w-alt span { color: var(--muted); }
+
+/* 4.87.0 (maquette M2) : fin de l'arrivée, Ace une seule fois (la bulle du haut) et le rendez-vous de la sortie */
+.wx-hero .h3-ace, .wx-hero .jk { display: none; }
+.wx-rdv { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 16px; }
+.wx-rdv p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+.wx-later { align-self: center; margin-top: 10px; }
+
+/* 4.87.0 (maquette M4) : la 1re étape du cap, offerte, et où la trouver */
+.mp-cap1 { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.mp-cap1 a { color: var(--n-ok); font-weight: 700; text-decoration: none; }
+.sup-par { align-self: center; margin-top: 6px; } /* 4.87.0 (M5) */
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8559,6 +8576,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .qa.an .an-t.on::before, .qa.an .an-t.on::after { content: ""; position: absolute; left: 10px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--fc); }
 .qa.an .an-t.on::after { background: var(--card); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } /* le tampon « Confidentiel » : fond doux, plus de cadre */
+
+
+
 /* Garde-fou : tests/sans-contour.test.js refuse tout nouveau trait ou anneau sur un bouton, une tuile ou une puce. */
 
 
