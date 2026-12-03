@@ -103,13 +103,13 @@ public class MonteeWorker extends Worker {
             MonteeStore.put(ctx, "pending", text);
             String[] note = MonteeSummary.compute(ctx, text, MonteeStore.get(ctx, "state"));
             int sent = 0;
-            if (note != null) for (int i = 0; i + 1 < note.length; i += 2) { MonteeNotify.show(ctx, note[i], note[i + 1]); sent++; }
+            if (note != null) for (int i = 0; i + 2 < note.length; i += 3) { MonteeNotify.show(ctx, MonteeNotify.CHANNEL, note[i], note[i + 1], note[i + 2].isEmpty() ? "montee://open/accueil" : note[i + 2]); sent++; } // 4.88.7 : chaque notif ouvre son écran
             MonteeStore.log(ctx, sent > 0 ? "notif:" + sent : "rien");
         } else if (text.contains("connecte-toi")) {
             MonteeStore.log(ctx, "deconnecte");
             if (!MonteeStore.flag(ctx, "expiredNotified")) {
                 MonteeStore.flag(ctx, "expiredNotified", true);
-                MonteeNotify.show(ctx, "Ten'Up t'a déconnecté", "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.");
+                MonteeNotify.show(ctx, MonteeNotify.CHANNEL, "Ten'Up t'a déconnecté", "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.", "montee://open/tenup");
             }
         } else {
             MonteeStore.log(ctx, text.contains("délai") ? "timeout" : text.contains("maintenance") ? "maintenance" : "erreur");

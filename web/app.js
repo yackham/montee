@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.0",
+    VERSION: "4.88.7",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -857,7 +857,7 @@
     if (location.hash.indexOf("#import=") === 0) return handleImportHash();
     // 4.21 (Yann) : quitter Ace par un lien garde toute la conversation (bulle « Continuer avec Ace » sur toutes les pages, jusqu'au ✕)
     aceKeep();
-    var r = route(); UI.sheet = UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
+    var r = route(); UI.sheet = UI.sheetNx ? UI.sheetNx : UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; UI.sheetNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = null; UI.plHost = null;
     if (!/^tournoi\//.test(r)) { UI.trR = null; UI.trHits = null; }
@@ -5750,7 +5750,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         r.alt.forEach(function (x, j) {
           var o = r.alt[1 - j]; if (!x.tid || !x.hit || ids.length >= 4) return;
           ids.push({ id: String(x.tid), hit: x.hit, w: 1 });
-          st.push({ id: String(x.tid), n: trNm(x.name), vs: o.name || "", lab: trLab(i), from: t.from ? E.iso(new Date(E.parseDate(t.from).getTime() - 3 * 864e5)) : "" });
+          st.push({ id: String(x.tid), t: t.id, n: trNm(x.name), vs: o.name || "", lab: trLab(i), from: t.from ? E.iso(new Date(E.parseDate(t.from).getTime() - 3 * 864e5)) : "" });
         });
       });
     });
@@ -21701,6 +21701,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       list.push({ id: 1004, title: z.lost + " pts à défendre avant le " + dN(z.rel) + " " + MOIS_L[z.rel.getMonth()],
         body: (w0 ? "Ta victoire contre " + (w0.m.opp && !isAnon(w0.m.opp) ? w0.m.opp : "un " + w0.m.oppRank) + " sort de tes 12 mois. " : "") + (z.need != null ? "Une victoire contre un " + lab(z.need) + " la remplace." : "Il te faudra de nouvelles victoires pour garder " + lab(z.calc) + "."), schedule: { at: at(zd, 18, 15) } });
     }
+    // 4.88.7 : chaque rappel ouvre son écran (avant : Montée sur la dernière page vue)
+    var RU = { 1001: "accueil", 1002: "accueil", 1003: "trouver", 1004: "courbes?to=defend" };
+    list.forEach(function (n) { n.extra = { url: "montee://open/" + RU[n.id] }; });
     list = np("sortie") ? list.filter(function (n) { return n.schedule.at > now; }) : [];
     LN.cancel({ notifications: [{ id: 1001 }, { id: 1002 }, { id: 1003 }, { id: 1004 }] }).catch(function () {}).then(function () {
       if (list.length) return LN.schedule({ notifications: list });
@@ -21887,7 +21890,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!np("avant")) list = [];
     // 3.69 : le lendemain du match prévu, 9 h : « comment ça s'est passé ? » (score + ressenti), sinon le bilan d'Ace n'a rien à lire
     var after = [];
-    if (np("apres")) pls.forEach(function (pl, i) { var d = E.parseDate(pl.day); if (!d) return; var nx = new Date(d.getTime()); nx.setDate(nx.getDate() + 1); nx.setHours(9, 0, 0, 0); if (nx > now) after.push({ id: 1110 + i, title: "Ton match contre " + (pl.name || "ton adversaire") + " : comment ça s'est passé ?", body: "Ajoute le score et ton ressenti en 20 secondes : ton bilan du coach se met à jour.", schedule: { at: nx }, extra: { url: "montee://open/" } }); });
+    if (np("apres")) pls.forEach(function (pl, i) { var d = E.parseDate(pl.day); if (!d) return; var nx = new Date(d.getTime()); nx.setDate(nx.getDate() + 1); nx.setHours(9, 0, 0, 0); if (nx > now) after.push({ id: 1110 + i, title: "Ton match contre " + (pl.name || "ton adversaire") + " : comment ça s'est passé ?", body: "Ajoute le score et ton ressenti en 20 secondes : ton bilan du coach se met à jour.", schedule: { at: nx }, extra: { url: "montee://open/resultat/" + encodeURIComponent(pl.id) } }); }); // 4.88.7 : ouvre la saisie de CE match (avant : rien)
     list = list.concat(after);
     LN.cancel({ notifications: [{ id: 1100 }, { id: 1101 }, { id: 1102 }, { id: 1103 }, { id: 1110 }, { id: 1111 }, { id: 1112 }, { id: 1113 }] }).catch(function () {}).then(function () {
       if (list.length) return LN.schedule({ notifications: list });
@@ -22628,19 +22631,56 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Action demandée depuis un widget (ouvrir un écran, « J'ai joué »)
   function widgetAction(url) {
     var m = /^montee:\/\/(open|slot)\/?(.*)$/.exec(url || ""); if (!m) return;
-    if (m[1] === "open") {
-      var pth = (m[2] || "").split("?"), qs = pth[1] || "";
-      if (/(^|&)focus=1/.test(qs)) { UI.faf = { q: "" }; UI.fafHits = null; UI.fafErr = null; UI.fafFocus = true; }
-      if (pth[0] === "sante/nouvelle") UI.hcFromNotif = true;
-      var to = /(^|&)to=([\w-]+)/.exec(qs); if (to) UI.cbTo = to[2];
-      var tb = /(^|&)tab=(\w+)/.exec(qs); if (tb) UI.fafTab = tb[2]; // widget « Joueurs suivis » // widget « Points à défendre » : droit sur sa courbe
-      // 3.81 : widget Ace : l'accueil, puis Ace ouvert sur la question du moment
-      if (pth[0] === "ace") { go(""); try { var av = aceNow().v || ""; aceAsk(av); render(); } catch (e) {} return; }
-      var tzo = /(^|&)tz=(\d+)/.exec(qs); // 4.43.0 : rappel d'ouverture des inscriptions : la fiche du tournoi
-      if (tzo && location.hash !== "#/" + pth[0]) UI.tzOpenNx = tzo[2]; else if (tzo) UI.sheet = { k: "tz", v: tzo[2] }; go(pth[0] || ""); return;
-    }
+    if (m[1] === "open") { openLink(url); return; }
     var q = {}; (m[2].split("?")[1] || "").split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ""); });
     if (q.id && q.d) { A.slotYes({ dataset: { id: q.id, d: q.d } }); go(""); }
+  }
+  // 4.88.7 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue) : UN SEUL chemin pour
+  // tout ce qui ouvre Montée sur un écran précis : notifications programmées par l'app, notifications de la vérification en
+  // arrière-plan (iOS et Android), widgets et liens montee://open/…, app ouverte, en arrière-plan ou fermée.
+  // Nouvelle notification : mettre extra: { url: "montee://open/<écran>" } (ou l'url côté natif), et si l'écran demande plus
+  // qu'un simple go(), ajouter son cas ici. tests/notifs-ouvrent.test.js vérifie que chaque notification a une url connue ici.
+  var LINK_LAST = { u: "", at: 0 };
+  function goSheet(path, sh) { if (route() === path) { UI.sheet = sh; render(); } else { UI.sheetNx = sh; go(path); } } // la feuille survit au changement d'écran
+  function linkHit(id) { var a = (S.follow || {})[id] || (S.folPause || {})[id] || (S.scout || {})[id]; return a && a.hit && a.hit.id ? a.hit : null; }
+  function openLink(url) {
+    var m = /^montee:\/\/open\/?(.*)$/.exec(url || ""); if (!m) return false;
+    if (url === LINK_LAST.u && Date.now() - LINK_LAST.at < 10000) return true; // même toucher reçu deux fois (iOS, app fermée : la scène et Capacitor)
+    LINK_LAST = { u: url, at: Date.now() };
+    var pth = m[1].split("?"), p = pth[0].replace(/\/+$/, ""), qs = pth[1] || "", sg = p.split("/"), id = sg[1] ? decodeURIComponent(sg.slice(1).join("/")) : "";
+    if (/(^|&)focus=1/.test(qs)) { UI.faf = { q: "" }; UI.fafHits = null; UI.fafErr = null; UI.fafFocus = true; }
+    var to = /(^|&)to=([\w-]+)/.exec(qs); if (to) UI.cbTo = to[2];
+    var tb = /(^|&)tab=(\w+)/.exec(qs); if (tb) UI.fafTab = tb[2]; // widget « Joueurs suivis » // widget « Points à défendre » : droit sur sa courbe
+    switch (sg[0]) {
+      case "": case "accueil": case "lundi": go(""); return true; // 3.93 : ton lundi avec Ace ; 4.61 : le lendemain d'une défaite
+      case "annoter": UI.annWant = { at: Date.now(), was: qaList().map(function (x) { return x.id; }) }; go(""); setTimeout(function () { annTry(true); }, 3000); return true; // nouveau match de Ten'Up : « Raconte-le en 20 s »
+      case "joueur": if (!id) { go("faf"); return true; } var h = linkHit(id); if (h) openScout(h); else go("joueur/" + id); return true; // joueur suivi, prochain adversaire
+      case "tournoi":
+        var tzo = /(^|&)tz=(\d+)/.exec(qs); // 4.43.0 : rappel d'ouverture des inscriptions : Mes épreuves, puis la fiche du tournoi
+        if (tzo) { goSheet("tournoi", { k: "tz", v: tzo[2] }); return true; }
+        go(id && tourOf(id) ? "tournoi/" + id : "tournoi"); return true;
+      case "coach": go(PLUS_LOCK() ? "courbes" : "coach"); return true;
+      case "ace": // 3.75 : le rappel du jour J ouvre ton match dans Ace ; 4.29 : le bon match (vs:) ; 3.81 : widget Ace = la question du moment
+        var aqv = id || ""; if (sg.length > 1) { try { if (aqv !== "next" && !coMatchFind(aqv)) aqv = "next"; } catch (e) { aqv = "next"; } } else { try { aqv = aceNow().v || ""; } catch (e) {} }
+        if (route() !== "") go(""); setTimeout(function () { try { aceAsk(aqv); render(); } catch (e) {} }, 80); return true;
+      case "depart": var dt0 = departToday(); if (dt0) goSheet("", { k: "itin", v: { q: dt0.D.q, lat: dt0.D.lat, lng: dt0.D.lng } }); else go(""); return true; // 4.29 : « Pars dans 30 min »
+      case "plus": if (trialInfo()) goSheet("", { k: "trialEnd" }); else go("soutenir"); return true;
+      case "resultat": // le lendemain d'un match prévu : son résultat (tableau : la page du tournoi ; sinon la saisie, adversaire rempli)
+        var pl = id ? planOf(id) : null, pt = pl && pl.tour ? tourOf(pl.tour) : null;
+        if (pt) { go("tournoi/" + pt.id); return true; }
+        if (pl) { UI.mmPrefill = { opp: pl.name || "", rank: pl.rank || "", oid: pl.id }; UI.draft = null; go("match/new"); return true; }
+        go(""); return true;
+      case "sante": if (sg[1] === "nouvelle") UI.hcFromNotif = Date.now(); go(p); return true; // séance de tennis de la montre / Santé : la séance à annoter
+    }
+    go(p); return true;
+  }
+  // « Raconte-le en 20 s ? » : la feuille d'annotation du match arrivé de Ten'Up. Le palmarès lu en arrière-plan est importé
+  // juste après l'ouverture : on attend ce match ; s'il était déjà là (ou rien de neuf), le dernier match à annoter.
+  function annTry(last) {
+    var w = UI.annWant; if (!w || Date.now() - w.at > 120000) { UI.annWant = null; return false; }
+    var q = qaList(), m = q.filter(function (x) { return w.was.indexOf(x.id) < 0; })[0] || (last ? q[0] : null);
+    if (!m) { if (last) UI.annWant = null; return false; }
+    UI.annWant = null; UI.qaOne = m.id; UI.qa = null; UI.qaSheet = true; render(); return true;
   }
   // 4.4.7 (quick win) : l'autorisation des notifications relue à chaque ouverture. Activées après coup dans les réglages
   // du téléphone, elles repartent (sortie, lundi, match du jour) ; coupées là-bas, Montée arrête de les programmer.
@@ -22677,7 +22717,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (HC_OK && !hcOn()) hcStatus().then(function (st) { if (st && st.hr) { if (!S.hrV) { S.hrV = 1; save(); hcLoad(365, true).then(function () { try { if (hcLink(365)) save(); } catch (e) {} hrBackfill(); }); } else hrBackfill(); } });
     if (UI.hcWait) setTimeout(function () { hcStatus().then(function (st) { if (st && !st.granted && UI.hcWait) { UI.hcWait = false; UI.hcDenied = true; if (route().indexOf("sante") === 0) render(); } }); }, 1500);
     try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {}
-    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && r.data) handleNativeResult(r.data, true); }).catch(function () {}).then(function () {
+    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && r.data) handleNativeResult(r.data, true); annTry(true); }).catch(function () {}).then(function () {
       // Après une mise à jour de l'appli, on resynchronise tout de suite : les nouvelles règles
       // (type de compétition, sens des scores…) s'appliquent à tout le palmarès sans attendre.
       var fresh = S.syncedVersion !== CONFIG.VERSION;
@@ -23277,6 +23317,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<p class="small">Montée lit seulement tes séances de type « tennis » : date, heure, durée, et l\'appareil qui l\'a enregistrée. Rien n\'est écrit dans tes données santé ni envoyé ailleurs.</p>';
     return s + "</div>";
   };
+  // la liste n'est qu'un passage : le retour depuis la séance ramène à l'écran d'avant la notification
+  function hcSkipList(tid) { setTimeout(function () { if (stack[stack.length - 1] === route()) stack.pop(); location.replace("#/entrainement/" + tid); }, 0); }
   V.santeRevue = function (fromNotif) {
     var s = '<div class="screen">' + topbar("", HC_NAME + " · 30 derniers jours");
     if (!hcOn()) { go("sante"); return ""; }
@@ -23293,6 +23335,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var diag = '<p class="small">' + HC_NAME + ' : ' + plural(hcAll().length, "séance d'exercice", "séances d'exercice") + " sur 30 jours" + (hcAll().length ? " (" + Object.keys(typesSeen).map(function (k) { return k + " " + typesSeen[k]; }).join(", ") + ")" : "") + ".</p>";
     var othersHtml = others.length ? '<button class="row hc-oth-t" data-a="hcOthers" style="background:var(--card);border-radius:18px;border:0;width:100%;text-align:left;font:inherit;color:inherit"><span class="grow"><span class="t">Autres séances · ' + others.length + '</span><span class="s">Pas marquées « tennis » par ta montre. Si c\'en était, dis-le.</span></span>' + (UI.hcOthers ? "▴" : "▾") + "</button>" +
       (UI.hcOthers ? '<div class="ses-list">' + others.slice(0, 15).map(function (x) { return '<div class="ses"><span class="grow" style="display:flex;flex-direction:column;gap:2px"><span class="t">' + esc(hcWhen(x)) + '</span><span class="src">' + esc(hcTypeLabel(x) + " · " + hcSrc(x).replace(/^[^ ]+ /, "")) + '</span></span><span class="dur">' + esc(fmtDur(hcMin(x))) + '</span><button class="btn soft small" data-a="hcIsTennis" data-id="' + esc(x.id) + '" style="background:var(--chip);flex:none">C\'est du tennis</button></div>'; }).join("") + "</div>" : "") : "";
+    // 4.88.7 (Yann, 3/12) : la notification « Nouvelle séance de tennis » ouvre LA séance, prête à annoter (raquette, ressenti) ;
+    // plusieurs nouvelles : cette liste. Déjà ajoutée (séance de la montre rattachée) : l'entraînement lui-même.
+    if (fromNotif && UI.hcFromNotif && Date.now() - UI.hcFromNotif < 120000) {
+      UI.hcFromNotif = 0;
+      var pn = hcPending(30);
+      if (pn.length === 1) { UI.hcPrefill = pn[0]; UI.draft = null; hcSkipList("new"); return s + "</div>"; }
+      if (!pn.length) {
+        var d2 = E.iso(new Date(Date.now() - 2 * 864e5)), tw = (S.trainings || []).filter(function (t) { return (t.src === "sante" || t.src === "montre") && t.date >= d2 && t.feel == null; }).sort(function (a, b) { return (b.at || 0) - (a.at || 0) || (a.date < b.date ? 1 : -1); })[0];
+        if (tw) { UI.draft = null; hcSkipList(tw.id); return s + "</div>"; }
+      }
+    }
     if (!list.length) return s + '<h1 class="hc-h">Pas de séance de tennis</h1><div class="card"><span style="font-size:15px;line-height:1.45">Aucune séance enregistrée comme « tennis » sur les 30 derniers jours.' + (hcAll().length ? "" : IOS ? " Vérifie que Montée a accès aux entraînements : Réglages → Santé → Accès aux données et appareils → Montée." : " Vérifie que l'appli de ta montre (Samsung Health, Google Health, Mi Fitness…) partage bien ses séances avec Health Connect : Health Connect → Applis → ton appli → autoriser « Exercice ». Montre Huawei : Huawei Santé n'envoie rien à Health Connect. Installe l'appli Health Sync (Play Store), choisis Huawei Santé comme source et Health Connect comme destination.") + "</span></div>" + othersHtml + diag + '<a class="btn soft" href="#/" style="background:var(--card)">Revenir à l\'accueil</a></div>';
     var kept = list.filter(function (x) { return (!md[hcIso(x.start)] || (UI.hcForce || {})[x.id]) && (UI.hcSel || {})[x.id] !== false; });
     s += '<h1 class="hc-h">' + plural(list.length, "séance trouvée", "séances trouvées") + '</h1><p class="small" style="margin:0 0 4px"><b>Chaque séance cochée devient un entraînement.</b> Un match ? Touche « C\'était un match ? », ou laisse faire : quand il arrivera de Ten\'Up, Montée reliera la séance au match.</p>';
@@ -26219,22 +26272,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var l = AppP && AppP.addListener("appStateChange", function (st) { if (st && st.isActive) nativeWake(); else { UI.bgAt = Date.now(); try { syMomentsPush(); } catch (e) {} } }); // 4.5.0 : en partant, le téléphone sait quand relire
       if (l && l.catch) l.catch(function () {});
     } catch (e) {}
-    // Notification d'un joueur suivi : ouvre sa fiche
+    // Toucher une notification (app ouverte, en arrière-plan ou fermée) : l'écran de son url, par le chemin commun openLink
     try {
       var ln = LN && LN.addListener && LN.addListener("localNotificationActionPerformed", function (ev) {
-        var u = ev && ev.notification && ev.notification.extra && ev.notification.extra.url, mm = u && /joueur\/(\w+)/.exec(u);
-        if (mm) { var f = (S.follow || {})[mm[1]]; if (f && f.hit) openScout(f.hit); }
-        var mt = u && /tournoi\/(\w+)/.exec(u); if (mt && tourOf(mt[1])) go("tournoi/" + mt[1]);
-        if (u && /open\/tournoi\?tz=\d+/.test(u)) widgetAction(u); // 4.43.0 : rappel d'ouverture des inscriptions : Mes épreuves, puis la fiche du tournoi
-        if (u && /open\/coach/.test(u)) go(PLUS_LOCK() ? "courbes" : "coach");
-        if (u && /open\/seance/.test(u)) go("seance");
-        if (u && /open\/montees/.test(u)) go("montees"); // 4.17
-        if (u && /open\/lundi/.test(u)) go(""); // 3.93 : ton lundi avec Ace
-        if (u && /open\/ace/.test(u)) { var aq = /open\/ace\/([^?#]+)/.exec(u), aqv = aq ? decodeURIComponent(aq[1]) : "next"; try { if (aqv !== "next" && !coMatchFind(aqv)) aqv = "next"; } catch (e) { aqv = "next"; } if (location.hash !== "#/" && location.hash !== "") go(""); setTimeout(function () { aceAsk(aqv); render(); }, 80); } // 3.75 : le rappel du jour J ouvre ton match dans Ace ; 4.29 : le bon match (vs:)
-        if (u && /open\/depart/.test(u)) { if (location.hash !== "#/" && location.hash !== "") go(""); var dt0 = departToday(); if (dt0) { UI.sheet = { k: "itin", v: { q: dt0.D.q, lat: dt0.D.lat, lng: dt0.D.lng } }; } render(); } // 4.29 : « Pars dans 30 min » ouvre l'itinéraire
-        if (u && /open\/accueil/.test(u)) go(""); // 4.61 : le lendemain d'une défaite
-        if (u && /open\/trouver/.test(u)) go("trouver"); // 4.61 : le retour après une pause
-        if (u && /open\/plus/.test(u)) { if (trialInfo()) UI.sheet = { k: "trialEnd" }; go(trialInfo() ? "" : "soutenir"); }
+        var u = ev && ev.notification && ev.notification.extra && ev.notification.extra.url;
+        if (u) openLink(u);
       });
       if (ln && ln.catch) ln.catch(function () {});
     } catch (e) {}
