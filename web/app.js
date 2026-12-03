@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.87.0",
+    VERSION: "4.88.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -117,7 +117,7 @@
   // sans une ligne de calcul en plus. Ce qui est à toi (réglages, Montée+, fiches lues, suivis, notifications) reste partagé.
   // Pas de bascule de compte Ten'Up, aucun mot de passe : rien n'est écrit sur Ten'Up depuis son profil.
   var KID_PFX = "montee.kid.", KID_FREE = 1, KID_MAX = 4;
-  var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsk: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
+  var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
     demo: 1, revAt: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
   var SP = S, SK = null; // SP : ton profil ; SK : le profil de l'enfant affiché (null = le tien)
   function kidBlank(k) { var b = blank(); b.onboarded = true; b.kid = { id: k.id }; b.profile.name = k.prenom || ""; b.profile.rank = k.rank || ""; b.profile.sex = k.sexe === "F" ? "F" : "H"; b.scoreV2 = 1; b.surfV2 = 1; b.teV1 = 1; b.amicalV1 = 1; b.arrSeen = 1; b.tuMet = 1; return b; }
@@ -2026,7 +2026,7 @@
     if (FR_LIST) {
       var R = evRelItem(), D = L.filter(function (z) { return !z.bd; }).slice(0, 3);
       return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' +
-        (function () { evMo = 1; try { return D.map(function (z) { return z.rel ? evRel(z.d, R) : evFromFrise(z); }).join(""); } finally { evMo = 0; } })() + paLineHtml() + "</div></div>";
+        (function () { evMo = 1; try { return D.map(function (z) { return z.rel ? evRel(z.d, R && prefsOf("home").hidden.indexOf("tiles") < 0 ? Object.assign({}, R, { bar: null }) : R) : evFromFrise(z); }).join(""); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + paLineHtml() + "</div></div>";
     }
     return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><span class="ob-frt"><button class="ob-calb' + (calChanged().length ? " dot" : "") + '" data-a="calOpen" aria-label="Ajouter tes dates à l\'agenda du téléphone">' + P_CAL_ADD + '<span>Agenda</span></button></span></div><div class="fr-s">' + L.map(FR_TICKETS ? tick : col).join("") + "</div>" + paLineHtml() + "</div>"; // 4.5.0 : « Tes prochains adversaires » sous la frise // 4.4.6 : « Mes épreuves » est dans la carte profil
   }
@@ -6225,7 +6225,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // et demande les notifications à ce moment-là (avant : juste après la connexion Ten'Up, avant toute valeur)
   function arrRdv(c) {
     var go = '<a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a>', rel = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead.release : c && c.proj && c.proj.release ? E.iso(c.proj.release) : null;
-    if (!NATIVE || S.notifAsk || !rel) return go;
+    if (!NATIVE || S.notifAsked || !rel) return go;
     var day = (function () { evMo = 1; try { return obDay(rel); } finally { evMo = 0; } })(), up = !!(S.ahead && S.ahead.release === rel) || (c.proj.status === "montee");
     return '<div class="wx-card wx-rdv">' + day + "<p><b>Rendez-vous à la sortie.</b> La veille et le matin même, je te dis où tu en es" + (up ? " et je te confirme ta montée" : "") + ".</p></div>" +
       '<a class="btn primary" href="#/" data-a="arrNotif">Me prévenir le ' + esc(chRelLab(E.parseDate(rel))) + "</a>" +
@@ -12079,6 +12079,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sc = root.querySelector ? root.querySelector("#app .screen") || root.querySelector(".screen") : null; if (!sc) return;
     var seen = false, keep = sc.querySelector(".ace-prio .ace-peek .cbl-b");
     Array.prototype.forEach.call(sc.querySelectorAll(".ace-off, .ace-gone"), function (el) { el.classList.remove("ace-off", "ace-gone"); });
+    // 4.88.0 (Yann, maquette M6 validée le 3/12) : sur l'accueil, Ace parle en haut (barre) : les cartes de classement (Tu montes, la sortie) n'ont plus sa tête, leur texte reste
+    if (sc.querySelector(".ace-hd .cbl-b")) Array.prototype.forEach.call(sc.querySelectorAll(".card.hero .h3-ace, .card.hero .ace-peek"), function (el) { el.classList.add("ace-off"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
       if ((el.classList.contains("xs") && !el.closest(".bo-ace")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ace-multi")) return; // 4.73.0 : écrans du match et têtes du ressenti (.ace-multi, maquettes validées par Yann)
       var pk = el.closest(".ace-peek");
@@ -21946,7 +21948,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function askNotif() {
     if (!NATIVE) return;
-    S.notifAsk = E.iso(today()); save(); // 4.87.0 : demandée une fois (fin de l'arrivée, ou après la connexion s'il n'y a pas d'arrivée)
+    S.notifAsked = E.iso(today()); save(); // 4.87.0 : demandée une fois (fin de l'arrivée, ou après la connexion s'il n'y a pas d'arrivée)
     LN.requestPermissions().then(function (p) { S.notif = p && p.display === "granted"; save(); syncNative(); render(); }).catch(function () {});
   }
   // ---------- Widgets de l'écran d'accueil (app native) ----------
@@ -25268,7 +25270,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     // 4.59 : « Voir » du toast d'Ace après une perf, et « Partager mon tournoi en story » du récap
     arrNext: function () { UI.arrStep = (UI.arrStep || 0) + 1; render(); window.scrollTo(0, 0); },
-    arrEnd: function () { UI.arrStep = 0; if (!S.notifAsk) askNotif(); }, // 4.87.0 : « Passer » demande les notifications comme avant
+    arrEnd: function () { UI.arrStep = 0; if (!S.notifAsked) askNotif(); }, // 4.87.0 : « Passer » demande les notifications comme avant
     arrNotif: function () { UI.arrStep = 0; askNotif(); },
     arrLater: function () { UI.arrStep = 0; },
     shareWinM: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.v; })[0]; var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (m && m.result === "V") shareVisual(winShareV(m)); },
