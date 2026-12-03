@@ -67,6 +67,15 @@ struct MatchState {
     var tbReset: Bool { inTB && winner == nil && pts[0] == pts[1] && pts[0] == (superTB ? 5 : 3) }
 
     var setsWon: [Int] { [sets.filter { $0.a > $0.b }.count, sets.filter { $0.b > $0.a }.count] }
+    /// 4.86 : les jeux du set en cours, dans l'ordre : 0 = gagné par toi, 1 = par lui, nil = inconnu (jeux saisis au téléphone avant la reprise)
+    var setGames: [Int?] {
+        let n = games[0] + games[1], start = gi - n
+        return (0..<max(0, n)).map { k in
+            let g = start + k
+            guard let i = pgi.lastIndex(of: g), i < plog.count else { return nil }
+            return plog[i]
+        }
+    }
 
     /// Balle de break : le relanceur mène dans un jeu normal (30-40, 15-40, 0-40, avantage)
     var isBreakPoint: Bool {

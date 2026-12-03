@@ -588,17 +588,19 @@ struct TrainView: View {
             if vm.live?.plan != nil {
                 // 3.59 : séance du jour : l'étape en cours d'abord
                 TabView(selection: $page) {
-                    ServeMomentView().containerBackground(appGradient, for: .tabView).tag(0)
-                    SeanceStepView().containerBackground(appGradient, for: .tabView).tag(1)
-                    TrainLiveView().containerBackground(appGradient, for: .tabView).tag(2)
-                    TrainControls().containerBackground(appGradient, for: .tabView).tag(3)
+                    ServeMomentView().containerBackground(for: .tabView) { AppBackground() }.tag(0)
+                    SeanceStepView().containerBackground(for: .tabView) { AppBackground() }.tag(1)
+                    TrainLiveView().containerBackground(for: .tabView) { AppBackground() }.tag(2)
+                    TrainCurveView().containerBackground(for: .tabView) { AppBackground() }.tag(3)
+                    TrainControls().containerBackground(for: .tabView) { AppBackground() }.tag(4)
                 }
                 .tabViewStyle(.page)
             } else {
                 TabView(selection: $page) {
-                    ServeMomentView().containerBackground(appGradient, for: .tabView).tag(0)
-                    TrainLiveView().containerBackground(appGradient, for: .tabView).tag(1)
-                    TrainControls().containerBackground(appGradient, for: .tabView).tag(2)
+                    ServeMomentView().containerBackground(for: .tabView) { AppBackground() }.tag(0)
+                    TrainLiveView().containerBackground(for: .tabView) { AppBackground() }.tag(1)
+                    TrainCurveView().containerBackground(for: .tabView) { AppBackground() }.tag(2)
+                    TrainControls().containerBackground(for: .tabView) { AppBackground() }.tag(3)
                 }
                 .tabViewStyle(.page)
             }
@@ -698,7 +700,50 @@ struct ZoneMinutes: View {
     func mins(_ s: Int) -> String { s == 0 ? "0′" : s < 60 ? "<1′" : "\(s / 60)′" }
 }
 
+/// 4.86 (Yann, 3/12, maquette validée) : écran de base façon Bevel : ta zone, le cardio au centre d'un anneau
+/// (ton temps en zone 3 ou plus), puis durée, calories et cardio max en grandes lignes ; la courbe passe à l'écran suivant
 struct TrainLiveView: View {
+    @ObservedObject var vm = TrainVM.shared
+    @ObservedObject var w = Workout.shared
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let b = Int(w.bpm.rounded())
+            let z = zoneOf(b, vm.thr)
+            let zs = vm.live?.zoneSec ?? [0, 0, 0, 0, 0]
+            let tot = zs.reduce(0, +), hi = zs.count >= 5 ? zs[2] + zs[3] + zs[4] : 0
+            let share = tot > 0 ? Double(hi) / Double(tot) : 0
+            let mx = (vm.live?.samples ?? []).max() ?? 0
+            ScrollView {
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        if b > 0 {
+                            Text("Z\(z + 1) · " + ZONE_NAMES[z]).font(.system(size: 11, weight: .heavy)).foregroundColor(ZONE_COLORS[z])
+                                .padding(.horizontal, 9).padding(.vertical, 3).background(Capsule().fill(ZONE_COLORS[z].opacity(0.2)))
+                        }
+                        Spacer()
+                        if vm.paused { Text("PAUSE").font(.system(size: 11, weight: .heavy)).foregroundColor(.terre) }
+                    }
+                    BigRing(value: share, color: b > 0 ? ZONE_COLORS[z] : .terre, size: 96, line: 8) {
+                        VStack(spacing: 1) {
+                            Text(b > 0 ? "\(b)" : "–").font(.system(size: 30, weight: .bold)).monospacedDigit()
+                            Text("bpm").font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72))
+                        }
+                    }
+                    RowBox {
+                        ValueRow(v: "\(Int((share * 100).rounded()))", unit: "%", label: "du temps en zone 3 ou plus")
+                        RowLine()
+                        ValueRow(v: vm.clock(ctx.date), label: "durée", color: vm.paused ? .secondary : .white)
+                        if w.kcal > 0 { RowLine(); ValueRow(v: "\(Int(w.kcal))", unit: "kcal", label: "calories") }
+                        if mx > 0 { RowLine(); ValueRow(v: "\(mx)", unit: "bpm", label: "cardio max") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// L'ancien écran de base : la courbe des 10 dernières minutes et les minutes par zone
+struct TrainCurveView: View {
     @ObservedObject var vm = TrainVM.shared
     @ObservedObject var w = Workout.shared
     var body: some View {
@@ -1253,7 +1298,7 @@ struct TrainChoiceView: View {
             }.padding(.horizontal, 2)
         }
         .navigationTitle("Entraînement")
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
     }
     func card(_ seance: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -1365,6 +1410,6 @@ struct SeancePreview: View {
             }
         }
         .navigationTitle("Séance du jour")
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
     }
 }

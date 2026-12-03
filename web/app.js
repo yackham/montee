@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.85.3",
+    VERSION: "4.86.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -22211,7 +22211,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var lastM = null; try { var pl0 = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); })[0];
       if (pl0 && dGap(pl0.date) >= -3 && dGap(pl0.date) <= 0) lastM = { r: pl0.result, opp: pl0.opp && !isAnon(pl0.opp) ? nameCase(pl0.opp) : "Un " + pl0.oppRank, rank: pl0.oppRank || "", score: pl0.score || "", pts: d.last && d.last[0] && d.last[0].r === pl0.result ? d.last[0].right : "", when: dayLab(pl0.date) }; } catch (e) {}
     var rel = d.releaseIso ? E.parseDate(d.releaseIso) : null;
-    return { v: 1, rank: d.rankNow || d.rank || effRank() || "", next: d.label || "", pct: d.pct != null ? d.pct : null, short: d.short || d.line || "", plus: isSup(), name: S.profile.name || "",
+    return { v: 1, rank: d.rankNow || d.rank || effRank() || "", next: d.label || "", pct: d.pct != null ? d.pct : null, tot: d.total != null ? d.total : null, norme: d.norme != null ? d.norme : null, sub: d.sub || null, short: d.short || d.line || "", plus: isSup(), name: S.profile.name || "",
       gap: gap, defend: dp, defendWhen: dw ? MOIS[["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"].indexOf(dw)] || dw : null, record: d.recordShort || null, rel: d.releaseIso ? dGap(d.releaseIso) : null, relLabel: rel ? dN(rel) + " " + MOIS[rel.getMonth()] : null,
       form: d.form || [], season: d.record || null, streak: d.streak || null, forces: forces, serve: serve, nextOpp: nx, last: last,
       week: watchWeek(),
@@ -22244,12 +22244,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         formSay: F ? F.say : null, streakN: F ? F.streak.n : null, streakR: F ? F.streak.r : null, best: F ? F.best : null } : null; } catch (e) { return null; } })(),
       mental: watchMental(),
       // 3.29 : détails ouverts depuis les pastilles et les cartes de la montre
-      recent: (function () { try { return sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).slice(0, 5).map(function (m) { return { r: m.result, opp: (m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "Un " + m.oppRank), rank: m.oppRank || "", score: m.score || "" }; }); } catch (e) { return []; } })(),
+      recent: (function () { try { return sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).slice(0, 5).map(function (m) { var pd = E.parseDate(m.date); return { r: m.result, opp: (m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "Un " + m.oppRank), rank: m.oppRank || "", score: m.score || "", d: pd ? dm(pd) : "" }; }); } catch (e) { return []; } })(),
       defNow: (function () { try { var z = defendSeries(ctx()); return z ? z.now : null; } catch (e) { return null; } })(),
       defMonths: (function () { try { var z = defendSeries(ctx()); if (!z) return []; return z.pts.map(function (x) { return { m: MOIS[x.rel.getMonth()], total: x.total, norme: x.norme, lost: x.lost.map(function (w) { return w.bonus ? { opp: w.bonus, rank: "", pts: w.pts } : { opp: (w.m.opp && !isAnon(w.m.opp) ? nameCase(w.m.opp) : "Un " + w.m.oppRank), rank: w.m.oppRank || "", pts: w.pts }; }) }; }); } catch (e) { return []; } })(),
       defLabel: (function () { try { return lab(ctx().cur); } catch (e) { return ""; } })(),
       thisMonth: MOIS_L[today().getMonth()],
       racket: d.racket ? { name: d.racket.name || "", pct: d.racket.pct || 0, msg: d.racket.msg || "", hours: d.racket.hours || "", level: d.racket.level || "" } : null,
+      // 4.86 (Yann, 3/12) : ton thème, pour la lueur du fond de la montre (le fond reste toujours sombre, même en thème clair)
+      th: (function () { try { return themeNow(); } catch (e) { return "nuit"; } })(),
       opps: o.slice(0, 14),
       // 3.61 : la séance du jour, prête sur la montre (Entraînement → « Séance du jour » ou « Libre »)
       seance: (function () { try { return sjDayOk() ? sjWatchJson(sjPlan()) : null; } catch (e) { return null; } })(),
@@ -22825,7 +22827,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Barres système Android (notifications, navigation) à la couleur du fond, icônes claires en Nuit
     if (Tenup && Tenup.setBars) try { Tenup.setBars({ color: bg, light: !themeDark(t) }).catch(function () {}); } catch (e) {}
   }
-  if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", function () { applyTheme(); syncWidgets(true); });
+  if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", function () { applyTheme(); syncWidgets(true); try { watchSync(); } catch (e) {} });
   applyTheme();
   // 4.3 : en défilant, le haut de l'écran se fond sous la barre d'état (pas de bande de couleur)
   (function () {
@@ -23417,8 +23419,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.84.0", // 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.86.0", // 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: (IOS ? [
+      // 4.86 (Yann, 3/12/2026, maquettes validées) : la montre prend la couleur de ton thème, chiffres en grand, anneaux façon Bevel
+      { hero: true, title: "Montée 4.86", text: "Ta montre prend la couleur de ton thème, et tes chiffres respirent : un grand chiffre par ligne, comme sur ton iPhone." },
+      { tag: "Amélioré", tone: "bleu", title: "Ta montre, comme ton iPhone", text: "Le fond suit ton thème (toujours sombre). Ace se pose sous tes anneaux et te parle dans une bulle. Ton match, ta montée, ta forme et tes points à défendre : les chiffres en grand, un par ligne. En match : tes jeux dans une case et la frise du set, le chrono du changement de côté dans un grand anneau. À l'entraînement : ton cardio au centre d'un anneau." },
       // 4.83 (Yann, 2/12/2026, maquette validée, option B) : la montre compte, le téléphone suit en direct (iPhone seulement)
       // 4.84 (Yann, 2/12/2026) : un match lancé sur l'iPhone se reprend sur la montre
       { hero: true, title: "Montée 4.84", text: "Ta montre compte ton match, ton iPhone le suit point par point. Pour toi au changement de côté, ou pour ton coach en tribune." },

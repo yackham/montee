@@ -34,9 +34,15 @@ struct WStep: Codable, Hashable { var id: String; var t: String; var s: String? 
 
 /// Ce que l'iPhone envoie : ton classement, ta progression, tes adversaires, Montée+
 struct WCtx: Codable {
+    /// 4.86 (Yann, 3/12) : le thème choisi sur l'iPhone (nuit, lin, terre…) : il colore la lueur du fond, le fond reste sombre
+    var th: String? = nil
     var rank: String = ""
     var next: String = ""
     var pct: Int? = nil
+    /// 4.86 : tes points et ceux du classement visé (carte « Ta montée », comme l'iPhone) ; sub = la phrase d'explication
+    var tot: Int? = nil
+    var norme: Int? = nil
+    var sub: String? = nil
     var short: String = ""
     var plus: Bool = false
     var gap: Int? = nil
@@ -158,6 +164,11 @@ extension WCtx {
         winPts = try? c.decodeIfPresent(WWinPts.self, forKey: .winPts)
         ann = try? c.decodeIfPresent(WAnnCtx.self, forKey: .ann)
         md = try? c.decodeIfPresent(WMd.self, forKey: .md)
+        // 4.86 : le thème de l'iPhone (fond de la montre) et les points de « Ta montée »
+        th = try? c.decodeIfPresent(String.self, forKey: .th)
+        tot = try? c.decodeIfPresent(Int.self, forKey: .tot)
+        norme = try? c.decodeIfPresent(Int.self, forKey: .norme)
+        sub = try? c.decodeIfPresent(String.self, forKey: .sub)
     }
 }
 
@@ -225,7 +236,7 @@ struct WForce: Codable, Hashable { var h: String; var s: String; var t: String; 
 /// Ton service sur la saison (matchs comptés à la montre)
 struct WServe: Codable { var n: Int; var first: Int?; var df: Double?; var held: Int?; var sec: Int?; var trend: Int?; var bpWon: Int? = nil; var bpSaved: Int? = nil }
 /// Un match récent (détail « Forme »)
-struct WRecent: Codable, Hashable { var r: String; var opp: String; var rank: String; var score: String }
+struct WRecent: Codable, Hashable { var r: String; var opp: String; var rank: String; var score: String; var d: String? = nil }
 /// Une victoire qui sort, et le bilan à une sortie (détail « À défendre »)
 struct WLost: Codable, Hashable { var opp: String; var rank: String; var pts: Int }
 struct WDefMonth: Codable, Hashable { var m: String; var total: Int; var norme: Int; var lost: [WLost] }
