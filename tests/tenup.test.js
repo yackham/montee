@@ -289,3 +289,8 @@ test("4.11.4 : relecture courte du club, la division d'une équipe est lue à pa
   assert.ok(champs.length >= 1);
   champs.forEach((c) => assert.strictEqual(c.div, "DIVISION 1"));
 });
+
+test("4.85.3 : seniors+, l'épreuve de la tranche d'âge du joueur (plus la 35 ans par défaut)", () => {
+  const app = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  assert.ok(/best\.aMin >= 35 && e\.aMin > best\.aMin/.test(app));
+});

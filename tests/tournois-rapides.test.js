@@ -36,12 +36,12 @@ test("fiches de la liste : une lecture pour plusieurs, 3 à la fois au plus, une
   const r = await run("fiches", { list: ["11", "12", "13", "14", "15", "16"], light: 1 });
   assert.deepStrictEqual(r.list.map((x) => x.id).sort(), ["11", "12", "14", "15", "16"]);
   assert.ok(r.list.every((x) => x.f.eps && x.f.eps.length === 1));
-  assert.ok(st.max <= 6, "3 fiches à la fois (fiche + épreuves chacune) : " + st.max);
-  assert.ok(st.urls.every((u) => !/installations|\/tournoi\//.test(u)), "lecture légère");
+  assert.ok(st.max <= 9, "3 fiches à la fois (fiche + épreuves + ta situation chacune, 4.85.3) : " + st.max);
+  assert.ok(st.urls.every((u) => !/installations/.test(u)), "lecture légère");
 });
 
 test("une fiche seule : tournoi et épreuves demandés ensemble", async () => {
   const st = setup(async (u) => { await wait(10); return /epreuves$/.test(u) ? res([]) : res({ epreuveList: [] }); });
   const r = await run("fiche", { t: "77", light: 1 });
-  assert.ok(r && !r.error); assert.strictEqual(st.max, 2);
+  assert.ok(r && !r.error); assert.strictEqual(st.max, 3); // 4.85.3 : + la page Ten'Up connectée (ta situation sur chaque épreuve)
 });
