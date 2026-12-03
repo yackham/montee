@@ -8500,6 +8500,11 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rt-mine { display: flex; gap: 6px; margin: -4px 0 12px; }
 .rt-mine input { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
 .rt-mine input::placeholder { color: var(--muted); opacity: 1; }
+/* 4.89.0 (Yann, maquettes validées le 3/12) : « Perdu ou battu ? » (pastille au-dessus du verdict, même rendu que .wpt) et ta note d'attitude sur 5 */
+.kw-say .wpt.kw-vt { display: flex; width: fit-content; margin: 2px 0 8px; }
+.acd.at .at-q { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.acd.at .rt-ch { margin-bottom: 6px; }
+.acd.at .at-n { margin: 8px 0 0; color: var(--muted); }
 .rt-go { align-self: stretch; text-align: center; margin-top: 4px; }
 .rt-ok { margin: 2px 0 0; color: var(--muted); }
 

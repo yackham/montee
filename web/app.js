@@ -18779,10 +18779,49 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function wpKeyBars(K, gapLab, key) {
     var won = K.all.pct > K.ord.pct; return kwEnc(key ? "Là où ça s'est joué" : "Les points clés", gapLab, kwBar("Points ordinaires", plural(K.ord.n, "point"), K.ord.pct, "") + kwBar("Points clés", "30-30, égalités, balles de break, tie-breaks", K.all.pct, won ? "g" : "r", 1));
   }
+  // ===== 4.89.0 (Yann, maquettes validées le 3/12) : « Perdu ou battu ? », le débrief de victoire et ton attitude sur 5 =====
+  // Perdu ou battu : tu jouais à ton niveau sur les points ordinaires et tu as lâché les points clés, ou il a mieux joué partout (même calcul : wpWhyOf)
+  function lc1(t) { t = String(t || ""); return t.charAt(0).toLowerCase() + t.slice(1); }
+  function wpBeat(m, W) {
+    var Y = W.why, K = W.P.key; if (!Y || m.result === "V" || !K || K.all.n < 15) return null;
+    var el = m.oppSexe === "F", r0 = Y.R[0], dr = r0 && WP_DRILL[r0.id], hd = W.P.held || { n: 0 };
+    if (Y.key) return { cl: "r", tag: "Tu t'es battu toi-même", t: "<b>Ton niveau était là, il s'est retenu au score.</b> " + Y.op + " % des points ordinaires, " + Y.kp + " % des points clés" +
+      (K.df.key ? ", dont " + plural(K.df.key, "double faute", "doubles fautes") : "") + "." + (dr ? " Une chose à reprendre : " + esc(lc1(dr[0])) + "." : "") };
+    if (!Y.close && Y.him > Y.me) return { cl: "", tag: (el ? "Elle" : "Il") + " a mieux joué", t: "<b>" + (el ? "Elle a été meilleure" : "Il a été meilleur") + " partout, pas seulement sur les points chauds.</b> " + Y.op + " % des points ordinaires, " + Y.kp +
+      " % des points clés : ta tête a tenu, l'écart vient du jeu." + (hd.n && hd.won * 2 < hd.n ? " Ce qui vous sépare : ton service, " + plural(hd.won, "jeu tenu", "jeux tenus") + " sur " + hd.n + "." : "") };
+    return null;
+  }
+  // Le débrief d'une victoire : le moment où ça a failli tourner (ta plus longue série de points perdus) et ce que tu as fait juste après
+  function wpDebrief(m, W) {
+    var P = W.P, r = P.run, a = r && r.aft, R = rtOf(); if (m.result !== "V" || !r || r.n < 3 || !r.g) return null;
+    var at = r.g[0] + "-" + r.g[1], where = at + " au " + wpSetN(r.set), rows = [{ l: "Ça a failli tourner", s: where + ", " + r.n + " points perdus de suite", v: at, cl: "r" }];
+    var say = "Ça a failli tourner à " + where + " : " + r.n + " points perdus d'affilée.";
+    if (a && a.n >= 3) { var ok = a.won * 2 >= a.n, pw = plural(a.won, "point");
+      rows.push({ l: ok ? "Ce que tu gardes" : "À reprendre", s: (ok && R ? "« " + esc(R.m) + " » après une série perdue : " : "Juste après : ") + pw + " sur " + a.n, v: a.won + "/" + a.n, cl: ok ? "g" : "r" });
+      say += ok ? " Derrière, tu prends " + a.won + " des " + a.n + " points suivants : c'est là que le match se gagne." + (R ? " Ta routine sert exactement à ça." : "") : " Derrière, " + pw + " sur " + a.n + " : tu gagnes quand même, mais c'est ce moment-là qu'on prépare."; }
+    return { say: say, html: acCard("Ton débrief", rows.map(acRow).join("")) };
+  }
+  // Ton attitude sur 5 (ton corps, ton regard, ce que tu fais après une faute), notée après chaque match, victoire ou défaite.
+  // Sur la saison (12 mois glissants), Montée+ croise ta note avec tes résultats.
+  function attStats() {
+    var from = E.iso(new Date(today().getTime() - 365 * 864e5)), L = knownMatches(false).filter(function (x) { return x.att && x.date && x.date >= from && (x.result === "V" || x.result === "D"); });
+    var g = function (f) { var G = L.filter(f); return { n: G.length, v: G.filter(function (x) { return x.result === "V"; }).length }; };
+    return { n: L.length, hi: g(function (x) { return x.att >= 4; }), lo: g(function (x) { return x.att <= 3; }) };
+  }
+  function attCard(m) {
+    var a = m.att || 0, H = attStats(), lk = PLUS_LOCK(), pc = function (o) { return o.n ? Math.round(o.v * 100 / o.n) : 0; }, h = "";
+    h += '<p class="at-q">Ton attitude aujourd\'hui, sur 5 ? Ton corps, ton regard, ce que tu fais après une faute.</p><div class="chips rt-ch" style="grid-template-columns:repeat(5,minmax(0,1fr))">' +
+      [1, 2, 3, 4, 5].map(function (n) { return '<button class="chip' + (n === a ? " on" : "") + '" data-a="aceAtt" data-v="' + esc(m.id + ":" + n) + '"' + (n === a ? ' aria-pressed="true"' : "") + ' aria-label="Attitude ' + n + ' sur 5">' + n + "</button>"; }).join("") + "</div>";
+    if (H.n >= 6 && H.hi.n && H.lo.n) h += lk ? '<p class="small at-n">' + plusInv("Avec Montée+, je croise ta note d'attitude avec tes résultats de la saison.") + "</p>" :
+      acRow({ l: "Attitude 4 ou 5", s: "cette saison", v: H.hi.v + " V sur " + H.hi.n, bar: pc(H.hi), cl: "g" }) + acRow({ l: "Attitude 3 ou moins", s: "cette saison", v: H.lo.v + " V sur " + H.lo.n, bar: pc(H.lo), cl: pc(H.lo) < pc(H.hi) ? "r" : "g" }) +
+      '<p class="small at-n">' + plural(H.n, "match noté", "matchs notés") + " sur 12 mois</p>";
+    else if (a) h += '<p class="small at-n">Noté. À partir de 6 matchs notés, je te montre si ton attitude pèse sur tes résultats (' + Math.min(H.n, 6) + " sur 6).</p>";
+    return acCard("Ton attitude", h, "at");
+  }
   function wpWhyHtml(m, W) {
     var Y = W.why; if (!Y) return "";
     var won = m.result === "V", K = W.P.key, d = Math.abs(Y.gap);
-    var verdict = Y.key ? "<b>" + esc(Y.say.replace(/, surtout.*$/, "").replace(/\.$/, "")) + "</b>" + (/, surtout/.test(Y.say) ? esc(Y.say.slice(Y.say.indexOf(", surtout"))) : ".") : "<b>" + esc(W.say) + "</b> " + esc(W.facts);
+    var B = wpBeat(m, W), verdict = B ? '<span class="wpt kw-vt' + (B.cl ? " " + B.cl : "") + '">' + B.tag + "</span>" + B.t : Y.key ? "<b>" + esc(Y.say.replace(/, surtout.*$/, "").replace(/\.$/, "")) + "</b>" + (/, surtout/.test(Y.say) ? esc(Y.say.slice(Y.say.indexOf(", surtout"))) : ".") : "<b>" + esc(W.say) + "</b> " + esc(W.facts);
     var rows = Y.R.map(function (r, i) { return acRow({ sq: String(i + 1), l: esc(r.l), s: esc(r.s), v: esc(r.v || ""), cl: won ? "g" : "r", sheet: ["wpl", m.id + ":" + r.id] }).replace('class="acr-sq r"', 'class="acr-sq ' + (won ? "g" : "r") + '"'); }).join("");
     return '<div class="card kw"><div class="wp-h"><span class="eyebrow">' + (won ? "Pourquoi tu as gagné" : "Pourquoi tu as perdu") + '</span><span class="small">' + plural(W.P.n, "point") + "</span></div>" +
       '<div class="kw-say">' + coBall("wy:" + m.id, won ? "joie" : "reflexion", "sm") + "<p>" + verdict + "</p></div>" +
@@ -19118,6 +19157,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (topic === "pourquoi") { // 4.44.0 : le verdict, sa preuve, puis le bilan (constat, pourquoi, ce qu'on fait)
       mood = won ? "joie" : "reflexion"; XH += wpAce(m, A, false);
       var uT = wpHowTx(m, P); if (uT) A.push(uT);
+      var dB = wpDebrief(m, W); if (dB) { A.push(dB.say); XH += dB.html; } // 4.89.0 : même débrief après une victoire, et ton attitude dans les deux cas
+      XH += attCard(m);
     } else if (topic === "bascule") {
       var T = W.turn; mood = won ? "joie" : "reflexion";
       if (T) { A.push("<b>" + esc(T.head) + ".</b> " + esc(T.d)); A.push(won ? "Regarde la courbe : à partir du point jaune, l'écart ne fait que grandir pour toi." : "Regarde la courbe : à partir du point jaune, l'écart se creuse."); }
@@ -23500,11 +23541,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.89.0", // 4.89 : ta routine entre les points avec Ace, et sur la montre ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.89.0", // 4.89 : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.89 (Yann, 3/12/2026, maquettes validées) : Ace à l'école des grands coachs, lot 1 : ta routine entre les points
       { hero: true, title: "Montée 4.89", text: "Ace s'inspire des meilleurs coachs : le match se joue entre les points. Construis ta routine avec lui, il s'en sert ensuite dans ses conseils." },
-      { tag: "Nouveau", tone: "rose", title: "Ta routine entre les points", vis: "rt489", text: "Demande à Ace « Aide-moi à avoir une routine » : ton geste après le point, ta respiration, ton mot, tes rebonds avant de servir. Il la reprend sur les points chauds et après une série perdue" + (IOS ? ", et ta montre t'affiche ton geste et ton mot au changement de côté quand ça tourne mal." : ".") }
+      { tag: "Nouveau", tone: "rose", title: "Ta routine entre les points", vis: "rt489", text: "Demande à Ace « Aide-moi à avoir une routine » : ton geste après le point, ta respiration, ton mot, tes rebonds avant de servir. Il la reprend sur les points chauds et après une série perdue" + (IOS ? ", et ta montre t'affiche ton geste et ton mot au changement de côté quand ça tourne mal." : ".") },
+      { tag: "Nouveau", tone: "rose", title: "Perdu ou battu ?", text: "Après une défaite comptée point par point, Ace te dit si tu t'es battu toi-même (ton niveau était là, les points clés ont lâché) ou s'il a mieux joué partout. Après une victoire, il te montre où ça a failli tourner et ce que tu as fait derrière. Et tu notes ton attitude sur 5 : sur la saison, Montée+ te dit si elle pèse sur tes résultats." }
     ].concat(IOS ? [
       // 4.86 (Yann, 3/12/2026, maquettes validées) : la montre prend la couleur de ton thème, chiffres en grand, anneaux façon Bevel
       { hero: true, title: "Montée 4.86", text: "Ta montre prend la couleur de ton thème, et tes chiffres respirent : un grand chiffre par ligne, comme sur ton iPhone." },
@@ -25081,6 +25123,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     aceRt: function (el) { var k = el.dataset.k, v = el.dataset.v, R = rtDraft(); if (k === "m" && v === "*") { UI.rtMine = !UI.rtMine; return aceRtRender(); }
       if (k === "m") { R.m = v; UI.rtMine = false; } else { var n = parseInt(v, 10); if (isNaN(n)) return; R[k] = n; }
       S.aceRt = R; haptic("light"); save(); if (R.ok) { try { watchSync(); } catch (e) {} } aceRtRender(); },
+    // 4.89.0 : ton attitude sur 5 (toucher la même note l'enlève)
+    aceAtt: function (el) { var p = String(el.dataset.v || "").split(":"), n = parseInt(p.pop(), 10), id = p.join(":"), m = S.matches.filter(function (x) { return x.id === id; })[0];
+      if (!m || !(n >= 1 && n <= 5)) return; if (m.att === n) delete m.att; else m.att = n; save(); haptic("light"); aceRtRender(); },
     aceRtOk: function () { var R = rtDraft(); R.ok = E.iso(today()); S.aceRt = R; save(); haptic("success"); try { watchSync(); } catch (e) {} aceRtRender(); },
     cxAsk: function (el) { UI.sheet = null; askGo(el.dataset.v || ""); }, // 4.50.0 : depuis la feuille des 18 moments // 4.45.0 : une question d'exemple, posée comme si tu l'avais tapée
     aceMail: function (el) { var t = (UI.aceAsks || {})[el.dataset.v] || ""; if (!t) return; window.open("mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Une question pour Ace") + "&body=" + encodeURIComponent(t), "_system"); },
