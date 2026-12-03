@@ -12334,7 +12334,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (pc != null ? '<span class="acd-f">La balle : tes chances, d\'après tes résultats contre les ' + esc(o.rank) + " et les siens</span>" : ""));
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
-    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
+    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {}
+    if (o.d && dGap(o.d) >= 0) try { XH += cxEntry(o, pc); A.push("Ton entrée de match est écrite, et ce qui peut mal tourner est déjà réglé : relis-les la veille."); } catch (e) {} // 4.89.0 : match à venir, l'entrée écrite et les si-alors // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
     var acts = fiche ? '<a class="btn soft small acd-btn" href="' + fiche + '">Voir sa fiche</a>' : "";
     if (o.d && NATIVE && LN) {
       var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), planOk = o.pl && S.notif && np("avant");
@@ -12383,6 +12384,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (hy) it[hi0] = it[hi0].replace(/<\/p><\/div>$/, hy + "</p></div>");
     else { var jy = jkY(rev ? "rev" : fav ? "fav" : up ? "planUp" : "planOuvert", seed); if (jy) it[it.length - 1] = it[it.length - 1].replace(/<\/p><\/div>$/, jy + "</p></div>"); }
     return cxPlan(hd, it);
+  }
+  // ===== 4.89.0 (Yann, maquettes validées le 3/12, lot 3) : l'entrée de match écrite et « Si ça part mal ».
+  // Règles de coach : un plan pour les 2 premiers jeux de service (tu n'as rien à décider), une seule chose à regarder chez lui,
+  // et 3 si-alors préparés la veille pour ce qui peut mal tourner. Ce que tu notes sur sa fiche revient ici avant la revanche.
+  function cxEntry(o, pc) {
+    var his = o.key ? hisTraits([o.key], null) : { hand: "", note: "" }, gau = his.hand === "G", R = rtOf(), it = [];
+    it.push(gau ? cxIt("g", "Jeu 1", "1re au corps, des deux côtés.", "Contre un gaucher, l'angle lui ouvre ses meilleures balles : le corps l'en prive. La balle d'après dans l'espace libre. Pendant 2 jeux, tu n'as rien à décider.")
+      : cxIt("g", "Jeu 1", "1re au corps côté égalité, extérieur côté avantage.", "Et la balle d'après dans l'espace libre. Pendant 2 jeux, tu n'as rien à décider."));
+    it.push(cxIt("g", "Jeu 2", "Pareil, sauf à 30-30 : extérieur des deux côtés.", "Tu vois comment il retourne quand ça chauffe."));
+    it.push(his.note ? cxIt("y", "Tu regardes", "Ta note de la dernière fois : « " + esc(his.note.length > 90 ? his.note.slice(0, 88) + "…" : his.note) + " ».", "Vérifie-la dans les 3 premiers jeux, puis joue dessus.")
+      : cxIt("y", "Tu regardes", "Où il sert à 30-30.", "Une seule chose. Après le match, écris-le dans les notes de sa fiche : je te le ressortirai ici avant la revanche."));
+    var bad = [];
+    bad.push(pc != null && pc >= 60 ? cxIt("r", "Mené d'un break", "Pas d'alerte : il reste tout le set.", "1re balle au corps, une balle de plus dans l'échange. Le break se reprend jeu par jeu, pas en un coup.")
+      : cxIt("r", "Mené 0-3", "Les 3 jeux suivants sont un nouveau set.", "1re balle au corps, une balle de plus dans l'échange. On revient jeu par jeu, pas en un coup."));
+    bad.push(cxIt("r", "Il ralentit le jeu", "Prends ton temps, toi aussi.", R ? "Ta routine en entier : " + esc(lc1(RT_G[R.g][0])) + ", " + esc(RT_R[R.r][1]) + ", « " + esc(R.m) + " ». C'est ton rythme qui compte." : "Souffle long, une cible, puis tu sers. C'est ton rythme qui compte, pas le sien."));
+    bad.push(cxIt("r", "3 premières balles ratées", "Ralentis, ne retiens pas.", "Même routine, même cible au corps, geste complet : ta 1re revient en finissant ton geste, pas en le freinant."));
+    // en gratuit : le 1er conseil de chaque carte, sans 2e encart Montée+ (celui du plan juste au-dessus suffit)
+    if (!acDeep()) { var one = function (h, L) { return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + L[0] + "</div></div>"; }; return one("Ton entrée de match", it) + one("Si ça part mal", bad); }
+    return cxPlan("Ton entrée de match", it) + cxPlan("Si ça part mal", bad);
   }
   // 4.68.0 (Yann, 1/12) : le plan d'Ace part sur la montre avec ce match : « Contre lui » au début, « Dans la tête » quand ça se serre
   function cxPlanWatch(key, lui, tete) {
@@ -23546,7 +23566,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.89 (Yann, 3/12/2026, maquettes validées) : Ace à l'école des grands coachs, lot 1 : ta routine entre les points
       { hero: true, title: "Montée 4.89", text: "Ace s'inspire des meilleurs coachs : le match se joue entre les points. Construis ta routine avec lui, il s'en sert ensuite dans ses conseils." },
       { tag: "Nouveau", tone: "rose", title: "Ta routine entre les points", vis: "rt489", text: "Demande à Ace « Aide-moi à avoir une routine » : ton geste après le point, ta respiration, ton mot, tes rebonds avant de servir. Il la reprend sur les points chauds et après une série perdue" + (IOS ? ", et ta montre t'affiche ton geste et ton mot au changement de côté quand ça tourne mal." : ".") },
-      { tag: "Nouveau", tone: "rose", title: "Perdu ou battu ?", text: "Après une défaite comptée point par point, Ace te dit si tu t'es battu toi-même (ton niveau était là, les points clés ont lâché) ou s'il a mieux joué partout. Après une victoire, il te montre où ça a failli tourner et ce que tu as fait derrière. Et tu notes ton attitude sur 5 : sur la saison, Montée+ te dit si elle pèse sur tes résultats." }
+      { tag: "Nouveau", tone: "rose", title: "Perdu ou battu ?", text: "Après une défaite comptée point par point, Ace te dit si tu t'es battu toi-même (ton niveau était là, les points clés ont lâché) ou s'il a mieux joué partout. Après une victoire, il te montre où ça a failli tourner et ce que tu as fait derrière. Et tu notes ton attitude sur 5 : sur la saison, Montée+ te dit si elle pèse sur tes résultats. Avant un match, Ace t'écrit ton entrée de match et ce que tu fais si ça part mal." }
     ].concat(IOS ? [
       // 4.86 (Yann, 3/12/2026, maquettes validées) : la montre prend la couleur de ton thème, chiffres en grand, anneaux façon Bevel
       { hero: true, title: "Montée 4.86", text: "Ta montre prend la couleur de ton thème, et tes chiffres respirent : un grand chiffre par ligne, comme sur ton iPhone." },
