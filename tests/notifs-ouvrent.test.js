@@ -89,6 +89,10 @@ test("« Pars dans 30 min » : l'itinéraire, ouvert après le changement d'écr
 test("fin de l'essai Montée+ : la feuille de fin d'essai sur l'accueil, sinon Soutenir", () => {
   assert.strictEqual(open("montee://open/plus", { trial: {} }).UI.sheetNx.k, "trialEnd");
   assert.deepStrictEqual(open("montee://open/plus").went, ["soutenir"]);
+  // 4.89.0 : 3 jours après l'arrivée, « Ton chemin » : l'aperçu Montée+ de ton cap
+  const ap = open("montee://open/apercu/cap");
+  assert.deepStrictEqual(ap.went, [""]);
+  assert.deepStrictEqual(ap.UI.sheetNx, { k: "plusPrev", v: "cap" });
 });
 test("jour du match / veille : ce match dans Ace", () => {
   const e = open("montee://open/ace/vs%3Aok", { route: "" });
