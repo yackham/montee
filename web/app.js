@@ -10,7 +10,11 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
+<<<<<<< ours
     VERSION: "4.91.0",
+=======
+    VERSION: "4.88.8",
+>>>>>>> theirs
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6420,7 +6424,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var winOk = p.next.winAtLevel;
       // 3.32 : dans « Ton classement », juste sous les tuiles
       var cr = function (cls, ic, html) { return '<span class="cd3-r ' + cls + '"><span class="cd3-i">' + ic + "</span><span>" + html + "</span></span>"; };
-      B.conditions = '<span class="h3-cond">' + cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Au moins 1 victoire contre un " + lab(target) + " ou mieux : <b>déjà faite</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>")) +
+      // 4.88.8 (test nouveau joueur, 3/12) : en risque de descente, la carte parle de rester : plus la condition de montée (« contre un 15/5 ») mais le chemin d'Ace pour se maintenir (même calcul : pistes → easiest → pisteLabel)
+      var keepL = ""; if (p.status === "descente" && !p.kept) { try { var kp0 = pistes(c), kz0 = kp0.goal === "keep" ? easiest(kp0) : null; keepL = kz0 ? cr("ko", I.warn, "Pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + " : <b>" + pisteLabel(kz0) + "</b> suffit") : ""; } catch (e) { keepL = ""; } }
+      B.conditions = '<span class="h3-cond">' + (p.status === "descente" && !p.kept ? keepL : cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Au moins 1 victoire contre un " + lab(target) + " ou mieux : <b>déjà faite</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>"))) +
         (c.cur <= 0 ? cr("ok", I.check, "Pas de descente possible sous 40") :
           p.status === "descente" ? "" : p.kept ? cr("ok", I.check, "Maintien à " + esc(effRank()) + " : <b>protégé</b>, " + protWhy()) : cr(p.margin >= 0 ? "ok" : "ko", p.margin >= 0 ? I.check : I.warn, "Maintien à " + esc(effRank()) + " : <b>" + (p.margin >= 0 ? "assuré" : "menacé") + "</b>, " + (p.margin >= 0 ? plural(p.margin, "pt") + " d'avance" : plural(-p.margin, "pt") + " de retard"))) +
         "</span>";
