@@ -4403,7 +4403,10 @@
   // Les fiches Ten'Up des joueurs de l'équipe, relues au plus tous les 3 jours, une à la fois : la flèche de l'effectif en dépend
   function kpWarm(P) {
     if (!NATIVE || !S.tenup || !S.tenup.linked || UI.kpScBusy || offline()) return;
-    var Tr = UI.kpScTried || (UI.kpScTried = {}), x = P.filter(function (p) { var sc = (S.scout || {})[p.id]; return !kpMe(p) && !/^[nm]:/.test(p.id) && !Tr[p.id] && (!sc || Date.now() - new Date(sc.at).getTime() > 3 * 864e5); })[0];
+    // 4.88.4 : une fiche lue AVANT la dernière sortie du classement (ex. le 5 janvier) est relue tout de suite, sans attendre 3 jours :
+    // sinon la compo de la semaine de la sortie rangeait certains coéquipiers avec leur ancien classement
+    var lastRel = relOnOrBefore(today()).getTime() + 14 * 36e5; // le jour de la sortie, une fiche lue avant 14 h peut encore être l'ancienne
+    var Tr = UI.kpScTried || (UI.kpScTried = {}), x = P.filter(function (p) { var sc = (S.scout || {})[p.id], t = sc ? new Date(sc.at).getTime() : 0; return !kpMe(p) && !/^[nm]:/.test(p.id) && !Tr[p.id] && (!sc || Date.now() - t > 3 * 864e5 || t < lastRel); })[0];
     if (!x || Object.keys(Tr).length >= 12) return;
     Tr[x.id] = 1; UI.kpScBusy = true; S.kpIds = S.kpIds || {}; S.kpIds[x.id] = Date.now();
     var w = nameCase(x.n).split(/\s+/), hit = { id: x.id, prenom: w[0] || "", nom: w.slice(1).join(" "), rank: x.r || "" }, rt = route();
