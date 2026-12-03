@@ -32,14 +32,43 @@ struct PrimaryStyle: ButtonStyle {
     }
 }
 
-/// 3.29 · fond de l'app : dégradé sombre façon Exercice / Bevel
-struct AppBackground: View {
-    var body: some View {
-        RadialGradient(colors: [Color(red: 0.14, green: 0.15, blue: 0.18), Color(red: 0.04, green: 0.05, blue: 0.06)],
-                       center: .top, startRadius: 0, endRadius: 260).ignoresSafeArea()
+/// 4.86 (Yann, 3/12, maquette validée) : fond sombre façon Bevel, lueur dans la couleur du thème de l'iPhone.
+/// Toujours sombre, même quand le thème de l'iPhone est clair (Lin, Gazon, Rétro) : le thème ne donne que la lueur.
+struct WTheme {
+    let top: Color, bottom: Color, g1: Color, a1: Double, g2: Color, a2: Double
+    static func hex(_ h: String) -> Color { Color(hexStr: h) ?? .black }
+    static func of(_ k: String?) -> WTheme {
+        switch k ?? "nuit" {
+        case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .balle, a2: 0.10)
+        case "terre":    return WTheme(top: hex("#2B1710"), bottom: hex("#0C0705"), g1: hex("#D6683A"), a1: 0.62, g2: hex("#963E1E"), a2: 0.46)
+        case "gazon":    return WTheme(top: hex("#0F2318"), bottom: hex("#040A06"), g1: hex("#2F8F57"), a1: 0.60, g2: hex("#145A34"), a2: 0.50)
+        case "dur":      return WTheme(top: hex("#0E1A2C"), bottom: hex("#04070C"), g1: hex("#3D63C9"), a1: 0.60, g2: hex("#187080"), a2: 0.45)
+        case "indoor":   return WTheme(top: hex("#0A1736"), bottom: hex("#03060F"), g1: hex("#2B56B0"), a1: 0.60, g2: .balle, a2: 0.12)
+        case "nocturne": return WTheme(top: hex("#0A0E26"), bottom: hex("#020309"), g1: hex("#2A3380"), a1: 0.62, g2: hex("#E9F06A"), a2: 0.12)
+        case "retro":    return WTheme(top: hex("#1E1214"), bottom: hex("#090506"), g1: hex("#7B1E2C"), a1: 0.62, g2: hex("#F1E7D2"), a2: 0.12)
+        case "vert":     return WTheme(top: hex("#0D2218"), bottom: hex("#030A06"), g1: hex("#1F5C3F"), a1: 0.65, g2: .balle, a2: 0.14)
+        case "crep":     return WTheme(top: hex("#14182E"), bottom: hex("#05060D"), g1: hex("#3A4380"), a1: 0.60, g2: .terre, a2: 0.22)
+        case "moquette": return WTheme(top: hex("#2A0E0C"), bottom: hex("#0A0303"), g1: hex("#7A2620"), a1: 0.62, g2: .balle, a2: 0.12)
+        default:         return WTheme(top: hex("#1C1E24"), bottom: hex("#08090B"), g1: .balle, a1: 0.22, g2: .gazon, a2: 0.16) // Nuit
+        }
     }
 }
-let appGradient = RadialGradient(colors: [Color(red: 0.14, green: 0.15, blue: 0.18), Color(red: 0.04, green: 0.05, blue: 0.06)], center: .top, startRadius: 0, endRadius: 260)
+
+/// Fond de l'app : dégradé du thème + deux lueurs ; noir en mode atténué (poignet baissé, batterie)
+struct AppBackground: View {
+    @ObservedObject private var link = PhoneLink.shared
+    @Environment(\.isLuminanceReduced) private var dim
+    var body: some View {
+        let t = WTheme.of(link.ctx.th)
+        ZStack {
+            if dim { Color.black } else {
+                LinearGradient(colors: [t.top, t.bottom], startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [t.g1.opacity(t.a1), .clear], center: UnitPoint(x: 0.1, y: 0), startRadius: 0, endRadius: 190)
+                RadialGradient(colors: [t.g2.opacity(t.a2), .clear], center: UnitPoint(x: 1.05, y: 0.6), startRadius: 0, endRadius: 210)
+            }
+        }.ignoresSafeArea()
+    }
+}
 extension View {
     func appBackground() -> some View { background(AppBackground()) }
 }
@@ -331,7 +360,7 @@ struct HomeView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
         .navigationDestination(isPresented: $draft.openSetup) {
             if link.canPlay { SetupView() } else { PlusView() }
         }
@@ -373,7 +402,7 @@ struct PlaySheet: View {
                 }.padding(.horizontal, 2)
             }
             .navigationTitle("Jouer")
-            .containerBackground(appGradient, for: .navigation)
+            .containerBackground(for: .navigation) { AppBackground() }
         }
     }
 }
@@ -401,7 +430,7 @@ struct VictoiresDetail: View {
                     }.padding(.top, 2)
                 }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -418,7 +447,7 @@ struct NiveauDetail: View {
                 if let say = r?.say { Glass(tint: blue) { Text(say).font(.system(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true) } }
                 if let n = r?.lvlN { Text("D'après tes \(n) matchs sur 12 mois.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary) }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -472,7 +501,7 @@ struct MentalDetail: View {
                 }
                 Text("D'après les scores de tes matchs.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -524,7 +553,7 @@ struct MonteeDetail: View {
                     }
                 }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -552,7 +581,7 @@ struct FormeDetail: View {
                 }
                 if let st = c.streak { Text(st).font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary) }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -579,7 +608,7 @@ struct ServiceDetail: View {
                     Text("Compte un match à la montre : ton service s'affichera ici.").font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
                 }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -631,7 +660,7 @@ struct OppDetail: View {
                 } label: { Label("Lancer le match", systemImage: "play.fill") }
                 .buttonStyle(Wide(bg: .balle, fg: .black))
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -678,7 +707,7 @@ struct ChancesDetail: View {
                 Text(ch.t + " le " + ch.rel).font(.system(size: 13, weight: .bold)).foregroundColor(.secondary)
                 if !ch.deltaTxt.isEmpty { Text(ch.deltaTxt + " cette semaine").font(.system(size: 13, weight: .heavy)).foregroundColor((ch.delta ?? 0) > 0 ? .gazon : .terre) }
             }.frame(maxWidth: .infinity)
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -765,7 +794,7 @@ struct DefendDetail: View {
                 }
                 if ms.allSatisfy({ $0.lost.isEmpty }) { Text("Aucune victoire ne sort d'ici 6 mois.").font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary) }
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -2492,7 +2521,7 @@ struct AceDetail: View {
                 }
                 Text("Le détail complet est dans Montée, sur ton iPhone.").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -2579,7 +2608,7 @@ struct AceAnswer: View {
                 }
                 Text("Le détail complet est dans Montée, sur ton iPhone.").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -2625,7 +2654,7 @@ struct AcePlusView: View {
                     .font(.system(size: 12)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("Déjà abonné ? Vérifier") { Task { await link.checkStore() } }.font(.system(size: 13, weight: .bold))
             }
-        }.containerBackground(appGradient, for: .navigation)
+        }.containerBackground(for: .navigation) { AppBackground() }
     }
 }
 
@@ -2899,7 +2928,7 @@ struct ResumeView: View {
             }
         }
         .navigationTitle("Reprendre")
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
         .fullScreenCover(isPresented: $askDrop) {
             ConfirmScreen(title: "Effacer ce match ?", note: "Il ne sera jamais enregistré.",
                           options: [ConfirmOption(t: "Effacer", bg: .terre, fg: terreInk) { vm.dropParked(); dismiss() }], cancel: "Garder")

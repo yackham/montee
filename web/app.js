@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.85.1",
+    VERSION: "4.86.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -22238,6 +22238,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       defLabel: (function () { try { return lab(ctx().cur); } catch (e) { return ""; } })(),
       thisMonth: MOIS_L[today().getMonth()],
       racket: d.racket ? { name: d.racket.name || "", pct: d.racket.pct || 0, msg: d.racket.msg || "", hours: d.racket.hours || "", level: d.racket.level || "" } : null,
+      // 4.86 (Yann, 3/12) : ton thème, pour la lueur du fond de la montre (le fond reste toujours sombre, même en thème clair)
+      th: (function () { try { return themeNow(); } catch (e) { return "nuit"; } })(),
       opps: o.slice(0, 14),
       // 3.61 : la séance du jour, prête sur la montre (Entraînement → « Séance du jour » ou « Libre »)
       seance: (function () { try { return sjDayOk() ? sjWatchJson(sjPlan()) : null; } catch (e) { return null; } })(),
@@ -22813,7 +22815,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Barres système Android (notifications, navigation) à la couleur du fond, icônes claires en Nuit
     if (Tenup && Tenup.setBars) try { Tenup.setBars({ color: bg, light: !themeDark(t) }).catch(function () {}); } catch (e) {}
   }
-  if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", function () { applyTheme(); syncWidgets(true); });
+  if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", function () { applyTheme(); syncWidgets(true); try { watchSync(); } catch (e) {} });
   applyTheme();
   // 4.3 : en défilant, le haut de l'écran se fond sous la barre d'état (pas de bande de couleur)
   (function () {

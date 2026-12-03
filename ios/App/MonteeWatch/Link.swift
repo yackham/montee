@@ -34,6 +34,8 @@ struct WStep: Codable, Hashable { var id: String; var t: String; var s: String? 
 
 /// Ce que l'iPhone envoie : ton classement, ta progression, tes adversaires, Montée+
 struct WCtx: Codable {
+    /// 4.86 (Yann, 3/12) : le thème choisi sur l'iPhone (nuit, lin, terre…) : il colore la lueur du fond, le fond reste sombre
+    var th: String? = nil
     var rank: String = ""
     var next: String = ""
     var pct: Int? = nil

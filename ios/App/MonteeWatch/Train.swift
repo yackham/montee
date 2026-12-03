@@ -588,17 +588,17 @@ struct TrainView: View {
             if vm.live?.plan != nil {
                 // 3.59 : séance du jour : l'étape en cours d'abord
                 TabView(selection: $page) {
-                    ServeMomentView().containerBackground(appGradient, for: .tabView).tag(0)
-                    SeanceStepView().containerBackground(appGradient, for: .tabView).tag(1)
-                    TrainLiveView().containerBackground(appGradient, for: .tabView).tag(2)
-                    TrainControls().containerBackground(appGradient, for: .tabView).tag(3)
+                    ServeMomentView().containerBackground(for: .tabView) { AppBackground() }.tag(0)
+                    SeanceStepView().containerBackground(for: .tabView) { AppBackground() }.tag(1)
+                    TrainLiveView().containerBackground(for: .tabView) { AppBackground() }.tag(2)
+                    TrainControls().containerBackground(for: .tabView) { AppBackground() }.tag(3)
                 }
                 .tabViewStyle(.page)
             } else {
                 TabView(selection: $page) {
-                    ServeMomentView().containerBackground(appGradient, for: .tabView).tag(0)
-                    TrainLiveView().containerBackground(appGradient, for: .tabView).tag(1)
-                    TrainControls().containerBackground(appGradient, for: .tabView).tag(2)
+                    ServeMomentView().containerBackground(for: .tabView) { AppBackground() }.tag(0)
+                    TrainLiveView().containerBackground(for: .tabView) { AppBackground() }.tag(1)
+                    TrainControls().containerBackground(for: .tabView) { AppBackground() }.tag(2)
                 }
                 .tabViewStyle(.page)
             }
@@ -1253,7 +1253,7 @@ struct TrainChoiceView: View {
             }.padding(.horizontal, 2)
         }
         .navigationTitle("Entraînement")
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
     }
     func card(_ seance: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -1365,6 +1365,6 @@ struct SeancePreview: View {
             }
         }
         .navigationTitle("Séance du jour")
-        .containerBackground(appGradient, for: .navigation)
+        .containerBackground(for: .navigation) { AppBackground() }
     }
 }
