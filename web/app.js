@@ -3822,6 +3822,15 @@
   function tmMine(c, r) {
     if (c.cl) return { s: [], d: [] }; // équipe du club où tu ne joues pas : pas de « tes matchs »
     var me = c.me.mine, vs = r.a === me ? r.bn : r.an;
+    // 4.89.0 (Yann, 4/12 : « la feuille de match fait foi ») : quand la feuille de la rencontre est lue, c'est elle qui dit si tu as joué
+    // et ce que tu as gagné, comme l'effectif. Avant, « Ton impact » lisait seulement ton palmarès, en retard de quelques jours sur la feuille :
+    // il disait « tu n'as pas encore joué » pendant que l'effectif montrait tes simples. Le palmarès reste le repli sans feuille.
+    var F = tmDone(r) ? ((S.kpF || {})[r.id] || (S.fdmCache3 || {})[r.id]) : null, pid = kpPid();
+    if (F && F.L && F.L.length && pid) {
+      var sd = r.a === me ? "a" : "b", sw = sd === "a" ? 1 : 2, fs = [], fd = [];
+      F.L.forEach(function (m) { if ((m[sd] || []).some(function (p) { return p && String(p.id) === pid; }) && m.w) (m.dbl ? fd : fs).push({ date: r.d, result: m.w === sw ? "V" : "D", dbl: !!m.dbl, fdm: true }); });
+      return { s: fs, d: fd };
+    }
     // 4.0.4 (Davy, +35 2025 : « Tu n'as pas joué » à chaque journée alors qu'il les a toutes jouées) : un match de ton palmarès au jour
     // de la rencontre, homologué dans CE championnat (même nom), quand tu n'as qu'une équipe dedans, est à toi, sans autre condition.
     var nC = function (x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }, cn = nC(c.nom), ck = String(c.cid || c.id);
@@ -4088,6 +4097,18 @@
       return { key: "club-we-" + last, eb: club + " · " + lcDay(last), col: c3.v >= c3.d ? "#6FC28F" : "#E88A5E", title: "Le week-end du club", big: [[c3.v, "#6FC28F"], [c3.n, "#C9C7C1"], [c3.d, "#E88A5E"]], sep: "·",
         rows: WE.map(function (o) { return [lcShort(o.x), o.res.toUpperCase() + " " + sc(o), o.res === "v"]; }), line: plural(c3.v, "victoire", "victoires") + ", " + plural(c3.n, "nul", "nuls") + ", " + plural(c3.d, "défaite", "défaites") + ".", foot: "scores du week-end",
         text: club + ", week-end du " + lcDay(last) + " :\n" + WE.map(function (o) { return "• " + champNm(o.x.c) + (o.x.num ? " équipe " + o.x.num : "") + " : " + o.res.toUpperCase() + " " + sc(o) + " " + (o.r.dom === o.x.c.me.mine ? "contre " : "chez ") + tmNm(o.r.a === o.x.c.me.mine ? o.r.bn : o.r.an); }).join("\n") };
+    }
+    // 4.89.0 : une rencontre de ton équipe (écran de la rencontre) : score, puis chaque match vu de ton équipe, comme sur l'écran
+    if (k === "renc") {
+      var q = String(v).split("|"), rc = tmFind(q[0]), rr = rc && (rc.renc || []).filter(function (y) { return String(y.id) === q[1]; })[0]; if (!rc || !rr || !tmDone(rr)) return null;
+      var mi = rc.me.mine, sa = rr.a === mi ? rr.s1 : rr.s2, sb = rr.a === mi ? rr.s2 : rr.s1, rj = kpJ(rc, rr), on = tmNm(rr.a === mi ? rr.bn : rr.an), mn = tmNm(rr.a === mi ? rr.an : rr.bn);
+      var FF = (UI.fdm || {})[q[1]] || (S.fdmCache3 || {})[q[1]] || (S.kpF || {})[q[1]], ms = FF && FF.L && FF.L.length ? FF.L : [], side = rr.a === mi ? "a" : "b", wn = side === "a" ? 1 : 2, nS = 0, nD = 0, nDb = ms.filter(function (m) { return m.dbl; }).length;
+      var scM = function (m) { return String(m.sc || "").split(" ").filter(Boolean).map(function (x) { var y = x.split("-"); return (side === "a" ? y : y.reverse()).join("/"); }).join(" "); };
+      var res = sa > sb ? "Victoire" : sa < sb ? "Défaite" : "Match nul", rcol = sa > sb ? "#6FC28F" : sa < sb ? "#E88A5E" : "#C9C7C1";
+      return { key: "rencontre-" + q[1], eb: mn + " · " + (rj ? "J" + rj + " · " : "") + kpDay(rr.d), col: rcol, title: res + (rr.dom === mi ? " contre " : " chez ") + on, big: [[sa, rcol], [sb, "#C9C7C1"]], sep: "–",
+        rows: ms.map(function (m) { var lb = m.dbl ? "D" + (nDb > 1 ? ++nD : "") : "S" + (++nS); return [lb + " · " + (m[side] || []).map(kpNmMsg).join(" / "), m.wo ? "WO" : scM(m) || (m.w === wn ? "V" : m.w ? "D" : "–"), m.w === wn]; }),
+        line: champNm(rc), foot: "feuille de match Ten'Up", noNum: true,
+        text: mn + " " + sa + "–" + sb + " " + (rr.dom === mi ? "contre " : "chez ") + on + (rj ? " (J" + rj + ")" : "") + ".\n" + ms.map(function (m) { nS = 0; return "• " + (m.dbl ? "Double" : "Simple") + " : " + (m[side] || []).map(kpNmMsg).join(" / ") + " " + (m.wo ? "WO" : scM(m)) + (m.w === wn ? " ✅" : ""); }).join("\n") };
     }
     if (k === "team") {
       var c = tmFind(v); if (!c || !c.teams) return null; var x = lcT(c), tv = x.t.v || 0, tn = x.t.n || 0, td = x.t.d || 0, T2 = c.teams.slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), me = c.me.mine;
@@ -5150,7 +5171,9 @@
       var mineA = mySide === 1 ? m.a : m.b, oppB = mySide === 1 ? m.b : m.a, res = m.w ? (m.w === mySide ? "V" : "D") : "", sc2 = mySide === 1 ? m.sc : m.sc.split(" ").map(function (x) { return x.split("-").reverse().join("-"); }).join(" ");
       return '<div class="mm"><span class="vd ' + (res || "nd") + '">' + (res || "…") + '</span><span class="grow"><span class="lb">' + esc(lb) + "</span>" + '<span class="pa">' + mineA.map(who).join(" / ") + '</span><span class="pb">' + oppB.map(who).join(" / ") + "</span></span>" + (!m.wo && msbHtml({ score: sc2 }) ? msbHtml({ score: sc2 }) /* 3.58.1 : tableau d'arbitre, ton équipe en haut */ : "<span class=\"sc\">" + (m.wo ? "WO" : esc(sc2) || (lv ? "en cours" : "–")) + "</span>") + "</div>";
     }).join("") + '<span class="small">Scores du point de vue de ton équipe.' + (lv ? " Mis à jour toutes les 2 minutes quand tu restes sur cette page." : "") + "</span>" +
-"</div>";
+"</div>" +
+      // 4.89.0 (Yann, 4/12 : « garder cet écran, rien péter ») : un seul ajout, le partage de la rencontre, au format commun des partages
+      (tmDone(r) && !lv ? '<button class="go-pill lc-shp" data-a="lcShare" data-k="renc" data-v="' + esc(cid + "|" + rid) + '">' + I.share + "Partager la rencontre</button>" : "");
     if (lv) setTimeout(function () { if (route() === "rencontre/" + cid + "/" + rid) render(); }, 125e3);
     return s + "</div>";
   };
@@ -21480,9 +21503,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       y += Math.ceil(n / per) * (sz + gap);
     }
     if (V.rows && V.rows.length) {
-      y += 30; g.font = "700 50px " + F;
-      V.rows.slice(0, 5).forEach(function (r, i) {
-        y += 84; g.fillStyle = r[2] ? "#D4E64A" : ink; g.textAlign = "left"; g.fillText((i + 1) + ". " + r[0], X, y);
+      // 4.89.0 : une rencontre à 4 simples + 2 doubles a 6 lignes : plus serrées, aucune coupée ; V.noNum quand la ligne porte déjà son repère (S1, D)
+      var many = !!V.noNum && V.rows.length > 5; y += 30; g.font = (many ? "700 44px " : "700 50px ") + F;
+      V.rows.slice(0, many ? 6 : 5).forEach(function (r, i) {
+        y += many ? 70 : 84; g.fillStyle = r[2] ? "#D4E64A" : ink; g.textAlign = "left"; g.fillText((V.noNum ? "" : (i + 1) + ". ") + r[0], X, y);
         g.textAlign = "right"; g.fillStyle = r[2] ? "#D4E64A" : "#C9C7C1"; g.fillText(r[1], W - X, y); g.textAlign = "left";
       });
     }
