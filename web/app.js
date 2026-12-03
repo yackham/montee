@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.1",
+    VERSION: "4.88.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4635,7 +4635,7 @@
     Object.keys(X).forEach(function (k) { if (k.length > 12 && t.indexOf(k) >= 0) t = t.split(k).join(X[k]); });
     t = t.replace(new RegExp("^(\\s*)Tu montes" + E), "$1" + n + " monte").replace(new RegExp(B + "te battre" + E, "g"), "$1" + (f ? "la" : "le") + " battre").replace(/Il jouera libéré\b/g, f ? "Elle jouera libérée" : "Il jouera libéré");
     // « tu (ne) (le|la|les|l'|lui|en|y) verbe » → « elle (ne) … verbe » à la 3e personne
-    t = t.replace(new RegExp(B + "(Tu|tu) (ne |n'|n’)?((?:le |la |les |l'|l’|lui |en |y |t'|t’|te )?)([" + KV_L + "]+)" + E, "g"), function (m, p, tu, ne, cl, v) {
+    t = t.replace(new RegExp(B + "(Tu|tu) (ne |n'|n’)?((?:le |la |les |l'|l’|lui |en |y |t'|t’|te |me |m'|m’)?)([" + KV_L + "]+)" + E, "g"), function (m, p, tu, ne, cl, v) {
       cl = cl.replace(/^t['’]$/, "s'").replace(/^te $/, "se "); return p + (tu === "Tu" ? Il : il) + " " + (ne || "") + cl + kvVerb(v);
     });
     t = t.replace(new RegExp(B + "(Il|il) te manque" + E, "g"), "$1$2 lui manque").replace(new RegExp(B + "t['’]a" + E, "g"), "$1l'a").replace(new RegExp(B + "te" + E, "g"), "$1lui").replace(new RegExp(B + "lui (le|la|les)" + E, "g"), "$1$2 lui");
@@ -4875,7 +4875,8 @@
     var P = kpPl(c), a = kpAv(c, r.id), y = P.filter(function (p) { return a[p.id] === 1; }).length, q = P.filter(function (p) { return a[p.id] == null; }).length;
     var d = E.parseDate(String(r.d).slice(0, 10)), g = dGap(String(r.d).slice(0, 10)), when = g >= 0 && g < 7 ? "de " + JOURS[d.getDay()] : "du " + dN(d) + " " + MOIS[d.getMonth()];
     var dots = P.slice(0, 12).map(function (p) { return '<i class="' + (a[p.id] === 1 ? "" : a[p.id] === 0 ? "x" : "o") + '"></i>'; }).join("");
-    return '<button class="kp-compo" data-a="sheet" data-k="kpCompo" data-v="' + esc(c.id + "|" + r.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (P.length ? y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length + (q ? " · " + q + " sans réponse" : "") : "Choisis d'abord les joueurs") + '</small><span class="kp-dots" aria-hidden="true">' + dots + '</span></span><span class="kp-go">Composer</span></button>';
+    // 4.88.2 (test capitaine) : sans joueurs choisis, la compo était 4 cases « À trouver » : on choisit d'abord l'effectif
+    return '<button class="kp-compo" data-a="sheet" data-k="' + (P.length ? "kpCompo" : "kpWho") + '" data-v="' + esc(P.length ? c.id + "|" + r.id : c.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (P.length ? y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length + (q ? " · " + q + " sans réponse" : "") : "Choisis d'abord les joueurs") + '</small><span class="kp-dots" aria-hidden="true">' + dots + '</span></span><span class="kp-go">Composer</span></button>';
   }
   function kpPropose(c, r) {
     var me = c.me.mine, day = String(r.d).slice(0, 10), P = kpPl(c), av = kpAv(c, r.id), f = kpFmt(c), need = f.ns || 0;
@@ -10970,7 +10971,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.57 (Yann, offre Montée+ P1) : la page Montée+ parle de TES matchs, rangée par moment.
   // Non abonné : les titres se lisent, seul le chiffre clé est flouté. Abonné : la même liste, ouverte, avec des liens.
   // 4.87.0 (maquette M5) : le titre de la page Montée+ vend Ace (jamais la victoire) : « Ace t'accompagne jusqu'à 15/5. »
-  function supHeroT() { var i = curIdx(); return i >= 0 && i < E.MAX_CALC ? "Ace t'accompagne jusqu'à " + esc(lab(i + 1)) + "." : "Ace t'accompagne, match après match."; }
+  function supHeroT() { var i = curIdx(), k = kidCur(), w = k && k.prenom ? "Ace accompagne " + esc(k.prenom) : "Ace t'accompagne"; return i >= 0 && i < E.MAX_CALC ? w + " jusqu'à " + esc(lab(i + 1)) + "." : w + ", match après match."; } // 4.88.2 : sur le profil de ton enfant, Ace l'accompagne lui
   function plusRows(open) {
     // 4.54.0 (Yann, 1/12) : plus aucun chiffre flouté, même en gratuit : on montre ce qu'Ace a trouvé, le détail reste dans Montée+
     var X = function (v) { return "<b>" + esc(String(v)) + "</b>"; }, c = null, d = null, cp = null, ch = null, P = null, pl = null, out = "";
@@ -11058,7 +11059,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (STORE) {
       s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : (tr ? "Essayer 1 mois offert · " : "S'abonner · ") + esc(cur.name))) + "</button>" +
         (cur.id !== "plus_vie" ? '<span class="small pw-price">' + (tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu résilies pendant l'essai" : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</span>" : "");
-      s += '<button class="linkbtn sup-par" data-a="supParents">Ce sont tes parents qui paient ? Leur envoyer ›</button>'; // 4.87.0 (maquette M5)
+      if (!(SP.kids || []).length) s += '<button class="linkbtn sup-par" data-a="supParents">Ce sont tes parents qui paient ? Leur envoyer ›</button>'; // 4.87.0 (maquette M5) ; 4.88.2 : pas pour un parent qui suit son enfant
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
