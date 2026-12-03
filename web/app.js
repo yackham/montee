@@ -19472,7 +19472,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var R1 = evRelItem();
     var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
     s += agEncHtml(); agScan(); // 4.42 (Yann, 28/11) : tes dispos en tête de l'Agenda (alertes, créneaux habituels, une indispo ou d'autres horaires)
-    // 4.88.7 (Yann, maquette du 4/12) : Agenda vide = de quoi le remplir, avec les boutons de la carte « Tes chances » (.ch-acts)
+    // 4.88.9 (Yann, maquette du 4/12) : Agenda vide = de quoi le remplir, avec les boutons de la carte « Tes chances » (.ch-acts)
     if (!SK && !L.length && !offs.length) s += '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Ta saison est vide</span></div><b class="ch-e">Cale ton prochain match : il arrive ici et sur l\'accueil.</b>' +
       '<div class="ch-acts"><a class="ch-act" href="#/trouver"><span class="ch-aic">' + DV_PIN + '</span><span><b>Trouver un tournoi</b><small>Près de chez toi</small></span></a>' +
       '<button class="ch-act" data-a="psOpen"><span class="ch-aic">' + JJ_CAL + '</span><span><b>Programmer un match</b><small>Contre qui tu veux</small></span></button></div></div>';
