@@ -5023,9 +5023,12 @@
     var rel = E.nextRelease(today()), relNote = dGap(E.iso(rel)) >= 0 && day >= E.iso(rel) ? "ordre au " + dN(E.parseDate(day)) + " " + MOIS[E.parseDate(day).getMonth()] + ", classement du " + JOURS[rel.getDay()] + " " + dN(rel) : "ordre au classement du jour";
     var chip = function (p, k, lab0) { var a = av[p.id], on = k === "1" ? a === 1 : k === "0" ? a === 0 : a == null; return '<button class="' + (on ? "on " + (k === "1" ? "y" : k === "0" ? "n" : "q") : "") + '" data-a="kpAvSet" data-v="' + esc(cid + "|" + p.id + "|" + k) + '" aria-pressed="' + on + '">' + lab0 + "</button>"; };
     var Qn = P.filter(function (p) { return av[p.id] == null && !kpMe(p); });
+    var RU = []; try { RU = kpRules(c, r, X); } catch (e) { RU = []; }
+    var KO = RU.filter(function (u) { return u.st === "ko" && u.ace && !/manque/.test(u.ace); }); if (KO.length) X.ace.push("À régler avant de convoquer : " + KO.map(function (u) { return u.ace; }).join(", ") + ".");
     var body = '<div class="kp-ace">' + coBall("kp-ace", X.ace.length && /manque|attends/.test(X.ace.join(" ")) ? "concentree" : "joie") + "<div><b>Ma compo pour " + (dGap(day) < 7 ? JOURS[E.parseDate(day).getDay()] : "le " + dN(E.parseDate(day)) + " " + MOIS[E.parseDate(day).getMonth()]) + "</b>" + X.ace.map(function (t) { return "<p>" + t + "</p>"; }).join("") + "</div></div>" +
       '<div class="kp-st">Ta compo <small>' + relNote + "</small></div>" +
       '<div class="kp-blk">' + X.slots.map(slot).join("") + X.D.map(dbl).join("") + '<div class="kp-face"><span class="kp-fb">En face</span> · ' + face + "</div></div>" +
+      (RU.length ? kpRulesHtml(RU) : "") +
       (X.ov ? '<button class="kp-lk" data-a="kpReset" data-v="' + esc(cid) + '">Revenir à la compo d\'Ace</button>' : "") +
       '<div class="kp-st">Qui est dispo ? <small>tu coches, rien n\'est envoyé</small></div>' +
       P.map(function (p) { return '<div class="kp-r"><span class="grow"><b>' + esc(kpNm(p)) + "</b><small>" + mvs(p) + '</small></span><span class="kp-dz" role="group" aria-label="' + esc(kpNm(p)) + '">' + chip(p, "1", "Dispo") + chip(p, "q", "?") + chip(p, "0", "Non") + "</span></div>"; }).join("") +
@@ -5033,6 +5036,45 @@
       '<button class="kp-share" data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">Convoquer sur WhatsApp</button>' +
       '<p class="kp-note">Ace propose, tu décides : touche un joueur pour le changer. « Convoquer » prépare le message pour le groupe.</p>';
     return { title: "Rencontre du " + kpDay(r.d), sub: [j ? "Journée " + j : "", (o.home ? "contre " : "chez ") + o.nm, o.home ? "à domicile" : "à l'extérieur", X.f.ns ? plural(X.f.ns, "simple") + (X.f.nd ? ", " + plural(X.f.nd, "double") : "") : ""].filter(Boolean).join(" · "), body: body };
+  }
+  // 4.89.0 (maquette M1 validée le 4/12) : la compo vérifiée selon les règlements sportifs FFT 2026. ok = vérifié, ko = à régler,
+  // q = Ten'Up ne donne pas l'info (rappel, jamais présenté comme vérifié). Un seul endroit pour ces règles : la feuille de compo.
+  function kpNum(c) { var t = tmOf(c, c.me.mine), m = t && String(t.nom || "").match(/\s(\d+)\s*$/); return m ? +m[1] : null; }
+  function kpWe(d) { var x = E.parseDate(String(d).slice(0, 10)), w = x.getDay(); if (w !== 0 && w !== 6) return String(d).slice(0, 10); if (w === 0) x.setDate(x.getDate() - 1); return E.iso(x); }
+  function kpRules(c, r, X) {
+    var out = [], f = X.f, need = f.ns || 0, sel = X.slots.filter(function (z) { return z.p && !z.wait; }).map(function (z) { return z.p; });
+    var all = sel.slice(); X.D.forEach(function (pr) { pr.forEach(function (p) { if (p && all.indexOf(p) < 0) all.push(p); }); });
+    if (!need) return out;
+    out.push({ st: "ok", t: "Simples" + (X.D.length > 1 ? " et doubles" : "") + " dans l'ordre du classement", s: "au classement du jour de la rencontre · art. 107-2" });
+    var miss = need - sel.length;
+    out.push(miss > 0 ? { st: "ko", t: "Il manque " + plural(miss, "joueur") + " pour " + plural(need, "simple"), s: "une équipe incomplète à l'heure perd la rencontre · art. 108", ace: "il manque " + plural(miss, "joueur") }
+      : { st: "ok", t: "Équipe complète : " + plural(need, "joueur") + " pour " + plural(need, "simple"), s: "une équipe incomplète à l'heure perd la rencontre · art. 108" });
+    // art. 107-1 : un joueur ne joue pas dans 2 équipes du club le même week-end, dans le même championnat (équipes que tu suis, ou « Le club »)
+    var we = kpWe(r.d), seen = {}, clash = [];
+    myTeams(true).concat((S.club && S.club.champs) || []).forEach(function (c2) {
+      if (!c2 || c2 === c || seen[c2.id] || c2.nom !== c.nom || !c2.me || !c2.me.mine) return; seen[c2.id] = 1;
+      kpRenc(c2, c2.me.mine).filter(function (r2) { return kpWe(r2.d) === we && Math.abs(dGap(String(r2.d).slice(0, 10)) - dGap(String(r.d).slice(0, 10))) <= 1; }).forEach(function (r2) {
+        var ids = {};
+        if (tmDone(r2)) { var L2 = kpF(r2.id) || [], sd = r2.a === c2.me.mine ? "a" : "b"; L2.forEach(function (m) { (m[sd] || []).forEach(function (p) { ids[String(p.id)] = 1; }); }); }
+        else if (kpOf(c2)) { try { var X2 = kpPropose(c2, r2); X2.slots.forEach(function (z) { if (z.p && !z.wait) ids[String(z.p.id)] = 1; }); X2.D.forEach(function (pr) { pr.forEach(function (p) { if (p) ids[String(p.id)] = 1; }); }); } catch (e) {} }
+        all.forEach(function (p) { if (ids[String(p.id)]) clash.push({ p: p, c2: c2, r2: r2 }); });
+      });
+    });
+    if (clash.length) clash.forEach(function (k) { var tn = tmNm((tmOf(k.c2, k.c2.me.mine) || {}).nom || "une autre équipe"); out.push({ st: "ko", t: "<b>" + esc(kpNm(k.p)) + "</b> " + (tmDone(k.r2) ? "a joué" : "est aussi dans la compo de") + " " + esc(tn) + " le " + kpDay(k.r2.d), s: "un joueur ne joue qu'une équipe du club par week-end dans un championnat · art. 107-1", ace: esc(kpNm(k.p)) + " joue aussi avec " + esc(tn) + " ce week-end" }); });
+    else out.push({ st: Object.keys(seen).length ? "ok" : "q", t: Object.keys(seen).length ? "Personne ne joue une autre équipe du club ce week-end" : "Une seule équipe du club par week-end", s: Object.keys(seen).length ? "d'après les équipes du club que je vois · art. 107-1" : "je ne vois pas les autres équipes du club dans ce championnat : ajoute-les dans « Le club » · art. 107-1" });
+    // art. 87 : brûlé dans une équipe plus forte du club (numéro plus petit), d'après les feuilles Ten'Up
+    var num = kpNum(c), strong = [];
+    if (num && num > 1) myTeams(true).concat((S.club && S.club.champs) || []).forEach(function (c2) { var n2 = c2 && c2.nom === c.nom && c2.me && c2.me.mine ? kpNum(c2) : null; if (n2 && n2 < num && strong.indexOf(c2) < 0) strong.push(c2); });
+    var brl = all.filter(function (p) { return strong.some(function (c2) { var R2 = kpRost(c2, c2.me.mine).P[String(p.id)]; return R2 && R2.b; }); });
+    if (num === 1) out.push({ st: "ok", t: "Équipe 1 : personne ne peut y être brûlé", s: "les brûlés ne descendent pas dans une équipe plus faible · art. 87" });
+    else if (brl.length) brl.forEach(function (p) { out.push({ st: "ko", t: "<b>" + esc(kpNm(p)) + "</b> est brûlé dans une équipe plus forte", s: "il ne peut plus jouer dans une équipe de numéro plus grand · feuilles Ten'Up · art. 87", ace: esc(kpNm(p)) + " est brûlé plus haut" }); });
+    else out.push({ st: strong.length ? "ok" : "q", t: strong.length ? "Personne n'est brûlé pour cette équipe" : "Brûlés : à vérifier", s: strong.length ? "d'après les feuilles Ten'Up des équipes plus fortes · art. 87" : "je ne vois pas les feuilles des équipes plus fortes du club · art. 87" });
+    out.push({ st: "q", t: "Licences : " + (need >= 4 ? "2 nouveaux joueurs d'équipe (NvEQ)" : "1 nouveau joueur d'équipe (NvEQ)") + " au plus, 1 joueur non-UE au plus", s: "Ten'Up ne le donne pas : regarde la licence · art. 96 et 100" });
+    return out;
+  }
+  function kpRulesHtml(U) {
+    var ic = { ok: "✓", ko: "!", q: "?" };
+    return '<div class="kp-st">Règles FFT <small>vérifiées pour toi</small></div><div class="kp-blk">' + U.map(function (u) { return '<div class="kp-rl"><span class="kp-ri ' + u.st + '">' + ic[u.st] + "</span><span>" + u.t + "<small>" + u.s + "</small></span></div>"; }).join("") + "</div>";
   }
   // une compo changée à la main : le simple i devient ce joueur (échangé s'il était déjà ailleurs)
   function kpSetSlot(cid, i, pid) {

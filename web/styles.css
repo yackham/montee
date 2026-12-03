@@ -2871,7 +2871,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 @keyframes trfTw { 0%, 100% { transform: scale(.3) rotate(0); opacity: .2; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .trf-fl path, .trf-cape path { animation: none; } .trf-st { animation: none; opacity: .9; } .trf-tear { display: none; } }
 .trf-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .trf-t b { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .trf-t small { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.trf-ok { color: var(--n-ok, var(--gazon)); } .trf-sc { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trf-ok { color: var(--gazon); } .trf-sc { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .trf-q { font-size: 14.5px; line-height: 1.4; padding-top: 12px; border-top: 1px solid var(--line); } .trf-q b { font-weight: 800; }
 .trf-k { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-top: 12px; border-top: 1px solid var(--line); }
 .trf-k > span { display: flex; flex-direction: column; gap: 2px; padding: 0 4px; min-width: 0; } .trf-k > span + span { border-left: 1px solid var(--line); padding-left: 12px; }
@@ -8254,7 +8254,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .mbs-r .t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 15px; font-weight: 700; }
 .mbs-r small { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .mbs-r .v { flex: none; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mbs-enc .ok { color: var(--n-ok, var(--gazon)); } .mbs-enc .ko { color: var(--n-ko, var(--terre)); }
+.mbs-enc .ok { color: var(--gazon); } .mbs-enc .ko { color: var(--n-ko, var(--terre)); }
 .mbs-p { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 800; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--ink); }
 .mbs-tot { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mbs-nx { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 2px 2px; font-size: 14px; color: var(--muted); text-decoration: none; }
@@ -8595,3 +8595,12 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .tm-f1 { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .tm-f1 p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; }
 .tm-f1 p.small { font-size: 12.5px; color: var(--muted); }
+/* 4.89.0 : règles FFT de la compo (pastilles à fond doux teinté, jamais de contour) */
+.kp-rl { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.kp-rl:last-child { border-bottom: 0; }
+.kp-rl small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+.kp-rl b { display: inline; font-size: inherit; font-weight: 700; }
+.kp-ri { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; margin-top: 1px; }
+.kp-ri.ok { color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
+.kp-ri.ko { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--n-ko, var(--terre)) 16%, transparent); }
+.kp-ri.q { color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
