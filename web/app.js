@@ -13643,7 +13643,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function bilanEncHtml(b, b0, rel, relS, prvS) {
     var rk = function (m) { return m.oppRank ? ' <span class="rk-tag">' + esc(m.oppRank) + "</span>" : ""; };
     var nm = function (m) { return esc(nameCase(m.opp) || "Adversaire"); };
-    var pts = function (v) { return (v > 0 ? "+" : "−") + Math.abs(v); };
+    var pts = function (v) { return v ? (v > 0 ? "+" : "−") + Math.abs(v) : "0"; };
+    // 4.85.2 (Yann, 3/12) : dire pourquoi CETTE victoire prend le relais (la plus forte restante à cet échelon ; à égalité, la plus récente)
+    var relaisWhy = function (w) {
+      var tie = (b.extra || []).some(function (x) { return x.pts === w.pts; });
+      if (!w.pts) return tie ? "à " + b.label + ", tes autres victoires valent toutes 0 pt, la plus récente prend la place" : "elle vaut 0 pt à " + b.label;
+      return "ta meilleure victoire restante, " + w.pts + " pts à " + b.label + (tie ? " (à égalité, la plus récente)" : "");
+    };
     var dif = b0 ? E.releaseDiff(b0, b) : [], newIds = {};
     dif.forEach(function (r) { if (r.k === "in") newIds[r.w.m.id] = 1; });
     var s = "";
@@ -13655,8 +13661,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (r.w) {
           var m = r.w.m, d = fdate(m.date), out = r.k === "out" || r.k === "drop";
           var tag = r.k === "out" ? ["Sort", "terre"] : r.k === "drop" ? ["Remplacée", "terre"] : m.date > E.iso(new Date(rel.getTime() - 40 * 864e5)) || m.date >= E.iso(new Date(rel.getFullYear(), rel.getMonth() - 1, 1)) ? ["Nouvelle", "gazon"] : ["Prend le relais", "gazon"];
-          var why = r.k === "out" ? "Gagné le " + d + " : plus d'un an au " + relS : r.k === "drop" ? "Gagné le " + d + " : une meilleure victoire prend sa place" : tag[0] === "Nouvelle" ? "Gagné le " + d : "Gagné le " + d + " : elle entre parmi tes " + b.n + " meilleures";
-          s += '<a class="mbs-r" href="#/match/' + esc(m.id) + '"><span class="g"><span class="t"><span class="mbs-p" style="--c:var(--' + tag[1] + ')">' + tag[0] + "</span>" + nm(m) + rk(m) + "</span><small>" + why + '</small></span><span class="v ' + (out ? "ko" : "ok") + '">' + pts(r.pts) + "</span></a>";
+          var why = r.k === "out" ? "Gagné le " + d + " : plus d'un an au " + relS : r.k === "drop" ? "Gagné le " + d + " : une meilleure victoire prend sa place" : tag[0] === "Nouvelle" ? "Gagné le " + d : "Gagné le " + d + " : " + relaisWhy(r.w);
+          s += '<a class="mbs-r" href="#/match/' + esc(m.id) + '"><span class="g"><span class="t"><span class="mbs-p" style="--c:var(--' + tag[1] + ')">' + tag[0] + "</span>" + nm(m) + rk(m) + "</span><small>" + why + '</small></span><span class="v ' + (out ? "ko" : r.pts ? "ok" : "") + '">' + pts(r.pts) + "</span></a>";
         } else s += '<div class="mbs-r"><span class="g"><span class="t">' + esc(r.label || "Bonus") + '</span></span><span class="v ' + (r.pts < 0 ? "ko" : "ok") + '">' + pts(r.pts) + "</span></div>";
       });
       if (dif.length) s += '<div class="mbs-tot"><span>Au ' + esc(relS) + '</span><span class="' + (dl < 0 ? "ko" : dl > 0 ? "ok" : "") + '">' + (dl ? pts(dl) + " pts" : "0 pt") + "</span></div>";
