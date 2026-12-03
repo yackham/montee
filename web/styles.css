@@ -8309,7 +8309,6 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .dx-say{display:flex;gap:10px;align-items:flex-start}
 .dx-say .dx-b{flex:1;background:color-mix(in srgb,var(--balle) 16%,var(--card));border-radius:18px 18px 18px 6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
 .dx-say .dx-b b{font-size:16px;font-weight:800}.dx-say .dx-b p{margin:0;font-size:15px;line-height:1.42}
-.dx-say > .cbl-b.ace-off + .dx-b{border-radius:18px} /* 4.89.1 : sans 2e tête d'Ace, la bulle n'a plus de pointe */
 .dx-say .dx-b.r{background:color-mix(in srgb,var(--n-ko,#E88A5E) 14%,var(--card))}
 .dx-say .dx-b.g{background:color-mix(in srgb,var(--n-ok,#6FC28F) 15%,var(--card))}
 .dx-say .dx-b.i{background:color-mix(in srgb,var(--n-info,#7FB0E8) 15%,var(--card))}
