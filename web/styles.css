@@ -8486,7 +8486,6 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.87.0 (maquette M4) : la 1re étape du cap, offerte, et où la trouver */
 .mp-cap1 { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
 .mp-cap1 a { color: var(--n-ok); font-weight: 700; text-decoration: none; }
-.sup-par { align-self: center; margin-top: 6px; } /* 4.87.0 (M5) */
 
 /* 4.89.0 (Yann, 3/12, maquette validée) : ta routine en 4 temps, dans la conversation d'Ace. Choix en grille, un trait fin entre les temps. */
 .acd.rt { gap: 0; }
