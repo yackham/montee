@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.93.2",
+    VERSION: "4.94.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1081,7 +1081,7 @@
     if (UI.partyKey && S.celebrated !== UI.partyKey && !(SK && !(kidCur() || {}).at)) { // 4.15 : pas de fête pour ce que son 1er import trouve déjà acquis
       S.celebrated = UI.partyKey; save(); setTimeout(party, 350); }
     reviewAsk(); // 4.4.7
-    syncWidgets(); watchSync(); schedulePlanNotif(); try { scheduleTeamsNotif(); schedulePoolNotif(); } catch (e) {} try { scheduleSjNotif(); } catch (e) {}
+    syncWidgets(); watchSync(); schedulePlanNotif(); try { scheduleTeamsNotif(); schedulePoolNotif(); } catch (e) {} try { scheduleSjNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {}
   }
 
   // 3.59 (Yann, 20/11) : les scores et totaux mis en avant comptent jusqu'à leur valeur (0,6 s), une fois par page
@@ -6105,7 +6105,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var cpM = null; try { cpM = capData(c); } catch (e) {}
       if (cpM && cpM.n >= 2) { var lv = lab(cpM.lvl), rest = cpM.n - 1;
         return '<div class="card mp-c"><span class="eyebrow">Ce que ce match change</span>' + rows +
-          mpRow("Ton cap vers " + mpRk(lab(cpM.tgt)) + " · avant le " + esc(chRelLab(cpM.rel)), "1. Bats un joueur classé " + mpRk(lv) + ' ou mieux<span class="mp-cap1">Les tournois où tu en croises : <a href="#/tournois">Trouver un tournoi ›</a></span>', false) +
+          mpRow("Ton cap vers " + mpRk(lab(cpM.tgt)) + " · avant le " + esc(chRelLab(cpM.rel)), "1. Bats un joueur classé " + mpRk(lv) + ' ou mieux<span class="mp-cap1">Les tournois où tu en croises : <a href="#/trouver">Trouver un tournoi ›</a></span>', false) + // 4.94.0 : vers Trouver un tournoi (avant : Tes tournois, l'historique)
           mpRow(rest > 1 ? "Les " + rest + " suivantes" : "La suivante", (rest > 1 ? "2. à " + cpM.n + ". " : "2. ") + "Qui viser et ton plan contre " + (rest > 1 ? "chacun" : "lui") + ", suivis match après match", true) +
           mpPill("after", "Voir mes " + cpM.n + " étapes" + (supTrial("plus_saison") ? " · 1 mois offert" : "")) + "</div>"; }
       return '<div class="card mp-c"><span class="eyebrow">Ce que ce match change</span>' + rows + mpRow("Et ensuite ?", "Ace peut suivre ton chemin vers " + mpRk(rk1) + " match après match.", false) + mpPill("after") + "</div>"; }
@@ -6231,8 +6231,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var go = '<a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a>', rel = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead.release : c && c.proj && c.proj.release ? E.iso(c.proj.release) : null;
     if (!NATIVE || S.notifAsked || !rel) return go;
     var day = (function () { evMo = 1; try { return obDay(rel); } finally { evMo = 0; } })(), up = !!(S.ahead && S.ahead.release === rel) || (c.proj.status === "montee");
+    var j1 = arrNotifData(); // 4.94.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas (la notification est programmée par scheduleArrNotif)
     return '<div class="wx-card wx-rdv">' + day + "<p><b>Rendez-vous à la sortie.</b> La veille et le matin même, je te dis où tu en es" + (up ? " et je te confirme ta montée" : "") + ".</p></div>" +
-      '<a class="btn primary" href="#/" data-a="arrNotif">Me prévenir le ' + esc(chRelLab(E.parseDate(rel))) + "</a>" +
+      (j1 ? '<div class="wx-card wx-rdv wx-j1"><span class="wx-j1d"><small>demain</small><b>18 h 30</b></span><p><b>Ton premier pas.</b> Je t\'envoie le match à viser et les tournois où tu peux le jouer.</p></div>' : "") +
+      '<a class="btn primary" href="#/" data-a="arrNotif">' + (j1 ? "Me prévenir" : "Me prévenir le " + esc(chRelLab(E.parseDate(rel)))) + "</a>" +
       '<a class="linkbtn wx-later" href="#/" data-a="arrLater">Plus tard</a>';
   }
   V.arrivee = function () {
@@ -21763,7 +21765,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} }
+  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
   function aceRemSync() {
     if (!NATIVE || !S.notif || !LN) return;
@@ -21920,6 +21922,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cur = ctx().cur, t10 = L.slice(0, 10), v10 = t10.filter(function (m) { return m.result === "V"; }).length;
     var better = d3.every(function (m) { var o = E.idx(T.normRank(m.oppRank || "")); return o != null && o > (cur < 0 ? 0 : cur); });
     return { last: d3[0], n10: t10.length, v10: v10, better: better };
+  }
+  // 4.94.0 (Yann, maquette du 4/12 : rétention du lendemain) : après l'arrivée, le lendemain à 18 h 30 ton premier pas
+  // (la 1re étape du cap, offerte) vers « Trouver un tournoi » ; 3 jours après, en gratuit, ton chemin vers l'aperçu Montée+.
+  // Une seule fois : programmées seulement le jour de l'arrivée ; rouvrir Montée un autre jour les annule (tu es revenu).
+  // Ids 2430-2431. Interrupteur « Ace » (coach). Un seul calcul : capData, comme la carte de l'accueil et la fiche.
+  function arrNotifData() {
+    if (!S.arrSeen || S.demo || SK) return null;
+    var cp = null; try { cp = capData(ctx()); } catch (e) {} if (!cp || cp.done) return null;
+    var rel = cp.rel instanceof Date ? cp.rel : E.parseDate(cp.rel), n = cp.n - (cp.won || []).length; if (!rel || n < 1) return null;
+    return { n: n, lv: lab(cp.lvl), tg: lab(cp.tgt), dl: chRelLab(rel) };
+  }
+  function arrNotifList(now) {
+    var a = E.parseDate(S.arrSeen || ""), D = a && E.iso(today()) === S.arrSeen ? arrNotifData() : null; if (!D) return [];
+    var at = function (k) { var x = new Date(a.getTime()); x.setDate(x.getDate() + k); x.setHours(18, 30, 0, 0); return x; }, L = [];
+    L.push({ id: 2430, title: "Ton premier pas vers " + D.tg, body: "Bats un " + D.lv + " ou mieux : c'est " + (D.n > 1 ? "la 1re des " + D.n + " victoires" : "la victoire") + " qu'il te faut d'ici le " + D.dl + ". J'ai repéré les tournois où tu en croises.", schedule: { at: at(1) }, extra: { url: "montee://open/trouver" } });
+    if (PLUS_LOCK()) L.push({ id: 2431, title: "Ton chemin vers " + D.tg, body: "Encore " + plural(D.n, "victoire") + " contre des " + D.lv + " d'ici le " + D.dl + ". Je peux te suivre match par match jusque-là.", schedule: { at: at(3) }, extra: { url: "montee://open/apercu/cap" } });
+    return L.filter(function (n) { return n.schedule.at > now; });
+  }
+  var lastArrKey = "";
+  function scheduleArrNotif() {
+    if (!NATIVE || !LN || SK) return;
+    var list = S.notif && np("coach") ? arrNotifList(new Date()) : [];
+    var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
+    if (key === lastArrKey) return; lastArrKey = key;
+    LN.cancel({ notifications: [{ id: 2430 }, { id: 2431 }] }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
   }
   var lastMomKey = "";
   function scheduleAceMomNotif() {
@@ -22790,6 +22817,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var aqv = id || ""; if (sg.length > 1) { try { if (aqv !== "next" && !coMatchFind(aqv)) aqv = "next"; } catch (e) { aqv = "next"; } } else { try { aqv = aceNow().v || ""; } catch (e) {} }
         if (route() !== "") go(""); setTimeout(function () { try { aceAsk(aqv); render(); } catch (e) {} }, 80); return true;
       case "depart": var dt0 = departToday(); if (dt0) goSheet("", { k: "itin", v: { q: dt0.D.q, lat: dt0.D.lat, lng: dt0.D.lng } }); else go(""); return true; // 4.29 : « Pars dans 30 min »
+      case "apercu": goSheet("", { k: "plusPrev", v: id || "cap" }); return true; // 4.94.0 : 3 jours après l'arrivée, ton chemin : l'aperçu Montée+
       case "plus": if (trialInfo()) goSheet("", { k: "trialEnd" }); else go("soutenir"); return true;
       case "resultat": // le lendemain d'un match prévu : son résultat (tableau : la page du tournoi ; sinon la saisie, adversaire rempli)
         var pl = id ? planOf(id) : null, pt = pl && pl.tour ? tourOf(pl.tour) : null;
