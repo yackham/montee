@@ -176,9 +176,12 @@ struct ValueRow: View {
     }
 }
 
-/// 4.86 (Yann, 3/12) : une espace insécable entre un chiffre et son unité, et entre « ven. » et « 18 h » :
+/// 4.86 (Yann, 3/12) : une espace insécable entre un chiffre et son unité, et entre « ven. » et l'heure :
 /// jamais un « h » ou un « pts » seul en bas d'une ligne
+/// Yann (3/12) : l'heure s'écrit comme l'heure de la montre, « 18:00 » ou « 18:30 », jamais « 18 h »
 func nb(_ s: String) -> String {
+    var s = s.replacingOccurrences(of: #"\b(\d{1,2}) ?h ?(\d{2})\b"#, with: "$1:$2", options: .regularExpression)
+    s = s.replacingOccurrences(of: #"\b(\d{1,2}) ?h(?![\p{L}\d])"#, with: "$1:00", options: .regularExpression)
     let a = s.replacingOccurrences(of: #"(\d) (h|min|pts?|%|V|D|kcal|bpm|sets?|jeux|matchs?|jours?|échelons)(?![\p{L}])"#, with: "$1\u{00A0}$2", options: .regularExpression)
     return a.replacingOccurrences(of: #"(\p{L}\.) (\d)"#, with: "$1\u{00A0}$2", options: .regularExpression)
 }
@@ -2573,7 +2576,7 @@ struct CalRow: View {
             }.frame(width: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(x.t).font(.system(size: 13, weight: .bold)).lineLimit(2)
-                if let s = x.s, !s.isEmpty { Text(s).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
+                if let s = x.s, !s.isEmpty { Text(nb(s)).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
                 if let st = x.st { Text(st).font(.system(size: 11, weight: .heavy)).foregroundColor(.gazon) }
             }
             Spacer(minLength: 0)
