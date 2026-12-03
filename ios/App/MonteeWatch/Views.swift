@@ -638,7 +638,8 @@ struct MonteeDetail: View {
                 RowBox {
                     VStack(alignment: .leading, spacing: 4) {
                         if let t = c.tot, let n = c.norme {
-                            ValueRow(v: "\(t) / \(n)", unit: "pts", label: c.next.isEmpty ? "tes points" : "pour", rank: c.next.isEmpty ? nil : c.next, size: 24)
+                            // Yann (3/12) : « 272 / 360 » faisait bancal : tes points en grand, la cible dessous
+                            ValueRow(v: "\(t)", unit: "pts", label: "tes points · il en faut \(n)" + (c.next.isEmpty ? "" : " pour"), rank: c.next.isEmpty ? nil : c.next, size: 28)
                         } else {
                             ValueRow(v: "\(c.pct ?? 0)", unit: "%", label: c.next.isEmpty ? "de tes points" : "de tes points pour", rank: c.next.isEmpty ? nil : c.next, size: 24)
                         }
