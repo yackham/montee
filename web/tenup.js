@@ -307,9 +307,11 @@
       var jF = function (u) { return fetch(PB + u, { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
       // 4.80.0 : la fiche et ses épreuves demandées en même temps (avant : l'une après l'autre)
       var epF = jF("tournois/" + numF + "/epreuves").then(null, function () { return null; });
+      // 4.85.3 : ta situation sur chaque épreuve, lue sur la page Ten'Up connectée (même lecture que la page du site)
+      var stF = fetch(location.origin + "/tournoi/" + numF, { credentials: "include", headers: { "RSC": "1" } }).then(function (r) { return r.ok ? r.text() : ""; }).then(epStFrom, function () { return null; });
       return jF("tournois/" + numF).then(function (d) {
         var f = ficheMap(d); // 4.11 : classements min / max, format (TMC) et dotation de chaque épreuve, liste publique
-        return epF.then(function (l) { if (l) epMerge(f, l); return [d, f]; });
+        return Promise.all([epF, stF]).then(function (L) { if (L[0]) epMerge(f, L[0]); if (L[1]) epStMerge(f, L[1]); return [d, f]; });
       }).then(function (df) {
         var d = df[0], f = df[1]; if (!d || !d.idLieu || A.light) return f; // 4.11 : lecture légère pour la liste (sans lieu ni page du tournoi)
         return jF("installations/" + d.idLieu).then(function (l) { var x = lieuMap(l); Object.keys(x).forEach(function (k) { f[k] = x[k]; }); return f; }, function () { return f; });
@@ -1086,6 +1088,25 @@
     if (d.type) out.kind = d.type === "C" ? "indiv" : "tournoi"; // relevé 25/11 : les indivs (« INDIVIDUELS 2027… ») sont de type C, les tournois de type T
     return out;
   }
+  // 4.85.3 (relevé du 3/12 sur la page Ten'Up connectée de Delle, 285454) : la page /tournoi/{n} (en-tête RSC) porte, pour CHAQUE épreuve,
+  // la situation du joueur connecté : etatInscriptionJoueur (NON_ELIGIBLE, INSCRIPTION_VALIDEE…), raisonNonEligibilite, estInscriptionOuverte,
+  // btnAjouterVisible. C'est ce que Ten'Up affiche (« Inscriptions ouvertes », « Inscription sur liste d'attente »). Rien de perso n'est gardé.
+  function epStFrom(txt) {
+    var t = String(txt || "").replace(/\\"/g, '"'), i = t.indexOf('"epreuves":[{"id":'), out = {}; if (i < 0) return null;
+    var seg = t.slice(i, i + 60000), parts = seg.split(/\{"id":(?=\d+,"nature")/); parts.shift();
+    parts.forEach(function (p) { var id = (p.match(/^(\d+)/) || [])[1]; if (!id) return;
+      var g = function (k) { var m = p.match(new RegExp('"' + k + '":(null|true|false|-?\\d+(?:\\.\\d+)?|"((?:[^"\\\\]|\\\\.)*)")')); return !m ? undefined : m[2] != null ? m[2] : m[1] === "null" ? null : m[1] === "true" ? true : m[1] === "false" ? false : +m[1]; };
+      // etatOuvertureInscription : null pendant la période d'inscription, sinon { code, libelle } (code 2 = « Inscriptions dès le 19/12/2026 », relevé 3/12)
+      var ov = p.match(/"etatOuvertureInscription":\{"code":"(\w*)","libelle":"((?:[^"\\]|\\.)*)"/);
+      var o = { st: g("etatInscriptionJoueur"), open: g("estInscriptionOuverte"), add: g("btnAjouterVisible"), ouv: ov ? { c: ov[1], l: ov[2].slice(0, 80) } : null }, why = g("raisonNonEligibilite");
+      if (why) o.why = String(why).slice(0, 140); out[id] = o; });
+    return Object.keys(out).length ? out : null;
+  }
+  function epStMerge(f, by) { // pose sur chaque épreuve de la fiche la situation lue sur la page Ten'Up (epStFrom)
+    if (!f || !by) return f; (f.eps || []).forEach(function (e) { var x = by[e.id]; if (!x) return;
+      e.st = x.st || ""; e.insOk = x.open === true; e.add = x.add === true; if (x.ouv) e.ouv = x.ouv; else delete e.ouv; if (x.why) e.why = x.why; else delete e.why; });
+    f.stAt = Date.now(); return f;
+  }
   // 4.11 : GET /api/back/public/v1/tournois/{n}/epreuves (relevé le 25/11/2026) : classementMin / classementMax ("15/4 "),
   // type MULTICHANCE = TMC, STANDARD = tournoi classique, prixEspece / prixLots par épreuve. Le mail de convocation n'est pas gardé.
   function epMerge(f, l) {
@@ -1343,7 +1364,7 @@
   var VERSION = "2.4";
   // Version pour l'app iPhone : corps d'une fonction async (WKWebView callAsyncJavaScript)
   // Le script embarque la recherche v2, utilisée en repli par tenupFetch
-  function src(fn) { return "var simOf = " + simOf.toString() + ";\nvar jaNameFrom = " + jaNameFrom.toString() + ";\nvar ageTxt = " + ageTxt.toString() + ";\nvar cardsFrom = " + cardsFrom.toString() + ";\nvar cardMap = " + cardMap.toString() + ";\nvar ficheMap = " + ficheMap.toString() + ";\nvar epMerge = " + epMerge.toString() + ";\nvar favsMap = " + favsMap.toString() + ";\nvar SURF = " + JSON.stringify(SURF) + ";\nvar lieuMap = " + lieuMap.toString() + ";\nvar tuPick = " + tuPick.toString() + ";\nvar tuObj = " + tuObj.toString() + ";\nvar tuInfos = " + tuInfos.toString() + ";\nvar genMap = " + genMap.toString() + ";\nvar DZ_MAPS = { iso: function (d) { return (d.getDay() + 6) % 7 + 1; }, sun0: function (d) { return d.getDay(); }, sun1: function (d) { return d.getDay() + 1; } };\nvar dzGenSlots = " + dzGenSlots.toString() + ";\nvar dzSame = " + dzSame.toString() + ";\nvar dzMapping = " + dzMapping.toString() + ";\nvar profMap = " + profMap.toString() + ";\nvar slotsMerge = " + slotsMerge.toString() + ";\nvar tourGen = " + tourGen.toString() + ";\nvar dispoDays = " + dispoDays.toString() + ";\nvar dzPageFrom = " + dzPageFrom.toString() + ";\nvar dzPageDays = " + dzPageDays.toString() + ";\nvar slotsMinus = " + slotsMinus.toString() + ";\nvar dispoRaw = " + dispoRaw.toString() + ";\nvar dispoLimFrom = " + dispoLimFrom.toString() + ";\nvar tsMap = " + tsMap.toString() + ";\nvar inscritsMap = " + inscritsMap.toString() + ";\nvar champDeps = " + champDeps.toString() + ";\nvar v2Search = " + v2Search.toString() + ";\nvar ficheOf = " + ficheOf.toString() + ";\nvar bestYear = " + bestYear.toString() + ";\nvar palClOf = " + palClOf.toString() + ";\n(" + fn.toString().replace("__SV__", VERSION) + ")"; }
+  function src(fn) { return "var simOf = " + simOf.toString() + ";\nvar jaNameFrom = " + jaNameFrom.toString() + ";\nvar ageTxt = " + ageTxt.toString() + ";\nvar cardsFrom = " + cardsFrom.toString() + ";\nvar cardMap = " + cardMap.toString() + ";\nvar ficheMap = " + ficheMap.toString() + ";\nvar epMerge = " + epMerge.toString() + ";\nvar epStFrom = " + epStFrom.toString() + ";\nvar epStMerge = " + epStMerge.toString() + ";\nvar favsMap = " + favsMap.toString() + ";\nvar SURF = " + JSON.stringify(SURF) + ";\nvar lieuMap = " + lieuMap.toString() + ";\nvar tuPick = " + tuPick.toString() + ";\nvar tuObj = " + tuObj.toString() + ";\nvar tuInfos = " + tuInfos.toString() + ";\nvar genMap = " + genMap.toString() + ";\nvar DZ_MAPS = { iso: function (d) { return (d.getDay() + 6) % 7 + 1; }, sun0: function (d) { return d.getDay(); }, sun1: function (d) { return d.getDay() + 1; } };\nvar dzGenSlots = " + dzGenSlots.toString() + ";\nvar dzSame = " + dzSame.toString() + ";\nvar dzMapping = " + dzMapping.toString() + ";\nvar profMap = " + profMap.toString() + ";\nvar slotsMerge = " + slotsMerge.toString() + ";\nvar tourGen = " + tourGen.toString() + ";\nvar dispoDays = " + dispoDays.toString() + ";\nvar dzPageFrom = " + dzPageFrom.toString() + ";\nvar dzPageDays = " + dzPageDays.toString() + ";\nvar slotsMinus = " + slotsMinus.toString() + ";\nvar dispoRaw = " + dispoRaw.toString() + ";\nvar dispoLimFrom = " + dispoLimFrom.toString() + ";\nvar tsMap = " + tsMap.toString() + ";\nvar inscritsMap = " + inscritsMap.toString() + ";\nvar champDeps = " + champDeps.toString() + ";\nvar v2Search = " + v2Search.toString() + ";\nvar ficheOf = " + ficheOf.toString() + ";\nvar bestYear = " + bestYear.toString() + ";\nvar palClOf = " + palClOf.toString() + ";\n(" + fn.toString().replace("__SV__", VERSION) + ")"; }
   // 3.47 : page de maintenance / file d'attente Ten'Up : on le dit au lieu de « Ten'Up n'a pas répondu »
   var MAINT = "var __mt = (document.title || \"\") + \" \" + Array.prototype.map.call(document.querySelectorAll(\"h1,h2\"), function (e) { return e.innerText; }).slice(0, 3).join(\" \");\n" +
     "if (/maintenance|mise à jour du site|file d'attente|queue-it|service (momentanément )?indisponible/i.test(__mt) || /maintenance/i.test(location.pathname)) return \"MONTEE-ERR maintenance\";\n";
@@ -1568,7 +1589,7 @@
   // 3.74.1 : départements indiqués dans le nom d'un championnat (« … - 25/90 », « CD57-… », « … (90) ») ; null si aucun
   function champDeps(n) { n = String(n || ""); var m = n.match(/-\s*(\d{2}[AB]?(?:\s*\/\s*\d{2}[AB]?)*)\s*$/) || n.match(/^CD\s*(\d{2})\b/i) || n.match(/\((\d{2})\)\s*$/); return m ? m[1].split(/\s*\/\s*/) : null; }
   function doublesCount(payload) { return payload.raw ? fromRaw(payload.raw).filter(function (m) { return m.dbl; }).length : 0; }
-  var api = { profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
+  var api = { profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, epStFrom: epStFrom, epStMerge: epStMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteeTenup = api;
 })(this);

@@ -2415,6 +2415,7 @@
     var best = null, old = null, ag = +tuMe().age || 0;
     (t.eps || []).forEach(function (e) {
       var es = e.sex || T.nameSex(e.name); if (e.dbl || (es && sx && es !== sx)) return;
+      if (e.st === "NON_ELIGIBLE" && !e.ouv) return; // 4.85.3 : pendant les inscriptions, Ten'Up (connecté) dit lui-même que cette épreuve n'est pas pour toi (âge sportif, dames…) ; avant l'ouverture, il répond aussi NON_ELIGIBLE (« débutent le… ») : on la garde
       // 4.43.1 (Yann : Seloncourt absent) : « Senior 19 à 44 ans » n'écarte pas un 45 ans et + quand le tournoi ne limite pas la participation
       // à la catégorie (limiterParticipationCategorieAge) ; une épreuve seniors+ (35 ans et +) reste fermée aux plus jeunes
       if (ag && ((e.aMin && ag < e.aMin && (t.ageLim || e.aMin >= 35)) || (e.aMax && ag > e.aMax && t.ageLim))) return; // 4.11.1 (Yann) : l'âge autorisé par Ten'Up pour l'épreuve (Senior, 35 ans…)
@@ -2571,7 +2572,7 @@
       : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
-  function tzFicheSet(t, r) { ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
+  function tzFicheSet(t, r) { if (r.stAt && r.eps) t.eps = r.eps; /* 4.85.3 : ta situation sur les épreuves change : toujours la dernière lue */ ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
     if (!NATIVE || !S.tenup.linked) return Promise.resolve();
     return tenupQuery("fiche", { t: t.id, light: quiet ? 1 : 0 }).then(function (r) {
