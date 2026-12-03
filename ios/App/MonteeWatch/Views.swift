@@ -3087,7 +3087,7 @@ struct DayCard: View {
     var head: String {
         var s = "Jour de match"
         if let t = day.time, !t.isEmpty { s += " · " + t }
-        return s
+        return nb(s)
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
