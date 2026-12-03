@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.85.2",
+    VERSION: "4.85.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2415,13 +2415,15 @@
     var best = null, old = null, ag = +tuMe().age || 0;
     (t.eps || []).forEach(function (e) {
       var es = e.sex || T.nameSex(e.name); if (e.dbl || (es && sx && es !== sx)) return;
+      if (e.st === "NON_ELIGIBLE" && !e.ouv) return; // 4.85.3 : pendant les inscriptions, Ten'Up (connecté) dit lui-même que cette épreuve n'est pas pour toi (âge sportif, dames…) ; avant l'ouverture, il répond aussi NON_ELIGIBLE (« débutent le… ») : on la garde
       // 4.43.1 (Yann : Seloncourt absent) : « Senior 19 à 44 ans » n'écarte pas un 45 ans et + quand le tournoi ne limite pas la participation
       // à la catégorie (limiterParticipationCategorieAge) ; une épreuve seniors+ (35 ans et +) reste fermée aux plus jeunes
       if (ag && ((e.aMin && ag < e.aMin && (t.ageLim || e.aMin >= 35)) || (e.aMax && ag > e.aMax && t.ageLim))) return; // 4.11.1 (Yann) : l'âge autorisé par Ten'Up pour l'épreuve (Senior, 35 ans…)
       var et = (e.name || "") + " · " + (e.aud || ""); if (T.youthOnly(et)) return; // 4.9.2 : pas les épreuves jeunes (balle orange, U12…)
       if (e.aMin == null && T.seniorsPlus(et)) { if (!old) old = e; return; } // sans les âges de Ten'Up : seniors+ seulement s'il n'y a rien d'autre // seniors+ : seulement s'il n'y a rien d'ouvert à tous (l'âge n'est pas connu)
       if (!tzRgOk(e.min, e.max, cur)) return;
-      if (!best) best = e;
+      // 4.85.3 (testeur : « +35 ? +45 ? +55 ? ») : entre épreuves seniors+, celle de TA tranche d'âge (la plus haute que ton âge permet)
+      if (!best || (ag && best.aMin >= 35 && e.aMin > best.aMin)) best = e;
     });
     return best || old;
   }
@@ -2454,7 +2456,11 @@
     var td = E.iso(today());
     if (ep && ep.open && ep.open > td) return { k: "soon", txt: "Inscriptions à partir du " + fdate(ep.open).replace(/ \d{4}$/, "") };
     if (cl && close == null) return { k: "closed", txt: /complet/i.test(t.closeWhy || "") ? "Complet : inscriptions closes" : "Inscriptions closes" };
-    if (ep && ep.full) return { k: "wait", txt: "Inscription sur liste d'attente" }; // 4.26.4 (Yann) : ce que Ten'Up affiche quand l'épreuve est pleine
+    // 4.85.3 (Yann : « récupérer le bon statut ») : le libellé que Ten'Up affiche sur TON épreuve, lu sur sa page connectée (« Inscriptions ouvertes »,
+    // « Inscriptions dès le 19/12/2026 », liste d'attente…), tel quel ; sans lui, rien n'est deviné
+    var ou = ep && ep.ouv && ep.ouv.l;
+    if (ou && /attente/i.test(ou)) return { k: "wait", txt: ou };
+    if (ou && /\bd[èe]s le\b|à partir/i.test(ou)) return { k: "soon", txt: ou };
     return null;
   }
   function tzWhy(v) { // la phrase d'Ace, tirée du même calcul : des faits (agenda, distance, sorties du classement), jamais un pronostic
@@ -2570,7 +2576,7 @@
       : '<span class="met-n met-n0">Trouver</span><span class="met-s">' + esc(P.city ? "Autour de " + P.city + ", " + tzKmLab(P.km, 1) : "Ouverts à ton classement, près de chez toi") + "</span>") + '<span class="met-go">' + (sh ? "Trouver le mien ›" : "Chercher ›") + "</span></a>";
     return '<div class="met-g">' + a + b + "</div>";
   }
-  function tzFicheSet(t, r) { ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
+  function tzFicheSet(t, r) { if (r.stAt && r.eps) t.eps = r.eps; /* 4.85.3 : ta situation sur les épreuves change : toujours la dernière lue */ ["ja", "addr", "place", "lat", "lng", "eps", "closing", "opens", "online", "payOnline", "cat", "surf", "cov", "cash", "lots", "tmc", "kind", "payReq", "insReq", "closeWhy", "hours", "balls", "ageLim"].forEach(function (k) { if (r[k] != null && t[k] == null) t[k] = r[k]; }); if (r.ja && r.ja.name && t.ja && !t.ja.name) t.ja.name = r.ja.name; }
   function tzFiche(t, quiet) { // épreuves, clôture, juge-arbitre et lieu lus sur la fiche Ten'Up du tournoi, gardés avec le tournoi trouvé
     if (!NATIVE || !S.tenup.linked) return Promise.resolve();
     return tenupQuery("fiche", { t: t.id, light: quiet ? 1 : 0 }).then(function (r) {
