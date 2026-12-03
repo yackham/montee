@@ -1,4 +1,4 @@
-// 4.88.7 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue, pas la séance à annoter)
+// 4.90.2 (Yann, 3/12 : la notif « Nouvelle séance de tennis » ouvrait Montée sur la dernière page vue, pas la séance à annoter)
 // Chaque notification porte une url montee://open/… et TOUTES passent par openLink (app.js) : notifs programmées par l'app,
 // notifs de la vérification en arrière-plan (iOS, Android), widgets ; app ouverte, en arrière-plan ou fermée.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), vm = require("vm");
@@ -89,7 +89,7 @@ test("« Pars dans 30 min » : l'itinéraire, ouvert après le changement d'écr
 test("fin de l'essai Montée+ : la feuille de fin d'essai sur l'accueil, sinon Soutenir", () => {
   assert.strictEqual(open("montee://open/plus", { trial: {} }).UI.sheetNx.k, "trialEnd");
   assert.deepStrictEqual(open("montee://open/plus").went, ["soutenir"]);
-  // 4.91.0 : 3 jours après l'arrivée, « Ton chemin » : l'aperçu Montée+ de ton cap
+  // 4.94.0 : 3 jours après l'arrivée, « Ton chemin » : l'aperçu Montée+ de ton cap
   const ap = open("montee://open/apercu/cap");
   assert.deepStrictEqual(ap.went, [""]);
   assert.deepStrictEqual(ap.UI.sheetNx, { k: "plusPrev", v: "cap" });

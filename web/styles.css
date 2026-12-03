@@ -5485,6 +5485,30 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .sjg-rl b { display: block; font-weight: 600; }
 .sjg-rl small { display: block; color: var(--muted); font-size: 12.5px; }
 .sjg { display: flex; flex-direction: column; gap: 12px; }
+/* 4.90 : Ton groupe relié à Ten'Up (balle = classement officiel, encarts, recherche) */
+.sheet .kp-enc .sjg-dl > div:first-child { border-top: 0; }
+.sheet .kp-enc .sj-dur { margin-bottom: 12px; }
+.sjt-rk { border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; padding: 6px 2px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex: none; }
+.sjt-rk svg { width: 14px; height: 14px; color: var(--muted); }
+.sjt-up { color: var(--n-ok, var(--gazon)); font-weight: 700; display: inline-flex; align-items: center; gap: 2px; }
+.sjt-up svg { width: 12px; height: 12px; }
+.sjt-ch .rk-tag { font-size: 12.5px; color: var(--muted); margin-left: 4px; }
+.sjt-add, .sjt-ok { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.sjt-ok { color: var(--n-ok, var(--gazon)); background: color-mix(in srgb, var(--n-ok, var(--gazon)) 16%, transparent); }
+.sjt-add svg, .sjt-ok svg { width: 16px; height: 16px; }
+.tq-row[disabled] { opacity: 1; cursor: default; }
+.sjt-sub { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 8px; }
+.sjt-man { font-size: 14px; color: var(--muted); padding: 12px 0; border-top: 1px solid var(--line); }
+.sjt-inl { display: inline; padding: 0; min-height: 0; font-size: inherit; }
+.sjt-wait { display: block; padding: 8px 0 14px; }
+.sjt-tu { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 14px; }
+.sjt-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; padding: 2px 2px 0; }
+.sjt-big .rk-tag { font-size: inherit; }
+.sjt-big .rk-tag::before { width: 12px; height: 12px; margin-right: 8px; vertical-align: 4px; }
+.sjt-dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.sjt-dl > div:first-child { border-top: 0; }
+.sjt-dl span { color: var(--muted); flex: none; }
+.sjt-dl b { text-align: right; font-size: 14.5px; font-weight: 700; }
 .sjg-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sjg-hd .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .sjg-t { font-size: 17px; }
@@ -8482,7 +8506,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wx-rdv { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 16px; }
 .wx-rdv p { margin: 0; font-size: 14.5px; line-height: 1.4; }
 .wx-later { align-self: center; margin-top: 10px; }
-/* 4.91.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas */
+/* 4.94.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas */
 .wx-j1d { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 56px; text-align: center; line-height: 1.1; }
 .wx-j1d small { font-size: 12px; color: var(--muted); }
 .wx-j1d b { font-size: 17px; font-weight: 800; margin-top: 2px; }
