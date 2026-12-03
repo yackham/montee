@@ -713,8 +713,9 @@ struct FormeDetail: View {
                                         .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
                                     Text(m.opp).lineLimit(1)
                                     if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
-                                    if let d = m.d, !d.isEmpty { Text("· " + d).lineLimit(1) }
                                 }.font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
+                                // Yann (3/12) : la date toujours en dessous, sur sa ligne
+                                if let d = m.d, !d.isEmpty { Text(d).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56)).lineLimit(1) }
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                         }
                     }
@@ -756,13 +757,13 @@ struct SetChips: View {
     let score: String
     var body: some View {
         let sets = score.split(separator: " ").map(String.init)
-        HStack(spacing: 4) {
+        HStack(spacing: 7) {
             ForEach(Array(sets.enumerated()), id: \.offset) { _, x in
                 let p = x.split(separator: "-").compactMap { s in Int(s.prefix { c in c.isNumber }) }
                 let won = p.count == 2 && p[0] > p[1]
                 Text(x.replacingOccurrences(of: "-", with: "–")).font(.system(size: 15, weight: won ? .bold : .semibold)).monospacedDigit()
                     .foregroundColor(won ? .white : Color(white: 0.62)).lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .padding(.horizontal, 7).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(won ? 0.14 : 0.05)))
             }
         }
