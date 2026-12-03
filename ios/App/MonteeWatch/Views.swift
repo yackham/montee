@@ -706,7 +706,8 @@ struct FormeDetail: View {
                             if i > 0 { RowLine() }
                             let col: Color = m.r == "V" ? .gazon : .terre
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(m.score.isEmpty ? (m.r == "V" ? "Victoire" : "Défaite") : m.score).font(.system(size: 17, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                                if m.score.isEmpty { Text(m.r == "V" ? "Victoire" : "Défaite").font(.system(size: 17, weight: .bold)) }
+                                else { SetChips(score: m.score).padding(.bottom, 3) }
                                 HStack(spacing: 4) {
                                     Text(m.r).font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
                                         .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
@@ -747,6 +748,24 @@ struct ServiceDetail: View {
                 }
             }
         }.containerBackground(for: .navigation) { AppBackground() }
+    }
+}
+
+/// 4.86 (Yann, 3/12 : « le score est un peu dur à lire ») : un set par case, les sets gagnés en clair, les perdus en gris
+struct SetChips: View {
+    let score: String
+    var body: some View {
+        let sets = score.split(separator: " ").map(String.init)
+        HStack(spacing: 4) {
+            ForEach(Array(sets.enumerated()), id: \.offset) { _, x in
+                let p = x.split(separator: "-").compactMap { Int($0.prefix { $0.isNumber }) }
+                let won = p.count == 2 && p[0] > p[1]
+                Text(x.replacingOccurrences(of: "-", with: "–")).font(.system(size: 15, weight: won ? .bold : .semibold)).monospacedDigit()
+                    .foregroundColor(won ? .white : Color(white: 0.62)).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(won ? 0.14 : 0.05)))
+            }
+        }
     }
 }
 
