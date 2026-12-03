@@ -8604,3 +8604,23 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .kp-ri.ok { color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
 .kp-ri.ko { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--n-ko, var(--terre)) 16%, transparent); }
 .kp-ri.q { color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+
+/* 4.89.0 · sondage WhatsApp des dispos (M2) */
+.kp-pq { padding: 14px 16px 4px; }
+.kp-pq > .q { display: block; font-size: 16px; font-weight: 800; }
+.kp-pq > small { display: block; font-size: 12.5px; color: var(--muted); margin: 2px 0 4px; }
+.kp-po { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.kp-po:last-child { border-bottom: 0; }
+.kp-po .o { flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px var(--muted); }
+.kp-cp { flex: none; border: 0; font: inherit; font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.kp-cp.on { color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
+.kp-steps { margin: 12px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.kp-steps b { color: var(--ink); font-weight: 800; }
+label.kp-cta, label.kp-ask { box-sizing: border-box; }
+.kp-wa { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kp-wa:last-child { border-bottom: 0; }
+.kp-wa b { font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-wa select { flex: none; max-width: 58%; font: inherit; font-size: 16px; border: 0; border-radius: 12px; padding: 8px 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.kp-po .grow { flex: 1; min-width: 0; }
+.kp-steps b, .kp-pq > .q { display: inline !important; font-size: inherit !important; }
+.kp-pq > .q { display: block !important; font-size: 16px !important; }

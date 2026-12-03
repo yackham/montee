@@ -4868,14 +4868,116 @@
       '<span class="n"><small>Dispos</small></span>' + tot.map(function (t) { return '<span class="t ' + (f.need && t < f.need ? "ko" : f.need && t > f.need ? "ok" : "") + '">' + t + "</span>"; }).join("") + "</div></div>";
     var short = U.map(function (r, i) { return { r: r, k: f.need - tot[i] }; }).filter(function (o) { return f.need && o.k > 0 && P.length >= f.need; }).slice(0, 2).map(function (o) { var j = kpJ(c, o.r); return (j ? "J" + j : cap1(kpDay(o.r.d))) + " : " + plural(o.k, "joueur manque", "joueurs manquent") + " pour l'instant."; }).join(" ");
     return { title: "Les dispos", sub: [plural(P.length, "joueur"), plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "),
-      body: grid + '<button class="kp-ask" data-a="kpAsk" data-v="' + esc(c.id) + '">Demander les dispos sur WhatsApp</button>' +
+      body: grid + '<button class="kp-cta" data-a="sheet" data-k="kpPoll" data-v="' + esc(c.id) + '">Préparer le sondage WhatsApp</button>' +
+        '<button class="kp-ask" data-a="sheet" data-k="kpVotes" data-v="' + esc(c.id) + '">Reporter les votes du sondage</button>' +
         '<button class="kp-lk" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">Changer les joueurs</button>' +
         '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" };
   }
-  function kpAskText(c) {
-    var U = kpUp(c), t = "*" + tmNm(kpTeamNm(c)) + " · " + champNm(c) + "*\nVos dispos pour les rencontres :\n";
-    U.forEach(function (r) { var j = kpJ(c, r), o = kpOpp(c, r); t += "\n" + (j ? "J" + j + " · " : "") + cap1(kpDay(r.d)) + " : " + (o.home ? "contre " : "chez ") + o.nm; });
-    return t + "\n\nRépondez-moi avec les dates où vous êtes dispo, merci !";
+
+  // 4.89.0 · M2 : les dispos par sondage WhatsApp (Yann, 4/12). WhatsApp ne laisse pas une app créer le sondage : Montée prépare la question et
+  // une option par rencontre (11 au plus : WhatsApp en accepte 12, la dernière est « Aucune de ces dates »), puis lit sur le téléphone la capture
+  // de « Voir les votes » (Vision sur iPhone, ML Kit sur Android, rien n'est envoyé). Rien n'est reporté sans le toucher « Reporter dans les dispos ».
+  function kpPollU(c) { return kpUp(c).slice(0, 11); }
+  function kpPollQ(c) { return tmNm(kpTeamNm(c)) + " : qui est dispo ?"; }
+  function kpPollOpt(c, r) { var j = kpJ(c, r), o = kpOpp(c, r); return (j ? "J" + j + " · " : "") + kpDay(r.d) + " · " + (o.home ? "à domicile" : "chez " + o.nm); }
+  function kpPollSheet(id) {
+    var c = tmFind(id); if (!c || !c.me) return null;
+    var U = kpPollU(c), cp = UI.kpCp && UI.kpCp.id === String(c.id) ? UI.kpCp.i : null;
+    if (!U.length) return { title: "Ton sondage", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
+    var opt = function (t, i) { return '<div class="kp-po"><span class="o" aria-hidden="true"></span><span class="grow">' + esc(t) + '</span><button class="kp-cp' + (cp === i ? " on" : "") + '" data-a="kpPollCp" data-v="' + esc(c.id + "|" + i) + '" aria-label="Copier : ' + esc(t) + '">' + (cp === i ? "Copié" : "Copier") + "</button></div>"; };
+    return { title: "Ton sondage", sub: (U.length > 1 ? "Les " + U.length + " prochaines rencontres" : "La prochaine rencontre") + ", une option par date.",
+      body: '<div class="kp-blk kp-pq"><b class="q">' + esc(kpPollQ(c)) + '</b><small>Plusieurs réponses possibles</small>' + U.map(function (r, i) { return opt(kpPollOpt(c, r), i); }).join("") + opt("Aucune de ces dates", U.length) + "</div>" +
+        '<button class="kp-cta" data-a="kpPollGo" data-v="' + esc(c.id) + '">Copier la question et ouvrir WhatsApp</button>' +
+        '<ol class="kp-steps"><li>Dans le groupe : <b>+</b> puis <b>Sondage</b>.</li><li>Colle la question, puis touche <b>Copier</b> sur chaque option et colle-la.</li><li>Active <b>Plusieurs réponses</b>.</li></ol>' +
+        '<p class="kp-note">WhatsApp ne laisse pas une app créer le sondage à ta place : Montée te prépare le texte, tu le poses en 20 secondes. Quand l\'équipe a voté : « Voir les votes », une capture d\'écran, puis « Reporter les votes du sondage » dans les dispos.</p>' };
+  }
+  function kpCopy(t, ok) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (ok) ok(); }, function () { toast("Copie impossible sur ce téléphone."); }); else toast("Copie impossible sur ce téléphone."); }
+  // Lecture des lignes de la capture (triées de haut en bas, plusieurs captures à la suite) : une ligne d'option ouvre sa section, les noms qui
+  // suivent ont voté pour elle. Ignorés : nombre de votes, heures, dates de vote, la question, les boutons de WhatsApp.
+  function kpVoParse(c, shots) {
+    var U = kpPollU(c), seen = {}, cur = null, more = false, q = kpNk(kpPollQ(c)), labs = U.map(function (r) { return kpNk(kpPollOpt(c, r)); });
+    var MO = ["janv", "fevr", "mars", "avr", "mai", "juin", "juil", "aout", "sept", "oct", "nov", "dec"];
+    var optOf = function (t) {
+      var k = kpNk(t); if (/^aucune/.test(k) || /^none/.test(k)) return "none";
+      var m = /^J\s?(\d{1,2})\b/i.exec(String(t).trim()); if (m) { var r = U.filter(function (x) { return String(kpJ(c, x)) === m[1]; })[0]; if (r) return r.id; }
+      var d = /\b(\d{1,2})\s*(janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)/i.exec(t);
+      if (d) { var mo = MO.indexOf(kpNk(d[2]).slice(0, 4).replace(/^(mai|mar|jui|aou|sep|nov|dec|oct|avr|jan|fev)./, "$1")); var r2 = U.filter(function (x) { var y = E.parseDate(String(x.d).slice(0, 10)); return y.getDate() === +d[1] && (mo < 0 || MO[y.getMonth()].slice(0, 3) === kpNk(d[2]).slice(0, 3)); })[0]; if (r2) return r2.id; }
+      return null;
+    };
+    shots.forEach(function (L) {
+      (L || []).slice().sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); }).forEach(function (l) {
+        var t = String(l.t || "").trim(), k = kpNk(t); if (k.length < 2) return;
+        if (/^(voir tout|see all|tout afficher|show all)/i.test(t)) { more = true; return; }
+        var o = optOf(t); if (o) { cur = o; return; }
+        if (k === q || (q.length > 8 && q.indexOf(k) === 0) || k.indexOf("quiestdispo") >= 0) return;
+        if (k.length > 2 && labs.some(function (x) { return x.indexOf(k) >= 0; })) return; // option coupée sur 2 lignes (« chez » / « AS Vallon 1 »)
+        if (/\bvotes?\b|^\d+$|\d{1,2}[:h]\d{2}|aujourd|^hier|today|yesterday|sondage|^poll|plusieurs r|details|détails|^(lun|mar|mer|jeu|ven|sam|dim)\.?\s*\d|^\d{1,2}\/\d{1,2}|a domicile|^chez |^\W+$/i.test(t)) return;
+        if (!cur) return;
+        var me = /^(vous|you|moi)$/i.test(t), key = me ? "@me" : k, s = seen[key] || (seen[key] = { nm: me ? "Toi" : t, o: {} });
+        s.o[cur] = true;
+      });
+    });
+    return { seen: seen, more: more };
+  }
+  // À qui est ce nom WhatsApp : d'abord ce que tu as choisi une fois (mémorisé), puis prénom + nom, puis le nom seul, puis le prénom s'il est unique.
+  function kpVoWho(c, key, nm) {
+    if (key === "@me") return kpPid() || null;
+    var K = kpGet(c), w = (K.wa || {})[key]; if (w) return w === "x" ? "x" : w;
+    var P = kpPl(c), tk = String(nm).split(/\s+/).map(kpNk).filter(function (x) { return x.length > 1; }); if (!tk.length) return null;
+    var sc = P.map(function (p) { var pt = String(p.n || "").split(/\s+/).map(kpNk).filter(Boolean), hit = tk.filter(function (x) { return pt.indexOf(x) >= 0; }).length; return { p: p, s: hit >= 2 ? 3 : hit && tk.length === 1 ? 1 : hit ? 2 : 0 }; }).filter(function (x) { return x.s; });
+    var best = Math.max.apply(null, sc.map(function (x) { return x.s; }).concat([0])), top = sc.filter(function (x) { return x.s === best; });
+    return top.length === 1 ? String(top[0].p.id) : null;
+  }
+  function kpVoRes(c) {
+    var V = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null; if (!V) return null;
+    var U = kpPollU(c), out = {}, unk = [];
+    Object.keys(V.seen).forEach(function (key) {
+      var s = V.seen[key], pid = kpVoWho(c, key, s.nm);
+      if (pid === "x") return; if (!pid) { unk.push({ key: key, nm: s.nm }); return; }
+      var a = out[pid] || (out[pid] = { wa: s.nm, v: {} });
+      U.forEach(function (r) { if (s.o[r.id]) a.v[r.id] = 1; else if (a.v[r.id] == null) a.v[r.id] = 0; });
+    });
+    return { U: U, out: out, unk: unk, more: V.more, n: V.n };
+  }
+  function kpVotesSheet(id) {
+    var c = tmFind(id); if (!c || !c.me) return null;
+    var V = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null, P = kpPl(c);
+    var pick = '<label class="kp-' + (V ? "ask" : "cta") + '" style="cursor:pointer;text-align:center">' + (UI.kpVoBusy ? RALLY + " Lecture de la capture…" : V ? "Ajouter une capture" : "Choisir la capture des votes") + '<input type="file" accept="image/*" multiple data-a="kpVoFile" data-v="' + esc(c.id) + '" hidden></label>';
+    var how = '<ol class="kp-steps"><li>Dans WhatsApp, ouvre le sondage et touche <b>Voir les votes</b>.</li><li>Fais une capture d\'écran, et une 2e si la liste est longue.</li><li>Choisis-les ici : Montée les lit sur ton téléphone.</li></ol>';
+    if (!V) return { title: "Les votes du sondage", sub: "Lus sur ta capture, sur ton téléphone. Rien n'est envoyé.", body: how + pick };
+    var R = kpVoRes(c), U = R.U, nIn = Object.keys(R.out).length;
+    var rowsP = P.filter(function (p) { return R.out[String(p.id)]; }).concat(P.filter(function (p) { return !R.out[String(p.id)]; }));
+    var cell = function (v) { return '<span class="kp-c" aria-hidden="true"><i class="' + (v === 1 ? "y" : v === 0 ? "n" : "") + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></span>"; };
+    var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
+      rowsP.map(function (p) { var o = R.out[String(p.id)], sub = !o ? "pas voté" : kpNk(o.wa) && kpNk(o.wa) !== kpNk(kpNm(p)) && !kpMe(p) ? "« " + o.wa + " » sur WhatsApp" : kpRk(p) || ""; return '<span class="n"><b>' + esc(kpNm(p)) + "</b><small>" + esc(sub) + "</small></span>" + U.map(function (r) { return cell(o ? o.v[r.id] : null); }).join(""); }).join("") + "</div></div>";
+    var opts = '<option value="">À qui est ce nom ?</option>' + P.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(kpNm(p)) + "</option>"; }).join("") + '<option value="x">Personne de l\'équipe</option>';
+    var unk = R.unk.length ? '<div class="kp-st">Noms à reconnaître <small>une seule fois</small></div><div class="kp-blk">' + R.unk.map(function (u) { return '<div class="kp-wa"><b>' + esc(u.nm) + '</b><select data-kp="wa" data-v="' + esc(c.id) + '" data-w="' + esc(u.key) + '" aria-label="' + esc("À qui est « " + u.nm + " » ?") + '">' + opts + "</select></div>"; }).join("") + "</div>" : "";
+    var none = !nIn && !R.unk.length;
+    return { title: "Les votes du sondage", sub: "Lus sur ta capture, sur ton téléphone. Rien n'est envoyé.",
+      body: (none ? '<p class="kp-note">Je n\'ai pas trouvé de vote sur cette capture. Vérifie que c\'est bien l\'écran « Voir les votes », avec les dates du sondage préparé par Montée.</p>' :
+        '<div class="kp-st">Ce que j\'ai lu <small>' + nIn + " joueur" + (nIn > 1 ? "s" : "") + " sur " + P.length + "</small></div>" + grid) + unk +
+        (R.more ? '<p class="kp-note">WhatsApp a replié une liste (« Voir tout ») : ouvre-la et ajoute sa capture pour ne rater personne.</p>' : "") +
+        (nIn ? '<button class="kp-cta" data-a="kpVoApply" data-v="' + esc(c.id) + '">Reporter dans les dispos</button>' : "") + pick +
+        '<p class="kp-note">« Aucune de ces dates » = pas dispo partout. Ne pas avoir coché une date = pas dispo ce jour-là. Qui n\'a pas voté garde ses cases. Un nom que je ne reconnais pas, je te demande à qui il est, une seule fois.</p>' };
+  }
+  function kpVoFiles(cid, files) {
+    var c = tmFind(cid); if (!c) return;
+    if (!(Tenup && NATIVE && Tenup.readText)) { toast("La lecture de capture marche dans l'app Montée, sur ton téléphone."); return; }
+    UI.kpVoBusy = true; render();
+    var F = [].slice.call(files || []), shots = [];
+    var next = function (i) {
+      if (i >= F.length) {
+        UI.kpVoBusy = false;
+        var prev = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null, all = (prev ? prev.shots : []).concat(shots), P = kpVoParse(c, all);
+        UI.kpVo = { id: String(c.id), shots: all, seen: P.seen, more: P.more, n: all.length };
+        haptic("light"); render(); return;
+      }
+      var fr = new FileReader();
+      fr.onload = function () { var b = String(fr.result || "").split(",")[1] || ""; Tenup.readText({ base64: b }).then(function (r) { shots.push((r && r.lines) || []); next(i + 1); }, function () { next(i + 1); }); };
+      fr.onerror = function () { next(i + 1); };
+      fr.readAsDataURL(F[i]);
+    };
+    next(0);
   }
 
   // ——— L'effectif, sur la fiche de l'équipe
@@ -16570,6 +16672,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.13 : la saison d'une équipe (qui joue, dispos, compo d'Ace, convocation)
     kpWho: function (v) { return kpWhoSheet(v); },
     kpDz: function (v) { return kpDzSheet(v); },
+    kpPoll: function (v) { return kpPollSheet(v); },
+    kpVotes: function (v) { return kpVotesSheet(v); },
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
@@ -25461,7 +25565,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpAv: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}), v = a[x[2]]; if (v === 1) a[x[2]] = 0; else if (v === 0) delete a[x[2]]; else a[x[2]] = 1; save(); haptic("light"); render(); },
     kpAvSet: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}); if (x[3] === "q") delete a[x[2]]; else a[x[2]] = +x[3]; save(); haptic("light"); render(); },
     kpReset: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c); if (K.cp) delete K.cp[x[1]]; delete (UI.kpTxt || {})[el.dataset.v]; save(); render(); },
-    kpAsk: function (el) { var c = tmFind(el.dataset.v); if (c) window.open("https://wa.me/?text=" + encodeURIComponent(kpAskText(c)), "_system"); },
+    kpPollCp: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var U = kpPollU(c), i = +x[1], t = i < U.length ? kpPollOpt(c, U[i]) : "Aucune de ces dates"; kpCopy(t, function () { UI.kpCp = { id: String(c.id), i: i }; haptic("light"); render(); }); },
+    kpPollGo: function (el) { var c = tmFind(el.dataset.v); if (!c) return; kpCopy(kpPollQ(c), function () { toast("Question copiée : colle-la dans le sondage."); setTimeout(function () { window.open(NATIVE ? "whatsapp://" : "https://web.whatsapp.com/", "_system"); }, 400); }); },
+    kpVoApply: function (el) { var c = tmFind(el.dataset.v); if (!c) return; var R = kpVoRes(c); if (!R) return; var K = kpGet(c), n = 0; Object.keys(R.out).forEach(function (pid) { R.U.forEach(function (r) { var v = R.out[pid].v[r.id]; if (v == null) return; var a = K.av[r.id] || (K.av[r.id] = {}); a[pid] = v; }); n++; }); save(); delete UI.kpVo; haptic("success"); toast(plural(n, "joueur") + " reporté" + (n > 1 ? "s" : "") + " dans les dispos."); UI.sheet = { k: "kpDz", v: String(c.id) }; render(); },
     kpRelance: function (el) {
       var x = el.dataset.v.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!r) return;
       var av = kpAv(c, r.id), Q = kpPl(c).filter(function (p) { return av[p.id] == null && !kpMe(p); }), o = kpOpp(c, r);
@@ -26134,6 +26240,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   });
   app.addEventListener("change", function (ev) {
     var el = ev.target;
+    if (el.dataset.kp === "wa") { var cw = tmFind(el.dataset.v); if (cw && el.value) { var Kw = kpGet(cw); (Kw.wa || (Kw.wa = {}))[el.dataset.w] = el.value; save(); haptic("light"); render(); } return; } // 4.89.0 : nom WhatsApp → joueur, mémorisé
     if (el.dataset.kp === "s" || el.dataset.kp === "d") { if (el.value) { if (el.dataset.kp === "s") kpSetSlot(el.dataset.v, +el.dataset.i, el.value); else kpSetDbl(el.dataset.v, +el.dataset.i, el.value); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; haptic("light"); render(); } return; } // 4.13
     if (el.dataset.kp === "rdv" || el.dataset.kp === "deb") { var kx2 = el.dataset.v.split("|"), kc = tmFind(kx2[0]); if (kc) { var KK = kpGet(kc), cv0 = kpCv(kc, (kc.renc || []).filter(function (y) { return String(y.id) === kx2[1]; })[0] || { id: kx2[1], d: "" }); KK.cv = KK.cv || {}; KK.cv[kx2[1]] = Object.assign({}, KK.cv[kx2[1]] || {}, { rdv: cv0.rdv, deb: cv0.deb }); KK.cv[kx2[1]][el.dataset.kp] = el.value; save(); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; render(); } return; }
     if ((el.id === "dza-f" || el.id === "dza-t") && UI.dza) { UI.dza[el.id === "dza-f" ? "from" : "to"] = String(el.value || "").slice(0, 5); render(); return; } // 4.10
@@ -26192,6 +26299,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (el.dataset.a === "notifSwitch") {
       if (el.checked) { delete S.notifOff; askNotif(); } else { S.notif = false; S.notifOff = 1; save(); if (LN) LN.cancel({ notifications: [1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1200, 1201, 1202, 1400].map(function (i) { return { id: i }; }) }).catch(function () {}); lastPlanKey = ""; lastTimingKey = ""; lastCoachKey = ""; try { syncNative(); } catch (e) {} render(); }
     } else if (el.dataset.a === "pdfFile" && el.files && el.files[0]) { importPdfFile(el.files[0]);
+    } else if (el.dataset.a === "kpVoFile" && el.files && el.files.length) { kpVoFiles(el.dataset.v, el.files); el.value = "";
     } else if (el.dataset.a === "trImpPdf" && el.files && el.files.length) { impPdfFiles(el.files); el.value = "";
     } else if (el.dataset.a === "importFile" && el.files && el.files[0]) {
       var fr = new FileReader();
