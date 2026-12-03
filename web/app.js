@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.2",
+    VERSION: "4.88.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11059,7 +11059,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (STORE) {
       s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : (tr ? "Essayer 1 mois offert · " : "S'abonner · ") + esc(cur.name))) + "</button>" +
         (cur.id !== "plus_vie" ? '<span class="small pw-price">' + (tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu résilies pendant l'essai" : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</span>" : "");
-      if (!(SP.kids || []).length) s += '<button class="linkbtn sup-par" data-a="supParents">Ce sont tes parents qui paient ? Leur envoyer ›</button>'; // 4.87.0 (maquette M5) ; 4.88.2 : pas pour un parent qui suit son enfant
       s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
@@ -25456,12 +25455,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       else if (!S.matches.length || stack.length < 2) { toast("Profil enregistré."); go(""); } else { toast("Profil enregistré."); back(); }
     },
     // 4.87.0 (maquette M5) : un message tout prêt pour les parents (ce que c'est, le prix, l'essai), envoyé par la feuille de partage du téléphone
-    supParents: function () {
-      var P = function (id) { return CONFIG.PRODUCTS.filter(function (p) { return p.id === id; })[0]; }, sa = P("plus_saison"), mo = P("plus_mois"), price = function (p) { return (UI.supPrices && UI.supPrices[p.id]) || p.price; }; // même prix que la page
-      var tr = supTrial("plus_saison");
-      shareText("J'utilise Montée pour suivre mon classement de tennis. Avec Montée+, Ace (le coach de l'app) me prépare chaque match et me dit mes chances de monter." +
-        (sa ? " C'est " + price(sa) + " par an" + (mo ? " ou " + price(mo) + " par mois" : "") + (tr ? ", avec 1 mois offert pour essayer" : "") + ", résiliable à tout moment." : "") + " Tu veux bien me l'offrir ?");
-    },
     wConnect: function () { location.hash = "#/tenup"; setTimeout(nativeConnect, 60); }, // 4.87.0 (M1)
     skipImport: function () { UI.draft = null; if (!S.profile.rank) { UI.afterProfil = "match/new"; go("profil"); return; } S.onboarded = true; save(); go("match/new"); },
     palTab: function (el) { UI.palTab = el.dataset.v; render(); },
