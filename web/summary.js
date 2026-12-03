@@ -1,7 +1,7 @@
 /* Montée — résumé d'un import Ten'Up pour les notifications.
    Utilisé dans l'app (premier plan) et par l'app iPhone en arrière-plan (JavaScriptCore,
    sans page web) : ne dépend que de MonteeEngine et MonteeTenup.
-   monteeSummary(payload, state) → JSON { title, body, state } ou { state } s'il n'y a rien de neuf. */
+   monteeSummary(payload, state) → JSON { title, body, url, state } ou { state } s'il n'y a rien de neuf. */
 (function (root) {
   "use strict";
   var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -68,10 +68,10 @@
       var a = before[k], b = after[k]; if (!a || !b || a.st === b.st || a.st === "lock" || b.st === "lock") return;
       var L = CPL[k], line = b.v + " sur " + b.n + " " + L[1] + ", un " + curL + " en " + L[2] + " " + Math.round(b.e) + ".";
       var t = b.st === "fort" ? L[0] + " devient un point fort" : b.st === "faible" ? L[0] + " passe à travailler" : a.st === "faible" ? "Ton profil a bougé : " + L[0] + " passe dans la norme" : L[0] + " n'est plus un point fort";
-      out.push({ title: t.charAt(0).toUpperCase() + t.slice(1), body: line + " Touche pour voir ta fleur." });
+      out.push({ title: t.charAt(0).toUpperCase() + t.slice(1), body: line + " Touche pour voir ta fleur.", url: "montee://open/competiteur" });
     });
     if (!out.length) return [];
-    if (!plus) return [{ title: "Ton profil de compétiteur a bougé", body: (out.length > 1 ? out.length + " de tes compétences ont changé" : "Une de tes compétences a changé") + " avec tes derniers matchs. Découvre laquelle avec Montée+." }];
+    if (!plus) return [{ title: "Ton profil de compétiteur a bougé", body: (out.length > 1 ? out.length + " de tes compétences ont changé" : "Une de tes compétences a changé") + " avec tes derniers matchs. Découvre laquelle avec Montée+.", url: "montee://open/competiteur" }];
     return out.slice(0, 2);
   }
   // 4.44.2 (Yann, 30/11 : même notif reçue 2 fois, avec et sans point) : LE texte de la notification d'un joueur suivi,
@@ -108,7 +108,7 @@
   // Plusieurs joueurs suivis ont joué : une seule notification qui les regroupe (hors limite « Combien »)
   function folGroup(notes) {
     if (notes.length < 2) return notes;
-    return [{ title: notes.length + " joueurs que tu suis ont joué", body: notes.map(function (n) { return n.short; }).join(" · ") + ".", ess: true }];
+    return [{ title: notes.length + " joueurs que tu suis ont joué", body: notes.map(function (n) { return n.short; }).join(" · ") + ".", ess: true, url: "montee://open/faf?tab=suivis" }];
   }
   // 3.44.2 : « le vainqueur de A / B » : leur match est sur Ten'Up, on te dit contre qui tu joues
   function invSc(sc) { return String(sc || "").replace(/(\d{1,2})\s*([-\/])\s*(\d{1,2})/g, function (_, a, s, b) { return b + "-" + a; }); }
@@ -123,7 +123,7 @@
         if (!r) return;
         w.done = true;
         var won = r.result === "V", win = won ? w.n : nameCase(w.vs), lose = won ? nameCase(w.vs) : w.n, sc = won ? r.score : invSc(r.score);
-        out.push({ title: w.lab + " : tu joues " + win, body: "Il a battu " + lose + (sc ? " " + sc : "") + ". Voir l'analyse dans Montée." });
+        out.push({ title: w.lab + " : tu joues " + win, body: "Il a battu " + lose + (sc ? " " + sc : "") + ". Voir l'analyse dans Montée.", url: w.t ? "montee://open/tournoi/" + w.t : "montee://open/tournoi" });
       });
     });
     return { notes: out, watch: W };
@@ -182,9 +182,9 @@
       var fresh = o.last ? rows.filter(function (r) { return r.date > o.last; }) : [];
       var when = o.w ? " Ton match : " + o.w + "." : "";
       if (skip.indexOf(String(x.id)) < 0) {
-        if (ri != null && ro != null && ri !== ro) out.push({ title: o.n + (ri > ro ? " est monté " : " est descendu ") + rank, body: "Il était " + o.r + "." + when, ess: true, who: o.n });
-        else if (fresh.length === 1) { var r = fresh[0]; out.push({ title: o.n + (r.result === "V" ? " a gagné " : " a perdu ") + agoTx(r.date), body: "Contre un " + r.oppRank + (r.score ? ", " + r.score : "") + "." + when + " Tes chances sont à jour dans Montée.", ess: true, who: o.n }); }
-        else if (fresh.length > 1) { var v = fresh.filter(function (r) { return r.result === "V"; }).length; out.push({ title: o.n + " a joué " + fresh.length + " matchs", body: v + " gagné" + (v > 1 ? "s" : "") + ", " + (fresh.length - v) + " perdu" + (fresh.length - v > 1 ? "s" : "") + "." + when, ess: true, who: o.n }); }
+        if (ri != null && ro != null && ri !== ro) out.push({ title: o.n + (ri > ro ? " est monté " : " est descendu ") + rank, body: "Il était " + o.r + "." + when, ess: true, who: o.n, url: "montee://open/joueur/" + x.id });
+        else if (fresh.length === 1) { var r = fresh[0]; out.push({ title: o.n + (r.result === "V" ? " a gagné " : " a perdu ") + agoTx(r.date), body: "Contre un " + r.oppRank + (r.score ? ", " + r.score : "") + "." + when + " Tes chances sont à jour dans Montée.", ess: true, who: o.n, url: "montee://open/joueur/" + x.id }); }
+        else if (fresh.length > 1) { var v = fresh.filter(function (r) { return r.result === "V"; }).length; out.push({ title: o.n + " a joué " + fresh.length + " matchs", body: v + " gagné" + (v > 1 ? "s" : "") + ", " + (fresh.length - v) + " perdu" + (fresh.length - v > 1 ? "s" : "") + "." + when, ess: true, who: o.n, url: "montee://open/joueur/" + x.id }); }
       }
       snap[x.id] = { n: o.n, r: rank || o.r, last: rows[0] ? rows[0].date : o.last, w: o.w };
     });
@@ -198,7 +198,7 @@
     if (!w || st.sv == null) return null;
     var n0 = st.sv, n = n0 + w, rec = st.rec || null, mo = today.getFullYear() + "-" + (today.getMonth() + 1);
     var recL = rec ? (rec.y - 1) + "-" + String(rec.y).slice(2) : "";
-    if (rec && rec.n >= 5 && n0 <= rec.n && n > rec.n) return { title: "Record battu : " + n + " victoires cette saison", body: "Ton ancien record : " + rec.n + " en " + recL + ". Et la saison n'est pas finie.", jal: mo };
+    if (rec && rec.n >= 5 && n0 <= rec.n && n > rec.n) return { title: "Record battu : " + n + " victoires cette saison", body: "Ton ancien record : " + rec.n + " en " + recL + ". Et la saison n'est pas finie.", jal: mo, url: "montee://open/victoires" };
     if (st.jalM === mo) return null;
     var hit = JAL.filter(function (j) { return n0 < j && n >= j; }).pop(); if (!hit) return null;
     var body = "";
@@ -206,7 +206,7 @@
       var start = E.parseDate(from), days = Math.max(14, (today - start) / 864e5), eta = new Date(today.getTime() + (rec.n + 1 - n) / (n / days) * 864e5);
       body = "Ton record : " + rec.n + " en " + recL + "." + (eta < new Date(y0, 7, 31) ? " À ce rythme, tu le bats en " + MOIS[eta.getMonth()] + "." : " Il t'en manque " + (rec.n + 1 - n) + " pour le battre.");
     } else body = rec && rec.n ? "Ton record (" + rec.n + " en " + recL + ") est déjà battu : chaque victoire l'allonge." : "Depuis le 1er septembre.";
-    return { title: hit + "e victoire de la saison", body: body, jal: mo };
+    return { title: hit + "e victoire de la saison", body: body, jal: mo, url: "montee://open/victoires" };
   }
   // opts.at8 (4.18.1, iPhone) : entre 21 h et 8 h, on prépare quand même les notifications ; l'iPhone les montre à 8 h.
   // Sans ça, une nouveauté trouvée la nuit (iOS relance surtout la nuit, en charge) était lue à l'ouverture de Montée et jamais notifiée.
@@ -280,7 +280,7 @@
       if (onlyD && lost <= 0) {
         // 3.49 (Montée+) : … ou pour le bilan du coach, une seule fois par défaite
         if (!st.plus || fresh.length !== 1) return stOnly();
-        var o4 = { title: "Défaite contre " + who(f) + " homologuée", body: "Elle ne te coûte aucun point. Ton bilan du coach est à jour : ce qui a coincé et quoi changer la prochaine fois ›", state: JSON.stringify(Object.assign({}, JSON.parse(newState), { status: p.status, total: tot })) };
+        var o4 = { url: "montee://open/coach", title: "Défaite contre " + who(f) + " homologuée", body: "Elle ne te coûte aucun point. Ton bilan du coach est à jour : ce qui a coincé et quoi changer la prochaine fois ›", state: JSON.stringify(Object.assign({}, JSON.parse(newState), { status: p.status, total: tot })) };
         return fin(o4, more);
       }
       if (fresh.length > 1) title = fresh.length + " nouveaux matchs sur Ten'Up";
@@ -289,7 +289,7 @@
       if (fresh.length === 1) body = "Contre " + who(f) + ". " + body;
     }
     if (fresh.length === 1) body = (body ? body + " " : "") + "Raconte-le en 20 s ?";
-    var o2 = { title: title, body: body, state: JSON.stringify(Object.assign({}, JSON.parse(newState), { status: p.status, total: tot })) };
+    var o2 = { title: title, body: body, url: "montee://open/annoter", state: JSON.stringify(Object.assign({}, JSON.parse(newState), { status: p.status, total: tot })) };
     return fin(o2, more);
   }
 
