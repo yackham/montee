@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.90.3",
+    VERSION: "4.93.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6364,7 +6364,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
-      var hero0 = heroHtml(c); sjH = sjHomeHtml();
+      var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + combatHtml(c) + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
@@ -6511,15 +6511,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hidH = prefsOf("home").hidden;
       s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
       var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sjH || todayTd;
-      s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : "");
+      s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
       B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
       var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
+      if (fr1) sm4 = wk4 = "";
       B.semaine = ""; B.week = ""; B.weekEnd = sm4 || wk4 ? '<h2 class="h3sec">Cette semaine</h2>' + sm4 + wk4 : "";
     }
     if (SK) { // 4.17 (Yann) : sur son profil, seulement le suivi des points (son classement, son temps de match, ses points à défendre)
       var kB = { tiles: 1, week: 1, defendAl: 1, drops: 1 }; Object.keys(B).forEach(function (k) { if (!kB[k]) B[k] = ""; }); X = {};
       s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
-    } else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd || "") + '<a class="linkbtn perso-btn3"');
+    } else if (fr1) s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
+    else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd || "") + '<a class="linkbtn perso-btn3"');
     s += '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>';
     return s + "</div>" + tabbar("home");
   };
@@ -11548,7 +11550,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var list = qaList(), done = UI.qaDone && Date.now() - UI.qaDone.at < 6000 ? UI.qaDone : null;
     if (fresh && list.length) { var f0 = list[0], nOld = (ctx().proj.matches || []).filter(function (m) { return m.id !== f0.id && !m.wo && !m.dbl && (m.result === "V" || m.result === "D"); }).length; // même compte que la carte « Ton palmarès est là »
       return '<button class="card qa1 qa-fresh" data-a="qaOpen"><span class="eyebrow">À faire · 1</span><span class="qa1-r"><b>Annote ton dernier match<small class="qa1-more">' + (f0.result === "V" ? "Victoire" : "Défaite") + " contre " + esc(f0.opp && !isAnon(f0.opp) ? nameCase(f0.opp) : "un " + f0.oppRank) + " · surface, raquette, ressenti</small></b>" + '<span class="qa1-go">20 s ' + I.next + "</span></span>" +
-        (nOld ? '<span class="small qa-fn">' + (nOld > 1 ? "Tes " + nOld + " autres matchs" : "Ton autre match") + " ? Pas besoin : Montée a déjà l'essentiel. Tu pourras les compléter quand tu veux depuis Activité.</span>" : "") + "</button>"; }
+        (nOld ? '<span class="small qa-fn">' + (nOld > 1 ? "Tes " + nOld + " autres matchs" : "Ton autre match") + " ? Pas besoin" + (fresh ? ". Une fois celui-ci annoté, ta séance du jour et ta semaine arrivent ici." : " : Montée a déjà l'essentiel. Tu pourras les compléter quand tu veux depuis Activité.") + "</span>" : "") + "</button>"; }
     if (!list.length) return done ? '<div class="card qa qa-end">' + I.check + '<span><b>Tes matchs récents sont annotés.</b><span class="small" style="color:inherit;opacity:.75;display:block">Montée s\'en sert pour tes stats.</span></span></div>' : "";
     var m = list[0];
     return '<button class="card qa1" data-a="qaOpen"><span class="eyebrow">' + (done ? I.check + " " + esc(done.label) + " : annoté · " : "") + "Annote " + (list.length > 1 ? "tes " + list.length + " matchs" : "ton match") + '</span><span class="qa1-r"><b>' + (m.result === "V" ? "Victoire" : "Défaite") + " contre " + esc(m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "un " + m.oppRank) + (list.length > 1 ? '<small class="qa1-more"> et ' + (list.length === 2 ? "1 autre" : list.length - 1 + " autres") + "</small>" : "") + '</b><span class="qa1-go">Annoter · 20 s ' + I.next + "</span></span></button>";
@@ -12087,14 +12089,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.38.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
   function aceOnce(root) {
     var sc = root.querySelector ? root.querySelector("#app .screen") || root.querySelector(".screen") : null; if (!sc) return;
-    // 4.90.3 (Yann, 3/12 : Ace une seule fois par écran) : l'Ace de l'illustration en tête (fiche d'un match, départ et fin du match en direct)
+    // 4.93.1 (Yann, 3/12 : Ace une seule fois par écran) : l'Ace de l'illustration en tête (fiche d'un match, départ et fin du match en direct)
     // reste ; la bulle qui suit garde son texte, sans 2e tête
     var seen = false, keep = sc.querySelector(".ace-prio .ace-peek .cbl-b, .hx-ill .cbl-b, .dx-hero .dx-acep .cbl-b");
     Array.prototype.forEach.call(sc.querySelectorAll(".ace-off, .ace-gone"), function (el) { el.classList.remove("ace-off", "ace-gone"); });
     // 4.88.0 (Yann, maquette M6 validée le 3/12) : sur l'accueil, Ace parle en haut (barre) : les cartes de classement (Tu montes, la sortie) n'ont plus sa tête, leur texte reste
     if (sc.querySelector(".ace-hd .cbl-b")) Array.prototype.forEach.call(sc.querySelectorAll(".card.hero .h3-ace, .card.hero .ace-peek"), function (el) { el.classList.add("ace-off"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.90.3 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.1 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }
@@ -16106,7 +16108,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (s1) sh.push(s1 + ".");
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
-    else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) sh.push("Pour te maintenir, il te manque " + plural(-p.margin, "point") + ".");
+    else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0 && !freshStart()) sh.push("Pour te maintenir, il te manque " + plural(-p.margin, "point") + ".");
+    // 4.93.0 (Yann, maquette accueil du 1er jour validée le 4/12) : au 1er jour, les points qui manquent sont dits par Ace et la carte Sortie, pas une 3e fois ici
     // 4.55.1 (Yann, 1/12) : plus de « Il te manque N points pour monter le … » : la carte Sortie de Ton classement le dit déjà
     else if (d.norme && p.status !== "top" && bub !== "up" && d.norme - d.total <= 0) sh.push("Tu as les points pour " + (d.label || nextL) + ".");
     var mood = (F && F.streak.n >= 3) ? (F.streak.r === "V" ? "joie" : "decue") : (lvl != null && lvl > cur) || up ? "joie" : dn || (lvl != null && lvl < cur) ? "reflexion" : "repos";
