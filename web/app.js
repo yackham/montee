@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.90.2",
+    VERSION: "4.91.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4819,7 +4819,8 @@
     return '<h2 class="tm-gh">L\'effectif</h2><div class="card kp-eff"><span class="eyebrow">' + plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small></span>" +
       (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match…</span>' : "") + (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
       (U.length ? '<button class="kp-more" data-a="sheet" data-k="kpDz" data-v="' + esc(c.id) + '"><span>Les dispos, rencontre par rencontre</span><span aria-hidden="true">›</span></button>' : "") +
-      '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button></div>' +
+      '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
+      '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button></div>' +
       '<p class="kp-note kp-pn">Carré : un simple, rond : un double, dans ce championnat. Vert : gagné, orangé : perdu.' + (anyMv ? " Flèche : son classement à la sortie du " + JOURS[rel.getDay()] + " " + dN(rel) + " " + MOIS[rel.getMonth()] + " (simulation Ten'Up)." : "") + (anyB ? "<br>Brûlé (d'après la feuille de match Ten'Up) : il a déjà assez joué dans cette équipe ou une plus forte du club pour ne plus pouvoir jouer dans une équipe de numéro plus grand. Le nombre de rencontres dépend du règlement du championnat." : "") + "</p>";
   }
 
@@ -4984,7 +4985,21 @@
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
     var n = (c.teams || []).length;
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." + (al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
-    return t + "\n\nConfirmez-moi votre présence.\n\nCompo faite avec Montée, l'app tennis des compétiteurs : montennis.netlify.app";
+    return t + "\n\nConfirmez-moi votre présence.\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montennis.netlify.app";
+  }
+  // 4.91.0 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
+  // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
+  function kpInvMsg() {
+    return "Salut l'équipe 🎾\nJe fais nos compos et nos convocations avec Montée, une app gratuite (iPhone et Android).\n\nBranchée sur votre compte Ten'Up, elle vous montre vos matchs d'équipe, votre classement recalculé après chaque rencontre et ce que chaque match vous rapporte.\n\n👉 montennis.netlify.app";
+  }
+  function kpInvSheet(id) {
+    var c = tmFind(id); if (!c) return null;
+    var k = "inv|" + c.id, txt = (UI.kpTxt || {})[k] || kpInvMsg();
+    return { title: "Inviter ton équipe", sub: "Un message prêt pour le groupe WhatsApp de " + tmNm(kpTeamNm(c)),
+      body: '<div class="kp-st">Le message <small>tu peux le modifier</small></div>' +
+        '<textarea class="kp-msg" data-kp="txt" data-v="' + esc(k) + '" rows="10" aria-label="Le message">' + esc(txt) + "</textarea>" +
+        '<div class="kp-row2"><button class="kp-ask" data-a="kpInvSend" data-v="' + esc(c.id) + '">Copier</button><button class="kp-cta" data-a="kpInvSend" data-k="wa" data-v="' + esc(c.id) + '">Envoyer sur WhatsApp</button></div>' +
+        '<p class="kp-note">Rien à créer pour eux : ils connectent leur Ten\'Up et retrouvent l\'équipe dans Mes épreuves.</p>' };
   }
   function kpConvSheet(v) {
     var x = String(v || "").split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
@@ -16455,6 +16470,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
+    kpInv: function (v) { return kpInvSheet(v); }, // 4.91.0
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
@@ -25519,6 +25535,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpOpen: function (el) { var id = el.dataset.v, sc = (S.scout || {})[id], c = null; if (!sc) { kpAll().some(function (x) { var P = kpRost(x, x.me.mine).P; if (P[id]) { c = P[id]; return true; } return false; }); } var w = nameCase((c && c.n) || "").split(/\s+/); UI.sheet = null; openScout(sc && sc.hit ? sc.hit : { id: id, prenom: w[0] || "", nom: w.slice(1).join(" "), rank: (c && c.r) || "" }); },
     kpCopy: function (el) { kpSend(el.dataset.v, false); },
     kpWa: function (el) { kpSend(el.dataset.v, true); },
+    kpInvSend: function (el) { msgSend((UI.kpTxt || {})["inv|" + el.dataset.v] || kpInvMsg(), el.dataset.k === "wa"); },
     // 4.15 : le profil de ton enfant
     kidAddOpen: function () {
       if (PLUS_LOCK() && (SP.kids || []).length >= KID_FREE) { UI.sheet = null; go("soutenir"); toast("Avec Montée+, suis jusqu'à " + KID_MAX + " enfants ou proches."); return; }
