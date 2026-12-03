@@ -1096,7 +1096,7 @@
     var seg = t.slice(i, i + 60000), parts = seg.split(/\{"id":(?=\d+,"nature")/); parts.shift();
     parts.forEach(function (p) { var id = (p.match(/^(\d+)/) || [])[1]; if (!id) return;
       var g = function (k) { var m = p.match(new RegExp('"' + k + '":(null|true|false|-?\\d+(?:\\.\\d+)?|"((?:[^"\\\\]|\\\\.)*)")')); return !m ? undefined : m[2] != null ? m[2] : m[1] === "null" ? null : m[1] === "true" ? true : m[1] === "false" ? false : +m[1]; };
-      // etatOuvertureInscription : null pendant la période d'inscription, sinon { code, libelle } (code 2 = « Inscriptions dès le 19/12/2026 », relevé 3/12)
+      // etatOuvertureInscription : null pendant la période d'inscription, sinon { code, libelle } (relevés du 3/12 : code 2 = « Inscriptions dès le 19/12/2026 », code 4 = « Inscriptions ouvertes »)
       var ov = p.match(/"etatOuvertureInscription":\{"code":"(\w*)","libelle":"((?:[^"\\]|\\.)*)"/);
       var o = { st: g("etatInscriptionJoueur"), open: g("estInscriptionOuverte"), add: g("btnAjouterVisible"), ouv: ov ? { c: ov[1], l: ov[2].slice(0, 80) } : null }, why = g("raisonNonEligibilite");
       if (why) o.why = String(why).slice(0, 140); out[id] = o; });
@@ -1118,8 +1118,7 @@
       // 4.11.1 (relevé public du 25/11) : âges autorisés (ex. Senior : 19 à 44 ans), sexe, ouverture et clôture des inscriptions de CETTE épreuve
       if (x.ageMinAutorise != null) e.aMin = +x.ageMinAutorise; if (x.ageMaxAutorise != null) e.aMax = +x.ageMaxAutorise;
       if (!e.sex) e.sex = x.messieurs && !x.dames ? "H" : x.dames && !x.messieurs ? "F" : ""; if (x.double || x.mixte) e.dbl = true;
-      // 4.26.4 (relevé 27/11 : Seloncourt « Inscription sur liste d'attente » = open false ; Héricourt ouvertes = open true)
-      if (x.open === false) e.full = true;
+      // 4.85.3 : « open » (public) n'est pas le statut affiché par Ten'Up (Delle, 3/12 : false sur une épreuve ouverte) : le statut vient de la page connectée (epStFrom)
       if (x.dateHeureClotureInscription) e.close = String(x.dateHeureClotureInscription).slice(0, 10); if (x.dateHeureOuvertureInscription) { e.open = String(x.dateHeureOuvertureInscription).slice(0, 10); var oh = /T(\d\d):(\d\d)/.exec(String(x.dateHeureOuvertureInscription)); if (oh && oh[1] + oh[2] !== "0000") e.openH = oh[1] + ":" + oh[2]; } // 4.43.0 : l'heure d'ouverture, quand Ten'Up la donne
       // places publiques : quotaInscrit / quotaAttente par échelon de classement (le nombre d'inscrits, lui, n'est pas public)
       var qs = function (L) { var n = 0; (L || []).forEach(function (q) { n += +(q && q.nombre) || 0; }); return n; }; if (qs(x.quotaInscrit)) e.quota = qs(x.quotaInscrit); if (qs(x.quotaAttente)) e.qWait = qs(x.quotaAttente);

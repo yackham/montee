@@ -2456,7 +2456,11 @@
     var td = E.iso(today());
     if (ep && ep.open && ep.open > td) return { k: "soon", txt: "Inscriptions à partir du " + fdate(ep.open).replace(/ \d{4}$/, "") };
     if (cl && close == null) return { k: "closed", txt: /complet/i.test(t.closeWhy || "") ? "Complet : inscriptions closes" : "Inscriptions closes" };
-    if (ep && ep.full) return { k: "wait", txt: "Inscription sur liste d'attente" }; // 4.26.4 (Yann) : ce que Ten'Up affiche quand l'épreuve est pleine
+    // 4.85.3 (Yann : « récupérer le bon statut ») : le libellé que Ten'Up affiche sur TON épreuve, lu sur sa page connectée (« Inscriptions ouvertes »,
+    // « Inscriptions dès le 19/12/2026 », liste d'attente…), tel quel ; sans lui, rien n'est deviné
+    var ou = ep && ep.ouv && ep.ouv.l;
+    if (ou && /attente/i.test(ou)) return { k: "wait", txt: ou };
+    if (ou && /\bd[èe]s le\b|à partir/i.test(ou)) return { k: "soon", txt: ou };
     return null;
   }
   function tzWhy(v) { // la phrase d'Ace, tirée du même calcul : des faits (agenda, distance, sorties du classement), jamais un pronostic

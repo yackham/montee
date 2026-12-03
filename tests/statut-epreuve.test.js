@@ -15,3 +15,15 @@ test("epStFrom lit la situation de chaque épreuve (texte RSC échappé)", () =>
 test("epStFrom : page sans épreuves = rien (on garde la lecture publique)", () => {
   assert.equal(T.epStFrom("<html>queue-it</html>"), null);
 });
+
+test("epStFrom : le libellé d'ouverture de Ten'Up (code 4 ouvertes, code 2 « dès le »)", () => {
+  const ov = (c, l) => '{\\"code\\":\\"' + c + '\\",\\"libelle\\":\\"' + l + '\\"}';
+  const t = '\\"epreuves\\":[{\\"id\\":671517,\\"nature\\":\\"SM\\",\\"etatOuvertureInscription\\":' + ov("4", "Inscriptions ouvertes") + ',\\"btnAjouterVisible\\":true,\\"estInscriptionOuverte\\":true,\\"etatInscriptionJoueur\\":null,\\"raisonNonEligibilite\\":null},' +
+    '{\\"id\\":712197,\\"nature\\":\\"SM\\",\\"etatOuvertureInscription\\":' + ov("2", "Inscriptions dès le 19/12/2026") + ',\\"btnAjouterVisible\\":false,\\"estInscriptionOuverte\\":false,\\"etatInscriptionJoueur\\":\\"NON_ELIGIBLE\\",\\"raisonNonEligibilite\\":\\"Les inscriptions à l\'épreuve SM débutent le 19/12/2026\\"}]';
+  const by = T.epStFrom(t);
+  assert.deepEqual(by["671517"].ouv, { c: "4", l: "Inscriptions ouvertes" }); assert.equal(by["671517"].open, true); assert.equal(by["671517"].st, null);
+  assert.deepEqual(by["712197"].ouv, { c: "2", l: "Inscriptions dès le 19/12/2026" });
+  const app = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  assert.ok(/e\.st === "NON_ELIGIBLE" && !e\.ouv/.test(app), "pas encore ouvertes : l'épreuve reste proposée");
+  assert.ok(!/x\.open === false/.test(require("fs").readFileSync(require("path").join(__dirname, "../web/tenup.js"), "utf8")), "plus de liste d'attente tirée du champ public « open »");
+});
