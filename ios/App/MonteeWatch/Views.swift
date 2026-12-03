@@ -712,10 +712,14 @@ struct FormeDetail: View {
                                     Text(m.r).font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
                                         .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
                                     Text(m.opp).lineLimit(1)
-                                    if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
                                 }.font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
-                                // Yann (3/12) : la date toujours en dessous, sur sa ligne
-                                if let d = m.d, !d.isEmpty { Text(d).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56)).lineLimit(1) }
+                                // Yann (3/12) : « V · nom », puis dessous « classement · date »
+                                if !m.rank.isEmpty || !(m.d ?? "").isEmpty {
+                                    HStack(spacing: 4) {
+                                        if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
+                                        if let d = m.d, !d.isEmpty { Text((m.rank.isEmpty ? "" : "· ") + d).lineLimit(1) }
+                                    }.font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56))
+                                }
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                         }
                     }
