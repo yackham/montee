@@ -86,7 +86,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // Montée ouverte par un lien ou un widget alors qu'elle était fermée
         if !connectionOptions.urlContexts.isEmpty { AppDelegate.open(contexts: connectionOptions.urlContexts) }
-        // 4.88.10 : Montée fermée, ouverte en touchant une notification. Depuis le passage aux scènes (4.27.2), Capacitor
+        // 4.90.2 : Montée fermée, ouverte en touchant une notification. Depuis le passage aux scènes (4.27.2), Capacitor
         // prend la main sur les notifications APRÈS le démarrage : iOS peut ne jamais lui donner ce toucher-là, et Montée
         // s'ouvrait sur la dernière page vue. L'url de la notification suit donc le chemin des widgets (Tenup.takeAction,
         // lu au démarrage de la page) ; si Capacitor la donne aussi, la page ne l'ouvre qu'une fois (openLink).
@@ -1540,7 +1540,7 @@ enum MonteeSummary {
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ([], false) }
         if let newState = obj["state"] as? String { MonteeStore.state = newState }
         var out: [(title: String, body: String, url: String)] = []
-        if let title = obj["title"] as? String, let body = obj["body"] as? String { out.append((title: title, body: body, url: obj["url"] as? String ?? "")) } // 4.88.10 : nouveau match → son annotation
+        if let title = obj["title"] as? String, let body = obj["body"] as? String { out.append((title: title, body: body, url: obj["url"] as? String ?? "")) } // 4.90.2 : nouveau match → son annotation
         // 3.43.2 : profil de compétiteur qui bouge, joueurs suivis (au plus 4 notifications par relance)
         if let more = obj["more"] as? [[String: Any]] {
             for m in more {
@@ -1969,7 +1969,7 @@ enum MonteeHealth {
                 let when = Calendar.current.isDateInToday(start) ? "Aujourd'hui" : Calendar.current.isDateInYesterday(start) ? "Hier" : w0.prefix(1).uppercased() + String(w0.dropFirst())
                 MonteeBackground.notify(title: count > 1 ? "\(count) nouvelles séances de tennis" : "Nouvelle séance de tennis",
                                         body: "\(when) · \(dur). Ouvre Montée pour l'ajouter à tes entraînements, avec ta raquette.",
-                                        url: "montee://open/sante/nouvelle") // 4.88.10 (Yann, 3/12) : ouvre la séance à annoter, plus la dernière page vue
+                                        url: "montee://open/sante/nouvelle") // 4.90.2 (Yann, 3/12) : ouvre la séance à annoter, plus la dernière page vue
             }
             done()
         }
