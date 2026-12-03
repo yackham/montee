@@ -758,7 +758,7 @@ struct SetChips: View {
         let sets = score.split(separator: " ").map(String.init)
         HStack(spacing: 4) {
             ForEach(Array(sets.enumerated()), id: \.offset) { _, x in
-                let p = x.split(separator: "-").compactMap { Int($0.prefix { $0.isNumber }) }
+                let p = x.split(separator: "-").compactMap { s in Int(s.prefix { c in c.isNumber }) }
                 let won = p.count == 2 && p[0] > p[1]
                 Text(x.replacingOccurrences(of: "-", with: "–")).font(.system(size: 15, weight: won ? .bold : .semibold)).monospacedDigit()
                     .foregroundColor(won ? .white : Color(white: 0.62)).lineLimit(1).minimumScaleFactor(0.7)
