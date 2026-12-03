@@ -636,7 +636,7 @@ struct HRCurve: View {
                         Circle().fill(ZONE_COLORS[zoneOf(pts.last ?? 0, thr)]).frame(width: lineWidth * 2.4, height: lineWidth * 2.4).position(last)
                     }
                 } else {
-                    Text("Mesure du cardio…").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
+                    Text("Mesure du cardio…").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary)
                 }
             }
         }
@@ -690,7 +690,7 @@ struct ZoneMinutes: View {
                 VStack(spacing: 3) {
                     Capsule().fill(ZONE_COLORS[i].opacity(sec[i] > 0 || on ? 1 : 0.28))
                         .frame(height: on ? 9 : 6)
-                    Text(mins(sec[i])).font(.system(size: 10, weight: .heavy)).monospacedDigit()
+                    Text(mins(sec[i])).font(.fig(size: 10, weight: .heavy)).monospacedDigit()
                         .foregroundColor(on ? .white : .secondary).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
@@ -717,16 +717,16 @@ struct TrainLiveView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     HStack {
                         if b > 0 {
-                            Text("Z\(z + 1) · " + ZONE_NAMES[z]).font(.system(size: 11, weight: .heavy)).foregroundColor(ZONE_COLORS[z])
+                            Text("Z\(z + 1) · " + ZONE_NAMES[z]).font(.fig(size: 11, weight: .heavy)).foregroundColor(ZONE_COLORS[z])
                                 .padding(.horizontal, 9).padding(.vertical, 3).background(Capsule().fill(ZONE_COLORS[z].opacity(0.2)))
                         }
                         Spacer()
-                        if vm.paused { Text("PAUSE").font(.system(size: 11, weight: .heavy)).foregroundColor(.terre) }
+                        if vm.paused { Text("PAUSE").font(.fig(size: 11, weight: .heavy)).foregroundColor(.terre) }
                     }
                     BigRing(value: share, color: b > 0 ? ZONE_COLORS[z] : .terre, size: 96, line: 8) {
                         VStack(spacing: 1) {
-                            Text(b > 0 ? "\(b)" : "–").font(.system(size: 30, weight: .bold)).monospacedDigit()
-                            Text("bpm").font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72))
+                            Text(b > 0 ? "\(b)" : "–").font(.fig(size: 30, weight: .bold)).monospacedDigit()
+                            Text("bpm").font(.fig(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72))
                         }
                     }
                     RowBox {
@@ -753,16 +753,16 @@ struct TrainCurveView: View {
             let pts = Array((vm.live?.samples ?? []).suffix(60))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(vm.clock(ctx.date)).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                    Text(vm.clock(ctx.date)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                         .foregroundColor(vm.paused ? .secondary : .white)
                     Spacer()
-                    if vm.paused { Text("PAUSE").font(.system(size: 11, weight: .heavy)).foregroundColor(.terre) }
+                    if vm.paused { Text("PAUSE").font(.fig(size: 11, weight: .heavy)).foregroundColor(.terre) }
                 }
                 HStack(spacing: 6) {
-                    Image(systemName: "heart.fill").foregroundColor(ZONE_COLORS[z]).font(.system(size: 13))
-                    Text(b > 0 ? "\(b)" : "–").font(.system(size: 20, weight: .heavy)).monospacedDigit()
+                    Image(systemName: "heart.fill").foregroundColor(ZONE_COLORS[z]).font(.fig(size: 13))
+                    Text(b > 0 ? "\(b)" : "–").font(.fig(size: 20, weight: .heavy)).monospacedDigit()
                     if b > 0 {
-                        Text("Z\(z + 1) · " + ZONE_NAMES[z]).font(.system(size: 12, weight: .bold)).foregroundColor(ZONE_COLORS[z]).lineLimit(1)
+                        Text("Z\(z + 1) · " + ZONE_NAMES[z]).font(.fig(size: 12, weight: .bold)).foregroundColor(ZONE_COLORS[z]).lineLimit(1)
                     }
                 }
                 HRCurve(pts: pts, thr: vm.thr).frame(maxHeight: .infinity)
@@ -771,7 +771,7 @@ struct TrainCurveView: View {
                     Spacer()
                     if let m = pts.max(), pts.count > 1 { Text("max \(m)").fontWeight(.bold) }
                     if w.kcal > 0 { Text("· \(Int(w.kcal)) kcal").fontWeight(.bold) }
-                }.font(.system(size: 10.5, weight: .semibold))
+                }.font(.fig(size: 10.5, weight: .semibold))
                 ZoneMinutes(sec: vm.live?.zoneSec ?? [0, 0, 0, 0, 0], current: b > 0 ? z : nil)
             }
         }
@@ -785,9 +785,9 @@ struct ServeMomentView: View {
             let ins = m.ev.filter { $0 }.count
             VStack(spacing: 6) {
                 HStack {
-                    Text("Service").font(.system(size: 13, weight: .heavy)).foregroundColor(.balle)
+                    Text("Service").font(.fig(size: 13, weight: .heavy)).foregroundColor(.balle)
                     Spacer()
-                    Text("\(ins)/\(m.ev.count) · " + pct(ins, m.ev.count)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                    Text("\(ins)/\(m.ev.count) · " + pct(ins, m.ev.count)).font(.fig(size: 13, weight: .heavy)).monospacedDigit()
                 }
                 HStack(spacing: 6) {
                     BigButton(t: "Dedans", bg: .gazon, fg: .encre, height: 70) { vm.serve(true) }
@@ -801,11 +801,11 @@ struct ServeMomentView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Moment service").font(.system(size: 15, weight: .heavy)).foregroundColor(.balle)
+                    Text("Moment service").font(.fig(size: 15, weight: .heavy)).foregroundColor(.balle)
                     Text("Tu travailles ton service ? Compte tes balles dedans et tes fautes.")
-                        .font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                     Button { vm.startMoment() } label: {
-                        Text("Commencer").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                        Text("Commencer").font(.fig(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }.buttonStyle(PrimaryStyle())
                     if vm.serveAll > 0 {
                         KV(k: "Déjà compté", v: "\(vm.serveIns)/\(vm.serveAll) · " + pct(vm.serveIns, vm.serveAll))
@@ -824,23 +824,23 @@ struct TrainControls: View {
         ScrollView {
             VStack(spacing: 8) {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    Text(vm.clock(ctx.date)).font(.system(size: 34, weight: .heavy)).monospacedDigit()
+                    Text(vm.clock(ctx.date)).font(.fig(size: 34, weight: .heavy)).monospacedDigit()
                         .foregroundColor(vm.paused ? .secondary : .white).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 8) {
                     Button { askCancel = true } label: {
-                        Image(systemName: "xmark").font(.system(size: 24, weight: .heavy)).foregroundColor(.terre)
+                        Image(systemName: "xmark").font(.fig(size: 24, weight: .heavy)).foregroundColor(.terre)
                             .frame(maxWidth: .infinity, minHeight: 60).background(Color.terre.opacity(0.22))
                             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }.buttonStyle(.plain)
                     Button { vm.togglePause() } label: {
-                        Image(systemName: vm.paused ? "play.fill" : "pause.fill").font(.system(size: 24, weight: .heavy))
+                        Image(systemName: vm.paused ? "play.fill" : "pause.fill").font(.fig(size: 24, weight: .heavy))
                             .frame(maxWidth: .infinity, minHeight: 60).background(Color.white.opacity(0.16))
                             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }.buttonStyle(.plain)
                 }
                 Button { askEnd = true } label: {
-                    Label("Terminer", systemImage: "stop.fill").font(.system(size: 16, weight: .heavy)).foregroundColor(.balle)
+                    Label("Terminer", systemImage: "stop.fill").font(.fig(size: 16, weight: .heavy)).foregroundColor(.balle)
                         .frame(maxWidth: .infinity, minHeight: 46).background(Color.balle.opacity(0.2))
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }.buttonStyle(.plain)
@@ -864,8 +864,8 @@ struct StatTile: View {
     var color: Color = .white
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(k).font(.system(size: 10.5, weight: .bold)).foregroundColor(.secondary).lineLimit(1)
-            Text(v).font(.system(size: 17, weight: .heavy)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.6)
+            Text(k).font(.fig(size: 10.5, weight: .bold)).foregroundColor(.secondary).lineLimit(1)
+            Text(v).font(.fig(size: 17, weight: .heavy)).foregroundColor(color).lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(.horizontal, 9).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -886,17 +886,17 @@ struct TrainEndView: View {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(l.sent ? "Séance enregistrée" : "Ta séance").font(.system(size: 12, weight: .heavy)).foregroundColor(l.sent ? .gazon : .balle)
-                        Text(vm.clock()).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                        Text(l.sent ? "Séance enregistrée" : "Ta séance").font(.fig(size: 12, weight: .heavy)).foregroundColor(l.sent ? .gazon : .balle)
+                        Text(vm.clock()).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                     }
                     Spacer()
-                    if l.sent { Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundColor(.gazon) }
+                    if l.sent { Image(systemName: "checkmark.circle.fill").font(.fig(size: 22)).foregroundColor(.gazon) }
                 }
                 // 4.7 (maquette validée) : Ace fait le bilan en une phrase (objectifs atteints, ou l'intensité en séance libre)
                 let ae = aceTrainEnd(l, hard: hard, label: label)
                 HStack(alignment: .top, spacing: 7) {
                     AceBall(mood: ae.1, size: 36, replay: true)
-                    Text(ae.0).font(.system(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                    Text(ae.0).font(.fig(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 6).padding(.leading, 5).padding(.trailing, 9).frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
@@ -917,23 +917,23 @@ struct TrainEndView: View {
                     }
                     if let pts = l.mtPts, (l.mtN ?? 0) > 0 {
                         let rk = pts.sorted { $0.value > $1.value }
-                        Text("La montante").font(.system(size: 11, weight: .heavy)).foregroundColor(.balle)
+                        Text("La montante").font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle)
                         ForEach(Array(rk.prefix(4).enumerated()), id: \.offset) { k, e in
                             HStack(spacing: 6) {
                                 Text("\(k + 1)").foregroundColor(.secondary).frame(width: 14, alignment: .leading)
                                 Text(e.key).lineLimit(1)
                                 Spacer(minLength: 2)
                                 Text("\(e.value)").fontWeight(.heavy).monospacedDigit()
-                            }.font(.system(size: 12, weight: .bold))
+                            }.font(.fig(size: 12, weight: .bold))
                         }
                     }
                 }
                 if l.sent {
-                    Text("Envoyée à l'iPhone et enregistrée dans Santé.").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
+                    Text("Envoyée à l'iPhone et enregistrée dans Santé.").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Fermer") { vm.close() }.buttonStyle(Wide(bg: .balle, fg: .black))
                 } else {
-                    Text("Type de séance (facultatif)").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2)
+                    Text("Type de séance (facultatif)").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2)
                     HStack(spacing: 4) {
                         Chip(t: "Collectif", on: l.tag == "Collectif") { vm.setTag("Collectif") }
                         Chip(t: "Cours", on: l.tag == "Cours") { vm.setTag("Cours") }
@@ -983,16 +983,16 @@ struct SeanceStepView: View {
                 if st.i >= p.steps.count {
                     VStack(alignment: .leading, spacing: 6) {
                         AceBall(mood: "fier", size: 40, replay: true)
-                        Text("Séance terminée").font(.system(size: 13, weight: .heavy)).foregroundColor(.gazon)
-                        Text(p.t).font(.system(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                        Text("Glisse à droite pour terminer et l'enregistrer.").font(.system(size: 12, weight: .semibold))
+                        Text("Séance terminée").font(.fig(size: 13, weight: .heavy)).foregroundColor(.gazon)
+                        Text(p.t).font(.fig(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                        Text("Glisse à droite pour terminer et l'enregistrer.").font(.fig(size: 12, weight: .semibold))
                             .foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     stepPane(p, st.i, st.left)
                 }
             } else {
-                Text("Ta séance arrive de l'iPhone…").font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
+                Text("Ta séance arrive de l'iPhone…").font(.fig(size: 13, weight: .semibold)).foregroundColor(.secondary)
             }
         }
     }
@@ -1027,14 +1027,14 @@ struct SeanceStepView: View {
         let col = Color(hexStr: s.col) ?? .balle
         ScrollView {
         VStack(alignment: .leading, spacing: 3) {
-            Text("\(i + 1)/\(p.steps.count) · \(s.t)").font(.system(size: 12, weight: .heavy)).foregroundColor(col)
+            Text("\(i + 1)/\(p.steps.count) · \(s.t)").font(.fig(size: 12, weight: .heavy)).foregroundColor(col)
                 .lineLimit(1).minimumScaleFactor(0.7)
-            Text(mmss(left)).font(.system(size: 34, weight: .heavy)).monospacedDigit()
+            Text(mmss(left)).font(.fig(size: 34, weight: .heavy)).monospacedDigit()
                 .foregroundColor(vm.paused ? .secondary : .white)
             // 4.7 (maquette validée) : la consigne passe dans la bulle d'Ace, qui se rejoue à chaque nouveau bloc
             HStack(alignment: .top, spacing: 6) {
                 AceBall(mood: "concentree", size: 28, replay: true).id(i)
-                Text(s.cue).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.82))
+                Text(s.cue).font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.82))
                     .lineLimit(s.df != nil ? 2 : 3).fixedSize(horizontal: false, vertical: true)
             }
             if let x = s.x, !x.isEmpty {
@@ -1042,11 +1042,11 @@ struct SeanceStepView: View {
             }
             if let df = s.df {
                 if df.solo == true {
-                    Text("Défi : \(vm.count(at: i))/\(df.to)").font(.system(size: 11, weight: .heavy)).foregroundColor(.balle)
+                    Text("Défi : \(vm.count(at: i))/\(df.to)").font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle)
                 } else if let d = vm.duel(i), let w = d.w {
-                    Text(duelLine(w, d)).font(.system(size: 11, weight: .heavy)).foregroundColor(.balle)
+                    Text(duelLine(w, d)).font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle)
                 } else {
-                    Text("Défi : les \(Int(df.m)) dernières min").font(.system(size: 11, weight: .heavy)).foregroundColor(.balle)
+                    Text("Défi : les \(Int(df.m)) dernières min").font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle)
                 }
             }
             Spacer(minLength: 2)
@@ -1054,8 +1054,8 @@ struct SeanceStepView: View {
                 HStack(spacing: 6) {
                     Button { vm.countStep(-1) } label: { Image(systemName: "minus") }.buttonStyle(Wide()).frame(width: 44)
                     VStack(spacing: 0) {
-                        Text("\(vm.count(at: i))" + (s.n.map { "/\($0)" } ?? "")).font(.system(size: 20, weight: .heavy)).monospacedDigit()
-                        Text(c).font(.system(size: 10, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("\(vm.count(at: i))" + (s.n.map { "/\($0)" } ?? "")).font(.fig(size: 20, weight: .heavy)).monospacedDigit()
+                        Text(c).font(.fig(size: 10, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
                     }.frame(maxWidth: .infinity)
                     Button { vm.countStep(1) } label: { Image(systemName: "plus") }.buttonStyle(PrimaryStyle()).frame(width: 44)
                 }
@@ -1072,8 +1072,8 @@ struct StepHowText: View {
     let x: String
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Comment faire").font(.system(size: 10, weight: .heavy)).foregroundColor(.gazon)
-            Text(x).font(.system(size: 12, weight: .medium)).foregroundColor(.white)
+            Text("Comment faire").font(.fig(size: 10, weight: .heavy)).foregroundColor(.gazon)
+            Text(x).font(.fig(size: 12, weight: .medium)).foregroundColor(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 2)
@@ -1089,9 +1089,9 @@ struct GageBox: View {
     let s: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("Gage · " + who).font(.system(size: 10.5, weight: .heavy)).foregroundColor(.terre).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
-            Text(t).font(.system(size: 13.5, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-            if let s = s { Text(s).font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
+            Text("Gage · " + who).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(.terre).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
+            Text(t).font(.fig(size: 13.5, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+            if let s = s { Text(s).font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
         }
         .padding(8).frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.terre.opacity(0.16))) // 4.76 : fond doux teinté, plus de contour
@@ -1113,11 +1113,11 @@ struct DuelView: View {
         let plus: String = isTeam ? "+2 équipe" : "+2 toi"
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("Défi · premier à \(df.to)").font(.system(size: 11, weight: .heavy)).foregroundColor(.balle).lineLimit(1).minimumScaleFactor(0.7)
+                Text("Défi · premier à \(df.to)").font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
-                Text(mmss(left)).font(.system(size: 11, weight: .heavy)).monospacedDigit().foregroundColor(.secondary)
+                Text(mmss(left)).font(.fig(size: 11, weight: .heavy)).monospacedDigit().foregroundColor(.secondary)
             }
-            Text(df.t).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Text(df.t).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 5) {
                 side(me, d.a, true) { vm.tapDuel(0) }
                 side(mate, d.b, false) { vm.tapDuel(1) }
@@ -1127,17 +1127,17 @@ struct DuelView: View {
                     Button(plus) { vm.advDuel(0) }
                     Spacer()
                     Button("+2 " + mate) { vm.advDuel(1) }.lineLimit(1)
-                }.font(.system(size: 11, weight: .bold)).buttonStyle(.plain).foregroundColor(.gazon)
+                }.font(.fig(size: 11, weight: .bold)).buttonStyle(.plain).foregroundColor(.gazon)
             } else {
-                Button("Annuler le dernier") { vm.undoDuel() }.font(.system(size: 11, weight: .bold)).buttonStyle(.plain).foregroundColor(.secondary)
+                Button("Annuler le dernier") { vm.undoDuel() }.font(.fig(size: 11, weight: .bold)).buttonStyle(.plain).foregroundColor(.secondary)
             }
         }
     }
     func side(_ name: String, _ v: Int, _ me: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                Text(name).font(.system(size: 11, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
-                Text("\(v)").font(.system(size: 34, weight: .heavy)).monospacedDigit().foregroundColor(.white)
+                Text(name).font(.fig(size: 11, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.6)
+                Text("\(v)").font(.fig(size: 34, weight: .heavy)).monospacedDigit().foregroundColor(.white)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
             .background(RoundedRectangle(cornerRadius: 18).fill(me ? Color.balle.opacity(0.2) : Color.card))
@@ -1178,8 +1178,8 @@ struct GageCard: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 12, weight: .heavy)).foregroundColor(tone).lineLimit(1).minimumScaleFactor(0.7)
-                Text(score).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                Text(title).font(.fig(size: 12, weight: .heavy)).foregroundColor(tone).lineLimit(1).minimumScaleFactor(0.7)
+                Text(score).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                 if owes, let g = df?.g {
                     GageBox(who: (!solo && w == 0) ? mate : "toi", t: g, s: df?.gs)
                     Button("Gage fait") { vm.gageDone(i) }.buttonStyle(Wide(bg: .gazon, fg: .encre))
@@ -1205,21 +1205,21 @@ struct RotationView: View {
         let nextMv = round + 1 < mvs.count ? mvs[round + 1] : []
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(s.t) · rotation \(round + 1)/\(r.count)").font(.system(size: 11, weight: .heavy)).foregroundColor(Color(hexStr: s.col) ?? .balle)
+                Text("\(s.t) · rotation \(round + 1)/\(r.count)").font(.fig(size: 11, weight: .heavy)).foregroundColor(Color(hexStr: s.col) ?? .balle)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                Text(mmss(left)).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                Text(mmss(left)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                 ForEach(Array(courts.enumerated()), id: \.offset) { c, players in
                     let me = players.contains("Toi")
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Terrain \(c + 1)" + (me ? " · toi" : "")).font(.system(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
-                        Text(players.joined(separator: ", ")).font(.system(size: 12.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                        Text("Terrain \(c + 1)" + (me ? " · toi" : "")).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
+                        Text(players.joined(separator: ", ")).font(.fig(size: 12.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 8).padding(.vertical, 5).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12).fill(me ? Color.balle.opacity(0.2) : Color.card))
                 }
                 if !nextMv.isEmpty {
                     Text("Puis : " + nextMv.joined(separator: ", ") + (nextMv.count > 1 ? " changent" : " change") + " de terrain")
-                        .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -1238,22 +1238,22 @@ struct MontanteView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text("Montante · match \((l?.mtN ?? 0) + 1)").font(.system(size: 12, weight: .heavy)).foregroundColor(.balle)
+                    Text("Montante · match \((l?.mtN ?? 0) + 1)").font(.fig(size: 12, weight: .heavy)).foregroundColor(.balle)
                     Spacer(minLength: 2)
-                    Text(mmss(left)).font(.system(size: 12, weight: .heavy)).monospacedDigit().foregroundColor(.secondary)
+                    Text(mmss(left)).font(.fig(size: 12, weight: .heavy)).monospacedDigit().foregroundColor(.secondary)
                 }
                 if let lo = l?.mtLosers, !lo.isEmpty, let g = l?.mtGage, l?.mtGd != true {
                     GageBox(who: lo.joined(separator: ", "), t: g, s: nil)
                     Button("Gages faits") { vm.mtGageDone() }.buttonStyle(Wide(bg: .gazon, fg: .encre))
                 }
-                Text("Qui a gagné ?").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
+                Text("Qui a gagné ?").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary)
                 ForEach(Array(courts.enumerated()), id: \.offset) { c, players in
-                    Text("Terrain \(c + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
+                    Text("Terrain \(c + 1)").font(.fig(size: 10.5, weight: .heavy)).foregroundColor(.secondary).textCase(.uppercase)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 4), GridItem(.flexible(), spacing: 4)], spacing: 4) {
                         ForEach(players, id: \.self) { n in
                             let on = vm.mtPicked(c, n)
                             Button { vm.mtToggle(i, c, n) } label: {
-                                Text(n).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                                Text(n).font(.fig(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                                     .frame(maxWidth: .infinity, minHeight: 32)
                                     .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.gazon : Color.card))
                                     .foregroundColor(on ? .encre : .white)
@@ -1264,14 +1264,14 @@ struct MontanteView: View {
                 Button("Valider le match") { vm.mtValidate(i) }.buttonStyle(PrimaryStyle())
                 if let pts = l?.mtPts, (l?.mtN ?? 0) > 0 {
                     let rk = pts.sorted { $0.value > $1.value }
-                    Text("Victoire 2, défaite 1").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2)
+                    Text("Victoire 2, défaite 1").font(.fig(size: 10, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2)
                     ForEach(Array(rk.prefix(8).enumerated()), id: \.offset) { k, e in
                         HStack(spacing: 6) {
                             Text("\(k + 1)").foregroundColor(.secondary).frame(width: 14, alignment: .leading)
                             Text(e.key).lineLimit(1)
                             Spacer(minLength: 2)
                             Text("\(e.value)").fontWeight(.heavy).monospacedDigit()
-                        }.font(.system(size: 12, weight: .bold))
+                        }.font(.fig(size: 12, weight: .bold))
                     }
                 }
             }
@@ -1292,7 +1292,7 @@ struct TrainChoiceView: View {
                 } else {
                     card(true).opacity(0.5)
                     Text("Ta séance montre offerte du mois est utilisée. La séance reste sur ton iPhone, gratuite.")
-                        .font(.system(size: 11)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 11)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 Button { pick("train") } label: { card(false) }.buttonStyle(.plain)
             }.padding(.horizontal, 2)
@@ -1303,10 +1303,10 @@ struct TrainChoiceView: View {
     func card(_ seance: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Image(systemName: seance ? "list.bullet" : "heart.fill").font(.system(size: 13, weight: .heavy)).foregroundColor(seance ? .balle : .gazon)
-                Text(seance ? "Séance du jour" : "Libre").font(.system(size: 15, weight: .heavy)).foregroundColor(seance ? .balle : .white)
+                Image(systemName: seance ? "list.bullet" : "heart.fill").font(.fig(size: 13, weight: .heavy)).foregroundColor(seance ? .balle : .gazon)
+                Text(seance ? "Séance du jour" : "Libre").font(.fig(size: 15, weight: .heavy)).foregroundColor(seance ? .balle : .white)
             }
-            Text(seance ? plan.t + " · " + fmtMin(plan.minutes) : "sans plan : durée et cardio").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
+            Text(seance ? plan.t + " · " + fmtMin(plan.minutes) : "sans plan : durée et cardio").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if seance {
                 GeometryReader { g in
@@ -1346,12 +1346,12 @@ struct PreviewStepRow: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
                 Circle().fill(Color(hexStr: s.col) ?? .balle).frame(width: 7, height: 7)
-                Text(s.t).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(s.t).font(.fig(size: 12.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
-                Text("\(Int(s.min))′").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary).monospacedDigit()
+                Text("\(Int(s.min))′").font(.fig(size: 12, weight: .bold)).foregroundColor(.secondary).monospacedDigit()
             }
             if let x = s.x, !x.isEmpty {
-                Text(x).font(.system(size: 10.5, weight: .medium)).foregroundColor(.secondary)
+                Text(x).font(.fig(size: 10.5, weight: .medium)).foregroundColor(.secondary)
                     .lineLimit(3).fixedSize(horizontal: false, vertical: true).padding(.leading, 13)
             }
         }
@@ -1363,9 +1363,9 @@ struct TirageRows: View {
     let lines: [String]
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("Le tirage").font(.system(size: 11, weight: .heavy)).foregroundColor(.balle)
+            Text("Le tirage").font(.fig(size: 11, weight: .heavy)).foregroundColor(.balle)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
-                Text(l).font(.system(size: 12, weight: .semibold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Text(l).font(.fig(size: 12, weight: .semibold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.bottom, 4)
@@ -1394,7 +1394,7 @@ struct SeancePreview: View {
                 HStack(alignment: .top, spacing: 7) {
                     AceBall(mood: "parle", size: 36, replay: true)
                     Text("Aujourd'hui : " + plan.t.prefix(1).lowercased() + String(plan.t.dropFirst()) + ", \(plan.minutes) min. On y va ?")
-                        .font(.system(size: 12.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 12.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 }
                 if let tg = plan.tg, !tg.isEmpty {
                     TirageRows(lines: tg)
@@ -1404,7 +1404,7 @@ struct SeancePreview: View {
                 }
                 if nd > 0 {
                     Text(sub)
-                        .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.top, 2).fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Commencer") { pick("seance") }.buttonStyle(PrimaryStyle()).padding(.top, 4)
             }

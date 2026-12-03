@@ -34,6 +34,12 @@
 		D0E1F2A3B4C5000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D0E1F2A3B4C5000000000014 /* PrivacyInfo.xcprivacy */; };
 		D0E1F2A3B4C5000000000003 /* MonteeComplications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D0E1F2A3B4C5000000000015 /* MonteeComplications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E0F1A2B3C4D5000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E0F1A2B3C4D5000000000002 /* Assets.xcassets */; };
+		F16E00000000000000000011 /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000001 /* Figtree-Regular.ttf */; };
+		F16E00000000000000000012 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000002 /* Figtree-Medium.ttf */; };
+		F16E00000000000000000013 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000003 /* Figtree-SemiBold.ttf */; };
+		F16E00000000000000000014 /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000004 /* Figtree-Bold.ttf */; };
+		F16E00000000000000000015 /* Figtree-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000005 /* Figtree-ExtraBold.ttf */; };
+		F16E00000000000000000016 /* Figtree-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F16E00000000000000000006 /* Figtree-Black.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -131,6 +137,12 @@
 		D0E1F2A3B4C5000000000014 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D0E1F2A3B4C5000000000015 /* MonteeComplications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MonteeComplications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E0F1A2B3C4D5000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F16E00000000000000000001 /* Figtree-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-Regular.ttf; sourceTree = "<group>"; };
+		F16E00000000000000000002 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-Medium.ttf; sourceTree = "<group>"; };
+		F16E00000000000000000003 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-SemiBold.ttf; sourceTree = "<group>"; };
+		F16E00000000000000000004 /* Figtree-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-Bold.ttf; sourceTree = "<group>"; };
+		F16E00000000000000000005 /* Figtree-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-ExtraBold.ttf; sourceTree = "<group>"; };
+		F16E00000000000000000006 /* Figtree-Black.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Figtree-Black.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -220,6 +232,7 @@
 				C0D1E2F3A4B5000000000028 /* Info.plist */,
 				C0D1E2F3A4B5000000000029 /* MonteeWatch.entitlements */,
 				C0D1E2F3A4B500000000002B /* PrivacyInfo.xcprivacy */,
+				F16E00000000000000000020 /* Fonts */,
 			);
 			path = MonteeWatch;
 			sourceTree = "<group>";
@@ -244,6 +257,19 @@
 				D0E1F2A3B4C5000000000014 /* PrivacyInfo.xcprivacy */,
 			);
 			path = MonteeComplications;
+			sourceTree = "<group>";
+		};
+		F16E00000000000000000020 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				F16E00000000000000000001 /* Figtree-Regular.ttf */,
+				F16E00000000000000000002 /* Figtree-Medium.ttf */,
+				F16E00000000000000000003 /* Figtree-SemiBold.ttf */,
+				F16E00000000000000000004 /* Figtree-Bold.ttf */,
+				F16E00000000000000000005 /* Figtree-ExtraBold.ttf */,
+				F16E00000000000000000006 /* Figtree-Black.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -399,6 +425,12 @@
 			files = (
 				C0D1E2F3A4B5000000000007 /* Assets.xcassets in Resources */,
 				C0D1E2F3A4B5000000000009 /* PrivacyInfo.xcprivacy in Resources */,
+				F16E00000000000000000011 /* Figtree-Regular.ttf in Resources */,
+				F16E00000000000000000012 /* Figtree-Medium.ttf in Resources */,
+				F16E00000000000000000013 /* Figtree-SemiBold.ttf in Resources */,
+				F16E00000000000000000014 /* Figtree-Bold.ttf in Resources */,
+				F16E00000000000000000015 /* Figtree-ExtraBold.ttf in Resources */,
+				F16E00000000000000000016 /* Figtree-Black.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -624,7 +656,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -647,7 +679,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -671,7 +703,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -699,7 +731,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -726,7 +758,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -750,7 +782,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -774,7 +806,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.watchkitapp.complications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -801,7 +833,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 4.88.0;
+				MARKETING_VERSION = 4.89.1;
 				PRODUCT_BUNDLE_IDENTIFIER = fr.montennis.app.watchkitapp.complications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
