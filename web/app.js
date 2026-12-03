@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.88.3",
+    VERSION: "4.88.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -17346,23 +17346,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<button class="linkbtn sj-hide" data-a="sjHide">Pas aujourd\'hui</button>';
     return s + "</div>";
   };
-  function sjText(P, brief) { // brief : juste l'en-tête et, pour un groupe, qui joue où (le plan est sur l'image)
+  // 4.88.4 : qui joue où et le tirage du jour, un seul calcul pour le texte ET l'image de partage
+  function sjWho(P) {
+    var o = { rot: [], draw: [] }; if (!P.grp) return o;
+    if (P.grp.cs.sizes.length > 1) {
+      var b = P.blocks.filter(function (x) { return x.rot; })[0];
+      if (b) sjRot(P.grp.n, P.grp.c, b.rounds).rounds.forEach(function (r, k) { var t = Math.round(b.at + k * b.rot); o.rot.push({ t: Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2), courts: r.courts.map(function (cl) { return cl.join(", "); }) }); });
+    }
+    if (S.sjDraw && S.sjDraw.d === E.iso(today()) && S.sjDraw.order.length === P.grp.n) {
+      var kk = 0; P.grp.cs.sizes.forEach(function (z) { var cl = S.sjDraw.order.slice(kk, kk + z); kk += z; o.draw.push(sjTeams(cl).map(function (t) { return t.join(z === 4 ? " et " : ", "); }).join(" contre ")); });
+    }
+    return o;
+  }
+  function sjText(P) {
     var L = ["Séance " + (P.grp ? "de groupe" : "du jour") + " · " + fmtDur(P.min) + " · " + P.title, ""];
-    if (!brief) P.blocks.forEach(function (b) {
+    P.blocks.forEach(function (b) {
       L.push(Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2) + " · " + b.t + " (" + fmtDur(b.min) + ")");
       if (b.ct) b.ct.forEach(function (x) { L.push("  " + x.k + " : " + x.x); }); else L.push("  " + b.x);
       if (b.rot) L.push("  Toutes les " + fmtDur(Math.round(b.rot)) + ", 1 joueur par terrain change de terrain.");
       if (b.obj) L.push("  Objectif : " + b.obj);
       if (b.df) { L.push("  Défi : " + b.df.t); if (b.df.gage) L.push("  Gage : " + b.df.gage.t + (b.df.gage.s ? ", " + b.df.gage.s : "")); }
     });
-    if (P.grp && P.grp.cs.sizes.length > 1) {
-      var b = P.blocks.filter(function (x) { return x.rot; })[0];
-      if (b) { L.push("", "Qui joue où :"); sjRot(P.grp.n, P.grp.c, b.rounds).rounds.forEach(function (r, k) { var t = Math.round(b.at + k * b.rot); L.push(Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2) + " · " + r.courts.map(function (cl, i) { return "T" + (i + 1) + " " + cl.join(", "); }).join(" | ")); }); }
-    }
-    if (P.grp && S.sjDraw && S.sjDraw.d === E.iso(today()) && S.sjDraw.order.length === P.grp.n) {
-      var kk = 0; L.push("", "Le tirage :"); P.grp.cs.sizes.forEach(function (z, i) { var cl = S.sjDraw.order.slice(kk, kk + z); kk += z; L.push("T" + (i + 1) + " · " + sjTeams(cl).map(function (t) { return t.join(z === 4 ? " et " : ", "); }).join(" contre ")); });
-    }
-    if (brief && !P.grp) return L[0];
+    var W = sjWho(P);
+    if (W.rot.length) { L.push("", "Qui joue où :"); W.rot.forEach(function (r) { L.push(r.t + " · " + r.courts.map(function (c, i) { return "T" + (i + 1) + " " + c; }).join(" | ")); }); }
+    if (W.draw.length) { L.push("", "Le tirage :"); W.draw.forEach(function (d, i) { L.push("T" + (i + 1) + " · " + d); }); }
     L.push("", "Préparée avec Montée");
     return L.join("\n").replace(/\n\n\n+/g, "\n\n");
   }
@@ -17448,6 +17455,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         });
       }
       y = top + h + 28;
+    });
+    // 4.88.4 : le partage part en image seule (WhatsApp gardait le texte et perdait l'image) : qui joue où et le tirage vont sur l'image
+    var Wh = sjWho(P), secs = [];
+    if (Wh.draw.length) secs.push({ k: "Le tirage", rows: Wh.draw.map(function (d, i) { return { t: "Terrain " + (i + 1), l: d }; }) });
+    if (Wh.rot.length) secs.push({ k: "Qui joue où", rows: [].concat.apply([], Wh.rot.map(function (r) { return r.courts.map(function (c, i) { return { t: i ? "" : r.t, c: "T" + (i + 1), l: c }; }); })) });
+    secs.forEach(function (sc) {
+      var PX = X + 40, LX = PX + 120, LW = W - X - 40 - LX;
+      g.font = "500 34px " + F; sc.rows.forEach(function (r) { r.ls = sjiWrap(g, (r.c ? r.c + " · " : "") + r.l, r.c ? LW : W - 2 * X - 80); });
+      var h = 40 + 34 + 20; sc.rows.forEach(function (r, i) { h += r.ls.length * 46 + (r.t ? (sc.k === "Le tirage" ? 40 : i ? 14 : 0) : 0) + 6; }); h += 34;
+      g.fillStyle = "#23262C"; shvRR(g, X, y, W - 2 * X, h, 40); g.fill();
+      var yy = y + 40 + 30; g.fillStyle = "#D4E64A"; g.font = "800 30px " + F; shvSp(g, "3px"); g.fillText(sc.k.toUpperCase(), PX, yy); shvSp(g, "0px"); yy += 20;
+      sc.rows.forEach(function (r) {
+        if (sc.k === "Le tirage") { yy += 40; g.fillStyle = mut; g.font = "800 28px " + F; g.fillText(r.t.toUpperCase(), PX, yy); }
+        if (r.t && sc.k !== "Le tirage" && r !== sc.rows[0]) yy += 14;
+        r.ls.forEach(function (l, j) {
+          yy += 46;
+          if (!j && r.t && sc.k !== "Le tirage") { g.fillStyle = mut; g.font = "700 32px " + F; g.fillText(r.t, PX, yy); }
+          g.fillStyle = body; g.font = "500 34px " + F; g.fillText(l, sc.k === "Le tirage" ? PX : LX, yy);
+        });
+        yy += 6;
+      });
+      y += h + 28;
     });
     return y;
   }
@@ -24174,7 +24203,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     sjShare: function (el) {
       var P = sjBuild(sjCfg()), t = sjText(P), v = el.dataset.v, u = encodeURIComponent(t);
       // 3.92.0 : l'image d'abord (feuille de partage : WhatsApp, Messages…), le texte complet en secours
-      if (v === "img") { haptic("light"); loadCardFonts().then(function () { shareCanvas(sjImage(P), "montee-seance.png", sjText(P, true), function () { sharePlain(t); }); }); return; }
+      // 4.88.4 : l'image SEULE : avec un texte joint, WhatsApp n'envoyait que le texte
+      if (v === "img") { haptic("light"); loadCardFonts().then(function () { shareCanvas(sjImage(P), "montee-seance.png", "", function () { sharePlain(t); }); }); return; }
       if (v === "wa") window.open("https://wa.me/?text=" + u, "_system");
       else if (v === "sms") window.open("sms:" + (IOS ? "&" : "?") + "body=" + u, "_system");
       else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Séance copiée : colle-la où tu veux."); }, function () { sharePlain(t); });
