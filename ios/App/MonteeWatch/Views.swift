@@ -716,7 +716,7 @@ struct FormeDetail: View {
                                 }.font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
                                 // Yann (3/12) : la date toujours en dessous, sur sa ligne
                                 if let d = m.d, !d.isEmpty { Text(d).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56)).lineLimit(1) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                         }
                     }
                 }
