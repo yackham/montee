@@ -10733,6 +10733,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Polices de la carte (embarquées : pas de réseau)
   var cardFonts = null;
+  // 4.88.4 (Yann, 4/12) : les badges officiels App Store et Google Play en pied d'image (on les reconnaît d'un coup d'œil) ; l'adresse en secours si les badges ne sont pas chargés
+  var BADGES = (function () { try { var a = new Image(), g = new Image(); a.src = "icons/badges/app-store.png"; g.src = "icons/badges/google-play.png"; return [a, g]; } catch (e) { return []; } })();
+  function badgesOk() { return BADGES && BADGES.length === 2 && BADGES.every(function (im) { return im.complete && im.naturalWidth > 0; }); }
+  function drawBadges(g, xr, yb, h) { var x = xr; for (var i = BADGES.length - 1; i >= 0; i--) { var im = BADGES[i], w = h * im.naturalWidth / im.naturalHeight; x -= w; g.drawImage(im, x, yb - h, w, h); x -= h * .28; } }
   function loadCardFonts() {
     if (cardFonts) return cardFonts;
     if (!window.FontFace || !document.fonts) return (cardFonts = Promise.resolve());
@@ -10742,7 +10746,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).concat([700, 800].map(function (w) {
       var f = new FontFace("MonteeSerif", "url(vendor/fonts/fraunces-latin-" + w + "-normal.woff2)", { weight: String(w) });
       return f.load().then(function (x) { document.fonts.add(x); }).catch(function () {});
-    })));
+    })).concat((BADGES || []).map(function (im) { return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = function () { ok(); }; setTimeout(ok, 3000); }); })));
     return cardFonts;
   }
   // Habillages Supporter de la carte du mois (mêmes couleurs que les thèmes)
@@ -10838,7 +10842,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     // Pied
     F(500, 34); g.fillStyle = C.mut; g.fillText(P.projected ? "Calculé avant la sortie" : "Mon bilan", X, H - 150); g.fillText("avec Montée", X, H - 105);
-    F(800, 40); g.fillStyle = C.acc; g.textAlign = "right"; g.fillText(SITE_URL, W - X, H - 150); F(500, 34); g.fillStyle = C.mut; g.fillText("gratuit · @montee.tennis", W - X, H - 105); g.textAlign = "left";
+    if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - X, H - 100, 60); } else { F(800, 40); g.fillStyle = C.acc; g.textAlign = "right"; g.fillText(SITE_URL, W - X, H - 150); F(500, 34); g.fillStyle = C.mut; g.fillText("gratuit · @montee.tennis", W - X, H - 105); g.textAlign = "left"; }
     if (SK) { // marque Supporter
       F(800, 30); var st = "★ SUPPORTER", sw = g.measureText(st).width + 44, sx = W - X - sw, sy = H - 240;
       g.strokeStyle = C.acc; g.lineWidth = 4; g.beginPath(); g.moveTo(sx + 22, sy); g.arcTo(sx + sw, sy, sx + sw, sy + 56, 22); g.arcTo(sx + sw, sy + 56, sx, sy + 56, 22); g.arcTo(sx, sy + 56, sx, sy, 22); g.arcTo(sx, sy, sx + sw, sy, 22); g.closePath(); g.stroke();
@@ -17462,8 +17466,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var fy = H - 74; g.fillStyle = "rgba(255,255,255,.1)"; g.fillRect(64, fy - 76, W - 128, 3);
     g.fillStyle = "#D4E64A"; g.beginPath(); g.arc(84, fy - 14, 20, 0, 6.3); g.fill();
     g.fillStyle = "#F4F2EE"; g.font = "800 46px " + SHV_F; g.fillText("Montée", 120, fy);
-    g.textAlign = "right"; g.fillStyle = "#F4F2EE"; g.font = "800 32px " + SHV_F; g.fillText("Prépare ta séance", W - 64, fy - 30);
-    g.fillStyle = "#9C9A94"; g.font = "700 28px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - 64, fy + 8); g.textAlign = "left";
+    g.textAlign = "right"; g.fillStyle = "#F4F2EE"; g.font = "800 32px " + SHV_F; g.fillText("Prépare ta séance", W - 64, fy - (badgesOk() ? 50 : 30));
+    if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - 64, fy + 20, 52); } else { g.fillStyle = "#9C9A94"; g.font = "700 28px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - 64, fy + 8); g.textAlign = "left"; }
     return cv;
   }
   // Partage d'une image (feuille native) avec un texte d'accompagnement ; sans partage de fichier, on enregistre l'image
@@ -21202,8 +21206,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var X = 84, fy = H - (fmt === "916" ? 150 : 90);
     g.fillStyle = dot; g.beginPath(); g.arc(X + 20, fy - 14, 20, 0, 6.3); g.fill();
     g.fillStyle = ink; g.font = "800 50px " + SHV_F; g.fillText("Montée", X + 56, fy);
-    g.textAlign = "right"; g.font = "800 36px " + SHV_F; g.fillText(V.cta || "Calcule ta montée", W - X, fy - 34);
-    g.fillStyle = mut; g.font = "700 31px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - X, fy + 10); g.textAlign = "left";
+    g.textAlign = "right"; g.font = "800 36px " + SHV_F; g.fillText(V.cta || "Calcule ta montée", W - X, fy - (badgesOk() ? 54 : 34));
+    if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - X, fy + 22, 56); } else { g.fillStyle = mut; g.font = "700 31px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - X, fy + 10); g.textAlign = "left"; }
   }
   // 4.88.4 : l'adresse de l'app sur chaque image partagée, pour qu'un joueur qui la reçoit puisse trouver Montée (le site renvoie vers le bon store)
   var SITE_URL = "montennis.netlify.app";
