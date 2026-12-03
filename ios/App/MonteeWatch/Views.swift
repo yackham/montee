@@ -1,6 +1,25 @@
 import SwiftUI
 import WatchKit
 
+/// 4.89.1 (Yann, 3/12) : Figtree, la police de l'iPhone, pour les titres et les chiffres (14 pt et plus) ;
+/// les petits textes gardent la police de la montre (SF Compact, plus étroite et plus lisible en petit).
+/// Taille fixe comme .system(size:) avant : la mise en page ne bouge pas.
+/// Si la police manque, SwiftUI retombe tout seul sur la police système.
+extension Font {
+    static let figMin: CGFloat = 14
+    static func fig(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        if size < figMin { return .system(size: size, weight: weight) }
+        let n: String
+        if weight == .black { n = "Figtree-Black" }
+        else if weight == .heavy { n = "Figtree-ExtraBold" }
+        else if weight == .bold { n = "Figtree-Bold" }
+        else if weight == .semibold { n = "Figtree-SemiBold" }
+        else if weight == .medium { n = "Figtree-Medium" }
+        else { n = "Figtree-Regular" }
+        return .custom(n, fixedSize: size)
+    }
+}
+
 extension Color {
     static let balle = Color(red: 0.831, green: 0.902, blue: 0.290)
     static let gazon = Color(red: 0.435, green: 0.761, blue: 0.561)
@@ -24,7 +43,7 @@ struct PrimaryStyle: ButtonStyle {
     var height: CGFloat = 40
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .heavy))
+            .font(.fig(size: 15, weight: .heavy))
             .foregroundColor(.black)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(Color.balle)
@@ -109,10 +128,10 @@ struct RingPill: View {
                 Group {
                     if let n = num { CountText(v: Double(n) * k) } else { Text(text).opacity(k < 0.5 ? 0.4 : 1) }
                 }
-                .font(.system(size: 14, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 6)
+                .font(.fig(size: 14, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1).padding(.horizontal, 6)
             }.frame(width: 54, height: 54)
             // 4.76 (Yann, 2/12) : anneaux sobres comme sur l'iPhone : pas de pilule colorée ni de contour, libellé d'une seule couleur
-            Text(label).font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.8)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label).font(.fig(size: 11, weight: .bold)).foregroundColor(Color(white: 0.8)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .onAppear {
@@ -162,14 +181,14 @@ struct ValueRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(v).font(.system(size: size, weight: .bold)).monospacedDigit().foregroundColor(color).lineLimit(lines).minimumScaleFactor(0.6)
-                if let u = unit { Text(u).font(.system(size: 13, weight: .bold)).foregroundColor(color).fixedSize() }
+                Text(v).font(.fig(size: size, weight: .bold)).monospacedDigit().foregroundColor(color).lineLimit(lines).minimumScaleFactor(0.6)
+                if let u = unit { Text(u).font(.fig(size: 13, weight: .bold)).foregroundColor(color).fixedSize() }
             }
             if !label.isEmpty || rank != nil {
                 HStack(spacing: 4) {
                     if !label.isEmpty { Text(nb(label)).fixedSize(horizontal: false, vertical: true) }
                     if let r = rank, !r.isEmpty { RankTag(r: r, size: 12) }
-                }.font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68))
+                }.font(.fig(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
@@ -205,7 +224,7 @@ struct SecTitle: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(Color.balle).frame(width: 8, height: 8)
-            Text(t).font(.system(size: 14, weight: .bold))
+            Text(t).font(.fig(size: 14, weight: .bold))
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -215,7 +234,7 @@ struct Wide: ButtonStyle {
     var fg: Color = .white
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .heavy))
+            .font(.fig(size: 15, weight: .heavy))
             .foregroundColor(fg)
             .lineLimit(1).minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity, minHeight: 42)
@@ -244,14 +263,14 @@ struct ConfirmScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(title).font(.system(size: 17, weight: .heavy)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                if let n = note { Text(n).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+                Text(title).font(.fig(size: 17, weight: .heavy)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                if let n = note { Text(n).font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
                 ForEach(0..<options.count, id: \.self) { i in
                     let o = options[i]
                     Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { o.action() } } label: {
                         VStack(spacing: 0) {
                             Text(o.t)
-                            if let sub = o.s { Text(sub).font(.system(size: 11, weight: .bold)).opacity(0.75) }
+                            if let sub = o.s { Text(sub).font(.fig(size: 11, weight: .bold)).opacity(0.75) }
                         }
                     }
                     .buttonStyle(Wide(bg: o.bg, fg: o.fg))
@@ -270,7 +289,7 @@ struct Chip: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(t).font(.system(size: 13, weight: .bold))
+            Text(t).font(.fig(size: 13, weight: .bold))
                 .foregroundColor(on ? .black : .white)
                 .padding(.vertical, 7).frame(maxWidth: .infinity)
                 .background(on ? Color.balle : Color.card)
@@ -287,7 +306,7 @@ struct BigButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(t).font(.system(size: 18, weight: .heavy)).foregroundColor(fg)
+            Text(t).font(.fig(size: 18, weight: .heavy)).foregroundColor(fg)
                 .frame(maxWidth: .infinity, minHeight: height)
                 .background(bg)
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -302,7 +321,7 @@ struct Quote: View {
         // 4.76 : plus de liseré jaune (règle du studio) : encart neutre, la tête d'Ace si l'écran n'en a pas d'autre
         HStack(alignment: .top, spacing: 7) {
             if ace { AceBall(mood: "parle", size: 22, live: false) }
-            Text(t).font(.system(size: 12.5, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(t).font(.fig(size: 12.5, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -348,10 +367,10 @@ struct HomeButton: View {
         // 3.36 : icône + textes forment un seul bloc, centré dans le bouton (avant : texte centré seul,
         // l'icône collée à gauche décalait visuellement « Entraînement »)
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 17, weight: .heavy)).foregroundColor(main ? .black : .gazon)
+            Image(systemName: icon).font(.fig(size: 17, weight: .heavy)).foregroundColor(main ? .black : .gazon)
             VStack(alignment: .leading, spacing: 0) {
-                Text(t).font(.system(size: 17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                Text(s).font(.system(size: 11, weight: .bold)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.8)
+                Text(t).font(.fig(size: 17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(s).font(.fig(size: 11, weight: .bold)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .frame(maxWidth: .infinity)
@@ -387,11 +406,11 @@ struct HomeView: View {
                     HStack(spacing: 5) {
                         if !c.rank.isEmpty { Circle().fill(Color.balle).frame(width: 10, height: 10) }
                         Text(c.rank.isEmpty ? "montée" : (c.next.isEmpty ? c.rank : "\(c.rank) → \(c.next)"))
-                            .font(.system(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                            .font(.fig(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Button { play = true } label: {
-                        Image(systemName: "plus").font(.system(size: 18, weight: .heavy)).foregroundColor(.black)
+                        Image(systemName: "plus").font(.fig(size: 18, weight: .heavy)).foregroundColor(.black)
                             .frame(width: 36, height: 36).background(Color.balle).clipShape(Circle())
                     }.buttonStyle(.plain).accessibilityLabel("Lancer un match ou un entraînement")
                 }
@@ -419,7 +438,7 @@ struct HomeView: View {
                         NavigationLink { AceDetail() } label: { AceLine(a: a, bare: true) }.buttonStyle(.plain)
                     } else if !c.short.isEmpty {
                         Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1).padding(.vertical, 8)
-                        Text(c.short).font(.system(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.85)).multilineTextAlignment(.center)
+                        Text(c.short).font(.fig(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.85)).multilineTextAlignment(.center)
                     }
                     }
                     .padding(.horizontal, 10).padding(.vertical, 10).frame(maxWidth: .infinity)
@@ -441,7 +460,7 @@ struct HomeView: View {
                 }
                 if c.rank.isEmpty {
                     Text("Ouvre Montée sur ton iPhone pour retrouver ton classement et tes adversaires.")
-                        .font(.system(size: 11)).foregroundColor(.secondary).multilineTextAlignment(.center)
+                        .font(.fig(size: 11)).foregroundColor(.secondary).multilineTextAlignment(.center)
                 }
             }
         }
@@ -478,12 +497,12 @@ struct PlaySheet: View {
                     // 3.61 : un jour de séance, Entraînement demande « Séance du jour » ou « Libre »
                     if let plan = link.todayPlan {
                         NavigationLink { TrainChoiceView(plan: plan, pick: pick) } label: { HomeButton(icon: "heart.fill", t: "Entraînement", s: "séance du jour ou libre", main: false).frame(maxWidth: .infinity) }.buttonStyle(.plain)
-                        Text("Ta séance du jour est prête.").font(.system(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
+                        Text("Ta séance du jour est prête.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
                     } else {
                         Button { pick("train") } label: { HomeButton(icon: "heart.fill", t: "Entraînement", s: "sans score · gratuit", main: false).frame(maxWidth: .infinity) }.buttonStyle(.plain)
                     }
                     if !link.hasPlus && !link.freeUsed {
-                        Text("1 match au poignet offert chaque mois.").font(.system(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
+                        Text("1 match au poignet offert chaque mois.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
                     }
                 }.padding(.horizontal, 2)
             }
@@ -503,10 +522,10 @@ struct VictoiresDetail: View {
                 // 4.86 (Yann, 3/12, maquette validée) : grand anneau, V · D dessous (pas dans l'anneau), une ligne par groupe
                 DetailTitle(t: "Victoires · 12 mois", color: .gazon)
                 BigRing(value: Double(r?.win ?? 0) / 100, color: .gazon, size: 92, line: 9) {
-                    Text("\(r?.win ?? 0) %").font(.system(size: 26, weight: .bold)).monospacedDigit()
+                    Text("\(r?.win ?? 0) %").font(.fig(size: 26, weight: .bold)).monospacedDigit()
                 }
                 if let v = r?.v, let d = r?.d {
-                    Text("\(v) V · \(d) D").font(.system(size: 13, weight: .bold)).foregroundColor(Color(white: 0.8)).frame(maxWidth: .infinity)
+                    Text("\(v) V · \(d) D").font(.fig(size: 13, weight: .bold)).foregroundColor(Color(white: 0.8)).frame(maxWidth: .infinity)
                 }
                 if let gs = r?.groups, !gs.isEmpty {
                     RowBox {
@@ -530,10 +549,10 @@ struct NiveauDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 DetailTitle(t: "Niveau joué", color: blue)
-                Text(r?.lvl ?? "–").font(.system(size: 34, weight: .heavy))
-                if let cur = r?.cur { Text("ton classement : " + cur).font(.system(size: 13, weight: .bold)).foregroundColor(.secondary) }
-                if let say = r?.say { Glass(tint: blue) { Text(say).font(.system(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true) } }
-                if let n = r?.lvlN { Text("D'après tes \(n) matchs sur 12 mois.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary) }
+                Text(r?.lvl ?? "–").font(.fig(size: 34, weight: .heavy))
+                if let cur = r?.cur { Text("ton classement : " + cur).font(.fig(size: 13, weight: .bold)).foregroundColor(.secondary) }
+                if let say = r?.say { Glass(tint: blue) { Text(say).font(.fig(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true) } }
+                if let n = r?.lvlN { Text("D'après tes \(n) matchs sur 12 mois.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary) }
             }
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -546,15 +565,15 @@ struct FormeSheet: View {
         let c = link.ctx, f = c.form ?? [], r = c.rings
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Ta forme").font(.system(size: 17, weight: .heavy))
+                Text("Ta forme").font(.fig(size: 17, weight: .heavy))
                 HStack(spacing: 3) {
                     // 3.36 : 6 derniers matchs (comme sur l'iPhone) : pastilles un peu plus petites pour tenir sur 40 mm
                     ForEach(Array(f.enumerated()), id: \.offset) { _, x in
-                        Text(x).font(.system(size: 11.5, weight: .heavy)).foregroundColor(x == "V" ? .encre : terreInk)
+                        Text(x).font(.fig(size: 11.5, weight: .heavy)).foregroundColor(x == "V" ? .encre : terreInk)
                             .frame(width: 22, height: 22).background(x == "V" ? Color.gazon : Color.terre).clipShape(Circle())
                     }
                 }
-                if let s = r?.formSay { Text(s).font(.system(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true) }
+                if let s = r?.formSay { Text(s).font(.fig(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true) }
                 HStack(spacing: 6) {
                     if let n = r?.streakN, let k = r?.streakR { StatTile(k: "série en cours", v: "\(n) \(k)") }
                     if let b = r?.best { StatTile(k: "meilleure série", v: "\(b) V") }
@@ -580,14 +599,14 @@ struct MentalDetail: View {
                     let p = m.n > 0 ? Int((Double(m.v) * 100 / Double(m.n)).rounded()) : 0
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(m.k).font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(m.k).font(.fig(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
                             Spacer(minLength: 4)
-                            Text("\(m.v)/\(m.n)").font(.system(size: 13, weight: .heavy)).foregroundColor(gaugeColor(p))
+                            Text("\(m.v)/\(m.n)").font(.fig(size: 13, weight: .heavy)).foregroundColor(gaugeColor(p))
                         }
                         BallBar(value: Double(p) / 100, color: gaugeColor(p))
                     }
                 }
-                Text("D'après les scores de tes matchs.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
+                Text("D'après les scores de tes matchs.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary)
             }
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -599,7 +618,7 @@ struct MentalDetail: View {
 struct DetailTitle: View {
     let t: String
     let color: Color
-    var body: some View { Text(t.uppercased()).font(.system(size: 12, weight: .heavy)).foregroundColor(color).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { Text(t.uppercased()).font(.fig(size: 12, weight: .heavy)).foregroundColor(color).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
 /// Barre terminée par une balle de tennis (même dessin que l'iPhone)
@@ -635,7 +654,7 @@ struct MonteeDetail: View {
                     Eyebrow(t: "Ta montée")
                     if let r = c.relLabel {
                         Text(nb("sortie du " + r + ((c.rel ?? 0) > 0 ? " · J-\(c.rel ?? 0)" : "")))
-                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68)).lineLimit(1).minimumScaleFactor(0.8)
+                            .font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
                 RowBox {
@@ -664,7 +683,7 @@ struct MonteeDetail: View {
                     }
                 }
                 if let s = c.sub ?? (c.short.isEmpty ? nil : c.short), !s.isEmpty {
-                    Text(nb(s)).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.78)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+                    Text(nb(s)).font(.fig(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.78)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                 }
             }
         }.containerBackground(for: .navigation) { AppBackground() }
@@ -673,7 +692,7 @@ struct MonteeDetail: View {
 
 /// 4.86 : le petit chevron des lignes qui s'ouvrent
 struct Chevron: View {
-    var body: some View { Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.5)) }
+    var body: some View { Image(systemName: "chevron.right").font(.fig(size: 11, weight: .bold)).foregroundColor(Color(white: 0.5)) }
 }
 
 /// 4.86 (maquette validée) : le bilan en grand, tes pastilles douces, puis le score de chaque match en premier
@@ -685,7 +704,7 @@ struct FormeDetail: View {
             VStack(alignment: .leading, spacing: 9) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(t: "Ta forme", color: .gazon)
-                    Text(f.isEmpty ? "pas encore de match" : "tes \(f.count) derniers matchs").font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68))
+                    Text(f.isEmpty ? "pas encore de match" : "tes \(f.count) derniers matchs").font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68))
                 }
                 if !f.isEmpty {
                     RowBox {
@@ -694,7 +713,7 @@ struct FormeDetail: View {
                         HStack(spacing: 4) {
                             ForEach(Array(f.enumerated()), id: \.offset) { _, r in
                                 let col: Color = r == "V" ? .gazon : .terre
-                                Text(r).font(.system(size: 12, weight: .heavy)).foregroundColor(col)
+                                Text(r).font(.fig(size: 12, weight: .heavy)).foregroundColor(col)
                                     .frame(width: 24, height: 24).background(Circle().fill(col.opacity(0.2)))
                             }
                         }.padding(.vertical, 9)
@@ -706,19 +725,19 @@ struct FormeDetail: View {
                             if i > 0 { RowLine() }
                             let col: Color = m.r == "V" ? .gazon : .terre
                             VStack(alignment: .leading, spacing: 2) {
-                                if m.score.isEmpty { Text(m.r == "V" ? "Victoire" : "Défaite").font(.system(size: 17, weight: .bold)) }
+                                if m.score.isEmpty { Text(m.r == "V" ? "Victoire" : "Défaite").font(.fig(size: 17, weight: .bold)) }
                                 else { SetChips(score: m.score).padding(.bottom, 3) }
                                 HStack(spacing: 4) {
-                                    Text(m.r).font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
+                                    Text(m.r).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(col)
                                         .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
                                     Text(m.opp).lineLimit(1)
-                                }.font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
+                                }.font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
                                 // Yann (3/12) : « V · nom », puis dessous « classement · date »
                                 if !m.rank.isEmpty || !(m.d ?? "").isEmpty {
                                     HStack(spacing: 4) {
                                         if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
                                         if let d = m.d, !d.isEmpty { Text((m.rank.isEmpty ? "" : "· ") + d).lineLimit(1) }
-                                    }.font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56))
+                                    }.font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56))
                                 }
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                         }
@@ -737,8 +756,8 @@ struct ServiceDetail: View {
             VStack(alignment: .leading, spacing: 8) {
                 DetailTitle(t: "Ton service", color: Color.bleuDur)
                 if let sv = sv {
-                    Text(sv.first.map { "\($0) %" } ?? "–").font(.system(size: 30, weight: .heavy))
-                    Text("de 1res balles · \(sv.n) match" + (sv.n > 1 ? "s" : "") + " à la montre").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary)
+                    Text(sv.first.map { "\($0) %" } ?? "–").font(.fig(size: 30, weight: .heavy))
+                    Text("de 1res balles · \(sv.n) match" + (sv.n > 1 ? "s" : "") + " à la montre").font(.fig(size: 12, weight: .bold)).foregroundColor(.secondary)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                         if let b = sv.bpWon { StatTile(k: "Balles de break", v: "\(b) % gagnées", color: .balle) }
                         if let b = sv.bpSaved { StatTile(k: "À sauver", v: "\(b) % sauvées", color: .gazon) }
@@ -746,10 +765,10 @@ struct ServiceDetail: View {
                         if let d = sv.df { StatTile(k: "Doubles fautes", v: String(format: "%.1f", d).replacingOccurrences(of: ".", with: ",")) }
                     }
                     if let t = sv.trend, t != 0 {
-                        Text((t > 0 ? "↗ +" : "↘ ") + "\(t) pts de 1res balles sur tes 3 derniers").font(.system(size: 11, weight: .bold)).foregroundColor(t > 0 ? .gazon : .terre)
+                        Text((t > 0 ? "↗ +" : "↘ ") + "\(t) pts de 1res balles sur tes 3 derniers").font(.fig(size: 11, weight: .bold)).foregroundColor(t > 0 ? .gazon : .terre)
                     }
                 } else {
-                    Text("Compte un match à la montre : ton service s'affichera ici.").font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
+                    Text("Compte un match à la montre : ton service s'affichera ici.").font(.fig(size: 13, weight: .semibold)).foregroundColor(.secondary)
                 }
             }
         }.containerBackground(for: .navigation) { AppBackground() }
@@ -765,7 +784,7 @@ struct SetChips: View {
             ForEach(Array(sets.enumerated()), id: \.offset) { _, x in
                 let p = x.split(separator: "-").compactMap { s in Int(s.prefix { c in c.isNumber }) }
                 let won = p.count == 2 && p[0] > p[1]
-                Text(x.replacingOccurrences(of: "-", with: "–")).font(.system(size: 15, weight: won ? .bold : .semibold)).monospacedDigit()
+                Text(x.replacingOccurrences(of: "-", with: "–")).font(.fig(size: 15, weight: won ? .bold : .semibold)).monospacedDigit()
                     .foregroundColor(won ? .white : Color(white: 0.62)).lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, 7).padding(.vertical, 4)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(won ? 0.14 : 0.05)))
@@ -786,23 +805,23 @@ struct OppDetail: View {
             VStack(alignment: .leading, spacing: 9) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(t: nx.when.isEmpty ? "Consulté récemment" : nb((revanche ? "La revanche · " : "Le match · ") + nx.when), color: revanche ? .balle : (nx.when.isEmpty ? .secondary : .bleuDur))
-                    Text(nx.name).font(.system(size: 20, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(nx.name).font(.fig(size: 20, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.8)
                     if !nx.rank.isEmpty { RankTag(r: nx.rank, size: 12).foregroundColor(Color(white: 0.7)) }
                 }
                 if hard {
                     // 3.34 : écart énorme : pas de conseil tactique, le même ton que l'iPhone
                     let imp = nx.mode == "impossible", col: Color = imp ? Color.violet : Color(red: 0.95, green: 0.82, blue: 0.29)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(imp ? "MISSION IMPOSSIBLE" : "L'ÉCART ABYSSAL").font(.system(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(col)
-                        Text(imp ? "< 5 %" : nb("\(nx.gap ?? 5) échelons")).font(.system(size: 26, weight: .heavy)) // 4.16 : jamais « 0 % »
+                        Text(imp ? "MISSION IMPOSSIBLE" : "L'ÉCART ABYSSAL").font(.fig(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(col)
+                        Text(imp ? "< 5 %" : nb("\(nx.gap ?? 5) échelons")).font(.fig(size: 26, weight: .heavy)) // 4.16 : jamais « 0 % »
                         Text(imp ? "Sur un malentendu, ça peut marcher." : "Le seul qui peut te battre aujourd'hui, c'est toi.")
-                            .font(.system(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                            .font(.fig(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(col.opacity(0.16)).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     Glass {
                         Text(imp ? "Objectif : lui prendre un jeu.\nEt une photo à la fin." : "Objectif : gagner sans perdre un set.\nPas d'amortie « pour voir ».")
-                            .font(.system(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                            .font(.fig(size: 12, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     let hasF = nx.fv != nil && nx.fd != nil
@@ -815,10 +834,10 @@ struct OppDetail: View {
                                         Text("\(v)").foregroundColor(col)
                                         Text(" – ").foregroundColor(Color(white: 0.6))
                                         Text("\(d)").foregroundColor(col)
-                                    }.font(.system(size: 26, weight: .bold)).monospacedDigit()
+                                    }.font(.fig(size: 26, weight: .bold)).monospacedDigit()
                                     FafSquares(seq: nx.fseq ?? "", size: 8)
                                     Text(nb("vos face-à-face" + ((nx.last ?? "").isEmpty ? "" : " · dernier " + (nx.last ?? ""))))
-                                        .font(.system(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68)).fixedSize(horizontal: false, vertical: true)
+                                        .font(.fig(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68)).fixedSize(horizontal: false, vertical: true)
                                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                             } else if !nx.h2h.isEmpty {
                                 ValueRow(v: nx.h2h, label: "vos face-à-face")
@@ -851,11 +870,11 @@ struct FafBlock: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text("\(v)").foregroundColor(col)
-                Text(" – ").foregroundColor(.secondary).font(.system(size: 30, weight: .medium))
+                Text(" – ").foregroundColor(.secondary).font(.fig(size: 30, weight: .medium))
                 Text("\(d)").foregroundColor(col)
-            }.font(.system(size: 40, weight: .heavy))
+            }.font(.fig(size: 40, weight: .heavy))
             FafSquares(seq: seq, size: 10)
-            if let l = last, !l.isEmpty { Text("Dernier : " + l).font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary) }
+            if let l = last, !l.isEmpty { Text("Dernier : " + l).font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary) }
         }
     }
 }
@@ -880,10 +899,10 @@ struct ChancesDetail: View {
                 ZStack {
                     Circle().stroke(Color.card, lineWidth: 10)
                     Circle().trim(from: 0, to: max(0.02, Double(ch.p) / 100)).stroke(Color.balle, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text("\(ch.p)%").font(.system(size: 28, weight: .heavy))
+                    Text("\(ch.p)%").font(.fig(size: 28, weight: .heavy))
                 }.frame(width: 96, height: 96)
-                Text(ch.t + " le " + ch.rel).font(.system(size: 13, weight: .bold)).foregroundColor(.secondary)
-                if !ch.deltaTxt.isEmpty { Text(ch.deltaTxt + " cette semaine").font(.system(size: 13, weight: .heavy)).foregroundColor((ch.delta ?? 0) > 0 ? .gazon : .terre) }
+                Text(ch.t + " le " + ch.rel).font(.fig(size: 13, weight: .bold)).foregroundColor(.secondary)
+                if !ch.deltaTxt.isEmpty { Text(ch.deltaTxt + " cette semaine").font(.fig(size: 13, weight: .heavy)).foregroundColor((ch.delta ?? 0) > 0 ? .gazon : .terre) }
             }.frame(maxWidth: .infinity)
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -899,7 +918,7 @@ struct OppCoach: View {
         let obj = (nx.plan ?? []).filter { ($0.th ?? "") == "obj" }
         VStack(alignment: .leading, spacing: 9) {
             if nx.fv == nil, let last = nx.last, !last.isEmpty {
-                Text(nb("La dernière fois : " + last)).font(.system(size: 11.5, weight: .bold)).foregroundColor(.secondary)
+                Text(nb("La dernière fois : " + last)).font(.fig(size: 11.5, weight: .bold)).foregroundColor(.secondary)
             }
             if nx.plan?.isEmpty == false, !steps.isEmpty || !link.canPlay {
                 SecTitle(t: nx.rv == true ? "Ta revanche" : "Ton plan")
@@ -908,11 +927,11 @@ struct OppCoach: View {
                         ForEach(Array(steps.enumerated()), id: \.offset) { i, st in
                             if i > 0 { RowLine() }
                             HStack(alignment: .top, spacing: 8) {
-                                Text("\(i + 1)").font(.system(size: 12, weight: .heavy)).foregroundColor(.black)
+                                Text("\(i + 1)").font(.fig(size: 12, weight: .heavy)).foregroundColor(.black)
                                     .frame(width: 20, height: 20).background(st.k == "pro" ? Color.terre : Color.balle).clipShape(Circle())
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(st.t).font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                                    if let s = st.s, !s.isEmpty { Text(s).font(.system(size: 11)).foregroundColor(.secondary).lineLimit(2) }
+                                    Text(st.t).font(.fig(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                                    if let s = st.s, !s.isEmpty { Text(s).font(.fig(size: 11)).foregroundColor(.secondary).lineLimit(2) }
                                 }
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                         }
@@ -920,8 +939,8 @@ struct OppCoach: View {
                 } else {
                     Glass {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Le plan au poignet, c'est Montée+").font(.system(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                            Text("Ton match offert du mois est utilisé. Le plan reste sur ton iPhone, gratuit.").font(.system(size: 11)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text("Le plan au poignet, c'est Montée+").font(.fig(size: 13, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text("Ton match offert du mois est utilisé. Le plan reste sur ton iPhone, gratuit.").font(.fig(size: 11)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -934,7 +953,7 @@ struct OppCoach: View {
                         if i > 0 { RowLine() }
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Circle().fill(goalColor(st.k)).frame(width: 8, height: 8)
-                            Text(st.t).font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text(st.t).font(.fig(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                     }
                 }
@@ -969,7 +988,7 @@ struct DefendDetail: View {
                     Eyebrow(t: "Points à défendre", color: .terre)
                     if let l = c.defLabel, !l.isEmpty {
                         HStack(spacing: 4) { Text("pour rester"); RankTag(r: l, size: 12) }
-                            .font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68))
+                            .font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68))
                     }
                 }
                 RowBox {
@@ -982,27 +1001,27 @@ struct DefendDetail: View {
                                     VStack(spacing: 2) {
                                         RoundedRectangle(cornerRadius: 5).fill(m.total < m.norme ? Color.terre : Color.gazon).opacity(m.lost.isEmpty && i != 0 ? 0.4 : 1)
                                             .frame(height: max(6, 64 * Double(m.total) / mx))
-                                        Text(m.m.replacingOccurrences(of: ".", with: "")).font(.system(size: 10.5, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                                        Text(m.m.replacingOccurrences(of: ".", with: "")).font(.fig(size: 10.5, weight: .bold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.7)
                                     }
                                 }
                             }.frame(height: 80)
-                            Text("tes points, les 6 prochains mois").font(.system(size: 11.5, weight: .medium)).foregroundColor(Color(white: 0.6))
+                            Text("tes points, les 6 prochains mois").font(.fig(size: 11.5, weight: .medium)).foregroundColor(Color(white: 0.6))
                         }.padding(.vertical, 9)
                     }
                 }
                 if lost.isEmpty {
-                    Text("Aucune victoire ne sort d'ici 6 mois.").font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
+                    Text("Aucune victoire ne sort d'ici 6 mois.").font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
                 } else {
                     SecTitle(t: "Ce qui sort")
                     RowBox {
                         ForEach(Array(lost.enumerated()), id: \.offset) { i, x in
                             if i > 0 { RowLine() }
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("−\(x.w.pts)").font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundColor(.terre).frame(minWidth: 38, alignment: .leading)
+                                Text("−\(x.w.pts)").font(.fig(size: 19, weight: .bold)).monospacedDigit().foregroundColor(.terre).frame(minWidth: 38, alignment: .leading)
                                 HStack(spacing: 4) {
                                     Text(x.m + " · " + x.w.opp).lineLimit(1).minimumScaleFactor(0.8)
                                     if !x.w.rank.isEmpty { RankTag(r: x.w.rank, size: 11) }
-                                }.font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.75))
+                                }.font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.75))
                                 Spacer(minLength: 0)
                             }.padding(.vertical, 8)
                         }
@@ -1018,13 +1037,13 @@ struct PlusView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Montée+").font(.system(size: 20, weight: .heavy)).foregroundColor(.balle)
+                Text("Montée+").font(.fig(size: 20, weight: .heavy)).foregroundColor(.balle)
                 Text("Le score au poignet, Faute et Double faute, ton cardio et tes stats de service.")
-                    .font(.system(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                    .font(.fig(size: 13, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Text("Ton match offert du mois est utilisé. Le prochain arrive le 1er du mois, ou abonne-toi dans Montée sur ton iPhone : menu › Montée+.")
-                    .font(.system(size: 12)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.fig(size: 12)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button("Déjà abonné ? Vérifier") { Task { await link.checkStore() } }
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.fig(size: 13, weight: .bold))
             }
         }.navigationTitle("Montée+")
     }
@@ -1038,7 +1057,7 @@ struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 13, weight: .heavy)).foregroundColor(.secondary).padding(.leading, 4)
+            Text(title).font(.fig(size: 13, weight: .heavy)).foregroundColor(.secondary).padding(.leading, 4)
             Glass {
                 VStack(alignment: .leading, spacing: 6) { content }
             }
@@ -1053,7 +1072,7 @@ struct KV: View {
     var color: Color = .white
     var body: some View {
         HStack { Text(k).foregroundColor(.secondary); Spacer(minLength: 4); Text(v).fontWeight(.heavy).foregroundColor(color) }
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.fig(size: 12.5, weight: .semibold))
     }
 }
 
@@ -1075,9 +1094,9 @@ struct MetricCards: View {
                                 if i > 0 { RowLine() }
                                 let p = m.n > 0 ? Int((Double(m.v) * 100 / Double(m.n)).rounded()) : 0
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text(m.k).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).lineLimit(1).minimumScaleFactor(0.75)
+                                    Text(m.k).font(.fig(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).lineLimit(1).minimumScaleFactor(0.75)
                                     Spacer(minLength: 4)
-                                    Text("\(m.v)/\(m.n)").font(.system(size: 17, weight: .bold)).monospacedDigit().foregroundColor(gaugeColor(p))
+                                    Text("\(m.v)/\(m.n)").font(.fig(size: 17, weight: .bold)).monospacedDigit().foregroundColor(gaugeColor(p))
                                 }.padding(.vertical, 8)
                             }
                         }.contentShape(Rectangle())
@@ -1093,7 +1112,7 @@ struct MetricCards: View {
                             HStack(spacing: 6) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     if !nx.when.isEmpty { Eyebrow(t: nb(nx.when), color: .bleuDur) }
-                                    Text(nx.name).font(.system(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                                    Text(nx.name).font(.fig(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                                     if !nx.rank.isEmpty { RankTag(r: nx.rank, size: 11.5).foregroundColor(Color(white: 0.7)).lineLimit(1) }
                                 }
                                 Spacer(minLength: 2)
@@ -1106,7 +1125,7 @@ struct MetricCards: View {
             } else if !link.hasPlus, c.form != nil {
                 Card(title: "Montée+", color: .balle) {
                     Text("Ton plan de jeu au poignet et le match à la montre sans limite.")
-                        .font(.system(size: 12, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                        .font(.fig(size: 12, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 }
             }
             // À défendre : rien ce mois-ci, ou combien ; le détail montre les 6 prochains mois
@@ -1158,11 +1177,11 @@ struct SetupView: View {
                 SectionLabel(t: "LE MATCH").padding(.top, 4)
                 Segmented(a: "Homologué", b: "Libre", first: d.hom) { d.hom = $0 }
                 Text(d.hom ? "Compte pour ton classement" : "Sans effet sur ton classement")
-                    .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 6)
+                    .font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 6)
                 NavigationLink {
                     OppListView()
                 } label: {
-                    Text("Continuer").font(.system(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                    Text("Continuer").font(.fig(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryStyle(height: 48)).padding(.top, 6)
             }
@@ -1186,11 +1205,11 @@ struct OppListView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         if let t = o.tag {
-                            Text(t.uppercased()).font(.system(size: 10, weight: .heavy))
+                            Text(t.uppercased()).font(.fig(size: 10, weight: .heavy))
                                 .foregroundColor(t.hasPrefix("Prévu") ? .balle : .secondary)
                         }
                         HStack {
-                            Text(o.name).font(.system(size: 15, weight: .bold)).lineLimit(1)
+                            Text(o.name).font(.fig(size: 15, weight: .bold)).lineLimit(1)
                             Spacer(minLength: 4)
                             RankTag(r: o.rank, size: 12).foregroundColor(.secondary)
                         }
@@ -1201,7 +1220,7 @@ struct OppListView: View {
             NavigationLink {
                 RankView()
             } label: {
-                Label("Nouvel adversaire", systemImage: "plus").font(.system(size: 15, weight: .bold)).foregroundColor(.balle)
+                Label("Nouvel adversaire", systemImage: "plus").font(.fig(size: 15, weight: .bold)).foregroundColor(.balle)
             }
         }
         .navigationTitle("Contre qui ?")
@@ -1225,7 +1244,7 @@ struct RankView: View {
             NavigationLink {
                 NameView(rank: rank == "Je ne sais pas" ? "" : rank)
             } label: {
-                Text("OK").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                Text("OK").font(.fig(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryStyle())
         }
@@ -1250,12 +1269,12 @@ struct NameView: View {
                     NavigationLink {
                         ServerView(opp: WOpp(id: "new", name: fallback, rank: rank, sx: sx))
                     } label: {
-                        Text("Passer").font(.system(size: 14, weight: .bold)).frame(maxWidth: .infinity)
+                        Text("Passer").font(.fig(size: 14, weight: .bold)).frame(maxWidth: .infinity)
                     }
                     NavigationLink {
                         ServerView(opp: WOpp(id: "new", name: name.trimmingCharacters(in: .whitespaces).isEmpty ? fallback : name, rank: rank, sx: sx))
                     } label: {
-                        Text("OK").font(.system(size: 14, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                        Text("OK").font(.fig(size: 14, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryStyle())
                 }
@@ -1279,8 +1298,8 @@ struct ServeChoice: View {
     func pick(_ v: Int, _ t: String) -> some View {
         Button { srv = v; WKInterfaceDevice.current().play(.click) } label: {
             VStack(spacing: 2) {
-                Text(t).font(.system(size: 18, weight: .heavy))
-                Text(srv == v ? "sert" : " ").font(.system(size: 10.5, weight: .bold)).opacity(0.75)
+                Text(t).font(.fig(size: 18, weight: .heavy))
+                Text(srv == v ? "sert" : " ").font(.fig(size: 10.5, weight: .bold)).opacity(0.75)
             }
             // Pas choisi : les deux pareils (gris). Choisi : Moi en vert, Lui en orange (sa couleur dans les stats)
             .foregroundColor(srv == v ? (v == 0 ? .encre : terreInk) : .white)
@@ -1319,21 +1338,21 @@ struct ServerView: View {
                 FmtChoice(fmt: $fmt, fromPlan: knownFmt(opp.fmt) != nil)
                 // 4.76 (audit montre, maquette validée) : même ordre que le téléphone : Ace, format, routine, qui sert, lancer
                 RoutineSteps()
-                Text("Qui sert ?").font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary)
+                Text("Qui sert ?").font(.fig(size: 11.5, weight: .heavy)).foregroundColor(.secondary)
                 ServeChoice(srv: $srv, her: isHer(opp.sx))
                 // 4.76 (audit montre) : tant que personne ne sert, le bouton dit quoi faire au lieu d'être grisé (2,7:1)
                 if srv == nil {
-                    Text("Choisis qui sert").font(.system(size: 15, weight: .heavy)).foregroundColor(.secondary)
+                    Text("Choisis qui sert").font(.fig(size: 15, weight: .heavy)).foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(Color.card))
                         .accessibilityLabel("Choisis d'abord qui sert")
                 } else {
                     Button { if let s = srv { start(s) } } label: {
-                        Text("Lancer le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                        Text("Lancer le match").font(.fig(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryStyle())
                 }
                 Button { warm() } label: {
-                    Label("Échauffement d'abord", systemImage: "figure.tennis").font(.system(size: 14, weight: .heavy))
+                    Label("Échauffement d'abord", systemImage: "figure.tennis").font(.fig(size: 14, weight: .heavy))
                         .foregroundColor(.white).frame(maxWidth: .infinity, minHeight: 40)
                         .background(Color.card).clipShape(Capsule())
                 }.buttonStyle(.plain)
@@ -1371,10 +1390,10 @@ struct PreMatchAce: View {
         HStack(alignment: .top, spacing: 7) {
             AceBall(mood: "concentree", size: 40, replay: true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Toi contre \(first). On y va ensemble.").font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                Text("Toi contre \(first). On y va ensemble.").font(.fig(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 4) {
                     if !opp.rank.isEmpty { RankTag(r: opp.rank, size: 11.5).foregroundColor(.secondary) }
-                    if let v = opp.fv, let d = opp.fd, v + d > 0 { Text("· bilan \(v)-\(d)").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
+                    if let v = opp.fv, let d = opp.fd, v + d > 0 { Text("· bilan \(v)-\(d)").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
                 }
             }
             Spacer(minLength: 0)
@@ -1388,13 +1407,13 @@ struct RoutineSteps: View {
     // 4.77 (Yann : « pas joli ») : comme la maquette validée, 3 petites tuiles égales, le numéro au-dessus, le mot dessous, sans carte autour
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("ENTRE LES POINTS").font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.leading, 4)
+            Text("ENTRE LES POINTS").font(.fig(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.leading, 4)
             HStack(spacing: 4) {
                 ForEach(Array(["Respire", "Tes cordes", "Ta cible"].enumerated()), id: \.offset) { i, t in
                     VStack(spacing: 3) {
-                        Text("\(i + 1)").font(.system(size: 10.5, weight: .heavy)).foregroundColor(.balle)
+                        Text("\(i + 1)").font(.fig(size: 10.5, weight: .heavy)).foregroundColor(.balle)
                             .frame(width: 17, height: 17).background(Circle().fill(Color.balle.opacity(0.2)))
-                        Text(t).font(.system(size: 11, weight: .heavy)).multilineTextAlignment(.center)
+                        Text(t).font(.fig(size: 11, weight: .heavy)).multilineTextAlignment(.center)
                             .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 4).padding(.vertical, 6)
@@ -1421,29 +1440,29 @@ struct WarmupView: View {
                 if wu?.guided == true {
                     GuidedWarm(wu: wu, bpm: w.bpm)
                 } else {
-                Text("Échauffement").font(.system(size: 13, weight: .heavy)).foregroundColor(.balle)
+                Text("Échauffement").font(.fig(size: 13, weight: .heavy)).foregroundColor(.balle)
                 TimelineView(.periodic(from: .now, by: 1)) { c in
                     let s = Int(c.date.timeIntervalSince(wu?.t0 ?? c.date))
                     HStack(alignment: .firstTextBaseline) {
-                        Text(String(format: "%d:%02d", s / 60, s % 60)).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                        Text(String(format: "%d:%02d", s / 60, s % 60)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                         Spacer()
-                        if w.bpm > 0 { Text("♥ \(Int(w.bpm))").font(.system(size: 14, weight: .bold)).foregroundColor(.red) }
+                        if w.bpm > 0 { Text("♥ \(Int(w.bpm))").font(.fig(size: 14, weight: .bold)).foregroundColor(.red) }
                     }
                 }
                 }
                 if !(wu?.opp.name ?? "").isEmpty {
-                    Text("contre " + (wu?.opp.name ?? "")).font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1)
+                    Text("contre " + (wu?.opp.name ?? "")).font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1)
                 }
-                Text("Qui sert ?").font(.system(size: 13, weight: .heavy)).padding(.top, 2)
+                Text("Qui sert ?").font(.fig(size: 13, weight: .heavy)).padding(.top, 2)
                 ServeChoice(srv: $srv, her: isHer(wu?.opp.sx))
                 // 4.76 (audit montre) : tant que personne ne sert, le bouton dit quoi faire au lieu d'être grisé (2,7:1)
                 if srv == nil {
-                    Text("Choisis qui sert").font(.system(size: 15, weight: .heavy)).foregroundColor(.secondary)
+                    Text("Choisis qui sert").font(.fig(size: 15, weight: .heavy)).foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 44).background(Capsule().fill(Color.card))
                         .accessibilityLabel("Choisis d'abord qui sert")
                 } else {
                     Button { go() } label: {
-                        Text("Lancer le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                        Text("Lancer le match").font(.fig(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryStyle())
                 }
@@ -1472,16 +1491,16 @@ struct GuidedWarm: View {
             VStack(alignment: .leading, spacing: 5) {
                 if st.k < WARM_STEPS.count {
                     let x = WARM_STEPS[st.k]
-                    Text("Étape \(st.k + 1) sur \(WARM_STEPS.count) · " + x.t).font(.system(size: 13, weight: .heavy)).foregroundColor(.balle).lineLimit(1)
+                    Text("Étape \(st.k + 1) sur \(WARM_STEPS.count) · " + x.t).font(.fig(size: 13, weight: .heavy)).foregroundColor(.balle).lineLimit(1)
                     HStack(alignment: .firstTextBaseline) {
-                        Text(String(format: "%d:%02d", st.left / 60, st.left % 60)).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+                        Text(String(format: "%d:%02d", st.left / 60, st.left % 60)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                         Spacer()
-                        if bpm > 0 { Text("♥ \(Int(bpm))").font(.system(size: 14, weight: .bold)).foregroundColor(.red) }
+                        if bpm > 0 { Text("♥ \(Int(bpm))").font(.fig(size: 14, weight: .bold)).foregroundColor(.red) }
                     }
                     if st.k == WARM_STEPS.count - 1 { Quote(t: phrase, ace: true) }
-                    Text(x.s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(x.s).font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("Prêt. À toi de jouer.").font(.system(size: 15, weight: .heavy)).foregroundColor(.balle)
+                    Text("Prêt. À toi de jouer.").font(.fig(size: 15, weight: .heavy)).foregroundColor(.balle)
                     Quote(t: phrase, ace: true)
                 }
             }
@@ -1526,7 +1545,7 @@ struct CornerButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 14, weight: .heavy))
+            Image(systemName: icon).font(.fig(size: 14, weight: .heavy))
                 .foregroundColor(enabled ? .white : .secondary)
                 .frame(width: CORNER, height: CORNER)
                 .background(Circle().fill(Color.white.opacity(0.16)))
@@ -1545,7 +1564,7 @@ struct MePhoto: View {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 Text(link.ctx.initial ?? String(link.ctx.name.prefix(1)).uppercased())
-                    .font(.system(size: 15, weight: .heavy)).foregroundColor(.encre)
+                    .font(.fig(size: 15, weight: .heavy)).foregroundColor(.encre)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.gazon)
             }
@@ -1591,7 +1610,7 @@ struct SideHint: View {
     var body: some View {
         HStack(spacing: 2) {
             if left { chevron }
-            Text(text).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(color)
+            Text(text).font(.fig(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(color)
                 .fixedSize().rotationEffect(.degrees(left ? -90 : 90)).frame(width: 12, height: 96)
             if !left { chevron }
         }
@@ -1633,31 +1652,31 @@ struct ScoreHeader: View {
         let b = Int(w.bpm.rounded())
         HStack(spacing: 4) {
             TimelineView(.periodic(from: .now, by: 1)) { c in
-                Text(vm.elapsed(c.date)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                Text(vm.elapsed(c.date)).font(.fig(size: 13, weight: .heavy)).monospacedDigit()
             }
             .frame(width: 58, alignment: .leading)
             Spacer(minLength: 0)
             if M.tbReset {
                 // 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super : 15 s, souffle, cible
-                Text("RESET · 15 S").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
+                Text("RESET · 15 S").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
                     .fixedSize()
             } else if let imp = M.importance, !imp.mine, !(M.inTB && M.superTB) {
                 // 3.56 (maquette 9) : point important à sauver : le rappel tête et corps
-                Text("RESPIRE").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(goalColor("tet"))
+                Text("RESPIRE").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(goalColor("tet"))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(goalColor("tet").opacity(0.16)))
                     .fixedSize()
             }
             if M.inTB && M.superTB && !M.tbReset {
-                Text("SUPER TB").font(.system(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
+                Text("SUPER TB").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
                     .fixedSize()
             }
             Spacer(minLength: 0)
-            Text(b > 0 ? "♥ \(b)" : "♥ --").font(.system(size: 13, weight: .heavy)).monospacedDigit()
+            Text(b > 0 ? "♥ \(b)" : "♥ --").font(.fig(size: 13, weight: .heavy)).monospacedDigit()
                 .foregroundColor(b > 0 ? ZONE_COLORS[zoneOf(b, userThr(w.maxHR))] : .secondary)
                 .frame(width: 58, alignment: .trailing)
         }
@@ -1676,13 +1695,13 @@ struct ScoreLine: View {
     var body: some View {
         let col: Color = who == 0 ? .gazon : .terre
         HStack(spacing: 7) {
-            Text(who == 0 ? "TOI" : hw(MatchVM.shared.her, "LUI", "ELLE")).font(.system(size: 10.5, weight: .heavy)).foregroundColor(col)
+            Text(who == 0 ? "TOI" : hw(MatchVM.shared.her, "LUI", "ELLE")).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(col)
                 .lineLimit(1).frame(width: MatchVM.shared.her ? 31 : 24, alignment: .trailing)
             ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
-                Text("\(who == 0 ? s.a : s.b)").font(.system(size: 15, weight: .heavy)).foregroundColor(.secondary)
+                Text("\(who == 0 ? s.a : s.b)").font(.fig(size: 15, weight: .heavy)).foregroundColor(.secondary)
             }
-            if !M.inTB || !M.superTB { Text("\(M.games[who])").font(.system(size: 15, weight: .heavy)).scaleEffect(1 + 0.45 * pop) }
-            Text(M.pointText(who)).font(.system(size: 30, weight: .heavy)).monospacedDigit()
+            if !M.inTB || !M.superTB { Text("\(M.games[who])").font(.fig(size: 15, weight: .heavy)).scaleEffect(1 + 0.45 * pop) }
+            Text(M.pointText(who)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(reduce || dim ? nil : .snappy(duration: 0.22), value: M.pointText(who))
                 .frame(minWidth: 44)
@@ -1705,12 +1724,12 @@ struct AdvScore: View {
         VStack(spacing: 2) {
             ScoreHeader(M: M)
             HChevron(up: true).stroke(Color.terre, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 110, height: 9).padding(.top, 2)
-            Text("POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.system(size: 11, weight: .heavy)).kerning(0.5).foregroundColor(.terre)
+            Text("POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.fig(size: 11, weight: .heavy)).kerning(0.5).foregroundColor(.terre)
             Spacer(minLength: 4)
             ScoreLine(M: M, who: 1)
             ScoreLine(M: M, who: 0)
             Spacer(minLength: 4)
-            Text("POINT POUR TOI").font(.system(size: 11, weight: .heavy)).kerning(0.5).foregroundColor(.gazon).padding(.top, 2)
+            Text("POINT POUR TOI").font(.fig(size: 11, weight: .heavy)).kerning(0.5).foregroundColor(.gazon).padding(.top, 2)
             HChevron(up: false).stroke(Color.gazon, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 110, height: 9)
                 .padding(.bottom, 6) // 3.35 : de l'air avant la rangée ↶ / photo / •••
         }
@@ -1757,16 +1776,16 @@ struct SimpleScore: View {
         Button { vm.tap(who == 0 ? .me : .him) } label: {
             HStack(spacing: 7) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.system(size: 14, weight: .bold)).lineLimit(1)
-                    if M.server == who { Text("● sert").font(.system(size: 10.5, weight: .bold)).foregroundColor(.balle) }
+                    Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.fig(size: 14, weight: .bold)).lineLimit(1)
+                    if M.server == who { Text("● sert").font(.fig(size: 10.5, weight: .bold)).foregroundColor(.balle) }
                 }
                 Spacer(minLength: 2)
-                Text(M.pointText(who)).font(.system(size: 34, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(M.pointText(who)).font(.fig(size: 34, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 ForEach(Array(M.sets.enumerated()), id: \.offset) { _, s in
-                    Text("\(who == 0 ? s.a : s.b)").font(.system(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.65)).monospacedDigit()
+                    Text("\(who == 0 ? s.a : s.b)").font(.fig(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.65)).monospacedDigit()
                 }
                 if !M.inTB || !M.superTB {
-                    Text("\(M.games[who])").font(.system(size: 17, weight: .bold)).monospacedDigit()
+                    Text("\(M.games[who])").font(.fig(size: 17, weight: .bold)).monospacedDigit()
                         .frame(width: 30, height: 36).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.black.opacity(0.28)))
                 }
             }
@@ -1787,7 +1806,7 @@ struct SetStrip: View {
     var body: some View {
         let g = M.setGames
         HStack(spacing: 3) {
-            Text(setLabel).font(.system(size: 10, weight: .bold)).foregroundColor(Color(white: 0.65)).padding(.trailing, 3)
+            Text(setLabel).font(.fig(size: 10, weight: .bold)).foregroundColor(Color(white: 0.65)).padding(.trailing, 3)
             ForEach(Array(g.enumerated()), id: \.offset) { _, w in
                 RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                     .fill(w == 0 ? Color.gazon.opacity(0.75) : w == 1 ? Color.terre.opacity(0.65) : Color.white.opacity(0.22))
@@ -1820,7 +1839,7 @@ struct MatchMenu: View {
             // 3.36 : chaque tuile dit ce qu'elle fait ; le score en rappel ; les réglages en lignes en dessous
             VStack(spacing: 8) {
                 Text(setsLine(M) + " · " + M.pointText(0) + "-" + M.pointText(1))
-                    .font(.system(size: 11.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
+                    .font(.fig(size: 11.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
                 HStack(spacing: 8) {
                     // 4.77 (Yann, maquette validée le 2/12) : « Abandon » annulait tout ; l'abandon passe par Terminer
                     MenuTile(icon: "trash", t: "Annuler", s: "efface tout", bg: Color.terre.opacity(0.22), fg: .terre) { askCancel = true }
@@ -1831,7 +1850,7 @@ struct MatchMenu: View {
                     MenuTile(icon: "chart.bar.fill", t: "Stats") { showStats = true }
                 }
                 Button { askEnd = true } label: {
-                    Label("Terminer", systemImage: "stop.fill").font(.system(size: 16, weight: .heavy)).foregroundColor(.balle)
+                    Label("Terminer", systemImage: "stop.fill").font(.fig(size: 16, weight: .heavy)).foregroundColor(.balle)
                         .frame(maxWidth: .infinity, minHeight: 46).background(Color.balle.opacity(0.2))
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }.buttonStyle(.plain)
@@ -1889,11 +1908,11 @@ struct ModeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text("Façon de compter").font(.system(size: 15, weight: .heavy))
+                Text("Façon de compter").font(.fig(size: 15, weight: .heavy))
                 ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Deux boutons, juste le score", on: !d.adv) { d.adv = false; dismiss() }
                 ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes et aces", on: d.adv) { d.adv = true; dismiss() }
                 Text("Le score ne bouge pas. Les stats de service ne comptent qu'en avancé.")
-                    .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
+                    .font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1911,17 +1930,17 @@ struct ModeOption: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 if let i = icon {
-                    Image(systemName: i).font(.system(size: 17, weight: .heavy)).foregroundColor(on ? .balle : .secondary).frame(width: 24)
+                    Image(systemName: i).font(.fig(size: 17, weight: .heavy)).foregroundColor(on ? .balle : .secondary).frame(width: 24)
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(t).font(.system(size: 15, weight: .heavy))
-                    Text(s).font(.system(size: 11, weight: .bold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(t).font(.fig(size: 15, weight: .heavy))
+                    Text(s).font(.fig(size: 11, weight: .bold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 2)
                 ZStack {
                     if on {
                         Circle().fill(Color.balle).frame(width: 20, height: 20)
-                        Image(systemName: "checkmark").font(.system(size: 10, weight: .black)).foregroundColor(.black)
+                        Image(systemName: "checkmark").font(.fig(size: 10, weight: .black)).foregroundColor(.black)
                     } else {
                         Circle().fill(Color.white.opacity(0.12)).frame(width: 18, height: 18)
                     }
@@ -1939,7 +1958,7 @@ struct ModeOption: View {
 struct SectionLabel: View {
     let t: String
     var body: some View {
-        Text(t).font(.system(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.horizontal, 4)
+        Text(t).font(.fig(size: 10.5, weight: .heavy)).kerning(0.8).foregroundColor(.secondary).padding(.horizontal, 4)
     }
 }
 
@@ -1959,7 +1978,7 @@ struct Segmented: View {
     }
     func seg(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Text(t).font(.system(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary)
+            Text(t).font(.fig(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary)
                 .frame(maxWidth: .infinity, minHeight: 32)
                 .background(Capsule().fill(on ? Color.white : .clear))
         }.buttonStyle(.plain)
@@ -1977,9 +1996,9 @@ struct MenuTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 18, weight: .heavy))
-                Text(t).font(.system(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                if let s = s { Text(s).font(.system(size: 11, weight: .bold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7) }
+                Image(systemName: icon).font(.fig(size: 18, weight: .heavy))
+                Text(t).font(.fig(size: 12.5, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                if let s = s { Text(s).font(.fig(size: 11, weight: .bold)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .padding(.horizontal, 8).padding(.vertical, 8) // 4.77 (Yann) : le texte ne touche jamais les bords de la tuile
             .foregroundColor(fg)
@@ -1999,10 +2018,10 @@ struct SettingRow: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(k).font(.system(size: 12.5, weight: .heavy)).foregroundColor(.secondary)
+                Text(k).font(.fig(size: 12.5, weight: .heavy)).foregroundColor(.secondary)
                 Spacer()
-                Text(v).font(.system(size: 13, weight: .heavy))
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .heavy)).foregroundColor(.secondary)
+                Text(v).font(.fig(size: 13, weight: .heavy))
+                Image(systemName: "chevron.right").font(.fig(size: 11, weight: .heavy)).foregroundColor(.secondary)
             }
             .padding(.horizontal, 14).frame(minHeight: 44)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
@@ -2022,9 +2041,9 @@ struct ThirdSetView: View {
             VStack(spacing: 7) {
                 VStack(spacing: 1) {
                     Text(M.sets.prefix(2).map { "\($0.a)-\($0.b)" }.joined(separator: " · "))
-                        .font(.system(size: 10.5, weight: .heavy)).kerning(0.6).foregroundColor(.secondary)
-                    Text("1 set partout").font(.system(size: 19, weight: .heavy))
-                    Text("Le 3e se joue comment ?").font(.system(size: 12, weight: .bold)).foregroundColor(.secondary)
+                        .font(.fig(size: 10.5, weight: .heavy)).kerning(0.6).foregroundColor(.secondary)
+                    Text("1 set partout").font(.fig(size: 19, weight: .heavy))
+                    Text("Le 3e se joue comment ?").font(.fig(size: 12, weight: .bold)).foregroundColor(.secondary)
                 }
                 ModeOption(icon: "rectangle.split.2x1", t: "Set classique", s: "Jeux, jusqu'à 6", on: !stb) { stb = false }
                 ModeOption(icon: "bolt", t: "Super tie-break", s: "En 10 points", on: stb) { stb = true }
@@ -2032,17 +2051,17 @@ struct ThirdSetView: View {
                     vm.setThird(stb ? "stb" : "full")
                     if editing { dismiss() }
                 } label: {
-                    Text("Valider").font(.system(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                    Text("Valider").font(.fig(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryStyle(height: 48))
                 if editing {
                     Text("Les points déjà joués dans le 3e sont recomptés dans le nouveau format.")
-                        .font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
+                        .font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !M.last.isEmpty {
                     Button { vm.undo() } label: {
                         Label("Annuler le dernier point", systemImage: "arrow.uturn.backward")
-                            .font(.system(size: 11.5, weight: .bold)).foregroundColor(.secondary)
+                            .font(.fig(size: 11.5, weight: .bold)).foregroundColor(.secondary)
                     }.buttonStyle(.plain)
                 }
             }
@@ -2064,7 +2083,7 @@ struct DuelRows: View {
                 Spacer()
                 Text(hw(MatchVM.shared.her, "LUI", "ELLE") + " ●").foregroundColor(.terre)
             }
-            .font(.system(size: 10, weight: .heavy)).kerning(0.6)
+            .font(.fig(size: 10, weight: .heavy)).kerning(0.6)
             row(pct(a.firstIn, a.pts), "1res balles", pct(b.firstIn, b.pts), rate(a.firstIn, a.pts), rate(b.firstIn, b.pts), true)
             row("\(a.df)", "doubles fautes", "\(b.df)", Double(a.df), Double(b.df), false)
             row(a.games > 0 ? "\(a.held)/\(a.games)" : "–", "jeux de service", b.games > 0 ? "\(b.held)/\(b.games)" : "–",
@@ -2085,12 +2104,12 @@ struct DuelRows: View {
         let better: Int? = (lv == nil || rv == nil || lv == rv) ? nil : ((higher ? lv! > rv! : lv! < rv!) ? 0 : 1)
         return VStack(spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(l).font(.system(size: 17, weight: .heavy)).monospacedDigit()
+                Text(l).font(.fig(size: 17, weight: .heavy)).monospacedDigit()
                     .foregroundColor(better == 1 ? .secondary : .white)
                     .frame(width: 50, alignment: .leading)
-                Text(k).font(.system(size: 10.5, weight: .bold)).foregroundColor(.secondary)
+                Text(k).font(.fig(size: 10.5, weight: .bold)).foregroundColor(.secondary)
                     .lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
-                Text(r).font(.system(size: 17, weight: .heavy)).monospacedDigit()
+                Text(r).font(.fig(size: 17, weight: .heavy)).monospacedDigit()
                     .foregroundColor(better == 0 ? .secondary : .white)
                     .frame(width: 50, alignment: .trailing)
             }
@@ -2127,21 +2146,21 @@ struct ChangeView: View {
                         BigRing(value: M.rest > 0 ? Double(left) / Double(max(1, M.rest)) : 0, color: left > 10 ? .gazon : .balle, size: 84, line: 7) {
                             VStack(spacing: 2) {
                                 Text(left > 0 ? String(format: "%d:%02d", left / 60, left % 60) : "Go")
-                                    .font(.system(size: 24, weight: .bold)).monospacedDigit().foregroundColor(left > 0 ? .white : .gazon)
-                                Text(scoreNow).font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                                    .font(.fig(size: 24, weight: .bold)).monospacedDigit().foregroundColor(left > 0 ? .white : .gazon)
+                                Text(scoreNow).font(.fig(size: 11, weight: .bold)).foregroundColor(Color(white: 0.72)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                             }.padding(.horizontal, 8)
                         }.frame(width: 84)
                     }
                     if vm.feelCard(M) == nil, let c = vm.cue(M) {
                         VStack(alignment: .leading, spacing: 2) {
                             AceBall(mood: cueMood(c), size: 26, replay: true)
-                            if c.fromWatch { Text("TA MONTRE").font(.system(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) }
-                            Text(c.t).font(.system(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-                            if !c.s.isEmpty { Text(c.s).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.8)).lineLimit(3) }
+                            if c.fromWatch { Text("TA MONTRE").font(.fig(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) }
+                            Text(c.t).font(.fig(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                            if !c.s.isEmpty { Text(c.s).font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.8)).lineLimit(3) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     } else {
                         Text(M.setBreak ? "Fin du set" : M.inTB && M.pts == [0, 0] ? "Tie-break" : "Changement de côté")
-                            .font(.system(size: 14, weight: .bold)).foregroundColor(.balle).fixedSize(horizontal: false, vertical: true)
+                            .font(.fig(size: 14, weight: .bold)).foregroundColor(.balle).fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
@@ -2154,7 +2173,7 @@ struct ChangeView: View {
                 FeelRow(M: M)
                 // 4.76 (audit montre) : tout tient sur le 1er écran : chrono, Ace, ressenti, Reprendre ; le plan, le duel et ↶ en dessous
                 Button { vm.dismissChange() } label: {
-                    Text("Reprendre").font(.system(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                    Text("Reprendre").font(.fig(size: 16, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PrimaryStyle(height: 46))
                 // 3.47 (retour testeur) : les 3 consignes de ton plan, toujours sous les yeux au changement de côté
@@ -2163,9 +2182,9 @@ struct ChangeView: View {
                         SecTitle(t: "Ton plan")
                         ForEach(Array(plan.filter { ($0.th ?? "") != "obj" && ($0.th ?? "") != "planb" }.prefix(3).enumerated()), id: \.offset) { i, st in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(i + 1)").font(.system(size: 11, weight: .heavy)).foregroundColor(.black)
+                                Text("\(i + 1)").font(.fig(size: 11, weight: .heavy)).foregroundColor(.black)
                                     .frame(width: 18, height: 18).background(Circle().fill(Color.balle))
-                                Text(st.t).font(.system(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                                Text(st.t).font(.fig(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -2175,7 +2194,7 @@ struct ChangeView: View {
                 DuelRows(M: M)
                 // 3.47 (retour testeur) : un point donné par erreur juste avant le changement de côté se corrige ici
                 Button { vm.undo() } label: {
-                    Label("Annuler le dernier point", systemImage: "arrow.uturn.backward").font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity)
+                    Label("Annuler le dernier point", systemImage: "arrow.uturn.backward").font(.fig(size: 13, weight: .bold)).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(Wide(fg: .secondary))
             }
@@ -2201,21 +2220,21 @@ struct HowView: View {
         let col: Color = mine ? .gazon : .terre
         if let k = l?.howDone {
             VStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 24, weight: .heavy)).foregroundColor(.black)
+                Image(systemName: "checkmark").font(.fig(size: 24, weight: .heavy)).foregroundColor(.black)
                     .frame(width: 54, height: 54).background(Circle().fill(col))
                 Text(k.hasSuffix("w") ? (mine ? "Mon coup gagnant" : "Son coup gagnant") : (mine ? "Sa faute" : "Ma faute"))
-                    .font(.system(size: 17, weight: .heavy))
+                    .font(.fig(size: 17, weight: .heavy))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.system(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
+                    Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
                     Spacer()
-                    Text(ptsText).font(.system(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
+                    Text(ptsText).font(.fig(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
                 }
-                Text("Comment ?").font(.system(size: 17, weight: .heavy))
+                Text("Comment ?").font(.fig(size: 17, weight: .heavy))
                 choice(mine ? "Mon coup gagnant" : "Son coup gagnant", col) { vm.setHow("w") }
                 choice(mine ? "Sa faute" : "Ma faute", col) { vm.setHow("f") }
                 TimelineView(.animation(minimumInterval: 0.1)) { _ in
@@ -2230,7 +2249,7 @@ struct HowView: View {
                 HStack(spacing: 7) {
                     CornerButton(icon: "arrow.uturn.backward") { vm.undo() }
                         .accessibilityLabel("Annuler ce point")
-                    Text("Rien touché en 3 s : faute provoquée").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
+                    Text("Rien touché en 3 s : faute provoquée").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -2257,7 +2276,7 @@ struct HowView: View {
         Button(action: a) {
             HStack(spacing: 7) {
                 Circle().fill(c).frame(width: 9, height: 9)
-                Text(t).font(.system(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(t).font(.fig(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.card))
@@ -2277,8 +2296,8 @@ struct FeelFace: View {
             AceBall(mood: k == "t" ? "decue" : k == "b" ? "joie" : "repos", size: size, live: false)
                 .scaleEffect(x: k == "f" ? 1.14 : 1, y: k == "f" ? 0.84 : 1, anchor: .bottom)
             if k == "t" { Capsule().fill(Color(red: 0.44, green: 0.72, blue: 0.94)).frame(width: 5, height: 8).offset(x: -1, y: 3) }
-            if k == "b" { Text("✦").font(.system(size: 10, weight: .heavy)).foregroundColor(.balle).offset(x: 4, y: -4) }
-            if k == "f" { Text("z z").font(.system(size: 8, weight: .heavy)).foregroundColor(.secondary).offset(x: 5, y: -2) }
+            if k == "b" { Text("✦").font(.fig(size: 10, weight: .heavy)).foregroundColor(.balle).offset(x: 4, y: -4) }
+            if k == "f" { Text("z z").font(.fig(size: 8, weight: .heavy)).foregroundColor(.secondary).offset(x: 5, y: -2) }
         }
         .accessibilityHidden(true)
     }
@@ -2292,9 +2311,9 @@ struct FeelCueCard: View {
         HStack(alignment: .top, spacing: 7) {
             AceBall(mood: f.m, size: 38, replay: true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(f.ey.uppercased()).font(.system(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(f.ey.hasPrefix("Depuis") ? (f.ok ? .gazon : .balle) : col)
-                Text(f.t).font(.system(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                if !s.isEmpty { Text(s).font(.system(size: 11.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true) }
+                Text(f.ey.uppercased()).font(.fig(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(f.ey.hasPrefix("Depuis") ? (f.ok ? .gazon : .balle) : col)
+                Text(f.t).font(.fig(size: 16, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                if !s.isEmpty { Text(s).font(.fig(size: 11.5, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true) }
             }
         }
         .padding(.vertical, 9).padding(.leading, 6).padding(.trailing, 10).frame(maxWidth: .infinity, alignment: .leading)
@@ -2309,13 +2328,13 @@ struct FeelRow: View {
     var body: some View {
         let cur = vm.feelNow(M)
         VStack(alignment: .leading, spacing: 5) {
-            Text("TU TE SENS COMMENT ?").font(.system(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
+            Text("TU TE SENS COMMENT ?").font(.fig(size: 10, weight: .heavy)).kerning(0.8).foregroundColor(.secondary)
             HStack(spacing: 5) {
                 ForEach(FEELS, id: \.0) { k, t, c in
                     Button { vm.setFeel(k, M) } label: {
                         VStack(spacing: 1) {
                             FeelFace(k: k)
-                            Text(t).font(.system(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(t).font(.fig(size: 11, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                                 .foregroundColor(cur == k ? .white : .secondary)
                         }
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -2336,12 +2355,12 @@ struct StatsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Au service").font(.system(size: 13, weight: .heavy)).foregroundColor(.balle)
+                Text("Au service").font(.fig(size: 13, weight: .heavy)).foregroundColor(.balle)
                 DuelRows(M: M)
                 if w.avg > 0 {
-                    Text("Cardio moyen \(Int(w.avg)) · max \(Int(w.maxBpm))").font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary)
+                    Text("Cardio moyen \(Int(w.avg)) · max \(Int(w.maxBpm))").font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary)
                 }
-                if w.kcal > 0 { Text("\(Int(w.kcal)) kcal").font(.system(size: 12, weight: .semibold)).foregroundColor(.secondary) }
+                if w.kcal > 0 { Text("\(Int(w.kcal)) kcal").font(.fig(size: 12, weight: .semibold)).foregroundColor(.secondary) }
             }
         }
     }
@@ -2371,19 +2390,19 @@ struct EndView: View {
                 }
                 .frame(height: 54)
                 Text(won ? "Victoire !" : "Tu étais\ndans le match.")
-                    .font(.system(size: won ? 25 : 17, weight: .heavy)).multilineTextAlignment(.center)
+                    .font(.fig(size: won ? 25 : 17, weight: .heavy)).multilineTextAlignment(.center)
                     .foregroundColor(won ? .balle : .white).lineLimit(2).minimumScaleFactor(0.7)
                     .shadow(color: won ? Color.balle.opacity(0.3) : .clear, radius: 8)
                 HStack(spacing: 5) { ForEach(Array(boxes.enumerated()), id: \.offset) { _, b in box(b) } }
                 if let p = pill {
-                    Text(p).font(.system(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(p).font(.fig(size: 12, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(Capsule().fill(won ? Color.gazon.opacity(0.28) : Color.terre.opacity(0.3)))
                 }
                 // 4.84.0 (Yann, 2/12, phrases validées) : le clin d'œil d'Ace sous la victoire, seul, en petit
                 if won {
                     Text(Self.winks[Int(Date().timeIntervalSince1970 / 86400) % Self.winks.count])
-                        .font(.system(size: 11, weight: .semibold)).italic().foregroundColor(.white.opacity(0.72))
+                        .font(.fig(size: 11, weight: .semibold)).italic().foregroundColor(.white.opacity(0.72))
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                 }
                 // 4.86 (Yann, 3/12, maquette validée) : sous le 1er écran, tes chiffres du match, un par ligne
@@ -2399,13 +2418,13 @@ struct EndView: View {
             }
             HStack {
                 Button { vm.undo() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 14, weight: .heavy)).foregroundColor(.white)
+                    Image(systemName: "arrow.uturn.backward").font(.fig(size: 14, weight: .heavy)).foregroundColor(.white)
                         .frame(width: 32, height: 32).background(Circle().fill(Color.white.opacity(0.16)))
                 }
                 .buttonStyle(.plain).accessibilityLabel(vm.live?.forced != nil ? "Reprendre le match" : "Annuler le dernier point")
                 Spacer()
                 Button { vm.finish(); vm.close() } label: {
-                    Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundColor(.black)
+                    Image(systemName: "checkmark").font(.fig(size: 14, weight: .heavy)).foregroundColor(.black)
                         .frame(width: 32, height: 32).background(Circle().fill(Color.balle))
                 }
                 .buttonStyle(.plain).accessibilityLabel("Enregistrer le match")
@@ -2426,9 +2445,9 @@ struct EndView: View {
     private func box(_ b: (Int, Int, Int)) -> some View {
         // 4.86 : la case des sets comme sur l'iPhone : ta ligne en haut sur fond plus clair
         VStack(spacing: 0) {
-            Text("\(b.0)").font(.system(size: 19, weight: b.2 == 0 ? .bold : .regular)).foregroundColor(b.2 == 0 ? .white : Color(white: 0.74))
+            Text("\(b.0)").font(.fig(size: 19, weight: b.2 == 0 ? .bold : .regular)).foregroundColor(b.2 == 0 ? .white : Color(white: 0.74))
                 .frame(maxWidth: .infinity, minHeight: 30).background(Color.white.opacity(0.13))
-            Text("\(b.1)").font(.system(size: 19, weight: b.2 == 1 ? .bold : .regular)).foregroundColor(b.2 == 1 ? .white : Color(white: 0.7))
+            Text("\(b.1)").font(.fig(size: 19, weight: b.2 == 1 ? .bold : .regular)).foregroundColor(b.2 == 1 ? .white : Color(white: 0.7))
                 .frame(maxWidth: .infinity, minHeight: 30).background(Color.white.opacity(0.06))
         }
         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
@@ -2527,12 +2546,12 @@ struct FeltTile: View {
             HStack(spacing: 8) {
                 ZStack {
                     Circle().fill(on ? c : c.opacity(0.16))
-                    Image(systemName: on ? "checkmark" : feltIcon(f.k)).font(.system(size: 12, weight: .heavy)).foregroundColor(on ? .black : c)
+                    Image(systemName: on ? "checkmark" : feltIcon(f.k)).font(.fig(size: 12, weight: .heavy)).foregroundColor(on ? .black : c)
                 }.frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(f.t).font(.system(size: 13, weight: .heavy)).foregroundColor(.white).lineLimit(1)
+                    Text(f.t).font(.fig(size: 13, weight: .heavy)).foregroundColor(.white).lineLimit(1)
                     if let d = f.d, !d.isEmpty {
-                        Text(d).font(.system(size: 10.5, weight: .semibold)).foregroundColor(on ? .white.opacity(0.75) : .secondary).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(d).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(on ? .white.opacity(0.75) : .secondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
                 Spacer(minLength: 0)
@@ -2559,13 +2578,13 @@ struct HomeLine: View {
     let icon: String; let t: String; let s: String
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundColor(.balle).frame(width: 28, height: 28).background(Color.balle.opacity(0.18)).clipShape(Circle())
+            Image(systemName: icon).font(.fig(size: 14, weight: .bold)).foregroundColor(.balle).frame(width: 28, height: 28).background(Color.balle.opacity(0.18)).clipShape(Circle())
             VStack(alignment: .leading, spacing: 1) {
-                Text(t).font(.system(size: 14, weight: .heavy))
-                Text(nb(s)).font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(t).font(.fig(size: 14, weight: .heavy))
+                Text(nb(s)).font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundColor(.secondary)
+            Image(systemName: "chevron.right").font(.fig(size: 11, weight: .bold)).foregroundColor(.secondary)
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.card))
@@ -2595,16 +2614,16 @@ struct CalRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(spacing: 0) {
-                Text(x.d).font(.system(size: 18, weight: .heavy))
-                Text(x.w).font(.system(size: 10.5, weight: .heavy)).foregroundColor(.secondary)
+                Text(x.d).font(.fig(size: 18, weight: .heavy))
+                Text(x.w).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(.secondary)
             }.frame(width: 34)
             VStack(alignment: .leading, spacing: 1) {
-                Text(x.t).font(.system(size: 13, weight: .bold)).lineLimit(2)
-                if let s = x.s, !s.isEmpty { Text(nb(s)).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
-                if let st = x.st { Text(st).font(.system(size: 11, weight: .heavy)).foregroundColor(.gazon) }
+                Text(x.t).font(.fig(size: 13, weight: .bold)).lineLimit(2)
+                if let s = x.s, !s.isEmpty { Text(nb(s)).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
+                if let st = x.st { Text(st).font(.fig(size: 11, weight: .heavy)).foregroundColor(.gazon) }
             }
             Spacer(minLength: 0)
-            if play { Image(systemName: "play.circle.fill").font(.system(size: 20)).foregroundColor(.balle) }
+            if play { Image(systemName: "play.circle.fill").font(.fig(size: 20)).foregroundColor(.balle) }
         }
         .padding(8).background(RoundedRectangle(cornerRadius: 12).fill(Color.card))
     }
@@ -2617,14 +2636,14 @@ struct CopainsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(link.ctx.fol ?? [], id: \.self) { f in
                     HStack(spacing: 8) {
-                        Text(String(f.n.split(separator: " ").compactMap { $0.first }.prefix(2))).font(.system(size: 11, weight: .heavy))
+                        Text(String(f.n.split(separator: " ").compactMap { $0.first }.prefix(2))).font(.fig(size: 11, weight: .heavy))
                             .frame(width: 28, height: 28).background(Color.card.opacity(0.9)).clipShape(Circle())
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(f.n).font(.system(size: 13, weight: .bold)).lineLimit(1)
-                            Text(f.s).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(2)
+                            Text(f.n).font(.fig(size: 13, weight: .bold)).lineLimit(1)
+                            Text(f.s).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(2)
                         }
                         Spacer(minLength: 0)
-                        Text(((f.up ?? 0) > 0 ? "↗ " : (f.up ?? 0) < 0 ? "↘ " : "") + f.r).font(.system(size: 12, weight: .heavy))
+                        Text(((f.up ?? 0) > 0 ? "↗ " : (f.up ?? 0) < 0 ? "↘ " : "") + f.r).font(.fig(size: 12, weight: .heavy))
                             .foregroundColor((f.up ?? 0) > 0 ? .gazon : (f.up ?? 0) < 0 ? .terre : .primary)
                     }
                     .padding(8).background(RoundedRectangle(cornerRadius: 12).fill(Color.card))
@@ -2718,9 +2737,9 @@ struct AceLine: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             AceBall(mood: a.m ?? "repos", size: bare ? 30 : 34)
-            Text(nb(a.t)).font(.system(size: 13, weight: bare ? .semibold : .bold)).lineLimit(3).minimumScaleFactor(0.85)
+            Text(nb(a.t)).font(.fig(size: 13, weight: bare ? .semibold : .bold)).lineLimit(3).minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundColor(.secondary)
+            Image(systemName: "chevron.right").font(.fig(size: 11, weight: .bold)).foregroundColor(.secondary)
         }
         .padding(.horizontal, bare ? 0 : 10).padding(.vertical, bare ? 0 : 7)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(bare ? Color.clear : Color.card))
@@ -2732,7 +2751,7 @@ struct Eyebrow: View {
     let t: String
     var color: Color = .balle
     var body: some View {
-        Text(t.uppercased()).font(.system(size: 10, weight: .heavy)).kerning(0.6).foregroundColor(color).lineLimit(1)
+        Text(t.uppercased()).font(.fig(size: 10, weight: .heavy)).kerning(0.6).foregroundColor(color).lineLimit(1)
     }
 }
 
@@ -2743,7 +2762,7 @@ struct RankTag: View {
     var body: some View {
         HStack(spacing: 3) {
             Circle().fill(Color.balle).frame(width: size * 0.55, height: size * 0.55)
-            Text(r).font(.system(size: size, weight: .heavy))
+            Text(r).font(.fig(size: size, weight: .heavy))
         }
     }
 }
@@ -2770,7 +2789,7 @@ struct AceDetail: View {
                         }
                     }
                 }
-                Text("Le détail complet est sur ton iPhone.").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
+                Text("Le détail complet est sur ton iPhone.").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
             }
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -2785,7 +2804,7 @@ struct AceBubble: View {
     var body: some View {
         HStack(alignment: .top, spacing: 6) {
             AceBall(mood: mood, size: size, replay: replay)
-            Text(nb(t)).font(.system(size: 13, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            Text(nb(t)).font(.fig(size: 13, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 10).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 16, bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous).fill(Color.card))
@@ -2825,17 +2844,17 @@ struct AceTile: View {
     var body: some View {
         let lk = aceTileLook(q)
         let row = HStack(spacing: 8) {
-            Image(systemName: lk.0).font(.system(size: 12, weight: .heavy)).foregroundColor(lk.1)
+            Image(systemName: lk.0).font(.fig(size: 12, weight: .heavy)).foregroundColor(lk.1)
                 .frame(width: 28, height: 28).background(Circle().fill(lk.1.opacity(0.16)))
             VStack(alignment: .leading, spacing: 1) {
-                Text(q.t).font(.system(size: 13, weight: .heavy)).lineLimit(2)
+                Text(q.t).font(.fig(size: 13, weight: .heavy)).lineLimit(2)
                 if let v = q.v, !v.isEmpty {
-                    Text(nb(v)).font(.system(size: 12, weight: .bold)).foregroundColor(lk.1).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(nb(v)).font(.fig(size: 12, weight: .bold)).foregroundColor(lk.1).lineLimit(1).minimumScaleFactor(0.75)
                         .blur(radius: q.lk == true ? 3.5 : 0)
                 }
             }
             Spacer(minLength: 0)
-            if q.pl == true { Text("+").font(.system(size: 12, weight: .black)).foregroundColor(.balle) }
+            if q.pl == true { Text("+").font(.fig(size: 12, weight: .black)).foregroundColor(.balle) }
             if bare { Chevron() }
         }
         Group {
@@ -2870,12 +2889,12 @@ struct AceAnswer: View {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
                     Spacer(minLength: 24)
-                    Text(q.q).font(.system(size: 12, weight: .heavy)).foregroundColor(Color(red: 0.08, green: 0.09, blue: 0.06))
+                    Text(q.q).font(.fig(size: 12, weight: .heavy)).foregroundColor(Color(red: 0.08, green: 0.09, blue: 0.06))
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14, bottomTrailingRadius: 4, topTrailingRadius: 14, style: .continuous).fill(Color.balle))
                 }
                 AceBubble(mood: q.m ?? "repos", t: a.first ?? "Ouvre Montée sur ton iPhone : je te prépare la réponse.", replay: true)
-                if a.count > 1 { Text(nb(a[1])).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
+                if a.count > 1 { Text(nb(a[1])).font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.8)).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
                 ForEach(Array((q.k ?? []).enumerated()), id: \.offset) { _, k in AceCardView(k: k) }
                 if !others.isEmpty {
                     SecTitle(t: "Et ensuite ?").padding(.top, 2)
@@ -2886,7 +2905,7 @@ struct AceAnswer: View {
                         }
                     }
                 }
-                Text("Le détail complet est sur ton iPhone.").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
+                Text("Le détail complet est sur ton iPhone.").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).padding(.horizontal, 4)
             }
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -2902,7 +2921,7 @@ struct AceCardView: View {
             RowBox {
                 if hasB { ValueRow(v: nb(k.b ?? ""), label: k.l ?? "", color: aceTone(k.bc), size: 26) }
                 else if hasL {
-                    Text(nb(k.l ?? "")).font(.system(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.75)).fixedSize(horizontal: false, vertical: true)
+                    Text(nb(k.l ?? "")).font(.fig(size: 12.5, weight: .semibold)).foregroundColor(Color(white: 0.75)).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 }
                 ForEach(Array(rs.enumerated()), id: \.offset) { i, r in
@@ -2920,12 +2939,12 @@ struct AceValueLine: View {
     var body: some View {
         let hasV = !(r.v ?? "").isEmpty
         VStack(alignment: .leading, spacing: 1) {
-            if hasV { Text(nb(r.v ?? "")).font(.system(size: 19, weight: .bold)).monospacedDigit().foregroundColor(aceTone(r.c)).lineLimit(1).minimumScaleFactor(0.6) }
+            if hasV { Text(nb(r.v ?? "")).font(.fig(size: 19, weight: .bold)).monospacedDigit().foregroundColor(aceTone(r.c)).lineLimit(1).minimumScaleFactor(0.6) }
             HStack(spacing: 4) {
-                Text(nb(r.l ?? "")).font(.system(size: hasV ? 12 : 13.5, weight: hasV ? .medium : .heavy)).lineLimit(2)
+                Text(nb(r.l ?? "")).font(.fig(size: hasV ? 12 : 13.5, weight: hasV ? .medium : .heavy)).lineLimit(2)
                 if let rk = r.rk, !rk.isEmpty { RankTag(r: rk, size: 11) }
             }.foregroundColor(hasV ? Color(white: 0.68) : .white)
-            if let s = r.s, !s.isEmpty { Text(nb(s)).font(.system(size: 11, weight: .medium)).foregroundColor(Color(white: 0.6)).lineLimit(2) }
+            if let s = r.s, !s.isEmpty { Text(nb(s)).font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.6)).lineLimit(2) }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 7)
     }
 }
@@ -2938,11 +2957,11 @@ struct AcePlusView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 8) {
                     AceBall(mood: "joie", size: 40)
-                    Text("Cette réponse est dans Montée+.").font(.system(size: 13, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+                    Text("Cette réponse est dans Montée+.").font(.fig(size: 13, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                 }
                 Text("Abonne-toi dans Montée sur ton iPhone : menu › Montée+. Un mois d'essai offert.")
-                    .font(.system(size: 12)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
-                Button("Déjà abonné ? Vérifier") { Task { await link.checkStore() } }.font(.system(size: 13, weight: .bold))
+                    .font(.fig(size: 12)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Déjà abonné ? Vérifier") { Task { await link.checkStore() } }.font(.fig(size: 13, weight: .bold))
             }
         }.containerBackground(for: .navigation) { AppBackground() }
     }
@@ -2958,9 +2977,9 @@ struct AceLegacyCards: View {
                     Glass {
                         VStack(alignment: .leading, spacing: 3) {
                             Eyebrow(t: "Pour " + c.next)
-                            Text(g > 0 ? "\(g) pts" : "Tu as les points").font(.system(size: 22, weight: .heavy))
+                            Text(g > 0 ? "\(g) pts" : "Tu as les points").font(.fig(size: 22, weight: .heavy))
                             BallBar(value: Double(c.pct ?? 0) / 100)
-                            if !c.short.isEmpty { Text(c.short).font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
+                            if !c.short.isEmpty { Text(c.short).font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
                         }
                     }
                 }
@@ -2969,7 +2988,7 @@ struct AceLegacyCards: View {
                         Glass {
                             VStack(alignment: .leading, spacing: 3) {
                                 Eyebrow(t: "Ton prochain match · " + nx.when)
-                                Text(nx.name).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+                                Text(nx.name).font(.fig(size: 15, weight: .heavy)).lineLimit(1)
                                 HStack(spacing: 6) {
                                     if !nx.rank.isEmpty { RankTag(r: nx.rank, size: 11.5) }
                                     if let p = nx.p { OddsBall(p: p, hex: nx.pc, size: 20) }
@@ -2981,8 +3000,8 @@ struct AceLegacyCards: View {
                     Glass {
                         VStack(alignment: .leading, spacing: 3) {
                             Eyebrow(t: "Ton prochain match", color: .secondary)
-                            Text("Pas encore prévu").font(.system(size: 14, weight: .heavy))
-                            Text("Ajoute-le sur l'iPhone").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
+                            Text("Pas encore prévu").font(.fig(size: 14, weight: .heavy))
+                            Text("Ajoute-le sur l'iPhone").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
                         }
                     }
                 }
@@ -3007,20 +3026,20 @@ struct CalTicket: View {
         // 4.86 (maquette validée) : colonne de date à gauche, comme « Ce qui arrive » sur l'iPhone
         HStack(alignment: .center, spacing: 9) {
             VStack(spacing: 0) {
-                Text(x.w).font(.system(size: 9, weight: .heavy)).foregroundColor(x.k == "badge" || x.k == "rel" ? .balle : .bleuDur).lineLimit(1).minimumScaleFactor(0.7)
-                Text(x.d).font(.system(size: 19, weight: .bold)).monospacedDigit()
-                if let m = x.m, !m.isEmpty { Text(m).font(.system(size: 9, weight: .heavy)).foregroundColor(Color(white: 0.6)).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(x.w).font(.fig(size: 9, weight: .heavy)).foregroundColor(x.k == "badge" || x.k == "rel" ? .balle : .bleuDur).lineLimit(1).minimumScaleFactor(0.7)
+                Text(x.d).font(.fig(size: 19, weight: .bold)).monospacedDigit()
+                if let m = x.m, !m.isEmpty { Text(m).font(.fig(size: 9, weight: .heavy)).foregroundColor(Color(white: 0.6)).lineLimit(1).minimumScaleFactor(0.7) }
             }.frame(width: 32)
             VStack(alignment: .leading, spacing: 1) {
                 // 4.2.6 (identité, maquette validée) : badge presque gagné en jaune balle (sans contour),
                 // balle devant le classement, points en vert gazon et chances en bleu
                 if !head.isEmpty { Eyebrow(t: head, color: x.k == "badge" || x.k == "rel" ? .balle : .bleuDur) }
                 CalTitle(t: x.t)
-                if !sub.isEmpty { Text(nb(sub)).font(.system(size: 11, weight: .semibold)).foregroundColor(Color(white: 0.68)).lineLimit(1).minimumScaleFactor(0.8) }
+                if !sub.isEmpty { Text(nb(sub)).font(.fig(size: 11, weight: .semibold)).foregroundColor(Color(white: 0.68)).lineLimit(1).minimumScaleFactor(0.8) }
                 if let st = x.st, !st.isEmpty { StakeLine(st: st) }
             }
             Spacer(minLength: 0)
-            if play { Image(systemName: "play.circle.fill").font(.system(size: 20)).foregroundColor(.balle) }
+            if play { Image(systemName: "play.circle.fill").font(.fig(size: 20)).foregroundColor(.balle) }
         }
         .padding(.vertical, 8).contentShape(Rectangle())
     }
@@ -3033,11 +3052,11 @@ struct CalTitle: View {
         let parts = t.split(separator: " ").map(String.init)
         if parts.count >= 2, let last = parts.last, RANKS.contains(last) {
             HStack(spacing: 4) {
-                Text(parts.dropLast().joined(separator: " ")).font(.system(size: 13.5, weight: .heavy)).lineLimit(1)
+                Text(parts.dropLast().joined(separator: " ")).font(.fig(size: 13.5, weight: .heavy)).lineLimit(1)
                 RankTag(r: last, size: 13.5)
             }
         } else {
-            Text(t).font(.system(size: 13.5, weight: .heavy)).lineLimit(2)
+            Text(t).font(.fig(size: 13.5, weight: .heavy)).lineLimit(2)
         }
     }
 }
@@ -3052,7 +3071,7 @@ struct StakeLine: View {
                 if i > 0 { Text("·").foregroundColor(.secondary) }
                 Text(s).foregroundColor(s.contains("%") ? .bleuDur : s.contains("pt") ? .gazon : .balle)
             }
-        }.font(.system(size: 11, weight: .heavy)).lineLimit(1)
+        }.font(.fig(size: 11, weight: .heavy)).lineLimit(1)
     }
 }
 
@@ -3070,7 +3089,7 @@ struct CalTickets: View {
                 SecTitle(t: "Ce qui arrive")
                 if (link.ctx.cal ?? []).count > 3 {
                     NavigationLink { AVenirView() } label: {
-                        Text("Tout voir").font(.system(size: 12, weight: .heavy)).foregroundColor(.balle).fixedSize()
+                        Text("Tout voir").font(.fig(size: 12, weight: .heavy)).foregroundColor(.balle).fixedSize()
                     }.buttonStyle(.plain)
                 }
             }.padding(.horizontal, 4)
@@ -3118,8 +3137,8 @@ struct DayCard: View {
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(t: head)
-                    if let s = day.s, !s.isEmpty { Text(s).font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
-                    Text(day.t).font(.system(size: 16, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.8)
+                    if let s = day.s, !s.isEmpty { Text(s).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary).lineLimit(1) }
+                    Text(day.t).font(.fig(size: 16, weight: .heavy)).lineLimit(2).minimumScaleFactor(0.8)
                     if let r = day.r, !r.isEmpty { RankTag(r: r, size: 12) }
                 }
                 Spacer(minLength: 0)
@@ -3148,18 +3167,18 @@ struct PhoneMatchCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Eyebrow(t: "Match en cours sur ton iPhone")
-            Text(md.opp.isEmpty ? "Ton match" : md.opp).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+            Text(md.opp.isEmpty ? "Ton match" : md.opp).font(.fig(size: 15, weight: .heavy)).lineLimit(1)
             if !md.rank.isEmpty { RankTag(r: md.rank, size: 11.5).foregroundColor(.secondary) }
-            Text(md.score + " · " + (md.srvMe ? "tu sers" : (isHer(md.sx) ? "elle sert" : "il sert"))).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+            Text(md.score + " · " + (md.srvMe ? "tu sers" : (isHer(md.sx) ? "elle sert" : "il sert"))).font(.fig(size: 13, weight: .heavy)).monospacedDigit()
             if link.canPlay {
                 Button {
                     UserDefaults.standard.set(md.k, forKey: "montee.mdTaken")
                     Workout.shared.authorize { MatchVM.shared.takeOver(md) }
                 } label: { Text("Je compte ici") }
                     .buttonStyle(Wide(bg: .balle, fg: .black)).padding(.top, 3)
-                Text("Les points repartent de ce score. Ton iPhone suit chaque point.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Les points repartent de ce score. Ton iPhone suit chaque point.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Ton match offert du mois est utilisé. Abonne-toi dans Montée sur ton iPhone : menu › Montée+.").font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Ton match offert du mois est utilisé. Abonne-toi dans Montée sur ton iPhone : menu › Montée+.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -3174,9 +3193,9 @@ struct ParkedCard: View {
         if let p = vm.parked, let M = vm.parkedState {
             VStack(alignment: .leading, spacing: 3) {
                 Eyebrow(t: "Match en attente · " + parkedWhen(p.pausedAt ?? p.t0))
-                Text(p.name.isEmpty ? "Ton match" : p.name).font(.system(size: 15, weight: .heavy)).lineLimit(1)
+                Text(p.name.isEmpty ? "Ton match" : p.name).font(.fig(size: 15, weight: .heavy)).lineLimit(1)
                 if !p.rank.isEmpty { RankTag(r: p.rank, size: 11.5).foregroundColor(.secondary) }
-                Text(parkedScore(M)).font(.system(size: 13, weight: .heavy)).monospacedDigit()
+                Text(parkedScore(M)).font(.fig(size: 13, weight: .heavy)).monospacedDigit()
                 NavigationLink { ResumeView() } label: { Label("Reprendre", systemImage: "play.fill") }
                     .buttonStyle(Wide(bg: .balle, fg: .black)).padding(.top, 3)
             }
@@ -3211,13 +3230,13 @@ struct ResumeView: View {
                         AceBall(mood: "concentree", size: 40, replay: true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("On reprend à " + "\(M.games[0])-\(M.games[1])" + (M.pointText(0) + "-" + M.pointText(1) == "0-0" ? "." : ", " + M.pointText(0) + "-" + M.pointText(1) + "."))
-                                .font(.system(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                            Text(who + " Ta routine, une cible simple.").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                                .font(.fig(size: 14, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text(who + " Ta routine, une cible simple.").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     RoutineSteps()
                     Button { Workout.shared.authorize { MatchVM.shared.resumeParked() } } label: {
-                        Text("Reprendre le match").font(.system(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
+                        Text("Reprendre le match").font(.fig(size: 15, weight: .heavy)).foregroundColor(.black).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryStyle())
                     Button("Effacer ce match") { askDrop = true }.buttonStyle(Wide(fg: .secondary))
@@ -3252,24 +3271,24 @@ struct AfterCard: View {
                 AceBall(mood: win ? "joie" : "decue", size: 38)
                 VStack(alignment: .leading, spacing: 1) {
                     Eyebrow(t: head, color: win ? .gazon : .secondary)
-                    if let s = m.score, !s.isEmpty { Text(s).font(.system(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7) }
+                    if let s = m.score, !s.isEmpty { Text(s).font(.fig(size: 16, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7) }
                 }
             }
             HStack(spacing: 4) {
-                Text(win ? "contre" : "face à").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
-                Text(m.opp).font(.system(size: 11.5, weight: .bold)).lineLimit(1)
+                Text(win ? "contre" : "face à").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary)
+                Text(m.opp).font(.fig(size: 11.5, weight: .bold)).lineLimit(1)
                 if let r = m.rank, !r.isEmpty { RankTag(r: r, size: 11.5) }
             }
             if win {
                 if let p = m.pts, p.hasPrefix("+") {
-                    Text(p + " pts").font(.system(size: 20, weight: .heavy)).foregroundColor(.balle)
+                    Text(p + " pts").font(.fig(size: 20, weight: .heavy)).foregroundColor(.balle)
                 }
                 if let pc = c.pct, !c.next.isEmpty {
                     BallBar(value: Double(pc) / 100 * k)
-                    if let g = c.gap { Text(g > 0 ? "il te manque \(g) pts pour \(c.next)" : "tu as les points pour \(c.next)").font(.system(size: 10.5, weight: .semibold)).foregroundColor(.secondary) }
+                    if let g = c.gap { Text(g > 0 ? "il te manque \(g) pts pour \(c.next)" : "tu as les points pour \(c.next)").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary) }
                 }
             } else {
-                Text("Ça arrive. On regarde ensemble ce qui a manqué sur l'iPhone.").font(.system(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Ça arrive. On regarde ensemble ce qui a manqué sur l'iPhone.").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(10)
