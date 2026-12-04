@@ -8639,6 +8639,14 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .screen > .sv-sec .small { margin-left: auto; font-size: 13px; letter-spacing: 0; }
 /* 2e tour : tous les grands chiffres au même gras */
 .bl2-v b, .sv-rc b { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 2e tour : une seule étiquette en capitales par encart (le titre), les étiquettes des lignes en minuscules */
+.cb-l small { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+.avm .avm-k { text-transform: none; letter-spacing: -.01em; font-size: 15px; color: var(--ink); font-weight: 800; margin-top: 16px; }
+.avm .gcat { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; }
+.wbl .wbl-h b { text-transform: none; letter-spacing: -.01em; font-size: 15px; color: var(--ink); }
+/* 2e tour : cartes de « Ce que disent tes chiffres » neutres, la couleur reste sur le titre */
+.sv-read.rd-bad, .sv-read.rd-mid, .sv-read.rd-good { background: var(--card); }
+.serve-card .sv-reads .sv-read { background: var(--chip); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
