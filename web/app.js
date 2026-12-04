@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.99.0",
+    VERSION: "4.99.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3600,7 +3600,7 @@
     if (!np("poule")) list = [];
     try { fqNotif(list); } catch (e) {}
     var key = JSON.stringify(list.map(function (n) { return [n.title, n.schedule.at.getTime()]; })); if (key === lastTimingKey) return; lastTimingKey = key;
-    LN.cancel({ notifications: [1200, 1201, 1202, 1203, 1204, 1205, 1206, 1207].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([1200, 1201, 1202, 1203, 1204, 1205, 1206, 1207].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 3.77 (Yann) : un match programmé hors du meilleur moment. Un rappel « au cas où » 5 jours avant le match (s'il est toujours mal placé),
   // et une notif tout de suite quand le calcul change après coup (il a joué des matchs, il devrait monter) : « décale ta rencontre ».
@@ -4659,7 +4659,7 @@
   // « Ils montent », qui relit les fiches et donne la liste officielle, avec « Féliciter sur WhatsApp ». Personne en vue : pas de notif.
   function lmNotif() {
     if (!NATIVE || !LN) return;
-    var cancel = function () { LN.cancel({ notifications: [{ id: 2300 }] }).catch(function () {}); };
+    var cancel = function () { nqSet([2300], []); };
     if (!S.notif || !np("club") || !clubOn()) return cancel();
     var L = lmList(), at = new Date(L.nx.getTime()); at.setHours(10, 0, 0, 0);
     if (!L.soon || !L.eu.length || at <= new Date()) return cancel();
@@ -4667,7 +4667,7 @@
     var who = N.length <= 3 ? N.join(", ").replace(/, ([^,]*)$/, " et $1") : N.slice(0, 3).join(", ") + " et " + (k - 3) + " autre" + (k - 3 > 1 ? "s" : "");
     var n = { id: 2300, title: "Ça monte au " + nm + " ?", body: who + (k > 1 ? " devraient" : " devrait") + " monter aujourd'hui. Touche pour le classement officiel et " + (k > 1 ? "les" : "le") + " féliciter.", schedule: { at: at }, extra: { url: "montee://open/montees" } };
     var key = n.title + n.body + at.getTime(); if (UI.lmNK === key) return; UI.lmNK = key;
-    LN.cancel({ notifications: [{ id: 2300 }] }).catch(function () {}).then(function () { return LN.schedule({ notifications: [n] }); }).catch(function () {});
+    nqSet([2300], [n]); // 4.99.1 : la file commune
   }
   // Redessine seulement la carte (pas tout l'écran) pendant la lecture
   function lmPaint() {
@@ -6752,7 +6752,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var cr = function (cls, ic, html) { return '<span class="cd3-r ' + cls + '"><span class="cd3-i">' + ic + "</span><span>" + html + "</span></span>"; };
       // 4.88.8 (test nouveau joueur, 3/12) : en risque de descente, la carte parle de rester : plus la condition de montée (« contre un 15/5 ») mais le chemin d'Ace pour se maintenir (même calcul : pistes → easiest → pisteLabel)
       var keepL = ""; if (p.status === "descente" && !p.kept) { try { var kp0 = pistes(c), kz0 = kp0.goal === "keep" ? easiest(kp0) : null; keepL = kz0 ? cr("ko", I.warn, "Pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + " : <b>" + pisteLabel(kz0) + "</b> suffit") : ""; } catch (e) { keepL = ""; } }
-      B.conditions = '<span class="h3-cond">' + (p.status === "descente" && !p.kept ? keepL : cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Au moins 1 victoire contre un " + lab(target) + " ou mieux : <b>déjà faite</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>"))) +
+      B.conditions = '<span class="h3-cond">' + (p.status === "descente" && !p.kept ? keepL : cr(winOk ? "ok" : "ko", winOk ? I.check : I.cross, (winOk ? "Condition FFT pour " + lab(target) + ", battre un " + lab(target) + " : <b>remplie</b>" : "Victoire contre un " + lab(target) + " ou mieux : <b>il en faut une</b>"))) +
         (c.cur <= 0 ? cr("ok", I.check, "Pas de descente possible sous 40") :
           p.status === "descente" ? "" : p.kept ? cr("ok", I.check, "Maintien à " + esc(effRank()) + " : <b>protégé</b>, " + protWhy()) : cr(p.margin >= 0 ? "ok" : "ko", p.margin >= 0 ? I.check : I.warn, "Maintien à " + esc(effRank()) + " : <b>" + (p.margin >= 0 ? "assuré" : "menacé") + "</b>, " + (p.margin >= 0 ? plural(p.margin, "pt") + " d'avance" : plural(-p.margin, "pt") + " de retard"))) +
         "</span>";
@@ -11527,7 +11527,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (days > 10 || (S.cardSeen || {})[key]) return "";
     var P = cardPeriod("done"); if (!P.ms.length) return "";
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo;
-    return '<div class="card key card-home"><span class="eyebrow">Le classement est sorti</span><b style="font-size:20px;letter-spacing:-.02em">' + (up ? "Tu es " + esc(P.rankTo) + ". Bravo !" : P.month.split(" ")[0] + " : " + P.v + " V – " + P.d + " D") + "</b>" +
+    return '<div class="card key card-home"><span class="eyebrow">' + (up || days < 1 ? "Le classement est sorti" : (function (m) { return "Ta carte " + (/^[aeiou]/.test(m) ? "d'" : "de ") + esc(m); })(P.month.split(" ")[0].toLowerCase())) + "</span>" + /* 4.99.1 : les jours suivants, la carte dit ce qu'elle est */ '<b style="font-size:20px;letter-spacing:-.02em">' + (up ? "Tu es " + esc(P.rankTo) + ". Bravo !" : P.month.split(" ")[0] + " : " + P.v + " V – " + P.d + " D") + "</b>" +
       '<span class="small">Ta carte du mois est prête : partage-la en story.</span>' + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : up && E.idx(T.normRank(P.rankTo)) > E.idx(T.normRank(P.rankFrom)) ? jkY("monte", key) : "") + '<div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
   }
 
@@ -15803,6 +15803,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       days: Math.max(0, Math.round((byD - t) / 864e5)), gap: Math.max(0, p.next.norme - p.next.total), pts: pts, done: won.length >= cp.n };
   }
   function capDots(n, k) { if (n > 6) return '<span class="cap-bar" role="img" aria-label="' + k + " sur " + n + '"><i style="width:' + Math.round(100 * Math.min(k, n) / n) + '%"></i></span>'; var o = ""; for (var i = 0; i < n; i++) o += '<i class="' + (i < k ? "on" : "") + '"></i>'; return '<span class="cap-dots">' + o + "</span>"; }
+  // 4.99.1 (Yann, 4/12/2026, revue « simplifier avant le build ») : le cap vise une sortie à 45 jours au moins, mais si la
+  // prochaine sortie est jouable (le même calcul que la carte Ton classement de l'accueil : pistes/easiest), on le dit
+  // (« 15/1 dès le 5 janv. si tu gagnes d'ici le 4 ») au lieu d'annoncer seulement la sortie du cap, plus lointaine.
+  function capGives(cp) {
+    var L = esc(lab(cp.tgt)), c = null; try { c = ctx(); } catch (e) {}
+    var p = c && c.proj, left = cp.n - cp.won.length;
+    if (!cp.done && p && p.release && cp.rel && p.release < cp.rel && p.status !== "montee" && p.status !== "descente") {
+      var k = null; if (p.gap === 0 && p.needWin) k = 1; else { try { var ez = easiest(pistes(c)); if (ez) k = ez.k; } catch (e) {} }
+      if (k && k <= left) { var eve = new Date(p.release.getTime() - 864e5); return L + " dès le " + esc(chRelLab(p.release)) + " si tu " + (k > 1 ? "les gagnes" : "gagnes") + " d'ici le " + (eve.getMonth() === p.release.getMonth() ? eve.getDate() : esc(chRelLab(eve))); }
+    }
+    return L + " à cette sortie";
+  }
   function capHtml(cp) {
     if (!cp) return "";
     var L = function (r) { return esc(lab(r)); }, who = "joueurs classés " + mpRk(lab(cp.lvl)) + " ou mieux"; // 3.93.1 : balle jaune devant le classement
@@ -15814,7 +15826,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (cp.gap ? "<span>Pourquoi " + cp.n + "</span><b>il te manque " + cp.gap + " pts" + (cp.pts ? ", un " + L(cp.lvl) + " battu en vaut " + cp.pts : "") + "</b>" : "") +
       "<span>Le rythme</span><b>1 victoire par mois" + (cp.n > 1 ? (cp.m1 === cp.m2 ? "" : ", de " + cp.m1 + " à " + cp.m2) : "") + "</b>" +
       (cp.yn ? '<span>Cette saison</span><b>tu en as battu <button class="num-l" data-a="sheet" data-k="capm" data-v="1">' + cp.yv + " sur " + cp.yn + "</button>" + (cp.yv / cp.yn < 0.34 ? " : c'est le vrai défi" : "") + "</b>" : "") +
-      '<span>Ce que ça donne</span><b class="g">' + L(cp.tgt) + " à cette sortie</b>" +
+      '<span>Ce que ça donne</span><b class="g">' + capGives(cp) + "</b>" +
       "</div>" +
       '<button class="go-pill right" data-a="sheet" data-k="capm" data-v="1">Les matchs ' + I.next + "</button></div>";
     return s;
@@ -15824,7 +15836,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = d.P, out = [], at = cp ? cp.at : E.iso(today()), by = cp ? cp.by : null, due = by ? " d'ici le " + fdate(by) : "";
     var sg = function (m) { return m.date >= at && !m.dbl && !m.wo && (m.result === "V" || m.result === "D"); }, since = S.matches.filter(sg).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var s1 = function (m) { var x = setsOf(m.score); return x.length ? x[0][0] > x[0][1] : null; };
-    if (cp && !cp.done) { var nth = Math.min(cp.n, cp.won.length + 1), mok = cp.mWon >= 1; out.push({ t: "Ce mois-ci : bats 1 joueur classé " + lab(cp.lvl) + " ou mieux, avant le " + fdate(cp.mEnd).replace(/\.$/, "") + ".", s: (mok ? "Fait pour ce mois. " : "") + (cp.n > 1 ? "C'est la " + (nth === 1 ? "1re" : nth + "e") + " des " + cp.n + " victoires de ton cap. " : "C'est la victoire de ton cap. ") + "Choisis le match où tu as le plus de chances : ta chance est sur la fiche de chaque adversaire.", n: 1, k: mok ? 1 : 0, left: mok ? "" : plural(cp.mDays, "jour") + " restant" + (cp.mDays > 1 ? "s" : "") }); }
+    if (cp && !cp.done) { var nth = Math.min(cp.n, cp.won.length + 1), mok = cp.mWon >= 1; out.push({ cap: 1, t: "Ce mois-ci : bats 1 joueur classé " + lab(cp.lvl) + " ou mieux, avant le " + fdate(cp.mEnd).replace(/\.$/, "") + ".", s: (mok ? "Fait pour ce mois. " : "") + (cp.n > 1 ? "C'est la " + (nth === 1 ? "1re" : nth + "e") + " des " + cp.n + " victoires de ton cap. " : "C'est la victoire de ton cap. ") + "Choisis le match où tu as le plus de chances : ta chance est sur la fiche de chaque adversaire.", n: 1, k: mok ? 1 : 0, left: mok ? "" : plural(cp.mDays, "jour") + " restant" + (cp.mDays > 1 ? "s" : "") }); }
     var M = P.R.mental;
     if (M && M.g && M.g.n >= 4 && (M.st === "faible" || cpSurv(M))) {
       var l1 = since.filter(function (m) { return s1(m) === false; }).slice(0, 3);
@@ -15909,7 +15921,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var i = (UI.npI || 0) % L.length, x = L[i], ch = N.ch, lc = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
     var s = '<div class="card npp"><div class="npp-h"><span class="eyebrow">Ton prochain pas</span><span class="small">choisi par Ace</span></div>' +
       '<div class="npp-a">' + coBall("np:" + x.k, x.k === "drill" ? "concentree" : "joie") + "<p><b>" + esc(x.h) + "</b> " + esc(x.s) + "</p></div>";
-    var w = x.w.filter(Boolean); if (w.length) s += '<div class="kp-enc npp-w"><div class="kp-eh"><span>Pourquoi celui-là</span></div>' + w.map(function (t) { return '<span class="npp-r"><b aria-hidden="true">✓</b> ' + esc(t) + "</span>"; }).join("") + "</div>";
+    // 4.99.1 (Yann, 4/12/2026) : la carte Ton cap est juste en dessous : « Pourquoi celui-là » ne la répète plus
+    var w = x.k === "cap" ? [] : x.w.filter(function (t) { return t && !/^Ton cap : /.test(t); }); if (w.length) s += '<div class="kp-enc npp-w"><div class="kp-eh"><span>Pourquoi celui-là</span></div>' + w.map(function (t) { return '<span class="npp-r"><b aria-hidden="true">✓</b> ' + esc(t) + "</span>"; }).join("") + "</div>";
     // 4.73.2 (Yann, 2/12 : boutons écrasés, « Autre chose » sortait de la carte) : la paire de boutons commune .btn-pair, le principal à droite
     s += '<div class="btn-pair">' + x.go.replace('class="btn balle"', 'class="btn balle small"') + (L.length > 1 ? '<button class="btn soft small" data-a="npNext">Autre chose</button>' : "") + "</div>";
     var ap = [];
@@ -15944,6 +15957,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cap = null; try { cap = capData(d.c); } catch (e) { cap = null; }
     // 4.1 (Yann, maquette v2 validée le 23/11) : le cap et les consignes d'Ace dans la même carte, chacun avec sa présentation
     var orders = []; try { orders = capOrders(d, cap); } catch (e) { orders = []; }
+    if (cap && cap.n === 1) orders = orders.filter(function (o) { return !o.cap; }); // 4.99.1 : une seule victoire = le cap lui-même, la consigne ne le redit pas
     var capH = capHtml(cap), capIn = !!(capH && orders.length);
     s += capIn ? capH.replace(/<\/div>$/, capOrdersHtml(orders, true) + "</div>") : capH;
     // 3.48.5 (Yann) : ton potentiel : classé → ton niveau → si tu corriges tes 2 plus grosses fuites
@@ -16579,7 +16593,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.2 (Yann, allègement validé le 23/11/2026) : une seule ligne, le détail dans « Le point complet »
         // 4.4.6 (Yann) : titre + texte court scannable, icône agrandir ; le tout ouvre « Ton point du jour »
         // 4.19.0 (Yann, maquette D du 26/11) : Ace te parle (sa tête devant un petit titre d'une ligne), texte d'une seule couleur aligné sur le trait, « Ton point du jour › » en pied
-        return '<button class="pdj pdj1 pdj2 pdj3" data-a="sheet" data-k="pdj" aria-label="Ton point du jour, le détail"><span class="pdj-h">' + /* 4.67.1 (Yann, maquette validée 1/12) : le titre seul, plus la tête d'Ace (il est déjà en haut de l'accueil) */ "<b>" + esc(P.head || P.title) + "</b></span>" + (P.short ? '<span class="pdj-tx">' + esc(P.short) + "</span>" : "") + '<span class="pdj-ft"><span>Ton point du jour</span>' + svg('<path d="M9 6l6 6-6 6"/>', 2) + "</span></button>";
+        return '<button class="pdj pdj1 pdj2 pdj3" data-a="sheet" data-k="pdj" aria-label="Le point complet"><span class="pdj-h">' + /* 4.67.1 (Yann, maquette validée 1/12) : le titre seul, plus la tête d'Ace (il est déjà en haut de l'accueil) */ "<b>" + esc(P.head || P.title) + "</b></span>" + (P.short ? '<span class="pdj-tx">' + esc(P.short) + "</span>" : "") + '<span class="pdj-ft"><span>Le point complet</span>' + svg('<path d="M9 6l6 6-6 6"/>', 2) + "</span></button>";
       })() + "</div>";
   }
   // 3.30 : jauge de couleur. Sous le seuil bas : alerte (terre). Au-dessus du seuil haut : vert. Entre les deux : bleu, « dans la norme ».
@@ -17082,7 +17096,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     pdj: function () {
       var P = null; try { P = pointDuJour(ctx()); } catch (e) {} if (!P) return null;
       // 4.19.0 (Yann, 26/11) : même sobriété que la carte : Ace devant le titre, rubriques d'une seule couleur, pictos discrets
-      return { title: "Ton point du jour", body: '<div class="pdj-hero pdj-v2">' + coBall("pdjh", P.mood, "sm") + "<b>" + esc(P.title) + '</b></div><div class="card pdj-secs pdj-v2">' +
+      return { title: "Le point complet", body: '<div class="pdj-hero pdj-v2">' + coBall("pdjh", P.mood, "sm") + "<b>" + esc(P.title) + '</b></div><div class="card pdj-secs pdj-v2">' +
         P.secs.map(function (x) { return '<div class="pdj-s"><i' + (x.col ? ' style="--c:' + x.col + '"' : "") + ">" + x.ic + "</i><div><b>" + x.t + "</b><p>" + x.b + "</p></div></div>"; }).join("") + "</div>" };
     },
     // 3.31 : fiches ouvertes depuis l'accueil (on reste sur l'accueil)
@@ -18981,7 +18995,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Notifs : le jour d'un créneau (1 h 30 avant) ; un jour libre à 9 h seulement en mode « Tout »
   var lastSjKey = "";
   function scheduleSjNotif() {
-    if (!NATIVE || !S.notif || !LN || !np("seance")) { if (LN && lastSjKey !== "off") { lastSjKey = "off"; LN.cancel({ notifications: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { id: 1600 + i }; }) }).catch(function () {}); } return; }
+    if (!NATIVE || !S.notif || !LN || !np("seance")) { if (LN && lastSjKey !== "off") { lastSjKey = "off"; nqSet([0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return 1600 + i; }), []); } return; }
     var now = new Date(), list = [], all = np("lvl") === "tout", A = null;
     try { A = sjAxes(); } catch (e) { return; }
     var t0 = A.ids[0] ? sjShort(A.ids[0]).toLowerCase() : "ta régularité";
@@ -19001,7 +19015,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }
     }
     var key = JSON.stringify(list.map(function (n) { return [n.title, n.schedule.at.getTime()]; })); if (key === lastSjKey) return; lastSjKey = key;
-    LN.cancel({ notifications: [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { id: 1600 + i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { id: 1600 + i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // Stats de service d'un match compté à la montre : toi à gauche, lui à droite
   // 3.47 : rejoue le match point par point (même règles que la montre) pour situer chaque double faute
@@ -22550,6 +22564,54 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { scheduleCoachNotif(); } catch (e) {}
   }
   // 3.49 (maquette validée) : chaque notification se règle dans Réglages › Notifications
+  // ——— NQ début. 4.99.1 (Yann, 4/12/2026, revue « simplifier avant le build ») : 3 notifications par jour au plus.
+  // Toutes les notifications PROGRAMMÉES passent par cette file (nqSet) au lieu d'aller chacune au système : on garde,
+  // par jour, les 3 plus importantes (ton match > ta poule > la sortie > les inscriptions > Ace > la séance), et celles
+  // qui tombent à la même minute partent en une seule (« Et aussi : … »). Les notifications immédiates (un résultat
+  // qui arrive, un tournoi qui paraît) ne sont pas concernées. Ce qui est déjà parti aujourd'hui compte (S.nqSent).
+  var NQ_MAX = 3, NQ = {}, NQ_IDS = {}, NQ_KEY = "", nqTm = 0;
+  function nqRank(id) {
+    if ((id >= 2400 && id <= 2412) || (id >= 2100 && id <= 2103) || (id >= 1100 && id <= 1113) || (id >= 1800 && id <= 1803)) return 1; // ton match
+    if ((id >= 1200 && id <= 1219) || (id >= 1900 && id <= 1905)) return 2; // ta poule, ton tableau
+    if ((id >= 1001 && id <= 1004) || id === 2300) return 3; // la sortie du classement
+    if (id >= 2500 && id <= 2519) return 4; // les inscriptions
+    if (id >= 1600 && id <= 1607) return 6; // la séance
+    return 5; // Ace : le lundi, le lendemain d'une défaite, l'arrivée…
+  }
+  function nqDay(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  // le plan : pur (testé dans tests/notifs-plafond.test.js). want = { id: notification }, sent = { jour: nombre déjà parties }
+  function nqPlan(want, now, sent) {
+    var L = Object.keys(want).map(function (k) { return want[k]; }).filter(function (n) { return n && n.schedule && n.schedule.at && typeof n.schedule.at.getTime === "function" && n.schedule.at > now; });
+    L.sort(function (a, b) { return nqRank(a.id) - nqRank(b.id) || a.schedule.at - b.schedule.at || a.id - b.id; });
+    var byMin = {}, out = [], per = Object.assign({}, sent || {});
+    L.forEach(function (n) {
+      var mn = Math.floor(n.schedule.at.getTime() / 6e4), d = nqDay(n.schedule.at);
+      if (byMin[mn]) { byMin[mn].more.push(n.title); return; }
+      if ((per[d] || 0) >= NQ_MAX) return;
+      per[d] = (per[d] || 0) + 1; var x = { n: n, more: [] }; byMin[mn] = x; out.push(x);
+    });
+    return out.map(function (x) {
+      var y = Object.assign({}, x.n); if (x.more.length) y.body = (y.body ? y.body + " " : "") + "Et aussi : " + x.more.map(function (t) { return String(t || "").replace(/[\s.!]+$/, ""); }).join(" · ") + ".";
+      return y;
+    }).sort(function (a, b) { return a.schedule.at - b.schedule.at; });
+  }
+  // ——— NQ fin
+  function nqSet(ids, list) {
+    (ids || []).forEach(function (i) { var k = typeof i === "object" ? i.id : i; delete NQ[k]; NQ_IDS[k] = 1; });
+    (list || []).forEach(function (n) { NQ[n.id] = n; NQ_IDS[n.id] = 1; });
+    clearTimeout(nqTm); nqTm = setTimeout(nqFlush, 80);
+  }
+  function nqFlush() {
+    if (!LN) return; if (!S.notif) { NQ = {}; NQ_KEY = ""; return; } // notifications coupées : Réglages a déjà tout annulé
+    var now = new Date(), td = nqDay(now), Sx = S.nqSent && S.nqSent.d === td ? S.nqSent : { d: td, ids: [] };
+    (S.nqPl || []).forEach(function (x) { if (x.at <= now.getTime() && nqDay(new Date(x.at)) === td && Sx.ids.indexOf(x.id) < 0) Sx.ids.push(x.id); }); // parties depuis le dernier plan
+    var sent = {}; sent[td] = Sx.ids.length;
+    var fin = nqPlan(NQ, now, sent), key = JSON.stringify(fin.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; })) + "|" + Object.keys(NQ_IDS).join(",");
+    S.nqSent = Sx; S.nqPl = fin.map(function (n) { return { id: n.id, at: n.schedule.at.getTime() }; }); save();
+    if (key === NQ_KEY) return; NQ_KEY = key;
+    var cancel = Object.keys(NQ_IDS).map(function (k) { return { id: +k }; });
+    LN.cancel({ notifications: cancel }).catch(function () {}).then(function () { if (fin.length) return LN.schedule({ notifications: fin }); }).catch(function () {});
+  }
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
@@ -22563,7 +22625,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (at <= now) return null;
       return { id: 2100 + i, title: "Aujourd'hui" + (coHour(r.time) ? " à " + coHour(r.time) : "") + " contre " + (r.name || "un " + r.rank), body: "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face.", schedule: { at: at }, extra: { url: "montee://open/ace/next" } };
     }).filter(Boolean);
-    LN.cancel({ notifications: [2100, 2101, 2102, 2103].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([2100, 2101, 2102, 2103].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 3.49 (Montée+) : le lundi du coach, 8 h 30 : tes chances qui bougent et le match qui compte cette semaine
   var lastCoachKey = "";
@@ -22589,7 +22651,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var key = n ? n.title + n.body + at.getTime() : "off";
     if (!force && key === lastCoachKey) return; lastCoachKey = key;
-    LN.cancel({ notifications: [{ id: 1400 }] }).catch(function () {}).then(function () { if (n) return LN.schedule({ notifications: [n] }); }).catch(function () {});
+    nqSet([1400], n ? [n] : []); // 4.99.1 : la file commune
   }
   // Notifications programmées autour de la sortie : le jour J (8 h 30), la veille (18 h) si ça bouge,
   // et un rappel une dizaine de jours avant quand une seule victoire suffit (monter ou se maintenir).
@@ -22621,9 +22683,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var RU = { 1001: "accueil", 1002: "accueil", 1003: "trouver", 1004: "courbes?to=defend" };
     list.forEach(function (n) { n.extra = { url: "montee://open/" + RU[n.id] }; });
     list = np("sortie") ? list.filter(function (n) { return n.schedule.at > now; }) : [];
-    LN.cancel({ notifications: [{ id: 1001 }, { id: 1002 }, { id: 1003 }, { id: 1004 }] }).catch(function () {}).then(function () {
-      if (list.length) return LN.schedule({ notifications: list });
-    }).catch(function () {});
+    nqSet([{ id: 1001 }, { id: 1002 }, { id: 1003 }, { id: 1004 }], list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : l'ouverture des inscriptions de tes tournois favoris,
   // la veille à 19 h et le jour J (à l'heure donnée par Ten'Up, sinon 8 h). Notifications locales, ids 2500 à 2519 (10 favoris).
@@ -22650,7 +22710,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (jj > now) list.push({ id: 2501 + 2 * i, title: "C'est ouvert : " + x.n, body: "Les inscriptions sont ouvertes. Touche pour t'inscrire depuis Montée.", schedule: { at: jj }, extra: url });
     });
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, +n.schedule.at]; })); if (key === UI.ouvKey) return; UI.ouvKey = key; save();
-    LN.cancel({ notifications: cancel }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet(cancel, list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 3.69 : rencontre par équipes (la veille à 19 h, ou le jour même à 9 h) : contre qui, à domicile ou à l'extérieur, où en est ton équipe
   var lastTeamNotifKey = "";
@@ -22667,7 +22727,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     L.sort(function (a, b) { return a.at - b.at; }); L = L.slice(0, 4);
     var list = L.map(function (x, i) { x.n.id = 1800 + i; return x.n; }), key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.schedule.at.getTime()]; }));
     if (key === lastTeamNotifKey) return; lastTeamNotifKey = key;
-    LN.cancel({ notifications: [{ id: 1800 }, { id: 1801 }, { id: 1802 }, { id: 1803 }] }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([{ id: 1800 }, { id: 1801 }, { id: 1802 }, { id: 1803 }], list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 3.69 : date limite de poule : 7 jours puis 2 jours avant, seulement s'il reste des matchs à jouer (18 h 30)
   var lastPoolNotifKey = "";
@@ -22685,7 +22745,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.schedule.at.getTime()]; }));
     if (key === lastPoolNotifKey) return; lastPoolNotifKey = key;
-    LN.cancel({ notifications: [1900, 1901, 1902, 1903, 1904, 1905].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([1900, 1901, 1902, 1903, 1904, 1905].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 4.61 (Yann, maquette « Ace au bon moment, 2e lot » validée le 1/12/2026) : les moments où un joueur décroche.
   // Le lendemain d'une défaite (9 h), un creux de forme (3 défaites de suite, 18 h 30), le retour après une pause
@@ -22734,7 +22794,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var list = S.notif && np("coach") ? arrNotifList(new Date()) : [];
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
     if (key === lastArrKey) return; lastArrKey = key;
-    LN.cancel({ notifications: [{ id: 2430 }, { id: 2431 }] }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([{ id: 2430 }, { id: 2431 }], list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   var lastMomKey = "";
   function scheduleAceMomNotif() {
@@ -22766,7 +22826,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
     if (key === lastMomKey) return; lastMomKey = key;
-    LN.cancel({ notifications: [2420, 2421, 2422].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([2420, 2421, 2422].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // l'accueil, le lendemain d'une défaite : la ligne « Ce qu'on retient du match » sous la carte du profil (comme le départ le jour J)
   function hdLossH() {
@@ -22799,7 +22859,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
     if (key === lastMdKey) return; lastMdKey = key;
-    LN.cancel({ notifications: [2400, 2401, 2410, 2411, 2412].map(function (i) { return { id: i }; }) }).catch(function () {}).then(function () { if (list.length) return LN.schedule({ notifications: list }); }).catch(function () {});
+    nqSet([2400, 2401, 2410, 2411, 2412].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   function schedulePlanNotif() {
     if (!NATIVE || !S.notif || !LN) return;
@@ -22835,9 +22895,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var after = [];
     if (np("apres")) pls.forEach(function (pl, i) { var d = E.parseDate(pl.day); if (!d) return; var nx = new Date(d.getTime()); nx.setDate(nx.getDate() + 1); nx.setHours(9, 0, 0, 0); if (nx > now) after.push({ id: 1110 + i, title: "Ton match contre " + (pl.name || "ton adversaire") + " : comment ça s'est passé ?", body: "Ajoute le score et ton ressenti en 20 secondes : ton bilan du coach se met à jour.", schedule: { at: nx }, extra: { url: "montee://open/resultat/" + encodeURIComponent(pl.id) } }); }); // 4.90.2 : ouvre la saisie de CE match (avant : rien)
     list = list.concat(after);
-    LN.cancel({ notifications: [{ id: 1100 }, { id: 1101 }, { id: 1102 }, { id: 1103 }, { id: 1110 }, { id: 1111 }, { id: 1112 }, { id: 1113 }] }).catch(function () {}).then(function () {
-      if (list.length) return LN.schedule({ notifications: list });
-    }).catch(function () {});
+    nqSet([{ id: 1100 }, { id: 1101 }, { id: 1102 }, { id: 1103 }, { id: 1110 }, { id: 1111 }, { id: 1112 }, { id: 1113 }], list); // 4.99.1 : la file commune (3 par jour au plus)
   }
   // 3.47 (Nico) : Ten'Up resté bloqué sur sa page de maintenance (ou la file d'attente) : on vide le cache de la
   // page Ten'Up (pas la connexion) pour repartir propre, automatiquement après 2 échecs ou depuis « Réparer ».
@@ -24485,7 +24543,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     v: "4.99.0", // 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.99 (Yann, 4/12/2026, maquettes validées) : le coup du jour, le carnet tactique, Pas encore sur Ten'Up
-      { hero: true, title: "Montée 4.99", text: "Ace devient ton coach avant le match : tu le joues une fois avec lui, tu arrives avec un plan. Et chaque jour, une situation de match en 30 secondes." },
+      { hero: true, title: "Montée 4.99", text: "Ace devient ton coach avant le match : tu le joues une fois avec lui, tu arrives avec un plan. Chaque jour, une situation de match en 30 secondes. Et les championnats par équipe arrivent." },
       { tag: "Nouveau", tone: "rose", title: "Le coup du jour", vis: "cq499", text: "Dans « Aujourd'hui » : une situation de match, trois réponses, le court pour comprendre. Il est gaucher ? Il coupe son revers ? Le coup vient de ce que Montée sait de lui. Garde la règle dans ta fiche contre lui." },
       { tag: "Nouveau", tone: "rose", title: "Ton avant-match avec Ace", vis: "am499", text: "Ton match approche ? Ace le prépare avec toi : ce qu'il sait de lui et de toi, 5 situations de jeu, puis ton plan. Tu ne le connais pas ? Il te dit quoi regarder à l'échauffement. Pendant le match, il te le ressort au changement de côté." },
       { tag: "Nouveau", tone: "rose", title: "Ton carnet tactique", vis: "cc499", text: "8 thèmes à maîtriser chaque mois, les règles à relire avant ton match, et le badge Tacticien à 20 coups justes. Aucune série à tenir : rater un jour ne coûte rien." },
@@ -24770,7 +24828,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["am499", "cq499", "cc499", "tz499"]; // 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["cq499", "am499", "tz499", "po491", "rt489"]; // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
