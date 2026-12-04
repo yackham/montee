@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.99.2",
+    VERSION: "4.100.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12696,7 +12696,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
     if (o.d && dGap(o.d) >= 0) try { o.e3 = cxEntryOf(o); } catch (e) {}
-    try { XH += cxMatchPlan(o, pc, h, f, wk, d); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
+    try { XH += cxMatchPlan(o, pc, h, f, wk, d, c); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
     if (o.e3) try { XH += cxEntry(o.e3); // 4.89.0 : match à venir, l'entrée écrite et les si-alors
       // 4.92.0 : une seule chose à retenir, le rappel au bon moment, et tout le plan replié (ce qui était dit avant passe dedans)
       var op = UI.cxFold === o.id, said = A.length ? '<div class="acd"><p class="acd-p">' + A.join(" ") + "</p></div>" : "";
@@ -12717,7 +12717,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Contre lui : le plan de sa fiche s'il a été préparé, sinon son jeu noté, sinon votre dernier match, sinon sa forme, sinon l'écart de classement.
   // Puis l'heure du match, ton chantier (Montée+) et une ligne pour la tête selon l'enjeu. Les tournures varient d'un adversaire à l'autre.
   function cxPick(a, seed) { var h = 0; String(seed || "").split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 9973; }); return a[h % a.length]; }
-  function cxMatchPlan(o, pc, h, f, wk, d) {
+  function cxMatchPlan(o, pc, h, f, wk, d, c) {
     var seed = (o.key || o.name || o.rank || "") + (o.d || ""), nm = o.name ? esc(String(o.name).split(" ")[0].length > 2 ? String(o.name).split(" ")[0] : o.name) : "lui", it = [], hd = "", src = "";
     var ps = o.key && (S.planShown || {})[o.key], tac = ps && ps.tac && ps.tac[0], his = o.key ? hisTraits([o.key], null) : null, lib = [];
     if (his && (his.hand || his.style || his.backhand)) try { lib = coachLib({ hand: his.hand, backhand: his.backhand, style: his.style }, myGame()).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
@@ -12743,6 +12743,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : fav ? cxPick([["Favori, ça se joue point par point.", "S'il revient à 4-4, c'est normal, pas une alerte : reviens à ta routine, pas à ton classement."], ["Joue pour gagner, pas pour ne pas perdre.", "À 4-2, continue d'avancer sur la balle courte. C'est quand on attend la faute que l'autre prend confiance."], ["Ne compte pas les points de bilan pendant le match.", "Tu les regarderas dans la voiture. Sur le court, il n'y a que le point suivant."]], seed + "t")
       : up ? cxPick([["La pression est de son côté.", "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout."], ["Vise d'abord un set accroché.", "Prends les jeux un par un : à 4-4, c'est lui qui se met à douter."]], seed + "t")
       : cxPick([["Un match ouvert se joue sur 5 ou 6 points.", "À 30-30 et sur les balles de break, ta routine complète : 15 secondes, une cible."], ["Le premier qui accélère sans la bonne balle perd.", "Sois patient dans l'échange : la balle courte viendra, sois prêt à avancer."]], seed + "t");
+    // 4.100.0 (Yann, 4/12 : « pro-actif, la solution avant d'en avoir besoin ») : ton chantier de tête lu dans tes chiffres passe avant la phrase
+    // de situation (sauf revanche, ou s'il vaut plus que son classement : là, c'est le match qui parle). Rappelé à 4-4, sur la montre.
+    var mt = null; if (c && !rev && !(o.rl && o.rl.gap >= 1)) try { mt = cxMindTop(c); } catch (e) {}
+    if (mt) tete = [mt.t, mt.d];
     it.push(cxIt("", "Dans la tête", tete[0], tete[1]));
     o.tete = tete[0]; cxPlanWatch(o.key, it[0], it[it.length - 1], o);
     // 4.84.0 : le clin d'œil va sur l'heure du match s'il y en a une (matin, midi, soir), sinon sur « Dans la tête »
@@ -13502,9 +13506,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Avant (favori, échauffement, sommeil, conditions, adversaire type), pendant (fermer, tie-break, 3e set, colère), après (contre-perf, perf, reprise,
   // motivation, calendrier). Même trame : tes chiffres quand ils existent, sinon c'est dit (« Règle de coach »), puis un plan court et une ligne pour la tête.
   var CX_RT = [
-    ["train", / (comme a l entrainement|qu a l entrainement|qu en entrainement|comme en entrainement|a l entrainement (je|j)|petit bras|bras qui tremble|je me crispe|crispe en match|moins bien en match|pas pareil en match|en match je (joue|perds|rate|n arrive))/],
-    ["contre", / (contre ?perf|perdu contre (un |une )?(moins|plus faible)|j ai honte)/], ["fav", / (moins bien classe|plus faible que moi|je dois gagner|je suis (le )?favori|pas le droit de perdre|oblige de gagner)/],
-    ["devant", / (je me relache|me relache|apres (mon|un|le) break|je me fais debreak|debreak|je mene et je|quand je mene|je perds mon avance|garder (mon|l) avance|confirmer (mon|le|un) break)/],
+    // 4.100.0 : la tête (avant « stress », qui prend tout ce qui dit « peur », et avant « contre », qui prend « contre-perf »)
+    ["fav", / (peur (de (faire )?(la |une )?)?contre[ -]?perfs?|peur de perdre contre (un |une |des )?(moins|plus faible))/],
+    ["gagner", / (peur de gagner|peur de la victoire|n ose pas gagner|peur de (conclure|finir)|(tremble|bloque|crispe|paralyse)[a-z ]{0,24}(vais|va|allais) gagner|(rate|loupe|gache|perdu) (des |mes |plein de |\d+ )?balles? de (match|set)|balles? de match (ratees|loupees|gachees))/],
+    ["perdre", / (peur de perdre|peur de la defaite|peur d etre battu|joue pour ne pas perdre|jouer pour ne pas perdre)/],
+    ["triche", / (triche|tricheur|fausses? annonces?|annonces? (douteuses?|fausses?)|il annonce faute|conteste|il chambre|me chambre|chambrer|provoc|il fait expres|joue la montre|gagne du temps|mauvaise foi|me deconcentre|il me cherche)/],
+    ["regard", / (regard des autres|on me regarde|qu on me regarde|me regardent|ce qu (ils|elles|on|les autres|les gens|mes parents|mon pere|ma mere|le club|mon coach|mon entraineur) (va |vont )?pens|peur de decevoir|decevoir|devant (mes parents|mon club|le club|du monde|les copains|mes potes|mon coach)|jugement des autres|le public)/],
+    ["parle", / (je me parle mal|me parle mal|je m insulte|je me traite|je suis (trop )?dur avec moi|je m engueule|je me rabaisse|je me critique|je m en veux|discours interieur|petite voix|negatif avec moi|je me demolis)/],
+    ["intent", / (intention|petit bras sur les (points|moments)|je (deviens|suis) passif|je n ose (pas|plus) (accelerer|frapper|attaquer|jouer mes coups)|(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|serre)[a-z ]{0,30}(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)|(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)[a-z ]{0,30}(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|petit bras|serre))/],
+    ["concentr", / (concentr|je decroche|decrocher|je deconnecte|je pense a autre chose|perds le fil|ma tete part|ma tete s en va|je m eparpille|des absences|trou noir|je suis ailleurs|je gamberge|je rumine|je pars dans ma tete)/],
+    ["train", / (pas a mon niveau|pas jouer a mon|joue pas a mon|impression de mal jouer|mon vrai niveau|en dessous de mon niveau|sous mon niveau|pas mon vrai tennis|comme a l entrainement|qu a l entrainement|qu en entrainement|comme en entrainement|a l entrainement (je|j)|petit bras|bras qui tremble|je me crispe|crispe en match|moins bien en match|pas pareil en match|en match je (joue|perds|rate|n arrive))/],
+    ["contre", / (contre[ -]?perf|perdu contre (un |une )?(moins|plus faible)|j ai honte)/], ["fav", / (moins bien classe|plus faible que moi|je dois gagner|je suis (le )?favori|pas le droit de perdre|oblige de gagner)/],
+    ["devant", / (relachement|je me relache|me relache|apres (mon|un|le) break|je me fais debreak|debreak|je mene et je|quand je mene|je perds mon avance|garder (mon|l) avance|confirmer (mon|le|un) break)/],
     ["mene", / (je suis mene|quand je suis mene|n arrive pas a revenir|j arrive pas a revenir|revenir au score|remonter au score|remonter un break|mene d un break|mene au score|quand je suis derriere)/],
     ["fermer", / (conclure|fermer (le|un) match|finir (le|mes) match|me fais (remonter|rattraper|remonter)|je mene et|servir pour le match|balles? de match)/], ["tb", / tie ?-?break/],
     ["set3", / (3e set|troisieme set|set decisif|super tie)/], ["colere", / (enerve|colere|m enerve|casse ma raquette|pete un cable|frustr|rage |m agace|je rale)/],
@@ -13517,7 +13530,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // les questions d'exemple (accueil d'Ace et suites) : une par moment
   var CX_EX = { routine: "Aide-moi à avoir une routine entre les points", train: "En match, je joue moins bien qu'à l'entraînement", mene: "Quand je suis mené, je n'arrive pas à revenir", devant: "Je mène et je me relâche", stress: "Je stresse avant mon match", fermer: "Je n'arrive pas à conclure mes matchs", tb: "Comment je gagne mes tie-breaks ?", colere: "Je m'énerve sur le court", pousseur: "Je joue un rameur, je fais quoi ?",
     reprise: "Je reprends après une pause", fav: "Je joue un moins bien classé, je dois gagner", set3: "Je perds mes 3e sets", contre: "J'ai perdu contre un moins bien classé", perf: "J'ai battu un mieux classé !",
-    serveur: "Il a un gros service, je fais quoi ?", gaucher: "Je joue un gaucher", vent: "Il y a du vent samedi", echauf: "Comment je m'échauffe ?", sommeil: "Je dors mal avant mes matchs", motiv: "Je n'ai plus envie de jouer", charge: "Je joue trop de tournois ?", doute: "J'enchaîne les défaites, je doute" };
+    serveur: "Il a un gros service, je fais quoi ?", gaucher: "Je joue un gaucher", vent: "Il y a du vent samedi", echauf: "Comment je m'échauffe ?", sommeil: "Je dors mal avant mes matchs", motiv: "Je n'ai plus envie de jouer", charge: "Je joue trop de tournois ?", doute: "J'enchaîne les défaites, je doute",
+    concentr: "Je décroche pendant mes matchs", intent: "Je recule sur les points importants", perdre: "J'ai peur de perdre", gagner: "Je tremble quand je vais gagner",
+    parle: "Je me parle mal sur le court", regard: "Je joue moins bien quand on me regarde", triche: "Mon adversaire conteste tout" };
+  // 4.100.0 : les questions de l'accueil d'Ace ; ton chantier de tête (cxMindTop) passe en premier, sans doublon
+  function cxChips(c) { var L = ["routine", "train", "intent", "mene", "devant", "stress", "colere"], t = null; try { t = cxMindTop(c); } catch (e) {}
+    return t ? [t.k].concat(L.filter(function (k) { return k !== t.k; })).slice(0, 7) : L; }
   function cxAsk(ks) { return ks.map(function (k) { return [CX_EX[k], "?ask"]; }); }
   function cxRule() { return '<p class="small cx-rule">Règle de coach : ce qui marche en compétition, pas tiré de tes chiffres.</p>'; }
   function cxWins(a) { return a.filter(function (m) { return m.result === "V"; }).length; }
@@ -13729,9 +13747,137 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return cxR(A, X, cxAsk(rtOf() ? ["stress", "fermer"] : ["routine", "stress"]), "concentree");
     }
   };
-  // la feuille « Ton coach, à chaque moment » : les 22 moments, rangés avant / pendant / après ; un toucher pose la question à Ace
+  // ===== 4.100.0 (Yann, 4/12 : « un vrai coach présent, au bon moment, avec le bon conseil ; la concentration, la frustration, la peur de perdre,
+  // la peur de gagner, la contre-perf, l'impression de ne pas jouer à son niveau, les intentions de jeu et leur baisse dans les moments critiques,
+  // le relâchement ») : LA TÊTE. Tes points clés contre les autres, tes décrochages, ton jeu mené ou devant, sur 12 mois de matchs comptés à la montre
+  // (un seul calcul : MonteePlay.read, déjà lu par wpOf ; l'écart au score vient de cxScAgg). Sans montre, c'est dit (« Règle de coach »).
+  function cxMindAgg() {
+    var from = E.iso(new Date(today().getTime() - 365 * 864e5)), G = { m: 0, k: { n: 0, won: 0 }, o: { n: 0, won: 0 }, kf: { n: 0, inn: 0 }, of: { n: 0, inn: 0 }, run5: 0, runMax: 0, aft: { n: 0, won: 0 } };
+    wpHist(null, 80).forEach(function (x) { if (x.date < from) return; var w = wpOf(x); if (!w || !w.P.key) return; var P = w.P, K = P.key; G.m++;
+      G.k.n += K.all.n; G.k.won += K.all.won; G.o.n += K.ord.n; G.o.won += K.ord.won;
+      G.kf.n += K.first.key.n; G.kf.inn += K.first.key.inn; G.of.n += K.first.ord.n; G.of.inn += K.first.ord.inn;
+      if (P.run && P.run.n >= 5) G.run5++; if (P.run && P.run.n > G.runMax) G.runMax = P.run.n;
+      if (P.run && P.run.aft) { G.aft.n += P.run.aft.n; G.aft.won += P.run.aft.won; } });
+    G.kp = wpPc(G.k.won, G.k.n); G.op = wpPc(G.o.won, G.o.n); G.kfp = wpPc(G.kf.inn, G.kf.n); G.ofp = wpPc(G.of.inn, G.of.n);
+    G.okK = G.k.n >= 30 && G.o.n >= 60; G.okF = G.kf.n >= 20 && G.of.n >= 40;
+    return G;
+  }
+  function cxPtsRow(l, s, a, n, tick, bad) { var p = wpPc(a, n); return acRow({ l: l, s: s, bar: p, tick: tick, cl: bad ? "r" : "g", v: p + " %" }); }
+  // Ton chantier de tête, lu dans tes chiffres : ce qu'Ace te dit avant le match (« Dans la tête », rappelé à 4-4) et la 1re question qu'il te propose.
+  // Le plus marqué l'emporte ; rien d'assez net, rien d'inventé (null).
+  function cxMindTop(c) {
+    var cur = c && c.cur >= 0 ? c.cur : 0, Cand = [], G = null, Z = null; try { G = cxMindAgg(); Z = cxScAgg(); } catch (e) {}
+    if (G && G.okK && G.op - G.kp >= 6) Cand.push({ k: "intent", s: (G.op - G.kp) / 10, t: "Sur les points clés, garde ton intention de 15-0.", d: "Tu y prends " + G.kp + " % des points, " + G.op + " % sur les autres : décide où tu joues avant le point, et joue-le en entier." });
+    else if (G && G.okF && G.ofp - G.kfp >= 10) Cand.push({ k: "intent", s: (G.ofp - G.kfp) / 14, t: "Sur les points clés, sers comme à 15-0.", d: "Ta 1re y passe " + Math.round(G.kfp / 10) + " fois sur 10, " + Math.round(G.ofp / 10) + " sur les autres : même cible, même geste, la marge au-dessus du filet." });
+    if (G && G.m >= 3 && G.run5 * 2 >= G.m) Cand.push({ k: "concentr", s: G.run5 / G.m, t: "Deux points perdus de suite : ta routine, en entier.", d: "Dans " + G.run5 + " de tes " + G.m + " derniers matchs à la montre, une série de 5 points perdus ou plus. Ta routine en entier, et une balle de plus dans le court." });
+    if (Z && Z.conf.n >= 5 && Z.conf.held < 0.7 * Z.conf.n) Cand.push({ k: "devant", s: 0.7 - Z.conf.held / Z.conf.n + 0.4, t: "Après ton break, le 1er point comme une balle de break.", d: "Tu confirmes " + Z.conf.held + " fois sur " + Z.conf.n + " : le jeu d'après se joue avec la même tactique, pas plus prudent." });
+    if (Z && Z.st.behind.n >= 20 && Z.st.level.n >= 40 && Z.pc("behind") - Z.pc("level") >= 3) Cand.push({ k: "perdre", s: (Z.pc("behind") - Z.pc("level")) / 8, t: "À 2-2, joue avec le bras de quand tu es mené.", d: "Mené de 2 jeux, tu prends " + Z.pc("behind") + " % des points, " + Z.pc("level") + " % à égalité : tu joues mieux quand tu n'as plus rien à perdre." });
+    var S = cxSeason(), W1 = S.filter(function (m) { var st = setsTb(m.score); return st.length >= 2 && st[0][0] > st[0][1]; }), L1 = W1.filter(function (m) { return m.result === "D"; });
+    if (W1.length >= 3 && L1.length >= 2 && L1.length * 4 >= W1.length) Cand.push({ k: "gagner", s: L1.length / W1.length + 0.3, t: "Devant, garde la tactique qui t'a mis devant.", d: L1.length + " matchs t'ont échappé après le 1er set gagné (12 mois). Pour finir, on ne change rien : même cible, même intention, jusqu'au dernier point." });
+    var D = S.filter(function (m) { var o = cxOi(m); return o != null && o < cur; }), DL = D.filter(function (m) { return m.result === "D"; });
+    if (DL.length >= 2 && DL.length * 4 >= D.length) Cand.push({ k: "fav", s: DL.length / D.length + 0.3, t: "Favori : joue pour gagner, pas pour ne pas perdre.", d: DL.length + " défaites contre moins bien classé en 12 mois. Avance sur la balle courte dès le 1er jeu : c'est à lui de s'adapter à toi." });
+    Cand.sort(function (a, b) { return b.s - a.s; });
+    return Cand[0] || null;
+  }
+  Object.assign(CX, {
+    // « Je décroche pendant mes matchs »
+    concentr: function () { var G = cxMindAgg(), R = rtOf(), A = [], X = "", ok = G.m >= 3;
+      A.push("<b>La concentration, ce n'est pas rester branché 2 heures : personne n'y arrive. C'est savoir se rebrancher en 15 secondes.</b>");
+      if (ok) { A.push(G.run5 ? "Sur tes " + plural(G.m, "match") + " comptés à la montre (12 mois), <b>" + G.run5 + " ont eu une série de 5 points perdus ou plus</b>" + (G.runMax >= 7 ? ", jusqu'à " + G.runMax + " d'affilée" : "") + ". C'est souvent là que la tête part, pas le tennis." : "Sur tes " + plural(G.m, "match") + " comptés à la montre, aucune série de 5 points perdus : tu ne décroches pas longtemps. On garde ça.");
+        if (G.aft.n >= 12) A.push("Et juste après ta plus longue série, tu reprends <b>" + wpPc(G.aft.won, G.aft.n) + " % des points</b> : " + (wpPc(G.aft.won, G.aft.n) >= 50 ? "tu sais te rebrancher, il faut juste le faire plus tôt." : "le rebranchement est ton vrai chantier.")); }
+      else A.push("Un décrochage, ça se voit au score : deux, trois points perdus sans savoir comment. C'est le signal, pas une fatalité.");
+      if (ok && G.run5) X += acCard("Tes décrochages · 12 mois", acRow({ l: "Matchs avec 5 points perdus d'affilée", s: plural(G.m, "match") + " comptés à la montre", bar: Math.round(G.run5 * 100 / G.m), cl: G.run5 * 2 >= G.m ? "r" : "g", v: G.run5 + "/" + G.m }) +
+        (G.aft.n >= 12 ? cxPtsRow("Points repris juste après", "les 6 points qui suivent ta plus longue série", G.aft.won, G.aft.n, 50, G.aft.won * 2 < G.aft.n) : "") + '<p class="small cx-rule">Tous ces chiffres viennent de tes matchs comptés à la montre.</p>');
+      X += cxPlan("Te rebrancher", [cxIt("y", "Entre les points", "Débranche, puis rebranche.", "10 secondes où tu as le droit de penser à n'importe quoi, dos au filet. Puis tu reviens sur la ligne et tu te rebranches avec " + (R ? "ta routine : " + esc(rtLine(R)) + "." : "ta routine : une expiration, une cible.") + " On ne tient pas 2 heures : on tient 15 secondes, 80 fois."),
+        cxIt("g", "Ton signal d'alerte", "Deux points perdus sans savoir comment ? Tu es parti.", "Ce n'est pas lui qui joue mieux d'un coup : c'est toi qui n'es plus là. Le point d'après, une seule consigne visuelle : la balle jusqu'aux cordes."),
+        cxIt("y", "Au changement de côté", "Le score à voix basse, puis une consigne.", "Le score te ramène au présent, la consigne donne une tâche à ta tête. Une tête sans tâche part toute seule."),
+        cxIt("", "Dans la tête", "Ne cherche pas à « rester concentré ».", "Regarde quelque chose de précis : la couture de la balle, son épaule au lancer. La concentration, c'est une attention dirigée, pas un effort.")],
+        R ? "Ton prochain match : après 2 points perdus de suite, ta routine en entier" : "Ton prochain match : après 2 points perdus de suite, une expiration et une cible");
+      if (!ok) X += cxRule();
+      return cxR(A, X, cxAsk(R ? ["intent", "colere"] : ["routine", "intent"]), "concentree"); },
+    // « Je recule sur les points importants » : l'intention de jeu, et sa baisse quand ça compte
+    intent: function () { var G = cxMindAgg(), A = [], X = "", gp = G.okK ? G.op - G.kp : null, gf = G.okF ? G.ofp - G.kfp : null;
+      if (gp != null) A.push(gp >= 4 ? "<b>Sur les points clés, tu prends " + G.kp + " % des points, contre " + G.op + " % sur les autres.</b> Ce n'est pas ton tennis qui baisse, c'est ton intention : on se met à jouer pour ne pas rater." : "<b>Tes points clés tiennent : " + G.kp + " % des points, contre " + G.op + " % sur les autres.</b> Ton intention ne baisse pas quand ça chauffe. On la garde, et on la rend plus nette.");
+      else A.push("<b>Une intention, c'est décider où et comment tu joues avant que le point commence.</b> Quand ça chauffe, elle baisse sans prévenir : on recule, on ralentit le bras, on attend la faute.");
+      if (gf != null) A.push("Ta 1re balle passe " + Math.round(G.kfp / 10) + " fois sur 10 sur les points clés, " + Math.round(G.ofp / 10) + " sur les autres." + (gf >= 8 ? " Le bras freine : c'est le signe le plus sûr d'une intention qui baisse." : gf < 3 ? " Ton bras ne freine pas : c'est dans l'échange que ça se joue." : ""));
+      if (gp != null) X += acCard("Points clés contre les autres · 12 mois", cxPtsRow("Points clés gagnés", "30-30, égalités, balles de break, tie-break · " + plural(G.k.n, "point"), G.k.won, G.k.n, G.op, gp >= 4) +
+        cxPtsRow("Les autres points", plural(G.o.n, "point"), G.o.won, G.o.n, null, false) + (gf != null ? cxPtsRow("Ta 1re sur les points clés", "les autres : " + G.ofp + " %", G.kf.inn, G.kf.n, G.ofp, gf >= 8) : "") + '<p class="small cx-rule">Tous ces chiffres viennent de tes matchs comptés à la montre.</p>');
+      X += cxPlan("Ton intention, sur chaque point", [cxIt("g", "Avant le point", "Une intention en 2 mots : où, et comment.", "« Revers, profond », « au corps, fort ». Décidée avant, elle ne bouge plus pendant. Sur un point clé, prends-en une que tu as déjà réussie dans le match."),
+        cxIt("y", "Sur un point clé", "Même intention qu'à 15-0 : plus de marge, pas moins de vitesse.", "La marge se prend au-dessus du filet et loin des lignes, pas en ralentissant le bras. Un bras qui freine, c'est la balle dans le filet."),
+        cxIt("y", "Ton repère", "Ta 1re frappe de l'échange, devant ta ligne de fond.", "Quand l'intention baisse, on recule de deux mètres sans s'en rendre compte. Tes pieds te le disent avant le score."),
+        cxIt("", "Dans la tête", "Juge-toi sur l'intention, pas sur le point.", "Une balle jouée avec ton intention qui sort, c'est un bon choix raté. Après chaque point clé : oui ou non, j'ai joué ce que j'avais décidé ?")],
+        "Ton prochain match : une intention en 2 mots avant chaque point clé");
+      if (gp == null) X += cxRule();
+      return cxR(A, X, cxAsk(["perdre", "gagner"]), "concentree"); },
+    // « J'ai peur de perdre »
+    perdre: function (c) { var Z = cxScAgg(), ok = Z.st.behind.n >= 20 && Z.st.level.n >= 40, lv = Z.pc("level"), bh = Z.pc("behind"), A = [], X = "", d = ok ? bh - lv : null;
+      A.push("<b>La peur de perdre, c'est penser au résultat pendant le point.</b> On ne peut pas l'éteindre. On peut lui laisser moins de place.");
+      if (d != null) A.push(d >= 3 ? "Et tes chiffres le montrent : <b>mené de 2 jeux, tu prends " + bh + " % des points ; à égalité, " + lv + " %</b>. Tu joues mieux quand tu n'as plus rien à perdre : ce bras-là, tu l'as, il faut le sortir à 2-2."
+        : d <= -8 ? "<b>Mené de 2 jeux, tu prends " + bh + " % des points, contre " + lv + " % à égalité.</b> Quand le match commence à t'échapper, tu lâches : c'est là que la peur de perdre prend la main. Le plan est fait pour ce moment-là."
+        : "À égalité, tu prends " + lv + " % des points, et " + bh + " % mené de 2 jeux : ta peur ne se voit pas dans tes chiffres. Elle te gâche surtout le plaisir, et ça aussi, ça se travaille.");
+      if (d != null) X += acCard("Tes points selon le score · 12 mois", cxPtsRow("Mené de 2 jeux ou plus", plural(Z.st.behind.n, "point"), Z.st.behind.won, Z.st.behind.n, lv, d <= -8) + cxPtsRow("À égalité, ou un jeu d'écart", plural(Z.st.level.n, "point"), Z.st.level.won, Z.st.level.n, null, d >= 3) + '<p class="small cx-rule">Tous ces chiffres viennent de tes matchs comptés à la montre.</p>');
+      X += cxPlan("Jouer pour gagner", [cxIt("g", "Avant le match", "Un objectif que tu contrôles, pas un résultat.", "« Ma 1re au corps sur les points importants », « j'avance sur chaque balle courte ». Le score ne dépend pas que de toi ; ton plan, oui."),
+        cxIt("y", "La veille", "Écris le pire, et ce que tu feras après.", "« Je perds, j'annote mon match, je rejoue dans 15 jours. » Une peur nommée prend moins de place qu'une peur floue."),
+        cxIt("y", d != null && d <= -8 ? "Mené au score" : "Pendant", d != null && d <= -8 ? "Les 3 jeux suivants sont un nouveau set." : d != null && d >= 3 ? "À 2-2, joue comme si tu étais mené d'un break." : "Quand tu sens le bras se retenir, finis ton geste.", d != null && d <= -8 ? "Tu ne remontes pas un break en un coup : tu prends le jeu d'après, puis celui d'après. Une balle de plus dans le court, ta routine en entier." : d != null && d >= 3 ? "Tes chiffres le disent : c'est mené que tu lâches ton bras. Ce bras-là, garde-le à tous les scores." : "Un geste fini qui sort vaut mieux qu'un geste retenu qui reste dans le filet : le premier te rend ton tennis, le second nourrit la peur."),
+        cxIt("", "Dans la tête", "Contre un mieux classé, une défaite ne te coûte rien.", "Et contre les autres, un match ne fait pas une saison : ton classement se joue sur 12 mois. Tu as le droit de perdre ce match-là ; c'est ce qui te permet de le gagner.")],
+        "Ton prochain match : un objectif de jeu écrit, aucun objectif de résultat");
+      if (d == null) X += cxRule();
+      return cxR(A, X, cxAsk(["gagner", "fav"]), "reflexion"); },
+    // « Je tremble quand je vais gagner » : la peur de gagner
+    gagner: function () { var S = cxSeason(), W1 = S.filter(function (m) { var st = setsTb(m.score); return st.length >= 2 && st[0][0] > st[0][1]; }), L1 = W1.filter(function (m) { return m.result === "D"; });
+      var Z = cxScAgg(), ah = Z.st.ahead.n >= 20 && Z.st.level.n >= 40 ? Z.pc("ahead") : null, lv = Z.pc("level"), A = [], X = "";
+      A.push("<b>La peur de gagner, c'est la plus sournoise : tout va bien, et d'un coup le bras ne répond plus.</b> La victoire approche, la tête compte ce qu'elle va gagner ou perdre, et elle freine.");
+      if (W1.length >= 3) A.push("Quand tu gagnes le 1er set, tu gagnes <b>" + cxWins(W1) + " match" + (cxWins(W1) > 1 ? "s" : "") + " sur " + W1.length + "</b> (12 mois)." + (L1.length ? " " + (L1.length > 1 ? "Les " + L1.length + " qui t'ont échappé sont juste dessous." : "Celui qui t'a échappé est juste dessous.") : " Rien ne t'a échappé : ta peur est plus grande que tes chiffres."));
+      if (ah != null && lv - ah >= 4) A.push("Devant de 2 jeux, tu prends " + ah + " % des points, contre " + lv + " % à égalité : c'est là que tu lèves le pied.");
+      if (L1.length) X += acCard("1er set gagné, match perdu", L1.slice(0, 4).map(function (m) { return cxRow(m, cxMS(m)); }).join(""));
+      X += cxPlan("Aller au bout", [cxIt("g", "Devant au score", "Garde la tactique qui t'a mis devant.", "C'est elle qui marche. Changer pour « assurer », c'est lui rendre la main."),
+        cxIt("y", "Quand tu sers pour le set", "Ta cible la plus sûre, pas la plus belle.", "Celle que tu passes 8 fois sur 10. Et la balle d'après, tu la joues avec la même intention qu'à 1-1."),
+        cxIt("y", "Sur une balle de match", "Fais-lui jouer une balle de plus.", "Profond, au centre, de la marge : beaucoup de balles de match se gagnent sur une faute de l'autre. Le coup gagnant n'est pas obligatoire."),
+        cxIt("", "Dans la tête", "Accepte la boule au ventre.", "Elle veut dire que tu es tout près. Une longue expiration, ta routine : tu n'as pas besoin d'être calme pour bien jouer, juste d'avoir une tâche.")],
+        "Ton prochain set gagné : même tactique jusqu'au dernier point");
+      if (W1.length < 3) X += cxRule();
+      return cxR(A, X, cxAsk(["fermer", "devant"]), "concentree"); },
+    // « Je me parle mal sur le court »
+    parle: function () { var R = rtOf(), A = [];
+      A.push("<b>Ce que tu te dis entre deux points, ton bras l'entend.</b> « T'es nul », « encore », « n'importe quoi » : ça ne motive pas, ça crispe.");
+      A.push("L'idée n'est pas de te mentir (« tout va bien ») mais de remplacer le jugement par une correction.");
+      var X = cxPlan("Te parler en coach", [cxIt("g", "Après une faute", "Une correction, pas un jugement.", "« Plus haut au-dessus du filet », « les pieds d'abord ». Une phrase qui commence par une action, jamais par « encore »."),
+        cxIt("y", "Comme en double", "Parle-toi comme à ton partenaire.", "Tu ne lui dirais pas « t'es nul » après une faute. Tu lui dirais « bonne intention, plus de marge ». Même phrase pour toi."),
+        cxIt("y", "Ton mot", R ? "« " + esc(R.m) + " », à la place de la critique." : "Un mot à toi, à la place de la critique.", R ? "Ton mot de routine est fait pour ça : dès que la critique arrive, tu le dis à sa place." : "« Jambes », « Allez », « Respire » : court, à toi, toujours le même. On le choisit ensemble dans ta routine."),
+        cxIt("", "Dans la tête", "Exigeant sur l'objectif, doux sur l'erreur.", "Les compétiteurs qui durent sont durs sur ce qu'ils veulent, pas sur ce qu'ils ratent.")],
+        "Ton prochain match : aucune phrase qui commence par « encore »") + cxRule();
+      return cxR(A, X, cxAsk(R ? ["colere", "concentr"] : ["routine", "colere"]), "reflexion"); },
+    // « Je joue moins bien quand on me regarde »
+    regard: function () { var A = [];
+      A.push("<b>Le regard des autres pèse lourd, surtout devant ton club ou tes proches.</b> Regarde-les vraiment : ils pensent à leur journée, pas à ton revers.");
+      A.push("Ce qui te gêne, ce n'est pas eux : c'est le film que tu te fais de ce qu'ils pensent. Et ce film, on peut le couper.");
+      var X = cxPlan("Rester dans ta bulle", [cxIt("g", "Avant le match", "Dis à tes proches ce dont tu as besoin.", "« Pas de conseils pendant, un mot à la fin. » Ils veulent t'aider : dis-leur comment."),
+        cxIt("y", "Entre les points", "Ton regard reste dans le court.", "Tes cordes, ta balle, ta cible. Pas les bancs. Ce que tu ne regardes pas ne te parle pas."),
+        cxIt("y", "Après une faute", "Ta routine te ramène dedans.", "Le geste de ta routine, c'est la porte de ta bulle : tu la refermes à chaque point."),
+        cxIt("", "Dans la tête", "Ce jour-là, un seul avis compte.", "Le tien, sur une seule question : est-ce que j'ai joué mon plan ?")],
+        "Ton prochain match : les yeux sur tes cordes entre chaque point") + cxRule();
+      return cxR(A, X, cxAsk(["stress", "parle"]), "reflexion"); },
+    // « Mon adversaire conteste tout » : les annonces douteuses, le chambrage, le rythme cassé
+    triche: function () { var A = [];
+      A.push("<b>Contre un adversaire qui conteste ou qui t'agace exprès, le piège, c'est d'entrer dans son match.</b> Il cherche à te sortir du tien.");
+      var X = cxPlan("Garder ton match", [cxIt("g", "Une annonce douteuse", "Demande calmement, une fois.", "« Tu es sûr ? » Si ça recommence, fais venir le juge-arbitre : c'est ton droit, et ça se fait sans élever la voix."),
+        cxIt("y", "S'il casse le rythme", "Garde ton rythme à toi.", "Ta routine en entier, à chaque point. Celui qui joue au rythme de l'autre lui a déjà cédé quelque chose."),
+        cxIt("y", "Près des lignes", "Vise un mètre à l'intérieur.", "Contre quelqu'un qui annonce mal, tu lui retires l'occasion. Tu perds un peu d'angle, tu gagnes la tranquillité."),
+        cxIt("", "Dans la tête", "Ton énervement, c'est sa victoire.", "Le point d'après, tu le joues simple et propre. La meilleure réponse, c'est le score.")],
+        "Ton prochain match difficile : aucun mot à l'adversaire entre les points") + cxRule();
+      return cxR(A, X, cxAsk(["colere", "concentr"]), "concentree"); }
+  });
+  // l'objectif donné par Ace, vérifié ensuite sur tes matchs à la montre (mêmes lectures que la réponse)
+  Object.assign(CX_OBJ, {
+    intent: { f: function (P) { return [P.key.all.won, P.key.all.n]; }, ok: 0.5, u: "points clés gagnés sur" },
+    concentr: { f: function (P) { return P.run && P.run.aft ? [P.run.aft.won, P.run.aft.n] : [0, 0]; }, ok: 0.5, u: "points repris après ta plus longue série, sur" }
+  });
+  // la feuille « Ton coach, à chaque moment » : les moments, rangés avant / pendant / dans la tête (4.100.0) / après ; un toucher pose la question à Ace
+  var CXM_G = [["Avant le match", ["routine", "stress", "fav", "echauf", "sommeil", "vent", "pousseur", "serveur", "gaucher"]], ["Pendant le match", ["train", "mene", "devant", "fermer", "tb", "set3", "colere", "triche"]],
+    ["Dans la tête", ["concentr", "intent", "perdre", "gagner", "parle", "regard"]], ["Après le match", ["doute", "contre", "perf", "reprise", "motiv", "charge"]]];
+  var CXM_N = CXM_G.reduce(function (a, g) { return a + g[1].length; }, 0);
   var DET_CXM = function () {
-    var G = [["Avant le match", ["routine", "stress", "fav", "echauf", "sommeil", "vent", "pousseur", "serveur", "gaucher"]], ["Pendant le match", ["train", "mene", "devant", "fermer", "tb", "set3", "colere"]], ["Après le match", ["doute", "contre", "perf", "reprise", "motiv", "charge"]]];
+    var G = CXM_G;
     var body = G.map(function (g) { return '<div class="kp-enc"><div class="kp-eh"><span>' + g[0] + "</span><b>" + g[1].length + "</b></div>" + g[1].map(function (k) {
       return '<button class="acr" data-a="cxAsk" data-v="' + esc(CX_EX[k]) + '"><span class="acr-l"><b>' + esc(CX_EX[k]) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>"; }).join("");
     return { title: "Ton coach, à chaque moment", sub: "Touche un moment : Ace te répond avec tes chiffres et un plan.", body: body };
@@ -14015,8 +14161,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         s += '<span class="ace-k">' + gr[1] + '</span><div class="ace-grid">' + qs.map(function (x) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i' + (x[6] ? ' class="aci-' + x[6] + '"' : "") + (x[8] ? ' style="color:' + x[8] + '"' : "") + ">" + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }).join("") + "</div>";
       });
       // 4.50.0 : ton coach, à chaque moment (6 questions, puis la feuille des 18)
-      s += '<span class="ace-k">Ton coach, sur le court et dans la tête</span><div class="ace-f">' + ["routine", "train", "mene", "devant", "stress", "tb", "colere"].map(function (k) { return '<button data-a="aceAskEx" data-v="' + esc(CX_EX[k]) + '"><i>↳</i>' + esc(CX_EX[k]) + "</button>"; }).join("") +
-        '<button data-a="sheet" data-k="cxm"><i>↳</i>Les 22 moments</button></div>';
+      s += '<span class="ace-k">Ton coach, sur le court et dans la tête</span><div class="ace-f">' + cxChips(c).map(function (k) { return '<button data-a="aceAskEx" data-v="' + esc(CX_EX[k]) + '"><i>↳</i>' + esc(CX_EX[k]) + "</button>"; }).join("") +
+        '<button data-a="sheet" data-k="cxm"><i>↳</i>Les ' + CXM_N + ' moments</button></div>';
       var dv = []; try { dv = acDiscover(); } catch (e) {}
       if (dv.length) s += '<span class="ace-k">À découvrir dans Montée</span><div class="ace-grid">' + dv.map(function (x) { return '<button class="ace-tile' + (x.q && x.q === hot ? " hot" : "") + (x.h ? " dv-t" : "") + '" ' + (x.q ? 'data-a="aceQ" data-v="' + esc(x.q) + '"' : 'data-a="coachGo" data-h="' + esc(x.h) + '"') + "><i>" + x.ic + "</i><b>" + esc(x.t) + "</b><small>" + esc(x.s) + "</small>" + (x.h ? '<span class="dv-go" aria-hidden="true">›</span>' : "") + "</button>"; }).join("") + "</div>";
     } else {
@@ -24555,8 +24701,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.99.0", // 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.100.0", // 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.100 (Yann, 4/12/2026 : « un vrai coach présent ») : la tête avec Ace
+      { hero: true, title: "Montée 4.100", text: "Ace s'occupe aussi de ta tête : la concentration, la peur de perdre, la peur de gagner, l'intention qui baisse quand ça compte. Avec tes chiffres, et un plan simple." },
+      { tag: "Nouveau", tone: "rose", title: "Ta tête, avec Ace", text: "Demande-lui « Je recule sur les points importants », « J'ai peur de perdre » ou « Je décroche pendant mes matchs ». Tes points clés contre les autres, tes décrochages, tes points mené ou devant, puis un plan et un objectif." },
+      { tag: "Amélioré", tone: "bleu", title: "Ace devine ton chantier", text: "Avant ton match, « Dans la tête » vient de tes chiffres : s'il voit que tu décroches, que tu lâches tes points clés ou que tu rends tes breaks, il te le dit. Et il te le rappelle à 4-4, au changement de côté." },
       // 4.99 (Yann, 4/12/2026, maquettes validées) : le coup du jour, le carnet tactique, Pas encore sur Ten'Up
       { hero: true, title: "Montée 4.99", text: "Ace devient ton coach avant le match : tu le joues une fois avec lui, tu arrives avec un plan. Chaque jour, une situation de match en 30 secondes. Et les championnats par équipe arrivent." },
       { tag: "Nouveau", tone: "rose", title: "Le coup du jour", vis: "cq499", text: "Dans « Aujourd'hui » : une situation de match, trois réponses, le court pour comprendre. Il est gaucher ? Il coupe son revers ? Le coup vient de ce que Montée sait de lui. Garde la règle dans ta fiche contre lui." },
