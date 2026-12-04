@@ -17917,7 +17917,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
     var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
     var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
-    var eb = "Le coup du jour · " + th + (C.a ? " · fait" : " · 30 s");
+    var eb = "Coup du jour · " + th + (C.a ? " ✓" : ""); // court : l'étiquette tient sur une ligne à 390 px
     var t = C.a ? s.rule : s.q, lnk = n ? "Ton carnet : " + n + " coup" + (n > 1 ? "s" : "") : "Ton carnet tactique";
     return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="cq">' + CQ_VIG + '</a>' +
       '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="cq" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + '</b>' +
@@ -18012,7 +18012,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function amDayLab(A, cap) { var g = dGap(A.day), t = g === 0 ? "aujourd'hui" : g === 1 ? "demain" : JOURS[E.parseDate(A.day).getDay()]; return cap ? cap1(t) : t; }
   function amHomeHtml(A) {
-    var n = A.ids.length, at = A.step > 0 && A.step <= n ? A.step : 0, eb = "Ton avant-match · " + amDayLab(A) + " · 3 min", t = "On prépare ton match contre " + cqShort(A.name) + " ?";
+    var n = A.ids.length, at = A.step > 0 && A.step <= n ? A.step : 0, eb = "Avant-match · " + amDayLab(A), t = "On prépare ton match contre " + cqShort(A.name) + " ?";
     return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="am">' + CQ_VIG + "</a>" +
       '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="am" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + "</b>" +
       '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + (at ? "Reprendre · situation " + at + " sur " + n : n + " situations, puis ton plan") + "</span></span></a>" +
