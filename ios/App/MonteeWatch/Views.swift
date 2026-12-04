@@ -447,6 +447,8 @@ struct HomeView: View {
                 // 3.81 : « Ce qui arrive » en billets complets (avec leur en-tête)
                 if !(c.cal ?? []).isEmpty { CalTickets() }
                 MetricCards()
+                // 4.93 (Yann, maquette validée le 4/12) : Ta saison, sous le calendrier
+                SeasonBox()
                 // 3.49 : tes chances de monter (Montée+)
                 if let ch = c.chances {
                     NavigationLink { ChancesDetail(ch: ch) } label: { HomeLine(icon: "chart.pie.fill", t: ch.down == true ? "Te maintenir" : "Tes chances", s: "\(ch.p) % d'être \(ch.t)" + (ch.deltaTxt.isEmpty ? "" : " · " + ch.deltaTxt)) }.buttonStyle(.plain)
@@ -455,7 +457,8 @@ struct HomeView: View {
                     NavigationLink { CopainsView() } label: { HomeLine(icon: "person.2.fill", t: "Tes copains", s: fol[0].n + " · " + fol[0].s) }.buttonStyle(.plain)
                 }
                 // 4.76 (audit montre) : la fiche « Ton service » était envoyée par l'iPhone mais jamais affichée
-                if let sv = c.serve, sv.n > 0, let f = sv.first {
+                // 4.93 : elle entre dans l'encart « Ta saison » quand il existe
+                if c.tsn == nil, let sv = c.serve, sv.n > 0, let f = sv.first {
                     NavigationLink { ServiceDetail() } label: { HomeLine(icon: "tennisball.fill", t: "Ton service", s: "\(f) % de 1res balles · \(sv.n) match" + (sv.n > 1 ? "s" : "")) }.buttonStyle(.plain)
                 }
                 if c.rank.isEmpty {
@@ -696,6 +699,33 @@ struct Chevron: View {
 }
 
 /// 4.86 (maquette validée) : le bilan en grand, tes pastilles douces, puis le score de chaque match en premier
+/// Un match en lignes à plat : le score d'abord (une case par set), puis « V · nom », puis « classement · date »
+/// (Ta forme, et 4.93 : Ta saison)
+struct RecentRow: View {
+    let m: WRecent
+    var star = false
+    var body: some View {
+        let col: Color = m.r == "V" ? .gazon : .terre
+        VStack(alignment: .leading, spacing: 2) {
+            if m.score.isEmpty { Text(m.r == "V" ? "Victoire" : "Défaite").font(.fig(size: 17, weight: .bold)) }
+            else { SetChips(score: m.score).padding(.bottom, 3) }
+            HStack(spacing: 4) {
+                Text(m.r).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(col)
+                    .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
+                Text(m.opp).lineLimit(1)
+                if star { Text("★ la plus belle").foregroundColor(.balle).lineLimit(1).layoutPriority(1) }
+            }.font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
+            // Yann (3/12) : « V · nom », puis dessous « classement · date »
+            if !m.rank.isEmpty || !(m.d ?? "").isEmpty {
+                HStack(spacing: 4) {
+                    if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
+                    if let d = m.d, !d.isEmpty { Text((m.rank.isEmpty ? "" : "· ") + d).lineLimit(1) }
+                }.font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56))
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+    }
+}
+
 struct FormeDetail: View {
     @ObservedObject var link = PhoneLink.shared
     var body: some View {
@@ -723,23 +753,106 @@ struct FormeDetail: View {
                     RowBox {
                         ForEach(Array(rec.enumerated()), id: \.offset) { i, m in
                             if i > 0 { RowLine() }
-                            let col: Color = m.r == "V" ? .gazon : .terre
-                            VStack(alignment: .leading, spacing: 2) {
-                                if m.score.isEmpty { Text(m.r == "V" ? "Victoire" : "Défaite").font(.fig(size: 17, weight: .bold)) }
-                                else { SetChips(score: m.score).padding(.bottom, 3) }
-                                HStack(spacing: 4) {
-                                    Text(m.r).font(.fig(size: 10.5, weight: .heavy)).foregroundColor(col)
-                                        .padding(.horizontal, 5).padding(.vertical, 1).background(Capsule().fill(col.opacity(0.2)))
-                                    Text(m.opp).lineLimit(1)
-                                }.font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.7))
-                                // Yann (3/12) : « V · nom », puis dessous « classement · date »
-                                if !m.rank.isEmpty || !(m.d ?? "").isEmpty {
-                                    HStack(spacing: 4) {
-                                        if !m.rank.isEmpty { RankTag(r: m.rank, size: 11) }
-                                        if let d = m.d, !d.isEmpty { Text((m.rank.isEmpty ? "" : "· ") + d).lineLimit(1) }
-                                    }.font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.56))
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+                            RecentRow(m: m)
+                        }
+                    }
+                }
+            }
+        }.containerBackground(for: .navigation) { AppBackground() }
+    }
+}
+
+/// 4.93 (Yann, maquette validée le 4/12) : « Ta saison » en bas de l'accueil : ce que tu as fait de bien sur 12 mois.
+/// Le bilan V · D n'y est pas (il est déjà sous l'anneau Victoires) ; ton service compté à la montre y entre.
+struct SeasonBox: View {
+    @ObservedObject var link = PhoneLink.shared
+    var body: some View {
+        let c = link.ctx
+        if let s = c.tsn {
+            let sv = c.serve, first = (sv?.n ?? 0) > 0 ? sv?.first : nil
+            let showBs = (s.bs ?? 0) >= 2
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    SecTitle(t: "Ta saison")
+                    Text("12 mois").font(.fig(size: 11.5, weight: .semibold)).foregroundColor(Color(white: 0.56)).fixedSize()
+                }.padding(.horizontal, 4)
+                RowBox {
+                    if s.perfs > 0 {
+                        NavigationLink { SeasonDetail() } label: {
+                            HStack(spacing: 4) {
+                                ValueRow(v: "\(s.perfs)", unit: s.perfs > 1 ? "perfs" : "perf", label: "contre mieux classé que toi", color: .balle)
+                                Chevron()
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                    if let b = s.best {
+                        if s.perfs > 0 { RowLine() }
+                        NavigationLink { SeasonDetail() } label: {
+                            HStack(spacing: 4) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    RankTag(r: b.rank, size: 22).foregroundColor(.white)
+                                    Text(nb("ta plus belle victoire · " + b.opp)).font(.fig(size: 12, weight: .medium)).foregroundColor(Color(white: 0.68))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                                Chevron()
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                    if showBs {
+                        RowLine()
+                        ValueRow(v: "\(s.bs ?? 0)", unit: "de suite", label: "ta meilleure série de victoires", color: .gazon)
+                    }
+                    if let f = first, let n = sv?.n {
+                        RowLine()
+                        NavigationLink { ServiceDetail() } label: {
+                            HStack(spacing: 4) {
+                                ValueRow(v: "\(f)", unit: "%", label: "de 1res balles · \(n) match" + (n > 1 ? "s" : "") + " à la montre")
+                                Chevron()
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// 4.93 : la page « Ta saison » : le nombre de perfs en grand, Ace une fois, puis chaque perf (score d'abord).
+/// Sans perf : ta plus belle victoire prend la place, et Ace dit la prochaine marche.
+struct SeasonDetail: View {
+    @ObservedObject var link = PhoneLink.shared
+    var body: some View {
+        let s = link.ctx.tsn
+        ScrollView {
+            VStack(alignment: .leading, spacing: 9) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Eyebrow(t: "Ta saison")
+                    Text(nb("12 mois" + ((s?.since).map { " · " + $0 } ?? ""))).font(.fig(size: 12, weight: .semibold)).foregroundColor(Color(white: 0.68)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                if let s = s {
+                    if s.perfs > 0 {
+                        ValueRow(v: "\(s.perfs)", unit: s.perfs > 1 ? "perfs" : "perf", label: "tes victoires contre mieux classé que toi", color: .balle, size: 30).padding(.horizontal, 2)
+                    } else {
+                        ValueRow(v: "0", unit: "perf", label: "pas encore de victoire contre mieux classé", size: 30).padding(.horizontal, 2)
+                    }
+                    if let a = s.ace, !a.isEmpty { AceBubble(mood: s.perfs > 0 ? "joie" : "parle", t: a, size: 30) }
+                    let list = s.list ?? []
+                    if s.perfs > 0 && !list.isEmpty {
+                        SecTitle(t: "Tes perfs")
+                        RowBox {
+                            ForEach(Array(list.enumerated()), id: \.offset) { i, m in
+                                if i > 0 { RowLine() }
+                                RecentRow(m: m, star: i == 0 && list.count > 1)
+                            }
+                        }
+                    } else if let b = s.best {
+                        SecTitle(t: "Ta plus belle victoire")
+                        RowBox { RecentRow(m: b) }
+                    }
+                    if let n = s.bs, n >= 2 {
+                        SecTitle(t: "Ta meilleure série")
+                        RowBox {
+                            ValueRow(v: "\(n)", unit: "victoires", label: "d'affilée" + ((s.bsEnd).map { " · jusqu'au " + $0 } ?? ""), color: .gazon)
                         }
                     }
                 }

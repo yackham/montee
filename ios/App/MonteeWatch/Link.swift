@@ -67,6 +67,8 @@ struct WCtx: Codable {
     var week: String? = nil
     // 3.29 : détails de l'accueil montre
     var recent: [WRecent]? = nil
+    /// 4.93 (maquette validée le 4/12) : « Ta saison » (perfs, plus belle victoire, meilleure série), calculée par l'iPhone
+    var tsn: WSeason? = nil
     var defNow: Int? = nil
     var defMonths: [WDefMonth]? = nil
     var defLabel: String? = nil
@@ -142,6 +144,7 @@ extension WCtx {
         racket = try? c.decodeIfPresent(WRacket.self, forKey: .racket)
         week = try? c.decodeIfPresent(String.self, forKey: .week)
         recent = try? c.decodeIfPresent([WRecent].self, forKey: .recent)
+        tsn = try? c.decodeIfPresent(WSeason.self, forKey: .tsn)
         defNow = try? c.decodeIfPresent(Int.self, forKey: .defNow)
         defMonths = try? c.decodeIfPresent([WDefMonth].self, forKey: .defMonths)
         defLabel = try? c.decodeIfPresent(String.self, forKey: .defLabel)
@@ -239,6 +242,16 @@ struct WForce: Codable, Hashable { var h: String; var s: String; var t: String; 
 struct WServe: Codable { var n: Int; var first: Int?; var df: Double?; var held: Int?; var sec: Int?; var trend: Int?; var bpWon: Int? = nil; var bpSaved: Int? = nil }
 /// Un match récent (détail « Forme »)
 struct WRecent: Codable, Hashable { var r: String; var opp: String; var rank: String; var score: String; var d: String? = nil }
+/// 4.93 : ta saison sur 12 mois (même calcul que l'iPhone : classement de l'adversaire au jour du match)
+struct WSeason: Codable, Hashable {
+    var perfs: Int
+    var list: [WRecent]? = nil
+    var best: WRecent? = nil
+    var bs: Int? = nil
+    var bsEnd: String? = nil
+    var since: String? = nil
+    var ace: String? = nil
+}
 /// Une victoire qui sort, et le bilan à une sortie (détail « À défendre »)
 struct WLost: Codable, Hashable { var opp: String; var rank: String; var pts: Int }
 struct WDefMonth: Codable, Hashable { var m: String; var total: Int; var norme: Int; var lost: [WLost] }
