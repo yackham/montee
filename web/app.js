@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.9",
+    VERSION: "4.100.10",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -19610,11 +19610,37 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { cl: "r", tag: "Il sert pour le set", t: "Rien à perdre.", s: "Avance en retour et fais-le jouer" + (mine.length >= 2 && !wn ? " : sur son service, tu n'as pas encore pris de jeu dans ce set (0 sur " + mine.length + ")" : "") + "." + (sw > sl ? " Et même s'il le gagne, tu as déjà un set." : "") }; }
     if (brokeLast && me) return { cl: "y", tag: "Confirme le break", t: "Le jeu le plus important du set.", s: "Juste après un break, sers simple : 1re au corps, une balle de plus, pas de risque. C'est là qu'on perd souvent l'avance." };
     var run = 0; for (var i = gs.length - 1; i >= 0 && gs[i].w === lg.w; i--) run++;
+    if (lg && !lg.w && run >= 3 && L.pTag === "Casse son rythme") return { cl: "r", tag: "Change une chose", t: run + " jeux de suite pour lui.", s: "Ce que tu fais ne marche pas : change une seule chose. Plus de hauteur et de marge, ou monte sur la 1re balle courte." }; // 4.100.10 : pas deux fois la même consigne
     if (lg && !lg.w && run >= 3) { var rtw = rtWatch(); return { cl: "r", tag: "Casse son rythme", t: "Il enchaîne " + run + " jeux.", s: rtw ? "Ta routine : « " + rtw[0] + ". " + rtw[1] + ". » Puis 1re balle au centre, fais-le jouer un coup de plus." : "Prends ton temps entre les points, 1re balle au centre, fais-le jouer un coup de plus." }; } // 4.89.0 : avec ta routine, tes mots
+    if (lg && lg.w && run >= 3 && L.pTag === "Ne change rien") return { cl: "g", tag: "Garde la main", t: run + " jeux d'affilée.", s: "Le moment où on se relâche, c'est maintenant : chaque point se joue comme à 0-0." };
     if (lg && lg.w && run >= 3) return { cl: "g", tag: "Ne change rien", t: run + " jeux d'affilée pour toi.", s: "Même plan, même rythme : c'est lui qui doit trouver une solution." + (A.brk[0] ? " Tu l'as breaké " + plural(A.brk[0], "fois", "fois") + " et ton service tient (" + A.held[0] + " sur " + A.held[1] + ")." : "") };
     if (L.pTag !== "Il lit ton service" && A.held[1] >= 3 && A.held[1] - A.held[0] >= 2 && (A.held[1] - A.held[0]) * 10 >= A.held[1] * 4) return { cl: "r", tag: "Il lit ton service", t: "Breaké " + (A.held[1] - A.held[0]) + " fois sur " + A.held[1] + ".", s: "Varie : au corps, dans le T, slice large. Et une 1re balle de plus, quitte à ralentir." };
     if (L.pTag !== "Ton retour fait mal" && A.brk[0] >= 2) return { cl: "g", tag: "Ton retour fait mal", t: "Tu l'as breaké " + A.brk[0] + " fois.", s: "Garde la même position en retour, et remets en jeu long : il doute." };
-    return { cl: "n", tag: me ? "Tu sers" : "Il sert", t: st.a + "-" + st.b + ", un jeu à la fois.", s: me ? "Ta routine avant chaque 1re balle, une cible simple." : "En retour : de la marge, en profondeur, au centre." };
+    return mdCalm(st, A, me, L);
+  }
+  // 4.100.10 (Yann, 4/12 : « à chaque fois qu'il prend son service tu me dis la même chose ») : quand rien de marquant, le conseil suit le score
+  // (mené, devant, égalité au début ou en fin de set, services tenus) et ne répète jamais le précédent mot pour mot
+  function mdCalm(st, A, me, L) {
+    var a = st.a, b = st.b, sc = a + "-" + b, n = a + b, set = A.games.filter(function (g) { return g.set === st.set; });
+    var hisH = set.filter(function (g) { return g.srv === 1; }), hisHeld = hisH.filter(function (g) { return !g.w; }).length;
+    var myS = set.filter(function (g) { return g.srv === 0; }), myHeld = myS.filter(function (g) { return g.w; }).length, c = [];
+    if (me) {
+      if (a > b) c.push(["Tu sers devant", sc + " : ton service, c'est ton avance.", "1re balle d'abord, une cible simple. Pas de cadeau, pas de risque inutile."]);
+      if (b > a) c.push(["Tu sers mené", sc + " : tiens ton jeu, le break viendra.", "1re au corps, une balle de plus. Le reste se joue sur son service."]);
+      if (myS.length >= 2 && myHeld === myS.length) c.push(["Ton service tient", plural(myHeld, "jeu de service tenu", "jeux de service tenus") + " sur " + myS.length + ".", "Même routine, même cible : ne change rien qui marche."]);
+      if (a === b && n >= 6) c.push(["Ça se serre", sc + " : le jeu de service qui compte.", "Ta routine, 1re balle au centre, et joue le point d'après, pas le score."]);
+      if (a === b && n < 6) c.push(["Tu sers", sc + ", un jeu à la fois.", n ? "Varie tes cibles dès maintenant : au corps, au T. Il ne doit pas s'installer." : "Ta routine avant chaque 1re balle, une cible simple."]);
+      c.push(["Tu sers", sc + ", un jeu à la fois.", "Ta routine avant chaque 1re balle, une cible simple."], ["Tu sers", sc + " : 1re balle d'abord.", "Mieux vaut une 1re à 80 % qui passe qu'une bombe dans le filet."]);
+    } else {
+      if (b > a) c.push(["Il sert devant", sc + " : un break suffit pour revenir.", "Retour long au centre, et fais-le jouer : c'est lui qui doit conclure."]);
+      if (a > b) c.push(["Il sert mené", sc + " : la pression est sur lui.", "Tu joues libéré : retour profond, et attaque sa 2e balle."]);
+      if (hisH.length >= 3 && hisHeld === hisH.length) c.push(["Il tient tout", plural(hisHeld, "jeu de service tenu", "jeux de service tenus") + " pour lui.", "Change quelque chose en retour : un pas en arrière sur sa 1re, un pas dans le court sur sa 2e."]);
+      if (a === b && n >= 6) c.push(["Ça se serre", sc + " : chaque point sur son service le met sous pression.", "Remets tout en jeu, profond : à ce score, c'est lui qui doit prendre les risques."]);
+      if (a === b && n < 6) c.push(["Il sert", sc + " : lis son service.", "Où sert-il sur les points importants ? Note-le, tu t'en serviras à 30-30."]);
+      c.push(["Il sert", sc + ", un jeu à la fois.", "En retour : de la marge, en profondeur, au centre."], ["Il sert", sc + " : fais-le jouer.", "Un retour de plus dans le court, et c'est lui qui doute."]);
+    }
+    var pick = c.filter(function (x) { return x[2] !== (L && L.pS); })[0] || c[0];
+    return { cl: "n", tag: pick[0], t: pick[1], s: pick[2] };
   }
   function mdSeg(a, items) { return '<div class="md-seg' + (items.some(function (x) { return x.s; }) ? " two" : "") + '" role="group">' + items.map(function (x) { return '<button class="' + (x.on ? "on " : "") + (x.k || "") + '" data-a="' + a + '" data-v="' + esc(String(x.v)) + '" aria-pressed="' + !!x.on + '">' + (x.s ? "<b>" + esc(x.l) + "</b><small>" + esc(x.s) + "</small>" : esc(x.l)) + "</button>"; }).join("") + "</div>"; }
   function mdFrise(st, n0) { var si = st.set, gs = st.A.games.filter(function (g) { return g.set === si; }); return '<div class="md-g">' + gs.map(function (g) { return '<i class="' + (g.w ? "w" : "l") + (g.srv === 0 ? " s" : "") + (n0 && st.A.games.indexOf(g) < n0 ? " ph" : "") + '"></i>'; }).join("") + '<i class="n"></i></div>'; }
@@ -19648,8 +19674,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (brkW && holds) return { g: 1, m: "surpris", b: "Break, puis service tenu : " + sc + " !", p: (pv.next === 1 ? Il + " sert pour rester dans le set. Toi, tu joues libéré : la pression est sur " + (L.oppSexe === "F" ? "elle" : "lui") + "." : "Continue : tu tiens les commandes.") };
     if (brkW) return { g: 1, m: "surpris", b: "Break ! " + sc + ".", p: "Maintenant, confirme-le : premier service, jeu simple." };
     if (brkL) return { g: 0, m: "reflexion", b: Il + " t'a breaké, " + sc + ".", p: "Un break, pas un set. On va le chercher sur son service." };
-    if (holds) return { g: 1, m: "joie", b: "Service tenu, " + sc + ".", p: "Tranquille. On continue comme ça." };
-    return { g: 2, m: "repos", b: "Son service, c'était prévu : " + sc + ".", p: "Le break viendra : fais-le jouer." };
+    // 4.100.10 : la réaction dit où tu en es (devant, mené, égalité), plus la même phrase à chaque jeu de service
+    if (holds) return { g: 1, m: "joie", b: "Service tenu, " + sc + ".", p: a > b ? "Tu gardes l'avance." : b > a ? "Tu restes au contact : le break peut venir sur le sien." : a + b >= 8 ? "Chacun le sien, et on arrive au bout du set." : "Chacun le sien pour l'instant." };
+    return { g: 2, m: "repos", b: (b > a ? Il + " tient, " : a > b ? Il + " tient son service, " : "Chacun son service, ") + sc + ".", p: a > b ? "Tu es toujours devant : c'est " + (L.oppSexe === "F" ? "elle" : "lui") + " qui court après." : b > a ? "Un break suffit pour revenir : fais-" + (L.oppSexe === "F" ? "la" : "le") + " jouer." : a + b >= 8 ? "À ce score, un seul point de retour peut tout changer." : "Le break viendra : fais-" + (L.oppSexe === "F" ? "la" : "le") + " jouer." };
   }
   // Ton match en 3 moments, lus dans les jeux (même calcul que la fiche : MonteePlay.games)
   function mdMoments(A, won) {
@@ -19917,7 +19944,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mdPush(L, wins) { var G = L.G, before = MonteePlay.games(G).n, last = []; L.hist = (L.hist || []).concat([JSON.stringify(G)]).slice(-30);
     wins.forEach(function (w) { var cur = MonteePlay.gameState(G); if (cur.setOver) G.s.push({ g: "" }); G.s[G.s.length - 1].g += w ? "1" : "0"; last.push(before + last.length); });
     L.last = last; }
-  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; // le même constat de tout le match ne revient pas deux changements de côté de suite
+  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; L.pS = L.cue.s; // le même constat de tout le match ne revient pas deux changements de côté de suite
     var st = mdState(); L.cueAt = Date.now(); L.cueLen = st.setOver ? 120 : 90; save(); render(); clearInterval(mdTimer); mdTimer = setInterval(mdTick, 1000); }
   // 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné », en tête de la fiche. Une phrase, deux images qui la prouvent,
   // les raisons classées par jeux coûtés. Puis tes moments clés, dans l'ordre. Gratuit : c'est ce match.
