@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.8",
+    VERSION: "4.100.9",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14793,8 +14793,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 3 · Ta régularité : séances par semaine, 8 semaines, et ta série
   // 3.48.1 (Yann) : l'écran Entraînements a ses cartes : ton calendrier, ce que ça change en match, à travailler
+  // 4.100.9 (Yann, maquette validée 4/12) : chaque carte reste entière (elle s'ouvre en feuille), et donne sa ligne résumée (Z) pour l'encart « Ce que ça t'apporte »
   function trExtraCards(cur) {
-    var o = "", lock = PLUS_LOCK();
+    var lock = PLUS_LOCK(), K = {}, Z = {};
     // 1 · Ton calendrier : 8 semaines, entraînements et matchs, jour par jour
     var t = today(), dow = (t.getDay() + 6) % 7, mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - dow), td = E.iso(t);
     var TR = S.trainings || [], MS = S.matches.concat(S.doubles || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
@@ -14814,7 +14815,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       rows += '<div class="tc-r"><small>' + a.getDate() + "/" + (a.getMonth() + 1) + "</small>" + cells + '<b>' + (min ? fmtHours(min) : "") + "</b></div>";
     }
     var run = 0; for (var j = wk.length - 1; j >= 0; j--) { if (wk[j]) run++; else if (j !== wk.length - 1) break; }
-    o += '<div class="card tc"><div class="ch-hd"><span class="eyebrow">8 semaines</span><span class="tc-run">' + (run >= 2 ? plural(run, "semaine") + " d'affilée" : plural(tot, "séance")) + "</span></div>" +
+    Z.cal = { t: "Ta régularité", s: plural(tot, "séance") + " en 8 semaines" + (run >= 2 ? " · " + plural(run, "semaine") + " d'affilée" : ""),
+      r: '<span class="trs-wk" aria-hidden="true">' + wk.map(function (n) { return '<i class="' + (n ? "on" : "") + '" style="height:' + (n ? Math.min(22, 7 + n * 5) : 4) + 'px"></i>'; }).join("") + "</span>" };
+    K.cal = '<div class="card tc"><div class="ch-hd"><span class="eyebrow">8 semaines</span><span class="tc-run">' + (run >= 2 ? plural(run, "semaine") + " d'affilée" : plural(tot, "séance")) + "</span></div>" +
       '<div class="tc-g"><div class="tc-r tc-hd"><small></small>' + ["L", "M", "M", "J", "V", "S", "D"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + "<b></b></div>" + rows + "</div>" +
       '<div class="tc-lg"><span><i class="t"></i>entraînement</span><span><i class="v">V</i>victoire</span><span><i class="d">D</i>défaite</span></div></div>';
     // 2 · Ce que ça change en match : chaque match rangé selon ton entraînement de la semaine d'avant
@@ -14845,11 +14848,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<span class="small">Chances : calculées sur l\'écart entre ton classement et celui de l\'adversaire le jour du match, comme ailleurs dans Montée.</span></div>';
       var nOld = ms12.length - msT.length, few = [gA, gB].filter(function (g) { return g.ms.length < 5; });
       var dT = E.parseDate(t1), t1L = dN(dT) + " " + MOIS[dT.getMonth()].replace(/\.$/, "") + (dT.getFullYear() !== t.getFullYear() ? " " + dT.getFullYear() : "");
-      o += '<div class="card te te2"><span class="eyebrow">Ce que ça change en match</span><b class="te-h">' + head + "</b>" +
+      var cl0 = Math.round(gA.dl * 10) / 10;
+      Z.te = { t: "En match", s: !gA.ms.length ? "pas encore de match après une semaine d'entraînement" : !lead ? "pas d'écart net, avec ou sans entraînement" : lead === "a" ? (gA.dl >= 0.5 ? "tu gagnes " + nV(gA.dl) + " de plus que prévu" : "tu fais mieux qu'après une semaine sans") : "mieux sans entraînement, pour l'instant",
+        r: gA.ms.length ? '<b class="' + (!lead ? "" : cl0 > 0 ? "pos" : cl0 < 0 ? "neg" : "") + '">' + f1(gA.dl) + "</b>" : "" };
+      K.te = '<div class="card te te2"><span class="eyebrow">Ce que ça change en match</span><b class="te-h">' + head + "</b>" +
         '<div class="te2-g">' + box(gA) + box(gB) + "</div>" + det +
         '<span class="ch-how">' + (lead || gA.ms.length ? "<b>" + f1(gA.dl) + "</b> : tes victoires moins celles que Montée attendait vu le classement de tes adversaires. Au-dessus de 0, tu fais mieux que prévu. " : "") + "Une semaine « avec » : au moins une séance notée dans les 7 jours avant le match.</span>" +
         '<span class="te2-note">Seuls les ' + plural(msT.length, "match joué", "matchs joués") + " depuis ton 1er entraînement noté (" + esc(t1L) + ") comptent" + (nOld > 0 ? " : les " + nOld + " d'avant ne disent rien de tes entraînements" : "") + "." + (few.length ? " Encore " + few.map(function (g) { return plural(5 - g.ms.length, "match", "matchs") + " dans « " + g.l + " »"; }).join(" et ") + " pour une tendance solide." : "") + "</span></div>";
-    } else if (TR.length) o += '<div class="card te"><span class="eyebrow">Ce que ça change en match</span><span class="small">Note tes entraînements et joue encore ' + plural(Math.max(1, 6 - msT.length), "match", "matchs") + " depuis ton 1er entraînement noté : tu verras si t'entraîner la semaine d'avant te fait gagner plus que prévu.</span></div>";
+    } else if (TR.length) { Z.te = { t: "En match", s: "encore " + plural(Math.max(1, 6 - msT.length), "match", "matchs") + " pour le savoir", r: "" }; K.te = '<div class="card te"><span class="eyebrow">Ce que ça change en match</span><span class="small">Note tes entraînements et joue encore ' + plural(Math.max(1, 6 - msT.length), "match", "matchs") + " depuis ton 1er entraînement noté : tu verras si t'entraîner la semaine d'avant te fait gagner plus que prévu.</span></div>"; }
     // 3.48.2 (Yann) : ce que tes séances changent : les matchs joués dans les 10 jours après une séance sur un point, contre les autres
     (function () {
       var since = E.iso(new Date(t.getTime() - 183 * 864e5)), ms6 = playedOf(S.matches).filter(function (m) { return m.date >= since; });
@@ -14879,25 +14885,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           return '<span class="tx-m"><span>' + x.l + '</span><span class="tx-v"><small>' + f1(x.o) + x.u + '</small><i>→</i><b class="' + (up ? "up" : dn ? "dn" : "") + '">' + f1(x.a) + x.u + "</b></span></span>";
         }).join("") + "</div>";
       }).join("") : '<span class="small">Coche ce que tu travailles sur tes séances : Montée compare tes matchs juste après (1re balle après le service, breaks après le retour…) à tes autres matchs.</span>';
-      o += '<div class="card tx"><div class="ch-hd"><span class="eyebrow">Ce que tes séances changent</span>' + (lock && rows.length ? "" : '<span class="ch-plus">Montée+</span>') + "</div>" + (lock && rows.length ? plusInv("Ace peut te montrer ce que " + plural(rows.length, "point travaillé", "points travaillés") + " en séance change dans tes matchs.") : (rows.length ? '<div class="tx-leg"><span>tes autres matchs</span><i>→</i><span>après la séance</span></div>' : "") + "<div>" + body + "</div>") +
+      var r0 = rows[0], m0 = r0 && !r0.wait ? r0.met[r0.met.length - 1] : null;
+      Z.tx = { t: "Après tes séances", plus: 1, s: lock && rows.length ? "ce que tes points travaillés changent en match" : !r0 ? "coche ce que tu travailles en séance" : !m0 ? (LAB[r0.k] || r0.k) + " · pas encore assez de matchs" : (LAB[r0.k] || r0.k) + " · " + m0.l.toLowerCase() + " " + f1(m0.o) + m0.u + " avant",
+        r: lock || !m0 ? "" : '<b class="' + (m0.a > m0.o + (m0.u ? 3 : 0.2) ? "pos" : m0.a < m0.o - (m0.u ? 3 : 0.2) ? "neg" : "") + '">' + f1(m0.a) + m0.u + "</b>" };
+      K.tx = '<div class="card tx"><div class="ch-hd"><span class="eyebrow">Ce que tes séances changent</span>' + (lock && rows.length ? "" : '<span class="ch-plus">Montée+</span>') + "</div>" + (lock && rows.length ? plusInv("Ace peut te montrer ce que " + plural(rows.length, "point travaillé", "points travaillés") + " en séance change dans tes matchs.") : (rows.length ? '<div class="tx-leg"><span>tes autres matchs</span><i>→</i><span>après la séance</span></div>' : "") + "<div>" + body + "</div>") +
         (rows.length ? (lock ? mpPill("who") : '<span class="ch-how">6 derniers mois. « Après la séance » : les matchs joués dans les 10 jours qui suivent une séance sur ce point.</span>') : "") + "</div>";
     })();
     // 3 · À travailler (Montée+)
     var todo = trTodo(cur);
     if (todo.length) {
-      o += '<div class="card tw"><div class="ch-hd"><span class="eyebrow">À travailler</span>' + chPlusTag() + "</div>" + (lock ? plusInv("Ace peut te dire quoi travailler en séance, et comment, à partir de tes matchs.") : "<div>" + todo.map(function (x) {
+      Z.tw = { t: "À travailler", plus: 1, s: lock ? "quoi travailler en séance, et comment" : todo[0].t + (todo.length > 1 ? " et " + todo[1].t.replace(/^T(on|a|es) /, function (x) { return x.toLowerCase(); }) : ""),
+        r: lock ? "" : '<b class="' + (todo[0].n ? "pos" : "") + '">' + plural(todo[0].n, "séance") + "</b>" };
+      K.tw = '<div class="card tw"><div class="ch-hd"><span class="eyebrow">À travailler</span>' + chPlusTag() + "</div>" + (lock ? plusInv("Ace peut te dire quoi travailler en séance, et comment, à partir de tes matchs.") : "<div>" + todo.map(function (x) {
         var hw = TR_HOW[x.k] ? TR_HOW[x.k][0] : (function () { var c0 = Object.keys(CP_HOW).filter(function (q) { return CP_HOW[q].tr === x.k; })[0]; return c0 ? CP_HOW[c0].d[0] : null; })();
         return '<div class="tm4-tr"><b>' + esc(x.t) + '</b><small>' + esc(x.why) + "</small>" + (hw ? '<small class="tw-how"><b>Comment : </b>' + esc(hw[1]) + "</small>" : "") + '<span class="' + (x.n ? "ok" : "ko") + '">' + (x.n ? plural(x.n, "séance") : "0 séance") + "<small>ce mois-ci</small></span></div>";
       }).join("") + "</div>") + (lock ? mpPill("who") : '<span class="ch-how">Tiré de tes chiffres, de ta montre et de ton jeu. Coche ce que tu as travaillé sur tes séances pour le suivre ici.</span>') + "</div>";
     }
-    return o;
+    return { K: K, Z: Z };
   }
-  function trainMonthHtml() {
+  // 4.100.9 : l'encart résumé (une ligne par carte, chacune ouvre sa feuille DET.trx)
+  var TRX_ORD = ["cal", "te", "tx", "tw", "hr"], TRX_T = { cal: "Tes 8 dernières semaines", te: "Ce que ça change en match", tx: "Ce que tes séances changent", tw: "À travailler", hr: "Ton cardio" };
+  function trSumHtml(X) {
+    var L = TRX_ORD.filter(function (k) { return X.Z[k] && X.K[k]; });
+    if (!L.length) return "";
+    return '<div class="blk trs"><div class="blk-h"><span class="eyebrow">Ce que ça t\'apporte</span><span class="small">touche pour le détail</span></div>' + L.map(function (k) {
+      var z = X.Z[k];
+      return '<button class="row trs-r" data-a="sheet" data-k="trx" data-v="' + k + '"><span class="grow"><span class="t">' + esc(z.t) + (z.plus ? ' <span class="ch-plus">Montée+</span>' : "") + '</span><span class="s">' + esc(z.s) + "</span></span>" + (z.r ? '<span class="trs-v">' + z.r + "</span>" : "") + '<span class="chev">›</span></button>';
+    }).join("") + "</div>";
+  }
+  function trainMonthHtml() { var X = trainParts(); return X ? X.month + trSumHtml(X) : ""; }
+  function trainParts() {
     // 3.32 : comparé au même jour du mois dernier (pas au mois entier), et les 6 derniers mois en barres
     var a = new Date(today()); a.setDate(1); var m0 = E.iso(a), p = new Date(a); p.setMonth(p.getMonth() - 1); var p0 = E.iso(p);
     var day = today().getDate(), pAt = new Date(p); pAt.setDate(Math.min(day, new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate())); var pAtIso = E.iso(pAt);
     var TR = S.trainings || [], cur = TR.filter(function (t) { return t.date && t.date >= m0; }), prv = TR.filter(function (t) { return t.date && t.date >= p0 && t.date < m0; });
-    if (!cur.length && !prv.length) return "";
+    if (!cur.length && !prv.length) return null;
     var sum = function (l) { return l.reduce(function (s2, t) { return s2 + playMinutes(t); }, 0); };
     var min = sum(cur), pmin = sum(prv.filter(function (t) { return t.date <= pAtIso; }));
     var pill = !min && !pmin ? null : !pmin || min >= pmin * 1.3 ? ["en avance", "var(--gazon)"] : min >= pmin * .8 ? ["dans ton rythme", "var(--gazon)"] : ["en retrait", "var(--bleu3)"];
@@ -14914,38 +14936,44 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var dl = min - pmin, dTxt = !pmin && !min ? "" : !pmin ? "Rien à la même date le mois dernier." : Math.abs(dl) < Math.max(20, pmin * 0.15) ? "Comme au " + dN(pAt) + " " + MOIS_L[p.getMonth()] + " (" + fmtDur(pmin) + ")." :
       '<b class="' + (dl > 0 ? "up" : "dn") + '">' + (dl > 0 ? "+" : "−") + fmtDur(Math.abs(dl)) + "</b> par rapport au " + dN(pAt) + " " + MOIS_L[p.getMonth()] + " (" + fmtDur(pmin) + ").";
     var mx2 = Math.max(mx, proj || 0) || 1, hShort = function (v) { if (!v) return "–"; v = Math.round(v / 5) * 5; var h = Math.floor(v / 60), mm = v % 60; return h >= 10 || !mm ? Math.round(v / 60) + "h" : h + "h" + (mm < 10 ? "0" : "") + mm; };
-    return '<div class="card tm4"><div class="tm4-h"><span class="tm4-t">' + trainIc("md") + "<span>" + (cur.length ? plural(cur.length, "séance") : "Aucune séance") + " en " + MOIS_L[a.getMonth()] + '</span></span><span class="tm4-n"><b>' + fmtDur(min) + "</b></span></div>" +
+    var X = trExtraCards(cur);
+    if (ztot) { var hard0 = z[2] + z[3] + z[4]; X.Z.hr = { t: "Ton cardio en " + MOIS_L[a.getMonth()], s: hard0 + " % en tempo ou plus · " + (hard0 >= 50 ? "séances soutenues" : hard0 >= 25 ? "séances modérées" : "séances légères"), r: '<span class="trs-zb">' + zoneBarHtml(z) + "</span>" }; }
+    X.month = '<div class="card tm4"><div class="tm4-h"><span class="tm4-t">' + trainIc("md") + "<span>" + (cur.length ? plural(cur.length, "séance") : "Aucune séance") + " en " + MOIS_L[a.getMonth()] + '</span></span><span class="tm4-n"><b>' + fmtDur(min) + "</b></span></div>" +
       '<div class="tm4-bars">' + M.map(function (x, i) {
         var last = i === 5, h = function (v) { return Math.max(v ? 6 : 0, Math.round(v / mx2 * 100)); };
         return '<span class="' + (last ? "on" : "") + '"><small class="v">' + (last ? hShort(x.v) : hShort(x.v)) + '</small><span class="col">' + (last && proj > x.v ? '<em style="height:' + h(proj) + '%"></em>' : "") + '<i style="height:' + h(x.v) + '%"></i></span><small>' + MOIS[x.m] + "</small></span>";
       }).join("") + "</div>" +
       (proj && proj > min ? '<span class="small">Pointillés : ≈ ' + fmtDur(Math.round(proj / 5) * 5) + " en " + MOIS_L[a.getMonth()] + " si tu gardes ce rythme.</span>" : "") +
-      (ztot ? (function () {
+      "</div>";
+    X.K.hr = ztot ? '<div class="card tm4">' + (function () {
         var hard = z[2] + z[3] + z[4], ph = ZP0.z ? ZP0.z[2] + ZP0.z[3] + ZP0.z[4] : null, d = ph != null ? hard - ph : null;
         var lab = hard >= 50 ? "des séances soutenues" : hard >= 25 ? "des séances modérées" : "des séances légères";
         return '<a class="tm4-hr" href="#/zones"><span class="tm4-hrh"><b>Ton cardio en ' + MOIS_L[a.getMonth()] + '</b><small>' + plural(ZC0.n, "séance suivie", "séances suivies") + "</small></span>" + zoneBarHtml(z) +
-          '<span class="small"><b>' + hard + " %</b> du temps en tempo ou plus : " + lab + (d != null && Math.abs(d) >= 8 ? ", " + (d > 0 ? "plus intenses" : "moins intenses") + " qu'en " + MOIS_L[p.getMonth()] + " (" + ph + " %)." : ".") + "</span></a>"; })() : "") + (sv.n ? '<span class="small">Service à l\'entraînement : <b>' + Math.round(sv.i * 100 / sv.n) + " %</b>" + (ws && ws.first != null ? " · en match : " + ws.first + " %" : "") + "</span>" : "") + "</div>" + trExtraCards(cur);
+          '<span class="small"><b>' + hard + " %</b> du temps en tempo ou plus : " + lab + (d != null && Math.abs(d) >= 8 ? ", " + (d > 0 ? "plus intenses" : "moins intenses") + " qu'en " + MOIS_L[p.getMonth()] + " (" + ph + " %)." : ".") + "</span></a>"; })() + "</div>" : "";
+    if (sv.n) X.month = X.month.replace(/<\/div>$/, '<span class="small">Service à l\'entraînement : <b>' + Math.round(sv.i * 100 / sv.n) + " %</b>" + (ws && ws.first != null ? " · en match : " + ws.first + " %" : "") + "</span></div>");
+    return X;
   }
   // Palmarès › Entraînements : toutes tes séances, par mois (celles de la montre avec leur courbe)
   function trainListHtml() {
     var tr = (S.trainings || []).filter(function (t) { return t.date; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0); });
     var s = tr.length ? "" : '<div class="card empty">' + empIll("mur", "service") + '<b>Pas encore d\'entraînement</b>' + jkLine("a-mur", "Rien ici. Le mur du club se sent un peu seul.") + '<span class="small">Touche + pour en ajouter un' + (IOS ? ", ou lance « Entraînement » sur ta montre" : "") + '.</span></div>';
-    var cur = "";
-    s += '<div class="stack" style="gap:8px">';
+    // 4.100.9 (Yann, maquette validée 4/12) : un encart « Tes séances », lignes à plat, sans titre de mois (la date est dans la ligne), 10 puis « Tout voir »
+    if (!tr.length) return s;
+    var all = tr.length;
+    if (all > 10 && !moreOn("trl")) tr = tr.slice(0, 10);
+    s += '<div class="blk trl"><div class="blk-h"><span class="eyebrow">Tes séances</span><span class="small">' + all + "</span></div>";
     tr.forEach(function (t) {
-      var dd = E.parseDate(t.date), mk = MOIS_L[dd.getMonth()] + " " + dd.getFullYear();
-      if (mk !== cur) { cur = mk; s += "<h2>" + mk.replace(/^./, function (x) { return x.toUpperCase(); }) + "</h2>"; }
       var it = trainIntensity(t), sv = t.serve && (t.serve.ins + t.serve.outs) ? Math.round(t.serve.ins * 100 / (t.serve.ins + t.serve.outs)) : null, rk = t.racketId ? racket(t.racketId) : null;
       var sub = [dayLab(t.date), t.label, it ? it.label + " · " + it.pct + " % zone 3+" : "", sv != null ? "service " + sv + " %" : "", !it && rk ? rk.name : ""].filter(Boolean).join(" · ");
       // 3.32 : pastille raquette, la date en titre, la durée à droite
       var sub2 = [t.label, rk ? rk.name : "", it ? it.label : "", sv != null ? "service " + sv + " %" : ""].filter(Boolean).join(" · ");
       // 3.53.3 (Yann) : on voit d'un coup d'œil qu'il y a eu un suivi cardio : cœur rouge, moyenne, mini courbe
       var spark = t.hr && t.hr.avg ? '<span class="tr-hr"><svg class="tr-hh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#ED5454"/></svg><b>' + Math.round(t.hr.avg) + "</b><small>bpm</small>" + (t.curve && t.curve.length > 4 ? sparkHr(t.curve) : "") + "</span>" : "";
-      s += '<a class="row tr-row" href="#/entrainement/' + esc(t.id) + '" style="background:var(--card);border-radius:20px">' + trainIc("lg") +
-        '<span class="grow"><span class="t">' + esc(dayLab(t.date)) + (t.src === "montre" ? ' <span class="tr-w">montre</span>' : "") + '</span><span class="s">' + esc(sub2 || "Entraînement") + "</span>" +
+      s += '<a class="row tr-row" href="#/entrainement/' + esc(t.id) + '">' + trainIc("lg") +
+        '<span class="grow"><span class="t">' + esc(dayLab(t.date) + (t.date.slice(0, 4) !== E.iso(today()).slice(0, 4) ? " " + t.date.slice(0, 4) : "")) + (t.src === "montre" ? ' <span class="tr-w">montre</span>' : "") + '</span><span class="s">' + esc(sub2 || "Entraînement") + "</span>" +
           spark + (function () { var th = trThemes(t), LB = {}; TR_WORK.forEach(function (x) { LB[x[0]] = x[1]; }); return th.length ? '<span class="tr-ax">' + th.slice(0, th.length > 2 ? 1 : 2).map(function (k) { return "<i>" + esc(LB[k] || k) + "</i>"; }).join("") + (th.length > 2 ? '<i class="more">+' + (th.length - 1) + "</i>" : "") + "</span>" : ""; })() + '</span><b class="tr-dur">' + esc(fmtDur(playMinutes(t))) + "</b></a>";
     });
-    return s + "</div>";
+    return s + (all > tr.length ? moreBtn("trl", "Tout voir", plural(all - tr.length, "autre séance", "autres séances")) : "") + "</div>";
   }
   function doublesListHtml(c) {
     var nx = c.proj.next || {}, got = {};
@@ -20957,6 +20985,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="ob-big">' + (D.approx ? '<span class="ob-ap">≈</span>&#8239;' : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
       "</button>"; // 4.1 (Yann, audit densité) : le chiffre ; barres, inscription la plus rentable et explications dans la feuille
   }
+  // 4.100.9 : feuilles des cartes de l'onglet Entraînements
+  DET.trx = function (k) {
+    var X = trainParts(); if (!X || !X.K[k]) return null;
+    var tt = k === "hr" && X.Z.hr ? X.Z.hr.t : TRX_T[k] || "Le détail";
+    return { title: tt, body: X.K[k].replace(/<span class="eyebrow">[^<]*<\/span>/, "") };
+  };
   DET.chances = function () {
     var h = ""; try { h = chancesHtml(ctx()); } catch (e) { h = ""; } if (!h) return null;
     return { title: "Tes chances", body: h.replace('class="card ch-card"', 'class="ch-card ch-flat"') };
