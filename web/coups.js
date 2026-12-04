@@ -1,0 +1,241 @@
+/* Montée — « Le coup du jour » (4.99, Yann 4/12/2026 : maquettes validées).
+   Une situation de match en 30 secondes, tirée de ton prochain adversaire, de ton jeu ou de la saison.
+   Données et choix du jour : purs (testés dans tests/coup-du-jour.test.js). L'affichage est dans app.js.
+   Vu côté droitier. Court : x de 0 (gauche) à 1 (droite) vu de ta place ; y de 0 (sa ligne de fond) à 1 (la tienne), filet à 0,5.
+   cv.t = "srv" : zones du carré de service où tu sers (côté égalité « eg » ou avantage « av »), la bonne zone = cv.ok ;
+   cv.t = "pt"  : positions (me, him) et la trajectoire de la bonne réponse (a = [départ, arrivée]), légende facultative (l).
+   tg : déclencheurs. G = gaucher, bh1 = revers à une main, style de jeu (filet, defense, contre, fond, service),
+   clés des notes (srv+, srv-, lob, mur, frp, grd, men, tri, ret, hgt, slc) ; w:… = ton point à protéger ; terre, dur, salle. */
+(function (root) {
+  "use strict";
+  var TH = [
+    ["srv", "Service"], ["ret", "Retour"], ["fdc", "Fond de court"], ["net", "Filet"],
+    ["pts", "Points clés"], ["men", "Mental"], ["dbl", "Double"], ["cnd", "Conditions"], ["lec", "Lire le jeu"]
+  ];
+  var L = [
+    // ---------- Service ----------
+    { id: "s1", th: "srv", tg: ["G"], ctx: ["30-40", "Côté égalité", "Il est gaucher"], q: "Balle de break contre toi. Où mets-tu ta 1re balle ?", ch: ["Extérieur", "Sur le corps", "Au T"], ok: 0,
+      rule: "Contre un gaucher, côté égalité : à l'extérieur. Côté avantage : au T. Toujours sur son revers.",
+      why: "Un gaucher a son revers à l'opposé d'un droitier. Côté égalité, l'extérieur l'envoie hors du court, sur ce revers.", b: "2e balle liftée, sur le revers, avec de la marge.",
+      cv: { t: "srv", side: "eg", ok: "ext", lab: "son revers" } },
+    { id: "s2", th: "srv", tg: ["G"], ctx: ["Côté avantage", "Il est gaucher"], q: "Il retourne bien. Où sers-tu ta 1re ?", ch: ["Extérieur", "Sur le corps", "Au T"], ok: 2,
+      rule: "Contre un gaucher, côté avantage : au T, sur son revers.",
+      why: "Côté avantage, l'extérieur tombe sur son coup droit de gaucher. Au T, tu restes sur son revers et tu fermes son angle.", b: "Sur le corps si ta 1re ne passe pas : il n'a pas le temps d'armer.",
+      cv: { t: "srv", side: "av", ok: "t", lab: "son revers" } },
+    { id: "s3", th: "srv", tg: [], ctx: ["5-5", "30-30", "2e balle"], q: "Ta 1re est faute. Tu joues ta 2e comment ?", ch: ["Plate et forte", "Liftée sur le revers", "Slicée extérieur"], ok: 1,
+      rule: "2e balle sous pression : lift, marge, sur son côté faible.",
+      why: "Une double faute à 30-30 offre une balle de break. Le lift passe haut au-dessus du filet et redescend dans le carré.",
+      cv: { t: "srv", side: "eg", ok: "corps", lab: "liftée, haute" } },
+    { id: "s4", th: "srv", tg: ["frp", "ret", "fond"], ctx: ["Il retourne tôt"], q: "Il avance et frappe ses retours en montée. Où sers-tu ?", ch: ["Extérieur", "Sur le corps", "Au T"], ok: 1,
+      rule: "Contre un retourneur agressif, sers sur le corps.",
+      why: "Sur le corps, il n'a ni la place d'armer ni l'angle pour ouvrir le court.", cv: { t: "srv", side: "eg", ok: "corps", lab: "dans le corps" } },
+    { id: "s5", th: "srv", tg: ["mur", "defense"], ctx: ["Il recule pour retourner"], q: "Il retourne 3 m derrière sa ligne. Quel service ?", ch: ["Long et lifté", "Court et slicé dehors", "Plat au T"], ok: 1,
+      rule: "S'il recule, sers court et dehors : il doit courir vers l'avant.",
+      why: "Ton slice court l'oblige à avancer en biais : tu le sors du court et tout le terrain s'ouvre.", cv: { t: "srv", side: "eg", ok: "ext", lab: "court, slicé" } },
+    { id: "s6", th: "srv", tg: ["w:service"], ctx: ["3 jeux sans 1re"], q: "Ta 1re balle ne passe plus. Tu fais quoi ?", ch: ["Je tape plus fort", "Je garde la vitesse", "75 % et plus de lift"], ok: 2,
+      rule: "1re en panne : 75 % de vitesse, plus de lift, 70 % de réussite.",
+      why: "Une 1re qui passe vaut mieux qu'une 2e attaquée. Tu retrouves ton geste, puis la vitesse revient.", cv: null },
+    { id: "s7", th: "srv", tg: [], ctx: ["Vent dans le dos"], q: "Le vent pousse dans ton dos au service. Tu changes quoi ?", ch: ["Plus fort", "Plus de lift", "Plus à plat"], ok: 1,
+      rule: "Vent dans le dos : plus d'effet, la balle va plus loin.", why: "Le lift fait plonger la balle et la ramène dans le carré malgré le vent.", cv: null },
+    { id: "s8", th: "srv", tg: [], ctx: ["5-6", "Pour rester dans le set"], q: "Ta 1re balle vise quoi ?", ch: ["Son point faible", "Un ace", "Le corps, au hasard"], ok: 0,
+      rule: "Sur les points chauds, sers là où tu gagnes le plus souvent, pas là où tu rêves.", why: "La pression demande ton schéma le plus sûr, celui qui marche depuis le début.", cv: null },
+    { id: "s9", th: "srv", tg: ["bh1"], ctx: ["Côté avantage", "Revers à une main"], q: "Il a un revers à une main. Quel service côté avantage ?", ch: ["Lifté extérieur", "Plat au T", "Slicé sur le corps"], ok: 0,
+      rule: "Contre un revers à une main, kick extérieur : la balle lui saute au-dessus de l'épaule.",
+      why: "Côté avantage, l'extérieur tombe sur son revers ; le lift le fait monter haut, là où un revers à une main n'a plus de force.", cv: { t: "srv", side: "av", ok: "ext", lab: "kick, haut" } },
+    // ---------- Retour ----------
+    { id: "r1", th: "ret", tg: ["srv+", "service"], ctx: ["Gros 1re balle"], q: "Sa 1re part à 190. Tu retournes comment ?", ch: ["Je recule et je bloque", "J'avance et je frappe", "Je lobe"], ok: 0,
+      rule: "Contre un gros 1re balle, recule d'un pas et bloque au centre.", why: "Remettre la balle au milieu, profond, neutralise son service : le point redevient un échange.",
+      cv: { t: "pt", me: [0.45, 1.08], him: [0.6, -0.02], a: [[0.45, 1.02], [0.5, 0.12]], l: "bloqué, au centre" } },
+    { id: "r2", th: "ret", tg: ["srv-"], ctx: ["2e balle lente"], q: "Sa 2e balle est lente et courte. Tu te places où ?", ch: ["J'avance d'un mètre", "Je reste derrière", "Je recule"], ok: 0,
+      rule: "2e balle faible : avance avant qu'il serve, puis attaque le revers.", why: "Il voit ta position : ça ajoute de la pression, et tu prends la balle plus haut.",
+      cv: { t: "pt", me: [0.3, 0.86], him: [0.6, -0.02], a: [[0.3, 0.84], [0.78, 0.1]], l: "attaque le revers" } },
+    { id: "r3", th: "ret", tg: ["filet", "net+"], ctx: ["Il fait service-volée"], q: "Il monte derrière son service. Ton retour ?", ch: ["Fort au centre", "Bas, dans les pieds", "Un lob"], ok: 1,
+      rule: "Contre un serveur-volleyeur, retour bas dans les pieds.", why: "Il doit volleyer vers le haut : sa volée est faible, tu passes au coup suivant.",
+      cv: { t: "pt", me: [0.3, 1.0], him: [0.55, 0.36], a: [[0.3, 0.98], [0.53, 0.4]], l: "dans les pieds" } },
+    { id: "r4", th: "ret", tg: ["G"], ctx: ["Côté avantage", "Il est gaucher"], q: "Il sert slicé extérieur côté avantage. Tu te places où ?", ch: ["Plus à gauche", "Au même endroit", "Plus à droite"], ok: 0,
+      rule: "Contre un gaucher, côté avantage, décale-toi d'un pas vers l'extérieur.", why: "Son slice t'emmène hors du court sur ton revers : un pas d'avance et tu le prends dans le court.",
+      cv: { t: "pt", me: [0.08, 1.0], him: [0.62, -0.02], a: [[0.62, 0.0], [0.03, 0.72]], l: "son slice" } },
+    { id: "r5", th: "ret", tg: [], ctx: ["Balle de break pour toi"], q: "Il sert. Ton retour ?", ch: ["Un coup gagnant", "Long, au centre", "Un amorti"], ok: 1,
+      rule: "Sur balle de break, le retour doit rentrer : profond, au centre.", why: "C'est à lui de prendre un risque. Un retour dans le court, et c'est lui qui a la pression.",
+      cv: { t: "pt", me: [0.8, 1.0], him: [0.4, -0.02], a: [[0.8, 0.98], [0.5, 0.1]], l: "profond, au centre" } },
+    { id: "r6", th: "ret", tg: ["w:revers", "hgt"], ctx: ["Kick sur ton revers"], q: "Son service lifté saute haut sur ton revers. Tu fais quoi ?", ch: ["Je recule", "J'avance et je la prends tôt", "Je coupe tard"], ok: 1,
+      rule: "Contre le kick, avance et prends la balle en montée.", why: "Plus tu attends, plus elle monte au-dessus de ton épaule. Prise tôt, elle est à hauteur de hanche.", cv: null },
+    { id: "r7", th: "ret", tg: [], ctx: ["Il sert toujours au T"], q: "Côté égalité, il sert au T 8 fois sur 10. Tu te places où ?", ch: ["Un pas vers le T", "Au milieu", "Je recule"], ok: 0,
+      rule: "Quand il a une habitude, triche d'un pas vers elle.", why: "Il devra changer de zone, souvent sur un service moins sûr. C'est toi qui décides.",
+      cv: { t: "pt", me: [0.42, 1.0], him: [0.62, -0.02], a: [[0.62, 0.0], [0.5, 0.74]], l: "son service au T" } },
+    { id: "r8", th: "ret", tg: ["terre"], ctx: ["Terre battue", "Service sans danger"], q: "Sur terre, son service ne fait pas mal. Ton retour vise ?", ch: ["Le coin du coup droit", "Profond sur son revers", "Court croisé"], ok: 1,
+      rule: "Retour profond sur son côté faible, puis on construit.", why: "Sur terre, le retour donne le ton de l'échange : profond sur le revers, il ne peut pas attaquer.",
+      cv: { t: "pt", me: [0.7, 1.0], him: [0.4, -0.02], a: [[0.7, 0.98], [0.82, 0.1]], l: "profond, revers" } },
+    // ---------- Fond de court ----------
+    { id: "f1", th: "fdc", tg: ["mur", "defense"], ctx: ["Il renvoie tout"], q: "Il ne fait aucune faute. Tu fais quoi ?", ch: ["Je frappe plus fort", "Je varie hauteur et longueur", "Je monte à chaque point"], ok: 1,
+      rule: "Contre un mur, varie, ne force pas.", why: "Il aime le rythme régulier. Une balle haute, une courte, une slicée : le changement le fait douter.",
+      cv: { t: "pt", me: [0.5, 1.0], him: [0.5, 0.0], a: [[0.5, 0.96], [0.25, 0.36]], l: "courte, puis longue" } },
+    { id: "f2", th: "fdc", tg: ["contre", "hgt"], ctx: ["Il lifte haut", "Sur ton revers"], q: "Ses balles liftées montent au-dessus de ton épaule. Tu fais quoi ?", ch: ["Je recule de 3 m", "J'avance ou je coupe", "J'attends qu'elle descende"], ok: 1,
+      rule: "Contre le lift haut, avance ou coupe la balle.", why: "Tu frappes à hauteur de hanche, pas d'épaule : c'est toi qui prends le temps.", cv: null },
+    { id: "f3", th: "fdc", tg: [], ctx: ["Il est déporté"], q: "Échange croisé de coup droit. Il est sorti du court. Tu joues ?", ch: ["Encore croisé", "Long de ligne", "Un amorti"], ok: 1,
+      rule: "Quand il est hors du court, change de direction.", why: "Le long de ligne finit le point : il doit traverser tout le court.",
+      cv: { t: "pt", me: [0.72, 1.0], him: [0.95, 0.02], a: [[0.72, 0.96], [0.1, 0.06]], l: "long de ligne" } },
+    { id: "f4", th: "fdc", tg: [], ctx: ["Tu es loin derrière"], q: "Tu es débordé, 3 m derrière ta ligne. Tu joues ?", ch: ["Un coup gagnant", "Haut, long, au centre", "Un amorti"], ok: 1,
+      rule: "En défense, gagne du temps : haut, long, au centre.", why: "La balle haute te laisse le temps de revenir au centre avant son coup suivant.",
+      cv: { t: "pt", me: [0.9, 1.1], him: [0.5, 0.0], a: [[0.9, 1.06], [0.5, 0.08]], l: "haute, au centre" } },
+    { id: "f5", th: "fdc", tg: ["w:balle courte"], ctx: ["Balle courte"], q: "Il te donne une balle courte au milieu du court. Tu fais quoi ?", ch: ["Je la remets", "J'attaque long et je monte", "Un amorti"], ok: 1,
+      rule: "Balle courte : attaque long et monte au filet.", why: "Rester derrière gâche ton avantage. Une attaque longue, et ta volée finit le point.",
+      cv: { t: "pt", me: [0.5, 0.68], him: [0.5, 0.0], a: [[0.5, 0.66], [0.85, 0.06]], l: "long, puis filet" } },
+    { id: "f6", th: "fdc", tg: ["bh1"], ctx: ["Revers à une main"], q: "Il a un revers à une main. Tu joues comment dessus ?", ch: ["Bas", "Haut et lifté", "Au centre"], ok: 1,
+      rule: "Contre un revers à une main, balle haute dessus.", why: "Au-dessus de l'épaule, le revers à une main perd sa force : il remet court ou en slice.",
+      cv: { t: "pt", me: [0.5, 1.0], him: [0.15, 0.0], a: [[0.5, 0.96], [0.12, 0.04]], l: "haute, sur le revers" } },
+    { id: "f7", th: "fdc", tg: ["grd"], ctx: ["Il est très grand"], q: "Il est grand et lent à se baisser. Tu le fais courir comment ?", ch: ["De gauche à droite", "D'avant en arrière", "Au centre"], ok: 1,
+      rule: "Contre un grand, joue court puis long.", why: "Les déplacements avant-arrière et les balles basses sont les plus durs pour lui.",
+      cv: { t: "pt", me: [0.5, 1.0], him: [0.5, 0.0], a: [[0.5, 0.96], [0.6, 0.38]], l: "courte et basse" } },
+    { id: "f8", th: "fdc", tg: [], ctx: ["Vent de face"], q: "Tu joues face au vent. Tu changes quoi ?", ch: ["Plus à plat et plus fort", "Plus de lift", "Plus d'amortis"], ok: 0,
+      rule: "Vent de face : frappe plus à plat, la balle sera freinée.", why: "Le vent freine la balle et la fait tomber court : tu peux appuyer sans la voir sortir.", cv: null },
+    { id: "f9", th: "fdc", tg: ["frp", "fond"], ctx: ["Il cogne fort"], q: "Il frappe fort et aime la vitesse. Tu joues quoi ?", ch: ["Aussi fort que lui", "Slice et balles lentes au centre", "Que des amortis"], ok: 1,
+      rule: "Contre un frappeur, casse son rythme : slice, balles lentes, au centre.", why: "Sans vitesse à reprendre, il doit créer seul. C'est là qu'il fait des fautes.",
+      cv: { t: "pt", me: [0.5, 1.0], him: [0.5, 0.0], a: [[0.5, 0.96], [0.5, 0.14]], l: "slice, au centre" } },
+    // ---------- Filet ----------
+    { id: "n1", th: "net", tg: [], ctx: ["Attaque long de ligne"], q: "Tu montes derrière une attaque long de ligne. Tu te places où ?", ch: ["Au centre", "Un pas du côté de ta balle", "Côté opposé"], ok: 1,
+      rule: "Au filet, place-toi dans l'axe de ta balle d'attaque.", why: "Tu couvres son passing le plus probable, le long de ligne, et le croisé est plus long à jouer.",
+      cv: { t: "pt", me: [0.3, 0.62], him: [0.12, 0.02], a: [[0.62, 0.98], [0.12, 0.06]], l: "ton attaque" } },
+    { id: "n2", th: "net", tg: [], ctx: ["1re volée basse"], q: "Ta 1re volée est sous le filet. Tu joues ?", ch: ["Une volée gagnante", "Une volée profonde", "Une volée amortie"], ok: 1,
+      rule: "1re volée basse : profonde. La 2e finit le point.", why: "Une balle basse ne permet pas de frapper vers le bas : profonde, elle le garde loin.",
+      cv: { t: "pt", me: [0.5, 0.74], him: [0.4, 0.0], a: [[0.5, 0.72], [0.7, 0.08]], l: "profonde" } },
+    { id: "n3", th: "net", tg: ["lob"], ctx: ["Il lobe bien"], q: "Il lobe dès que tu montes. Tu fais quoi ?", ch: ["Je monte moins près", "Je ne monte plus", "Je monte plus vite"], ok: 0,
+      rule: "Contre un lobeur, arrête-toi un pas et demi plus loin du filet.", why: "Tu restes au filet, prêt à reculer : son lob devient un smash pour toi.",
+      cv: { t: "pt", me: [0.5, 0.7], him: [0.5, 0.0], a: [[0.5, 0.04], [0.5, 0.92]], l: "son lob" } },
+    { id: "n4", th: "net", tg: [], ctx: ["Smash en reculant"], q: "Smash difficile, tu recules. Tu le joues comment ?", ch: ["Fort", "Placé, à 70 %", "Je laisse rebondir"], ok: 1,
+      rule: "Smash en reculant : placement, pas puissance.", why: "Tu frappes en déséquilibre : la puissance fait la faute, le placement fait le point.", cv: null },
+    { id: "n5", th: "net", tg: ["mob"], ctx: ["Il est loin derrière"], q: "Balle haute et lente au filet. Il est 3 m derrière sa ligne. Tu joues ?", ch: ["Une volée de coup droit", "Une volée amortie", "Je laisse rebondir"], ok: 1,
+      rule: "Il est loin derrière ? Volée courte.", why: "Il ne peut pas courir 15 m vers l'avant. La volée courte finit le point sans risque.",
+      cv: { t: "pt", me: [0.5, 0.6], him: [0.5, -0.08], a: [[0.5, 0.58], [0.35, 0.4]], l: "volée courte" } },
+    { id: "n6", th: "net", tg: [], ctx: ["Il passe long de ligne"], q: "Ses passings partent toujours long de ligne. Tu couvres quoi ?", ch: ["La ligne", "Le centre", "Je reste derrière"], ok: 0,
+      rule: "Couvre son passing préféré, oblige-le au croisé.", why: "Le croisé sous pression est plus difficile : soit il te le donne, soit il le rate.", cv: null },
+    { id: "n7", th: "net", tg: ["w:volee", "w:filet"], ctx: ["Tu ne montes jamais"], q: "Tu perds les longs échanges. Quand montes-tu ?", ch: ["À chaque point", "Après une balle courte", "Jamais"], ok: 1,
+      rule: "Deux montées par jeu, sur balle courte, suffisent.", why: "Il doit penser à toi au filet : il force ses passings et ça le fait douter.", cv: null },
+    { id: "n8", th: "net", tg: ["terre"], ctx: ["Terre battue"], q: "Service-volée sur terre battue ?", ch: ["Souvent", "Par surprise, sur une 1re extérieure", "Jamais"], ok: 1,
+      rule: "Sur terre, le service-volée est une surprise, pas un système.", why: "La balle ralentit : il a le temps de passer. Par surprise, après une 1re qui l'écarte, ça marche.", cv: null },
+    // ---------- Points clés ----------
+    { id: "p1", th: "pts", tg: [], ctx: ["5-5", "15-30", "Ton service"], q: "Ta 1re balle, tu la joues comment ?", ch: ["À 100 %", "À 70 %, sur ton schéma sûr", "Comme une 2e balle"], ok: 1,
+      rule: "Points chauds : schéma sûr, 1re à 70 %.", why: "Une 1re qui rentre change le score dans sa tête : il retourne sur la défensive.", cv: null },
+    { id: "p2", th: "pts", tg: ["fst"], ctx: ["Tu menais 5-2", "Il revient à 5-4"], q: "Il revient. Tu fais quoi ?", ch: ["Je continue comme avant", "Je reviens à ce qui m'a fait mener", "J'attaque tout"], ok: 1,
+      rule: "Quand il revient, reviens à ton plan du début.", why: "C'est souvent toi qui as changé, pas lui : tu as levé le pied ou forcé.", cv: null },
+    { id: "p3", th: "pts", tg: [], ctx: ["Tie-break", "5-5"], q: "Tu joues comment ?", ch: ["Je prends un risque", "Mon schéma préféré", "J'attends sa faute"], ok: 1,
+      rule: "En tie-break, joue ce qui marche depuis le début.", why: "C'est là que tu as le plus de confiance, et c'est ce qu'il a eu du mal à contrer.", cv: null },
+    { id: "p4", th: "pts", tg: [], ctx: ["Balle de set pour toi"], q: "Tu joues ce point comment ?", ch: ["Je finis vite", "Un point normal", "Je joue court"], ok: 1,
+      rule: "Balle de set : un point comme un autre.", why: "Vouloir finir trop vite crée la faute. Ton jeu habituel t'a mené là.", cv: null },
+    { id: "p5", th: "pts", tg: [], ctx: ["1er set perdu 6-1"], q: "Tu changes quoi ?", ch: ["Rien, je garde le plan", "Une seule chose", "Tout"], ok: 1,
+      rule: "Après un set raté, change une seule chose.", why: "Tout changer te fait perdre tes repères. Une seule chose (plus de lift, plus de 1res) et tu vois si ça marche.", cv: null },
+    { id: "p6", th: "pts", tg: [], ctx: ["Super tie-break"], q: "Super tie-break en 10 points. Tu démarres comment ?", ch: ["Doucement", "Fort dès le 1er point", "J'attends 5-5"], ok: 1,
+      rule: "Super tie-break : les premiers points valent autant que les derniers.", why: "Dix points, c'est court : trois points de retard au départ coûtent très cher.", cv: null },
+    { id: "p7", th: "pts", tg: ["dsl"], ctx: ["Il démarre lentement"], q: "Il met du temps à rentrer dans son match. Tes premiers jeux ?", ch: ["Je m'échauffe aussi", "Je démarre fort", "J'attends de voir"], ok: 1,
+      rule: "Contre un diesel, prends le break tout de suite.", why: "Trois jeux d'avance d'entrée, et c'est lui qui court après le score.", cv: null },
+    { id: "p8", th: "pts", tg: [], ctx: ["30-30"], q: "Le point le plus important du jeu, c'est lequel ?", ch: ["0-0", "30-30", "40-0"], ok: 1,
+      rule: "À 30-30, joue ton point le plus sûr : il mène à la balle de jeu ou de break.", why: "C'est le point qui décide du jeu. Pas de risque gratuit à 30-30.", cv: null },
+    // ---------- Mental ----------
+    { id: "m1", th: "men", tg: ["w:mental", "err"], ctx: ["3 fautes d'affilée"], q: "Tu viens de faire trois fautes. Le point suivant ?", ch: ["Je tape plus fort", "Un point long, avec de la marge", "Je change de raquette"], ok: 1,
+      rule: "Après trois fautes, un point à 70 %, au centre.", why: "Tu retrouves le rythme avant de reprendre des risques.", cv: null },
+    { id: "m2", th: "men", tg: ["up"], ctx: ["Il est mieux classé"], q: "Tu te dis quoi en entrant sur le court ?", ch: ["« Je dois gagner »", "« Mon plan, point par point »", "« Rien à perdre, je tape tout »"], ok: 1,
+      rule: "Contre plus fort, ton plan, pas le score.", why: "« Rien à perdre » pousse au tout ou rien. Ton plan te garde dans le match assez longtemps pour qu'il doute.", cv: null },
+    { id: "m3", th: "men", tg: ["down"], ctx: ["Il est moins bien classé"], q: "Le piège de ce match, c'est quoi ?", ch: ["Jouer trop facile", "Jouer trop fort", "Jouer trop vite"], ok: 0,
+      rule: "Contre moins bien classé, joue chaque point comme à 4-4.", why: "Les contre-perfs viennent du relâchement, pas du niveau de l'adversaire.", cv: null },
+    { id: "m4", th: "men", tg: ["w:mental"], ctx: ["Entre deux points"], q: "Tu repenses à la balle ratée. Tu fais quoi ?", ch: ["Je la revis", "Dos, cordes, souffle, plan", "Je parle fort"], ok: 1,
+      rule: "Routine de 15 secondes : dos au filet, cordes, souffle, plan.", why: "Elle sépare le point d'avant du point d'après. Le prochain point est le seul qui compte.", cv: null },
+    { id: "m5", th: "men", tg: ["tri"], ctx: ["Annonces douteuses"], q: "Il annonce faute des balles bonnes. Tu fais quoi ?", ch: ["Je triche aussi", "Je demande le juge-arbitre", "Je laisse faire"], ok: 1,
+      rule: "On ne répond pas à la triche : on appelle le juge-arbitre, puis le point suivant.", why: "Tu restes dans ton match. La colère te coûte plus que le point.", cv: null },
+    { id: "m6", th: "men", tg: [], ctx: ["Tu mènes 6-2 4-1"], q: "Le piège à ce moment-là ?", ch: ["Penser à la victoire", "Jouer trop lentement", "Jouer trop vite"], ok: 0,
+      rule: "À un pas de gagner, pense au point, pas au match.", why: "Penser au score crispe ton bras. Le dernier jeu se joue comme le premier.", cv: null },
+    { id: "m7", th: "men", tg: ["frp", "srv+"], ctx: ["Échauffement"], q: "À l'échauffement, il frappe très fort. Tu fais quoi ?", ch: ["Je me dis qu'il est trop fort", "Je regarde ses fautes et son revers", "Je tape aussi fort"], ok: 1,
+      rule: "L'échauffement sert à le lire, pas à l'impressionner.", why: "Tu y trouves son côté faible et ses habitudes : c'est le début de ton plan.", cv: null },
+    { id: "m8", th: "men", tg: ["w:coup droit"], ctx: ["Tu doutes"], q: "Ton coup droit ne passe plus. Tu le joues comment ?", ch: ["Je l'évite", "Croisé, avec de la marge", "Long de ligne"], ok: 1,
+      rule: "Un coup en doute se rejoue croisé, haut au-dessus du filet.", why: "Le croisé est le coup le plus long et le plus sûr : la confiance revient vite.", cv: null },
+    // ---------- Double ----------
+    { id: "d1", th: "dbl", tg: [], ctx: ["Double", "Tu es au filet"], q: "Ton partenaire sert. Ton rôle au filet ?", ch: ["Je reste dans mon couloir", "Je bouge sur les balles au centre", "Je recule"], ok: 1,
+      rule: "Au filet, le centre est à toi.", why: "La plupart des retours passent par le milieu : un pas de côté et tu interceptes.",
+      cv: { t: "pt", me: [0.68, 0.62], him: [0.3, 0.0], a: [[0.3, 0.02], [0.55, 0.58]], l: "tu coupes" } },
+    { id: "d2", th: "dbl", tg: [], ctx: ["Double", "Retour"], q: "Ton retour en double, tu vises où ?", ch: ["Le joueur au filet", "Croisé bas, aux pieds du serveur", "Un lob"], ok: 1,
+      rule: "En double, retour croisé et bas.", why: "Le joueur au filet ne peut pas l'intercepter et le serveur volleye vers le haut.",
+      cv: { t: "pt", me: [0.2, 1.0], him: [0.75, 0.18], a: [[0.2, 0.98], [0.75, 0.22]], l: "croisé, bas" } },
+    { id: "d3", th: "dbl", tg: [], ctx: ["Double", "Ils sont au filet"], q: "Les deux adversaires sont au filet. Tu joues ?", ch: ["Fort au centre", "Un lob", "Dans le couloir"], ok: 0,
+      rule: "Contre deux au filet, au centre ou aux pieds.", why: "Au centre, ils hésitent à qui la prend : souvent, personne.",
+      cv: { t: "pt", me: [0.5, 1.0], him: [0.3, 0.38], a: [[0.5, 0.98], [0.5, 0.4]], l: "entre eux" } },
+    { id: "d4", th: "dbl", tg: [], ctx: ["Double", "3 jeux perdus"], q: "Vous perdez trois jeux de suite. Tu proposes quoi ?", ch: ["Continuer", "Une formation australienne", "Changer de raquette"], ok: 1,
+      rule: "Un changement de formation casse leur rythme de retour.", why: "Leurs retours croisés tombent sur ton partenaire : ils doivent changer, et ça les fait douter.", cv: null },
+    { id: "d5", th: "dbl", tg: [], ctx: ["Double", "Lob sur ton partenaire"], q: "Ils lobent par-dessus ton partenaire au filet. Tu fais quoi ?", ch: ["Je laisse", "Je cours en diagonale et on change", "Je crie « à toi »"], ok: 1,
+      rule: "Sur le lob, croise et annonce « change ».", why: "Vous restez chacun d'un côté : pas de trou dans le court.", cv: null },
+    { id: "d6", th: "dbl", tg: [], ctx: ["Double", "Balle au milieu"], q: "Une balle passe entre vous deux. Elle est pour qui ?", ch: ["Celui qui l'a en coup droit", "Le joueur de gauche", "Personne"], ok: 0,
+      rule: "Au centre, c'est le coup droit qui prend, sauf annonce.", why: "Tout se joue dans ce qui est dit avant le match : décidez-le dès l'échauffement.", cv: null },
+    { id: "d7", th: "dbl", tg: [], ctx: ["Double", "Il rate tout"], q: "Ton partenaire rate beaucoup. Tu fais quoi ?", ch: ["Je lui dis de se concentrer", "Je joue à sa place", "Un mot simple et un plan"], ok: 2,
+      rule: "En double, un mot positif et un plan.", why: "Un partenaire tendu rate encore plus : « 1res balles au T, je bouge au filet ».", cv: null },
+    { id: "d8", th: "dbl", tg: [], ctx: ["Double", "Ton service"], q: "Tu sers en double. Où vises-tu ?", ch: ["Extérieur", "Au T", "Sur le corps"], ok: 1,
+      rule: "En double, sers au T.", why: "Le retourneur ne trouve pas d'angle et ton partenaire au filet intercepte au centre.",
+      cv: { t: "srv", side: "eg", ok: "t", lab: "au T" } },
+    // ---------- Conditions ----------
+    { id: "c1", th: "cnd", tg: [], ctx: ["Soleil dans les yeux"], q: "Lob haut, le soleil t'éblouit. Tu fais quoi ?", ch: ["Je smashe quand même", "Je laisse rebondir", "Je cours en arrière"], ok: 1,
+      rule: "Soleil dans les yeux : laisse rebondir.", why: "Un smash sans voir la balle est une loterie. Après le rebond, tu la vois.", cv: null },
+    { id: "c2", th: "cnd", tg: ["terre"], ctx: ["Terre lourde", "Après la pluie"], q: "Le court est lent et lourd. Tu joues quoi ?", ch: ["Plus fort", "Amortis et lift", "Au filet"], ok: 1,
+      rule: "Terre lourde : amortis, la balle rebondit peu.", why: "Sur la terre mouillée, la balle meurt : l'amorti est presque imparable.", cv: null },
+    { id: "c3", th: "cnd", tg: [], ctx: ["8 h, 4 °C"], q: "Il fait froid, match tôt. Tu fais quoi ?", ch: ["10 min d'échauffement en plus", "Je démarre directement", "Je joue fort d'entrée"], ok: 0,
+      rule: "Froid : échauffement plus long, balle plus lente.", why: "Les muscles et la balle sont froids : les premiers jeux se jouent avec marge.", cv: null },
+    { id: "c4", th: "cnd", tg: ["salle"], ctx: ["En salle", "Balles neuves"], q: "Court couvert, balles neuves. Tu changes quoi ?", ch: ["Rien", "Plus à plat", "Plus de lift"], ok: 2,
+      rule: "Balles neuves et sans vent : plus de lift pour garder la balle dans le court.", why: "Les balles neuves volent plus loin et rebondissent plus haut : le lift les fait plonger.", cv: null },
+    { id: "c5", th: "cnd", tg: [], ctx: ["34 °C"], q: "Il fait très chaud. Tu fais quoi ?", ch: ["Je monte vite au filet", "Je bois à chaque changement de côté", "Je ralentis le jeu"], ok: 1,
+      rule: "Chaleur : boire tôt, points plus courts.", why: "La fatigue arrive au 3e set, pas avant : elle se prépare dès le 1er.", cv: null },
+    { id: "c6", th: "cnd", tg: [], ctx: ["Vent de côté"], q: "Le vent souffle de gauche à droite. Tu vises où ?", ch: ["Au milieu, marge côté vent", "Sur les lignes", "Plus fort"], ok: 0,
+      rule: "Vent de côté : vise loin de la ligne que le vent menace.", why: "Le vent pousse la balle dehors : une marge d'un mètre suffit.", cv: null },
+    { id: "c7", th: "cnd", tg: ["dur"], ctx: ["Dur après la terre"], q: "Ton 1er match sur dur après trois mois de terre. Tu changes quoi ?", ch: ["Rien", "Je prépare plus tôt", "Je frappe plus fort"], ok: 1,
+      rule: "Sur dur, prépare plus tôt.", why: "La balle arrive plus vite et plus bas : un geste plus court et une préparation plus tôt.", cv: null },
+    { id: "c8", th: "cnd", tg: [], ctx: ["3e match du jour"], q: "Deux heures avant ton match suivant. Tu fais quoi ?", ch: ["Je reste assis", "Je mange léger, je bois, je m'étire", "Je regarde les matchs debout"], ok: 1,
+      rule: "Entre deux matchs : manger léger, boire, s'étirer.", why: "Tu récupères pour le match suivant, sans t'endormir.", cv: null },
+    // ---------- Lire le jeu (4.99, Yann : « si je ne le connais pas, il faut aussi des solutions ») ----------
+    { id: "l1", th: "lec", tg: ["inc"], ctx: ["Échauffement", "Tu ne le connais pas"], q: "À l'échauffement, il tourne autour de son revers. Tes premiers points, tu joues où ?", ch: ["Sur son coup droit", "Sur son revers", "Au centre"], ok: 1,
+      rule: "À l'échauffement, regarde ce qu'il évite : c'est là que tu joues les premiers points.", why: "Un joueur qui contourne son revers à l'échauffement le fera sous pression. Tu le vérifies dans les 3 premiers jeux.", b: "S'il le tient bien, reviens au centre et cherche sa 2e faiblesse.", cv: null },
+    { id: "l2", th: "lec", tg: ["inc"], ctx: ["1er jeu de retour", "Tu ne le connais pas"], q: "Tu ne sais pas où il sert. Tu te places comment ?", ch: ["Je triche côté coup droit", "Au milieu, retour long au centre", "Très avancé pour attaquer"], ok: 1,
+      rule: "Contre un inconnu : retour long au centre, et regarde où il sert à 30-30.", why: "Le 1er jeu sert à lire, pas à gagner. À 30-30, un joueur sert là où il a confiance : c'est ce que tu retiens.", cv: { t: "pt", me: [0.5, 0.96], him: [0.62, 0.02], a: [[0.5, 0.96], [0.5, 0.12]], l: "long, au centre" } },
+    { id: "l3", th: "lec", tg: ["G", "inc"], ctx: ["Tu le découvres gaucher", "1er jeu"], q: "Il lance sa balle de la main droite et frappe de la gauche. Ta diagonale coup droit va où ?", ch: ["Sur son revers", "Sur son coup droit", "Au centre"], ok: 1,
+      rule: "Contre un gaucher, ta diagonale coup droit tombe sur son coup droit : cherche son revers en long de ligne ou avec ton revers croisé.", why: "Ses diagonales sont à l'envers des tiennes. Si tu joues ton schéma habituel, tu le nourris de coups droits.", cv: { t: "pt", me: [0.7, 0.92], him: [0.25, 0.06], a: [[0.7, 0.92], [0.78, 0.1]], l: "long de ligne : son revers" } },
+    { id: "l4", th: "lec", tg: ["bh1", "inc"], ctx: ["Revers à une main"], q: "Tu remarques son revers à une main. Tu lui envoies quoi ?", ch: ["Slice bas", "Balle haute liftée", "À plat, fort"], ok: 1,
+      rule: "Revers à une main : balles hautes et liftées dessus.", why: "Au-dessus de l'épaule, une main n'a pas de levier : il coupe ou il remet court.", b: "S'il recule pour la prendre, amorti ou balle courte croisée.", cv: { t: "pt", me: [0.35, 0.9], him: [0.75, 0.05], a: [[0.35, 0.9], [0.78, 0.14]], l: "haute, sur son revers" } },
+    { id: "l5", th: "lec", tg: ["inc", "defense", "mur"], ctx: ["Il joue loin derrière sa ligne"], q: "Il se place deux mètres derrière sa ligne de fond. Tu fais quoi ?", ch: ["Je frappe plus fort", "Amorti ou balle courte croisée", "Je joue long au centre"], ok: 1,
+      rule: "Il joue loin derrière : fais-le avancer, amorti ou balle courte croisée.", why: "Plus il est loin, plus la balle courte lui coûte de pas. Et un joueur qui avance mal te donne des balles faciles.", cv: { t: "pt", me: [0.45, 0.72], him: [0.5, -0.05], a: [[0.45, 0.72], [0.3, 0.4]], l: "courte, croisée" } },
+    { id: "l6", th: "lec", tg: ["inc", "err"], ctx: ["Les 4 premiers jeux", "Il rate beaucoup"], q: "Il frappe fort et il rate beaucoup. Toi, tu fais quoi ?", ch: ["Je frappe aussi fort", "Une balle de plus, au centre, avec marge", "Je monte au filet"], ok: 1,
+      rule: "Il rate en forçant : une balle de plus que lui, au centre, avec marge.", why: "Ses fautes sont tes points gratuits. Varier ou accélérer lui redonne du rythme.", cv: null },
+    { id: "l7", th: "lec", tg: ["inc", "mur", "defense"], ctx: ["Après 4 jeux", "Tu perds les longs échanges"], q: "Il renvoie tout et tu perds les échanges longs. Tu changes quoi ?", ch: ["Rien, ça va tourner", "J'attaque la balle courte et je monte", "Je frappe plus près des lignes"], ok: 1,
+      rule: "Il gagne les longs échanges : raccourcis-les sur la balle courte, et finis au filet.", why: "Contre un mur, viser les lignes t'use. La balle courte est ton signal d'attaque, le filet ferme le point.", cv: null },
+    { id: "l8", th: "lec", tg: ["inc"], ctx: ["Après 4 jeux", "Le bilan"], q: "4 jeux joués. Comment tu sais si ton plan marche ?", ch: ["Au score", "Où je gagne et où je perds mes points", "À ce que je ressens"], ok: 1,
+      rule: "Après 4 jeux, regarde où tu gagnes tes points et où tu les perds : tu gardes ou tu changes.", why: "Le score ment au début : 2-2 peut cacher un plan qui marche. Tes points gagnés disent quoi garder.", cv: null }
+  ];
+  var BY = {}; L.forEach(function (s) { BY[s.id] = s; });
+  // Le coup du jour : un par jour, toujours le même dans la journée. Priorité aux déclencheurs (ton prochain adversaire, ton jeu),
+  // jamais un coup vu dans les 45 derniers jours (sauf s'il n'y a plus rien d'autre), et pas deux jours de suite le même thème.
+  // log = [{ d: "AAAA-MM-JJ", id, ok }] ; tags = déclencheurs du jour (ex. ["G", "srv+", "w:revers", "terre"]).
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T12:00:00") - Date.parse(a + "T12:00:00")) / 864e5); }
+  function pick(day, log, tags) {
+    log = log || []; tags = tags || [];
+    var seen = {}, last = log.length ? log[log.length - 1] : null, lastTh = last && BY[last.id] && daysBetween(last.d, day) <= 1 ? BY[last.id].th : "";
+    log.forEach(function (x) { if (daysBetween(x.d, day) < 45) seen[x.id] = 1; });
+    var pool = L.filter(function (s) { return !seen[s.id]; }); if (!pool.length) pool = L.slice();
+    var sc = function (s) { var n = s.tg.filter(function (t) { return tags.indexOf(t) >= 0; }).length; return n * 10 - (s.th === lastTh ? 5 : 0) + (hash(day + s.id) % 7) / 10; };
+    return pool.slice().sort(function (a, b) { return sc(b) - sc(a); })[0];
+  }
+  // Le carnet du mois : coups justes par thème (un même coup ne compte qu'une fois), maîtrisé à 4
+  function month(log, ym) {
+    var by = {}, n = 0, ok = {};
+    (log || []).forEach(function (x) { if (String(x.d).slice(0, 7) !== ym || !x.ok || ok[x.id] || !BY[x.id]) return; ok[x.id] = 1; n++; var t = BY[x.id].th; by[t] = (by[t] || 0) + 1; });
+    return { n: n, by: by, done: TH.filter(function (t) { return (by[t[0]] || 0) >= 4; }).length };
+  }
+  // 4.99 (Yann, 4/12 : « on prépare le match comme si Ace était vraiment le coach ») : l'avant-match, 5 situations de thèmes différents,
+  // tirées de l'adversaire (ou, s'il est inconnu, de la lecture du jeu et de TES points), sans répéter le coup du jour.
+  function plan(day, log, tags, skip) {
+    log = log || []; tags = tags || []; var seen = {}, inc = tags.indexOf("inc") >= 0, out = [];
+    log.forEach(function (x) { if (daysBetween(x.d, day) < 45) seen[x.id] = 1; });
+    var ths = inc ? ["lec", "srv", "ret", "fdc", "men"] : ["srv", "ret", "fdc", "pts", "men"];
+    ths.forEach(function (th) {
+      // une situation propre à un autre profil (« il est gaucher » alors qu'il ne l'est pas, ou qu'on ne le sait pas) passe après les autres
+      var sc = function (s) { var m = s.tg.filter(function (t) { return tags.indexOf(t) >= 0; }).length; return m * 10 - (s.tg.length && !m ? 8 : 0) - (seen[s.id] ? 5 : 0) + (hash(day + s.id) % 7) / 10; };
+      var c = L.filter(function (s) { return s.th === th && s.id !== skip && out.indexOf(s) < 0; }).sort(function (a, b) { return sc(b) - sc(a); })[0];
+      if (c) out.push(c);
+    });
+    return out;
+  }
+  root.COUPS = { TH: TH, LIST: L, BY: BY, pick: pick, month: month, plan: plan, MASTER: 4, BADGE: 20 };
+})(typeof window !== "undefined" ? window : globalThis);
