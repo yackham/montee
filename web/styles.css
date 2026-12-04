@@ -8649,6 +8649,18 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .serve-card .sv-reads .sv-read { background: var(--chip); }
 /* 3e passe (Yann, 4/12) : une seule carte en vedette par écran, la plus importante (même lueur que .mt-life) */
 .card.cr3, .card.as-c, .card.pj-reps { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%), var(--card); }
+/* 3e passe : tuiles de chiffres comme Ma montée, étiquette en petit au-dessus, chiffre en grand serré */
+.as-k > div, .bo-tiles > span { display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.as-k small, .bo-tiles small { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.as-k b, .bo-tiles b { font-size: 28px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+/* 3e passe : bandeau des jours, disques doux au lieu des cercles en pointillés */
+.ds-ic.e { border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.ds-d.on .ds-ic.e { background: rgba(255,255,255,.14); }
+.ds-ic.p { border: 0; background: color-mix(in srgb, var(--gazon) 18%, transparent); }
+/* 3e passe : un seul style de mois (Activité et Agenda) */
+.pal-st > h2 { font-size: 17px; letter-spacing: -.02em; margin-top: 14px; }
+.ob-mo { font-size: 17px; letter-spacing: -.02em; text-transform: none; color: var(--page-ink, var(--ink)); align-items: baseline; margin-top: 22px; }
+.ob-mo span + span { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--page-muted, var(--muted)); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ

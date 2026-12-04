@@ -14330,7 +14330,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return h + "</div></div>";
     };
     var palAll = {}; try { palAll = paliers(); } catch (e) {}
-    s += '<div class="stack" style="gap:8px">'; var stI = s.length;
+    s += '<div class="stack pal-st" style="gap:8px">'; var stI = s.length;
     list.forEach(function (m) {
       if (TG[m.id]) {
         // la carte du tournoi prend la place de son match le plus récent (la liste va du plus récent au plus ancien)
