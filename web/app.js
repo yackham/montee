@@ -1775,7 +1775,7 @@
     else if (poule) { r = { id: uid(), name: m.opp, rank: m.oppRank, day: m.date }; t.pool = (t.pool || []).concat([r]); }
     else { r = { id: uid(), opp: { name: m.opp, rank: m.oppRank }, day: m.date }; t.rounds = (t.rounds || []).concat([r]); }
     TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || "";
-    if (m.result === "V") { var rk = r.rank || (r.opp && r.opp.rank) || m.oppRank; r.pts = trGain(rk) || 0; }
+    if (m.result === "V") { var rk = r.rank || (r.opp && r.opp.rank) || m.oppRank; r.pts = trGain(rk, TR_KIND) || 0; }
     r.res = m.result; r.twin = m.id; r.mx = 1; if (!r.day) r.day = m.date;
     if (!m.comp) m.comp = t.name || ""; if (!m.kindSet && t.kind === "champ") m.kind = "champ";
     if (r.res === "D" && !(hit && hit.k === "pool") && t.fmt !== "poule") { t.endedAt = E.iso(today()); trCutLost(t); }
@@ -1913,7 +1913,10 @@
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
-  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
+  // 4.100.9 (Yann : « une seule règle de calcul partout ») : la valeur d'une victoire À VENIR = la victoire seule, sans bonus championnat
+  // (dit une fois à part : frise de la poule, « Si tu gagnes tes N matchs »). Seuls les résultats saisis (points mesurés avant que le
+  // match n'entre dans le bilan) passent kind = TR_KIND pour compter le bonus, comme la fiche du match. tests/un-seul-calcul.test.js.
+  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || "tournoi", comp: TR_COMP })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.4 : « 18 h » comme partout (avant : « 18:00 »)
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
@@ -3097,7 +3100,7 @@
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
       if (!m) return;
       used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
-      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
+      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank, TR_KIND) || 0; } catch (e) {} }
       // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
       if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
@@ -3354,7 +3357,7 @@
   // 4.100.3 (Yann : la frise disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55) : la frise de la poule compte la victoire SEULE,
   // sans le bonus championnat (kind « tournoi ») : le bonus ne dépend pas du jour du match et ne compte qu'une fois sur le quota des 3,
   // il est dit une seule fois sous la frise (poolBonusNote). Sans kind : TR_KIND, comme avant.
-  function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
+  function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || "tournoi", comp: TR_COMP })).gain; } catch (e) { return null; } }
   // 4.12.0 (Yann, maquettes validées le 26/11) : L'ADVERSAIRE QUI VA MONTER OU DESCENDRE. Règle FFT (FAQ Classement FF24-012, Q16-17 et
   // Q21-22) : c'est son classement LE JOUR DU MATCH qui compte, et un match joué le mardi de la sortie ou après compte avec le nouveau
   // classement. Le tableau affiche souvent celui de l'inscription. Une seule fonction pour la fiche, « Je le joue » et « Tes prochains
@@ -12691,7 +12694,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function aceStakeLine(o) {
     if (!o || !o.rank) return "";
     var st = coStake(o), pc = st.p, g = st.g, hi = E.idx(T.normRank(o.rank)), W = null;
-    try { if (hi != null) W = stakeWL(hi, o.t && o.t.kind === "champ" ? "champ" : "tournoi"); } catch (e) {}
+    try { if (hi != null) W = stakeWL(hi); /* 4.100.9 : victoire seule, comme la fiche Face-à-face */ } catch (e) {}
     if (W && W.up1) return "Gagné, tu passes la norme " + W.b.next.label + " : c'est le match à ne pas lâcher.";
     if (W && W.lo >= 0 && !W.down && g > 0) return (o.name ? "Il est " : "Un ") + o.rank + " : perdre ne te coûte rien, gagner rapporte " + g + " pts.";
     if (pc != null && pc >= 60) return "Tu pars favori (" + pc + " %) : fais-le jouer, c'est à lui de prendre les risques.";
@@ -14076,8 +14079,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (w && p.next) {
         var cmU = countedMap(p.next), ptsW = cmU[w.id], oW = E.idx(T.normRank(w.oppRank || ""));
         var untilW = esc(fdate(E.iso(E.leaveDate(w))));
+        // 4.100.8 (Yann : Ace +20, fiche du match +40) : la victoire et son bonus championnat, le même total que la fiche du match
+        var bonW = 0; try { bonW = champBonusMap(c, allMatches())[w.id] || 0; } catch (e) {}
         XH += acCard("Ta victoire", acRow({ sq: "V", l: esc(nameCase(w.opp || "")) + acRk(w.oppRank), s: esc(fdate(w.date)) + (w.score ? " · " + esc(w.score) : ""), href: "#/match/" + w.id }) +
-          (ptsW != null ? acBig("+" + ptsW + "<small> pts</small>", "dans ton bilan " + esc(p.next.label) + ", jusqu'au " + untilW, "g") : ""));
+          (ptsW != null || bonW ? (function () {
+            // le gain exact sur ton bilan (avec / sans ce match, comme la fiche du match) : si une victoire plus faible sort du quota, on le dit
+            var tot = (ptsW || 0) + bonW, net = null; try { net = matchNet(w, c); } catch (e) {}
+            var outW = net != null && net >= 0 && net < tot ? tot - net : 0;
+            return acBig("+" + (outW ? net : tot) + "<small> pts</small>", (outW ? "Ta victoire vaut " + tot + " pts" + (bonW ? ", dont " + bonW + " de bonus championnat" : "") + ". Mais une victoire plus faible sort du quota : −" + outW + ". " : bonW ? "Dont " + bonW + " de bonus championnat. " : "") + "Dans ton bilan " + esc(p.next.label) + " jusqu'au " + untilW + ".", "g");
+          })() : ""));
         A.push(ptsW != null ? (oW != null && oW > cur ? "<b>Une perf :</b> il était mieux classé que toi. Elle pèse dans ton bilan pendant 12 mois." : "<b>Bien joué.</b> Elle pèse dans ton bilan pendant 12 mois.") : "<b>Elle ne rentre pas dans ton bilan " + esc(p.next.label) + "</b> : tes victoires comptées valent déjà plus. Elle te protège quand une autre sortira.");
         XH += wpAce(w, A); // 4.28.0 : ce que dit ta montre sur cette victoire
         if (wpOf(w)) wpQs(w).filter(function (f) { return f[1].indexOf("mx:travaille:") && f[1].indexOf("mx:rejoue:"); }).slice(0, 4).forEach(function (f) { F.push(f); }); // 4.30.0
@@ -14676,7 +14686,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }
       moAdd(m);
       var pt = pts[m.id];
-      var ptsHtml = !counts(m) ? "ne compte pas" : m.result === "V" ? (old ? "" : pt != null ? '<b class="pts-in">+' + pt + " pts</b>" : "hors quota") : ""; // 3.58.1 : sur la ligne de la date, le tableau d'arbitre à droite
+      var ptsHtml = !counts(m) ? "ne compte pas" : m.result === "V" ? (old ? "" : (pt != null ? '<b class="pts-in">+' + pt + " pts</b>" : chB[m.id] ? "" : "hors quota") + (chB[m.id] ? (pt != null ? " " : "") + '<b class="pts-in">+' + chB[m.id] + " bonus</b>" : "")) : ""; // 4.100.7 (Yann : +20 ici, +40 sur la fiche) : le bonus championnat, comme l'autre rendu de la liste // 3.58.1 : sur la ligne de la date, le tableau d'arbitre à droite
       // 4.1 (Yann, audit densité validé) : « À annoter » devient un petit rond à côté du nom ; « Saisi à la main » reste dans la fiche du match
       var tdot = !m.wo && !annotated(m) && needsNote(m) ? '<i class="todo-dot" role="img" aria-label="À annoter"></i>' : "";
       var tag = m.wo ? '<span class="tag">Forfait · non joué</span>' : "";
@@ -15297,10 +15307,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var withM = E.project(allMatches(), c.cur, c.sex, c.opts), without = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), c.cur, c.sex, c.opts);
         var d = (withM.next && without.next) ? withM.next.total - without.next.total : null;
         var mv = won && withM.next ? countedMap(withM.next)[m.id] : null;
+        // 4.100.8 : la victoire vaut ses points + son bonus championnat (champBonusMap, comme l'Activité et Ace) ; d = l'effet net sur le bilan
+        var bM = 0; if (won) { try { bM = champBonusMap(c, allMatches())[m.id] || 0; } catch (e) {} } if (mv != null || bM) mv = (mv || 0) + bM;
+        var bTx = bM ? " (dont +" + bM + " de bonus championnat)" : "";
         if (d === 0 && won && mv != null && mv > 0) imp.push({ b: "+" + mv + " pts", t: "Comptée dans ton bilan. Sans elle, une victoire hors quota prendrait sa place : elle te protège pour les prochaines sorties", v: 1 });
-        else if (d != null && won && d > 0 && mv != null && mv > d) imp.push({ b: "+" + d + " pts", t: "Sur ton bilan : elle vaut " + mv + " pts, mais prend la place d'une victoire à " + (mv - d) + " pts", v: 1 });
+        else if (d != null && won && d > 0 && mv != null && mv > d) imp.push({ b: "+" + d + " pts", t: "Ta victoire vaut " + mv + " pts" + (bM ? ", dont " + bM + " de bonus championnat" : "") + ". Mais une victoire plus faible sort du quota : −" + (mv - d), v: 1 });
         else if (d != null) imp.push(won ? (d > 0 ? { b: "+" + d + " pts", t: "Victoire " + (hi != null && hi > me ? "contre mieux classé" : hi === me ? "contre un joueur de ton échelon" : "comptée dans ton bilan"), v: 1 } : { b: "Hors quota", t: "Elle ne fait pas partie de tes meilleures victoires comptées" }) :
           (d < 0 ? { b: d + " pts", t: weight ? "Pour le classement FFT, c'est une défaite contre un " + m.oppRank + " : la règle ne regarde pas son niveau réel" : "Une défaite de plus réduit le nombre de victoires prises en compte dans ton bilan" } : { b: "0 pt perdu", t: hi != null && hi >= me ? "Une défaite contre un joueur de ton échelon ou au-dessus ne retire rien" : "Elle ne change pas ton bilan" }));
+        if (bTx && imp.length && /^\+/.test(imp[imp.length - 1].b) && imp[imp.length - 1].t.indexOf("bonus championnat") < 0) imp[imp.length - 1].t += bTx;
       } catch (e) {}
       var nx = c.proj.next;
       imp.push(c.proj.status === "montee" ? { b: lab(c.proj.projected), t: "Tu montes le " + fdate(c.proj.release) + " si rien ne bouge" } : { b: nx.total + " / " + nx.norme, t: "Bilan " + nx.label + " : " + (nx.total >= nx.norme ? (nx.winAtLevel ? "c'est bon" : "il te faut une victoire contre un " + nx.label) : "il te manque " + (nx.norme - nx.total) + " pts") });
@@ -19596,11 +19610,37 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { cl: "r", tag: "Il sert pour le set", t: "Rien à perdre.", s: "Avance en retour et fais-le jouer" + (mine.length >= 2 && !wn ? " : sur son service, tu n'as pas encore pris de jeu dans ce set (0 sur " + mine.length + ")" : "") + "." + (sw > sl ? " Et même s'il le gagne, tu as déjà un set." : "") }; }
     if (brokeLast && me) return { cl: "y", tag: "Confirme le break", t: "Le jeu le plus important du set.", s: "Juste après un break, sers simple : 1re au corps, une balle de plus, pas de risque. C'est là qu'on perd souvent l'avance." };
     var run = 0; for (var i = gs.length - 1; i >= 0 && gs[i].w === lg.w; i--) run++;
+    if (lg && !lg.w && run >= 3 && L.pTag === "Casse son rythme") return { cl: "r", tag: "Change une chose", t: run + " jeux de suite pour lui.", s: "Ce que tu fais ne marche pas : change une seule chose. Plus de hauteur et de marge, ou monte sur la 1re balle courte." }; // 4.100.10 : pas deux fois la même consigne
     if (lg && !lg.w && run >= 3) { var rtw = rtWatch(); return { cl: "r", tag: "Casse son rythme", t: "Il enchaîne " + run + " jeux.", s: rtw ? "Ta routine : « " + rtw[0] + ". " + rtw[1] + ". » Puis 1re balle au centre, fais-le jouer un coup de plus." : "Prends ton temps entre les points, 1re balle au centre, fais-le jouer un coup de plus." }; } // 4.89.0 : avec ta routine, tes mots
+    if (lg && lg.w && run >= 3 && L.pTag === "Ne change rien") return { cl: "g", tag: "Garde la main", t: run + " jeux d'affilée.", s: "Le moment où on se relâche, c'est maintenant : chaque point se joue comme à 0-0." };
     if (lg && lg.w && run >= 3) return { cl: "g", tag: "Ne change rien", t: run + " jeux d'affilée pour toi.", s: "Même plan, même rythme : c'est lui qui doit trouver une solution." + (A.brk[0] ? " Tu l'as breaké " + plural(A.brk[0], "fois", "fois") + " et ton service tient (" + A.held[0] + " sur " + A.held[1] + ")." : "") };
     if (L.pTag !== "Il lit ton service" && A.held[1] >= 3 && A.held[1] - A.held[0] >= 2 && (A.held[1] - A.held[0]) * 10 >= A.held[1] * 4) return { cl: "r", tag: "Il lit ton service", t: "Breaké " + (A.held[1] - A.held[0]) + " fois sur " + A.held[1] + ".", s: "Varie : au corps, dans le T, slice large. Et une 1re balle de plus, quitte à ralentir." };
     if (L.pTag !== "Ton retour fait mal" && A.brk[0] >= 2) return { cl: "g", tag: "Ton retour fait mal", t: "Tu l'as breaké " + A.brk[0] + " fois.", s: "Garde la même position en retour, et remets en jeu long : il doute." };
-    return { cl: "n", tag: me ? "Tu sers" : "Il sert", t: st.a + "-" + st.b + ", un jeu à la fois.", s: me ? "Ta routine avant chaque 1re balle, une cible simple." : "En retour : de la marge, en profondeur, au centre." };
+    return mdCalm(st, A, me, L);
+  }
+  // 4.100.10 (Yann, 4/12 : « à chaque fois qu'il prend son service tu me dis la même chose ») : quand rien de marquant, le conseil suit le score
+  // (mené, devant, égalité au début ou en fin de set, services tenus) et ne répète jamais le précédent mot pour mot
+  function mdCalm(st, A, me, L) {
+    var a = st.a, b = st.b, sc = a + "-" + b, n = a + b, set = A.games.filter(function (g) { return g.set === st.set; });
+    var hisH = set.filter(function (g) { return g.srv === 1; }), hisHeld = hisH.filter(function (g) { return !g.w; }).length;
+    var myS = set.filter(function (g) { return g.srv === 0; }), myHeld = myS.filter(function (g) { return g.w; }).length, c = [];
+    if (me) {
+      if (a > b) c.push(["Tu sers devant", sc + " : ton service, c'est ton avance.", "1re balle d'abord, une cible simple. Pas de cadeau, pas de risque inutile."]);
+      if (b > a) c.push(["Tu sers mené", sc + " : tiens ton jeu, le break viendra.", "1re au corps, une balle de plus. Le reste se joue sur son service."]);
+      if (myS.length >= 2 && myHeld === myS.length) c.push(["Ton service tient", plural(myHeld, "jeu de service tenu", "jeux de service tenus") + " sur " + myS.length + ".", "Même routine, même cible : ne change rien qui marche."]);
+      if (a === b && n >= 6) c.push(["Ça se serre", sc + " : le jeu de service qui compte.", "Ta routine, 1re balle au centre, et joue le point d'après, pas le score."]);
+      if (a === b && n < 6) c.push(["Tu sers", sc + ", un jeu à la fois.", n ? "Varie tes cibles dès maintenant : au corps, au T. Il ne doit pas s'installer." : "Ta routine avant chaque 1re balle, une cible simple."]);
+      c.push(["Tu sers", sc + ", un jeu à la fois.", "Ta routine avant chaque 1re balle, une cible simple."], ["Tu sers", sc + " : 1re balle d'abord.", "Mieux vaut une 1re à 80 % qui passe qu'une bombe dans le filet."]);
+    } else {
+      if (b > a) c.push(["Il sert devant", sc + " : un break suffit pour revenir.", "Retour long au centre, et fais-le jouer : c'est lui qui doit conclure."]);
+      if (a > b) c.push(["Il sert mené", sc + " : la pression est sur lui.", "Tu joues libéré : retour profond, et attaque sa 2e balle."]);
+      if (hisH.length >= 3 && hisHeld === hisH.length) c.push(["Il tient tout", plural(hisHeld, "jeu de service tenu", "jeux de service tenus") + " pour lui.", "Change quelque chose en retour : un pas en arrière sur sa 1re, un pas dans le court sur sa 2e."]);
+      if (a === b && n >= 6) c.push(["Ça se serre", sc + " : chaque point sur son service le met sous pression.", "Remets tout en jeu, profond : à ce score, c'est lui qui doit prendre les risques."]);
+      if (a === b && n < 6) c.push(["Il sert", sc + " : lis son service.", "Où sert-il sur les points importants ? Note-le, tu t'en serviras à 30-30."]);
+      c.push(["Il sert", sc + ", un jeu à la fois.", "En retour : de la marge, en profondeur, au centre."], ["Il sert", sc + " : fais-le jouer.", "Un retour de plus dans le court, et c'est lui qui doute."]);
+    }
+    var pick = c.filter(function (x) { return x[2] !== (L && L.pS); })[0] || c[0];
+    return { cl: "n", tag: pick[0], t: pick[1], s: pick[2] };
   }
   function mdSeg(a, items) { return '<div class="md-seg' + (items.some(function (x) { return x.s; }) ? " two" : "") + '" role="group">' + items.map(function (x) { return '<button class="' + (x.on ? "on " : "") + (x.k || "") + '" data-a="' + a + '" data-v="' + esc(String(x.v)) + '" aria-pressed="' + !!x.on + '">' + (x.s ? "<b>" + esc(x.l) + "</b><small>" + esc(x.s) + "</small>" : esc(x.l)) + "</button>"; }).join("") + "</div>"; }
   function mdFrise(st, n0) { var si = st.set, gs = st.A.games.filter(function (g) { return g.set === si; }); return '<div class="md-g">' + gs.map(function (g) { return '<i class="' + (g.w ? "w" : "l") + (g.srv === 0 ? " s" : "") + (n0 && st.A.games.indexOf(g) < n0 ? " ph" : "") + '"></i>'; }).join("") + '<i class="n"></i></div>'; }
@@ -19634,8 +19674,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (brkW && holds) return { g: 1, m: "surpris", b: "Break, puis service tenu : " + sc + " !", p: (pv.next === 1 ? Il + " sert pour rester dans le set. Toi, tu joues libéré : la pression est sur " + (L.oppSexe === "F" ? "elle" : "lui") + "." : "Continue : tu tiens les commandes.") };
     if (brkW) return { g: 1, m: "surpris", b: "Break ! " + sc + ".", p: "Maintenant, confirme-le : premier service, jeu simple." };
     if (brkL) return { g: 0, m: "reflexion", b: Il + " t'a breaké, " + sc + ".", p: "Un break, pas un set. On va le chercher sur son service." };
-    if (holds) return { g: 1, m: "joie", b: "Service tenu, " + sc + ".", p: "Tranquille. On continue comme ça." };
-    return { g: 2, m: "repos", b: "Son service, c'était prévu : " + sc + ".", p: "Le break viendra : fais-le jouer." };
+    // 4.100.10 : la réaction dit où tu en es (devant, mené, égalité), plus la même phrase à chaque jeu de service
+    if (holds) return { g: 1, m: "joie", b: "Service tenu, " + sc + ".", p: a > b ? "Tu gardes l'avance." : b > a ? "Tu restes au contact : le break peut venir sur le sien." : a + b >= 8 ? "Chacun le sien, et on arrive au bout du set." : "Chacun le sien pour l'instant." };
+    return { g: 2, m: "repos", b: (b > a ? Il + " tient, " : a > b ? Il + " tient son service, " : "Chacun son service, ") + sc + ".", p: a > b ? "Tu es toujours devant : c'est " + (L.oppSexe === "F" ? "elle" : "lui") + " qui court après." : b > a ? "Un break suffit pour revenir : fais-" + (L.oppSexe === "F" ? "la" : "le") + " jouer." : a + b >= 8 ? "À ce score, un seul point de retour peut tout changer." : "Le break viendra : fais-" + (L.oppSexe === "F" ? "la" : "le") + " jouer." };
   }
   // Ton match en 3 moments, lus dans les jeux (même calcul que la fiche : MonteePlay.games)
   function mdMoments(A, won) {
@@ -19903,7 +19944,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mdPush(L, wins) { var G = L.G, before = MonteePlay.games(G).n, last = []; L.hist = (L.hist || []).concat([JSON.stringify(G)]).slice(-30);
     wins.forEach(function (w) { var cur = MonteePlay.gameState(G); if (cur.setOver) G.s.push({ g: "" }); G.s[G.s.length - 1].g += w ? "1" : "0"; last.push(before + last.length); });
     L.last = last; }
-  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; // le même constat de tout le match ne revient pas deux changements de côté de suite
+  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; L.pS = L.cue.s; // le même constat de tout le match ne revient pas deux changements de côté de suite
     var st = mdState(); L.cueAt = Date.now(); L.cueLen = st.setOver ? 120 : 90; save(); render(); clearInterval(mdTimer); mdTimer = setInterval(mdTick, 1000); }
   // 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné », en tête de la fiche. Une phrase, deux images qui la prouvent,
   // les raisons classées par jeux coûtés. Puis tes moments clés, dans l'ordre. Gratuit : c'est ce match.
@@ -26420,7 +26461,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", r = (pool ? t.pool : t.rounds)[+el.dataset.i]; if (!r) return;
       var rk = pool ? (r.rankNow || r.rank) : trRk(r); // 4.21.1 : son classement officiel du jour du match
-      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk) || 0; // les points, mesurés avant que le match n'entre dans le bilan
+      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk, TR_KIND) || 0; // les points, mesurés avant que le match n'entre dans le bilan
       r.res = el.dataset.v; trMatchSync(t, r, pool); save(); haptic(r.res === "V" ? "success" : "light");
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);
