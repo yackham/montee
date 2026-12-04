@@ -8801,6 +8801,9 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .mx-r .chev { transition: transform .2s; }
 .mx-r.on .chev { transform: rotate(90deg); }
 
+/* 4.100.2 (Yann, 4/12) : la partie vide des anneaux se voit mieux, sur la lueur comme sur le fond (encre translucide, donc juste dans les 12 thèmes) */
+.r3-tr { stroke: color-mix(in srgb, var(--ink) 16%, transparent); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
