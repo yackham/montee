@@ -8551,6 +8551,15 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .kp-ri.ko { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--n-ko, var(--terre)) 16%, transparent); }
 .kp-ri.q { color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 
+/* 4.96 : le format d'un exercice de groupe (score, qui tourne, contrainte, attente) : encart doux, lignes à plat */
+.sj-fm { display: flex; flex-direction: column; background: var(--chip); border-radius: 16px; padding: 4px 14px 2px; margin: 4px 0 2px; }
+.sj-fmh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 4px; }
+.sj-fmh .sj-k { margin: 0; }
+.sj-fmn { font-size: 12px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 99px; padding: 3px 9px; white-space: nowrap; }
+.sj-fmt { font-size: 15px; font-weight: 800; padding-bottom: 8px; }
+.sj-fmr { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; }
+.sj-fmr .k { flex: 0 0 78px; font-weight: 700; color: var(--muted); font-size: 12.5px; padding-top: 1px; }
+.sj-fmr > span:last-child { flex: 1; min-width: 0; color: var(--ink); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
