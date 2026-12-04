@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.10",
+    VERSION: "4.100.11",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1943,7 +1943,7 @@
   // 3.46 (Yann) : « Ce qui arrive » : une frise horizontale de tout ce qui vient (tours, poule, matchs prévus, sortie du classement)
   var FR_REL = svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', 2.2);
   function friseItems() {
-    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (t && t.name) || ""; var g = trGain(rk, "tournoi") /* 4.100.5 : sans bonus championnat, comme la frise de la poule et la fiche */, p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ return [g > 0 ? "+" + g + " pts" : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
+    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (t && t.name) || ""; var g = trGain(rk, "tournoi") /* 4.100.5 : sans bonus championnat, comme la frise de la poule et la fiche */, p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ var bn = champNextBonus(t); return [g > 0 || bn > 0 ? rkPtsB(g || 0, bn) : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
     toursAll().filter(function (t) { return !tourOver(t); }).forEach(function (t) {
       var href = "#/tournoi/" + t.id, short = t.name || "Épreuve", n0 = out.length;
       if (t.wait) { if (t.from && t.from >= td) out.push({ d: t.from, t: t, href: href, title: short, sub: "liste d'attente", dim: 1 }); return; }
@@ -2066,7 +2066,7 @@
       (t.rounds || []).forEach(function (r, i) { if (r.res || !r.opp || !r.opp.tid || (r.day && r.day < td)) return; var id = String(r.opp.tid);
         add({ id: id, name: r.opp.name, rank: rkNow(r.opp), hit: r.opp.hit || hitOf(id, r.opp.name, r.opp.rank), day: r.day || "", time: r.time || "", lab: trLab(i) }); });
       (t.pool || []).forEach(function (x) { if (x.res || !x.tid || (x.day && x.day < td)) return; var id = String(x.tid);
-        add({ id: id, name: x.name, rank: x.rankNow || x.rank, hit: x.hit || hitOf(id, x.name, x.rank), day: x.day || "", time: x.time || "", lab: "Poule", sim: x.sim || null }); });
+        add({ id: id, name: x.name, rank: x.rankNow || x.rank, hit: x.hit || hitOf(id, x.name, x.rank), day: x.day || "", time: x.time || "", lab: "Poule", sim: x.sim || null, bon: champNextBonus(t) }); });
     }); } catch (e) {}
     try { plans().forEach(function (pl) { if (dGap(pl.day) < 0 || (pl.tour && tourOf(pl.tour))) return; var id = String(pl.id || ""); if (!(S.scout || {})[id] && !/^\d+$/.test(id)) return;
       add({ id: id, name: pl.name, rank: pl.rank, pl: pl, hit: hitOf(id, pl.name, pl.rank), day: pl.day, time: pl.time || "", lab: "Match prévu" }); }); } catch (e) {}
@@ -2134,9 +2134,10 @@
   function paMoveHtml(o) {
     var mv = o.sim ? rkMove(simProj(o.sim, o.rank)) : rkMoveOf(o.id, o.rank); if (!mv) return "";
     var up = mv.dir === "up", hd = (up ? "Monte " : "Descend ") + lab(mv.proj) + " " + rkRelLab(mv), tx;
-    if (o.day && o.day >= mv.relI) tx = "Ton match a lieu après : ta victoire vaudra " + rkPts(mv.g1) + (mv.g0 !== mv.g1 ? " au lieu de " + rkPts(mv.g0) : "") + (up && mv.perf ? ", ce serait une perf" : "") + ".";
-    else if (o.day) tx = "Ton match a lieu avant : ta victoire vaut encore " + rkPts(mv.g0) + ".";
-    else tx = "Si ton match a lieu ce jour-là ou après : " + rkPts(mv.g1) + (mv.g0 !== mv.g1 ? " au lieu de " + rkPts(mv.g0) : "") + ".";
+    var B = o.bon || 0;
+    if (o.day && o.day >= mv.relI) tx = "Ton match a lieu après : ta victoire vaudra " + rkPtsB(mv.g1, B) + (mv.g0 !== mv.g1 ? " au lieu de " + rkPts(mv.g0) : "") + (up && mv.perf ? ", ce serait une perf" : "") + ".";
+    else if (o.day) tx = "Ton match a lieu avant : ta victoire vaut encore " + rkPtsB(mv.g0, B) + ".";
+    else tx = "Si ton match a lieu ce jour-là ou après : " + rkPtsB(mv.g1, B) + (mv.g0 !== mv.g1 ? " au lieu de " + rkPts(mv.g0) : "") + ".";
     return '<span class="rkm-pa"><b class="' + (up ? "up" : "dn") + '">' + esc(hd) + "</b> " + esc(tx) + "</span>";
   }
   function paRowHtml(o, n, p, lock) {
@@ -3379,6 +3380,17 @@
     if (sx && my && (/^F/i.test(sx) ? "F" : "H") !== (/^F/i.test(my) ? "F" : "H")) return null;
     return rkMove(simProj(sc.sim, rank || (sc.profil && sc.profil.classement) || (sc.hit && sc.hit.rank) || ""));
   }
+  // 4.100.11 (Yann : « Yohann vient de ma poule, sa victoire me rapporte le bonus ») : le bonus championnat qu'une victoire À VENIR
+  // dans cette épreuve prendrait (indivs, place libre dans les 3 ou 5 meilleurs sur 12 mois), lu dans le moteur (E.champBonuses), et le
+  // libellé commun « +20 pts +20 bonus » (le même que l'Activité pour une victoire jouée).
+  function champNextBonus(t) {
+    if (!t || t.kind !== "champ") return 0;
+    try { var c = ctx(), nx = c.proj.next; if (!nx) return 0; var rel = c.opts.release || E.nextRelease(today());
+      var fk = { id: "_nb", date: E.iso(today()), result: "V", kind: "champ", oppRank: "15/2", comp: t.name || "" };
+      var x = E.champBonuses(E.windowMatches(allMatches().concat([fk]), rel, today()), nx.calc).filter(function (b) { return b.m === fk; })[0];
+      return x && x.on ? x.pts : 0; } catch (e) { return 0; }
+  }
+  function rkPtsB(g, b) { return rkPts(g) + (b > 0 ? " +" + b + " bonus" : ""); }
   function rkPts(g) { return (g > 0 ? "+" + g : "0") + " pt" + (Math.abs(g) > 1 ? "s" : ""); }
   function rkRelLab(mv) { return JOURS[mv.rel.getDay()] + " " + dN(mv.rel) + " " + MOIS_L[mv.rel.getMonth()]; }
   var RKM_UP = svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.6), RKM_DN = svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 2.6);
