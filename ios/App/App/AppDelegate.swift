@@ -8,6 +8,7 @@ import HealthKit
 import StoreKit
 import WidgetKit
 import WatchConnectivity
+import Vision
 import EventKit
 import EventKitUI
 import ActivityKit
@@ -961,6 +962,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setBars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "askReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
@@ -2391,4 +2393,33 @@ final class NatPickerVC: UIViewController, UIAdaptivePresentationControllerDeleg
     }
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) { finish(false, "", "") }
+}
+
+
+// MARK: - 4.89.0 (Yann, 4/12) : lire le texte d'une capture (votes d'un sondage WhatsApp), SUR le téléphone (Vision d'Apple, sans serveur)
+// Renvoie les lignes avec leur cadre en proportion de l'image, origine en haut à gauche : { lines: [{ t, x, y, w, h }], W, H }
+extension TenupPlugin {
+    @objc func readText(_ call: CAPPluginCall) {
+        let b64 = call.getString("base64") ?? ""
+        guard let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters), let img = UIImage(data: data), let cg = img.cgImage else {
+            call.reject("image"); return
+        }
+        let req = VNRecognizeTextRequest { request, error in
+            if let error = error { call.reject("ocr", nil, error); return }
+            var out: [[String: Any]] = []
+            for case let obs as VNRecognizedTextObservation in (request.results ?? []) {
+                guard let best = obs.topCandidates(1).first else { continue }
+                let b = obs.boundingBox
+                out.append(["t": best.string, "x": Double(b.origin.x), "y": Double(1 - b.origin.y - b.size.height), "w": Double(b.size.width), "h": Double(b.size.height)])
+            }
+            call.resolve(["lines": out, "W": cg.width, "H": cg.height])
+        }
+        req.recognitionLevel = .accurate
+        req.usesLanguageCorrection = false
+        req.recognitionLanguages = ["fr-FR", "en-US"]
+        DispatchQueue.global(qos: .userInitiated).async {
+            do { try VNImageRequestHandler(cgImage: cg, orientation: .up, options: [:]).perform([req]) }
+            catch { call.reject("ocr", nil, error) }
+        }
+    }
 }

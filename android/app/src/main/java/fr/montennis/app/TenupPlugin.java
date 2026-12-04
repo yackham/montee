@@ -247,6 +247,36 @@ public class TenupPlugin extends Plugin {
         }
     }
 
+    @PluginMethod
+    // 4.89.0 (Yann, 4/12) : lire le texte d'une capture (votes d'un sondage WhatsApp), SUR le téléphone (ML Kit, sans serveur).
+    // Renvoie les lignes avec leur cadre en proportion de l'image : { lines: [{ t, x, y, w, h }], W, H }
+    public void readText(final PluginCall call) {
+        try {
+            String b64 = call.getString("base64", "");
+            byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            final android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp == null) { call.reject("image"); return; }
+            final int W = bmp.getWidth(), H = bmp.getHeight();
+            com.google.mlkit.vision.text.TextRecognizer rec = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+            rec.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bmp, 0))
+                .addOnSuccessListener(text -> {
+                    com.getcapacitor.JSArray out = new com.getcapacitor.JSArray();
+                    for (com.google.mlkit.vision.text.Text.TextBlock b : text.getTextBlocks()) {
+                        for (com.google.mlkit.vision.text.Text.Line l : b.getLines()) {
+                            android.graphics.Rect r = l.getBoundingBox(); if (r == null) continue;
+                            JSObject o = new JSObject();
+                            o.put("t", l.getText());
+                            o.put("x", (double) r.left / W); o.put("y", (double) r.top / H);
+                            o.put("w", (double) r.width() / W); o.put("h", (double) r.height() / H);
+                            out.put(o);
+                        }
+                    }
+                    JSObject res = new JSObject(); res.put("lines", out); res.put("W", W); res.put("H", H); call.resolve(res);
+                })
+                .addOnFailureListener(e -> call.reject("ocr", e));
+        } catch (Exception e) { call.reject("ocr", e); }
+    }
+
     /** Carte du mois : image PNG (base64) partagée avec le sélecteur Android (Instagram, WhatsApp, Galerie…). */
     @PluginMethod
     public void shareImage(final PluginCall call) {
