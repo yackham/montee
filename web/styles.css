@@ -8647,6 +8647,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 2e tour : cartes de « Ce que disent tes chiffres » neutres, la couleur reste sur le titre */
 .sv-read.rd-bad, .sv-read.rd-mid, .sv-read.rd-good { background: var(--card); }
 .serve-card .sv-reads .sv-read { background: var(--chip); }
+/* 3e passe (Yann, 4/12) : une seule carte en vedette par écran, la plus importante (même lueur que .mt-life) */
+.card.cr3, .card.as-c, .card.pj-reps { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%), var(--card); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
