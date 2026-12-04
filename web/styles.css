@@ -8812,6 +8812,49 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .sheet .gp-enc .gp-own { margin-top: 0; padding-bottom: 14px; }
 .sheet .gp-enc .kp-eh span { display: inline-flex; align-items: center; gap: 8px; }
 
+/* 4.100.13 (Yann, 4/12, piste B « Le comparatif ») : page Montée+ en comparatif Gratuit / Montée+, un seul bouton fixe, sans onglets */
+.sup-hero.spc-hero { padding: 20px; }
+.sup-hero .spc-h { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; max-width: 300px; }
+.spc-card { gap: 4px; }
+.spc-tab { display: flex; flex-direction: column; }
+.spc-r { display: grid; grid-template-columns: minmax(0, 1fr) 80px 96px; align-items: stretch; }
+.spc-r > span { display: flex; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.35; color: var(--ink); }
+.spc-r > span:nth-child(n+2) { justify-content: center; text-align: center; padding: 11px 4px; font-size: 13px; }
+.spc-r > span:nth-child(2) { color: var(--muted); }
+.spc-r > .spc-p { background: var(--balle-soft); color: var(--acc-ink); font-weight: 700; border-top-color: transparent; }
+.spc-hd > span { border-top: 0; padding: 6px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.spc-hd > span:nth-child(2) { color: var(--muted); }
+.spc-hd > .spc-p { border-radius: 12px 12px 0 0; padding-top: 10px; font-size: 12px; }
+.spc-last > .spc-p { border-radius: 0 0 12px 12px; }
+.spc-ok { font-style: normal; font-size: 16px; font-weight: 900; }
+.spc-no { font-style: normal; color: var(--muted); }
+.spc-card .sup-all { margin-top: 8px; }
+.spc-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.spc-t { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); font: inherit; text-align: left; }
+.spc-t.on { background: var(--balle-soft); }
+.spc-t i { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.spc-t.on i { color: var(--acc-ink); }
+.spc-t b { font-size: 16px; }
+.spc-t strong { font-size: 22px; letter-spacing: -.02em; }
+.spc-t small { font-size: 13px; color: var(--muted); }
+.spc-ck { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; background: var(--line); color: var(--card); }
+.spc-t.on .spc-ck { background: var(--acc-ink); }
+.sup-vie.on { color: var(--acc-ink); font-weight: 700; }
+.spc-tl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative; padding-top: 6px; }
+.spc-tl::before { content: ""; position: absolute; top: 11px; left: 6px; right: 12%; height: 2px; background: var(--line); }
+.spc-tl > div { display: flex; flex-direction: column; gap: 3px; position: relative; }
+.spc-tl > div::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--line); margin-bottom: 6px; }
+.spc-tl > div.on::before { background: var(--acc-ink); }
+.spc-tl small { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.spc-tl b { font-size: 14px; line-height: 1.3; color: var(--ink); }
+.spc-links { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+.spc-links .linkbtn { font-size: inherit; padding: 0; }
+.sup-bar.spc-dock { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 16px calc(12px + var(--sab)); background: var(--bg); box-shadow: 0 -8px 24px rgba(0,0,0,.14); }
+.sup-bar.spc-dock .btn { width: 100%; max-width: 456px; margin: 0 auto; min-height: 54px; font-size: 17px; }
+.sup-bar.spc-dock small { text-align: center; }
+.screen:has(.spc-dock) { padding-bottom: calc(130px + var(--sab)); }
+.spc-t i { padding-right: 24px; }
+@media (max-width: 360px) { .spc-r { grid-template-columns: minmax(0, 1fr) 66px 84px; } .spc-r > span { font-size: 13px; } .spc-r > span:nth-child(n+2) { font-size: 12px; } .sup-hero .spc-h { font-size: 23px; } }
 /* 4.100.12 (Yann, maquette validée 4/12) : Activité > Entraînements allégé : encart « Ce que ça t'apporte » + encart « Tes séances » */
 .trs-r { display: flex; align-items: center; gap: 10px; font: inherit; }
 .trs-r .grow { min-width: 0; }
@@ -8936,5 +8979,6 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
 
 

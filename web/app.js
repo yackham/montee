@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.12",
+    VERSION: "4.100.13",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1028,7 +1028,7 @@
     // un seul tap pour revenir à l'accueil ou au palmarès. Pas sur les formulaires de saisie.
     var DEEP = ["badges", "saison", "chantier", "jeu", "double", "simu", "carte", "soutenir", "joueur", "moi", "adversaire", "niveau", "service", "victoires", "gagner", "competiteur", "tournoi", "tournois", "trouver", "dispos", "objectif", "projection", "materiel", "semaine", "tenup", "profil", "reglages", "notifs", "equipe", "rencontre", "donnees", "methode", "apropos"];
     var deepOk = DEEP.indexOf(parts[0]) >= 0 || (parts[0] === "match" && parts[1] && parts[1] !== "new");
-    if (deepOk && html.indexOf('class="tabbar"') < 0 && S.onboarded && !(parts[0] === "profil" && UI.profEdit)) {
+    if (deepOk && html.indexOf('class="tabbar"') < 0 && html.indexOf("spc-dock") < 0 && S.onboarded && !(parts[0] === "profil" && UI.profEdit)) {
       var sec = { badges: "courbes", chantier: "palmares", joueur: "faf", moi: "faf", coach: "courbes", competiteur: "courbes", adversaire: "palmares", match: "palmares", niveau: "courbes", service: "courbes", victoires: "home", gagner: "courbes", competiteur: "courbes", tournoi: "home", saison: "home", tournois: "palmares", projection: "home", simu: "home", carte: "home", objectif: "home", soutenir: "home" }[parts[0]] || UI.lastTab || "home";
       html = html.replace('<div class="screen', '<div class="screen has-tabs') + tabbar(sec); // 3.50.1 : aussi « screen ins-scr », « screen tm-scr »… (sinon le bas de page passe sous les onglets)
     }
@@ -11408,7 +11408,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     out += sec("Et aussi");
     out += row({ ic: "who", ey: "Ton profil de compétiteur", t: P && P.title ? (open ? esc(P.title) : "Ton portrait : " + esc(String(P.title).replace(/\.$/, ""))) : "Ton portrait de compétiteur", s: "7 compétences, ce qui te coûte des points, ton rapport de scouting." });
     out += row({ ic: "prof", ey: "Le point pour ton prof", t: "Ton mois en un message", s: "Tes matchs, tes chiffres, tes séances : envoyé par Messages, WhatsApp ou Mail." });
-    return { html: out, n: n, has: has, pl: pl, rows: RM, cp: cp };
+    return { html: out, n: n, has: has, pl: pl, rows: RM, cp: cp, ch: ch };
   }
   function plusFree() {
     var L = ["Ton classement calculé, ta projection, tes points à défendre", "Tes chances contre chaque adversaire et le face-à-face", "L'idée de ton plan de match, ses 3 mots clés et tes objectifs de jeu", "Tes épreuves, ta poule, tes équipes, tes défis", "1 match complet par mois : le plan" + (IOS ? ", ta montre" : "") + " et le suivi de tes objectifs"];
@@ -11437,45 +11437,45 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.2.4 (passe 2) : Ace se pose sur la carte, et 2 preuves tirées de tes matchs
     // 4.54.0 (Yann, 1/12, règle 3 « le gratuit d'abord ») : le titre dit que Montée reste gratuite, la liste du gratuit vient juste après,
     // puis « En plus, avec Montée+ ». Plus de pastilles de preuve ni de « chiffres cachés ».
-    var proof = "";
-    s += '<div class="card sup-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + "</span><b>" +
-      supHeroT() + '</b><span class="small">' +
-      "Ace te dit qui viser, comment le jouer et tes chances de monter, match après match. Ton classement et ta projection restent gratuits." + "</span>" + proof + "</div>";
-    // 4.87.0 (Yann, maquette M5 validée le 3/12) : ce que Montée+ ajoute d'abord, le gratuit juste dessous (avant : le gratuit d'abord, règle du 1/12)
-    s += '<span class="eyebrow sup-more-h">En plus, avec Montée+</span><div class="card pw-list">' + R.html + "</div>";
-    s += plusFree();
+    // 4.100.13 (Yann, 4/12, piste B « Le comparatif ») : la page dit d'abord que Montée reste gratuite, puis compare Gratuit / Montée+
+    // ligne à ligne avec les vraies limites du code ; un seul choix de formule, l'essai en 3 étapes, un seul bouton fixe, sans onglets.
+    s += '<div class="card sup-hero spc-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + '</span><b class="spc-h">Montée reste gratuite. Montée+ va plus loin.</b><span class="small">Tout ce qui sert à jouer reste gratuit. Montée+ ajoute Ace en entier' + (IOS ? ", ta montre à chaque match" : "") + " et les habillages.</span></div>";
+    var ok = '<i class="spc-ok" aria-label="Oui">✓</i>', no = '<i class="spc-no" aria-label="Non">–</i>', ch = R.ch;
+    var CMP = [
+      ["Ton classement et ta projection", ok, ok],
+      ["Tes chances contre chaque adversaire", ok, ok],
+      ["Tes épreuves, ta poule, tes équipes", ok, ok],
+      ["Ton plan de match", "L'idée et 3 mots clés", "Complet, avec le plan B"],
+      ["Les analyses d'Ace", "3 par mois", "Toutes"]
+    ];
+    if (IOS) CMP.push(["Ta montre en match", "1 par mois", "Chaque match"]);
+    CMP.push(["Tes chances de " + (ch && ch.down ? "te maintenir" : "monter"), no, ch ? esc(Math.round(ch.p * 100) + " % pour " + lab(ch.target)) : ok]);
+    CMP.push(["Ton cap avant la sortie", no, ok], ["Ton profil de compétiteur", no, ok], ["Joueurs suivis", "3", String(FOL_MAX)], ["Profils d'enfants ou de proches", String(KID_FREE), String(KID_MAX)], ["Habillages", "3", "Les 12"]);
+    s += '<div class="card spc-card"><div class="spc-tab" role="table" aria-label="Gratuit et Montée+"><div class="spc-r spc-hd" role="row"><span role="columnheader"></span><span role="columnheader">Gratuit</span><span role="columnheader" class="spc-p">Montée+</span></div>' +
+      CMP.map(function (r, i) { return '<div class="spc-r' + (i === CMP.length - 1 ? " spc-last" : "") + '" role="row"><span role="rowheader">' + esc(r[0]) + '</span><span role="cell">' + r[1] + '</span><span role="cell" class="spc-p">' + r[2] + "</span></div>"; }).join("") + "</div>" +
+      '<details class="mo-g sup-all" data-mo="plusD"' + (UI.moOpen && UI.moOpen.plusD ? " open" : "") + '><summary class="mo-s"><span class="mo-t"><b>Le détail, avec tes matchs</b></span><span class="mo-c">' + I.next + '</span></summary><div class="pw-list">' + R.html + "</div></details></div>";
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
     UI.supPick = pick;
     // 4.50.0 (Yann, 30/11) : l'abonnement d'abord (Saison, Mensuel) ; l'offre à vie reste en vente, en simple lien discret sous les formules
     var vieP = CONFIG.PRODUCTS.filter(function (p) { return p.id === "plus_vie"; })[0];
-    // 4.79.0 (ami de Yann sur Android, 2/12 : « j'ai l'impression que ça m'abonne à l'année ») : on dit qu'on choisit, et que l'essai vaut pour les deux
-    s += '<div class="sup-q"><b>Choisis ta formule</b><span>' + (supTrial("plus_saison") && supTrial("plus_mois") ? "Le mois offert vaut pour les deux. Tu ne paies qu\'à la fin, et seulement la formule choisie." : "Résiliable à tout moment, tu ne paies que la formule choisie.") + "</span></div>";
-    s += '<div class="plus-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie" || pick === "plus_vie"; }).map(function (p) {
-      var on = pick === p.id, note = p.id === "plus_saison" ? supPerMonth(price(p)) + " par mois · résiliable à tout moment" : p.note;
-      return '<button class="plus-tier' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="pt-rd" aria-hidden="true"></span><span class="pt-l"><b>' + esc(p.name) + (p.best ? ' <i class="pt-tag">Recommandé</i>' : "") + "</b><small>" + esc(note) + '</small></span><span class="pt-r"><b>' + esc(price(p)) + "</b><small>" + esc(p.per) + "</small></span></button>";
+    var subs = CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie"; });
+    s += '<div class="spc-tiers" role="radiogroup" aria-label="Formule">' + subs.map(function (p) {
+      var on = pick === p.id, pm = p.id === "plus_saison" ? supPerMonth(price(p)) : "";
+      return '<button class="spc-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="spc-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><i>" + (p.best ? "Recommandé" : "Le plus souple") + "</i><b>" + esc(p.name) + "</b><strong>" + esc(price(p)) + "</strong><small>" + esc(p.per) + (pm ? " · " + esc(pm) + "/mois" : "") + "</small></button>";
     }).join("") + "</div>";
-    if (vieP && pick !== "plus_vie") s += '<button class="linkbtn sup-vie" data-a="supPick" data-v="plus_vie">Ou payer une seule fois : ' + esc(price(vieP)) + " à vie</button>";
+    if (vieP) s += '<button class="linkbtn sup-vie' + (pick === "plus_vie" ? " on" : "") + '" data-a="supPick" data-v="plus_vie">' + (pick === "plus_vie" ? "Choisi : " + esc(price(vieP)) + " à vie, une seule fois" : "Ou une seule fois : " + esc(price(vieP)) + " à vie") + "</button>";
     var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0], tr = supTrial(cur.id);
     if (tr) {
-      var t0 = today(), tEnd = (function (d) { d.setMonth(d.getMonth() + 1); return d; })(new Date(t0.getTime())) /* 4.86.2 : l'essai d'1 mois des stores = 1 mois calendaire (3 déc. → 3 janv.), pas 30 jours */, tWarn = new Date(tEnd.getTime() - 3 * 864e5), nx = R.pl;
-      s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="pw-tl">' +
-        '<div class="on"><small>Aujourd\'hui</small><b>Tout Montée+ est ouvert</b><span>' + esc(nx ? "Ton plan contre " + nx.name + ", ton cap" + (IOS ? ", ta montre sans limite." : ", tes chances.") : "Ton bilan avec Ace, ton cap, tes plans de match" + (IOS ? ", ta montre sans limite." : ".")) + "</span></div>" +
-        "<div><small>" + esc(fdate(tWarn)) + " · 3 jours avant la fin</small><b>Montée te prévient</b><span>Avec ce que ce mois t'a apporté. Tu décides à ce moment-là.</span></div>" +
-        "<div><small>" + esc(fdate(tEnd)) + "</small><b>1er paiement : " + esc(price(cur)) + " " + (cur.id === "plus_saison" ? "pour la saison" : "pour le mois") + "</b><span>Seulement si tu n'as pas résilié. Résilier pendant l'essai = 0 € : " + (IOS ? "Réglages › ton nom › Abonnements." : "Google Play › Paiements et abonnements.") + "</span></div></div></div>";
+      var t0 = today(), tEnd = (function (d) { d.setMonth(d.getMonth() + 1); return d; })(new Date(t0.getTime())) /* 4.86.2 : l'essai d'1 mois des stores = 1 mois calendaire (3 déc. → 3 janv.), pas 30 jours */, tWarn = new Date(tEnd.getTime() - 3 * 864e5);
+      var dl = function (d) { return esc(fdate(d).replace(/ \d{4}$/, "")); };
+      s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + esc(price(cur)) + " si tu continues</b></div></div></div>";
     }
     if (STORE) {
-      s += '<button class="btn primary sup-cta" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : (cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : (tr ? "Essayer 1 mois offert · " : "S'abonner · ") + esc(cur.name))) + "</button>" +
-        (cur.id !== "plus_vie" ? '<span class="small pw-price">' + (tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu résilies pendant l'essai" : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</span>" : "");
-      s += '<button class="linkbtn" data-a="supRestore" style="align-self:center">Restaurer mes achats</button>';
       s += '<p class="small plus-legal">' + (!IOS ? (cur.id === "plus_vie" ? "Paiement unique par Google Play." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements.") : cur.id === "plus_vie" ? "Paiement unique par l'App Store." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
-      // 4.2.4 (passe 2) : l'essai reste à portée de pouce pendant qu'on lit
-      // 4.80.0 : le choix de la formule est DANS la barre (avant, « Essayer » prenait la Saison sans la montrer)
-      var subs = CONFIG.PRODUCTS.filter(function (p) { return p.id !== "plus_vie"; });
-      s += '<div class="sup-bar sup-bar2"><div class="sup-tabs" role="radiogroup" aria-label="Formule">' + subs.map(function (p) {
-        var on = pick === p.id;
-        return '<button class="sup-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="sup-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><b>" + esc(p.name) + '</b><span class="sup-pr">' + esc(price(p)) + " <small>/ " + esc(p.per.replace(/^par /, "")) + "</small></span><i>" + (p.id === "plus_saison" ? (supPerMonth(price(p)) ? "soit " + esc(supPerMonth(price(p))) + " par mois" : "la plus avantageuse") : "le plus souple") + "</i></button>";
-      }).join("") + '</div><div class="sup-row"><span class="grow"><b>' + (cur.id === "plus_vie" ? "À vie · " + esc(price(cur)) : tr ? "1 mois offert" : esc(cur.name) + " · " + esc(price(cur))) + "</b><small>" + (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · rien à payer avant" : esc(cur.per) + " · résiliable à tout moment") + '</small></span><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (cur.id === "plus_vie" ? "Acheter" : tr ? "Essayer" : "S'abonner") + "</button></div></div>";
-      s += '<p class="small plus-legal"><a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions d\'utilisation</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
+      s += '<p class="small plus-legal spc-links"><button class="linkbtn" data-a="supRestore">Restaurer mes achats</button> · <a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
+      // Un seul bouton, fixé en bas (la barre de la page remplace les onglets : la classe sup-bar garde les pastilles de match à l'écart)
+      s += '<div class="sup-bar spc-dock"><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : cur.id === "plus_vie" ? "Acheter · " + esc(price(cur)) : tr ? "Essayer 1 mois offert" : "S'abonner · " + esc(cur.name)) + "</button><small>" +
+        (cur.id === "plus_vie" ? "Achat unique, sans abonnement" : tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu arrêtes avant le " + dl(tEnd) : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</small></div>";
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
     }
