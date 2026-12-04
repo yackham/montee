@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.94.1",
+    VERSION: "4.94.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4987,7 +4987,7 @@
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." + (al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
     return t + "\n\nConfirmez-moi votre présence.\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montennis.netlify.app";
   }
-  // 4.94.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
+  // 4.94.2 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
   // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
   function kpInvMsg() {
     return "Salut l'équipe 🎾\nJe fais nos compos et nos convocations avec Montée, une app gratuite (iPhone et Android).\n\nBranchée sur votre compte Ten'Up, elle vous montre vos matchs d'équipe, votre classement recalculé après chaque rencontre et ce que chaque match vous rapporte.\n\n👉 montennis.netlify.app";
@@ -16477,7 +16477,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
-    kpInv: function (v) { return kpInvSheet(v); }, // 4.94.1
+    kpInv: function (v) { return kpInvSheet(v); }, // 4.94.2
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
@@ -22308,6 +22308,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   // 4.7 : ce que rapporte une victoire contre le prochain adversaire (le même calcul que la carte « Ton match » d'Ace : coStake)
+  // 4.93 (Yann, maquette validée le 4/12) : « Ta saison » sur la montre : tes perfs, ta plus belle victoire, ta meilleure série.
+  // Un seul calcul : arrSeason (12 mois glissants, classement de l'adversaire au jour du match, isPerf), comme l'arrivée et l'anneau Victoires.
+  function watchSeason() {
+    var c = ctx(), A = arrSeason(c); if (!A.n || !A.v) return null;
+    var cur = c.cur < 0 ? 0 : c.cur;
+    var row = function (m) { var pd = E.parseDate(m.date); return { r: "V", opp: m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "Un " + T.normRank(m.oppRank), rank: T.normRank(m.oppRank || ""), score: m.score || "", d: pd ? fdate(pd) : "" }; };
+    var pf = playedOf(c.proj.matches || []).filter(function (m) { return isPerf(m, cur); })
+      .sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); });
+    var bi = A.best ? E.idx(A.best.oppRank) : null, br = A.best ? T.normRank(A.best.oppRank) : "", ace;
+    if (pf.length) {
+      var same = pf.every(function (m) { return E.idx(m.oppRank) === bi; });
+      ace = pf.length === 1 ? "Ta perf est contre un " + br + ". Ce niveau-là, tu sais le battre." :
+        same ? "Tes " + pf.length + " perfs sont contre des " + br + ". Ce niveau-là, tu sais le battre." :
+        "Ta plus belle perf est contre un " + br + ". Ce niveau-là, tu sais le battre.";
+    } else if (A.best) {
+      var nx = null; try { nx = lab(cur + 1); } catch (e) {}
+      ace = "Ta plus belle victoire est contre un " + br + (bi === cur ? ", ton niveau" : "") + "." + (nx ? " La prochaine marche, c'est un " + nx + "." : "");
+    }
+    var y = today(); y = new Date(y.getFullYear() - 1, y.getMonth(), y.getDate());
+    var be = A.bsEnd ? E.parseDate(A.bsEnd) : null;
+    return { perfs: pf.length, list: pf.slice(0, 5).map(row), best: A.best ? row(A.best) : null, bs: A.bs, bsEnd: be ? fdate(be) : null,
+      since: "depuis le " + fdate(y), ace: ace || null };
+  }
   function watchWinPts() { var o = coUpMatches(30)[0]; if (!o) return null; var st = coStake(o); var pf = false; try { pf = isPerf({ result: "V", oppRank: o.rank || "" }, ctx().cur); } catch (e) {} return st && st.g ? { n: o.name || "", g: st.g, p: pf } : null; } /* 4.73.0 : p = une victoire serait une perf (pastille « ★ Perf » de la montre) */
   // 4.23.1 : LE prochain match (match prévu, tour de tournoi ou match de poule avec un adversaire connu), le plus proche en date.
   // Lu dans « Ce qui arrive » (friseItems), pour que le widget, la montre et l'accueil montrent le même match.
@@ -22436,6 +22459,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.7 : Ace sur la montre (questions du moment et leurs réponses, ce que rapporte le prochain match)
       aceQs: (function () { try { return S.matches.length ? watchAceQs() : []; } catch (e) { return []; } })(),
       winPts: (function () { try { return watchWinPts(); } catch (e) { return null; } })(),
+      tsn: (function () { try { return watchSeason(); } catch (e) { return null; } })(),
       // 4.33 (Yann, maquette validée) : annoter le match depuis la montre (mêmes raisons, surface, lieu et raquette que la feuille de l'iPhone)
       ann: (function () { try { return watchAnnCtx(); } catch (e) { return null; } })(),
       // 4.83 (lot 2) : le match suivi au téléphone, pour que la montre le reprenne au bon score (pas pendant un tie-break : son score se donne à la fin)
