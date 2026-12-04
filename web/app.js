@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.11",
+    VERSION: "4.100.12",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14918,7 +14918,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return { K: K, Z: Z };
   }
-  // 4.100.11 : l'encart résumé (une ligne par carte, chacune ouvre sa feuille DET.trx)
+  // 4.100.12 : l'encart résumé (une ligne par carte, chacune ouvre sa feuille DET.trx)
   var TRX_ORD = ["cal", "te", "tx", "tw", "hr"], TRX_T = { cal: "Tes 8 dernières semaines", te: "Ce que ça change en match", tx: "Ce que tes séances changent", tw: "À travailler", hr: "Ton cardio" };
   function trSumHtml(X) {
     var L = TRX_ORD.filter(function (k) { return X.Z[k] && X.K[k]; });
@@ -21027,7 +21027,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="ob-big">' + (D.approx ? '<span class="ob-ap">≈</span>&#8239;' : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
       "</button>"; // 4.1 (Yann, audit densité) : le chiffre ; barres, inscription la plus rentable et explications dans la feuille
   }
-  // 4.100.11 : feuilles des cartes de l'onglet Entraînements
+  // 4.100.12 : feuilles des cartes de l'onglet Entraînements
   DET.trx = function (k) {
     var X = trainParts(); if (!X || !X.K[k]) return null;
     var tt = k === "hr" && X.Z.hr ? X.Z.hr.t : TRX_T[k] || "Le détail";
