@@ -65,3 +65,29 @@ test("bonus championnat : plafond des 3 meilleurs, ceux déjà pris comptés", (
   assert.strictEqual(A.ch.had, 3);
   assert.ok(!A.rows.some((r) => r.k === "bonus" && r.key === "bonusCh"), "déjà 3 bonus de même valeur : rien de plus");
 });
+// 4.100.3 (Yann, recette 4/12) : la frise de la poule disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55. Les deux étaient justes,
+// mais chaque case de la frise comptait le bonus championnat, qui ne compte qu'une fois (quota des 3 sur 12 mois). Les cases donnent
+// maintenant la victoire seule, sans bonus ; le bonus et le total (le même calcul que la carte, trAllWin) sont dits une fois dessous.
+function loadNote(ms, rank) {
+  const cur = E.idx(rank), opts = { today: new Date(TODAY) };
+  const ctx = () => ({ cur: cur, sex: "H", opts: opts, proj: E.project(ms, cur, "H", opts) });
+  const T = { normRank: (r) => String(r || "").trim() };
+  return new Function("E", "T", "ctx", "today", "allMatches", "rkOn", "trNm", "var TR_KIND = 'champ', TR_COMP = 'Indivs';" + grab("trAllWin") + grab("gainVs") + grab("poolBonusNote") + "return { note: poolBonusNote, all: trAllWin, gainVs: gainVs };")(
+    E, T, ctx, () => new Date(TODAY), () => ms, (x) => x.rank, (n) => n);
+}
+test("frise de la poule : la case = la victoire sans bonus ; bonus et total dits une seule fois, comme la carte", () => {
+  const ms = joueur().concat(["2026-01-10", "2026-02-10"].map((d, i) => ({ id: "c" + i, date: d, result: "V", oppRank: "15/3", kind: "champ", comp: "Indivs", score: "6-4 6-4" })));
+  const F = loadNote(ms, "15/2"), t = poule(["30", "15/4", "15/3"]), A = F.all(t);
+  const o = E.idx("15/3"), seule = F.gainVs(o, "tournoi"), avec = F.gainVs(o);
+  assert.ok(avec > seule, "le bonus championnat est bien hors de la case");
+  const html = F.note(t), bon = E.BAREME.champ(E.project(ms, E.idx("15/2"), "H", { today: new Date(TODAY) }).next.calc).par;
+  assert.ok(html.includes("+" + bon + " de bonus championnat"), html);
+  assert.ok(html.includes("prochaine victoire seulement"), html);
+  assert.ok(html.includes("+" + A.gain + " pts</b> en tout"), html);
+});
+// 4.100.3 : une victoire simulée en indivs seniors+ prend le bonus plafonné à 15, comme « Si tu gagnes tes N matchs » (le nom de l'épreuve suit)
+test("simulateWin : le bonus des indivs seniors+ est plafonné comme dans le bilan", () => {
+  const ms = joueur(), cur = E.idx("15/2"), o = { today: new Date(TODAY), kind: "champ" };
+  const plein = E.simulateWin(ms, cur, "H", E.idx("30"), o).gain, sen = E.simulateWin(ms, cur, "H", E.idx("30"), Object.assign({ comp: "Indivs +35 ans" }, o)).gain;
+  assert.ok(sen <= 15 && sen < plein, plein + " / " + sen);
+});

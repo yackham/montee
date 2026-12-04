@@ -1766,7 +1766,7 @@
     else if (again) { r = again; if (r.mid) r.mid = m.id; if (m.score) r.score = m.score; delete r.pts; }
     else if (poule) { r = { id: uid(), name: m.opp, rank: m.oppRank, day: m.date }; t.pool = (t.pool || []).concat([r]); }
     else { r = { id: uid(), opp: { name: m.opp, rank: m.oppRank }, day: m.date }; t.rounds = (t.rounds || []).concat([r]); }
-    TR_KIND = t.kind === "champ" ? "champ" : "tournoi";
+    TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || "";
     if (m.result === "V") { var rk = r.rank || (r.opp && r.opp.rank) || m.oppRank; r.pts = trGain(rk) || 0; }
     r.res = m.result; r.twin = m.id; r.mx = 1; if (!r.day) r.day = m.date;
     if (!m.comp) m.comp = t.name || ""; if (!m.kindSet && t.kind === "champ") m.kind = "champ";
@@ -1862,6 +1862,9 @@
   }
   var WAIT_P = '<span class="op-wait" role="status" aria-label="Lecture de sa fiche Ten\'Up">' + '<span class="rally-l" aria-hidden="true"><i></i></span>Lecture…</span>';
   var TR_KIND = "tournoi"; // 3.44.2 : en indivs, une victoire rapporte aussi le bonus championnat
+  // 4.100.3 : et le nom de l'épreuve, pour le bonus des indivs seniors+ (15 pts au plus, E.champBonuses lit m.comp). Sans lui, une victoire
+  // simulée prenait le bonus plein (25 au lieu de 15 en 4e série +35 ans) alors que « Si tu gagnes tes N matchs » comptait juste.
+  var TR_COMP = "";
   // 4.75.0 (Yann, 2/12) : SI TU GAGNES TOUT CE QUI RESTE dans une poule, en un seul calcul (E.project avec toutes les victoires d'un coup) :
   // le quota de victoires comptées, le bonus championnat et le bonus sans défaite jouent ensemble, au lieu d'additionner les gains un par un.
   function trAllWin(t) {
@@ -1902,7 +1905,7 @@
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
-  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
+  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.4 : « 18 h » comme partout (avant : « 18:00 »)
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
@@ -1929,7 +1932,7 @@
   // 3.46 (Yann) : « Ce qui arrive » : une frise horizontale de tout ce qui vient (tours, poule, matchs prévus, sortie du classement)
   var FR_REL = svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', 2.2);
   function friseItems() {
-    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; var g = trGain(rk), p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ return [g > 0 ? "+" + g + " pts" : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
+    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (t && t.name) || ""; var g = trGain(rk), p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ return [g > 0 ? "+" + g + " pts" : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
     toursAll().filter(function (t) { return !tourOver(t); }).forEach(function (t) {
       var href = "#/tournoi/" + t.id, short = t.name || "Épreuve", n0 = out.length;
       if (t.wait) { if (t.from && t.from >= td) out.push({ d: t.from, t: t, href: href, title: short, sub: "liste d'attente", dim: 1 }); return; }
@@ -3086,7 +3089,7 @@
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
       if (!m) return;
       used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
-      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
+      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
       // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
       if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
@@ -3340,7 +3343,10 @@
   // 3.44.2 (Montée+) : le bon moment pour jouer chaque adversaire de poule : sa projection Ten'Up à la prochaine sortie,
   // et ce que vaut ta victoire avant / après (faits : points du barème, à ton classement actuel)
   var PLUS_LOCK = function () { return PLUS && !isSup(); };
-  function gainVs(o) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: TR_KIND })).gain; } catch (e) { return null; } }
+  // 4.100.3 (Yann : la frise disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55) : la frise de la poule compte la victoire SEULE,
+  // sans le bonus championnat (kind « tournoi ») : le bonus ne dépend pas du jour du match et ne compte qu'une fois sur le quota des 3,
+  // il est dit une seule fois sous la frise (poolBonusNote). Sans kind : TR_KIND, comme avant.
+  function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
   // 4.12.0 (Yann, maquettes validées le 26/11) : L'ADVERSAIRE QUI VA MONTER OU DESCENDRE. Règle FFT (FAQ Classement FF24-012, Q16-17 et
   // Q21-22) : c'est son classement LE JOUR DU MATCH qui compte, et un match joué le mardi de la sortie ou après compte avec le nouveau
   // classement. Le tableau affiche souvent celui de l'inscription. Une seule fonction pour la fiche, « Je le joue » et « Tes prochains
@@ -3381,7 +3387,7 @@
     (t.pool || []).forEach(function (x, i) {
       if (x.res) return;
       var rk = x.rankNow || x.rank, sp = x.sim ? simProj(x.sim, rk) : null; if (!sp) return;
-      var rel = sp.rel, relI = E.iso(rel), now = gainVs(sp.cur), after = gainVs(sp.proj);
+      var rel = sp.rel, relI = E.iso(rel), now = gainVs(sp.cur, "tournoi"), after = gainVs(sp.proj, "tournoi");
       if (now == null || after == null || dGap(relI) < 0) return;
       var canWait = !end || relI <= end, adv = after - now >= 5 && canWait ? "after" : now - after >= 5 ? "before" : "any";
       out.push({ x: x, i: i, sp: sp, rel: rel, relI: relI, now: now, after: after, adv: adv });
@@ -3441,7 +3447,7 @@
       var pr = E.project(all, cur, sx, o), nx = pr.status === "top" ? cur : pr.projected;
       if (nx < cur && !prot) prot = protAfter(rel); else if (nx > cur) prot = null; // 4.11.8 : une seule règle (protAfter) ; remonter remet le compteur à zéro (FFT, Q14)
       var prevI = i ? out[i - 1].relI : z.relI, lost = all.filter(function (m) { if (m.result !== "V") return false; var d = E.parseDate(m.date); d.setFullYear(d.getFullYear() + 1); var x = E.iso(d); return x > prevI && x <= relI; }).length;
-      out.push({ rel: rel, relI: relI, from: cur, rank: nx, dir: nx > cur ? "up" : nx < cur ? "down" : "same", kept: !!pr.kept, gain: gainVs(nx), lost: lost });
+      out.push({ rel: rel, relI: relI, from: cur, rank: nx, dir: nx > cur ? "up" : nx < cur ? "down" : "same", kept: !!pr.kept, gain: gainVs(nx, "tournoi"), lost: lost });
       cur = nx;
     }
     return out;
@@ -3540,18 +3546,31 @@
     var grid = '<div class="fq" role="group" aria-label="Frise de la poule, du ' + esc(dm(E.parseDate(stI))) + " au " + esc(dm(E.parseDate(endI))) + '"><div class="fq-ax" aria-hidden="true"><span></span><span class="fq-t">' + mo.join("") + "</span><span></span></div>" + rows.join("") + "</div>" +
       '<div class="fq-lg">' + (LG.best ? '<span><i class="best"></i>le meilleur moment</span>' : "") + (LG.ok ? '<span><i class="ok"></i>bon moment</span>' : "") + (LG.poss ? '<span><i class="poss"></i>possible</span>' : "") + (LG.early ? '<span><i class="early"></i>trop tôt</span>' : "") + (LG.lo ? '<span><i class="lo"></i>il vaut moins</span>' : "") +
       (LG.up ? '<span><b class="fq-ar up">↗</b>il monte</span>' : "") + (LG.dn ? '<span><b class="fq-ar dn">↘</b>il descend</span>' : "") + (Object.keys(REL).length ? '<span><b class="fq-rel2"></b>sortie du classement</span>' : "") + '<span><b class="fq-now2"></b>aujourd\'hui</span></div>' +
-      (say.length ? '<div class="fq-say">' + say.join("") + "</div>" : "");
+      poolBonusNote(t) + (say.length ? '<div class="fq-say">' + say.join("") + "</div>" : "");
     var nTodo = (t.pool || []).filter(function (x) { return !x.res; }).length;
     head = '<span class="eyebrow">Ta poule · ' + nTodo + " à jouer" + (played.length ? ", " + played.length + (played.length > 1 ? " joués" : " joué") : "") + "</span>";
     var sub = '<span class="aj-sub">Quand jouer chacun, du ' + esc(dm(E.parseDate(stI))) + " à la fin de la poule (" + esc(dm(E.parseDate(endI))) + ")</span>";
     var body = "";
     var HOW = '<details class="bz-how"><summary>' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 2.2) + "Comment Montée calcule</summary><ul>" +
-      "<li><b>+35</b> : ce que vaut ta victoire, à ton classement d'aujourd'hui. <b>−8</b> : ce que tu perdrais en le jouant à ce moment-là plutôt qu'au meilleur.</li>" +
+      "<li><b>+35</b> : ce que vaut ta victoire contre lui, seule, à ton classement d'aujourd'hui (sans le bonus championnat, le même quel que soit le jour). <b>−8</b> : ce que tu perdrais en le jouant à ce moment-là plutôt qu'au meilleur.</li>" +
       "<li><b>Le meilleur moment</b> : là où ta victoire vaut le plus ; à points égaux (même à 0 pt), là où il est le mieux classé.</li>" +
       "<li><b>1er changement</b> : la simulation Ten'Up. <b>Le suivant</b> : Montée le calcule sur son palmarès, comme s'il ne rejouait plus.</li>" +
       "<li><b>Protégé</b> : Ten'Up le maintient à son classement, parce qu'il est déjà descendu il y a moins de 12 mois ou parce qu'il vient de monter. Il ne peut pas descendre à cette sortie.</li>" +
       "<li>Touche un joueur pour sa fiche.</li>" + (t.to || t.dl ? "" : "<li>Indique la date limite (Modifier, en haut) pour ne voir que les dates encore jouables.</li>") + "</ul></details>";
     return '<div class="card pt-card bx fq-card">' + head + sub + poolProgHtml(t) + grid + HOW + "</div>";
+  }
+  // 4.100.3 : sous la frise, ce qui relie ses cases au total de « Si tu gagnes tes N matchs » : le bonus championnat (une fois, dans
+  // le quota FFT des 3 ou 5 meilleurs sur 12 mois) et le total, lus dans le même calcul que la carte (trAllWin)
+  function poolBonusNote(t) {
+    var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }); if (!left.length) return "";
+    var A = null; try { A = trAllWin(t); } catch (e) {}
+    // le bonus d'une victoire d'indivs, lu dans le moteur (E.champBonuses : 15 pts en seniors+, sinon selon la série du bilan)
+    var C = A && A.ch, free = C ? Math.max(0, C.max - C.had) : 0, s = [], bon = 0;
+    if (t.kind === "champ" && C && free > 0) { try { bon = E.champBonuses([{ id: "_bn", date: E.iso(today()), result: "V", kind: "champ", comp: t.name || "" }], ctx().proj.next.calc)[0].val || 0; } catch (e) {} }
+    if (bon > 0) s.push("<b>+" + bon + " de bonus championnat</b> en plus, quel que soit le jour, " + (free < left.length ? (free === 1 ? "à ta prochaine victoire seulement" : "à tes " + free + " prochaines victoires seulement") + " (" + C.max + " comptent sur 12 mois, tu en as déjà " + C.had + ")" : "à chaque victoire") + ".");
+    var outQ = A ? A.rows.filter(function (r) { return r.k !== "in" && r.k !== "bonus" && r.pts; }).length : 0;
+    if (A && left.length > 1) s.push("Si tu gagnes les " + left.length + " : <b>" + (A.gain >= 0 ? "+" : "−") + Math.abs(A.gain) + " pts</b> en tout" + (bon > 0 ? ", bonus compris" : "") + (outQ ? ", moins " + (outQ > 1 ? outQ + " victoires plus faibles qui sortent" : "une victoire plus faible qui sort") + " du quota" : "") + ".");
+    return s.length ? '<p class="fq-tot">' + (left.length > 1 ? "Chaque case : ta victoire contre lui, seule. " : "") + s.join(" ") + "</p>" : "";
   }
   function dm(d) { return dN(d) + " " + MOIS[d.getMonth()]; }
   // 3.55.3 : la meilleure date pour un adversaire : cases (maintenant, chaque sortie jusqu'à la fin de la poule), la meilleure, le conseil, les alertes
@@ -3600,14 +3619,14 @@
     return q;
   }
   function poolUnknown(t) {
-    return (t.pool || []).filter(function (x) { return !x.res && !(x.sim && simProj(x.sim, x.rankNow || x.rank)); }).map(function (x) { var o = E.idx(T.normRank(x.rankNow || x.rank || "")); return { x: x, g: o == null ? null : gainVs(o) }; });
+    return (t.pool || []).filter(function (x) { return !x.res && !(x.sim && simProj(x.sim, x.rankNow || x.rank)); }).map(function (x) { var o = E.idx(T.normRank(x.rankNow || x.rank || "")); return { x: x, g: o == null ? null : gainVs(o, "tournoi") }; });
   }
   // Rappel (notif) : « Joue X avant mardi » 5 jours avant la sortie
   var lastTimingKey = "";
   function scheduleTimingNotif() {
     if (!NATIVE || !S.notif || !LN || PLUS_LOCK()) return;
     var list = [], now = new Date();
-    toursAll().forEach(function (t) { if (tourOver(t)) return; TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; poolTiming(t).forEach(function (z) {
+    toursAll().forEach(function (t) { if (tourOver(t)) return; TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; poolTiming(t).forEach(function (z) {
       if (list.length >= 5) return;
       var q; try { q = bmPlan(t, z); } catch (e) { return; }
       var url = { url: "montee://open/tournoi/" + t.id };
@@ -3627,7 +3646,7 @@
   // Une seule notif par état du calcul (S.fqN). Pas au moment où tu programmes : l'écran montre déjà le « ! ».
   function fqMisplaced() {
     var out = [], T0 = E.iso(today());
-    toursAll().forEach(function (t) { if (tourOver(t)) return; TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; poolTiming(t).forEach(function (z) {
+    toursAll().forEach(function (t) { if (tourOver(t)) return; TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; poolTiming(t).forEach(function (z) {
       var x = z.x, day = x.day && !x.res && x.day >= T0 ? String(x.day).slice(0, 10) : ""; if (!day) return;
       var q; try { q = bmPlan(t, z); } catch (e) { return; }
       var F = fqPlan(q, String(t.dl || t.to || "9999-12-31").slice(0, 10), T0, day), id = t.id + ":" + (x.tid || trNm(x.name));
@@ -5538,7 +5557,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (id === "new") return trNewHtml();
     if (!id) return tourListHtml();
     var t = tourOf(id); if (!t) return '<div class="screen">' + topbar("", "Accueil") + '<div class="card"><span>Cette épreuve n\'existe plus.</span></div></div>';
-    tourRename(t); altSync(t); TR_KIND = t.kind === "champ" ? "champ" : "tournoi";
+    tourRename(t); altSync(t); TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || "";
     // 3.44.2 : résultats déclarés avant cette version : on les ajoute une fois au palmarès
     var mig = false; (t.rounds || []).forEach(function (r) { if (r.res && !r.mx) { trMatchSync(t, r, false); mig = true; } }); (t.pool || []).forEach(function (r) { if (r.res && !r.mx) { trMatchSync(t, r, true); mig = true; } }); if (mig) save();
     var rs = t.rounds || [], over = tourOver(t), poule = t.fmt === "poule";
@@ -6468,7 +6487,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { friseItems().forEach(function (z) { if (!z.d || z.d < td || z.d > end || z.todo || z.rel || z.dim || z.bd) return; var k = z.d + "|" + (z.title || ""); if (seen[k]) return; seen[k] = 1; L.push(z); }); } catch (e) {}
     var r = null; try { r = chancesOk(c); } catch (e) {}
     var up = []; try { up = chUpcoming(E.parseDate(end)).filter(function (o) { return o.day >= td; }); } catch (e) {}
-    var key = null; if (up.length) { key = up.slice().sort(function (x, y) { var gx = 0, gy = 0; try { TR_KIND = x.kind; gx = trGain(x.rank) || 0; TR_KIND = y.kind; gy = trGain(y.rank) || 0; } catch (e) {} return gy - gx; })[0]; }
+    var key = null; if (up.length) { key = up.slice().sort(function (x, y) { var gx = 0, gy = 0; try { TR_COMP = ""; TR_KIND = x.kind; gx = trGain(x.rank) || 0; TR_KIND = y.kind; gy = trGain(y.rank) || 0; } catch (e) {} return gy - gx; })[0]; }
     var lv = key && r ? (r.lev || []).filter(function (x) { return x.o.day === key.day && x.o.rank === key.rank && x.o.name === key.name && x.swing >= 0.03; })[0] : null, g = null; if (key) { try { TR_KIND = key.kind; g = trGain(key.rank); } catch (e) {} }
     var n = Math.max(L.length, up.length), dl = function (d) { return JOURS[E.parseDate(d).getDay()]; };
     var t1 = !n ? "Pas de match prévu cette semaine. Le bon moment pour une séance et pour regarder ce qui arrive." :
@@ -12615,7 +12634,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // tes chances et ce que rapporte une victoire : les mêmes calculs que sa fiche et la page de l'épreuve
   function coStake(o) {
-    var trk = TR_KIND, p = null, g = null; TR_KIND = o.t && o.t.kind === "champ" ? "champ" : "tournoi";
+    var trk = TR_KIND, p = null, g = null; TR_KIND = o.t && o.t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (o.t && o.t.name) || "";
     try { p = o.pl ? planP(o.pl) : o.rank ? trP(o.rank, o.tid, o.name) : null; g = o.rank ? trGain(o.rank) : null; } catch (e) {}
     TR_KIND = trk; return { p: p, g: g };
   }
@@ -13998,7 +14017,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       F.push(["Voir mon calendrier", "", "#/projection?quand"]);
     } else if (k[0] === "poule") {
       var t = tourOf(k[1]), trk = TR_KIND; mood = "concentree";
-      if (t) { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; // les points comme sur la page de l'épreuve (bonus championnat)
+      if (t) { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; // les points comme sur la page de l'épreuve (bonus championnat)
         var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }).map(function (x) { var rk = x.rankNow || x.rank; return { n: nameCase(x.name), r: x.rank, d: x.day || "", p: oppWait(x.tid) ? null : trP(rk, x.tid, x.name), w: oppWait(x.tid), g: trGain(rk) || 0 }; })
           .sort(function (a, b) { return (a.d ? 0 : 1) - (b.d ? 0 : 1) || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0) || (b.p || 0) - (a.p || 0) || b.g - a.g; }); // 4.11.2 (Yann : « ils sont calés ») : les matchs datés d'abord, dans l'ordre des dates ; les autres par chances
         if (left.length) {
@@ -14017,7 +14036,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         F.push(["Voir ma poule", "", "#/tournoi/" + t.id]); TR_KIND = trk;
       }
     } else if (k[0] === "tour") {
-      var tt = tourOf(k[1]), trk2 = TR_KIND; if (tt) TR_KIND = tt.kind === "champ" ? "champ" : "tournoi"; var tip = tt ? coTrTips(tt, 0, c)[0] : null; TR_KIND = trk2; mood = tip ? tip.mood : "reflexion";
+      var tt = tourOf(k[1]), trk2 = TR_KIND; if (tt) { TR_KIND = tt.kind === "champ" ? "champ" : "tournoi"; TR_COMP = tt.name || ""; } var tip = tt ? coTrTips(tt, 0, c)[0] : null; TR_KIND = trk2; mood = tip ? tip.mood : "reflexion";
       A.push(tip ? tip.t : "Ajoute ton prochain tour dans l'épreuve : je te dirai ce qu'il vaut.");
       if (tt) F.push(["Voir le tournoi", "", "#/tournoi/" + tt.id]);
     } else if (k[0] === "loss") {
@@ -16475,7 +16494,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       dist[res] = (dist[res] || 0) + w; if (hit) pT += w;
       for (var j = 0; j < n; j++) { var cw = cond[j]; if (mask & (1 << j)) { cw.pw += w; if (hit) cw.w += w; } else { cw.pl += w; if (hit) cw.l += w; } }
     }
-    var lev = up.map(function (o, i) { var cw = cond[i], g = null; try { TR_KIND = o.kind; g = trGain(o.rank); } catch (e) {} return { o: o, ifW: cw.pw ? cw.w / cw.pw : pT, ifL: cw.pl ? cw.l / cw.pl : pT, gain: g }; });
+    var lev = up.map(function (o, i) { var cw = cond[i], g = null; try { TR_COMP = ""; TR_KIND = o.kind; g = trGain(o.rank); } catch (e) {} return { o: o, ifW: cw.pw ? cw.w / cw.pw : pT, ifL: cw.pl ? cw.l / cw.pl : pT, gain: g }; });
     lev.forEach(function (x) { x.swing = x.ifW - x.ifL; });
     lev.sort(function (a, b) { return b.swing - a.swing; });
     var out = { wait: up.some(function (o) { return o.wait; }), rel: rel, target: target, down: down, p: pT, dist: dist, lev: lev, up: up, gap: b0.next ? Math.max(0, b0.next.norme - b0.next.total) : 0, cur: cur };
@@ -26388,7 +26407,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", r = (pool ? t.pool : t.rounds)[+el.dataset.i]; if (!r) return;
       var rk = pool ? (r.rankNow || r.rank) : trRk(r); // 4.21.1 : son classement officiel du jour du match
-      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; if (el.dataset.v === "V" && rk) r.pts = trGain(rk) || 0; // les points, mesurés avant que le match n'entre dans le bilan
+      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk) || 0; // les points, mesurés avant que le match n'entre dans le bilan
       r.res = el.dataset.v; trMatchSync(t, r, pool); save(); haptic(r.res === "V" ? "success" : "light");
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);

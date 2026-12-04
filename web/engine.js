@@ -311,7 +311,7 @@
   function simulateWin(matches, current, sex, oppIdx, opts) {
     opts = opts || {};
     var today = opts.today || new Date();
-    var fake = { id: "_sim", date: iso(today), result: "V", oppRank: label(oppIdx), kind: opts.kind || "tournoi" };
+    var fake = { id: "_sim", date: iso(today), result: "V", oppRank: label(oppIdx), kind: opts.kind || "tournoi", comp: opts.comp || "" }; // comp : bonus indivs seniors+ (champBonusOf)
     var before = project(matches, current, sex, opts);
     var after = project(matches.concat([fake]), current, sex, opts);
     var gain = after.next.total - before.next.total;
