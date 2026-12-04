@@ -7810,7 +7810,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   V.faf = function () {
     setTimeout(function () { try { folRefresh(); } catch (e) {} }, 0); // 3.67 : suivis relus à l'ouverture (plus de 4 h)
     var q = UI.faf || (UI.faf = { q: "" }), busy = UI.fafBusy, done = UI.fafHits && !busy && q.q === q.searched;
-    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis" + syPill("fol")) + '</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Joueurs</span></div></div>';
+    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Joueurs</span>' + (SK ? "" : syPill("fol")) + '</span><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis") + '</span></div></div>';
     s += '<div class="sbar' + (done ? " done" : "") + '">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) +
       '<input id="ff-q" type="search" data-ff="q" value="' + esc(q.q || "") + '" placeholder="' + (SK ? "Un adversaire de " + esc(kidCur().prenom) : "Prénom en entier et nom") + '" autocomplete="off" autocapitalize="words" enterkeyhint="search">' +
       (!done ? '<button class="sb-clr" data-a="fafClear" aria-label="Effacer"' + (q.q ? "" : " hidden") + ">" + I.cross + "</button>" : "") +
@@ -14265,7 +14265,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.29 : onglet « Activité » — la bande des jours, puis Matchs / Entraînements séparés
     var act = UI.actTab === "t" && !SK ? "t" : "m"; // 4.17 : sur son profil, ses matchs seulement
     var nT = (S.trainings || []).filter(function (t) { var a = new Date(today()); a.setDate(1); return t.date && t.date >= E.iso(a); }).length;
-    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="small">' + (act === "t" ? plural(nT, "séance", "séances") + " ce mois-ci" : plural(playedWin().filter(function (m) { return !m.dbl; }).length, "match", "matchs") + (NATIVE && S.tenup.linked ? "" : " sur 12 mois") /* 3.67 : place pour la pastille */ + (c.proj.next && c.proj.next.label ? (NATIVE && S.tenup.linked ? " · bilan " : " · points au bilan ") + esc(c.proj.next.label) : "")) + syPill("me") + '</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Activité</span></div>' +
+    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Activité</span>' + syPill("me") + '</span><span class="small">' + (act === "t" ? plural(nT, "séance", "séances") + " ce mois-ci" : plural(playedWin().filter(function (m) { return !m.dbl; }).length, "match", "matchs") + (NATIVE && S.tenup.linked ? "" : " sur 12 mois") /* 3.67 : place pour la pastille */ + (c.proj.next && c.proj.next.label ? (NATIVE && S.tenup.linked ? " · bilan " : " · points au bilan ") + esc(c.proj.next.label) : "")) + '</span></div>' +
       (SK ? "" : '<button class="iconbtn" data-a="actPlus" aria-label="Ajouter" style="background:var(--solid);color:var(--on-solid)">' + I.plus + "</button>") + "</div>";
     if (!SK) s += dayStripHtml();
     if (SK) s += '<!--KIDSEG-->';
@@ -16233,7 +16233,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   V.courbes = function () {
     var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, target = Math.min(cur + 1, E.MAX_CALC);
-    var s = '<div class="screen has-tabs">' + (S.matches.length ? realHero(c) + "<!--CBACE-->" : '<div class="topbar"><div class="title"><span class="small">12 derniers mois</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Courbes</span></div></div>');
+    var s = '<div class="screen has-tabs">' + (S.matches.length ? realHero(c) + "<!--CBACE-->" : '<div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Courbes</span></span><span class="small">12 derniers mois</span></div></div>');
     if (!S.matches.length) {
       // 3.57 (audit parcours P5, maquette 4 validée) : ce qui t'attend ici, dès combien de matchs, et les boutons pour commencer
       var cvL = function (a, b) { return '<div class="cv-li"><i></i><span><b>' + a + '</b><span class="small">' + b + "</span></span></div>"; };

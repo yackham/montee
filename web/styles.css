@@ -8619,6 +8619,17 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .rg-scr .list > .row { position: relative; }
 .rg-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
 
+/* En-têtes des onglets (Activité, Joueurs, Courbes) : le titre d'abord, dans le même gras qu'Ace, la petite ligne collée dessous ; la pastille Synchro au niveau du titre */
+.topbar .title .tt-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar .title .tt { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.topbar .title .tt-l .sy { margin-left: 0; }
+:root[data-skin="retro"] .topbar .title .tt { font-family: "MonteeSerif", Georgia, serif; letter-spacing: -.01em; }
+:root[data-skin="retro"] .topbar .title > .small:last-child { font-family: inherit; font-weight: inherit; letter-spacing: normal; }
+/* Temps de jeu (accueil) : les semaines passées en couleurs pleines, un ton plus sombre (plus de kaki en Nuit) ; la semaine en cours reste en avant */
+.tj3-c, .tj3-ch.lit .tj3-c { opacity: 1; }
+.tj3-c:not(.on):not(.now) { filter: brightness(.78) saturate(.85); }
+:root:not([data-theme]) .tj3-c:not(.on):not(.now) { filter: brightness(1.04) saturate(.7); opacity: .75; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
