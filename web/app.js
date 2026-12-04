@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.2",
+    VERSION: "4.100.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1801,8 +1801,11 @@
   // 4.0.4 (Yann : « une fonction qui fait partout pareil ») : tes matchs contre lui, et tes chances contre lui aujourd'hui,
   // calculés une seule fois pour sa fiche, la poule, le tableau, « Ce qui arrive » et partout ailleurs.
   function oppMine(pr) {
-    var k1 = nameKey(nameCase([pr.prenom, pr.nom].filter(Boolean).join(" "))), k2 = nameKey([pr.nom, pr.prenom].join(" "));
-    return knownMatches(false).filter(function (m) { var k = nameKey(m.opp); return m.opp && !isAnon(m.opp) && (k === k1 || k === k2) && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
+    return oppMineK([nameKey(nameCase([pr.prenom, pr.nom].filter(Boolean).join(" "))), nameKey([pr.nom, pr.prenom].join(" "))]);
+  }
+  // 4.100.4 (Yann, 4/12 : l'avant-match disait 1-0, le Face-à-face 4-0) : le même relevé pour un nom seul
+  function oppMineK(ks) {
+    return knownMatches(false).filter(function (m) { var k = nameKey(m.opp); return m.opp && !isAnon(m.opp) && ks.indexOf(k) >= 0 && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
   }
   function oppOdds(id, rank) {
     var sc = id && (S.scout || {})[id]; if (!sc || !sc.rows || !sc.rows.length) return null;
@@ -18302,8 +18305,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if ((H.f || []).length) rows += amLi("+", "Ses forces : " + esc(lab(H.f)), "Ce que tu as noté");
       if ((H.w || []).length) rows += amLi("−", "Ses faiblesses : " + esc(lab(H.w)), "Ce que tu as noté");
       if (H.note) rows += amLi("✎", "« " + esc(H.note.length > 90 ? H.note.slice(0, 88) + "…" : H.note) + " »", "Tes notes" + (on && on.at ? " du " + esc(fdate(on.at)) : ""));
-      var ms = S.matches.filter(function (m) { return m.opp && nameKey(m.opp) === A.k && (m.result === "V" || m.result === "D"); }), v = ms.filter(function (m) { return m.result === "V"; }).length;
-      rows += amLi("VS", ms.length ? "Vos matchs : " + v + " V – " + (ms.length - v) + " D" : "Premier match contre lui", ms.length ? "Ton historique dans Montée" : "");
+      var ms = oppMineK([A.k]), v = ms.filter(function (m) { return m.result === "V"; }).length; // même relevé que le Face-à-face (palmarès Ten'Up compris)
+      rows += amLi("VS", ms.length ? "Vos matchs : " + v + " V – " + (ms.length - v) + " D" : "Premier match contre lui", ms.length ? (ms.length > 1 ? ms.length + " matchs · le dernier le " : "le ") + esc(fdate(ms[0].date)) : "");
       b += '<div class="pdj-hero pdj-v2">' + coBall("am", "concentree", "sm") + "<b>On le joue ensemble avant " + esc(amDayLab(A) === "aujourd'hui" ? "ton match" : amDayLab(A)) + ". 3 minutes, et tu n'auras plus de questions à te poser sur le court.</b></div>" + cqEnc("Ce que je sais de lui", "", rows);
     } else {
       b += '<div class="pdj-hero pdj-v2">' + coBall("am", "reflexion", "sm") + "<b>Je ne connais pas encore " + esc(him) + ". Pas grave : on part de ton jeu, et on le lit pendant l'échauffement.</b></div>" +
@@ -23506,7 +23509,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var T = hisTraits([k], null);
     if (T.f.length) out.forts = T.f.map(function (x) { return TR_LAB[x]; });
     if (T.w.length) out.faibles = T.w.map(function (x) { return TR_LAB[x]; });
-    var lm = S.matches.filter(function (m) { return m.opp && nameKey(m.opp) === k && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; })[0];
+    var lm = oppMineK([k])[0]; // 4.100.4 : même relevé que le Face-à-face
     if (lm) out.last = (lm.result === "V" ? "Victoire " : "Défaite ") + (lm.score || "");
     // 3.49 (maquette validée) : votre face-à-face (toutes saisons connues) et, s'il t'a battu, les consignes de la revanche
     var all = knownMatches(false).filter(function (m) { return m.opp && !isAnon(m.opp) && nameKey(m.opp) === k && !m.wo && !m.dbl && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; });
