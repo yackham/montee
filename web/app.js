@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.1",
+    VERSION: "4.100.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -16717,7 +16717,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ring3(pct, col, size, w, txt, sub) {
     var r = (size - w) / 2, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, pct));
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" overflow="visible" style="overflow:visible" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke="var(--chip)" stroke-width="' + w + '" fill="none"/>' +
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" overflow="visible" style="overflow:visible" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" class="r3-tr" stroke="var(--chip)" stroke-width="' + w + '" fill="none"/>' +
       '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke="' + col + '" stroke-width="' + w + '" fill="none" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - f)).toFixed(1) + '" transform="rotate(-90 ' + size / 2 + " " + size / 2 + ')"/>' +
       // 3.84 (Yann, version A du 23/11) : un point lumineux au bout de l'anneau (avant, 3.58 : une balle épaisse), qui tourne avec lui au remplissage (svg en overflow visible : elle n'est jamais coupée)
       (f > 0.02 ? '<g class="cr3-ball" style="transform-origin:' + size / 2 + "px " + size / 2 + "px;transform:rotate(" + (f * 360).toFixed(1) + 'deg)"><g transform="translate(' + size / 2 + " " + w / 2 + ')"><circle r="9" fill="' + col + '" opacity=".22"/><circle r="5.2" fill="' + col + '"/><circle r="2.4" fill="#fff"/></g></g>' : "") +
