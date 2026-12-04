@@ -8812,7 +8812,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .sheet .gp-enc .gp-own { margin-top: 0; padding-bottom: 14px; }
 .sheet .gp-enc .kp-eh span { display: inline-flex; align-items: center; gap: 8px; }
 
-/* 4.101.0 (Yann, 4/12, piste B « Le comparatif ») : page Montée+ en comparatif Gratuit / Montée+, un seul bouton fixe, sans onglets */
+/* 4.100.12 (Yann, 4/12, piste B « Le comparatif ») : page Montée+ en comparatif Gratuit / Montée+, un seul bouton fixe, sans onglets */
 .sup-hero.spc-hero { padding: 20px; }
 .sup-hero .spc-h { font-size: 26px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; max-width: 300px; }
 .spc-card { gap: 4px; }

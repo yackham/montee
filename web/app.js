@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.101.0",
+    VERSION: "4.100.12",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11425,7 +11425,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.2.4 (passe 2) : Ace se pose sur la carte, et 2 preuves tirées de tes matchs
     // 4.54.0 (Yann, 1/12, règle 3 « le gratuit d'abord ») : le titre dit que Montée reste gratuite, la liste du gratuit vient juste après,
     // puis « En plus, avec Montée+ ». Plus de pastilles de preuve ni de « chiffres cachés ».
-    // 4.101.0 (Yann, 4/12, piste B « Le comparatif ») : la page dit d'abord que Montée reste gratuite, puis compare Gratuit / Montée+
+    // 4.100.12 (Yann, 4/12, piste B « Le comparatif ») : la page dit d'abord que Montée reste gratuite, puis compare Gratuit / Montée+
     // ligne à ligne avec les vraies limites du code ; un seul choix de formule, l'essai en 3 étapes, un seul bouton fixe, sans onglets.
     s += '<div class="card sup-hero spc-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + '</span><b class="spc-h">Montée reste gratuite. Montée+ va plus loin.</b><span class="small">Tout ce qui sert à jouer reste gratuit. Montée+ ajoute Ace en entier' + (IOS ? ", ta montre à chaque match" : "") + " et les habillages.</span></div>";
     var ok = '<i class="spc-ok" aria-label="Oui">✓</i>', no = '<i class="spc-no" aria-label="Non">–</i>', ch = R.ch;
