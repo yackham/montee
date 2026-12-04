@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.97.1",
+    VERSION: "4.98.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1302,6 +1302,8 @@
     els.forEach(function (e) { io.observe(e); });
   }
   // Le premier nombre du texte défile de « from » à « to » (le texte final est remis à la fin)
+  // 4.98.0 (Yann, finitions façon Bevel) : un chiffre ne se sépare jamais de son unité en fin de ligne
+  function nbUnit(h) { return String(h).replace(/(\d) (pts?|€|h|min|%)(?![\p{L}])/gu, "$1&nbsp;$2"); }
   function mxCount(el, to, o) {
     if (!el) return; o = o || {}; var tn = el.firstChild; if (!tn || tn.nodeType !== 3 || !/\d/.test(tn.nodeValue)) return;
     var txt = tn.nodeValue, from = o.from || 0; if (to == null) to = +(/\d+/.exec(txt) || [0])[0]; if (to === from) return;
@@ -15139,8 +15141,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small hx-meta">' + esc(fdate(m.date)) + " · " + esc(m.comp || kind) + (isManual(m) ? " · " + (m._wid || m.watch ? "compté à la montre" : "saisi à la main") + "</span>" : ' · <span class="hx-ok">' + I.check + " officiel Ten'Up</span></span>") +
       (!isManual(m) && m.oppTenup != null && !isAnon(m.opp) ? '<span class="small">Anonyme sur Ten\'Up · nom ajouté par toi</span>' : "") +
       setsHtml +
-      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b) + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
-        '<span class="hx-say">' + esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "") + ".</span></div>" : "") +
+      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/ (pts?)$/, "<small>$1</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
+        '<span class="hx-say">' + nbUnit(esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "")) + ".</span></div>" : "") +
       "</div>";
     return s;
   }
@@ -15722,7 +15724,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function capHtml(cp) {
     if (!cp) return "";
     var L = function (r) { return esc(lab(r)); }, who = "joueurs classés " + mpRk(lab(cp.lvl)) + " ou mieux"; // 3.93.1 : balle jaune devant le classement
-    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap · avant la sortie du ' + esc(fdate(cp.rel)) + '</span><span class="cap-j">' + (cp.done ? "atteint" : "J-" + cp.days) + "</span></div>" +
+    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap</span><span class="cap-j">' + esc(fdate(cp.rel).replace(/ \d{4}$/, "")) + " · " + (cp.done ? "atteint" : "J-" + cp.days) + "</span></div>" +
       '<b class="cap-t">' + (cp.done ? "Cap atteint : " + plural(cp.n, "victoire") + " contre des " + who + "." : "Bats " + (cp.n > 1 ? cp.n + " " + who : "1 " + who.replace(/^joueurs classés/, "joueur classé").replace(/ ou mieux$/, " ou mieux")) + ".") + "</b>" +
       '<div class="cap-row mp-cap-d">' + capDots(cp.n, cp.won.length) + (cp.done ? '<small>' + cp.won.length + " sur " + cp.n + "</small>" : "<b>" + (cp.n - cp.won.length > 1 ? "Encore " + (cp.n - cp.won.length) + " à aller chercher" : "Plus qu'une à aller chercher") + '</b><small>coché tout seul dès qu\'un match entre</small>') + "</div>" + // 3.93.1 (Yann) : un compteur, pas un bilan
 
@@ -20314,7 +20316,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var D = euData(); if (!D.tot) return "";
     var mx = Math.max(D.eRs, D.eIns), bar = function (l, v) { return v ? '<div><span class="n">' + l + '</span><em><i style="width:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i></em><b>' + v + "&nbsp;€</b></div>" : ""; };
     return '<button class="card ob-c ob-eu" data-a="sheet" data-k="eu" data-v="1"><span class="ob-eb"><span class="eyebrow">Ta saison en euros · 12 mois</span>' + OB_NX + "</span>" +
-      '<span class="ob-big">' + (D.approx ? "≈&nbsp;" : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
+      '<span class="ob-big">' + (D.approx ? '<span class="ob-ap">≈</span>&#8239;' : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
       "</button>"; // 4.1 (Yann, audit densité) : le chiffre ; barres, inscription la plus rentable et explications dans la feuille
   }
   DET.chances = function () {

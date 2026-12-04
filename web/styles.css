@@ -8596,6 +8596,29 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .sj-fmr { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; }
 .sj-fmr .k { flex: 0 0 78px; font-weight: 700; color: var(--muted); font-size: 12.5px; padding-top: 1px; }
 .sj-fmr > span:last-child { flex: 1; min-width: 0; color: var(--ink); }
+/* ================= 4.98.0 (Yann, 4/12) : finitions façon Bevel, validées sur maquette =================
+   Aucun bloc ne bouge : contours restants retirés, grands chiffres tous au même gras, une seule étiquette en capitales par encart. */
+/* Le score de la fiche du match : rendu de la feuille « Ton résultat » (fond doux + trait au milieu), plus de contour */
+.hx .sb { box-shadow: none; background: linear-gradient(color-mix(in srgb, var(--ink) 12%, transparent), color-mix(in srgb, var(--ink) 12%, transparent)) 0 50% / 100% 1px no-repeat, color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Grand chiffre : même gras que 349, 3 h 33, 44 € ; l'unité en petit à côté ; chiffres de même largeur */
+.hx-big { font-weight: 800; font-size: 34px; font-variant-numeric: tabular-nums; }
+.hx-big small { font-size: 15px; font-weight: 700; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.ob-big .ob-ap { font-size: 26px; font-weight: 700; color: var(--muted); }
+.sb > span, .tj3-v, .ob-big, .as-k b { font-variant-numeric: tabular-nums; }
+/* « Ton retour du dernier match » : plus de contour, l'ombre et les marges des cartes voisines */
+.rev-hint:not(.dark) { box-shadow: var(--elev-l); padding: 16px; border-radius: var(--radius); }
+:root[data-theme] .rev-hint:not(.dark) { box-shadow: var(--elev); }
+.screen > .rev-hint { margin-top: 0; }
+/* « Pourquoi celui-là » (Ton prochain pas) : la dernière ligne ne touche plus le bas de l'encart */
+.npp-w.kp-enc { padding-bottom: 14px; }
+/* « Ton cap » : titre coupé en lignes égales (plus de « mieux. » tout seul) */
+.cap-t { text-wrap: balance; }
+/* À faire (accueil) : les capitales restent au titre de l'encart, les petites étiquettes des lignes en minuscules grises */
+.td3 .qa1 .eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+/* Réglages : un trait fin entre les lignes d'un encart, aligné sur le texte (comme les Réglages de l'iPhone) */
+.rg-scr .list > .row { position: relative; }
+.rg-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -8700,3 +8723,4 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
