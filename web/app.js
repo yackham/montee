@@ -15141,7 +15141,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small hx-meta">' + esc(fdate(m.date)) + " · " + esc(m.comp || kind) + (isManual(m) ? " · " + (m._wid || m.watch ? "compté à la montre" : "saisi à la main") + "</span>" : ' · <span class="hx-ok">' + I.check + " officiel Ten'Up</span></span>") +
       (!isManual(m) && m.oppTenup != null && !isAnon(m.opp) ? '<span class="small">Anonyme sur Ten\'Up · nom ajouté par toi</span>' : "") +
       setsHtml +
-      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/ (pts?)$/, "<small>$1</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
+      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/^([+−-]?\d+) (.+)$/, "$1<small>$2</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
         '<span class="hx-say">' + nbUnit(esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "")) + ".</span></div>" : "") +
       "</div>";
     return s;
