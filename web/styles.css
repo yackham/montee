@@ -8531,6 +8531,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .kp-steps b, .kp-pq > .q { display: inline !important; font-size: inherit !important; }
 .kp-pq > .q { display: block !important; font-size: 16px !important; }
 
+/* 4.91 : « Ajouter mes rencontres au calendrier » posé sur le fond d'écran : fond de carte (sur Terre, le --chip translucide sur l'argile tombait à 2,2:1) */
+.go-pill.tm-cal { background: var(--card) !important; color: var(--ink) !important; }
 /* 4.89.0 : « Pour finir 1er » sous le classement de poule (encart doux, sans contour) */
 .tm-f1 { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .tm-f1 p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; }

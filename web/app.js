@@ -4321,7 +4321,7 @@
     var R = c.renc || [], up = R.filter(function (r) { return !tmDone(r) && r.d >= td; }), done = R.filter(function (r) { return tmDone(r) || r.d < td; });
     if (up.length) s += '<h2 class="tm-gh">À venir</h2>' + groups(up, false) +
       // 4.89.0 (maquette M3 validée le 4/12) : les rencontres vont dans le calendrier du téléphone par la feuille commune « Ajouter à ton calendrier »
-      (!c.cl && up.some(function (r) { return r.a === me || r.b === me; }) ? '<button class="go-pill lc-shp" data-a="calOpen">' + P_CAL + "Ajouter mes rencontres au calendrier</button>" : "");
+      (!c.cl && up.some(function (r) { return r.a === me || r.b === me; }) ? '<button class="go-pill lc-shp tm-cal" data-a="calOpen">' + P_CAL + "Ajouter mes rencontres au calendrier</button>" : "");
     if (kpOn(c)) s += kpEffHtml(c); // 4.13 : l'effectif (simples, doubles, résultats, flèche)
     // 3.55 (Yann : « une timeline, plus visuel ») : les rencontres de TON équipe en frise, journée par journée (résultat, adversaire, domicile,
     // tes matchs, la place de l'équipe après la journée) ; les rencontres des autres équipes de la poule repliées en dessous
@@ -5370,7 +5370,7 @@
     }).join("") + '<span class="small">Scores du point de vue de ton équipe.' + (lv ? " Mis à jour toutes les 2 minutes quand tu restes sur cette page." : "") + "</span>" +
 "</div>" +
       // 4.89.0 (Yann, 4/12 : « garder cet écran, rien péter ») : un seul ajout, le partage de la rencontre, au format commun des partages
-      (tmDone(r) && !lv ? '<button class="go-pill lc-shp" data-a="lcShare" data-k="renc" data-v="' + esc(cid + "|" + rid) + '">' + I.share + "Partager la rencontre</button>" : "");
+      (tmDone(r) && !lv ? '<button class="go-pill lc-shp tm-cal" data-a="lcShare" data-k="renc" data-v="' + esc(cid + "|" + rid) + '">' + I.share + "Partager la rencontre</button>" : "");
     if (lv) setTimeout(function () { if (route() === "rencontre/" + cid + "/" + rid) render(); }, 125e3);
     return s + "</div>";
   };
