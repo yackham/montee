@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Bundle;
 
 import android.view.View;
+import android.webkit.WebSettings;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -20,6 +21,17 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         keepWidgetAction(getIntent());
         imeResize();
+        capTextZoom();
+    }
+
+    /** 4.99.3 : la WebView applique la taille de police du téléphone. On la suit jusqu'à 120 %
+     *  (« Grande ») ; au-delà (130 %, et jusqu'à 200 % sur Android 14) les chiffres et les rails
+     *  débordaient à 360 px de large : on s'arrête à 120 %, vérifié sans débordement. */
+    private void capTextZoom() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        WebSettings ws = getBridge().getWebView().getSettings();
+        float fs = getResources().getConfiguration().fontScale;
+        ws.setTextZoom(Math.round(Math.max(1f, Math.min(fs, 1.2f)) * 100));
     }
 
     /** Edge-to-edge : le clavier ne redimensionne plus la WebView. On ajoute nous-mêmes

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.99.2",
+    VERSION: "4.99.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1898,7 +1898,7 @@
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
   function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
-  function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + r.time : "") : "date à venir"; }
+  function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.3 : « 18 h » comme partout (avant : « 18:00 »)
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
     var rk = r.opp ? (r.res ? rkNow(r.opp, true) : rkShow(r.opp, r.day)) : "";
@@ -7564,7 +7564,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function semRow() {
     var sl = (S.slots || []).slice().sort(function (a, b) { return a.dow - b.dow || (a.time < b.time ? -1 : 1); });
-    return '<a class="row" href="#/semaine" style="background:var(--card);border-radius:20px;margin-top:8px">' + pIc("var(--bleu3)", P_CAL) + '<span class="grow"><span class="t">Ta semaine type</span><span class="s">' + (sl.length ? sl.slice(0, 3).map(function (x) { return DAYS_L[x.dow].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + esc(x.time); }).join(" · ") + (sl.length > 3 ? " · …" : "") : "Tes créneaux fixes : Montée te demande si tu as joué") + "</span></span>" + I.next + "</a>";
+    return '<a class="row" href="#/semaine" style="background:var(--card);border-radius:20px;margin-top:8px">' + pIc("var(--bleu3)", P_CAL) + '<span class="grow"><span class="t">Ta semaine type</span><span class="s">' + (sl.length ? sl.slice(0, 3).map(function (x) { return DAYS_L[x.dow].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + esc(coHour(x.time)); }).join(" · ") + (sl.length > 3 ? " · …" : "") : "Tes créneaux fixes : Montée te demande si tu as joué") + "</span></span>" + I.next + "</a>";
   }
   // 3.39.4 : une pastille d'icône par point d'entrée du profil
   function pIc(c, inner) { return '<span class="p-ic" style="--c:' + c + '">' + inner + "</span>"; }
@@ -7990,7 +7990,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--terre)">Leur plan pour te battre</span>' + (weak.length ? weak.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-w"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-w"></span><span><b>« Euh… »</b><span>Ils cherchent encore : pas de point faible net sur tes 12 derniers mois.</span></span></div>') + "</div>";
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--gazon)">Ce qu\'ils redoutent chez toi</span>' + (strong.length ? strong.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-s"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-s"></span><span><b>Ta marge de progression</b><span>Pas encore d\'arme qui ressort nettement : c\'est le moment d\'en construire une.</span></span></div>') + "</div>";
     var w0 = weak[0];
-    s += '<div class="moi-quote"><span class="eyebrow">Ton pire adversaire ce mois-ci</span>Le ' + esc(first) + " qui " + (w0 ? esc(w0.q) + " et " : "") + "pense déjà au classement. Ne le laisse pas entrer sur le court.</div>";
+    s += '<div class="moi-quote"><span class="eyebrow">Ton pire adversaire ce mois-ci</span>' + (/^[aeiouyhàâéèêëîïôöûü]/i.test(first) ? "L'" : S.profile.sex === "F" ? "La " : "Le ") + esc(first) + " qui " + (w0 ? esc(w0.q) + " et " : "") + "pense déjà au classement. Ne " + (S.profile.sex === "F" ? "la" : "le") + " laisse pas entrer sur le court.</div>"; // 4.99.3 : « L'Alex », « La Léa »
     return s + "</div>";
   };
 
@@ -15362,7 +15362,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (official) s += officialCardHtml(m, pts, anA) + shareB;
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
     // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
-    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
+    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official || m.result === "V" || m.result === "D") + /* 4.99.3 : un match saisi à la main a la même carte en tête (4.71) : « Pour ton classement » n'y est plus redit */ (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
     if (!isNew && (S.anNew || []).indexOf(m.id) >= 0) { S.anNew = S.anNew.filter(function (x) { return x !== m.id; }); save(); }
     if (official) s += playH + (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
     if (!isNew && official) s += hcMatchLine(m) + hrMatchCard(m);
@@ -21491,7 +21491,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar("Ta semaine type", "Tes créneaux fixes");
     s += '<div class="card sm-week">' + DAYS_L.map(function (d, i) { var on = sl.some(function (x) { return x.dow === i; }); return '<span class="sm-d' + (on ? " on" : "") + '"><b>' + d.charAt(0).toUpperCase() + "</b><i></i></span>"; }).join("") + "</div>";
     s += '<div class="list">' + sl.map(function (x) {
-      return '<a class="row" href="#/creneau/' + x.id + '"><span class="sm-t"><b>' + DAYS_L[x.dow].slice(0, 3).toUpperCase() + "</b><span>" + esc(x.time) + '</span></span><span class="grow"><span class="t">' + esc(x.label || "Entraînement") + '</span><span class="s">' + fmtDur(x.minutes) + "</span></span>" + I.next + "</a>";
+      return '<a class="row" href="#/creneau/' + x.id + '"><span class="sm-t"><b>' + DAYS_L[x.dow].slice(0, 3).toUpperCase() + "</b><span>" + esc(coHour(x.time)) + '</span></span><span class="grow"><span class="t">' + esc(x.label || "Entraînement") + '</span><span class="s">' + fmtDur(x.minutes) + "</span></span>" + I.next + "</a>";
     }).join("") + '<button class="row" data-a="newSlot"><span class="badge wait">' + I.plus + '</span><span class="grow"><span class="t">Ajouter un créneau fixe</span><span class="s">Ton entraînement du mardi, ton collectif du jeudi…</span></span></button></div>';
     s += '<p class="small">Le jour de chaque créneau, Montée te demande « T\'as joué ? ». Un tap, et l\'entraînement est noté avec ta raquette principale : ses heures comptent sur son cordage.</p>';
     return s + "</div>";
@@ -27430,6 +27430,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (UI.ace && !UI.sheet) { aceBackKey(); render(); return; } // 4.21 : retour = on range le fil dans la bulle (rien ne se perd)
         if (!S.aceSeen && document.querySelector(".ace-intro")) { S.aceSeen = 1; save(); render(); return; }
         if (document.querySelector(".sh-lock")) return; // 4.82 : feuille à choix obligatoire
+        // 4.99.3 : toute feuille ouverte se ferme au retour comme en touchant son voile (avant : « Annoter ton match », le menu +, les feuilles de l'épreuve… restaient ouvertes)
+        var sbg = [].slice.call(document.querySelectorAll(".sheet-bg[data-a]")).pop();
+        if (sbg && A[sbg.dataset.a]) { var fev = { preventDefault: function () {}, stopPropagation: function () {}, target: sbg }; CUR_ACT = { a: sbg.dataset.a, el: sbg, ev: fev }; A[sbg.dataset.a](sbg, fev); return; }
         if (UI.sheet) { UI.sheet = null; render(); return; }
         if (UI.plSched != null) { UI.plSched = null; UI.plHost = null; render(); return; } // 3.57.3 : feuilles de l'épreuve : le retour les ferme d'abord
         if (UI.trR) { UI.trR = null; UI.trHits = null; render(); return; }
