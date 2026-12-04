@@ -174,6 +174,8 @@ extension WCtx {
         tot = try? c.decodeIfPresent(Int.self, forKey: .tot)
         norme = try? c.decodeIfPresent(Int.self, forKey: .norme)
         sub = try? c.decodeIfPresent(String.self, forKey: .sub)
+        // 4.97 : ta routine [geste, mot] (sans cette ligne, la montre ne la recevait jamais)
+        rt = try? c.decodeIfPresent([String].self, forKey: .rt)
     }
 }
 
