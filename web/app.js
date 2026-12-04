@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.5",
+    VERSION: "4.100.6",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -855,7 +855,7 @@
     // le clic d'iOS qui suit (vrai clic, isTrusted) : ignoré
     document.addEventListener("click", function (e) { if (e.isTrusted && sup && Date.now() - sup < 800 && Math.abs(e.clientX - x0) < 30 && Math.abs(e.clientY - y0) < 30) { e.preventDefault(); e.stopPropagation(); } }, true); // même endroit que le toucher déjà parti
   })();
-  // 4.100.5 (Yann, 4/12 : « Voir sa fiche ne fonctionne pas ») : un lien touché DANS la conversation d'Ace changeait l'écran
+  // 4.100.6 (Yann, 4/12 : « Voir sa fiche ne fonctionne pas ») : un lien touché DANS la conversation d'Ace changeait l'écran
   // derrière, mais Ace restait par-dessus. Un lien ferme Ace (la conversation est gardée, comme avec coachGo).
   document.addEventListener("click", function (ev) {
     var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="#/"]') : null;
