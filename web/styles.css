@@ -8855,6 +8855,25 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .screen:has(.spc-dock) { padding-bottom: calc(130px + var(--sab)); }
 .spc-t i { padding-right: 24px; }
 @media (max-width: 360px) { .spc-r { grid-template-columns: minmax(0, 1fr) 66px 84px; } .spc-r > span { font-size: 13px; } .spc-r > span:nth-child(n+2) { font-size: 12px; } .sup-hero .spc-h { font-size: 23px; } }
+/* 4.100.12 (Yann, maquette validée 4/12) : Activité > Entraînements allégé : encart « Ce que ça t'apporte » + encart « Tes séances » */
+.trs-r { display: flex; align-items: center; gap: 10px; font: inherit; }
+.trs-r .grow { min-width: 0; }
+.trs-r .t { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.trs-r .t .ch-plus { font-size: 10px; padding: 2px 7px; }
+.trs-r .s { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.trs-v { flex: none; display: flex; align-items: center; font-family: Sora, inherit; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.trs-v .pos { color: var(--n-ok, var(--gazon)); } .trs-v .neg { color: var(--n-ko, var(--terre)); }
+.trs-wk { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
+.trs-wk i { width: 6px; border-radius: 3px; background: var(--line); }
+.trs-wk i.on { background: var(--balle); }
+.trs-zb { width: 54px; } .trs-zb .zbar { height: 8px; margin: 0; }
+.trs-r .chev { flex: none; }
+.trl .tr-row { display: flex; align-items: center; gap: 12px; }
+.trl .td3-more { border-top: 0; padding-top: 10px; }
+.screen > .blk.trs, .screen > .blk.trl { margin-top: 0; }
+.screen > .tm4 .tm4-bars { height: 80px; }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tcar-w .tcar-hd .small { color: var(--page-muted); }
+.te2-b.lead small, .te2-b.lead .te2-more { color: var(--ink); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
