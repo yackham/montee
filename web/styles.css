@@ -8596,6 +8596,78 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .sj-fmr { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.4; }
 .sj-fmr .k { flex: 0 0 78px; font-weight: 700; color: var(--muted); font-size: 12.5px; padding-top: 1px; }
 .sj-fmr > span:last-child { flex: 1; min-width: 0; color: var(--ink); }
+/* 4.99.0 (Yann, maquettes validées le 4/12/2026) : le coup du jour (accueil, feuille, carnet tactique) */
+.td3.tdy > .card.sj + .card.sj.cq1 { border-top: 1px solid var(--line) !important; padding-top: 12px !important; margin-top: 12px !important; border-radius: 0; }
+.cq1 { cursor: pointer; }
+.cq1-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sj1-lnk.cq1-l { margin-left: 0; }
+.cq-ln { stroke: color-mix(in srgb, var(--ink) 32%, transparent); }
+.cq-bg { fill: var(--chip); }
+.cq-net { stroke: var(--ink); opacity: .55; }
+.cq-z { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cq-zs { stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cq-zt { cursor: pointer; }
+.cq-zt:active .cq-z { fill: color-mix(in srgb, var(--hl) 45%, transparent); }
+.cq-hl { stroke: var(--hl); }
+.cq-hlf { fill: var(--hl); }
+.cq-gz { stroke: var(--gazon); }
+.cq-me { stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 1.2; }
+.cq-ball { fill: #fff; stroke: #1b1f0a; stroke-width: 1.5; }
+.cq-him { fill: var(--terre); }
+.cq-ink { fill: var(--ink); }
+.cq-mu { fill: var(--muted); }
+.cq-ter { fill: var(--ink); }
+.cq-onb { fill: var(--on-balle, #121212); }
+.cq-court { width: 100%; height: auto; display: block; margin: 4px 0 12px; }
+.cq-ctx { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.cq-ctx span { font-size: 12.5px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.cq-ctx span.t { background: color-mix(in srgb, var(--hl) 24%, transparent); }
+.cq-q { font-size: 18px; font-weight: 800; line-height: 1.28; margin: 4px 0 10px; }
+.cq-ch { display: flex; gap: 8px; margin: 0 0 6px; }
+.cq-ch > * { flex: 1; min-width: 0; text-align: center; padding: 12px 4px; border-radius: 14px; border: 0; font: inherit; font-weight: 800; font-size: 14.5px; line-height: 1.2; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.cq-ch > button { cursor: pointer; min-height: 48px; }
+.cq-ch > .ok { background: var(--hl); color: var(--on-balle, #121212); }
+.cq-ch > .ko { background: color-mix(in srgb, var(--n-ko, #C0392B) 16%, transparent); }
+.cq-ch > .dim { opacity: .5; }
+.cq-hint { font-size: 13px; color: var(--muted); text-align: center; margin: 10px 0 0; }
+.cq-rule { font-size: 16px; font-weight: 800; line-height: 1.3; margin: 8px 0 12px; }
+.cq-p { font-size: 14.5px; line-height: 1.45; margin: 8px 0 12px; color: var(--ink); }
+.cq-bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; margin: 10px 0 6px; }
+.cq-bar i { display: block; height: 100%; border-radius: 99px; background: var(--hl); }
+.cq-sm { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.cq-wk { display: flex; gap: 6px; align-items: center; margin: 14px 0 4px; font-size: 13px; color: var(--muted); }
+.cq-wk span { margin-right: 4px; }
+.cq-wk i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 800; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.cq-wk i.on { background: var(--hl); color: var(--on-balle, #121212); }
+.linkbtn.cq-bk { display: block; margin: 6px auto 0; font-weight: 700; }
+.cq-ths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; padding: 12px 0 10px; }
+.cq-th { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+.cq-th svg { width: 54px; height: 54px; }
+.cq-li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.cq-li:last-child { border-bottom: 0; }
+.cq-li b { display: block; font-size: 14.5px; line-height: 1.3; }
+.cq-li small, .cq-bd small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.cq-li .grow, .cq-bd .grow { flex: 1; min-width: 0; }
+.cq-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; background: color-mix(in srgb, var(--hl) 26%, transparent); color: var(--ink); }
+.cq-bd { display: flex; align-items: center; gap: 12px; padding: 10px 0 12px; }
+.cq-bd b { font-size: 15px; }
+.cq-bd .md { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--hl) 25%, transparent); font-size: 22px; flex: none; }
+:is(:root[data-theme="terre"], :root[data-theme="gazon"]) :is(.cq-ch > .ok, .cq-wk i.on) { color: #121212; }
+:is(:root[data-theme="terre"], :root[data-theme="gazon"]) .cq-onb { fill: #121212; }
+:root[data-skin="retro"] :is(.cq-ch > .ok, .cq-wk i.on) { color: #FBF5E7; }
+:root[data-skin="retro"] .cq-onb { fill: #FBF5E7; }
+.cq-p b { font-size: inherit; font-weight: 800; }
+/* 4.99.0 (Yann, maquette validée le 4/12/2026) : Pas encore sur Ten'Up */
+.tz-nx-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 22px 4px 8px; }
+.tz-nx-h .h3sec { margin: 0; }
+.tz-nx-h small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.tz-pr { align-items: center; }
+.tz-ly { display: block; font-size: 12.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+.tz-pv { flex: none; align-self: center; border: 0; font: inherit; font-size: 13px; font-weight: 800; padding: 8px 12px; min-height: 36px; border-radius: 999px; white-space: nowrap; cursor: pointer; background: color-mix(in srgb, var(--gazon) 16%, transparent); color: var(--gazon); }
+.tz-pv.on { background: transparent; color: var(--muted); padding-right: 2px; }
+.tz-pvn { margin: 8px 6px 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.tz-pvn b { color: var(--ink); }
+.linkbtn.tz-pvl { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 800; color: var(--gazon); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

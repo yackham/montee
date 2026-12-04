@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.97.2",
+    VERSION: "4.99.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1949,7 +1949,9 @@
       if (bf) out.push({ d: td, bd: 1, href: "#/badges", eye: "Badge obtenu", title: bf.t, sub: "", st: "", bot: '<span class="grow">' + (bf.x > 1 ? bf.x + "e fois · " : "") + "voir tes badges</span><b>›</b>" });
       else if (bn && bn.of > 1 && !pauseOn()) out.push({ d: td, bd: 1, href: "#/badges", eye: "Badge · presque", title: bn.t, sub: "", bot: '<span class="ft-bar"><i style="width:' + Math.round(bn.p * 100) + '%"></i></span><b>' + bn.n + "</b>/ " + bn.of });
     } catch (e) {}
-    return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.time || "99") < (b.time || "99") ? -1 : 1; }).slice(0, 12);
+    // 4.99.0 : un tournoi guetté (« Préviens-moi ») vient de paraître sur Ten'Up : en tête, 7 jours
+    var tw0 = []; Object.keys(S.tzWatch || {}).forEach(function (id) { var w = S.tzWatch[id], f = w.found; if (f && f.from >= td && w.foundAt && dGap(w.foundAt) >= -7) tw0.push({ d: f.from, tw: 1, href: "#/trouver", title: f.name, sub: "Paru sur Ten'Up · " + [f.city ? insCase(f.city) : f.club, f.km != null ? f.km + " km" : ""].filter(Boolean).join(" · "), st: "Ouvre sa fiche : date des inscriptions" }); });
+    return tw0.concat(out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.time || "99") < (b.time || "99") ? -1 : 1; })).slice(0, 12);
   }
   var FT_IC = { // pictos des billets (même grille 24, trait 2.4)
     po: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>', 2.4),
@@ -2014,7 +2016,7 @@
       // 3.60.1 (Yann) : « Propose-leur une date » seulement pour des matchs de poule à programmer ; un tableau attend ton 1er tour
       else if (z.todo) bot = '<span class="grow">' + (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") + "</span><b>›</b>";
       // 3.59 (Yann, piste B) : le type se lit au surtitre : son picto devant, et sa couleur (texte seulement)
-      var ty = z.bd ? "bd" : z.team ? "eq" : z.rel ? "so" : z.t ? (/^Poule/.test(eye || "") || (z.t.fmt === "poule" && z.todo) ? "po" : "to") : "li";
+      var ty = z.bd ? "bd" : z.team ? "eq" : z.rel ? "so" : z.tw ? "to" : z.t ? (/^Poule/.test(eye || "") || (z.t.fmt === "poule" && z.todo) ? "po" : "to") : "li";
       var tyIc = { eq: TEAM_IC, so: FR_REL, po: FT_IC.po, to: FT_IC.to, li: FT_IC.li, bd: FT_IC.bd }[ty];
       return '<a class="fr-c ft-c ft-' + ty + (z.dim ? " dim" : "") + (z.d === td && !z.late ? " now" : "") + '" href="' + z.href + '"><span class="fr-h"><i></i>' + (z.late ? "Presque" : same ? "" : esc(rel(z.d)) + (z.live ? " · en direct" : "")) + "</span>" +
         '<span class="ft"><span class="ft-top">' + (z.bd ? '<span class="ft-d ft-dbd" aria-hidden="true">' + tyIc + "</span>" : '<span class="ft-d"><small>' + esc(JOURS[x.getDay()].slice(0, 3)) + ".</small><b>" + x.getDate() + "</b><span>" + esc(MOIS[x.getMonth()]) + "</span></span>") + '<span class="ft-v"></span>' + // 4.4.7 : un badge n'est pas un rendez-vous, pas de date du jour
@@ -2551,7 +2553,7 @@
     UI.tzFavBusy = true; tenupQuery("favs", {}).then(function (r) { UI.tzFavBusy = false; if (!r || r.error || !r.list) return; S.tzFav = { at: Date.now(), list: r.list }; save(); render(); try { scheduleOuvNotif(); } catch (e) {} });
   }
   function tzFavOf(id) { var n = tuNum(id); return ((S.tzFav && S.tzFav.list) || []).filter(function (f) { return tuNum(f.id) === n; })[0] || null; }
-  function tzFind(id) { var n = tuNum(id); return ((S.tzr && S.tzr.list) || []).filter(function (x) { return tuNum(x.id) === n; })[0] || null; }
+  function tzFind(id) { var n = tuNum(id); return ((S.tzr && S.tzr.list) || []).filter(function (x) { return tuNum(x.id) === n; })[0] || tzWatchT(n) || null; } // 4.99.0 : un tournoi guetté, paru plus tard
   function tzFavT(f) { // un favori hors de ta recherche : un tournoi en forme Montée, complété par sa fiche à l'ouverture
     UI.tzFavT = UI.tzFavT || {}; return UI.tzFavT[f.id] || (UI.tzFavT[f.id] = { id: f.id, name: f.name, from: f.from, to: f.to, club: f.club, city: "", online: f.online, payOnline: f.payOnline, eps: null }); }
   function tzFavHtml() { // Mes épreuves : tes favoris à venir, sans lancer de recherche
@@ -2612,6 +2614,83 @@
     return '<button class="row tz-t" data-a="tzOpen" data-v="' + esc(t.id) + '">' + tzBillet(t.from) + '<span class="grow"><span class="t">' + esc(t.name) + '</span><span class="s">' + esc(sub) + "</span>" + (ln ? '<span class="tz-ln">' + ln + "</span>" : "") + hot + "</span>" + tzHeart(t.id) + "</button>";
   }
 
+  // ——— 4.99.0 (Yann, maquette validée le 4/12/2026) : PAS ENCORE SUR TEN'UP. Les tournois de l'an dernier, à ces dates-là, dont le club
+  // n'a encore publié AUCUNE édition du même genre sur Ten'Up dans les 12 mois à venir (vérifié club par club, pas seulement hors des dates
+  // choisies). Ceux déjà publiés plus tard sont comptés à part. Relevé public du 4/12 autour de Belfort : 67 tournois N-1, 26 pas encore publiés.
+  function tzGenre(name) {
+    var n = String(name || "").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    if (/INDIVIDUEL/.test(n)) return "poule"; if (/INTERNE/.test(n)) return "interne";
+    if (/GALAX|CIRCUIT|CHALLENGE TERRITORIAL|\b(ORANGE|VERT|ROUGE)\b/.test(n)) return "galaxie";
+    if (/JEUNE|\b\d{1,2}\s*[-\/]\s*\d{1,2}\s*ANS\b|\bU\s?\d\d\b/.test(n)) return "jeunes";
+    if (/SENIORS?\s*(\+|PLUS)|\+\s?\d\d\b|\bPLUS DE \d\d/.test(n)) return "seniorsplus";
+    return "open";
+  }
+  function tzClubKey(t) { return (t.cc || "") + "|" + (t.cc ? "" : String(t.club || "").toUpperCase()) + "|" + tzGenre(t.name); }
+  // prev : la recherche de l'an dernier (mêmes semaines) ; fut : les 12 mois à venir (fTot : total annoncé par Ten'Up) ; twIso : fin de ta période
+  function tzPrevCalc(prev, fut, fTot, twIso) {
+    var F = {}, kms = [], soon = [], later = [], seen = {};
+    (fut || []).forEach(function (t) { (F[tzClubKey(t)] = F[tzClubKey(t)] || []).push(t); if (t.km != null) kms.push(t.km); });
+    var cut = (fut || []).length < (fTot || 0) ? Math.max.apply(null, kms.concat([0])) : Infinity; // liste coupée : au-delà du dernier km lu, on ne sait pas
+    (prev || []).forEach(function (t) {
+      var g = tzGenre(t.name); if (g === "poule" || g === "interne" || g === "galaxie" || !(t.cc || t.club)) return;
+      var k = tzClubKey(t); if (seen[k]) return; seen[k] = 1;
+      try { if (!tzEp(t)) return; } catch (e) {} // jeunes, dames, fourchette de classement : comme la liste
+      var f = F[k];
+      if (f && f.length) { if (!f.some(function (x) { return x.from <= twIso; })) { var nx = f.slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0]; later.push({ id: nx.id, from: nx.from }); } return; }
+      if (t.km != null && t.km > cut) return;
+      var exp = E.iso(new Date(E.parseDate(t.from).getTime() + 364 * 864e5));
+      soon.push({ id: t.id, name: t.name, club: t.club, cc: t.cc || "", city: t.city, km: t.km, g: g, last: t.from, exp: exp });
+    });
+    return { soon: soon.sort(function (a, b) { return a.exp < b.exp ? -1 : 1; }), later: later.sort(function (a, b) { return a.from < b.from ? -1 : 1; }) };
+  }
+  function tzPrev() {
+    var P = tzPrefs(); if (!NATIVE || !S.tenup.linked || S.tenup.expired || offline() || UI.tzPvBusy || !P.lat) return;
+    var td = E.iso(today()), q = P.cp + "/" + P.km + "/" + P.wk; if (S.tzPv && S.tzPv.d === td && S.tzPv.q === q) return;
+    UI.tzPvBusy = true;
+    var A = { ville: P.city || "", lat: P.lat, lng: P.lng, km: P.km }, y0 = new Date(today().getTime() - 364 * 864e5), tw = E.iso(new Date(today().getTime() + P.wk * 7 * 864e5));
+    var fin = function () { UI.tzPvBusy = false; };
+    // l'une après l'autre : la recherche passe par la même page Ten'Up cachée
+    tenupQuery("tournois", Object.assign({ from: E.iso(y0), to: E.iso(new Date(y0.getTime() + P.wk * 7 * 864e5)) }, A)).then(function (a) {
+      if (!a || a.error || !a.list) { fin(); return; }
+      return tenupQuery("tournois", Object.assign({ from: td, to: E.iso(new Date(today().getTime() + 365 * 864e5)) }, A)).then(function (b) {
+        fin(); if (!b || b.error || !b.list) return;
+        S.tzPv = Object.assign({ d: td, q: q, at: Date.now(), tw: tw }, tzPrevCalc(a.list, b.list, b.total, tw));
+        tzWatchCheck(b.list); save(); if (route() === "trouver") render();
+      });
+    }).catch(fin);
+  }
+  // Préviens-moi : à chaque recherche des 12 mois (au plus une fois par jour, à l'ouverture de Montée ou de Trouver un tournoi)
+  function tzWatchCheck(fut) {
+    var W = S.tzWatch || {}, hit = [];
+    Object.keys(W).forEach(function (id) { var w = W[id]; if (w.found) return;
+      var f = (fut || []).filter(function (x) { return tzClubKey(x) === tzClubKey(w); }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0];
+      if (f) { w.found = f; w.foundAt = E.iso(today()); hit.push(w); } });
+    if (!hit.length) return;
+    hit.forEach(function (w) { toast(w.found.name + " est sur Ten'Up : le " + fdate(w.found.from) + "."); });
+    if (NATIVE && LN && S.notif && np("insc")) try { LN.schedule({ notifications: hit.slice(0, 3).map(function (w) { return { id: 3900000 + (parseInt(tuNum(w.found.id), 10) % 90000 || 1), title: "Il est sur Ten'Up", body: w.found.name + " : le " + fdate(w.found.from) + ". Regarde quand ouvrent les inscriptions.", extra: { url: "montee://open/tournoi?tz=" + tuNum(w.found.id) } }; }) }).catch(function () {}); } catch (e) {}
+  }
+  function tzWatchT(n) { var W = S.tzWatch || {}, o = null; Object.keys(W).forEach(function (id) { var f = W[id].found; if (!o && f && tuNum(f.id) === n) o = f; }); return o; }
+  // Daily, au réveil de l'app : la recherche des 12 mois sert aussi aux tournois guettés
+  function tzWatchWake() { if (Object.keys(S.tzWatch || {}).some(function (id) { return !S.tzWatch[id].found; })) tzPrev(); }
+  function tzPrevHtml() {
+    if (!UI.tzBusy) tzPrev(); var D = S.tzPv, P = tzPrefs(), q = P.cp + "/" + P.km + "/" + P.wk;
+    if (!D || D.q !== q) return "";
+    var W = S.tzWatch || {}, td = E.iso(today()), soon = D.soon.filter(function (x) { return x.exp >= td; }), yr = function (iso) { return E.parseDate(iso).getFullYear(); };
+    var found = Object.keys(W).map(function (id) { return W[id]; }).filter(function (w) { return w.found && w.found.from >= td; });
+    if (!soon.length && !D.later.length && !found.length) return "";
+    var s = '<div class="tz-nx-h"><h2 class="h3sec">Pas encore sur Ten\'Up</h2><small>vus l\'an dernier</small></div>';
+    var rows = found.map(function (w) { var f = w.found;
+      return '<button class="row tz-t" data-a="tzOpen" data-v="' + esc(f.id) + '">' + tzBillet(f.from) + '<span class="grow"><span class="t">' + esc(f.name) + '</span><span class="s">' + esc([f.city ? insCase(f.city) : "", f.km != null ? f.km + " km" : ""].filter(Boolean).join(" · ")) + '</span><span class="tz-v">Il vient de paraître sur Ten\'Up</span></span></button>'; })
+      .concat(soon.filter(function (x) { return !(W[x.id] && W[x.id].found); }).map(function (x) { var on = !!W[x.id], d = E.parseDate(x.exp);
+        return '<div class="row tz-t tz-pr"><span class="tz-d"><small>vers</small><b>' + dN(d) + "</b><small>" + esc(MOIS[d.getMonth()]) + '</small></span><span class="grow"><span class="t">' + esc(x.name) + '</span><span class="s">' + esc([x.city ? insCase(x.city) : x.club, x.km != null ? x.km + " km" : ""].filter(Boolean).join(" · ")) +
+          '</span><span class="tz-ly">L\'an dernier : ' + esc(fdate(x.last)) + " · aucune édition " + yr(x.exp) + " sur Ten'Up</span></span>" +
+          '<button class="tz-pv' + (on ? " on" : "") + '" data-a="tzWatch" data-v="' + esc(x.id) + '" aria-pressed="' + on + '">' + (on ? "Je te préviens ✓" : "Préviens-moi") + "</button></div>"; }));
+    if (rows.length) s += '<div class="blk tz-list tz-prl">' + rows.join("") + "</div>";
+    var L2 = D.later, last = L2.length ? E.parseDate(L2[L2.length - 1].from) : null, wkNeed = last ? Math.ceil((last - today()) / (7 * 864e5)) : 0;
+    s += '<p class="small tz-pvn">' + (L2.length ? "<b>" + (L2.length > 1 ? L2.length + " autres reviennent plus tard" : "1 autre revient plus tard") + "</b> et " + (L2.length > 1 ? "sont" : "est") + " déjà sur Ten'Up, après tes " + P.wk + " semaines." + (wkNeed > P.wk && wkNeed <= 52 ? ' <button class="linkbtn tz-pvl" data-a="tzWeeks" data-v="' + wkNeed + '">Voir jusqu\'en ' + esc(MOIS_L[last.getMonth()]) + " ›</button>" : "") + " " : "") +
+      (soon.length ? "Dès qu'un tournoi guetté paraît sur Ten'Up, il passe en tête de « Ce qui arrive », avec la date d'ouverture des inscriptions dans sa fiche." : "") + "</p>";
+    return s;
+  }
   V.trouver = function () {
     var P = tzPrefs(), plus = isSup(), s = '<div class="screen tz-scr">' + topbar("", backLab("Mes épreuves"));
     s += '<h1>Trouver un tournoi</h1><p class="lead" style="margin-top:-8px">Les tournois près de chez toi, calés sur ta saison.</p>';
@@ -2636,6 +2715,7 @@
     s += '<div class="seg tz-tabs"><button data-a="tzTab" data-v="rec" class="' + (tab === "rec" ? "on" : "") + '">Conseillés' + (plus ? "" : ' <span class="ch-plus">+</span>') + '</button><button data-a="tzTab" data-v="date" class="' + (tab === "date" ? "on" : "") + '">Par date</button></div>';
     var L = tab === "rec" ? rec : all.slice().sort(function (a, b) { return a.t.from < b.t.from ? -1 : 1; });
     s += '<div class="blk tz-list">' + L.map(function (v) { return tzLine(v, plus || v === best); }).join("") + "</div>";
+    s += tzPrevHtml(); // 4.99.0
     if (!plus) s += '<div class="pa-cta tz-cta"><span><b>Avec Montée+</b> : les tournois classés pour toi : distance, agenda, et le bon moment avant que tes points sortent.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Découvrir ›</button></div>';
     return s + '<p class="small tz-foot">Lu sur Ten\'Up ' + (S.tzr && S.tzr.at ? agoLab(S.tzr.at) : "") + ". Tu t'inscris et tu paies sur Ten'Up, ouvert dans Montée.</p></div>";
   };
@@ -2925,7 +3005,7 @@
     b += tzRow('<span class="tz-rgh"><span>Rayon</span><span class="tz-rgv" id="tz-kmv">' + tzKmLab(TZ_KMS[ki]) + "</span></span>", '<input type="range" class="tz-rg" data-tzkm="1" min="0" max="' + (TZ_KMS.length - 1) + '" step="1" value="' + ki + '" aria-label="Rayon de recherche" style="--p:' + Math.round(ki * 100 / (TZ_KMS.length - 1)) + '%"><span class="ci-l"><span>10 km</span><span>150 km</span><span>Partout</span></span>' +
       '', "");
     var to = new Date(today().getTime() + P.wk * 7 * 864e5);
-    b += tzRow("Période", seg("wk", [4, 8, 12], P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
+    b += tzRow("Période", seg("wk", [4, 8, 12].concat([4, 8, 12].indexOf(P.wk) < 0 ? [P.wk] : []).sort(function (a, b) { return a - b; }), P.wk, function (v) { return v + " sem."; }) + '<span class="small tz-fn">Du ' + esc(fdate(E.iso(today()))) + " au " + esc(fdate(E.iso(to))) + "</span>", "");
     b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes ou en liste d'attente", "");
     return { title: "Où et quand", sub: "La recherche passe par Ten'Up, avec ton compte.", body: '<div class="tz-sh">' + b + '</div><button class="btn primary" data-a="tzGo">Voir les tournois</button>' };
   };
@@ -6611,7 +6691,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
-      var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
+      var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + combatHtml(c) + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
@@ -6757,7 +6837,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!SK) { // 4.41 (Yann, 28/11) : les sections de l'accueil
       var hidH = prefsOf("home").hidden;
       s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
-      var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sjH || todayTd;
+      var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sj2 ? '<div class="card td3 tdy">' + sjH + "</div>" : sjH || todayTd;
       s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
       B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
       var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
@@ -16992,6 +17072,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         body: '<div class="pa-list">' + X.body + "</div>" + (X.plus ? '<p class="pa-foot">Une notification si l\'un d\'eux joue ou change de classement avant ton match. Rien n\'est publié, tout reste sur ton téléphone.</p>' :
           X.n > 1 ? '<div class="pa-cta"><span><b>Avec Montée+</b> : tous tes prochains adversaires suivis, relus chaque nuit, et une notification s\'ils bougent avant ton match.</span><button class="mp-pill" data-a="goSoutenirComp"><span class="ch-plus">Montée+</span>Découvrir ›</button></div>' : "") };
     },
+    cq: function () { return cqSheet(); }, // 4.99.0 : le coup du jour
+    cqc: function () { return cqCarnet(); },
     pdj: function () {
       var P = null; try { P = pointDuJour(ctx()); } catch (e) {} if (!P) return null;
       // 4.19.0 (Yann, 26/11) : même sobriété que la carte : Ace devant le titre, rubriques d'une seule couleur, pictos discrets
@@ -17773,6 +17855,139 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var axTxt = P.ax.map(function (id) { var g = goalOf(id); return g ? g.t : SJ_EX[id].t; }).join(", ");
     return '<div class="card sj sj1"><a class="sj-vig" href="#/seance" aria-hidden="true" tabindex="-1">' + sjVig(P) + '</a><a class="grow sj1-a" href="#/seance" aria-label="' + esc(P.title + ". " + nb + " étapes : " + axTxt + ". Voir le détail") + '"><span class="sj1-eb">' + esc(eb2) + '</span><b class="sj1-t">' + esc(P.title) + '</b><span class="sj1-ds">' + dots + '<span class="sj1-lnk">Détail ' + I.next + "</span></span></a>" +
       '<button class="sj1-go" data-a="sjGo" aria-label="' + (w ? "Lancer la séance sur la montre" : grp ? "Lancer le minuteur du groupe" : "Lancer la séance") + '">' + svg(w ? SJ_WATCH : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
+  }
+  // ——— 4.99.0 (Yann, maquettes validées le 4/12/2026) : LE COUP DU JOUR. Une situation de match en 30 secondes, tirée de ton prochain
+  // adversaire (gaucher, revers à une main, ses points forts, tes notes sur lui), de tes points à travailler ou de la saison.
+  // Scénarios et choix du jour : coups.js (purs, testés). Aucune série à tenir, aucune ligue : un carnet tactique et un badge du mois.
+  var CQ_TH = {}; (window.COUPS ? COUPS.TH : []).forEach(function (t) { CQ_TH[t[0]] = t[1]; });
+  var CQ_NEXT = { srv: "un service", ret: "un retour", fdc: "un échange de fond de court", net: "une montée au filet", pts: "un point clé", men: "un moment de mental", dbl: "un point en double", cnd: "un match dans des conditions difficiles" };
+  function cqState() { if (!S.cq || typeof S.cq !== "object") S.cq = {}; if (!Array.isArray(S.cq.log)) S.cq.log = []; return S.cq; }
+  // Ce que Montée sait du jour : ton prochain adversaire (10 jours au plus), tes points à travailler
+  function cqTags() {
+    var tags = [], opp = null, nq = {}, nm = null;
+    try { nm = nextMatch(); } catch (e) {}
+    if (nm && nm.name && !isAnon(nm.name) && dGap(nm.day) >= 0 && dGap(nm.day) <= 10) {
+      var k = nameKey(nm.name), H = hisTraits([k]), has = function (a, x) { return (a || []).indexOf(x) >= 0; };
+      if (H.hand === "G") tags.push("G"); if (H.backhand === "1") tags.push("bh1"); if (H.style) tags.push(H.style);
+      if (has(H.f, "service")) tags.push("srv+"); if (has(H.w, "service")) tags.push("srv-");
+      if (has(H.f, "retour")) tags.push("ret", "frp"); if (has(H.f, "regul")) tags.push("mur"); if (has(H.w, "regul")) tags.push("err");
+      if (has(H.f, "physique")) tags.push("mob"); if (has(H.f, "volee")) tags.push("net+"); if (has(H.w, "mental")) tags.push("men");
+      if (H.note) ffNoteDeriv([{ text: H.note }]).forEach(function (x) { var t = x.k === "gch" ? "G" : x.k; tags.push(t); if (!nq[t] && String(x.q || "").length >= 15) nq[t] = x.q; });
+      var hi = E.idx(T.normRank(nm.rank || "")), me = curIdx(); if (hi != null && me >= 0 && hi !== me) tags.push(hi > me ? "up" : "down");
+      opp = { k: k, name: nm.name, day: nm.day, n: tags.length };
+    }
+    var WM = { service: "service", revers: "revers", cd: "coup droit", volee: "volee", mental: "mental" }, mine = [];
+    try { (myTraits().w || []).forEach(function (w) { if (WM[w]) mine.push("w:" + WM[w]); if (w === "volee") mine.push("w:filet"); }); } catch (e) {}
+    return { tags: tags.concat(mine), opp: opp, oppTags: opp ? tags.slice() : [], nq: nq };
+  }
+  // Le coup du jour : le même toute la journée (gardé dans S.cq.today)
+  function cqToday() {
+    if (!window.COUPS) return null;
+    var Q = cqState(), td = E.iso(today()), t = Q.today;
+    if (!t || t.d !== td || !COUPS.BY[t.id]) {
+      var G = cqTags(), s = COUPS.pick(td, Q.log, G.tags), hit = s.tg.filter(function (x) { return G.oppTags.indexOf(x) >= 0; });
+      t = Q.today = { d: td, id: s.id, src: hit.length && G.opp ? "opp" : s.tg.some(function (x) { return G.tags.indexOf(x) >= 0 && /^w:/.test(x); }) ? "jeu" : "",
+        o: hit.length && G.opp ? { k: G.opp.k, name: G.opp.name, day: G.opp.day } : null, nq: hit.map(function (x) { return G.nq[x]; }).filter(Boolean)[0] || "" };
+    }
+    return { s: COUPS.BY[t.id], t: t, a: Q.log.filter(function (x) { return x.d === td && x.id === t.id; })[0] || null };
+  }
+  function cqShort(n) { var p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0].charAt(0).toUpperCase() + ". " + p.slice(1).join(" ") : p[0] || "Lui"; }
+  function cqLearnt() { var o = {}; cqState().log.forEach(function (x) { o[x.id] = 1; }); return Object.keys(o).length; } // une règle lue compte, même après une erreur
+  var CQ_VIG = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect x="6" y="6" width="108" height="108" rx="16" style="fill:var(--chip)"/><g fill="none" class="cq-ln" stroke-width="2.4"><rect x="24" y="16" width="72" height="88"/><line x1="18" y1="60" x2="102" y2="60" stroke-width="3.4"/><line x1="60" y1="32" x2="60" y2="88"/><line x1="24" y1="32" x2="96" y2="32"/><line x1="24" y1="88" x2="96" y2="88"/></g><path d="M74 98 Q 64 70 56 40" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="38" r="5.5" class="cq-hlf"/></svg>';
+  function cqHomeHtml() {
+    var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
+    var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
+    var eb = "Le coup du jour · " + th + (C.a ? " · fait" : " · 30 s");
+    var t = C.a ? s.rule : s.q, lnk = n ? "Ton carnet : " + n + " coup" + (n > 1 ? "s" : "") : "Ton carnet tactique";
+    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="cq">' + CQ_VIG + '</a>' +
+      '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="cq" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + '</b>' +
+      '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + esc(lnk) + "</span></span></a>" +
+      '<button class="sj1-go" data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '">' + svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
+  }
+  // Le court vu de ta place. Service : zones de son carré (touchables tant que tu n'as pas répondu) ; point : positions, puis la bonne trajectoire.
+  function cqCourt(s, done, him) {
+    var cv = s.cv; if (!cv) return "";
+    var X = function (x) { return +(40 + 220 * x).toFixed(1); }, Y = function (y) { return +(18 + 232 * y).toFixed(1); };
+    var h = '<svg viewBox="0 0 300 268" class="cq-court" role="img" aria-label="Le court vu de ta place"><rect width="300" height="268" rx="18" class="cq-bg"/>' +
+      '<g fill="none" class="cq-ln" stroke-width="2.2"><rect x="40" y="18" width="220" height="232"/><line x1="40" y1="66" x2="260" y2="66"/><line x1="40" y1="202" x2="260" y2="202"/><line x1="150" y1="66" x2="150" y2="202"/></g>' +
+      '<line x1="24" y1="134" x2="276" y2="134" stroke-width="4.5" class="cq-net"/><text x="272" y="127" text-anchor="end" font-size="9.5" font-weight="800" letter-spacing=".08em" class="cq-mu">FILET</text>';
+    var who = function (x, y, lab, sub) { var r = x > 150; return '<circle cx="' + x + '" cy="' + y + '" r="6.5" class="cq-him"/><text x="' + (r ? x - 12 : x + 12) + '" y="' + (y + 4) + '" font-size="11.5" font-weight="800" text-anchor="' + (r ? "end" : "start") + '" class="cq-ink">' + esc(lab) + "</text>" + (sub ? '<text x="' + (r ? x - 12 : x + 12) + '" y="' + (y + 17) + '" font-size="10" font-weight="700" text-anchor="' + (r ? "end" : "start") + '" class="cq-mu">' + esc(sub) + "</text>" : ""); };
+    var me = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="7" class="cq-hlf cq-me"/><text x="' + (x + 12) + '" y="' + (y + 12) + '" font-size="10.5" font-weight="700" class="cq-mu">toi</text>'; };
+    var hand = s.tg.indexOf("G") >= 0 ? "gaucher" : s.tg.indexOf("bh1") >= 0 ? "revers à une main" : "";
+    if (cv.t === "srv") {
+      var eg = cv.side === "eg", Z = eg ? [["ext", 46, 32, "Ext."], ["corps", 82, 32, "Corps"], ["t", 118, 28, "T"]] : [["t", 154, 28, "T"], ["corps", 186, 32, "Corps"], ["ext", 222, 32, "Ext."]], zi = {};
+      s.ch.forEach(function (c, i) { var l = c.toLowerCase(), z = /ext/.test(l) ? "ext" : /corps/.test(l) ? "corps" : /(^|\s)t$/.test(l) ? "t" : ""; if (z && zi[z] == null) zi[z] = i; });
+      var tap = !done && Object.keys(zi).length === 3, okZ = Z.filter(function (z) { return z[0] === cv.ok; })[0] || Z[1];
+      h += Z.map(function (z) { var on = done && z[0] === cv.ok;
+        return '<g' + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="cqAns" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + z[1] + '" y="70" width="' + z[2] + '" height="56" rx="10" class="' + (on ? "cq-hlf" : "cq-z") + '"/><text x="' + (z[1] + z[2] / 2) + '" y="103" text-anchor="middle" font-size="11.5" font-weight="800" class="' + (on ? "cq-onb" : "cq-ink") + '">' + z[3] + "</text></g>"; }).join("");
+      h += who(eg ? 56 : 244, 34, him, hand);
+      var mx = eg ? 178 : 122, tx = okZ[1] + okZ[2] / 2;
+      if (done) h += '<path d="M' + mx + " 244 Q " + ((mx + tx) / 2 + (eg ? 18 : -18)) + " 170 " + tx + ' 84" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="' + tx + '" cy="82" r="5.5" class="cq-ball"/>' + (cv.lab ? '<text x="' + tx + '" y="150" text-anchor="middle" font-size="10" font-weight="800" class="cq-ter">' + esc(cv.lab) + "</text>" : "");
+      return h + me(mx, 248) + "</svg>";
+    }
+    var a = cv.a || [], p0 = a[0] || cv.me, p1 = a[1] || cv.him;
+    h += who(X(cv.him[0]), Y(cv.him[1]), him, hand);
+    if (done && p0 && p1) { var x0 = X(p0[0]), y0 = Y(p0[1]), x1 = X(p1[0]), y1 = Y(p1[1]);
+      h += '<path d="M' + x0 + " " + y0 + " Q " + ((x0 + x1) / 2 + 22) + " " + ((y0 + y1) / 2) + " " + x1 + " " + y1 + '" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="' + x1 + '" cy="' + y1 + '" r="6" class="cq-ball"/>' +
+        (cv.l ? '<text x="' + Math.min(250, Math.max(50, x1)) + '" y="' + (y1 < 134 ? y1 + 22 : y1 - 12) + '" text-anchor="middle" font-size="10" font-weight="800" class="cq-ter">' + esc(cv.l) + "</text>" : ""); }
+    return h + me(X(cv.me[0]), Y(cv.me[1])) + "</svg>";
+  }
+  function cqEnc(h, b, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span>" + (b ? "<b>" + b + "</b>" : "") + "</div>" + body + "</div>"; }
+  function cqWeek() {
+    var d0 = today(), dw = (d0.getDay() + 6) % 7, L2 = cqState().log, out = "";
+    for (var i = 0; i < 7; i++) { var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - dw + i), iso = E.iso(d), on = L2.some(function (x) { return x.d === iso; });
+      out += '<i class="' + (on ? "on" : "") + '" aria-label="' + JOURS[d.getDay()] + (on ? " : fait" : "") + '">' + "LMMJVSD".charAt(i) + "</i>"; }
+    return '<div class="cq-wk"><span>Cette semaine</span>' + out + "</div>";
+  }
+  function cqThRing(th, n, mx) {
+    var r = 22, Cc = 2 * Math.PI * r, p = Math.min(1, n / mx), done = n >= mx;
+    return '<div class="cq-th"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="' + r + '" fill="none" class="cq-zs" stroke-width="6"/>' + (p ? '<circle cx="28" cy="28" r="' + r + '" fill="none" class="' + (done ? "cq-gz" : "cq-hl") + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (Cc * p).toFixed(1) + " " + Cc.toFixed(1) + '" transform="rotate(-90 28 28)"/>' : "") +
+      '<text x="28" y="33" text-anchor="middle" font-size="14" font-weight="800" class="cq-ink">' + Math.min(n, mx) + "/" + mx + "</text></svg><span>" + esc(CQ_TH[th] || th) + "</span></div>";
+  }
+  function cqSheet() {
+    var C = cqToday(); if (!C) return null;
+    var s = C.s, t = C.t, a = C.a, th = CQ_TH[s.th] || "", him = t.o ? cqShort(t.o.name) : "Lui";
+    var sub = th + (t.src === "opp" && t.o ? " · pour ton match " + (dGap(t.o.day) === 0 ? "d'aujourd'hui" : dGap(t.o.day) === 1 ? "de demain" : "de " + JOURS[E.parseDate(t.o.day).getDay()]) : t.src === "jeu" ? " · tiré de tes points à travailler" : " · 30 secondes");
+    var ctx = '<div class="cq-ctx"><span class="t">' + esc(th) + "</span>" + s.ctx.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
+    if (!a) {
+      var tapC = s.cv && s.cv.t === "srv";
+      return { title: "Le coup du jour", sub: sub, body: ctx + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him) +
+        '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<button data-a="cqAns" data-v="' + i + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
+        '<p class="cq-hint">' + (tapC ? "Touche une zone du court ou un bouton" : "Pas de piège : la réponse d'un compétiteur") + "</p>" };
+    }
+    var Q = cqState(), ym = t.d.slice(0, 7), M = COUPS.month(Q.log, ym), nTh = Math.min(COUPS.MASTER, M.by[s.th] || 0), left = COUPS.MASTER - nTh;
+    var nxt = null; try { nxt = COUPS.pick(E.iso(new Date(today().getTime() + 864e5)), Q.log, cqTags().tags); } catch (e) {}
+    var aceT = a.ok ? "Bien vu." + (t.o ? " Garde-le pour " + him + "." : " Un coup de plus dans ton carnet.") : "Pas cette fois. La réponse : « " + s.ch[s.ok] + " ».";
+    var why = (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (t.nq ? '<p class="cq-p"><b>Tes notes sur ' + esc(him) + " :</b> « " + esc(t.nq) + " »</p>" : "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "");
+    var noted = a.n || !t.o;
+    return { title: "Le coup du jour", sub: sub, body: ctx + cqCourt(s, true, him) +
+      '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === a.a ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>" +
+      '<div class="pdj-hero pdj-v2">' + coBall("cqa", a.ok ? "joie" : "reflexion", "sm") + "<b>" + esc(aceT) + "</b></div>" +
+      cqEnc("La règle à retenir", "", '<p class="cq-rule">' + esc(s.rule) + "</p>") +
+      (why ? cqEnc("Pourquoi", "", why) : "") +
+      cqEnc(esc(th), nTh + " sur " + COUPS.MASTER, '<div class="cq-bar"><i style="width:' + Math.round(nTh / COUPS.MASTER * 100) + '%"></i></div><p class="cq-sm">' + (left > 0 ? "Encore " + left + " coup" + (left > 1 ? "s" : "") + " juste" + (left > 1 ? "s" : "") + " et ce thème est maîtrisé ce mois-ci." : "Thème maîtrisé ce mois-ci.") + "</p>") +
+      cqWeek() +
+      (t.o ? (noted ? '<p class="cq-hint">Dans ta fiche contre ' + esc(him) + ".</p>" : '<button class="kp-cta" data-a="cqNote">Ajouter à ma fiche contre ' + esc(him) + "</button>") : "") +
+      '<button class="linkbtn cq-bk" data-a="sheet" data-k="cqc">Ton carnet tactique</button>' +
+      '<p class="cq-hint">Demain : ' + (nxt ? CQ_NEXT[nxt.th] || "un autre coup" : "un autre coup") + ". Pas de série à tenir.</p>" };
+  }
+  function cqCarnet() {
+    if (!window.COUPS) return null;
+    var Q = cqState(), td = E.iso(today()), ym = td.slice(0, 7), M = COUPS.month(Q.log, ym), mo = MOIS_L[today().getMonth()], deMo = (/^[aeiou]/.test(mo) ? "d'" : "de ") + mo, n = cqLearnt();
+    var rings = '<div class="cq-ths">' + COUPS.TH.map(function (x) { return cqThRing(x[0], M.by[x[0]] || 0, COUPS.MASTER); }).join("") + "</div>";
+    var nm = null; try { nm = nextMatch(); } catch (e) {}
+    var ok = Q.log.filter(function (x) { return COUPS.BY[x.id]; }), k = nm && nm.name ? nameKey(nm.name) : "";
+    var mine = k ? ok.filter(function (x) { return x.o === k; }) : [], list = (mine.length ? mine : ok).slice(-3).reverse(), seen = {};
+    list = list.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });
+    var li = list.map(function (x, i) { var s = COUPS.BY[x.id], g = dGap(x.d);
+      return '<div class="cq-li"><span class="cq-dot">' + (i + 1) + '</span><span class="grow"><b>' + esc(s.rule) + "</b><small>" + esc(CQ_TH[s.th]) + " · appris " + (g === 0 ? "aujourd'hui" : g === -1 ? "hier" : g > -7 ? JOURS[E.parseDate(x.d).getDay()] : "le " + E.parseDate(x.d).getDate() + " " + MOIS[E.parseDate(x.d).getMonth()]) + "</small></span></div>"; }).join("");
+    var head = mine.length ? "Avant " + (dGap(nm.day) === 0 ? "ton match" : dGap(nm.day) === 1 ? "demain" : JOURS[E.parseDate(nm.day).getDay()]) : "Tes dernières règles";
+    var bd = Math.min(M.n, COUPS.BADGE), got = M.n >= COUPS.BADGE;
+    return { title: "Ton carnet tactique", sub: n ? n + " coup" + (n > 1 ? "s" : "") + " appris · " + mo : "Ton 1er coup t'attend aujourd'hui",
+      body: cqEnc("Tes thèmes", M.done + " maîtrisé" + (M.done > 1 ? "s" : ""), rings + '<p class="cq-sm">Un thème est maîtrisé à ' + COUPS.MASTER + " coups justes dans le mois. Tout repart le 1er du mois.</p>") +
+        (li ? cqEnc(head, mine.length ? esc(cqShort(nm.name)) : "", li) : "") +
+        cqEnc("Le badge du mois", bd + " sur " + COUPS.BADGE, '<div class="cq-bd"><span class="md" aria-hidden="true">🎯</span><span class="grow"><b>Tacticien de ' + mo + "</b><small>" + (got ? "Gagné ce mois-ci. Il revient le 1er du mois." : COUPS.BADGE + " coups justes ce mois-ci. Il revient chaque 1er du mois.") + "</small></span></div>") +
+        '<p class="cq-hint">Un coup par jour, sans série à tenir. Rater un jour ne coûte rien.</p>' };
   }
   // ----- La séance (plan) -----
   function sjBlockHtml(b, i, live) {
@@ -23360,6 +23575,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     syncWidgets(true); // un widget a pu être ajouté ou redimensionné
     setTimeout(folRefresh, 5000); // nouvelles des joueurs suivis, sans attendre ta prochaine synchro
     setTimeout(paRefresh, 7000); // 4.5.0 : tes prochains adversaires (après la poule et les suivis)
+    setTimeout(function () { try { tzWatchWake(); } catch (e) {} }, 15000); // 4.99.0 : les tournois guettés (« Préviens-moi »), une fois par jour
     setTimeout(oppWarm, 1500); // 4.2.3 : lecture étendue des niveaux de tes adversaires
     setTimeout(function () { try { toursAll().filter(function (t) { return !tourOver(t); }).forEach(function (t) { if (t.pool && t.pool.length > 1) poolSync(t); }); } catch (e) {} }, 3000); /* 4.2.3 : plus tôt (était 9 s) : les % de poule attendent ces fiches */ // 3.66.1 : aussi une poule qui commence dans plus de 2 jours
     setTimeout(function () { try { teamsRefresh(); } catch (e) {} }, 12000); // 3.50 : tes équipes // 3.49 : ta poule à jour (et ce que la relance en arrière-plan a déjà vu)
@@ -24167,8 +24383,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.97.0", // 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.99.0", // 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
+      // 4.99 (Yann, 4/12/2026, maquettes validées) : le coup du jour, le carnet tactique, Pas encore sur Ten'Up
+      { hero: true, title: "Montée 4.99", text: "30 secondes par jour pour arriver au match avec des idées : une situation tirée de ton prochain adversaire, et les tournois qui reviennent avant d'être sur Ten'Up." },
+      { tag: "Nouveau", tone: "rose", title: "Le coup du jour", vis: "cq499", text: "Dans « Aujourd'hui » : une situation de match, trois réponses, le court pour comprendre. Il est gaucher ? Il coupe son revers ? Le coup vient de ce que Montée sait de lui. Garde la règle dans ta fiche contre lui." },
+      { tag: "Nouveau", tone: "rose", title: "Ton carnet tactique", vis: "cc499", text: "8 thèmes à maîtriser chaque mois, les règles à relire avant ton match, et le badge Tacticien à 20 coups justes. Aucune série à tenir : rater un jour ne coûte rien." },
+      { tag: "Nouveau", tone: "rose", title: "Pas encore sur Ten'Up", vis: "tz499", text: "Dans Trouver un tournoi : ceux de l'an dernier à ces dates, que leur club n'a pas encore publiés. « Préviens-moi » : dès qu'il paraît, il passe en tête de « Ce qui arrive »." },
       // 4.89 (Yann, 3/12/2026, maquettes validées) : Ace à l'école des grands coachs, lot 1 : ta routine entre les points
       { hero: true, title: "Montée 4.97", text: "Ace s'inspire des meilleurs coachs : le match se joue entre les points. Construis ta routine avec lui, il s'en sert ensuite dans ses conseils." },
       { tag: "Nouveau", tone: "rose", title: "Ta routine entre les points", vis: "rt489", text: "Demande à Ace « Aide-moi à avoir une routine » : ton geste après le point, ta respiration, ton mot, tes rebonds avant de servir. Il la reprend sur les points chauds et après une série perdue" + (IOS ? ", et ta montre t'affiche ton geste et ton mot au changement de côté quand ça tourne mal." : ".") },
@@ -24449,7 +24670,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["rt489", "po491", "rg491", "f1491", "sh491"]; // 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["cq499", "cc499", "tz499"]; // 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -24548,6 +24769,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (k === "ask445") { var akC = function (t) { return '<span style="background:rgba(212,230,74,.16);color:#D4E64A;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700">' + t + "</span>"; };
       return nvc('<span style="display:flex;justify-content:flex-end"><span style="background:#D4E64A;color:#15170F;border-radius:18px 18px 6px 18px;padding:9px 13px;font-size:14px;font-weight:700">Je gagne combien de matchs quand je perds le 1er set ?</span></span>' +
         '<span style="display:block;background:#2E323B;border-radius:16px;padding:12px 14px;margin-top:10px"><span style="display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3A89B">J\'AI COMPRIS</span><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + akC("1er set perdu") + akC("12 derniers mois") + '</span><span style="display:block;font-size:26px;font-weight:800;margin-top:8px">2 <small style="font-size:13px;color:#A3A89B;font-weight:600">victoires sur 7</small></span></span>'); }
+    // 4.99.0 : le coup du jour, le carnet tactique, Pas encore sur Ten'Up (couleurs fixes, écran sombre, noms génériques)
+    if (k === "cq499") { var cqC = function (t, on, ko) { return '<span style="flex:1;text-align:center;border-radius:12px;padding:9px 4px;font-size:13px;font-weight:800;' + (on ? "background:#D4E64A;color:#15170F" : ko ? "background:rgba(238,138,94,.18);color:#F2F3F5" : "background:rgba(255,255,255,.08);color:#A3A89B") + '">' + t + "</span>"; };
+      return nvc('<span class="nv-k" style="color:#D4E64A">LE COUP DU JOUR · SERVICE</span><span style="display:block;font-size:15px;font-weight:800;line-height:1.3;margin:6px 0 10px;color:#F2F3F5">Il est gaucher. Balle de break, côté égalité : où mets-tu ta 1re ?</span>' +
+        '<svg viewBox="0 0 300 120" style="display:block;width:100%;margin-bottom:10px" aria-hidden="true"><rect width="300" height="120" rx="14" fill="rgba(255,255,255,.05)"/><g fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"><rect x="40" y="10" width="220" height="100"/><line x1="40" y1="34" x2="260" y2="34"/><line x1="150" y1="34" x2="150" y2="110"/></g><line x1="24" y1="78" x2="276" y2="78" stroke="rgba(255,255,255,.55)" stroke-width="4"/><rect x="46" y="38" width="32" height="36" rx="8" fill="#D4E64A"/><rect x="82" y="38" width="32" height="36" rx="8" fill="rgba(255,255,255,.1)"/><rect x="118" y="38" width="28" height="36" rx="8" fill="rgba(255,255,255,.1)"/><path d="M178 112 Q 120 90 62 52" fill="none" stroke="#D4E64A" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="50" r="5" fill="#fff"/><circle cx="56" cy="20" r="6" fill="#D8812F"/></svg>' +
+        '<span style="display:flex;gap:6px">' + cqC("Extérieur ✓", 1) + cqC("Corps") + cqC("Au T") + "</span>"); }
+    if (k === "cc499") { var ccR = function (n, l, c) { var r = 17, C = 2 * Math.PI * r; return '<span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#A3A89B"><svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="' + c + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * n / 4).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="800" fill="#F2F3F5">' + n + '/4</text></svg>' + l + "</span>"; };
+      return nvc('<span class="nv-k" style="color:#D4E64A">TON CARNET TACTIQUE · DÉCEMBRE</span><span style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px 2px;margin:10px 0 12px">' + ccR(3, "Service", "#D4E64A") + ccR(4, "Retour", "#6FC28F") + ccR(2, "Fond", "#D4E64A") + ccR(1, "Filet", "#D4E64A") + "</span>" +
+        '<span style="display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)"><span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(212,230,74,.2);font-size:18px">🎯</span><span style="text-align:left"><b style="display:block;font-size:13.5px;color:#F2F3F5">Tacticien de décembre</b><span style="font-size:12px;color:#A3A89B">12 sur 20 coups justes · aucune série à tenir</span></span></span>'); }
+    if (k === "tz499") { var tzR = function (d, m, t, l, on) { return '<span style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)"><span style="width:44px;flex:none;text-align:center;border-radius:10px;background:rgba(255,255,255,.08);padding:4px 0;font-size:10px;color:#A3A89B;line-height:1.15">vers<b style="display:block;font-size:17px;color:#F2F3F5">' + d + "</b>" + m + '</span><span style="flex:1;text-align:left;min-width:0"><b style="display:block;font-size:13.5px;color:#F2F3F5">' + t + '</b><span style="font-size:11.5px;color:#A3A89B">' + l + '</span></span><span style="flex:none;font-size:12px;font-weight:800;border-radius:99px;padding:6px 10px;' + (on ? "color:#A3A89B" : "background:rgba(111,194,143,.18);color:#6FC28F") + '">' + (on ? "Je te préviens ✓" : "Préviens-moi") + "</span></span>"; };
+      return nvc('<span class="nv-k" style="color:#D4E64A">PAS ENCORE SUR TEN\u2019UP · VUS L\u2019AN DERNIER</span><span style="display:block;margin-top:8px"></span>' + tzR(17, "janv.", "Open d\u2019hiver du TC Exemple", "Aucune édition 2027 sur Ten\u2019Up", 1) + tzR(6, "févr.", "Tournoi de la Galette", "Aucune édition 2027 sur Ten\u2019Up", 0)); }
     if (k === "rt489") { var rtC = function (t, on) { return '<span style="flex:1;text-align:center;border-radius:12px;padding:8px 4px;font-size:13px;font-weight:700;' + (on ? "background:#6FC28F;color:#10261A" : "background:rgba(255,255,255,.1);color:#F2F3F5") + '">' + t + "</span>"; }, rtL = function (n, l, c) { return '<span style="display:block;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)"><b style="display:block;font-size:13.5px;margin-bottom:6px">' + n + ". " + l + '</b><span style="display:flex;gap:6px">' + c + "</span></span>"; };
       return nvc('<span class="nv-k" style="color:#D4E64A">TA ROUTINE · 4 TEMPS</span><span style="display:block;margin-top:4px"></span>' + rtL(1, "Après le point", rtC("Autre main") + rtC("Cordes", 1) + rtC("Dos au filet")) + rtL(3, "Ton mot", rtC("Jambes", 1) + rtC("Allez") + rtC("Fluide")) + rtL(4, "Avant de servir", rtC("2") + rtC("3", 1) + rtC("4") + rtC("5"))); } // 4.89.0
     if (k === "deep467") { var dpD = function (on) { return '<i style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-style:normal;font-weight:900;' + (on ? "background:#D4E64A;color:#15170F" : "background:rgba(255,255,255,.14)") + '">' + (on ? "✓" : "") + "</i>"; };
@@ -24893,6 +25124,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- Actions ----------
   var A = {
     // ----- 3.59 : séance du jour -----
+    cqAns: function (el) { // 4.99.0 : une seule réponse par jour, le coup reste dans le carnet
+      var C = cqToday(); if (!C || C.a) return; var v = +el.dataset.v, ok = v === C.s.ok, Q = cqState();
+      Q.log.push({ d: C.t.d, id: C.s.id, ok: ok, a: v, o: C.t.o ? C.t.o.k : "" }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
+      save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "cq" }; render();
+    },
+    cqNote: function () {
+      var C = cqToday(); if (!C || !C.a || !C.t.o) return; var k = C.t.o.k, on = (S.oppNotes || {})[k], tx = on && on.text ? on.text : ""; S.oppNotes = S.oppNotes || {};
+      if (tx.indexOf(C.s.rule) < 0) S.oppNotes[k] = { text: ((tx ? tx + "\n" : "") + C.s.rule).slice(0, 600), at: E.iso(today()) };
+      C.a.n = 1; save(); haptic("light"); render(); toast("Ajouté à ta fiche contre " + cqShort(C.t.o.name) + ".");
+    },
     sjGo: function (el) {
       if (S.sjLive && !S.sjLive.watch && Date.now() - S.sjLive.t0 < 6 * 3600e3) { go("seance/live"); return; } // 3.62 : une séance tourne déjà : on la reprend
       var c = sjCfg(), P = sjBuild(c), v = el.dataset.v || (sjWatchOk() && c.mode !== "grp" ? "watch" : "phone");
@@ -26598,6 +26839,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     dzSave: function (el) { var t = (S.tours || []).filter(function (x) { return x.id === el.dataset.v; })[0]; if (t) dzSaveRun(t); },
     dzSaveHere: function () { var e = editCtx(); if (e && e.dz) dzSaveRun(e.dz, function (ok) { if (ok) back(); }); }, // depuis « Tu n'as pas enregistré » : on part une fois enregistré
     tzWhere: function () { UI.sheet = { k: "tzf" }; render(); },
+    tzWatch: function (el) { // 4.99.0 : Préviens-moi
+      var id = el.dataset.v, W = S.tzWatch = S.tzWatch || {}, x = ((S.tzPv || {}).soon || []).filter(function (y) { return y.id === id; })[0];
+      if (W[id]) { delete W[id]; save(); render(); toast("Tu ne le guettes plus."); return; } if (!x) return;
+      W[id] = { name: x.name, club: x.club, cc: x.cc, exp: x.exp, at: E.iso(today()) }; save(); haptic("light"); render();
+      toast("C'est noté : dès qu'il paraît sur Ten'Up, il passe en tête de « Ce qui arrive »." + (S.notif ? "" : " Active les notifications pour le savoir hors de l'app."));
+    },
+    tzWeeks: function (el) { var P = tzPrefs(); P.wk = Math.max(1, Math.min(52, +el.dataset.v || 8)); save(); render(); },
     tzSet: function (el) { var P = tzPrefs(); P[el.dataset.k] = +el.dataset.v; save(); render(); },
     tzGo: function () { UI.sheet = null; tzSearch(true); render(); },
     persoReset: function (el) { S.prefs = S.prefs || {}; delete S.prefs[el.dataset.p]; save(); render(); toast("Affichage d'origine rétabli."); },

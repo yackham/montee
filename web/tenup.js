@@ -1062,7 +1062,7 @@
   function cardMap(c) { // une carte de la recherche
     if (!c) return null; var m = String(c.idHomologation || "").match(/(\d+)$/); if (!m) return null;
     return { id: m[1], name: String(c.libelleTournoi || "Tournoi"), from: String(c.dateDebut || "").slice(0, 10), to: String(c.dateFin || c.dateDebut || "").slice(0, 10), club: String(c.club && c.club.libelle || ""),
-      city: String(c.ville || ""), km: c.distance != null ? Math.round(c.distance / 1000) : null, online: !!c.inscriptionEnLigne, payOnline: !!c.paiementEnLigne, fav: !!c.favori, natures: c.naturesEpreuves || [], aud: ageTxt(c), eps: null };
+      city: String(c.ville || ""), km: c.distance != null ? Math.round(c.distance / 1000) : null, online: !!c.inscriptionEnLigne, payOnline: !!c.paiementEnLigne, fav: !!c.favori, natures: c.naturesEpreuves || [], aud: ageTxt(c), eps: null, cc: String(c.club && c.club.code || "") }; // 4.99.0 : cc = code du club (Pas encore sur Ten'Up)
   }
   function ficheMap(d) { // la fiche publique d'un tournoi
     if (!d || typeof d !== "object") return {};
