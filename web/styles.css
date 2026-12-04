@@ -5980,6 +5980,9 @@ button.acr, a.acr { cursor: pointer; }
 .fq-say { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 .fq-sy { display: block; }
 .fq-say b { color: var(--ink); }
+/* 4.100.2 : sous la frise de la poule, le bonus championnat et le total, pour relier ses cases à « Si tu gagnes tes N matchs » */
+.fq-tot { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.fq-tot b { color: var(--ink); }
 .fq-say b.w { color: var(--fq-w); } .fq-say b.g { color: var(--gazon); }
 .fq-res { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .fq-card .bz-how { margin-top: 12px; }
