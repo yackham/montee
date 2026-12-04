@@ -78,7 +78,7 @@ function loadNote(ms, rank) {
 test("frise de la poule : la case = la victoire sans bonus ; bonus et total dits une seule fois, comme la carte", () => {
   const ms = joueur().concat(["2026-01-10", "2026-02-10"].map((d, i) => ({ id: "c" + i, date: d, result: "V", oppRank: "15/3", kind: "champ", comp: "Indivs", score: "6-4 6-4" })));
   const F = loadNote(ms, "15/2"), t = poule(["30", "15/4", "15/3"]), A = F.all(t);
-  const o = E.idx("15/3"), seule = F.gainVs(o, "tournoi"), avec = F.gainVs(o);
+  const o = E.idx("15/3"), seule = F.gainVs(o, "tournoi"), avec = F.gainVs(o, "champ");
   assert.ok(avec > seule, "le bonus championnat est bien hors de la case");
   const html = F.note(t), bon = E.BAREME.champ(E.project(ms, E.idx("15/2"), "H", { today: new Date(TODAY) }).next.calc).par;
   assert.ok(html.includes("+" + bon + " de bonus championnat"), html);

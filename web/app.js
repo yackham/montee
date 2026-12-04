@@ -1775,7 +1775,7 @@
     else if (poule) { r = { id: uid(), name: m.opp, rank: m.oppRank, day: m.date }; t.pool = (t.pool || []).concat([r]); }
     else { r = { id: uid(), opp: { name: m.opp, rank: m.oppRank }, day: m.date }; t.rounds = (t.rounds || []).concat([r]); }
     TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || "";
-    if (m.result === "V") { var rk = r.rank || (r.opp && r.opp.rank) || m.oppRank; r.pts = trGain(rk) || 0; }
+    if (m.result === "V") { var rk = r.rank || (r.opp && r.opp.rank) || m.oppRank; r.pts = trGain(rk, TR_KIND) || 0; }
     r.res = m.result; r.twin = m.id; r.mx = 1; if (!r.day) r.day = m.date;
     if (!m.comp) m.comp = t.name || ""; if (!m.kindSet && t.kind === "champ") m.kind = "champ";
     if (r.res === "D" && !(hit && hit.k === "pool") && t.fmt !== "poule") { t.endedAt = E.iso(today()); trCutLost(t); }
@@ -1913,7 +1913,10 @@
       '<div class="pl"><span><b>' + A.now + "</b> aujourd'hui</span><span><b>" + A.norme + "</b> pour " + rk + "</span></div></div>" +
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
-  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
+  // 4.100.9 (Yann : « une seule règle de calcul partout ») : la valeur d'une victoire À VENIR = la victoire seule, sans bonus championnat
+  // (dit une fois à part : frise de la poule, « Si tu gagnes tes N matchs »). Seuls les résultats saisis (points mesurés avant que le
+  // match n'entre dans le bilan) passent kind = TR_KIND pour compter le bonus, comme la fiche du match. tests/un-seul-calcul.test.js.
+  function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || "tournoi", comp: TR_COMP })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.4 : « 18 h » comme partout (avant : « 18:00 »)
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
@@ -3097,7 +3100,7 @@
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
       if (!m) return;
       used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
-      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank) || 0; } catch (e) {} }
+      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank, TR_KIND) || 0; } catch (e) {} }
       // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
       if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
@@ -3354,7 +3357,7 @@
   // 4.100.3 (Yann : la frise disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55) : la frise de la poule compte la victoire SEULE,
   // sans le bonus championnat (kind « tournoi ») : le bonus ne dépend pas du jour du match et ne compte qu'une fois sur le quota des 3,
   // il est dit une seule fois sous la frise (poolBonusNote). Sans kind : TR_KIND, comme avant.
-  function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
+  function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || "tournoi", comp: TR_COMP })).gain; } catch (e) { return null; } }
   // 4.12.0 (Yann, maquettes validées le 26/11) : L'ADVERSAIRE QUI VA MONTER OU DESCENDRE. Règle FFT (FAQ Classement FF24-012, Q16-17 et
   // Q21-22) : c'est son classement LE JOUR DU MATCH qui compte, et un match joué le mardi de la sortie ou après compte avec le nouveau
   // classement. Le tableau affiche souvent celui de l'inscription. Une seule fonction pour la fiche, « Je le joue » et « Tes prochains
@@ -12691,7 +12694,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function aceStakeLine(o) {
     if (!o || !o.rank) return "";
     var st = coStake(o), pc = st.p, g = st.g, hi = E.idx(T.normRank(o.rank)), W = null;
-    try { if (hi != null) W = stakeWL(hi, o.t && o.t.kind === "champ" ? "champ" : "tournoi"); } catch (e) {}
+    try { if (hi != null) W = stakeWL(hi); /* 4.100.9 : victoire seule, comme la fiche Face-à-face */ } catch (e) {}
     if (W && W.up1) return "Gagné, tu passes la norme " + W.b.next.label + " : c'est le match à ne pas lâcher.";
     if (W && W.lo >= 0 && !W.down && g > 0) return (o.name ? "Il est " : "Un ") + o.rank + " : perdre ne te coûte rien, gagner rapporte " + g + " pts.";
     if (pc != null && pc >= 60) return "Tu pars favori (" + pc + " %) : fais-le jouer, c'est à lui de prendre les risques.";
@@ -26465,7 +26468,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", r = (pool ? t.pool : t.rounds)[+el.dataset.i]; if (!r) return;
       var rk = pool ? (r.rankNow || r.rank) : trRk(r); // 4.21.1 : son classement officiel du jour du match
-      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk) || 0; // les points, mesurés avant que le match n'entre dans le bilan
+      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk, TR_KIND) || 0; // les points, mesurés avant que le match n'entre dans le bilan
       r.res = el.dataset.v; trMatchSync(t, r, pool); save(); haptic(r.res === "V" ? "success" : "light");
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);
