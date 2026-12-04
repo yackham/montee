@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.7",
+    VERSION: "4.100.8",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14073,7 +14073,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (w && p.next) {
         var cmU = countedMap(p.next), ptsW = cmU[w.id], oW = E.idx(T.normRank(w.oppRank || ""));
         var untilW = esc(fdate(E.iso(E.leaveDate(w))));
-        // 4.100.7 (Yann : Ace +20, fiche du match +40) : la victoire et son bonus championnat, le même total que la fiche du match
+        // 4.100.8 (Yann : Ace +20, fiche du match +40) : la victoire et son bonus championnat, le même total que la fiche du match
         var bonW = 0; try { bonW = champBonusMap(c, allMatches())[w.id] || 0; } catch (e) {}
         XH += acCard("Ta victoire", acRow({ sq: "V", l: esc(nameCase(w.opp || "")) + acRk(w.oppRank), s: esc(fdate(w.date)) + (w.score ? " · " + esc(w.score) : ""), href: "#/match/" + w.id }) +
           (ptsW != null || bonW ? (function () {
@@ -15301,7 +15301,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var withM = E.project(allMatches(), c.cur, c.sex, c.opts), without = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), c.cur, c.sex, c.opts);
         var d = (withM.next && without.next) ? withM.next.total - without.next.total : null;
         var mv = won && withM.next ? countedMap(withM.next)[m.id] : null;
-        // 4.100.7 : la victoire vaut ses points + son bonus championnat (champBonusMap, comme l'Activité et Ace) ; d = l'effet net sur le bilan
+        // 4.100.8 : la victoire vaut ses points + son bonus championnat (champBonusMap, comme l'Activité et Ace) ; d = l'effet net sur le bilan
         var bM = 0; if (won) { try { bM = champBonusMap(c, allMatches())[m.id] || 0; } catch (e) {} } if (mv != null || bM) mv = (mv || 0) + bM;
         var bTx = bM ? " (dont +" + bM + " de bonus championnat)" : "";
         if (d === 0 && won && mv != null && mv > 0) imp.push({ b: "+" + mv + " pts", t: "Comptée dans ton bilan. Sans elle, une victoire hors quota prendrait sa place : elle te protège pour les prochaines sorties", v: 1 });
