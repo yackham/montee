@@ -8829,6 +8829,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .trl .td3-more { border-top: 0; padding-top: 10px; }
 .screen > .blk.trs, .screen > .blk.trl { margin-top: 0; }
 .screen > .tm4 .tm4-bars { height: 80px; }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tcar-w .tcar-hd .small { color: var(--page-muted); }
+.te2-b.lead small, .te2-b.lead .te2-more { color: var(--ink); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
