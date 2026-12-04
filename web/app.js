@@ -1302,6 +1302,8 @@
     els.forEach(function (e) { io.observe(e); });
   }
   // Le premier nombre du texte défile de « from » à « to » (le texte final est remis à la fin)
+  // 4.98.0 (Yann, finitions façon Bevel) : un chiffre ne se sépare jamais de son unité en fin de ligne
+  function nbUnit(h) { return String(h).replace(/(\d) (pts?|€|h|min|%)(?![\p{L}])/gu, "$1&nbsp;$2"); }
   function mxCount(el, to, o) {
     if (!el) return; o = o || {}; var tn = el.firstChild; if (!tn || tn.nodeType !== 3 || !/\d/.test(tn.nodeValue)) return;
     var txt = tn.nodeValue, from = o.from || 0; if (to == null) to = +(/\d+/.exec(txt) || [0])[0]; if (to === from) return;
@@ -7888,7 +7890,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   V.faf = function () {
     setTimeout(function () { try { folRefresh(); } catch (e) {} }, 0); // 3.67 : suivis relus à l'ouverture (plus de 4 h)
     var q = UI.faf || (UI.faf = { q: "" }), busy = UI.fafBusy, done = UI.fafHits && !busy && q.q === q.searched;
-    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis" + syPill("fol")) + '</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Joueurs</span></div></div>';
+    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Joueurs</span>' + (SK ? "" : syPill("fol")) + '</span><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis") + '</span></div></div>';
     s += '<div class="sbar' + (done ? " done" : "") + '">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) +
       '<input id="ff-q" type="search" data-ff="q" value="' + esc(q.q || "") + '" placeholder="' + (SK ? "Un adversaire de " + esc(kidCur().prenom) : "Prénom en entier et nom") + '" autocomplete="off" autocapitalize="words" enterkeyhint="search">' +
       (!done ? '<button class="sb-clr" data-a="fafClear" aria-label="Effacer"' + (q.q ? "" : " hidden") + ">" + I.cross + "</button>" : "") +
@@ -14345,7 +14347,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.29 : onglet « Activité » — la bande des jours, puis Matchs / Entraînements séparés
     var act = UI.actTab === "t" && !SK ? "t" : "m"; // 4.17 : sur son profil, ses matchs seulement
     var nT = (S.trainings || []).filter(function (t) { var a = new Date(today()); a.setDate(1); return t.date && t.date >= E.iso(a); }).length;
-    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="small">' + (act === "t" ? plural(nT, "séance", "séances") + " ce mois-ci" : plural(playedWin().filter(function (m) { return !m.dbl; }).length, "match", "matchs") + (NATIVE && S.tenup.linked ? "" : " sur 12 mois") /* 3.67 : place pour la pastille */ + (c.proj.next && c.proj.next.label ? (NATIVE && S.tenup.linked ? " · bilan " : " · points au bilan ") + esc(c.proj.next.label) : "")) + syPill("me") + '</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Activité</span></div>' +
+    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Activité</span>' + syPill("me") + '</span><span class="small">' + (act === "t" ? plural(nT, "séance", "séances") + " ce mois-ci" : plural(playedWin().filter(function (m) { return !m.dbl; }).length, "match", "matchs") + (NATIVE && S.tenup.linked ? "" : " sur 12 mois") /* 3.67 : place pour la pastille */ + (c.proj.next && c.proj.next.label ? (NATIVE && S.tenup.linked ? " · bilan " : " · points au bilan ") + esc(c.proj.next.label) : "")) + '</span></div>' +
       (SK ? "" : '<button class="iconbtn" data-a="actPlus" aria-label="Ajouter" style="background:var(--solid);color:var(--on-solid)">' + I.plus + "</button>") + "</div>";
     if (!SK) s += dayStripHtml();
     if (SK) s += '<!--KIDSEG-->';
@@ -14410,7 +14412,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return h + "</div></div>";
     };
     var palAll = {}; try { palAll = paliers(); } catch (e) {}
-    s += '<div class="stack" style="gap:8px">'; var stI = s.length;
+    s += '<div class="stack pal-st" style="gap:8px">'; var stI = s.length;
     list.forEach(function (m) {
       if (TG[m.id]) {
         // la carte du tournoi prend la place de son match le plus récent (la liste va du plus récent au plus ancien)
@@ -15221,8 +15223,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small hx-meta">' + esc(fdate(m.date)) + " · " + esc(m.comp || kind) + (isManual(m) ? " · " + (m._wid || m.watch ? "compté à la montre" : "saisi à la main") + "</span>" : ' · <span class="hx-ok">' + I.check + " officiel Ten'Up</span></span>") +
       (!isManual(m) && m.oppTenup != null && !isAnon(m.opp) ? '<span class="small">Anonyme sur Ten\'Up · nom ajouté par toi</span>' : "") +
       setsHtml +
-      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b) + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
-        '<span class="hx-say">' + esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "") + ".</span></div>" : "") +
+      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/^([+−-]?\d+) (.+)$/, "$1<small>$2</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
+        '<span class="hx-say">' + nbUnit(esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "")) + ".</span></div>" : "") +
       "</div>";
     return s;
   }
@@ -15804,7 +15806,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function capHtml(cp) {
     if (!cp) return "";
     var L = function (r) { return esc(lab(r)); }, who = "joueurs classés " + mpRk(lab(cp.lvl)) + " ou mieux"; // 3.93.1 : balle jaune devant le classement
-    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap · avant la sortie du ' + esc(fdate(cp.rel)) + '</span><span class="cap-j">' + (cp.done ? "atteint" : "J-" + cp.days) + "</span></div>" +
+    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap</span><span class="cap-j">' + esc(fdate(cp.rel).replace(/ \d{4}$/, "")) + " · " + (cp.done ? "atteint" : "J-" + cp.days) + "</span></div>" +
       '<b class="cap-t">' + (cp.done ? "Cap atteint : " + plural(cp.n, "victoire") + " contre des " + who + "." : "Bats " + (cp.n > 1 ? cp.n + " " + who : "1 " + who.replace(/^joueurs classés/, "joueur classé").replace(/ ou mieux$/, " ou mieux")) + ".") + "</b>" +
       '<div class="cap-row mp-cap-d">' + capDots(cp.n, cp.won.length) + (cp.done ? '<small>' + cp.won.length + " sur " + cp.n + "</small>" : "<b>" + (cp.n - cp.won.length > 1 ? "Encore " + (cp.n - cp.won.length) + " à aller chercher" : "Plus qu'une à aller chercher") + '</b><small>coché tout seul dès qu\'un match entre</small>') + "</div>" + // 3.93.1 (Yann) : un compteur, pas un bilan
 
@@ -15989,7 +15991,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<a class="card co-pf" href="#/competiteur"><span class="eyebrow">Ton profil de compétiteur</span><div class="co-top"><span class="cp-fw">' + compFlower(P, 104) + '</span><span class="co-sk">' + CP_KEYS.filter(function (k) { return P.R[k].st !== "lock"; }).slice(0, 5).map(function (k) { var st = P.R[k].st, sv = cpSurv(P.R[k]); return "<span>" + esc(CP_LAB[k]) + ' · <b class="' + (st === "fort" ? "g" : st === "faible" || sv ? "r" : "") + '">' + (st === "fort" ? "fort" : st === "faible" ? "à travailler" : sv ? "à surveiller" : "dans la norme") + "</b></span>"; }).join("") + '</span></div>' + (function () { var f = CP_KEYS.filter(function (k) { return P.R[k].st === "faible" && CP_HOW[k]; })[0]; return f ? '<span class="co-how"><b>Par où commencer : ' + esc(CP_LAB[f].toLowerCase()) + "</b>" + esc(CP_HOW[f].d[0][0]) + ". " + esc(CP_HOW[f].d[0][1]) + "</span>" : ""; })() + '<span class="co-more">Comment travailler chaque point →</span></a>';
     if (d.seen.items && d.seen.items.length) {
       var ring = function (v, n, good) { var p = n ? v / n : 0, R = 21, C = 2 * Math.PI * R; return '<span class="sc-ring"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="26" cy="26" r="' + R + '" fill="none" stroke="' + (good ? "var(--sc-g)" : "var(--sc-r)") + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (C * Math.max(0.03, p)).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 26 26)"/></svg><b' + (String(v).length + String(n).length >= 4 ? ' class="sm"' : "") + '>' + v + "/" + n + "</b></span>"; };
-      s += '<div class="card sc-card"><div class="ch-hd"><span class="eyebrow">Le rapport de scouting sur toi</span><span class="sc-stamp">Confidentiel</span></div><span class="co-p">Ce qu\'un adversaire qui a bien préparé son match sait de toi.</span>' +
+      s += '<div class="card sc-card"><div class="ch-hd"><span class="eyebrow">Ton rapport de scouting</span><span class="sc-stamp">Confidentiel</span></div><span class="co-p">Ce qu\'un adversaire qui a bien préparé son match sait de toi.</span>' +
         '<div class="sc-g">' + d.seen.items.map(function (x) { return '<div class="sc-i">' + ring(x.v, x.n, x.good) + '<span><b>' + esc(x.t) + "</b><small>" + esc(x.s) + "</small></span></div>"; }).join("") + "</div>" +
         (d.seen.plan.length ? '<div class="sc-plan"><span>Leur plan contre toi</span><b>' + d.seen.plan.map(esc).join(" · ") + "</b></div>" : "") + "</div>";
     }
@@ -16313,7 +16315,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   V.courbes = function () {
     var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, target = Math.min(cur + 1, E.MAX_CALC);
-    var s = '<div class="screen has-tabs">' + (S.matches.length ? realHero(c) + "<!--CBACE-->" : '<div class="topbar"><div class="title"><span class="small">12 derniers mois</span><span style="font-size:28px;font-weight:600;letter-spacing:-.03em">Courbes</span></div></div>');
+    var s = '<div class="screen has-tabs">' + (S.matches.length ? realHero(c) + "<!--CBACE-->" : '<div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Courbes</span></span><span class="small">12 derniers mois</span></div></div>');
     if (!S.matches.length) {
       // 3.57 (audit parcours P5, maquette 4 validée) : ce qui t'attend ici, dès combien de matchs, et les boutons pour commencer
       var cvL = function (a, b) { return '<div class="cv-li"><i></i><span><b>' + a + '</b><span class="small">' + b + "</span></span></div>"; };
@@ -19867,7 +19869,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Le chantier = ce que « Mon bilan » te demande de corriger le plus souvent sur tes derniers matchs à la montre (même calcul : wpBilanGoal),
   // mesuré en % sur chaque match, avec l'objectif de WP_GOAL. Réussi quand l'objectif est tenu 3 matchs de suite ; on passe alors au suivant.
   var CH = {
-    kfirst: { t: "Ta 1re balle sur les points clés", y: "1res balles passées sur les points clés", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
+    kfirst: { t: "Ta 1re balle sur les points clés", y: "1res balles sur points clés", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
     first: { t: "Le 1er point de tes jeux de service", y: "1ers points gagnés à ton service", ref: 60, pc: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? wpPc(w, n) : null; } },
     hot: { t: "Ton service sur les points chauds", y: "points chauds gagnés à ton service", ref: 50, pc: function (P) { var x = P.hot.srv; return x.n >= 5 ? wpPc(x.won, x.n) : null; } },
     bp: { t: "Tes balles de break à sauver", y: "balles de break sauvées", ref: 50, pc: function (P) { var x = P.bp.saved; return x.n >= 3 ? wpPc(x.won, x.n) : null; } },
@@ -20626,7 +20628,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var D = euData(); if (!D.tot) return "";
     var mx = Math.max(D.eRs, D.eIns), bar = function (l, v) { return v ? '<div><span class="n">' + l + '</span><em><i style="width:' + Math.max(4, Math.round(v / mx * 100)) + '%"></i></em><b>' + v + "&nbsp;€</b></div>" : ""; };
     return '<button class="card ob-c ob-eu" data-a="sheet" data-k="eu" data-v="1"><span class="ob-eb"><span class="eyebrow">Ta saison en euros · 12 mois</span>' + OB_NX + "</span>" +
-      '<span class="ob-big">' + (D.approx ? "≈&nbsp;" : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
+      '<span class="ob-big">' + (D.approx ? '<span class="ob-ap">≈</span>&#8239;' : "") + D.tot + "&nbsp;€" + (D.nM ? "<small>soit " + Math.round(D.tot / D.nM) + "&nbsp;€ par match joué</small>" : "") + "</span>" +
       "</button>"; // 4.1 (Yann, audit densité) : le chiffre ; barres, inscription la plus rentable et explications dans la feuille
   }
   DET.chances = function () {
