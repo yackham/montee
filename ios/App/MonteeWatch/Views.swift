@@ -2267,7 +2267,7 @@ struct ChangeView: View {
                     if vm.feelCard(M) == nil, let c = vm.cue(M) {
                         VStack(alignment: .leading, spacing: 2) {
                             AceBall(mood: cueMood(c), size: 26, replay: true)
-                            if c.fromWatch { Text("TA MONTRE").font(.fig(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) }
+                            if c.id == "rt-reset" { Text("TA ROUTINE").font(.fig(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) } else if c.fromWatch { Text("TA MONTRE").font(.fig(size: 9.5, weight: .heavy)).kerning(0.5).foregroundColor(.gazon) }
                             Text(c.t).font(.fig(size: 13.5, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                             if !c.s.isEmpty { Text(c.s).font(.fig(size: 11, weight: .medium)).foregroundColor(Color(white: 0.8)).lineLimit(3) }
                         }.frame(maxWidth: .infinity, alignment: .leading)

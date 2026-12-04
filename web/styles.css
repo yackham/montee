@@ -8278,7 +8278,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .mbs-r .t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 15px; font-weight: 700; }
 .mbs-r small { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .mbs-r .v { flex: none; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mbs-enc .ok { color: var(--gazon); } .mbs-enc .ko { color: var(--n-ko, var(--terre)); }
+.mbs-enc .ok { color: var(--gazon); } .mbs-enc .ko { color: var(--n-ko, var(--terre-dark, var(--terre))); }
 .mbs-p { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 800; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--ink); }
 .mbs-tot { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mbs-nx { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 2px 2px; font-size: 14px; color: var(--muted); text-decoration: none; }
@@ -8514,6 +8514,42 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.87.0 (maquette M4) : la 1re étape du cap, offerte, et où la trouver */
 .mp-cap1 { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
 .mp-cap1 a { color: var(--n-ok); font-weight: 700; text-decoration: none; }
+
+/* 4.89.0 (Yann, 3/12, maquette validée) : ta routine en 4 temps, dans la conversation d'Ace. Choix en grille, un trait fin entre les temps. */
+.acd.rt { gap: 0; }
+.rt-st { padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.acd-h + .rt-st { border-top: 0; padding-top: 4px; }
+.rt-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.rt-sh b { font-size: 15px; }
+.rt-sh small { color: var(--muted); font-size: 12.5px; text-align: right; }
+.chips.rt-ch { display: grid; gap: 6px; }
+.rt-ch .chip { padding: 0 6px; min-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt-mine { display: flex; gap: 6px; margin: -4px 0 12px; }
+.rt-mine input { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
+.rt-mine input::placeholder { color: var(--muted); opacity: 1; }
+/* 4.89.0 (Yann, maquettes validées le 3/12) : « Perdu ou battu ? » (pastille au-dessus du verdict, même rendu que .wpt) et ta note d'attitude sur 5 */
+.kw-say .wpt.kw-vt { display: flex; width: fit-content; margin: 2px 0 8px; }
+.acd.at .at-q { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+.acd.at .rt-ch { margin-bottom: 6px; }
+.acd.at .at-n { margin: 8px 0 0; color: var(--muted); }
+/* 4.92.0 (Yann, maquette validée le 4/12) : « Je te le rappelle » (où arrive chaque rappel) et ce que tu as vu, noté après le match */
+.acr-v .rm-w { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.qa .an-seen { width: 100%; height: 44px; border: 0; border-radius: 14px; padding: 0 14px; margin: 0 0 12px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
+.qa .an-seen::placeholder { color: var(--muted); opacity: 1; }
+.acd.pfd { border: 0; outline: 0; -webkit-appearance: none; appearance: none; display: grid; grid-template-columns: 140px 1fr; gap: 6px 14px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.pfd-c { width: 140px; height: auto; display: block; }
+.pfd-bg { fill: color-mix(in srgb, var(--gazon) 18%, var(--card)); }
+.pfd-l { fill: none; stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 1.4; }
+.pfd-n { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.pfd-p { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.pfd-t { fill: var(--gazon); } .pfd c text, .pfd-c text { font-size: 9px; font-weight: 800; text-anchor: middle; fill: #10261A; }
+.pfd-o { fill: none; stroke: var(--balle-ink, var(--ink)); stroke-width: 2; stroke-dasharray: 2.5 2; }
+.pfd-r { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .pfd-r .acd-h { margin: 0; } .pfd-r b { font-size: 15px; line-height: 1.3; }
+.pfd-k { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); } .pfd-k i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; } .pfd-k i.t { background: var(--gazon); } .pfd-k i.o { box-shadow: inset 0 0 0 2px var(--ink); margin-left: 6px; }
+.pfd-go { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; padding: 11px; border-radius: 14px; font-weight: 800; font-size: 15px; background: color-mix(in srgb, var(--accent, var(--gazon)) 16%, var(--card)); color: var(--acc-ink, var(--ink)); }
+.pfd-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rt-go { align-self: stretch; text-align: center; margin-top: 4px; }
+.rt-ok { margin: 2px 0 0; color: var(--muted); }
 
 /* 4.89.0 · sondage WhatsApp des dispos (M2) */
 .kp-pq { padding: 14px 16px 4px; }

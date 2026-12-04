@@ -482,7 +482,7 @@ final class MatchVM: ObservableObject {
     /// 3.42 : la consigne du changement de côté, choisie au moment du changement (pas pendant l'affichage)
     func pickCue(_ M: MatchState, _ l: inout Live) {
         let st = gameStreak(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base)
-        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx), drop: serveDrop(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base))
+        let cands = coachCues(M, plan: l.plan ?? [], streak: st, her: isHer(l.sx), drop: serveDrop(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base), rt: PhoneLink.shared.ctx.rt, run: lostRun(M))
         guard !cands.isEmpty else { l.cueId = nil; return }
         var seen = l.cueN ?? [:]
         var best = cands[0], bestS = Int.min

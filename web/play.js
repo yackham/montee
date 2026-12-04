@@ -116,6 +116,8 @@
       for (var q = 0; q < P.length; q++) { var c = 0; while (q + c < P.length && P[q + c].w === 1) c++; if (c === run.n && q >= i0) { k0 = q; break; } }
       if (k0 >= 0) for (var z = k0; z < k0 + run.n; z++) { var nx = P[z + 1]; if (P[z].gw === 1 && (!nx || nx.g[0] !== P[z].g[0] || nx.g[1] !== P[z].g[1] || nx.set !== P[z].set || nx.tb !== P[z].tb)) rG++; } }
     run.games = rG;
+    // 4.89.0 (Yann, 3/12, débrief de victoire) : après ta plus longue série de points perdus, les 6 points suivants
+    if (k0 >= 0) { var aft = P.slice(k0 + run.n, k0 + run.n + 6); run.aft = { n: aft.length, won: aft.filter(function (p) { return p.w === 0; }).length }; }
     var key = {
       all: tally(K), ord: tally(O),
       first: { key: firstOf(K), ord: firstOf(O) }, kIn: tally(kIn), kSec: tally(kSec),
