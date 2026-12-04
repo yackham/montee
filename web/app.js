@@ -6710,7 +6710,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + ahHome(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + combatHtml(c) + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -13872,6 +13872,34 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     intent: { f: function (P) { return [P.key.all.won, P.key.all.n]; }, ok: 0.5, u: "points clés gagnés sur" },
     concentr: { f: function (P) { return P.run && P.run.aft ? [P.run.aft.won, P.run.aft.n] : [0, 0]; }, ok: 0.5, u: "points repris après ta plus longue série, sur" }
   });
+  // ===== 4.100.0 (Yann, 4/12, maquette « carte conseil » validée : la carte seulement, Ace reste en haut) : LES CONSEILS D'ACE DU JOUR.
+  // Sous les anneaux, un conseil à l'impératif qui cite tes vrais chiffres ; les autres du jour s'empilent derrière (feuille ahd).
+  // Rien de neuf à calculer : ton chantier de tête (cxMindTop), ton objectif suivi (cxMem), ton dernier match à la montre (anAceKey), ta routine (rtOf).
+  // Pas de balle d'Ace dans la carte : il est déjà en haut de l'accueil (une fois par écran). Rien qui redise l'accueil (prochain match, points, sortie).
+  function ahEm(t) { return t.replace(/(\d+ ?%|\d+ (?:de tes|fois sur|sur) \d+)/g, "<em>$1</em>"); }
+  function ahList(c) {
+    var L = [], nm = null, t = null; try { nm = coUpMatches(7)[0]; } catch (e) {} try { t = cxMindTop(c); } catch (e) {}
+    if (t) { var g = nm ? dGap(nm.d) : -1, j = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : g > 1 ? cap1(JOURS[E.parseDate(nm.d).getDay()]) : "";
+      L.push({ k: "Ta tête", t: (j ? j + ", " + lc1(t.t) : t.t).replace(/\.$/, ""), d: ahEm(esc(t.d)), v: "?" + CX_EX[t.k] }); }
+    Object.keys(S.aceObj || {}).forEach(function (k) { var m = null; try { m = cxMem(k); } catch (e) {} if (!m || m.indexOf("Depuis") < 0 || !CX_EX[k]) return;
+      var ok = m.indexOf("Tu l'as fait") >= 0; L.push({ k: "Ton objectif", t: ok ? "Objectif tenu : on en fait un réflexe" : "Ton objectif n'est pas encore là : on le garde", d: m.replace(/^Le [^,]+, je t'avais donné un objectif : /, ""), v: "?" + CX_EX[k] }); });
+    var lw = null, W = null; try { lw = cxLastW(); W = lw && dGap(lw.date) >= -10 && (S.anNew || []).indexOf(lw.id) < 0 ? wpOf(lw) : null; } catch (e) {}
+    if (W) { var key = ""; try { key = anAceKey(lw, W); } catch (e) {} var kt = key.replace(/<[^>]+>/g, "").trim();
+      if (kt) L.push({ k: "Ton dernier match", t: kt.replace(/\.$/, ""), d: (lw.result === "V" ? "Ta victoire" : "Ta défaite") + " contre " + esc(isAnon(lw.opp) ? "un joueur anonyme" : nameCase(lw.opp)) + " " + cxAgo(lw.date) + (lw.score ? ", " + esc(lw.score) : "") + ". Je te montre où ça s'est joué, et ce qu'on en garde.", v: "mx:pourquoi:" + lw.id }); }
+    if (!rtOf()) L.push({ k: "Ta routine", t: "Construis ta routine entre les points", d: "15 secondes toujours pareilles, sur chaque point. Je m'en sers ensuite dans tous mes conseils" + (IOS ? ", et ta montre te la rappelle quand ça tourne mal." : "."), v: "?" + CX_EX.routine });
+    return L;
+  }
+  function ahItem(x, i) { return '<button class="ahc-i" data-a="ahGo" data-v="' + esc(x.v) + '"><span class="ahc-h"><i aria-hidden="true">›</i><b>' + esc(x.t) + "</b></span><span class=\"ahc-p\">" + x.d + '</span><span class="ahc-f"><span>' + esc(x.k) + '</span><span class="ahc-go" aria-hidden="true">' + I.next + "</span></span></button>"; }
+  function ahHome(c) {
+    var L = []; try { L = ahList(c); } catch (e) {} if (!L.length) return "";
+    var n = L.length - 1;
+    return '<div class="ahc-w' + (n ? " pile" : "") + '"><div class="card ahc">' + ahItem(L[0]) + "</div>" + (n ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (n > 1 ? n + " autres conseils" : "Un autre conseil") + " aujourd'hui</button>" : "") + "</div>";
+  }
+  var DET_AHD = function () {
+    var L = ahList(ctx()), td = today();
+    return { title: dN(td) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][td.getMonth()], sub: "Tes conseils d'Ace · " + L.length,
+      body: '<div class="kp-enc ahc-l">' + L.map(ahItem).join("") + '</div><p class="small ahc-n">Ils changent avec tes matchs : un nouveau match compté à la montre, un objectif tenu, et la liste bouge.</p>' };
+  };
   // la feuille « Ton coach, à chaque moment » : les moments, rangés avant / pendant / dans la tête (4.100.0) / après ; un toucher pose la question à Ace
   var CXM_G = [["Avant le match", ["routine", "stress", "fav", "echauf", "sommeil", "vent", "pousseur", "serveur", "gaucher"]], ["Pendant le match", ["train", "mene", "devant", "fermer", "tb", "set3", "colere", "triche"]],
     ["Dans la tête", ["concentr", "intent", "perdre", "gagner", "parle", "regard"]], ["Après le match", ["doute", "contre", "perf", "reprise", "motiv", "charge"]]];
@@ -20843,7 +20871,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
@@ -24706,7 +24734,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.100 (Yann, 4/12/2026 : « un vrai coach présent ») : la tête avec Ace
       { hero: true, title: "Montée 4.100", text: "Ace s'occupe aussi de ta tête : la concentration, la peur de perdre, la peur de gagner, l'intention qui baisse quand ça compte. Avec tes chiffres, et un plan simple." },
       { tag: "Nouveau", tone: "rose", title: "Ta tête, avec Ace", text: "Demande-lui « Je recule sur les points importants », « J'ai peur de perdre » ou « Je décroche pendant mes matchs ». Tes points clés contre les autres, tes décrochages, tes points mené ou devant, puis un plan et un objectif." },
-      { tag: "Amélioré", tone: "bleu", title: "Ace devine ton chantier", text: "Avant ton match, « Dans la tête » vient de tes chiffres : s'il voit que tu décroches, que tu lâches tes points clés ou que tu rends tes breaks, il te le dit. Et il te le rappelle à 4-4, au changement de côté." },
+      { tag: "Amélioré", tone: "bleu", title: "Le conseil du jour", text: "Sous tes anneaux, le conseil d'Ace du jour, avec tes vrais chiffres, et les autres derrière. Avant ton match, « Dans la tête » vient de tes chiffres : s'il voit que tu décroches, que tu lâches tes points clés ou que tu rends tes breaks, il te le dit. Et il te le rappelle à 4-4, au changement de côté." },
       // 4.99 (Yann, 4/12/2026, maquettes validées) : le coup du jour, le carnet tactique, Pas encore sur Ten'Up
       { hero: true, title: "Montée 4.99", text: "Ace devient ton coach avant le match : tu le joues une fois avec lui, tu arrives avec un plan. Chaque jour, une situation de match en 30 secondes. Et les championnats par équipe arrivent." },
       { tag: "Nouveau", tone: "rose", title: "Le coup du jour", vis: "cq499", text: "Dans « Aujourd'hui » : une situation de match, trois réponses, le court pour comprendre. Il est gaucher ? Il coupe son revers ? Le coup vient de ce que Montée sait de lui. Garde la règle dans ta fiche contre lui." },
@@ -26369,6 +26397,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     aceAtt: function (el) { var p = String(el.dataset.v || "").split(":"), n = parseInt(p.pop(), 10), id = p.join(":"), m = S.matches.filter(function (x) { return x.id === id; })[0];
       if (!m || !(n >= 1 && n <= 5)) return; if (m.att === n) delete m.att; else m.att = n; save(); haptic("light"); aceRtRender(); },
     aceRtOk: function () { var R = rtDraft(); R.ok = E.iso(today()); S.aceRt = R; save(); haptic("success"); try { watchSync(); } catch (e) {} aceRtRender(); },
+    ahGo: function (el) { var v = el.dataset.v || ""; UI.sheet = null; if (v.charAt(0) === "?") askGo(v.slice(1)); else { aceAsk(v); render(); } haptic("light"); }, // 4.100.0 : un conseil du jour, de l'accueil ou de sa feuille
     cxAsk: function (el) { UI.sheet = null; askGo(el.dataset.v || ""); }, // 4.50.0 : depuis la feuille des 18 moments // 4.45.0 : une question d'exemple, posée comme si tu l'avais tapée
     aceMail: function (el) { var t = (UI.aceAsks || {})[el.dataset.v] || ""; if (!t) return; window.open("mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Une question pour Ace") + "&body=" + encodeURIComponent(t), "_system"); },
     aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ de la bulle « Continuer avec Ace » finit la conversation
