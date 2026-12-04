@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.6",
+    VERSION: "4.100.7",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9945,23 +9945,26 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="gl-lg">' + Object.keys(GOAL_CAT).map(function (k) { return catLab(k); }).join("") + "</div>";
     s += cur.map(function (g) {
       var col = gcol(g.cat);
-      return '<div class="gl-r"><span class="gl-ic" style="color:' + col + ";box-shadow:inset 0 0 0 1.5px " + col + '66">' + svg(ic[g.cat] || ic.tac, 2) + '</span><div class="grow"><div class="gl-rh">' + catLab(g.cat) + '<span class="gl-src">' + esc(whyOf(g.id).split(" · ")[0]) + "</span></div><b>" + esc(g.t) + '</b><span class="small">' + esc(g.s) + (whyOf(g.id).indexOf(" · ") > 0 ? " " + esc(cap1(whyOf(g.id).split(" · ").slice(1).join(" · "))) + "." : "") + "</span></div></div>";
+      return '<div class="gl-r"><span class="gl-ic" style="color:' + col + ";--gc:" + col + '">' + svg(ic[g.cat] || ic.tac, 2) + '</span><div class="grow"><div class="gl-rh">' + catLab(g.cat) + '<span class="gl-src">' + esc(whyOf(g.id).split(" · ")[0]) + "</span></div><b>" + esc(g.t) + '</b><span class="small">' + esc(g.s) + (whyOf(g.id).indexOf(" · ") > 0 ? " " + esc(cap1(whyOf(g.id).split(" · ").slice(1).join(" · "))) + "." : "") + "</span></div></div>";
     }).join("");
     // 4.2.6 (Davy : « toujours le même objectif non choisi ») : la 4e ligne n'est plus toujours la routine (Tête) ;
     // c'est un repère dans la catégorie qui manque à tes choix (la routine si c'est Tête qui manque)
     var xg = goalExtra(cur, sg);
-    if (xg) s += '<div class="gl-r"><span class="gl-ic" style="color:' + gcol(xg.cat) + ";box-shadow:inset 0 0 0 1.5px " + gcol(xg.cat) + '66">' + svg(ic[xg.cat] || ic.tac, 2) + '</span><div class="grow"><div class="gl-rh">' + catLab(xg.cat, "en plus") + '<span class="gl-src">Pour compléter</span></div><b>' + esc(xg.t) + '</b><span class="small">' + esc(xg.s) + " La catégorie qui manque à tes choix.</span></div></div>";
+    if (xg) s += '<div class="gl-r"><span class="gl-ic" style="color:' + gcol(xg.cat) + ";--gc:" + gcol(xg.cat) + '">' + svg(ic[xg.cat] || ic.tac, 2) + '</span><div class="grow"><div class="gl-rh">' + catLab(xg.cat, "en plus") + '<span class="gl-src">Pour compléter</span></div><b>' + esc(xg.t) + '</b><span class="small">' + esc(xg.s) + " La catégorie qui manque à tes choix.</span></div></div>";
     if (IOS) s += '<span class="gl-w">' + I.check + " Sur ta montre, avec ton plan</span>";
     return s + "</div>";
   }
   var DET_GOALS = function () {
     var g = UI.goalPick || (UI.goalPick = (goalsCur().map(function (x) { return x.id; }))), sg = goalSuggest();
-    var chip = function (id) { var x = goalOf(id); if (!x) return ""; var on = g.indexOf(id) >= 0, col = gcol(x.cat); return '<button class="gp-c' + (on ? " on" : "") + '" data-a="goalT" data-v="' + esc(id) + '" aria-pressed="' + on + '"' + (on ? ' style="box-shadow:inset 0 0 0 1.5px ' + col + '"' : "") + ">" + catDot(x.cat) + esc(x.t) + "</button>"; };
+    var chip = function (id) { var x = goalOf(id); if (!x) return ""; var on = g.indexOf(id) >= 0, col = gcol(x.cat); return '<button class="gp-c' + (on ? " on" : "") + '" data-a="goalT" data-v="' + esc(id) + '" aria-pressed="' + on + '"' + ' style="--gc:' + col + '"' + ">" + catDot(x.cat) + esc(x.t) + "</button>"; };
+    // 4.100.7 (Yann, 4/12 : « ça respecte pas la DA ») : un encart doux par section (titre en capitales + choisis à droite), pastille choisie = fond teinté, sans contour
+    var nOn = function (ids) { var n = ids.filter(function (id) { return g.indexOf(id) >= 0; }).length; return n ? n + (n > 1 ? " choisis" : " choisi") : ""; };
+    var enc = function (h, ids, extra) { var b = nOn(ids); return '<div class="kp-enc gp-enc"><div class="kp-eh"><span>' + h + "</span>" + (b ? "<b>" + b + "</b>" : "") + '</div><div class="gp-l">' + ids.map(chip).join("") + "</div>" + (extra || "") + "</div>"; };
     var body = "";
-    if (sg.ids.length) body += '<h3>Suggérés pour toi</h3><div class="gp-l">' + sg.ids.slice(0, 4).map(chip).join("") + "</div>";
-    Object.keys(GOAL_CAT).forEach(function (k) { body += '<h3 class="gp-h">' + catDot(k) + esc(GOAL_CAT[k][0]) + '</h3><div class="gp-l">' + GOALS.filter(function (x) { return x[1] === k && sg.ids.slice(0, 4).indexOf(x[0]) < 0; }).map(function (x) { return chip(x[0]); }).join("") + "</div>"; });
+    if (sg.ids.length) body += enc("Suggérés pour toi", sg.ids.slice(0, 4));
+    Object.keys(GOAL_CAT).forEach(function (k) { body += enc(catDot(k) + esc(GOAL_CAT[k][0]), GOALS.filter(function (x) { return x[1] === k && sg.ids.slice(0, 4).indexOf(x[0]) < 0; }).map(function (x) { return x[0]; })); });
     var own = ((S.goals || {}).custom || []);
-    body += '<h3>Le tien</h3><div class="gp-l">' + own.map(function (x) { return chip(x.id); }).join("") + '</div><div class="gp-own"><input id="gp-t" class="gp-in" maxlength="40" placeholder="Ex. : rester bas sur les jambes" autocomplete="off" value="' + esc(UI.gpT || "") + '"><div class="gp-l gp-cats" role="group" aria-label="Catégorie">' + Object.keys(GOAL_CAT).map(function (k) { var on = (UI.goalCat || "tac") === k; return '<button data-a="goalCat" data-v="' + k + '" class="gp-c' + (on ? " on" : "") + '" aria-pressed="' + on + '"' + (on ? ' style="box-shadow:inset 0 0 0 1.5px ' + gcol(k) + '"' : "") + ">" + catDot(k) + esc(GOAL_CAT[k][0]) + "</button>"; }).join("") + '</div><button class="btn soft small" data-a="goalAdd">Ajouter</button></div>';
+    body += enc("Le tien", own.map(function (x) { return x.id; }), '<div class="gp-own"><input id="gp-t" class="gp-in" maxlength="40" placeholder="Ex. : rester bas sur les jambes" autocomplete="off" value="' + esc(UI.gpT || "") + '"><div class="gp-l gp-cats" role="group" aria-label="Catégorie">' + Object.keys(GOAL_CAT).map(function (k) { var on = (UI.goalCat || "tac") === k; return '<button data-a="goalCat" data-v="' + k + '" class="gp-c' + (on ? " on" : "") + '" aria-pressed="' + on + '"' + ' style="--gc:' + gcol(k) + '"' + ">" + catDot(k) + esc(GOAL_CAT[k][0]) + "</button>"; }).join("") + '</div><button class="btn soft small" data-a="goalAdd">Ajouter</button></div>');
     body += '<div class="gp-f"><span class="small">' + g.length + ' sur 3</span><button class="btn primary" data-a="goalsSave">C\'est bon</button></div>';
     return { title: "Tes objectifs de jeu", sub: "Choisis-en 3 au plus. Des choses que tu fais, pas un score.", body: body };
   };

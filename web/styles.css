@@ -8804,6 +8804,14 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.100.2 (Yann, 4/12) : la partie vide des anneaux se voit mieux, sur la lueur comme sur le fond (encre translucide, donc juste dans les 12 thèmes) */
 .r3-tr { stroke: color-mix(in srgb, var(--ink) 16%, transparent); }
 
+/* 4.100.7 (Yann, 4/12) : objectifs de jeu dans la DA : encart doux par section, pastille choisie et icône = fond teinté de leur couleur, jamais de contour */
+.gp-c.on { background: color-mix(in srgb, var(--gc, var(--ink)) 26%, transparent); }
+.gl-ic[style*="--gc"] { box-shadow: none; background: color-mix(in srgb, var(--gc) 16%, transparent); }
+.sheet .gp-enc .gp-l { padding: 6px 0 14px; }
+.sheet .gp-enc .gp-l:empty { display: none; }
+.sheet .gp-enc .gp-own { margin-top: 0; padding-bottom: 14px; }
+.sheet .gp-enc .kp-eh span { display: inline-flex; align-items: center; gap: 8px; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
