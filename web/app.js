@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.10",
+    VERSION: "4.100.11",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3380,7 +3380,7 @@
     if (sx && my && (/^F/i.test(sx) ? "F" : "H") !== (/^F/i.test(my) ? "F" : "H")) return null;
     return rkMove(simProj(sc.sim, rank || (sc.profil && sc.profil.classement) || (sc.hit && sc.hit.rank) || ""));
   }
-  // 4.100.10 (Yann : « Yohann vient de ma poule, sa victoire me rapporte le bonus ») : le bonus championnat qu'une victoire À VENIR
+  // 4.100.11 (Yann : « Yohann vient de ma poule, sa victoire me rapporte le bonus ») : le bonus championnat qu'une victoire À VENIR
   // dans cette épreuve prendrait (indivs, place libre dans les 3 ou 5 meilleurs sur 12 mois), lu dans le moteur (E.champBonuses), et le
   // libellé commun « +20 pts +20 bonus » (le même que l'Activité pour une victoire jouée).
   function champNextBonus(t) {
