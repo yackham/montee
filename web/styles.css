@@ -8768,8 +8768,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.100.0 : les conseils d'Ace du jour, sous les anneaux (maquette validée le 4/12 : la carte seulement). Carte neutre, accent en texte, pas de contour. */
 .ahc-w { position: relative; margin-bottom: 14px; }
 .ahc-w.pile .ahc { position: relative; z-index: 1; }
-.ahc-w.pile::before, .ahc-w.pile::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 30px; height: 14px; border-radius: 0 0 18px 18px; background: var(--card); opacity: .55; }
-.ahc-w.pile::after { left: 28px; right: 28px; bottom: 23px; opacity: .3; }
+.ahc-w.pile .ahc { box-shadow: 0 7px 0 -3px color-mix(in srgb, var(--card) 60%, transparent), 0 14px 0 -7px color-mix(in srgb, var(--card) 30%, transparent); }
+.ahc-w.pile .ahc-more { margin-top: 14px; }
 .ahc { padding: 0; margin-bottom: 0; }
 .ahc-i { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 16px 16px 12px; color: var(--ink); font: inherit; cursor: pointer; }
 .ahc-h { display: flex; gap: 8px; align-items: flex-start; }
@@ -8780,7 +8780,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ahc-f { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .ahc-go { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--balle-soft); color: var(--ink); }
 .ahc-go svg { width: 16px; height: 16px; }
-.ahc-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 6px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ahc-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 6px; background: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--page-ink, var(--ink)); }
 .ahc-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ahc-l { padding: 0 14px; }
 .ahc-l .ahc-i { padding: 14px 0 10px; }
