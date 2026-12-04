@@ -13,7 +13,7 @@ Tout ce qu'il faut copier dans la Play Console, champ par champ.
 | Captures téléphone (2 à 8) | les 6 images du dossier `captures/`, dans l'ordre 1 à 6 |
 | Catégorie | Sports |
 | Tags | Tennis, Statistiques sportives |
-| Adresse e-mail de contact | `yann.munier21@gmail.com` |
+| Adresse e-mail de contact | `studioyackham@gmail.com` |
 | Site web | https://montennis.netlify.app |
 | Règles de confidentialité | https://montennis.netlify.app/confidentialite.html |
 

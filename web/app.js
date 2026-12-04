@@ -9,8 +9,8 @@
     // Lien iCloud du raccourci iPhone « Envoyer à Montée » (Raccourcis › Partager › Copier le lien iCloud)
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
-    CONTACT_EMAIL: "yann.munier21@gmail.com",
-    VERSION: "4.97.1",
+    CONTACT_EMAIL: "studioyackham@gmail.com",
+    VERSION: "4.97.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
