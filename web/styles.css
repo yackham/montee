@@ -8506,12 +8506,16 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wx-rdv { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px 16px; }
 .wx-rdv p { margin: 0; font-size: 14.5px; line-height: 1.4; }
 .wx-later { align-self: center; margin-top: 10px; }
+/* 4.94.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas */
+.wx-j1d { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 56px; text-align: center; line-height: 1.1; }
+.wx-j1d small { font-size: 12px; color: var(--muted); }
+.wx-j1d b { font-size: 17px; font-weight: 800; margin-top: 2px; }
 
 /* 4.87.0 (maquette M4) : la 1re étape du cap, offerte, et où la trouver */
 .mp-cap1 { display: block; margin-top: 4px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
 .mp-cap1 a { color: var(--n-ok); font-weight: 700; text-decoration: none; }
 
-/* 4.91 : le format d'un exercice de groupe (score, qui tourne, contrainte, attente) : encart doux, lignes à plat */
+/* 4.95 : le format d'un exercice de groupe (score, qui tourne, contrainte, attente) : encart doux, lignes à plat */
 .sj-fm { display: flex; flex-direction: column; background: var(--chip); border-radius: 16px; padding: 4px 14px 2px; margin: 4px 0 2px; }
 .sj-fmh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0 4px; }
 .sj-fmh .sj-k { margin: 0; }
