@@ -8812,7 +8812,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .sheet .gp-enc .gp-own { margin-top: 0; padding-bottom: 14px; }
 .sheet .gp-enc .kp-eh span { display: inline-flex; align-items: center; gap: 8px; }
 
-/* 4.100.9 (Yann, maquette validée 4/12) : Activité > Entraînements allégé : encart « Ce que ça t'apporte » + encart « Tes séances » */
+/* 4.100.11 (Yann, maquette validée 4/12) : Activité > Entraînements allégé : encart « Ce que ça t'apporte » + encart « Tes séances » */
 .trs-r { display: flex; align-items: center; gap: 10px; font: inherit; }
 .trs-r .grow { min-width: 0; }
 .trs-r .t { display: flex; align-items: center; gap: 6px; font-weight: 700; }
