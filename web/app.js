@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.4",
+    VERSION: "4.100.5",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1932,7 +1932,7 @@
   // 3.46 (Yann) : « Ce qui arrive » : une frise horizontale de tout ce qui vient (tours, poule, matchs prévus, sortie du classement)
   var FR_REL = svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>', 2.2);
   function friseItems() {
-    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (t && t.name) || ""; var g = trGain(rk), p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ return [g > 0 ? "+" + g + " pts" : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
+    var td = E.iso(today()), out = [], stake = function (t, rk, tid, nm) { if (!rk) return ""; TR_KIND = t && t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = (t && t.name) || ""; var g = trGain(rk, "tournoi") /* 4.100.5 : sans bonus championnat, comme la frise de la poule et la fiche */, p = oppWait(tid) ? null : trP(rk, tid, nm); /* 3.58.1 (Davy : 68 % dans la frise, 91 % sur sa fiche) : le même calcul que sa fiche */ return [g > 0 ? "+" + g + " pts" : "", p != null ? p + " %" : ""].filter(Boolean).join(" · "); };
     toursAll().filter(function (t) { return !tourOver(t); }).forEach(function (t) {
       var href = "#/tournoi/" + t.id, short = t.name || "Épreuve", n0 = out.length;
       if (t.wait) { if (t.from && t.from >= td) out.push({ d: t.from, t: t, href: href, title: short, sub: "liste d'attente", dim: 1 }); return; }
@@ -3355,7 +3355,9 @@
   function rkMove(sp) {
     if (!sp || sp.dir === "same" || sp.proj == null || sp.cur == null) return null;
     var relI = E.iso(sp.rel); if (dGap(relI) < 0) return null;
-    var g0 = gainVs(sp.cur), g1 = gainVs(sp.proj); if (g0 == null || g1 == null) return null;
+    // 4.100.5 (Yann : « +20 ou +40 ? » sur la fiche) : la victoire seule, sans bonus championnat, comme « Si tu gagnes » juste au-dessus
+    // (stakeWL) et la frise de la poule. Avant : TR_KIND restait celui du dernier écran ouvert (une poule d'indivs ajoutait le bonus).
+    var g0 = gainVs(sp.cur, "tournoi"), g1 = gainVs(sp.proj, "tournoi"); if (g0 == null || g1 == null) return null;
     var me = curIdx();
     return { dir: sp.dir, cur: sp.cur, proj: sp.proj, rel: sp.rel, relI: relI, g0: g0, g1: g1, perf: me != null && sp.proj > me && sp.cur <= me };
   }
