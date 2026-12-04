@@ -29,3 +29,18 @@ test("les mots de Yann (4/12) trouvent leur moment", () => {
   };
   for (const q in cas) assert.strictEqual(route(q), cas[q], q);
 });
+
+// 4.100.1 (recette de Yann, 4/12) : « Le match t&#39;a échappé » dans « Tes conseils d'Ace ». Un texte d'Ace déjà en HTML se lit
+// en texte brut (htmlTxt) avant d'être échappé une seule fois ; plus aucun « balises ôtées puis ré-échappées » ailleurs.
+test("htmlTxt : balises ôtées, entités décodées, une seule fois", () => {
+  const f = new Function(grab(/function htmlTxt\(h\) \{[^\n]+\n/) + "; return htmlTxt;")();
+  assert.strictEqual(f("<b>Le match t&#39;a échappé de 7 points.</b>"), "Le match t'a échappé de 7 points.");
+  assert.strictEqual(f("L&#039;Isle &amp; Cie &quot;A&quot; &lt;3"), "L'Isle & Cie \"A\" <3");
+  assert.strictEqual(f("&amp;#39;"), "&#39;"); // pas de double décodage
+  assert.strictEqual(f(null), "");
+});
+test("aucun texte d'Ace dé-balisé à la main puis ré-échappé", () => {
+  const bad = app.split("\n").filter((l) => /replace\(\/<\[\^>\]\+>\/g, ""\)/.test(l) && !/function htmlTxt/.test(l));
+  assert.deepStrictEqual(bad, []);
+  assert.match(app, /var kt = htmlTxt\(key\)/);
+});

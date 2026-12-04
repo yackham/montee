@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.0",
+    VERSION: "4.100.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -164,6 +164,8 @@
 
   // ---------- Utilitaires ----------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  // 4.100.1 : le texte brut d'un bout de HTML d'Ace (balises ôtées, entités décodées), pour le ré-échapper une seule fois ensuite (avant : « t&#39;a échappé »)
+  function htmlTxt(h) { return String(h == null ? "" : h).replace(/<[^>]+>/g, "").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&"); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   // 4.31.1 (Yann : « encore des blinks ») : identifiants des dessins (clipPath…) numérotés depuis 0 à chaque rendu.
   // Avec un numéro qui grimpe ou tiré au hasard, deux rendus identiques n'étaient jamais identiques : chaque synchro redessinait les balles et courbes.
@@ -12826,7 +12828,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.68.0 (Yann, 1/12) : le plan d'Ace part sur la montre avec ce match : « Contre lui » au début, « Dans la tête » quand ça se serre
   function cxPlanWatch(key, lui, tete, o) {
     if (!key) return; try {
-      var pt = function (h) { var mm = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(h || ""); if (!mm) return null; var un = function (x) { return x.replace(/<[^>]+>/g, "").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim(); }; return { t: un(mm[1]), s: un(mm[2]) }; };
+      var pt = function (h) { var mm = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(h || ""); if (!mm) return null; var un = function (x) { return htmlTxt(x).trim(); }; return { t: un(mm[1]), s: un(mm[2]) }; };
       var a = pt(lui), b = pt(tete), P = [], E3 = o && o.e3; if (E3) P.push({ id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
       if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
       if (E3) { P.push({ id: "a-planb", t: "Plan B", s: E3.pb.t + " " + E3.pb.s, k: "att", th: "planb" }); // 4.92.0 : ce qu'Ace te rappelle (veille, téléphone en direct, après le match)
@@ -13136,7 +13138,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.4 (Yann, 24/11) : UN seul modèle Montée+ dans Ace : ce qui s'ouvre (lisible), Ace avec son « + » jaune, le bouton d'essai de partout (plusCta)
   // 4.54.0 (Yann, 1/12, règle 5 « Ace ne vend pas ») : dans une réponse d'Ace, plus de carte de vente ni de bouton d'essai :
   // un petit « + » en bas de la réponse, qui dit ce qu'il peut faire de plus. Le toucher ouvre la page Montée+.
-  function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(String(t).replace(/<[^>]+>/g, "")) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
+  function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(htmlTxt(t)) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
   // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois.
   // Le constat et le 1er conseil restent sans limite ; Ace demande avant d'en utiliser une. Compteur local, remis à zéro le 1er du mois.
   var AC_DEEP_N = 3;
@@ -13569,7 +13571,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     devant: { f: function (P) { return [P.conf.held, P.conf.n]; }, ok: 0.75, u: "breaks confirmés sur" },
     tb: { f: function (P) { var a = 0, n = 0; (P.tbs || []).forEach(function (t) { a += t.lateFirst.inn; n += t.lateFirst.n; }); return [a, n]; }, ok: 0.7, u: "1res balles passées à partir de 3-3, sur" }
   };
-  function cxObjSet(k, ob) { S.aceObj = S.aceObj || {}; var O = S.aceObj[k], t = String(ob).replace(/<[^>]+>/g, "");
+  function cxObjSet(k, ob) { S.aceObj = S.aceObj || {}; var O = S.aceObj[k], t = htmlTxt(ob);
     if (O && O.t === t) return; S.aceObj[k] = { t: t, d: E.iso(today()) }; save(); }
   function cxMem(k) {
     var O = (S.aceObj || {})[k], sp = CX_OBJ[k]; if (!O || !sp || O.d >= E.iso(today())) return null;
@@ -13903,7 +13905,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     Object.keys(S.aceObj || {}).forEach(function (k) { var m = null; try { m = cxMem(k); } catch (e) {} if (!m || m.indexOf("Depuis") < 0 || !CX_EX[k]) return;
       var ok = m.indexOf("Tu l'as fait") >= 0; L.push({ k: "Ton objectif", t: ok ? "Objectif tenu : on en fait un réflexe" : "Ton objectif n'est pas encore là : on le garde", d: m.replace(/^Le [^,]+, je t'avais donné un objectif : /, ""), v: "?" + CX_EX[k] }); });
     var lw = null, W = null; try { lw = cxLastW(); W = lw && dGap(lw.date) >= -10 && (S.anNew || []).indexOf(lw.id) < 0 ? wpOf(lw) : null; } catch (e) {}
-    if (W) { var key = ""; try { key = anAceKey(lw, W); } catch (e) {} var kt = key.replace(/<[^>]+>/g, "").trim();
+    if (W) { var key = ""; try { key = anAceKey(lw, W); } catch (e) {} var kt = htmlTxt(key).trim();
       if (kt) L.push({ k: "Ton dernier match", t: kt.replace(/\.$/, ""), d: (lw.result === "V" ? "Ta victoire" : "Ta défaite") + " contre " + esc(isAnon(lw.opp) ? "un joueur anonyme" : nameCase(lw.opp)) + " " + cxAgo(lw.date) + (lw.score ? ", " + esc(lw.score) : "") + ". Je te montre où ça s'est joué, et ce qu'on en garde.", v: "mx:pourquoi:" + lw.id }); }
     if (!rtOf()) L.push({ k: "Ta routine", t: "Construis ta routine entre les points", d: "15 secondes toujours pareilles, sur chaque point. Je m'en sers ensuite dans tous mes conseils" + (IOS ? ", et ta montre te la rappelle quand ça tourne mal." : "."), v: "?" + CX_EX.routine });
     return L;
@@ -23378,11 +23380,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var x = E.parseDate(z.d), g = dGap(z.d), J = ["DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."];
     var k = z.team ? "team" : z.rel ? "rel" : z.bd ? "badge" : z.todo ? "todo" : z.pl ? "match" : z.t ? "tour" : "autre";
     return { d: String(x.getDate()), w: g === 0 ? "AUJ." : g === 1 ? "DEM." : J[x.getDay()], m: MOIS[x.getMonth()].replace(/\.$/, "").toUpperCase(), iso: z.d, k: k,
-      t: String(z.title || "").replace(/<[^>]+>/g, ""), e: z.eye || "", s: [z.eye, z.sub, z.time ? z.time.replace(":", "h") : ""].filter(Boolean).join(" · "),
-      st: String(z.st || "").replace(/<[^>]+>/g, "") || null, oid: z.pl ? String(z.pl.id) : z.oid ? String(z.oid) : null, time: z.time || "" };
+      t: htmlTxt(z.title), e: z.eye || "", s: [z.eye, z.sub, z.time ? z.time.replace(":", "h") : ""].filter(Boolean).join(" · "),
+      st: htmlTxt(z.st) || null, oid: z.pl ? String(z.pl.id) : z.oid ? String(z.oid) : null, time: z.time || "" };
   }
   function aceNow() {
-    var h = coHomeTip(ctx()), t = h.tip ? String(h.tip.t).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim() : "";
+    var h = coHomeTip(ctx()), t = h.tip ? htmlTxt(h.tip.t).replace(/\s+/g, " ").trim() : "";
     return { t: t, m: h.mood || "repos", v: h.tip ? h.tip.v : "" };
   }
   // 4.7 (maquettes validées par Yann le 25/11) : Ace sur la montre. Les mêmes questions que l'iPhone (coQs) et les mêmes réponses (coAnswer),
@@ -23394,7 +23396,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var noRk = function (el) { if (!el) return ""; var d = el.cloneNode(true); Array.prototype.forEach.call(d.querySelectorAll(".rk-tag,small"), function (x) { x.remove(); }); return tx(d); };
     var tone = function (el) { var k = el ? el.className || "" : ""; return /\bg\b/.test(k) ? "g" : /\br\b/.test(k) ? "r" : /\by\b/.test(k) ? "y" : ""; };
     qs.forEach(function (x) {
-      var lk = !!x[7] && !sup, o = { id: x[1], q: x[2], t: x[3], v: String(x[4] || "").replace(/<[^>]+>/g, ""), ic: x[6] || x[5] || "", pl: !!x[7], lk: lk };
+      var lk = !!x[7] && !sup, o = { id: x[1], q: x[2], t: x[3], v: htmlTxt(x[4]), ic: x[6] || x[5] || "", pl: !!x[7], lk: lk };
       if (!lk) { try {
         var an = coAnswer(c, x[1]), box = document.createElement("div"); box.innerHTML = an.x || "";
         o.m = an.mood || "repos";
@@ -23442,8 +23444,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!z) return null;
     var when = dayLab(z.d) + (z.time ? " " + z.time.replace(":", "h") : "");
     if (z.pl) return { id: String(z.pl.id), name: z.pl.name || "", rank: z.pl.rank || "", p: z.pl.p != null ? z.pl.p : null, day: z.d, when: when, pl: z.pl };
-    var nm = String(z.title || "").replace(/<[^>]+>/g, "").split(" · "), pc = /(\d+) %/.exec(z.st || "");
-    return { id: String(z.oid), name: nm[0], rank: nm[1] || "", p: pc ? +pc[1] : null, day: z.d, when: when, sub: String(z.sub || "").replace(/<[^>]+>/g, "") };
+    var nm = htmlTxt(z.title).split(" · "), pc = /(\d+) %/.exec(z.st || "");
+    return { id: String(z.oid), name: nm[0], rank: nm[1] || "", p: pc ? +pc[1] : null, day: z.d, when: when, sub: htmlTxt(z.sub) };
   }
   function widgetMore(d) {
     try { if (S.matches.length) d.ace = aceNow(); } catch (e) {}
@@ -23543,8 +23545,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (nx && nx.p != null) nx.pc = ballHexWatch(nx.p); // 4.16 : couleur de la balle des chances (même calcul que l'iPhone)
     var last = null; try { var pm = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); })[0]; if (pm) last = pm.result + " " + (pm.score || "") + " · " + (pm.opp || "") ; } catch (e) {}
     var day = null; try { var dz = friseItems().filter(function (z) { return !z.dim && dGap(z.d) === 0 && (z.pl || z.t || z.team) && !z.todo && !z.rel && !z.bd; })[0];
-      if (dz) { var dn = String(dz.title || "").replace(/<[^>]+>/g, "").split(" · "), oid = dz.pl ? String(dz.pl.id) : dz.oid ? String(dz.oid) : null;
-        day = { k: dz.team ? "team" : dz.pl ? "match" : "tour", t: dn[0], r: dn[1] || (dz.pl && dz.pl.rank) || "", s: String(dz.sub || "").replace(/<[^>]+>/g, ""), time: dz.time ? dz.time.replace(":", "h") : "", st: String(dz.st || "").replace(/<[^>]+>/g, ""), oid: oid };
+      if (dz) { var dn = htmlTxt(dz.title).split(" · "), oid = dz.pl ? String(dz.pl.id) : dz.oid ? String(dz.oid) : null;
+        day = { k: dz.team ? "team" : dz.pl ? "match" : "tour", t: dn[0], r: dn[1] || (dz.pl && dz.pl.rank) || "", s: htmlTxt(dz.sub), time: dz.time ? dz.time.replace(":", "h") : "", st: htmlTxt(dz.st), oid: oid };
         if (oid && !dz.team && !seen[oid]) { seen[oid] = 1; o.unshift(Object.assign({ id: oid, name: dn[0], rank: day.r, p: dz.pl ? dz.pl.p : null, tag: "Aujourd'hui", hom: dz.pl ? dz.pl.hom : null, fmt: dz.pl ? dz.pl.fmt : null, sx: watchSx(oid, dn[0]) }, watchCoach(dn[0]))); } } } catch (e) {}
     var lastM = null; try { var pl0 = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); })[0];
       if (pl0 && dGap(pl0.date) >= -3 && dGap(pl0.date) <= 0) lastM = { r: pl0.result, opp: pl0.opp && !isAnon(pl0.opp) ? nameCase(pl0.opp) : "Un " + pl0.oppRank, rank: pl0.oppRank || "", score: pl0.score || "", pts: d.last && d.last[0] && d.last[0].r === pl0.result ? d.last[0].right : "", when: dayLab(pl0.date) }; } catch (e) {}
