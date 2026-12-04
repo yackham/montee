@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.99.2",
+    VERSION: "4.99.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1898,7 +1898,7 @@
       '<details class="awn-d"><summary>D\'où viennent les +' + A.gain + " pts</summary>" + rows + "</details></div>";
   }
   function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND })).gain; } catch (e) { return null; } }
-  function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + r.time : "") : "date à venir"; }
+  function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.4 : « 18 h » comme partout (avant : « 18:00 »)
   function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
   function trWho(r) {
     var rk = r.opp ? (r.res ? rkNow(r.opp, true) : rkShow(r.opp, r.day)) : "";
@@ -7564,7 +7564,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function semRow() {
     var sl = (S.slots || []).slice().sort(function (a, b) { return a.dow - b.dow || (a.time < b.time ? -1 : 1); });
-    return '<a class="row" href="#/semaine" style="background:var(--card);border-radius:20px;margin-top:8px">' + pIc("var(--bleu3)", P_CAL) + '<span class="grow"><span class="t">Ta semaine type</span><span class="s">' + (sl.length ? sl.slice(0, 3).map(function (x) { return DAYS_L[x.dow].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + esc(x.time); }).join(" · ") + (sl.length > 3 ? " · …" : "") : "Tes créneaux fixes : Montée te demande si tu as joué") + "</span></span>" + I.next + "</a>";
+    return '<a class="row" href="#/semaine" style="background:var(--card);border-radius:20px;margin-top:8px">' + pIc("var(--bleu3)", P_CAL) + '<span class="grow"><span class="t">Ta semaine type</span><span class="s">' + (sl.length ? sl.slice(0, 3).map(function (x) { return DAYS_L[x.dow].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + esc(coHour(x.time)); }).join(" · ") + (sl.length > 3 ? " · …" : "") : "Tes créneaux fixes : Montée te demande si tu as joué") + "</span></span>" + I.next + "</a>";
   }
   // 3.39.4 : une pastille d'icône par point d'entrée du profil
   function pIc(c, inner) { return '<span class="p-ic" style="--c:' + c + '">' + inner + "</span>"; }
@@ -7990,7 +7990,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--terre)">Leur plan pour te battre</span>' + (weak.length ? weak.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-w"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-w"></span><span><b>« Euh… »</b><span>Ils cherchent encore : pas de point faible net sur tes 12 derniers mois.</span></span></div>') + "</div>";
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--gazon)">Ce qu\'ils redoutent chez toi</span>' + (strong.length ? strong.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-s"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-s"></span><span><b>Ta marge de progression</b><span>Pas encore d\'arme qui ressort nettement : c\'est le moment d\'en construire une.</span></span></div>') + "</div>";
     var w0 = weak[0];
-    s += '<div class="moi-quote"><span class="eyebrow">Ton pire adversaire ce mois-ci</span>Le ' + esc(first) + " qui " + (w0 ? esc(w0.q) + " et " : "") + "pense déjà au classement. Ne le laisse pas entrer sur le court.</div>";
+    s += '<div class="moi-quote"><span class="eyebrow">Ton pire adversaire ce mois-ci</span>' + (/^[aeiouyhàâéèêëîïôöûü]/i.test(first) ? "L'" : S.profile.sex === "F" ? "La " : "Le ") + esc(first) + " qui " + (w0 ? esc(w0.q) + " et " : "") + "pense déjà au classement. Ne " + (S.profile.sex === "F" ? "la" : "le") + " laisse pas entrer sur le court.</div>"; // 4.99.4 : « L'Alex », « La Léa »
     return s + "</div>";
   };
 
@@ -11637,15 +11637,32 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { c: c, v: v, plus: /Montée\+/.test(tx(".ch-hd")) };
     } catch (e) { return null; }
   }
+  // 4.99.4 (Yann, maquette validée 4/12, idée Bevel) : grand chiffre, repère par rapport à ta normale, mini-courbe avec ta plage normale en fond
+  function cbKpi(k, K) {
+    var tone = K.d >= (k === "forme" ? 10 : 1) ? ["up", "var(--gazon)", k === "forme" ? "En forme" : "Tu tiens les fins serrées"] : K.d <= (k === "forme" ? -10 : -1) ? ["dn", "var(--terre)", k === "forme" ? "Petit creux" : "Les fins serrées t'échappent"] : ["ok", "var(--gazon)", "Dans ta moyenne"];
+    var ic = { up: '<path d="M12 19V5M6 11l6-6 6 6"/>', dn: '<path d="M12 5v14M6 13l6 6 6-6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' }[tone[0]];
+    var sp = "";
+    if (K.roll) {
+      var a = K.roll, W = 132, H = 56, lo = Math.max(0, Math.min(K.lo, Math.min.apply(null, a)) - .05), hi = Math.min(1, Math.max(K.hi, Math.max.apply(null, a)) + .05);
+      var X = function (i) { return 4 + i * (W - 12) / Math.max(1, a.length - 1); }, Y = function (v) { return 6 + (hi - v) / Math.max(.05, hi - lo) * (H - 12); };
+      var bt = Y(Math.min(1, K.hi)), bb = Y(Math.max(0, K.lo)), xe = X(a.length - 1), ye = Y(a[a.length - 1]);
+      sp = '<svg class="cbk-sp" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true"><rect x="2" y="' + bt.toFixed(1) + '" width="' + (W - 6) + '" height="' + Math.max(3, bb - bt).toFixed(1) + '" rx="4" fill="var(--ink)" opacity=".08"/>' +
+        '<polyline points="' + a.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '" fill="none" stroke="' + (k === "forme" ? "var(--hacc3)" : "var(--bleu3)") + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<circle cx="' + xe.toFixed(1) + '" cy="' + ye.toFixed(1) + '" r="4.5" fill="var(--card)" stroke="' + (k === "forme" ? "var(--hacc3)" : "var(--bleu3)") + '" stroke-width="2.4"/></svg>';
+    }
+    var lab = k === "forme" ? "Forme du moment" : "Mental · matchs serrés";
+    return '<button class="cb-r cbk" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '" aria-label="' + esc(lab + " : " + K.big + " " + K.unit + ", " + tone[2]) + '"><span class="cb-l"><small>' + esc(lab) + '</small><span class="cbk-n">' + K.big + '<span class="cbk-u">' + esc(K.unit) + "</span></span>" +
+      '<span class="cbk-t" style="color:' + tone[1] + '"><span class="cbk-i" style="background:color-mix(in srgb,' + tone[1] + ' 18%,transparent)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg></span>" + esc(tone[2]) + "</span></span>" + sp + "</button>";
+  }
   function layout(page, B, anchors) {
     var pr = prefsOf(page), ks = pr.order.filter(function (k) { return pr.hidden.indexOf(k) < 0 && B[k]; });
     if (page === "courbes") {
       // 3.38 : plus de pastilles ; des titres de groupe comme sur l'accueil (l'ordre choisi est respecté)
       var GRP = { chances: "Ton classement", bilan: "Ton classement", niveau: "Ton classement", defend: "Ton classement", saisons: "Tes résultats", forme: "Tes résultats", records: "Tes résultats", plafond: "Tes résultats", defaites: "Tes résultats", defis: "Tes résultats", reussit: "Tes résultats",
-        mental: "Ton jeu", gagner: "Ton jeu", where: "Ton jeu", h2h: "Ton jeu", service: "Ton jeu", chiffres: "Ton jeu", raquette: "Ton matériel", temps: "Ton jeu", forces: "Tes résultats", double: "Tes résultats" };
+        mental: "Tes résultats", gagner: "Ton jeu", where: "Ton jeu", h2h: "Ton jeu", service: "Ton jeu", chiffres: "Ton jeu", raquette: "Ton matériel", temps: "Ton jeu", forces: "Tes résultats", double: "Tes résultats" };
       var GO = ["Ton classement", "Tes résultats", "Ton jeu", "Ton matériel", "Et aussi"], gi = function (k) { var i = GO.indexOf(GRP[k] || "Et aussi"); return i < 0 ? 9 : i; };
       // 3.47.5 (Yann) : dès que ta montre a mesuré des matchs, « Ton service » passe en tête de « Ton jeu »
-      var svOn = (function () { try { var w = watchServe(); return !!(w && w.n); } catch (e) { return false; } })(), pri = function (k) { return k === "service" && svOn ? -1 : 0; };
+      var svOn = (function () { try { var w = watchServe(); return !!(w && w.n); } catch (e) { return false; } })(), pri = function (k) { return k === "service" && svOn ? -1 : k === "forme" ? -3 : k === "mental" ? -2 : 0; }; // 4.99.4 : forme et mental en grand chiffre en tête de « Tes résultats »
       ks = ks.map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { return gi(a.k) - gi(b.k) || pri(a.k) - pri(b.k) || a.i - b.i; }).map(function (x) { return x.k; });
       var out = "", cur = null, fam = "", flush = function () { if (fam) out += '<div class="card cb-fam">' + fam + "</div>"; fam = ""; };
       ks.forEach(function (k, i) {
@@ -11654,6 +11671,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.4.3 (Yann, B3) : ton bilan et tes chances gardent leur carte ; les autres courbes en lignes (titre, conclusion), la carte complète s'ouvre par-dessus
         var r = UI.cbRaw || k === "bilan" || k === "chances" ? null : cbSum(k, B[k]);
         if (!r) { flush(); out += '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>"; return; }
+        var K = (k === "forme" || k === "mental") && UI.cbK && UI.cbK[k];
+        if (K) { fam += cbKpi(k, K); return; }
         fam += '<button class="cb-r" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '"><span class="cb-l"><small>' + esc(cbName(k)) + (r.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small><b>" + esc(r.c) + "</b></span>" + (r.v ? '<span class="cb-v">' + r.v + "</span>" : "") + '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>";
       });
       flush();
@@ -15325,6 +15344,62 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="field"><span class="lbl">Tes derniers adversaires</span><div class="chips">' + L.map(function (o, i) { return '<button class="chip" data-a="mOpp" data-v="' + i + '">' + esc(o.n) + (o.r ? ' <b class="rk-tag">' + esc(o.r) + "</b>" : "") + "</button>"; }).join("") + "</div></div>";
   }
   function msNext(n) { return '<button class="btn primary ms-next" data-a="mStep" data-v="' + n + '">Suivant</button>'; } // toujours lisible : s'il manque quelque chose, un toast le dit
+  // 4.99.4 (Yann, maquette validée 4/12) : la fiche d'un match riche se lit en 3 temps. D'abord l'essentiel (score, ce que ça change,
+  // pourquoi, ce que tu gardes, la suite), puis « Le match en détail » et « Pour la suite » en lignes à toucher, et « Tes annotations ».
+  // Une ligne touchée déplie sa carte en place, sans rien recalculer : ce sont les mêmes cartes, rangées.
+  var MXF = [
+    ["d", "kwpc", ".card.kw:not(.kw-mo):not(.rs-card) > .kp-enc ~ .kp-enc", "Points clés"],
+    ["d", "kwrs", ".card.kw:not(.kw-mo):not(.rs-card) > .kw-rs", "Ce qui t'a coûté le match"],
+    ["d", "mo", ".screen > .card.kw-mo", ""], ["d", "wp", ".screen > .card.wp", ""], ["d", "sv", ".screen > .card.serve-card", "Au service"],
+    ["d", "df", ".screen > .card.dfc", ""], ["d", "rs", ".screen > .card.rs-card", ""], ["d", "nm", ".screen > .card.nm2", "Tes chiffres"],
+    ["s", "chx", ".screen > .card.chx", ""], ["s", "avm", ".screen > .card.avm", ""], ["s", "wf", ".screen > .card.wf2", ""], ["s", "h2h", ".screen > a.h2h2", "Face-à-face"]
+  ];
+  function mxFold(html, m) {
+    try {
+      var box = document.createElement("div"); box.innerHTML = html;
+      var scr = box.querySelector(".screen"); if (!scr) return html;
+      var found = MXF.map(function (f) { return { f: f, el: scr.querySelector(f[2]) }; }).filter(function (x) { return x.el; });
+      if (found.filter(function (x) { return x.f[0] === "d"; }).length < 3) return html; // un match simple garde sa fiche telle quelle
+      var open = (UI.mxOpen || {})[m.id] || {}, tx = function (e, sel) { var x = e && (sel ? e.querySelector(sel) : e); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
+      var cut = function (t) { return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, "") + "…" : t; };
+      var rowOf = function (x) {
+        var f = x.f, e = x.el, lab = f[3] || tx(e, ".eyebrow").replace(/ · compté à la montre$/, ""), sum = "", val = "";
+        if (f[1] === "kwpc") { sum = cap1(tx(e, ".kp-h small, .eyebrow + small, small") || ""); var pc = /Points clés[^%]*?(\d+)\s*%/.exec(tx(e)); val = pc ? pc[1] + " %" : ""; if (!sum && pc) sum = "Tu en gagnes " + pc[1] + " %"; }
+        else if (f[1] === "kwrs") sum = tx(e, "b");
+        else if (f[1] === "mo" || f[1] === "rs" || f[1] === "avm") sum = tx(e, ".wp-h > :not(.eyebrow)");
+        else if (f[1] === "wp") sum = tx(e, ".wp-t") || tx(e, ".wp-h > :not(.eyebrow)") || tx(e, ".sv2-h");
+        else if (f[1] === "sv" || f[1] === "df") sum = tx(e, ".sv2-h");
+        else if (f[1] === "chx") sum = tx(e, ".chx-t");
+        else if (f[1] === "wf") sum = tx(e, "[data-a=pfCreate]") || tx(e, ".small");
+        else if (f[1] === "h2h") sum = tx(e, "small").replace(/\s*›$/, "");
+        else if (f[1] === "nm") sum = [].slice.call(e.querySelectorAll(".nm2-k")).map(function (k) { return tx(k, "b") + " " + tx(k, "small"); }).join(" · ");
+        else sum = tx(e, ".m2-t") || tx(e, "b");
+        if (!lab) lab = f[3]; if (sum === lab) sum = ""; sum = cut(sum || f[3] || lab);
+        if (f[1] === "h2h") return '<a class="cb-r" href="' + esc(e.getAttribute("href") || "#") + '"><span class="cb-l"><small>' + esc(lab) + "</small><b>" + esc(sum) + '</b></span><span class="chev">' + I.next + "</span></a>";
+        return '<button class="cb-r mx-r' + (open[f[1]] ? " on" : "") + '" data-a="mxOpen" data-v="' + esc(m.id) + ":" + f[1] + '" aria-expanded="' + !!open[f[1]] + '"><span class="cb-l"><small>' + esc(lab) + "</small><b>" + esc(sum) + "</b></span>" + (val ? '<span class="cb-v">' + esc(val) + "</span>" : "") + '<span class="chev">' + I.next + "</span></button>";
+      };
+      var group = function (kind, title) {
+        var xs = found.filter(function (x) { return x.f[0] === kind; }); if (!xs.length) return "";
+        var out = '<h2 class="h3sec cb-h">' + title + "</h2>", fam = "";
+        xs.forEach(function (x) {
+          fam += rowOf(x);
+          if (open[x.f[1]]) { out += '<div class="card cb-fam">' + fam + "</div>"; fam = ""; var h = x.el.outerHTML; out += /\bcard\b/.test(x.el.className) ? h.replace(/^<(div|a) class="/, '<$1 class="mx-open ') : '<div class="card mx-open">' + h + "</div>"; }
+        });
+        return out + (fam ? '<div class="card cb-fam">' + fam + "</div>" : "");
+      };
+      var det = group("d", "Le match en détail"), sui = group("s", "Pour la suite");
+      found.forEach(function (x) { x.el.remove(); });
+      // les cartes de la suite (prochaine occasion, à compléter) restent dans l'essentiel ; les deux groupes viennent après elles
+      var anchor = scr.querySelector(".card.hx-todo") || scr.querySelector(".card.hx-next") || scr.querySelector(".card.an.insight") || scr.querySelector(".card.off-card");
+      var frag = document.createElement("div"); frag.innerHTML = det + sui;
+      var nodes = [].slice.call(frag.childNodes), h2a = scr.querySelector(":scope > h2");
+      if (anchor) { var after = anchor; nodes.forEach(function (n) { after.parentNode.insertBefore(n, after.nextSibling); after = n; }); }
+      else nodes.forEach(function (n) { scr.insertBefore(n, h2a || null); }); // pas d'ancre : avant les annotations, sinon en bas
+      // Tes annotations : sous les deux groupes, avec un titre de section comme eux
+      [].slice.call(scr.querySelectorAll(":scope > h2:not(.cb-h)")).forEach(function (h) { h.classList.add("h3sec", "cb-h"); });
+      return box.innerHTML;
+    } catch (e) { return html; }
+  }
   V.match = function (id) {
     var isNew = !id || id === "new";
     if (!isNew) tryMark("an");
@@ -15362,7 +15437,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (official) s += officialCardHtml(m, pts, anA) + shareB;
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
     // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
-    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official) + (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
+    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official || m.result === "V" || m.result === "D") + /* 4.99.4 : un match saisi à la main a la même carte en tête (4.71) : « Pour ton classement » n'y est plus redit */ (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
     if (!isNew && (S.anNew || []).indexOf(m.id) >= 0) { S.anNew = S.anNew.filter(function (x) { return x !== m.id; }); save(); }
     if (official) s += playH + (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
     if (!isNew && official) s += hcMatchLine(m) + hrMatchCard(m);
@@ -15428,7 +15503,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hasAnn = !!(mS && (mS.surface || mS.indoor != null || mS.racketId || String(mS.note || "").trim()));
     if (mS && hasAnn && !UI.mEdit && !UI.annEdit) {
       s += annSummaryHtml(mS) + "</div>";
-      return s;
+      return mxFold(s, m); // 4.99.4
     }
     if (isNew && !UI.condOpen) { // 3.55 (audit, validé) : repliées, pré-remplies avec ta dernière saisie
       var cS = [m.surface ? SURF_LAB[m.surface] || m.surface : "", m.indoor === true ? "intérieur" : m.indoor === false ? "extérieur" : ""].filter(Boolean).join(", ");
@@ -15443,7 +15518,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       "</div>";
     s += '<h2>' + (official || !isNew ? "Tes annotations · ta raquette" : "Ta raquette") + '</h2>' + gearHtml(m);
     s += saveBar("saveMatch", m, isNew) + "</div>";
-    return s;
+    return isNew ? s : mxFold(s, m); // 4.99.4
   };
 
   // 3.40.1 : un double s'annote comme un simple (conditions, ressenti, retour, raquette) ; les faits restent ceux de Ten'Up
@@ -20764,6 +20839,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<text x="' + (Wd - R0) + '" y="' + (Hh - 6) + '" text-anchor="end" font-size="11" font-weight="600" fill="var(--muted)">aujourd\'hui</text></svg>' +
         '<span class="small fo-cap">Ta forme sur 6 matchs, recalculée après chaque match. Pointillés : ta moyenne sur 12 mois.</span>';
     }
+    UI.cbK = UI.cbK || {}; UI.cbK.forme = { big: a, unit: "%", d: d, roll: F && F.roll.length >= 3 ? F.roll : null, lo: F ? F.season - .1 : null, hi: F ? F.season + .1 : null }; // 4.99.4 : la ligne de Courbes lit ces chiffres (aucun calcul refait)
     return '<div class="card fm3"><div class="fm3-h"><div class="ct"><b>Forme du moment</b><span class="small">' + "Tes " + esc(lbl) + '</span></div><span class="tj3-pill" style="color:' + tone[1] + ";background:color-mix(in srgb," + tone[1] + ' 16%,transparent)">' + tone[0] + "</span></div>" +
       '<div class="fm3-k"><b>' + a + ' %</b><span class="small">de victoires<br>contre <b>' + b + " %</b> sur 12 mois</span></div>" +
       '<div class="fo-ps">' + pills + '<small class="fo-ord">avant · récent</small></div>' + curve + "</div>";
@@ -20936,6 +21012,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<span class="m2-bar"><i style="width:' + pc + "%;background:" + (ok ? "var(--gazon)" : "var(--terre)") + '"></i><u style="left:' + nm + '%"></u></span>' + (few ? '<span class="small">peu de matchs : à confirmer</span>' : "") + "</button>";
     };
     var close = three.n + tb.n + stb.n, closeV = three.v + tb.v + stb.v, head = "Mental", sub = "";
+    // 4.99.4 (Yann, maquette validée 4/12) : la ligne de Courbes montre « 7 sur 13 », le verdict et ta série sur tes 6 derniers matchs serrés
+    if (close >= 4) {
+      var cms = win.filter(function (m) { var x = mentalData([m]); return x.three.n + x.tb.n + x.stb.n > 0; }).sort(function (p, q) { return (p.date || "") < (q.date || "") ? -1 : 1; }), mroll = [];
+      for (var ci = 0; ci < cms.length; ci++) { var w6 = mentalData(cms.slice(Math.max(0, ci - 5), ci + 1)), n6 = w6.three.n + w6.tb.n + w6.stb.n; if (ci >= 2 && n6) mroll.push((w6.three.v + w6.tb.v + w6.stb.v) / n6); }
+      UI.cbK = UI.cbK || {}; UI.cbK.mental = { big: closeV, unit: "sur " + close, d: closeV * 2 >= close ? 1 : -1, roll: mroll.length >= 3 ? mroll : null, lo: .45, hi: .55 };
+    } else if (UI.cbK) delete UI.cbK.mental;
     if (close >= 4) { var holds = closeV * 2 >= close; head = holds ? "Tu tiens dans les moments serrés" : "Les fins serrées t'échappent"; sub = closeV + " sur " + close + " gagnés (3es sets et jeux décisifs)."; }
     var keyR = rows.filter(function (r) { return r[3] !== "sets" && r[3] !== "games"; }), scoreR = rows.filter(function (r) { return r[3] === "sets" || r[3] === "games"; });
     // 4.1 (Yann, audit densité) : les 2 premières jauges, les autres derrière une ligne
@@ -21491,7 +21573,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar("Ta semaine type", "Tes créneaux fixes");
     s += '<div class="card sm-week">' + DAYS_L.map(function (d, i) { var on = sl.some(function (x) { return x.dow === i; }); return '<span class="sm-d' + (on ? " on" : "") + '"><b>' + d.charAt(0).toUpperCase() + "</b><i></i></span>"; }).join("") + "</div>";
     s += '<div class="list">' + sl.map(function (x) {
-      return '<a class="row" href="#/creneau/' + x.id + '"><span class="sm-t"><b>' + DAYS_L[x.dow].slice(0, 3).toUpperCase() + "</b><span>" + esc(x.time) + '</span></span><span class="grow"><span class="t">' + esc(x.label || "Entraînement") + '</span><span class="s">' + fmtDur(x.minutes) + "</span></span>" + I.next + "</a>";
+      return '<a class="row" href="#/creneau/' + x.id + '"><span class="sm-t"><b>' + DAYS_L[x.dow].slice(0, 3).toUpperCase() + "</b><span>" + esc(coHour(x.time)) + '</span></span><span class="grow"><span class="t">' + esc(x.label || "Entraînement") + '</span><span class="s">' + fmtDur(x.minutes) + "</span></span>" + I.next + "</a>";
     }).join("") + '<button class="row" data-a="newSlot"><span class="badge wait">' + I.plus + '</span><span class="grow"><span class="t">Ajouter un créneau fixe</span><span class="s">Ton entraînement du mardi, ton collectif du jeudi…</span></span></button></div>';
     s += '<p class="small">Le jour de chaque créneau, Montée te demande « T\'as joué ? ». Un tap, et l\'entraînement est noté avec ta raquette principale : ses heures comptent sur son cordage.</p>';
     return s + "</div>";
@@ -26948,6 +27030,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     tenupForget: function () { delete S.tenup.cred; save(); toast("Compte Ten'Up délié."); render(); },
     setupFav: function () { S.tenup.setup = Object.assign({}, S.tenup.setup, { fav: true, favVersion: T.VERSION }); save(); render(); },
     nativeConnect: function () { nativeConnect(); },
+    mxOpen: function (el) { var v = String(el.dataset.v || ""), i = v.lastIndexOf(":"), id = v.slice(0, i), k = v.slice(i + 1); UI.mxOpen = UI.mxOpen || {}; var o = UI.mxOpen[id] = UI.mxOpen[id] || {}; o[k] = !o[k]; haptic("light"); render(); }, // 4.99.4
     nativeRefresh: function () { nativeRefresh(false); },
     profEdit: function () { UI.profEdit = true; render(); },
     whereTab: function (el) { UI.whereTab = el.dataset.v; render(); },
@@ -27430,6 +27513,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (UI.ace && !UI.sheet) { aceBackKey(); render(); return; } // 4.21 : retour = on range le fil dans la bulle (rien ne se perd)
         if (!S.aceSeen && document.querySelector(".ace-intro")) { S.aceSeen = 1; save(); render(); return; }
         if (document.querySelector(".sh-lock")) return; // 4.82 : feuille à choix obligatoire
+        // 4.99.4 : toute feuille ouverte se ferme au retour comme en touchant son voile (avant : « Annoter ton match », le menu +, les feuilles de l'épreuve… restaient ouvertes)
+        var sbg = [].slice.call(document.querySelectorAll(".sheet-bg[data-a]")).pop();
+        if (sbg && A[sbg.dataset.a]) { var fev = { preventDefault: function () {}, stopPropagation: function () {}, target: sbg }; CUR_ACT = { a: sbg.dataset.a, el: sbg, ev: fev }; A[sbg.dataset.a](sbg, fev); return; }
         if (UI.sheet) { UI.sheet = null; render(); return; }
         if (UI.plSched != null) { UI.plSched = null; UI.plHost = null; render(); return; } // 3.57.3 : feuilles de l'épreuve : le retour les ferme d'abord
         if (UI.trR) { UI.trR = null; UI.trHits = null; render(); return; }
