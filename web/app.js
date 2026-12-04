@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.100.2",
+    VERSION: "4.100.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1859,7 +1859,7 @@
   }
   var WAIT_P = '<span class="op-wait" role="status" aria-label="Lecture de sa fiche Ten\'Up">' + '<span class="rally-l" aria-hidden="true"><i></i></span>Lecture…</span>';
   var TR_KIND = "tournoi"; // 3.44.2 : en indivs, une victoire rapporte aussi le bonus championnat
-  // 4.100.2 : et le nom de l'épreuve, pour le bonus des indivs seniors+ (15 pts au plus, E.champBonuses lit m.comp). Sans lui, une victoire
+  // 4.100.3 : et le nom de l'épreuve, pour le bonus des indivs seniors+ (15 pts au plus, E.champBonuses lit m.comp). Sans lui, une victoire
   // simulée prenait le bonus plein (25 au lieu de 15 en 4e série +35 ans) alors que « Si tu gagnes tes N matchs » comptait juste.
   var TR_COMP = "";
   // 4.75.0 (Yann, 2/12) : SI TU GAGNES TOUT CE QUI RESTE dans une poule, en un seul calcul (E.project avec toutes les victoires d'un coup) :
@@ -3340,7 +3340,7 @@
   // 3.44.2 (Montée+) : le bon moment pour jouer chaque adversaire de poule : sa projection Ten'Up à la prochaine sortie,
   // et ce que vaut ta victoire avant / après (faits : points du barème, à ton classement actuel)
   var PLUS_LOCK = function () { return PLUS && !isSup(); };
-  // 4.100.2 (Yann : la frise disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55) : la frise de la poule compte la victoire SEULE,
+  // 4.100.3 (Yann : la frise disait +20 / +40 / +50, « Si tu gagnes tes 3 matchs » +55) : la frise de la poule compte la victoire SEULE,
   // sans le bonus championnat (kind « tournoi ») : le bonus ne dépend pas du jour du match et ne compte qu'une fois sur le quota des 3,
   // il est dit une seule fois sous la frise (poolBonusNote). Sans kind : TR_KIND, comme avant.
   function gainVs(o, kind) { if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || TR_KIND, comp: TR_COMP })).gain; } catch (e) { return null; } }
@@ -3556,7 +3556,7 @@
       "<li>Touche un joueur pour sa fiche.</li>" + (t.to || t.dl ? "" : "<li>Indique la date limite (Modifier, en haut) pour ne voir que les dates encore jouables.</li>") + "</ul></details>";
     return '<div class="card pt-card bx fq-card">' + head + sub + poolProgHtml(t) + grid + HOW + "</div>";
   }
-  // 4.100.2 : sous la frise, ce qui relie ses cases au total de « Si tu gagnes tes N matchs » : le bonus championnat (une fois, dans
+  // 4.100.3 : sous la frise, ce qui relie ses cases au total de « Si tu gagnes tes N matchs » : le bonus championnat (une fois, dans
   // le quota FFT des 3 ou 5 meilleurs sur 12 mois) et le total, lus dans le même calcul que la carte (trAllWin)
   function poolBonusNote(t) {
     var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }); if (!left.length) return "";
