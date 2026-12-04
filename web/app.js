@@ -14076,7 +14076,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.100.7 (Yann : Ace +20, fiche du match +40) : la victoire et son bonus championnat, le même total que la fiche du match
         var bonW = 0; try { bonW = champBonusMap(c, allMatches())[w.id] || 0; } catch (e) {}
         XH += acCard("Ta victoire", acRow({ sq: "V", l: esc(nameCase(w.opp || "")) + acRk(w.oppRank), s: esc(fdate(w.date)) + (w.score ? " · " + esc(w.score) : ""), href: "#/match/" + w.id }) +
-          (ptsW != null || bonW ? acBig("+" + ((ptsW || 0) + bonW) + "<small> pts</small>", (bonW ? "dont +" + bonW + " de bonus championnat, " : "") + "dans ton bilan " + esc(p.next.label) + ", jusqu'au " + untilW, "g") : ""));
+          (ptsW != null || bonW ? (function () {
+            // le gain exact sur ton bilan (avec / sans ce match, comme la fiche du match) : si une victoire plus faible sort du quota, on le dit
+            var tot = (ptsW || 0) + bonW, net = null; try { net = matchNet(w, c); } catch (e) {}
+            var outW = net != null && net >= 0 && net < tot ? tot - net : 0;
+            return acBig("+" + (outW ? net : tot) + "<small> pts</small>", (outW ? "+" + tot + " pour elle" + (bonW ? " (dont " + bonW + " de bonus championnat)" : "") + ", −" + outW + " pour une victoire plus faible qui sort du quota. " : bonW ? "Dont +" + bonW + " de bonus championnat. " : "") + "Dans ton bilan " + esc(p.next.label) + " jusqu'au " + untilW + ".", "g");
+          })() : ""));
         A.push(ptsW != null ? (oW != null && oW > cur ? "<b>Une perf :</b> il était mieux classé que toi. Elle pèse dans ton bilan pendant 12 mois." : "<b>Bien joué.</b> Elle pèse dans ton bilan pendant 12 mois.") : "<b>Elle ne rentre pas dans ton bilan " + esc(p.next.label) + "</b> : tes victoires comptées valent déjà plus. Elle te protège quand une autre sortira.");
         XH += wpAce(w, A); // 4.28.0 : ce que dit ta montre sur cette victoire
         if (wpOf(w)) wpQs(w).filter(function (f) { return f[1].indexOf("mx:travaille:") && f[1].indexOf("mx:rejoue:"); }).slice(0, 4).forEach(function (f) { F.push(f); }); // 4.30.0
@@ -15296,13 +15301,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var withM = E.project(allMatches(), c.cur, c.sex, c.opts), without = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), c.cur, c.sex, c.opts);
         var d = (withM.next && without.next) ? withM.next.total - without.next.total : null;
         var mv = won && withM.next ? countedMap(withM.next)[m.id] : null;
+        // 4.100.7 : la victoire vaut ses points + son bonus championnat (champBonusMap, comme l'Activité et Ace) ; d = l'effet net sur le bilan
+        var bM = 0; if (won) { try { bM = champBonusMap(c, allMatches())[m.id] || 0; } catch (e) {} } if (mv != null || bM) mv = (mv || 0) + bM;
+        var bTx = bM ? " (dont +" + bM + " de bonus championnat)" : "";
         if (d === 0 && won && mv != null && mv > 0) imp.push({ b: "+" + mv + " pts", t: "Comptée dans ton bilan. Sans elle, une victoire hors quota prendrait sa place : elle te protège pour les prochaines sorties", v: 1 });
-        else if (d != null && won && d > 0 && mv != null && mv > d) imp.push({ b: "+" + d + " pts", t: "Sur ton bilan : elle vaut " + mv + " pts, mais prend la place d'une victoire à " + (mv - d) + " pts", v: 1 });
+        else if (d != null && won && d > 0 && mv != null && mv > d) imp.push({ b: "+" + d + " pts", t: "Sur ton bilan : elle vaut " + mv + " pts" + bTx + ", mais une victoire plus faible sort du quota (−" + (mv - d) + " pts)", v: 1 });
         else if (d != null) imp.push(won ? (d > 0 ? { b: "+" + d + " pts", t: "Victoire " + (hi != null && hi > me ? "contre mieux classé" : hi === me ? "contre un joueur de ton échelon" : "comptée dans ton bilan"), v: 1 } : { b: "Hors quota", t: "Elle ne fait pas partie de tes meilleures victoires comptées" }) :
           (d < 0 ? { b: d + " pts", t: weight ? "Pour le classement FFT, c'est une défaite contre un " + m.oppRank + " : la règle ne regarde pas son niveau réel" : "Une défaite de plus réduit le nombre de victoires prises en compte dans ton bilan" } : { b: "0 pt perdu", t: hi != null && hi >= me ? "Une défaite contre un joueur de ton échelon ou au-dessus ne retire rien" : "Elle ne change pas ton bilan" }));
-        // 4.100.7 : le bonus championnat est dans ces points (bilan avec / sans le match) : on le dit, comme l'Activité et Ace
-        var bM = won && imp.length && /^\+/.test(imp[imp.length - 1].b) ? champBonusMap(c, allMatches())[m.id] : 0;
-        if (bM) imp[imp.length - 1].t += " (dont +" + bM + " de bonus championnat)";
+        if (bTx && imp.length && /^\+/.test(imp[imp.length - 1].b) && imp[imp.length - 1].t.indexOf(bTx) < 0) imp[imp.length - 1].t += bTx;
       } catch (e) {}
       var nx = c.proj.next;
       imp.push(c.proj.status === "montee" ? { b: lab(c.proj.projected), t: "Tu montes le " + fdate(c.proj.release) + " si rien ne bouge" } : { b: nx.total + " / " + nx.norme, t: "Bilan " + nx.label + " : " + (nx.total >= nx.norme ? (nx.winAtLevel ? "c'est bon" : "il te faut une victoire contre un " + nx.label) : "il te manque " + (nx.norme - nx.total) + " pts") });
