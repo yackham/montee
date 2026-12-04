@@ -64,3 +64,17 @@ test("en risque de descente, pas de piste de montée en tête", () => {
   const f = load(S), c = ctxOf(S, "15/2"), pl = f.pistes(c);
   if (c.proj.status === "descente") { assert.strictEqual(pl.goal, "keep"); assert.ok(!pl.list.some((x) => x.ref)); }
 });
+// 4.100.9 (Yann, 4/12 : « une seule règle de calcul partout ») : la valeur d'une victoire à venir = la victoire seule, sans bonus
+// championnat, sur TOUS les écrans (fiche, frise de la poule, prochains adversaires, Ace, notifs…). Le bonus est dit à part.
+// Ce test empêche un calcul parallèle : aucun simulateWin hors de trGain / gainVs / stakeWL et des simulations explicites,
+// défaut « tournoi » (plus de TR_KIND hérité de l'écran d'avant), et TR_KIND seulement pour les 3 résultats saisis.
+test("victoire à venir : une seule règle (sans bonus), pas de calcul parallèle", () => {
+  const def = (n) => { const i = SRC.indexOf("  function " + n + "("); return SRC.slice(i, SRC.indexOf("\n", i)); };
+  assert.ok(/kind: kind \|\| "tournoi"/.test(def("trGain")), "trGain : défaut tournoi");
+  assert.ok(/kind: kind \|\| "tournoi"/.test(def("gainVs")), "gainVs : défaut tournoi");
+  assert.ok(!/kind: kind \|\| TR_KIND|kind: TR_KIND/.test(SRC), "plus de TR_KIND implicite dans un calcul de gain");
+  const withKind = SRC.match(/(trGain|gainVs)\([^()]*(\([^()]*\))?[^()]*,\s*TR_KIND\)/g) || [];
+  assert.strictEqual(withKind.length, 3, "TR_KIND seulement pour les 3 résultats saisis : " + withKind.join(" | "));
+  const champ = SRC.match(/(trGain|gainVs|stakeWL)\([^)]*"champ"/g) || [];
+  assert.deepStrictEqual(champ, [], "aucun gain à venir avec le bonus : " + champ.join(" | "));
+});
