@@ -12790,7 +12790,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var a = pt(lui), b = pt(tete), P = [], E3 = o && o.e3; if (E3) P.push({ id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
       if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
       if (E3) { P.push({ id: "a-planb", t: "Plan B", s: E3.pb.t + " " + E3.pb.s, k: "att", th: "planb" }); // 4.92.0 : ce qu'Ace te rappelle (veille, téléphone en direct, après le match)
-        var mm = { d: E.iso(today()), od: o.d || "", one: E3.one, pb: E3.pb.t + " " + E3.pb.s, tete: b ? [b.t, b.s] : null, look: E3.look.note ? "" : "Où il sert à 30-30 ?" };
+        var am0 = S.aceMemo && S.aceMemo[key] && S.aceMemo[key].am, amOk = am0 && (S.aceMemo[key].od || "") === (o.d || ""); // 4.99.0 : l'avant-match garde sa chose à retenir
+        if (amOk) P.unshift({ id: "a-am", t: am0.one, s: "Ton avant-match", k: "att", th: "start" });
+        var mm = { d: E.iso(today()), od: o.d || "", one: amOk ? am0.one : E3.one, pb: E3.pb.t + " " + E3.pb.s, tete: b ? [b.t, b.s] : null, look: E3.look.note ? "" : "Où il sert à 30-30 ?" }; if (amOk) mm.am = am0;
         S.aceMemo = S.aceMemo || {}; if (JSON.stringify(S.aceMemo[key]) !== JSON.stringify(mm)) { S.aceMemo[key] = mm; save(); setTimeout(function () { try { schedulePlanNotif(); } catch (e) {} }, 0); } }
       S.acePlan = S.acePlan || {}; var old = S.acePlan[key], js = JSON.stringify(P);
       if (!old || JSON.stringify(old.p) !== js) { S.acePlan[key] = { d: E.iso(today()), p: P }; save(); try { watchSync(); } catch (e) {} }
@@ -17074,6 +17076,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     cq: function () { return cqSheet(); }, // 4.99.0 : le coup du jour
     cqc: function () { return cqCarnet(); },
+    am: function () { return amSheet(); }, // 4.99.0 : l'avant-match
     pdj: function () {
       var P = null; try { P = pointDuJour(ctx()); } catch (e) {} if (!P) return null;
       // 4.19.0 (Yann, 26/11) : même sobriété que la carte : Ace devant le titre, rubriques d'une seule couleur, pictos discrets
@@ -17860,7 +17863,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // adversaire (gaucher, revers à une main, ses points forts, tes notes sur lui), de tes points à travailler ou de la saison.
   // Scénarios et choix du jour : coups.js (purs, testés). Aucune série à tenir, aucune ligue : un carnet tactique et un badge du mois.
   var CQ_TH = {}; (window.COUPS ? COUPS.TH : []).forEach(function (t) { CQ_TH[t[0]] = t[1]; });
-  var CQ_NEXT = { srv: "un service", ret: "un retour", fdc: "un échange de fond de court", net: "une montée au filet", pts: "un point clé", men: "un moment de mental", dbl: "un point en double", cnd: "un match dans des conditions difficiles" };
+  var CQ_NEXT = { srv: "un service", ret: "un retour", fdc: "un échange de fond de court", net: "une montée au filet", pts: "un point clé", men: "un moment de mental", dbl: "un point en double", cnd: "un match dans des conditions difficiles", lec: "une lecture du jeu" };
   function cqState() { if (!S.cq || typeof S.cq !== "object") S.cq = {}; if (!Array.isArray(S.cq.log)) S.cq.log = []; return S.cq; }
   // Ce que Montée sait du jour : ton prochain adversaire (10 jours au plus), tes points à travailler
   function cqTags() {
@@ -17895,6 +17898,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cqLearnt() { var o = {}; cqState().log.forEach(function (x) { o[x.id] = 1; }); return Object.keys(o).length; } // une règle lue compte, même après une erreur
   var CQ_VIG = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect x="6" y="6" width="108" height="108" rx="16" style="fill:var(--chip)"/><g fill="none" class="cq-ln" stroke-width="2.4"><rect x="24" y="16" width="72" height="88"/><line x1="18" y1="60" x2="102" y2="60" stroke-width="3.4"/><line x1="60" y1="32" x2="60" y2="88"/><line x1="24" y1="32" x2="96" y2="32"/><line x1="24" y1="88" x2="96" y2="88"/></g><path d="M74 98 Q 64 70 56 40" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="38" r="5.5" class="cq-hlf"/></svg>';
   function cqHomeHtml() {
+    var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
     var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
     var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
     var eb = "Le coup du jour · " + th + (C.a ? " · fait" : " · 30 s");
@@ -17905,7 +17909,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<button class="sj1-go" data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '">' + svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
   }
   // Le court vu de ta place. Service : zones de son carré (touchables tant que tu n'as pas répondu) ; point : positions, puis la bonne trajectoire.
-  function cqCourt(s, done, him) {
+  function cqCourt(s, done, him, act) {
     var cv = s.cv; if (!cv) return "";
     var X = function (x) { return +(40 + 220 * x).toFixed(1); }, Y = function (y) { return +(18 + 232 * y).toFixed(1); };
     var h = '<svg viewBox="0 0 300 268" class="cq-court" role="img" aria-label="Le court vu de ta place"><rect width="300" height="268" rx="18" class="cq-bg"/>' +
@@ -17919,7 +17923,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s.ch.forEach(function (c, i) { var l = c.toLowerCase(), z = /ext/.test(l) ? "ext" : /corps/.test(l) ? "corps" : /(^|\s)t$/.test(l) ? "t" : ""; if (z && zi[z] == null) zi[z] = i; });
       var tap = !done && Object.keys(zi).length === 3, okZ = Z.filter(function (z) { return z[0] === cv.ok; })[0] || Z[1];
       h += Z.map(function (z) { var on = done && z[0] === cv.ok;
-        return '<g' + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="cqAns" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + z[1] + '" y="70" width="' + z[2] + '" height="56" rx="10" class="' + (on ? "cq-hlf" : "cq-z") + '"/><text x="' + (z[1] + z[2] / 2) + '" y="103" text-anchor="middle" font-size="11.5" font-weight="800" class="' + (on ? "cq-onb" : "cq-ink") + '">' + z[3] + "</text></g>"; }).join("");
+        return '<g' + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="' + (act || "cqAns") + '" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + z[1] + '" y="70" width="' + z[2] + '" height="56" rx="10" class="' + (on ? "cq-hlf" : "cq-z") + '"/><text x="' + (z[1] + z[2] / 2) + '" y="103" text-anchor="middle" font-size="11.5" font-weight="800" class="' + (on ? "cq-onb" : "cq-ink") + '">' + z[3] + "</text></g>"; }).join("");
       h += who(eg ? 56 : 244, 34, him, hand);
       var mx = eg ? 178 : 122, tx = okZ[1] + okZ[2] / 2;
       if (done) h += '<path d="M' + mx + " 244 Q " + ((mx + tx) / 2 + (eg ? 18 : -18)) + " 170 " + tx + ' 84" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="' + tx + '" cy="82" r="5.5" class="cq-ball"/>' + (cv.lab ? '<text x="' + tx + '" y="150" text-anchor="middle" font-size="10" font-weight="800" class="cq-ter">' + esc(cv.lab) + "</text>" : "");
@@ -17944,24 +17948,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="cq-th"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="' + r + '" fill="none" class="cq-zs" stroke-width="6"/>' + (p ? '<circle cx="28" cy="28" r="' + r + '" fill="none" class="' + (done ? "cq-gz" : "cq-hl") + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (Cc * p).toFixed(1) + " " + Cc.toFixed(1) + '" transform="rotate(-90 28 28)"/>' : "") +
       '<text x="28" y="33" text-anchor="middle" font-size="14" font-weight="800" class="cq-ink">' + Math.min(n, mx) + "/" + mx + "</text></svg><span>" + esc(CQ_TH[th] || th) + "</span></div>";
   }
+  function cqCtx(s) { return '<div class="cq-ctx"><span class="t">' + esc(CQ_TH[s.th] || "") + "</span>" + s.ctx.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>"; }
+  function cqQuestion(s, him, act) {
+    var tapC = s.cv && s.cv.t === "srv";
+    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him, act) +
+      '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<button data-a="' + act + '" data-v="' + i + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
+      '<p class="cq-hint">' + (tapC ? "Touche une zone du court ou un bouton" : "Pas de piège : la réponse d'un compétiteur") + "</p>";
+  }
+  function cqAnswer(s, ai, him) {
+    return cqCtx(s) + cqCourt(s, true, him) + '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === ai ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>";
+  }
   function cqSheet() {
     var C = cqToday(); if (!C) return null;
     var s = C.s, t = C.t, a = C.a, th = CQ_TH[s.th] || "", him = t.o ? cqShort(t.o.name) : "Lui";
     var sub = th + (t.src === "opp" && t.o ? " · pour ton match " + (dGap(t.o.day) === 0 ? "d'aujourd'hui" : dGap(t.o.day) === 1 ? "de demain" : "de " + JOURS[E.parseDate(t.o.day).getDay()]) : t.src === "jeu" ? " · tiré de tes points à travailler" : " · 30 secondes");
-    var ctx = '<div class="cq-ctx"><span class="t">' + esc(th) + "</span>" + s.ctx.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
-    if (!a) {
-      var tapC = s.cv && s.cv.t === "srv";
-      return { title: "Le coup du jour", sub: sub, body: ctx + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him) +
-        '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<button data-a="cqAns" data-v="' + i + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
-        '<p class="cq-hint">' + (tapC ? "Touche une zone du court ou un bouton" : "Pas de piège : la réponse d'un compétiteur") + "</p>" };
-    }
+    if (!a) return { title: "Le coup du jour", sub: sub, body: cqQuestion(s, him, "cqAns") };
     var Q = cqState(), ym = t.d.slice(0, 7), M = COUPS.month(Q.log, ym), nTh = Math.min(COUPS.MASTER, M.by[s.th] || 0), left = COUPS.MASTER - nTh;
     var nxt = null; try { nxt = COUPS.pick(E.iso(new Date(today().getTime() + 864e5)), Q.log, cqTags().tags); } catch (e) {}
     var aceT = a.ok ? "Bien vu." + (t.o ? " Garde-le pour " + him + "." : " Un coup de plus dans ton carnet.") : "Pas cette fois. La réponse : « " + s.ch[s.ok] + " ».";
     var why = (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (t.nq ? '<p class="cq-p"><b>Tes notes sur ' + esc(him) + " :</b> « " + esc(t.nq) + " »</p>" : "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "");
     var noted = a.n || !t.o;
-    return { title: "Le coup du jour", sub: sub, body: ctx + cqCourt(s, true, him) +
-      '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === a.a ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>" +
+    return { title: "Le coup du jour", sub: sub, body: cqAnswer(s, a.a, him) +
       '<div class="pdj-hero pdj-v2">' + coBall("cqa", a.ok ? "joie" : "reflexion", "sm") + "<b>" + esc(aceT) + "</b></div>" +
       cqEnc("La règle à retenir", "", '<p class="cq-rule">' + esc(s.rule) + "</p>") +
       (why ? cqEnc("Pourquoi", "", why) : "") +
@@ -17970,6 +17977,94 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (t.o ? (noted ? '<p class="cq-hint">Dans ta fiche contre ' + esc(him) + ".</p>" : '<button class="kp-cta" data-a="cqNote">Ajouter à ma fiche contre ' + esc(him) + "</button>") : "") +
       '<button class="linkbtn cq-bk" data-a="sheet" data-k="cqc">Ton carnet tactique</button>' +
       '<p class="cq-hint">Demain : ' + (nxt ? CQ_NEXT[nxt.th] || "un autre coup" : "un autre coup") + ". Pas de série à tenir.</p>" };
+  }
+  // ——— 4.99.0 (Yann, 4/12/2026 : « on prépare le match comme si Ace était vraiment le coach », maquettes validées) : L'AVANT-MATCH.
+  // Ton prochain match dans 2 jours au plus : Ace dit ce qu'il sait de lui et de toi (ou, s'il est inconnu, quoi regarder à l'échauffement),
+  // 5 situations de jeu tirées de lui (coups.js, COUPS.plan), puis ton plan : une seule chose, l'entrée de match (cxEntryOf), tes idées,
+  // si ça part mal, et ce qu'Ace fait pendant et après. La chose à retenir passe dans les rappels d'Ace (aceMemo, acePlan : veille, montre).
+  function amOf() {
+    if (!window.COUPS || SK) return null;
+    var nm = null; try { nm = nextMatch(); } catch (e) {}
+    if (!nm || !nm.name || isAnon(nm.name) || dGap(nm.day) < 0 || dGap(nm.day) > 2) return null;
+    var Q = cqState(), k = nameKey(nm.name), A = Q.am;
+    if (!A || A.k !== k || A.day !== nm.day) {
+      var G = cqTags(), ot = G.oppTags.filter(function (t) { return t !== "up" && t !== "down"; }), known = ot.length > 0, td = E.iso(today());
+      var tags = known ? G.tags : G.tags.concat(["inc"]), ids = COUPS.plan(td, Q.log, tags, Q.today && Q.today.d === td ? Q.today.id : "").map(function (s) { return s.id; });
+      A = Q.am = { k: k, name: nm.name, day: nm.day, known: known, ot: ot, ids: ids, ans: {}, step: 0, done: 0 };
+    }
+    return A.ids.length ? A : null;
+  }
+  function amDayLab(A, cap) { var g = dGap(A.day), t = g === 0 ? "aujourd'hui" : g === 1 ? "demain" : JOURS[E.parseDate(A.day).getDay()]; return cap ? cap1(t) : t; }
+  function amHomeHtml(A) {
+    var n = A.ids.length, at = A.step > 0 && A.step <= n ? A.step : 0, eb = "Ton avant-match · " + amDayLab(A) + " · 3 min", t = "On prépare ton match contre " + cqShort(A.name) + " ?";
+    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="am">' + CQ_VIG + "</a>" +
+      '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="am" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + "</b>" +
+      '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + (at ? "Reprendre · situation " + at + " sur " + n : n + " situations, puis ton plan") + "</span></span></a>" +
+      '<button class="sj1-go" data-a="sheet" data-k="am" aria-label="Préparer ton match avec Ace">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
+  }
+  function amPg(A, step) { var n = A.ids.length + 2, h = ""; for (var i = 0; i < n; i++) h += '<i class="' + (i < step ? "ok" : i === step ? "on" : "") + '"></i>'; return '<div class="am-pg" aria-hidden="true">' + h + "</div>"; }
+  function amLi(n, t, s, q) { return '<div class="am-li"><span class="am-n' + (q ? " q" : "") + '">' + esc(n) + "</span><span><b>" + t + "</b>" + (s ? "<small>" + s + "</small>" : "") + "</span></div>"; }
+  function amStart(A) { // ton plan de départ, sur tes forces (adversaire inconnu)
+    var me = myTraits(), F = { cd: "Ton coup droit dès que la balle est courte", service: "ta 1re balle au corps les 2 premiers jeux", regul: "une balle de plus que lui dans l'échange", volee: "tu finis au filet sur la balle courte", physique: "fais-le courir : tu tiens plus longtemps", mental: "les points serrés sont pour toi : reste dans ta routine" };
+    var L2 = (me.f || []).map(function (x) { return F[x]; }).filter(Boolean).slice(0, 2);
+    if (!L2.length) L2 = ["Une balle de plus que lui dans l'échange", "1re balle au corps les 2 premiers jeux"];
+    return cap1(L2.join(", ")) + ". Après 4 jeux, regarde où tu gagnes tes points : tu gardes ou tu changes.";
+  }
+  function amIntro(A) {
+    var him = cqShort(A.name), b = amPg(A, 0), me = myTraits(), lab = function (a) { return a.map(function (x) { return (TR_LAB[x] || x).toLowerCase(); }).join(", "); };
+    if (A.known) {
+      var H = hisTraits([A.k]), rows = "", on = (S.oppNotes || {})[A.k];
+      var hb = [H.hand === "G" ? "Gaucher" : H.hand === "D" ? "Droitier" : "", H.backhand === "1" ? "revers à une main" : H.backhand === "2" ? "revers à deux mains" : ""].filter(Boolean).join(", ");
+      if (hb) rows += amLi(H.hand === "G" ? "G" : "•", esc(cap1(hb)), "Sa fiche");
+      if (H.style && STY_HIS[H.style]) rows += amLi("↗", esc(STY_HIS[H.style]), "Son jeu");
+      if ((H.f || []).length) rows += amLi("+", "Ses forces : " + esc(lab(H.f)), "Ce que tu as noté");
+      if ((H.w || []).length) rows += amLi("−", "Ses faiblesses : " + esc(lab(H.w)), "Ce que tu as noté");
+      if (H.note) rows += amLi("✎", "« " + esc(H.note.length > 90 ? H.note.slice(0, 88) + "…" : H.note) + " »", "Tes notes" + (on && on.at ? " du " + esc(fdate(on.at)) : ""));
+      var ms = S.matches.filter(function (m) { return m.opp && nameKey(m.opp) === A.k && (m.result === "V" || m.result === "D"); }), v = ms.filter(function (m) { return m.result === "V"; }).length;
+      rows += amLi("VS", ms.length ? "Vos matchs : " + v + " V – " + (ms.length - v) + " D" : "Premier match contre lui", ms.length ? "Ton historique dans Montée" : "");
+      b += '<div class="pdj-hero pdj-v2">' + coBall("am", "concentree", "sm") + "<b>On le joue ensemble avant " + esc(amDayLab(A) === "aujourd'hui" ? "ton match" : amDayLab(A)) + ". 3 minutes, et tu n'auras plus de questions à te poser sur le court.</b></div>" + cqEnc("Ce que je sais de lui", "", rows);
+    } else {
+      b += '<div class="pdj-hero pdj-v2">' + coBall("am", "reflexion", "sm") + "<b>Je ne connais pas encore " + esc(him) + ". Pas grave : on part de ton jeu, et on le lit pendant l'échauffement.</b></div>" +
+        cqEnc("À l'échauffement, regarde", "4 choses", amLi(1, "Droitier ou gaucher ?", "Ça décide où tu sers", 1) + amLi(2, "Revers à une ou deux mains ?", "À une main : balles hautes dessus", 1) + amLi(3, "Il monte au filet ou il reste au fond ?", "Il reste loin : amortis et balles courtes", 1) + amLi(4, "Sa 2e balle : il la lifte ou il la pousse ?", "Tu le sauras au 1er jeu de retour", 1)) +
+        cqEnc("Ton plan de départ", "sur tes forces", '<p class="cq-p">' + esc(amStart(A)) + "</p>");
+    }
+    var mine = ((me.f || []).length ? amLi("+", "Tes forces : " + esc(lab(me.f)), "") : "") + ((me.w || []).length ? amLi("−", "Ce que tu travailles : " + esc(lab(me.w)), "") : "");
+    b += A.known ? cqEnc("Ce que je sais de toi", "", mine || '<p class="cq-p">Je ne connais pas encore ton jeu. <a class="sj1-lnk" style="margin:0" href="#/jeu/me">Décris-le en 30 s ›</a></p>') : "";
+    b += '<button class="kp-cta" data-a="amGo" data-v="1">C\'est parti · situation 1 sur ' + A.ids.length + "</button>";
+    return { title: "Ton avant-match", sub: "Contre " + him + " · " + amDayLab(A) + (dGap(A.day) > 1 ? " " + fdate(A.day) : ""), body: b };
+  }
+  function amOne(A) { // la seule chose à retenir : la 1re situation tirée de lui, sinon la 1re
+    var s = A.ids.map(function (id) { return COUPS.BY[id]; }).filter(function (x) { return x && x.tg.some(function (t) { return A.ot.indexOf(t) >= 0; }); })[0] || COUPS.BY[A.ids[0]];
+    return s;
+  }
+  function amPlan(A) {
+    var him = cqShort(A.name), n = A.ids.length, ok = A.ids.filter(function (id) { return A.ans[id] != null && A.ans[id] === COUPS.BY[id].ok; }).length, one = amOne(A);
+    var E3 = null; try { E3 = cxEntryOf({ key: A.known ? A.k : "", d: A.day, name: A.name }); } catch (e) {}
+    var b = amPg(A, n + 1) + '<div class="pdj-hero pdj-v2">' + coBall("am", "joie", "sm") + "<b>Tu l'as déjà joué une fois. " + esc(amDayLab(A, 1)) + ", tu arrives avec un plan.</b></div>";
+    b += cqEnc("Retiens une seule chose", "", '<p class="am-one">' + esc(one.rule) + "</p>");
+    if (E3) b += cqEnc("Ton entrée de match", "", '<div class="am-t"><em>Jeu 1</em><span>' + E3.w1.t + '</span></div><div class="am-t"><em>Jeu 2</em><span>' + E3.w2.t + '</span></div><div class="am-t"><em>Tu regardes</em><span>' + E3.look.t + "</span></div>");
+    var ids = A.ids.filter(function (id) { return id !== one.id; });
+    b += cqEnc("Tes idées", String(ids.length), ids.map(function (id, i) { var s = COUPS.BY[id]; return amLi(i + 1, esc(s.rule), esc(CQ_TH[s.th] || "")); }).join(""));
+    if (E3) b += cqEnc("Si ça part mal", "", '<div class="am-t"><em>Mené de 3 jeux</em><span>' + E3.pb.t + " " + E3.pb.s + '</span></div><div class="am-t"><em>Balles ratées</em><span>Ralentis, ne retiens pas : même routine, même cible, geste complet.</span></div><div class="am-t"><em>Il ralentit</em><span>Prends ton temps, toi aussi : c\'est ton rythme qui compte.</span></div>');
+    var g = dGap(A.day), veille = NATIVE && S.notif && np("avant") && g >= 1, hw = cxWatchOn();
+    var st = function (on, nb, ey, t, p) { return '<div class="am-st' + (on ? " ok" : "") + '"><span class="am-dot">' + nb + "</span><span><em>" + ey + "</em><b>" + t + "</b><p>" + p + "</p></span></div>"; };
+    b += cqEnc("Ace, ton coach", "3 temps", '<div class="am-tl">' +
+      st(A.done, A.done ? "✓" : "1", A.done ? "Avant · fait" : "Avant", A.done ? "Ton plan est prêt" : "Ton plan, à valider", veille ? "Ta chose à retenir revient " + (g === 1 ? "ce soir" : "la veille") + " à 19 h, dans la notification." : "Ta chose à retenir reste ici, et dans la fiche de ton match avec Ace.") +
+      st(0, "2", "Pendant · " + esc(amDayLab(A)), "Au changement de côté", hw ? "Ace te ressort la bonne idée sur ta montre : au début du match, mené de 3 jeux, après une série perdue." : "Si tu comptes ton match dans Montée, Ace te ressort la bonne idée au changement de côté.") +
+      st(0, "3", "Après", "Le débrief", "Annote ton match : ce que tu as vu va dans sa fiche, pour la revanche.") + "</div>");
+    b += A.done ? '<p class="cq-hint">C\'est ton plan. ' + ok + " bonne" + (ok > 1 ? "s" : "") + " réponse" + (ok > 1 ? "s" : "") + " sur " + n + ".</p>" : '<button class="kp-cta" data-a="amDone">C\'est mon plan</button>';
+    return { title: "Ton plan pour " + amDayLab(A), sub: "Contre " + him + " · " + n + " situations jouées, " + ok + " bonne" + (ok > 1 ? "s" : "") + " réponse" + (ok > 1 ? "s" : ""), body: b };
+  }
+  function amSheet() {
+    var A = amOf(); if (!A) return null;
+    var n = A.ids.length, st = Math.max(0, Math.min(n + 1, A.step || 0)), him = cqShort(A.name);
+    if (st === 0) return amIntro(A);
+    if (st > n) return amPlan(A);
+    var s = COUPS.BY[A.ids[st - 1]], ai = A.ans[s.id], th = CQ_TH[s.th] || "", sub = "Situation " + st + " sur " + n + " · " + th;
+    if (ai == null) return { title: "Ton avant-match", sub: sub, body: amPg(A, st) + cqQuestion(s, him, "amAns") };
+    var okA = ai === s.ok, nx = st < n ? '<button class="kp-cta" data-a="amGo" data-v="' + (st + 1) + '">Situation suivante · ' + (st + 1) + " sur " + n + "</button>" : '<button class="kp-cta" data-a="amGo" data-v="' + (n + 1) + '">Voir ton plan</button>';
+    return { title: "Ton avant-match", sub: sub, body: amPg(A, st) + cqAnswer(s, ai, him) +
+      cqEnc("La règle à retenir", okA ? "Bien vu" : "À retenir", '<p class="cq-rule">' + esc(s.rule) + "</p>" + (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "")) + nx };
   }
   function cqCarnet() {
     if (!window.COUPS) return null;
@@ -17981,11 +18076,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     list = list.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });
     var li = list.map(function (x, i) { var s = COUPS.BY[x.id], g = dGap(x.d);
       return '<div class="cq-li"><span class="cq-dot">' + (i + 1) + '</span><span class="grow"><b>' + esc(s.rule) + "</b><small>" + esc(CQ_TH[s.th]) + " · appris " + (g === 0 ? "aujourd'hui" : g === -1 ? "hier" : g > -7 ? JOURS[E.parseDate(x.d).getDay()] : "le " + E.parseDate(x.d).getDate() + " " + MOIS[E.parseDate(x.d).getMonth()]) + "</small></span></div>"; }).join("");
+    var A0 = null; try { A0 = amOf(); } catch (e) {}
+    var amB = A0 ? '<button class="kp-cta" data-a="amGo" data-v="' + (A0.done ? A0.ids.length + 1 : A0.step || 0) + '">' + (A0.done ? "Revoir ton plan pour " + esc(amDayLab(A0)) : "Préparer ton match contre " + esc(cqShort(A0.name))) + "</button>" : "";
     var head = mine.length ? "Avant " + (dGap(nm.day) === 0 ? "ton match" : dGap(nm.day) === 1 ? "demain" : JOURS[E.parseDate(nm.day).getDay()]) : "Tes dernières règles";
     var bd = Math.min(M.n, COUPS.BADGE), got = M.n >= COUPS.BADGE;
     return { title: "Ton carnet tactique", sub: n ? n + " coup" + (n > 1 ? "s" : "") + " appris · " + mo : "Ton 1er coup t'attend aujourd'hui",
       body: cqEnc("Tes thèmes", M.done + " maîtrisé" + (M.done > 1 ? "s" : ""), rings + '<p class="cq-sm">Un thème est maîtrisé à ' + COUPS.MASTER + " coups justes dans le mois. Tout repart le 1er du mois.</p>") +
-        (li ? cqEnc(head, mine.length ? esc(cqShort(nm.name)) : "", li) : "") +
+        (li || amB ? cqEnc(A0 && !mine.length ? "Avant " + esc(amDayLab(A0)) : head, A0 ? esc(cqShort(A0.name)) : mine.length ? esc(cqShort(nm.name)) : "", li + amB) : "") +
         cqEnc("Le badge du mois", bd + " sur " + COUPS.BADGE, '<div class="cq-bd"><span class="md" aria-hidden="true">🎯</span><span class="grow"><b>Tacticien de ' + mo + "</b><small>" + (got ? "Gagné ce mois-ci. Il revient le 1er du mois." : COUPS.BADGE + " coups justes ce mois-ci. Il revient chaque 1er du mois.") + "</small></span></div>") +
         '<p class="cq-hint">Un coup par jour, sans série à tenir. Rater un jour ne coûte rien.</p>' };
   }
@@ -24386,8 +24483,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     v: "4.99.0", // 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.99 (Yann, 4/12/2026, maquettes validées) : le coup du jour, le carnet tactique, Pas encore sur Ten'Up
-      { hero: true, title: "Montée 4.99", text: "30 secondes par jour pour arriver au match avec des idées : une situation tirée de ton prochain adversaire, et les tournois qui reviennent avant d'être sur Ten'Up." },
+      { hero: true, title: "Montée 4.99", text: "Ace devient ton coach avant le match : tu le joues une fois avec lui, tu arrives avec un plan. Et chaque jour, une situation de match en 30 secondes." },
       { tag: "Nouveau", tone: "rose", title: "Le coup du jour", vis: "cq499", text: "Dans « Aujourd'hui » : une situation de match, trois réponses, le court pour comprendre. Il est gaucher ? Il coupe son revers ? Le coup vient de ce que Montée sait de lui. Garde la règle dans ta fiche contre lui." },
+      { tag: "Nouveau", tone: "rose", title: "Ton avant-match avec Ace", vis: "am499", text: "Ton match approche ? Ace le prépare avec toi : ce qu'il sait de lui et de toi, 5 situations de jeu, puis ton plan. Tu ne le connais pas ? Il te dit quoi regarder à l'échauffement. Pendant le match, il te le ressort au changement de côté." },
       { tag: "Nouveau", tone: "rose", title: "Ton carnet tactique", vis: "cc499", text: "8 thèmes à maîtriser chaque mois, les règles à relire avant ton match, et le badge Tacticien à 20 coups justes. Aucune série à tenir : rater un jour ne coûte rien." },
       { tag: "Nouveau", tone: "rose", title: "Pas encore sur Ten'Up", vis: "tz499", text: "Dans Trouver un tournoi : ceux de l'an dernier à ces dates, que leur club n'a pas encore publiés. « Préviens-moi » : dès qu'il paraît, il passe en tête de « Ce qui arrive »." },
       // 4.89 (Yann, 3/12/2026, maquettes validées) : Ace à l'école des grands coachs, lot 1 : ta routine entre les points
@@ -24670,7 +24768,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["cq499", "cc499", "tz499"]; // 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["am499", "cq499", "cc499", "tz499"]; // 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -24770,6 +24868,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return nvc('<span style="display:flex;justify-content:flex-end"><span style="background:#D4E64A;color:#15170F;border-radius:18px 18px 6px 18px;padding:9px 13px;font-size:14px;font-weight:700">Je gagne combien de matchs quand je perds le 1er set ?</span></span>' +
         '<span style="display:block;background:#2E323B;border-radius:16px;padding:12px 14px;margin-top:10px"><span style="display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:#A3A89B">J\'AI COMPRIS</span><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + akC("1er set perdu") + akC("12 derniers mois") + '</span><span style="display:block;font-size:26px;font-weight:800;margin-top:8px">2 <small style="font-size:13px;color:#A3A89B;font-weight:600">victoires sur 7</small></span></span>'); }
     // 4.99.0 : le coup du jour, le carnet tactique, Pas encore sur Ten'Up (couleurs fixes, écran sombre, noms génériques)
+    if (k === "am499") { var amR = function (n, t, on) { return '<span style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;text-align:left"><span style="flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;' + (on ? "background:#D4E64A;color:#15170F" : "background:rgba(255,255,255,.1);color:#F2F3F5") + '">' + n + '</span><span style="font-size:13px;line-height:1.35;color:#F2F3F5">' + t + "</span></span>"; };
+      return nvc('<span class="nv-k" style="color:#D4E64A">TON PLAN POUR DEMAIN · CONTRE M. DURAND</span><span style="display:block;font-size:15px;font-weight:800;line-height:1.3;margin:8px 0 6px;color:#F2F3F5">Tout sur son revers à une main, haut.</span>' +
+        amR("✓", "<b>Avant</b> · 5 situations jouées, ton plan est prêt", 1) + amR("2", "<b>Pendant</b> · Ace te le ressort au changement de côté") + amR("3", "<b>Après</b> · le débrief, pour la revanche")); }
     if (k === "cq499") { var cqC = function (t, on, ko) { return '<span style="flex:1;text-align:center;border-radius:12px;padding:9px 4px;font-size:13px;font-weight:800;' + (on ? "background:#D4E64A;color:#15170F" : ko ? "background:rgba(238,138,94,.18);color:#F2F3F5" : "background:rgba(255,255,255,.08);color:#A3A89B") + '">' + t + "</span>"; };
       return nvc('<span class="nv-k" style="color:#D4E64A">LE COUP DU JOUR · SERVICE</span><span style="display:block;font-size:15px;font-weight:800;line-height:1.3;margin:6px 0 10px;color:#F2F3F5">Il est gaucher. Balle de break, côté égalité : où mets-tu ta 1re ?</span>' +
         '<svg viewBox="0 0 300 120" style="display:block;width:100%;margin-bottom:10px" aria-hidden="true"><rect width="300" height="120" rx="14" fill="rgba(255,255,255,.05)"/><g fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"><rect x="40" y="10" width="220" height="100"/><line x1="40" y1="34" x2="260" y2="34"/><line x1="150" y1="34" x2="150" y2="110"/></g><line x1="24" y1="78" x2="276" y2="78" stroke="rgba(255,255,255,.55)" stroke-width="4"/><rect x="46" y="38" width="32" height="36" rx="8" fill="#D4E64A"/><rect x="82" y="38" width="32" height="36" rx="8" fill="rgba(255,255,255,.1)"/><rect x="118" y="38" width="28" height="36" rx="8" fill="rgba(255,255,255,.1)"/><path d="M178 112 Q 120 90 62 52" fill="none" stroke="#D4E64A" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="50" r="5" fill="#fff"/><circle cx="56" cy="20" r="6" fill="#D8812F"/></svg>' +
@@ -25128,6 +25229,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var C = cqToday(); if (!C || C.a) return; var v = +el.dataset.v, ok = v === C.s.ok, Q = cqState();
       Q.log.push({ d: C.t.d, id: C.s.id, ok: ok, a: v, o: C.t.o ? C.t.o.k : "" }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
       save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "cq" }; render();
+    },
+    amGo: function (el) { var A = amOf(); if (!A) return; A.step = Math.max(0, Math.min(A.ids.length + 1, +el.dataset.v || 0)); save(); UI.sheet = { k: "am" }; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; },
+    amAns: function (el) { // une situation de l'avant-match : la réponse compte aussi dans ton carnet
+      var A = amOf(); if (!A) return; var id = A.ids[A.step - 1], s = id && COUPS.BY[id]; if (!s || A.ans[id] != null) return; var v = +el.dataset.v, ok = v === s.ok, Q = cqState();
+      A.ans[id] = v; Q.log.push({ d: E.iso(today()), id: id, ok: ok, a: v, o: A.known ? A.k : "", am: 1 }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
+      save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "am" }; render();
+    },
+    amDone: function () { // « C'est mon plan » : la chose à retenir part dans les rappels d'Ace (veille, montre ou téléphone en direct)
+      var A = amOf(); if (!A || A.done) return; var one = amOne(A).rule, td = E.iso(today()); A.done = 1;
+      var E3 = null; try { E3 = cxEntryOf({ key: A.known ? A.k : "", d: A.day, name: A.name }); } catch (e) {}
+      S.aceMemo = S.aceMemo || {}; var M = S.aceMemo[A.k] || {};
+      S.aceMemo[A.k] = Object.assign({}, M, { d: td, od: A.day, one: one, am: { one: one, d: td }, pb: M.pb || (E3 ? E3.pb.t + " " + E3.pb.s : ""), look: M.look != null ? M.look : (E3 && !E3.look.note ? "Où il sert à 30-30 ?" : "") });
+      S.acePlan = S.acePlan || {}; var P0 = (S.acePlan[A.k] && S.acePlan[A.k].p || []).filter(function (x) { return x.id !== "a-am"; });
+      S.acePlan[A.k] = { d: td, p: [{ id: "a-am", t: one, s: "Ton avant-match", k: "att", th: "start" }].concat(P0) };
+      save(); haptic("success"); try { schedulePlanNotif(); } catch (e) {} try { watchSync(); } catch (e) {}
+      render(); toast("C'est ton plan. Ace s'en souvient pour " + amDayLab(A) + ".");
     },
     cqNote: function () {
       var C = cqToday(); if (!C || !C.a || !C.t.o) return; var k = C.t.o.k, on = (S.oppNotes || {})[k], tx = on && on.text ? on.text : ""; S.oppNotes = S.oppNotes || {};

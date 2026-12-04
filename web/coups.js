@@ -10,7 +10,7 @@
   "use strict";
   var TH = [
     ["srv", "Service"], ["ret", "Retour"], ["fdc", "Fond de court"], ["net", "Filet"],
-    ["pts", "Points clés"], ["men", "Mental"], ["dbl", "Double"], ["cnd", "Conditions"]
+    ["pts", "Points clés"], ["men", "Mental"], ["dbl", "Double"], ["cnd", "Conditions"], ["lec", "Lire le jeu"]
   ];
   var L = [
     // ---------- Service ----------
@@ -184,7 +184,24 @@
     { id: "c7", th: "cnd", tg: ["dur"], ctx: ["Dur après la terre"], q: "Ton 1er match sur dur après trois mois de terre. Tu changes quoi ?", ch: ["Rien", "Je prépare plus tôt", "Je frappe plus fort"], ok: 1,
       rule: "Sur dur, prépare plus tôt.", why: "La balle arrive plus vite et plus bas : un geste plus court et une préparation plus tôt.", cv: null },
     { id: "c8", th: "cnd", tg: [], ctx: ["3e match du jour"], q: "Deux heures avant ton match suivant. Tu fais quoi ?", ch: ["Je reste assis", "Je mange léger, je bois, je m'étire", "Je regarde les matchs debout"], ok: 1,
-      rule: "Entre deux matchs : manger léger, boire, s'étirer.", why: "Tu récupères pour le match suivant, sans t'endormir.", cv: null }
+      rule: "Entre deux matchs : manger léger, boire, s'étirer.", why: "Tu récupères pour le match suivant, sans t'endormir.", cv: null },
+    // ---------- Lire le jeu (4.99, Yann : « si je ne le connais pas, il faut aussi des solutions ») ----------
+    { id: "l1", th: "lec", tg: ["inc"], ctx: ["Échauffement", "Tu ne le connais pas"], q: "À l'échauffement, il tourne autour de son revers. Tes premiers points, tu joues où ?", ch: ["Sur son coup droit", "Sur son revers", "Au centre"], ok: 1,
+      rule: "À l'échauffement, regarde ce qu'il évite : c'est là que tu joues les premiers points.", why: "Un joueur qui contourne son revers à l'échauffement le fera sous pression. Tu le vérifies dans les 3 premiers jeux.", b: "S'il le tient bien, reviens au centre et cherche sa 2e faiblesse.", cv: null },
+    { id: "l2", th: "lec", tg: ["inc"], ctx: ["1er jeu de retour", "Tu ne le connais pas"], q: "Tu ne sais pas où il sert. Tu te places comment ?", ch: ["Je triche côté coup droit", "Au milieu, retour long au centre", "Très avancé pour attaquer"], ok: 1,
+      rule: "Contre un inconnu : retour long au centre, et regarde où il sert à 30-30.", why: "Le 1er jeu sert à lire, pas à gagner. À 30-30, un joueur sert là où il a confiance : c'est ce que tu retiens.", cv: { t: "pt", me: [0.5, 0.96], him: [0.62, 0.02], a: [[0.5, 0.96], [0.5, 0.12]], l: "long, au centre" } },
+    { id: "l3", th: "lec", tg: ["G", "inc"], ctx: ["Tu le découvres gaucher", "1er jeu"], q: "Il lance sa balle de la main droite et frappe de la gauche. Ta diagonale coup droit va où ?", ch: ["Sur son revers", "Sur son coup droit", "Au centre"], ok: 1,
+      rule: "Contre un gaucher, ta diagonale coup droit tombe sur son coup droit : cherche son revers en long de ligne ou avec ton revers croisé.", why: "Ses diagonales sont à l'envers des tiennes. Si tu joues ton schéma habituel, tu le nourris de coups droits.", cv: { t: "pt", me: [0.7, 0.92], him: [0.25, 0.06], a: [[0.7, 0.92], [0.78, 0.1]], l: "long de ligne : son revers" } },
+    { id: "l4", th: "lec", tg: ["bh1", "inc"], ctx: ["Revers à une main"], q: "Tu remarques son revers à une main. Tu lui envoies quoi ?", ch: ["Slice bas", "Balle haute liftée", "À plat, fort"], ok: 1,
+      rule: "Revers à une main : balles hautes et liftées dessus.", why: "Au-dessus de l'épaule, une main n'a pas de levier : il coupe ou il remet court.", b: "S'il recule pour la prendre, amorti ou balle courte croisée.", cv: { t: "pt", me: [0.35, 0.9], him: [0.75, 0.05], a: [[0.35, 0.9], [0.78, 0.14]], l: "haute, sur son revers" } },
+    { id: "l5", th: "lec", tg: ["inc", "defense", "mur"], ctx: ["Il joue loin derrière sa ligne"], q: "Il se place deux mètres derrière sa ligne de fond. Tu fais quoi ?", ch: ["Je frappe plus fort", "Amorti ou balle courte croisée", "Je joue long au centre"], ok: 1,
+      rule: "Il joue loin derrière : fais-le avancer, amorti ou balle courte croisée.", why: "Plus il est loin, plus la balle courte lui coûte de pas. Et un joueur qui avance mal te donne des balles faciles.", cv: { t: "pt", me: [0.45, 0.72], him: [0.5, -0.05], a: [[0.45, 0.72], [0.3, 0.4]], l: "courte, croisée" } },
+    { id: "l6", th: "lec", tg: ["inc", "err"], ctx: ["Les 4 premiers jeux", "Il rate beaucoup"], q: "Il frappe fort et il rate beaucoup. Toi, tu fais quoi ?", ch: ["Je frappe aussi fort", "Une balle de plus, au centre, avec marge", "Je monte au filet"], ok: 1,
+      rule: "Il rate en forçant : une balle de plus que lui, au centre, avec marge.", why: "Ses fautes sont tes points gratuits. Varier ou accélérer lui redonne du rythme.", cv: null },
+    { id: "l7", th: "lec", tg: ["inc", "mur", "defense"], ctx: ["Après 4 jeux", "Tu perds les longs échanges"], q: "Il renvoie tout et tu perds les échanges longs. Tu changes quoi ?", ch: ["Rien, ça va tourner", "J'attaque la balle courte et je monte", "Je frappe plus près des lignes"], ok: 1,
+      rule: "Il gagne les longs échanges : raccourcis-les sur la balle courte, et finis au filet.", why: "Contre un mur, viser les lignes t'use. La balle courte est ton signal d'attaque, le filet ferme le point.", cv: null },
+    { id: "l8", th: "lec", tg: ["inc"], ctx: ["Après 4 jeux", "Le bilan"], q: "4 jeux joués. Comment tu sais si ton plan marche ?", ch: ["Au score", "Où je gagne et où je perds mes points", "À ce que je ressens"], ok: 1,
+      rule: "Après 4 jeux, regarde où tu gagnes tes points et où tu les perds : tu gardes ou tu changes.", why: "Le score ment au début : 2-2 peut cacher un plan qui marche. Tes points gagnés disent quoi garder.", cv: null }
   ];
   var BY = {}; L.forEach(function (s) { BY[s.id] = s; });
   // Le coup du jour : un par jour, toujours le même dans la journée. Priorité aux déclencheurs (ton prochain adversaire, ton jeu),
@@ -206,5 +223,19 @@
     (log || []).forEach(function (x) { if (String(x.d).slice(0, 7) !== ym || !x.ok || ok[x.id] || !BY[x.id]) return; ok[x.id] = 1; n++; var t = BY[x.id].th; by[t] = (by[t] || 0) + 1; });
     return { n: n, by: by, done: TH.filter(function (t) { return (by[t[0]] || 0) >= 4; }).length };
   }
-  root.COUPS = { TH: TH, LIST: L, BY: BY, pick: pick, month: month, MASTER: 4, BADGE: 20 };
+  // 4.99 (Yann, 4/12 : « on prépare le match comme si Ace était vraiment le coach ») : l'avant-match, 5 situations de thèmes différents,
+  // tirées de l'adversaire (ou, s'il est inconnu, de la lecture du jeu et de TES points), sans répéter le coup du jour.
+  function plan(day, log, tags, skip) {
+    log = log || []; tags = tags || []; var seen = {}, inc = tags.indexOf("inc") >= 0, out = [];
+    log.forEach(function (x) { if (daysBetween(x.d, day) < 45) seen[x.id] = 1; });
+    var ths = inc ? ["lec", "srv", "ret", "fdc", "men"] : ["srv", "ret", "fdc", "pts", "men"];
+    ths.forEach(function (th) {
+      // une situation propre à un autre profil (« il est gaucher » alors qu'il ne l'est pas, ou qu'on ne le sait pas) passe après les autres
+      var sc = function (s) { var m = s.tg.filter(function (t) { return tags.indexOf(t) >= 0; }).length; return m * 10 - (s.tg.length && !m ? 8 : 0) - (seen[s.id] ? 5 : 0) + (hash(day + s.id) % 7) / 10; };
+      var c = L.filter(function (s) { return s.th === th && s.id !== skip && out.indexOf(s) < 0; }).sort(function (a, b) { return sc(b) - sc(a); })[0];
+      if (c) out.push(c);
+    });
+    return out;
+  }
+  root.COUPS = { TH: TH, LIST: L, BY: BY, pick: pick, month: month, plan: plan, MASTER: 4, BADGE: 20 };
 })(typeof window !== "undefined" ? window : globalThis);

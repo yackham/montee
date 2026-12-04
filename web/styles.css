@@ -8640,7 +8640,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cq-wk i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 800; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
 .cq-wk i.on { background: var(--hl); color: var(--on-balle, #121212); }
 .linkbtn.cq-bk { display: block; margin: 6px auto 0; font-weight: 700; }
-.cq-ths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; padding: 12px 0 10px; }
+.cq-ths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 4px; padding: 12px 0 10px; }
 .cq-th { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
 .cq-th svg { width: 54px; height: 54px; }
 .cq-li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
@@ -8657,6 +8657,32 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 :root[data-skin="retro"] :is(.cq-ch > .ok, .cq-wk i.on) { color: #FBF5E7; }
 :root[data-skin="retro"] .cq-onb { fill: #FBF5E7; }
 .cq-p b { font-size: inherit; font-weight: 800; }
+/* 4.99.0 (Yann, maquettes validées le 4/12/2026) : l'avant-match avec Ace */
+.am-pg { display: flex; gap: 5px; margin: 2px 0 12px; }
+.am-pg i { flex: 1; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.am-pg i.on { background: var(--hl); }
+.am-pg i.ok { background: var(--gazon); }
+.am-li { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.am-li:last-child { border-bottom: 0; }
+.am-li b { display: block; font-size: 14.5px; line-height: 1.3; }
+.am-li small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; line-height: 1.35; }
+.am-n { flex: none; min-width: 28px; height: 28px; padding: 0 4px; border-radius: 99px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--hl) 26%, transparent); color: var(--ink); }
+.am-n.q { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.am-one { font-size: 17px; font-weight: 800; line-height: 1.3; margin: 8px 0 12px; }
+.am-t { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.am-t:last-child { border-bottom: 0; }
+.am-t em { font-style: normal; font-weight: 800; flex: none; width: 76px; color: var(--muted); font-size: 12.5px; padding-top: 1px; }
+.am-tl { padding: 6px 0 10px; }
+.am-st { display: flex; gap: 12px; position: relative; padding: 8px 0; }
+.am-st:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 40px; bottom: -6px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.am-st.ok:not(:last-child)::before { background: var(--hl); }
+.am-dot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
+.am-st.ok .am-dot { background: var(--hl); color: var(--on-balle, #121212); }
+.am-st b { display: block; font-size: 15px; }
+.am-st em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.am-st p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+:is(:root[data-theme="terre"], :root[data-theme="gazon"]) .am-st.ok .am-dot { color: #121212; }
+:root[data-skin="retro"] .am-st.ok .am-dot { color: #FBF5E7; }
 /* 4.99.0 (Yann, maquette validée le 4/12/2026) : Pas encore sur Ten'Up */
 .tz-nx-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 22px 4px 8px; }
 .tz-nx-h .h3sec { margin: 0; }

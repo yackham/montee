@@ -79,3 +79,12 @@ test("pas encore publié = aucune édition du même genre dans le même club sur
   assert.strictEqual(R.later.map((x) => x.id).join(), "12");
   assert.strictEqual(R.soon[1].exp, "2027-01-19"); // même jour de la semaine, un an plus tard
 });
+
+test("avant-match : 5 situations de thèmes différents, tirées de lui ; inconnu = lire le jeu d'abord, rien de propre à un autre profil", () => {
+  const k = C.plan("2026-12-04", [], ["G", "bh1", "srv+"]);
+  assert.strictEqual(k.length, 5); assert.strictEqual(new Set(k.map((s) => s.th)).size, 5);
+  assert.ok(k[0].tg.includes("G"), "service contre un gaucher en premier");
+  const u = C.plan("2026-12-04", [], ["inc"], "l2");
+  assert.strictEqual(u[0].th, "lec"); assert.notStrictEqual(u[0].id, "l2", "pas le coup du jour");
+  u.forEach((s) => assert.ok(!s.tg.length || s.tg.includes("inc"), "situation hors sujet : " + s.id));
+});
