@@ -4,9 +4,9 @@
 // Rien n'est lancé si les minutes ne peuvent pas être lues ou s'il n'en reste pas assez.
 const API = "https://codemagic.io";
 const TOKEN = process.env.CODEMAGIC_TOKEN, REPO = process.env.CODEMAGIC_REPO || "montee";
-const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 15);
+const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
 const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" } };
-const COUT = { ios: 30, android: 15 }; // estimation large d'un build, en minutes Mac (plafonds de max_build_duration : 60 et 30)
+const COUT = { ios: 10, android: 10 }; // minutes Mac réservées avant de lancer (Yann, 6/12 : un build dure 3 à 4 min, marge de 10 min)
 const kind = process.argv[2], plat = process.argv[3] || "tout";
 const out = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n"); };
 const stop = (s) => { out("❌ " + s); process.exit(1); };
