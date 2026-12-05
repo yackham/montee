@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.105.2",
+    VERSION: "4.106.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -883,7 +883,7 @@
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = UI.plSchedNx != null ? UI.plSchedNx : null; UI.plSchedNx = null; UI.plHost = null;
     // 4.105.2 (Yann) : la feuille de match de poule ne vit que dans UI.pmS (jamais dans l'adresse) : changer de page la ferme, rien ne la rouvre
-    UI.pmS = null;
+    UI.pmS = null; if (r !== "saison") UI.agTab = null;
     if (!/^tournoi\//.test(r)) { UI.trR = null; UI.trHits = null; }
     var hq = /[?&]to=([\w-]+)/.exec(location.hash); if (hq) UI.cbTo = hq[1]; // lien vers une courbe précise
     if (r.split("/")[0] !== "objectif") { UI.goalEdit = false; UI.goalDraft = null; }
@@ -2983,7 +2983,8 @@
       return '<button class="chip hb-dc' + (on ? (d.play ? " on" : " hb-dcoff") : "") + '" data-a="hbAlso" data-v="' + k + '"' + (k === wd ? " disabled" : "") + ' aria-label="' + hbDayName(k) + '">' + "LMMJVSD"[k - 1] + "</button>"; }).join("") + "</div></div>";
     var n = hbOffCount(proj), warn = n >= 2 && n > hbOffCount(H.prof.week);
     if (warn) b += '<div class="hb-warn"><span class="hb-wi">' + I.warn + '</span><span class="grow"><b>' + n + ' jours sans tennis par semaine</b><span>Le juge-arbitre doit pouvoir te programmer. S\'il n\'y arrive pas, il peut refuser ton inscription.</span></span></div>'; // 4.10 (Yann) : titre seul sur sa ligne, explication dessous
-    return { title: "Le " + JOURS[wd % 7], sub: "D'habitude : " + (hab.length ? hab.map(dzSl).join(" · ") : "pas dispo"), body: '<div class="tz-sh dz-sh hb-day">' + b + '</div><button class="btn primary" data-a="hbOk">' + (warn ? "Oui, je ne joue pas ces jours-là" : "OK") + "</button>" };
+    var grp = [wd].concat(Object.keys(d.also).filter(function (k) { return d.also[k]; }).map(Number)).sort(); // 4.106.0 : un groupe de jours se nomme en entier (« Lun. au ven. »)
+    return { title: grp.length > 1 ? cap1(dzJours(grp, "iso")) : "Le " + JOURS[wd % 7], sub: "D'habitude : " + (hab.length ? hab.map(dzSl).join(" · ") : "pas dispo"), body: '<div class="tz-sh dz-sh hb-day">' + b + '</div><button class="btn primary" data-a="hbOk">' + (warn ? "Oui, je ne joue pas ces jours-là" : "OK") + "</button>" };
   }
   function hbTours() { // tes tournois à venir dont les indispos se changent encore
     var td = E.iso(today()); return (S.tours || []).filter(function (t) { return t.ins && t.tuid && (t.to || t.from) >= td && tzDispo((t.ins.more || {}).dispoLim).ok; });
@@ -20816,7 +20817,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- 5 · Ajouter au calendrier du téléphone ----------
   function calSig(z) { return [z.d, z.time || "", z.to || "", z.title].join("|"); }
   function calItems() { var L = obUpcoming(120); obReleases(120).slice(0, 2).forEach(function (d) { L.push({ k: "s" + d, d: d, time: "", title: "Sortie du classement", sub: "", ty: "so", rel: 1 }); }); return L.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
-  function calChanged() { var X = S.calX || {}; return calItems().filter(function (z) { return X[z.k] && X[z.k] !== calSig(z); }); }
+  // 4.106.0 (Yann, 5/12 : une date changée puis remise à l'identique restait « à mettre à jour ») : seuls le jour et l'heure comptent, l'heure lue sous toutes ses formes (« 8:30 », « 08h30 », « 08:30:00 », minuit = sans heure)
+  function calHm(h) { var m = /(\d{1,2})\s*[:hH]\s*(\d{2})?/.exec(String(h || "")); if (!m) return ""; var v = ("0" + m[1]).slice(-2) + ":" + (m[2] || "00"); return v === "00:00" ? "" : v; }
+  function calWhen(sig) { var p = String(sig || "").split("|"); return [String(p[0] || "").slice(0, 10), calHm(p[1]), String(p[2] || "").slice(0, 10)].join("|"); }
+  function calChanged() { var X = S.calX || {}; return calItems().filter(function (z) { return X[z.k] && calWhen(X[z.k]) !== calWhen(calSig(z)); }); }
   DET.cal = function () {
     var L = calItems(), X = S.calX || {}, ch = calChanged().map(function (z) { return z.k; });
     if (!UI.calSel) { UI.calSel = {}; L.forEach(function (z) { if (!z.rel && (!X[z.k] || ch.indexOf(z.k) >= 0)) UI.calSel[z.k] = 1; }); }
@@ -20909,13 +20913,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var offs = (S.off || []).filter(function (o) { return o && o.to >= td; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
     var A = saisonAlerts(L, offs);
     var R1 = evRelItem();
-    var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
-    s += agEncHtml(); agScan(); // 4.42 (Yann, 28/11) : tes dispos en tête de l'Agenda (alertes, créneaux habituels, une indispo ou d'autres horaires)
+    var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves"));
+    // 4.106.0 (Yann, maquette E du 5/12) : deux onglets, « Tes dates » d'abord (visibles sans défiler), « Tes dispos » à côté ; le calendrier du téléphone en bas des dates
+    agScan(); var agN = agToursAll().filter(function (t) { return agConflicts(t).length; }).length, agD = UI.agTab === "dispos";
+    s += '<div class="seg ag-seg" role="tablist"><button role="tab" data-a="agTab" data-v="dates" aria-selected="' + !agD + '" class="' + (agD ? "" : "on") + '">Tes dates</button><button role="tab" data-a="agTab" data-v="dispos" aria-selected="' + agD + '" class="' + (agD ? "on" : "") + '">Tes dispos' + (agN ? ' <span class="ag-sn">' + agN + "</span>" : "") + "</button></div>";
+    // 4.106.0 (Yann, 5/12) : « Tes dispos » = alertes, créneaux habituels, ajouter, puis tes indispos à venir en lignes de l'Agenda (étiquette INDISPO / AUTRES HORAIRES)
+    if (agD) return s + agEncHtml() + (offs.length ? '<div class="ob-mo"><span>Tes indispos à venir</span><span>' + plural(offs.length, "période", "périodes") + '</span></div><div class="card ob-c ob-cl">' + offs.map(agRowHtml).join("") + "</div>" : "") + "</div>";
+    // « Ajouter mes dates à mon calendrier » en tête des dates (Yann : à voir sans défiler)
+    if (L.length) { var nCh = calChanged().length; s += '<div class="card ob-c ag-enc ag-cal"><button class="dz-o" data-a="calOpen"><span class="ag-ic" style="--c:var(--n-info, var(--gazon))">' + P_CAL + '</span><span class="grow"><span class="t">' + (nCh ? "Mettre ton calendrier à jour" : "Ajouter mes dates au calendrier") + '</span><span class="s">' + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " depuis ton ajout" : "Tes " + plural(L.length, "date", "dates") + ", rappel 2 h avant") + "</span></span>" + I.next + "</button></div>"; }
+
     // 4.93.1 (Yann, maquette du 4/12) : Agenda vide = de quoi le remplir, avec les boutons de la carte « Tes chances » (.ch-acts)
     if (!SK && !L.length && !offs.length) s += '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Ta saison est vide</span></div><b class="ch-e">Cale ton prochain match : il arrive ici et sur l\'accueil.</b>' +
       '<div class="ch-acts"><a class="ch-act" href="#/trouver"><span class="ch-aic">' + DV_PIN + '</span><span><b>Trouver un tournoi</b><small>Près de chez toi</small></span></a>' +
       '<button class="ch-act" data-a="psOpen"><span class="ch-aic">' + JJ_CAL + '</span><span><b>Programmer un match</b><small>Contre qui tu veux</small></span></button></div></div>';
-    if (L.length) { var nCh = calChanged().length; s += '<div class="ob-btns col ob-calcta"><button class="btn balle" data-a="calOpen">' + P_CAL + "<span>" + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " : mets ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + "</span></button></div>"; }
     // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
     var nM = 0;
     for (var k = 0; k < 6; k++) {
@@ -20989,15 +20999,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var t = agToursAll().filter(function (x) { return !S.agSeen[x.id] && agConflicts(x).length; })[0]; if (!t) return;
     S.agSeen[t.id] = 1; save(); UI.agSel = {}; UI.sheet = { k: "agc", v: "t:" + t.id }; render();
   }
+  // Les jours qui ont exactement les mêmes heures vont ensemble (pastilles L M M J V S D), les heures en gros ; un groupe touché ouvre son premier jour
+  function agHbHtml(week) {
+    var G = [], JL = ["", "L", "M", "M", "J", "V", "S", "D"];
+    for (var wd = 1; wd <= 7; wd++) { var sl = week[wd] || [], k = sl.map(function (x) { return x.from + "-" + x.to; }).join(","), g = G.filter(function (o) { return o.k === k; })[0]; if (g) g.j.push(wd); else G.push({ k: k, j: [wd], sl: sl }); }
+    G.sort(function (a, b) { return (a.sl.length ? 0 : 1) - (b.sl.length ? 0 : 1) || a.j[0] - b.j[0]; });
+    return '<div class="card ob-c ag-hb"><div class="ag-hbh"><b>Tes créneaux habituels</b><button class="linkbtn" data-a="hbOpen">Modifier ' + I.next + "</button></div>" +
+      (G.every(function (g) { return !g.sl.length; }) ? '<span class="small">Aucun créneau sur Ten\'Up pour l\'instant.</span>' : "") +
+      G.filter(function (g) { return g.sl.length || G.some(function (o) { return o.sl.length; }); }).map(function (g) {
+        return '<button class="ag-hbg' + (g.sl.length ? "" : " off") + '" data-a="hbDay" data-v="' + g.j[0] + '" data-g="' + g.j.join(",") + '"><span class="ag-hbd">' + [1, 2, 3, 4, 5, 6, 7].map(function (d) { return '<i class="' + (g.j.indexOf(d) >= 0 ? "on" : "") + '">' + JL[d] + "</i>"; }).join("") + "</span>" +
+          "<b>" + (g.sl.length ? g.sl.map(dzSl).join(" · ") : "Pas de créneau") + "</b></button>"; // 4.106.0 (Yann) : les pastilles disent déjà les jours
+      }).join("") + '<span class="small ag-hbs">Lus sur Ten\'Up · touche un groupe pour changer ses heures</span></div>';
+  }
   function agEncHtml() { // « Tes dispos », en tête de l'Agenda : alertes, créneaux habituels, ajouter
     var hbOk = NATIVE && S.tenup.linked, s = "", H = UI.hb || {};
     if (hbOk) hbLoad();
     agToursAll().forEach(function (t) { var c = agConflicts(t); if (!c.length) return; var off = c.every(function (iso) { return !(agWantDay(t, iso) || []).length; });
       s += '<button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + esc(t.name) + '</span><span class="s">' + esc((off ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(c) + (off ? ", pendant ton indispo" : "")) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button>"; });
-    if (hbOk) { var g = H.prof && H.prof.week ? T.weekGen(H.prof.week) : null;
+    var hbC = hbOk && H.prof && H.prof.week ? agHbHtml(H.prof.week) : "";
+    if (!hbOk || hbC) { /* créneaux en carte à part, au-dessus */ } // 4.106.0 (Yann, 5/12, option « groupes de jours ») : tes créneaux habituels en carte à part, au-dessus
+    else if (hbOk) { var g = null;
       s += '<button class="dz-o" data-a="hbOpen"><span class="ag-ic" style="--c:var(--gazon)">' + P_CAL + '</span><span class="grow"><span class="t">Tes créneaux habituels</span><span class="s">' + esc(g ? (g.length ? g.map(function (x) { return dzJours(x.jours, "iso") + " " + dzH(x.hd) + " – " + dzH(x.hf); }).join(" · ") : "Aucun créneau sur Ten'Up") : "Tes heures, pour tous tes tournois") + "</span></span>" + I.next + "</button>"; }
     s += '<button class="dz-o ag-add" data-a="offOpen"><span class="ag-ic" style="--c:var(--acc-ink)">' + I.plus + '</span><span class="grow"><span class="t">Une indispo ou d\'autres horaires</span><span class="s">Sur une période' + (hbOk ? " : tes tournois suivent d'un coup" : "") + "</span></span>" + I.next + "</button>";
-    return '<div class="card ob-c ag-enc"><div class="kp-eh"><span>Tes dispos</span><b></b></div>' + s + "</div>";
+    return hbC + '<div class="card ob-c ag-enc">' + s + "</div>"; // 4.106.0 (Yann) : sans titre, l'onglet et les lignes suffisent
   }
   function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous)
     var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o);
@@ -26501,6 +26525,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     plSched: function (el) { UI.plSched = +el.dataset.i; UI.plHost = null; UI.pmS = null; var id = el.dataset.t; if (id && route() !== "tournoi/" + id) { UI.plSchedNx = UI.plSched; go("tournoi/" + id); return; } render(); },
     pmOpen: function (el, ev) { if (ev) ev.preventDefault(); var v = String(el.dataset.v || "").split("|"); if (!tourOf(v[0])) { go("tournoi/" + v[0]); return; } UI.pmS = { id: v[0], pid: v.slice(1).join("|") }; render(); },
     pmClose: function () { UI.pmS = null; render(); },
+    agTab: function (el) { UI.agTab = el.dataset.v === "dispos" ? "dispos" : "dates"; render(); },
     pmPool: function () { var R = UI.pmS; UI.pmS = null; if (R && route() !== "tournoi/" + R.id) go("tournoi/" + R.id); else render(); },
     plSchedClose: function () { UI.plSched = null; UI.plHost = null; render(); },
     plHost: function (el) { UI.plHost = el.classList.contains("on") ? "" : el.dataset.v; Array.prototype.forEach.call(el.parentNode.children, function (b) { b.classList.toggle("on", b.dataset.v === UI.plHost); }); haptic("light"); }, // sans re-rendu : la date en cours de saisie reste
@@ -27561,7 +27586,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.hbd = null; UI.sheet = null; render(); },
     // 4.10 : créneaux habituels (profil Ten'Up) et indispo d'un tournoi
     hbOpen: function () { if (!S.hbSeen) { S.hbSeen = 1; save(); } UI.hbd = null; UI.sheet = { k: "hb" }; hbLoad(!!(UI.hb && UI.hb.err)); render(); },
-    hbDay: function (el) { UI.hbd = null; UI.sheet = { k: "hbd", v: el.dataset.v, back: "hb" }; render(); },
+    hbDay: function (el) { UI.hbd = null; UI.sheet = { k: "hbd", v: el.dataset.v, back: "hb" };
+      // 4.106.0 (Yann) : un groupe de jours de l'Agenda ouvre son 1er jour avec « Pareil pour » déjà coché sur les autres jours du groupe
+      var wd = +el.dataset.v, H = UI.hb; if (el.dataset.g && H && H.week) { var al = {}; el.dataset.g.split(",").map(Number).forEach(function (k) { if (k !== wd) al[k] = true; }); UI.hbd = { wd: wd, play: !!(H.week[wd] || []).length, slots: JSON.parse(JSON.stringify(H.week[wd] || [])), also: al }; }
+      render(); },
     hbPlay: function (el) { var d = UI.hbd; if (!d) return; d.play = el.dataset.v === "1";
       if (d.play && !d.slots.length) { var h = d.dz ? d.hab : (UI.hb.prof.week[d.wd] || []); d.slots = h.length ? JSON.parse(JSON.stringify(h)) : [{ from: "18:00", to: "22:00" }]; } render(); },
     hbDel: function (el) { var d = UI.hbd; if (!d) return; d.slots.splice(+el.dataset.v, 1); if (!d.slots.length) d.play = false; render(); },
