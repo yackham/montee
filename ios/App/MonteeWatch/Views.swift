@@ -2322,7 +2322,9 @@ struct ChangeView: View {
 }
 
 /// 4.68 (Yann, 1/12, maquette 2 validée) : « Comment ? » en plein écran, 3 s après un point joué.
-/// Point pour lui : son coup gagnant / ma faute ; point pour toi : mon coup gagnant / sa faute. Glisser = point suivant.
+/// 4.101.1 (Yann, 5/12, maquette v2 validée : « le gros rond au centre, c'est très bien ») : une seule touche par point.
+/// Ton point : « Coup gagnant » (w) ; son point : « Faute directe » (f, la tienne). Un rond au centre, toujours au même endroit,
+/// tout l'écran le valide. Rien touché en 3 s = point normal (faute provoquée), rien n'est noté. Glisser = point suivant.
 struct HowView: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
@@ -2331,49 +2333,53 @@ struct HowView: View {
         let i = l?.howAsk ?? -1
         let mine = l?.howDone.map { $0.hasPrefix("m") } ?? (i >= 0 && i < (l?.ev.count ?? 0) && l?.ev[i] == .me)
         let col: Color = mine ? .gazon : .terre
-        if let k = l?.howDone {
-            VStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.fig(size: 24, weight: .heavy)).foregroundColor(.black)
-                    .frame(width: 54, height: 54).background(Circle().fill(col))
-                Text(k.hasSuffix("w") ? (mine ? "Mon coup gagnant" : "Son coup gagnant") : (mine ? "Sa faute" : "Ma faute"))
-                    .font(.fig(size: 17, weight: .heavy))
+        let done = l?.howDone != nil
+        let label = mine ? "Coup gagnant" : "Faute directe"
+        VStack(spacing: 4) {
+            HStack {
+                Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
+                    .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
+                Spacer()
+                Text(ptsText).font(.fig(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
-                        .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
-                    Spacer()
-                    Text(ptsText).font(.fig(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
-                }
-                Text("Comment ?").font(.fig(size: 17, weight: .heavy))
-                choice(mine ? "Mon coup gagnant" : "Son coup gagnant", col) { vm.setHow("w") }
-                choice(mine ? "Sa faute" : "Ma faute", col) { vm.setHow("f") }
+            Spacer(minLength: 0)
+            ZStack {
                 TimelineView(.animation(minimumInterval: 0.1)) { _ in
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.12))
-                            Capsule().fill(Color.balle).frame(width: g.size.width * left)
-                        }
-                    }.frame(height: 5)
+                    ZStack {
+                        Circle().stroke(Color.white.opacity(0.12), lineWidth: 6)
+                        Circle().trim(from: 0, to: done ? 1 : left).stroke(Color.balle, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                    }
                 }
-                // 4.68 (Yann) : un point donné par erreur s'annule tout de suite, sans attendre les 3 secondes
-                HStack(spacing: 7) {
-                    CornerButton(icon: "arrow.uturn.backward") { vm.undo() }
-                        .accessibilityLabel("Annuler ce point")
-                    Text("Rien touché en 3 s : faute provoquée").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 3) {
+                    if done { Image(systemName: "checkmark").font(.fig(size: 18, weight: .heavy)) }
+                    else { Circle().fill(col).frame(width: 10, height: 10) }
+                    Text(label).font(.fig(size: 16, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    if !done { Text("touche l'écran").font(.fig(size: 10.5, weight: .semibold)).opacity(0.75) }
                 }
+                .foregroundColor(done ? .black : .white)
+                .frame(width: 106, height: 106)
+                .background(Circle().fill(done ? col : Color.card))
             }
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 18).onEnded { g in
-                let dx = g.translation.width, dy = g.translation.height
-                guard abs(dy) >= abs(dx) else { vm.skipHow(); return }
-                vm.tap(dy > 0 ? .me : .him)   // le point suivant, comme sur l'écran de score
-            })
+            .frame(width: 124, height: 124)
+            Spacer(minLength: 0)
+            ZStack {
+                Text(done ? "Noté" : "Sinon : point normal").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
+                // 4.68 (Yann) : un point donné par erreur s'annule tout de suite, sans attendre les 3 secondes
+                if !done { HStack { CornerButton(icon: "arrow.uturn.backward") { vm.undo() }.accessibilityLabel("Annuler ce point"); Spacer() } }
+            }
         }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { if !done { vm.setHow(mine ? "w" : "f") } }   // tout l'écran valide le rond : rien à viser
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text(label)) { if !done { vm.setHow(mine ? "w" : "f") } }
+        .gesture(DragGesture(minimumDistance: 18).onEnded { g in
+            guard !done else { return }
+            let dx = g.translation.width, dy = g.translation.height
+            guard abs(dy) >= abs(dx) else { vm.skipHow(); return }
+            vm.tap(dy > 0 ? .me : .him)   // le point suivant, comme sur l'écran de score
+        })
     }
     @State private var t0 = Date()
     var left: CGFloat { CGFloat(max(0, 1 - Date().timeIntervalSince(t0) / MatchVM.howWindow)) }
@@ -2384,17 +2390,6 @@ struct HowView: View {
         if a == 0 && b == 0 { return "\(M.games[0])-\(M.games[1])" }
         if a >= 3 && b >= 3 { return a == b ? "Égalité" : (a > b ? "Av. toi" : hw(vm.her, "Av. lui", "Av. elle")) }
         return L[min(a, 3)] + "-" + L[min(b, 3)]
-    }
-    func choice(_ t: String, _ c: Color, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            HStack(spacing: 7) {
-                Circle().fill(c).frame(width: 9, height: 9)
-                Text(t).font(.fig(size: 15, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, minHeight: 46)
-            .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.card))
-        }
-        .buttonStyle(.plain)
     }
 }
 
