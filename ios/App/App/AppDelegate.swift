@@ -668,6 +668,9 @@ final class NativeTenup {
             current = n
             n.completion = completion
             WKWebsiteDataStore.default().httpCookieStore.getAllCookies { all in
+                // 4.105.1 : iOS a pu couper la vérification (ou le délai passer) pendant qu'on attendait les cookies :
+                // la lecture est déjà finie, sa session réseau fermée. Ne rien lancer (avant : plantage de l'app).
+                if n.ended { return }
                 n.cookies = all.filter { matches($0) }
                 if n.cookies.isEmpty { n.end("MONTEE-ERR pas de session"); return }
                 n.start(script: script)
@@ -690,6 +693,7 @@ final class NativeTenup {
     }
 
     private func start(script: String) {
+        if ended { return }
         ctx.exceptionHandler = { _, _ in }
         let nfetch: @convention(block) (String, String, String, String, Int) -> Void = { [weak self] url, method, headers, body, id in
             self?.request(url: url, method: method, headers: headers, body: body, id: id)
@@ -720,6 +724,9 @@ final class NativeTenup {
     }
 
     private func request(url: String, method: String, headers: String, body: String, id: Int) {
+        // 4.105.1 : lecture finie = session réseau fermée (invalidateAndCancel) : y créer une requête fait planter l'app
+        // (exception Objective-C de CFNetwork, impossible à rattraper en Swift). On n'y touche plus.
+        if ended { return }
         guard let u = URL(string: url), let h = u.host, h == NativeTenup.host || h.hasSuffix("." + NativeTenup.host) else {
             reply(id, -1, ""); return
         }
