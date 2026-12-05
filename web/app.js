@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.101.1",
+    VERSION: "4.102.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -71,16 +71,23 @@
       else if (!on && mmLock) { mmLock.release().catch(function () {}); mmLock = null; }
     } catch (e) {}
   }
-  // 4.4.7 (quick win, Yann) : demande de note App Store / Play Store au bon moment (victoire de la semaine, montée).
-  // Fenêtre du système (Apple ou Google décident seuls de l'afficher). Au plus une fois tous les 4 mois, jamais avant 3 matchs.
-  function reviewWish() { UI.revAsk = 1; }
+  // 4.4.7 (quick win, Yann) : demande de note App Store / Play Store au bon moment.
+  // 4.102.0 (Yann, 5/12, maquette choisie) : une feuille Montée avec Ace, après une montée ou une belle perf, au lieu de la fenêtre du système.
+  // « Laisser un avis » ouvre la page d'avis du store (Apple et Google interdisent d'ouvrir leur fenêtre depuis un bouton ; Google interdit « tu aimes l'app ? » avant).
+  // Aucune API ne dit si quelqu'un a déjà noté : après « Laisser un avis », « Déjà fait » ou « Noter Montée » (Réglages), plus jamais. Sinon 2 fois au plus, 4 mois d'écart, jamais avant 3 matchs.
+  function reviewWish(k, t) { if (!UI.revAsk) UI.revAsk = { k: k, t: t || "" }; }
   function reviewAsk() {
-    if (!UI.revAsk) return; UI.revAsk = 0;
-    if (!NATIVE || !Tenup || !Tenup.askReview || !S.onboarded || pauseOn()) return;
+    var w = UI.revAsk; if (!w) return; UI.revAsk = null;
+    if (!NATIVE || SK || !S.onboarded || pauseOn() || S.revDone || (S.revN || 0) >= 2 || UI.revTm) return;
     if (S.revAt && Date.now() - S.revAt < 120 * 864e5) return;
     if ((S.matches || []).filter(function (m) { return m.result === "V" || m.result === "D"; }).length < 3) return;
-    S.revAt = Date.now(); save();
-    setTimeout(function () { try { var r = Tenup.askReview(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }, 1800);
+    var r0 = location.hash;
+    UI.revTm = setTimeout(function () {
+      UI.revTm = null;
+      if (location.hash !== r0 || UI.sheet || UI.ace || UI.menu || UI.qaSheet || UI.notesOpen || UI.leaveAsk || UI.actPlus || S.revDone) return;
+      S.revAt = Date.now(); S.revN = (S.revN || 0) + 1; save();
+      UI.revCtx = w; UI.sheet = { k: "rev", v: w.k }; render();
+    }, 2200);
   }
   function haptic(style) {
     try {
@@ -118,7 +125,7 @@
   // Pas de bascule de compte Ten'Up, aucun mot de passe : rien n'est écrit sur Ten'Up depuis son profil.
   var KID_PFX = "montee.kid.", KID_FREE = 1, KID_MAX = 4;
   var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
-    demo: 1, revAt: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
+    demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
   var SP = S, SK = null; // SP : ton profil ; SK : le profil de l'enfant affiché (null = le tien)
   function kidBlank(k) { var b = blank(); b.onboarded = true; b.kid = { id: k.id }; b.profile.name = k.prenom || ""; b.profile.rank = k.rank || ""; b.profile.sex = k.sexe === "F" ? "F" : "H"; b.scoreV2 = 1; b.surfV2 = 1; b.teV1 = 1; b.amicalV1 = 1; b.arrSeen = 1; b.tuMet = 1; return b; }
   function kidOf(id) { return (SP.kids || []).filter(function (k) { return String(k.id) === String(id); })[0] || null; }
@@ -12162,7 +12169,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function feteHtml() {
     var A = S.ahead, rel = E.parseDate(A.release);
-    reviewWish();
+    reviewWish("u", A.rank);
     // 4.2.4 (passe 2) : Ace se pose sur la carte (c'est lui qu'on garde ce jour-là), date en pastille, nouveau classement avec sa balle
     return '<div class="card hero h3 up fete id-dock ace-prio" role="status">' + feteConfetti() + acePeek("up") + coBall("fete:" + A.release, "fier") + '<span class="ace-bub">On l\'a fait !</span></span>' +
       '<span class="eyebrow id-pill c-dur">Sortie du ' + esc(flong(rel)) + " · validée</span><span class=\"big\">Tu montes à <b class=\"rk-tag\">" + esc(A.rank) + "</b> !</span>" +
@@ -15571,7 +15578,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var last = null; try { last = coLastPlayed("V", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var c = null; try { c = ctx(); } catch (e) { return ""; } var p = c.proj; if (!p || p.status === "top") return "";
     var o = E.idx(T.normRank(m.oppRank || "")), perf = o != null && c.cur != null && o > c.cur, net = matchNet(m, c);
-    if (dGap(m.date) >= -7) reviewWish();
+    if (perf && dGap(m.date) >= -7) reviewWish("p", nameCase(m.opp || "")); // 4.102.0 : seulement après une belle perf
     var t = "<b>" + (perf ? "Belle perf, ça c'est fait !" : "Bien joué !") + "</b>", ah = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead : null;
     // 4.86.2 : montée déjà acquise pour la sortie qui vient : Ace le dit d'abord (avant : les points du cran d'après, sans un mot sur la montée)
     if (ah) t += " Tu montes " + esc(ah.rank) + " le " + esc(chRelLab(E.parseDate(ah.release))) + ". On regarde la suite ?";
@@ -17896,6 +17903,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
   }
   // Toucher la balle d'un joueur relié : d'où vient son classement, quand il a été lu, quand il sera relu, ses venues
+  // 4.102.0 (Yann, 5/12) : la demande d'avis (voir reviewAsk)
+  DET.rev = function (v) {
+    var c = UI.revCtx || {}, up = v === "u", st = IOS ? "l'App Store" : "le Play Store";
+    return { cls: "rv-sh", pre: '<div class="rv-ace">' + coBall("rev", "fier") + "</div>",
+      title: (up ? "Tu montes !" : "Belle perf !") + " Aide Montée à monter aussi",
+      sub: up ? (c.t ? "Le jour de ta montée à " + c.t : "Le jour de ta montée") : (c.t ? "Après ta belle victoire contre " + c.t : "Après ta belle victoire"),
+      body: '<p class="rv-p">Je développe Montée seul, sans pub. Si l\'appli t\'aide sur le court, ton avis sur ' + st + " aide d'autres compétiteurs à la trouver. Ça prend 20 secondes et ça compte énormément pour moi.</p>" +
+        '<div class="rv-acts"><button class="btn primary" data-a="revGo">★ Laisser un avis</button><button class="btn soft" data-a="revDone">Déjà fait, merci !</button><button class="linkbtn rv-later" data-a="sheetClose">Plus tard</button></div>' };
+  };
   DET.sjGM = function (n) {
     var m = (sjGrpCur().m || []).filter(function (x) { return x.n === n; })[0]; if (!m || !m.id) return null;
     var R = sjRk(m), h = m.h || {}, v = sjVenu(m.n), fem = /^F/i.test(h.sexe || ""), nx = E.nextRelease(today());
@@ -21136,7 +21152,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
     if (d.lock) return '<div class="sheet-bg"></div><div class="sheet big sh-lock" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + "</div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>";
-    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
   }
   // Plafond : jusqu'où tu bats régulièrement
@@ -27077,7 +27093,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     goProjection: function () { go("projection"); },
     goCoach: function () { go(PLUS_LOCK() ? "courbes" : "coach"); },
     // 4.27 : « Noter Montée » (Réglages › Tu aimes Montée ?) : la page d'avis du store, sans plugin
-    rateApp: function () { var u = IOS ? "itms-apps://apps.apple.com/app/id" + CONFIG.APPSTORE_ID + "?action=write-review" : NATIVE ? "market://details?id=fr.montennis.app" : "https://play.google.com/store/apps/details?id=fr.montennis.app"; window.open(u, "_system"); },
+    revGo: function () { S.revDone = 1; save(); UI.sheet = null; render(); A.rateApp(); },
+    revDone: function () { S.revDone = 1; save(); UI.sheet = null; render(); toast("Merci, ça compte vraiment !", true); },
+    rateApp: function () { S.revDone = 1; save(); var u = IOS ? "itms-apps://apps.apple.com/app/id" + CONFIG.APPSTORE_ID + "?action=write-review" : NATIVE ? "market://details?id=fr.montennis.app" : "https://play.google.com/store/apps/details?id=fr.montennis.app"; window.open(u, "_system"); },
     contact: function () { location.href = "mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Montée — mon avis") + "&body=" + encodeURIComponent(errMailTail()); },
     share: function () {
       UI.menu = false; render();
