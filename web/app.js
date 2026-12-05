@@ -20916,7 +20916,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.106.0 (Yann, maquette E du 5/12) : deux onglets, « Tes dates » d'abord (visibles sans défiler), « Tes dispos » à côté ; le calendrier du téléphone en bas des dates
     agScan(); var agN = agToursAll().filter(function (t) { return agConflicts(t).length; }).length, agD = UI.agTab === "dispos";
     s += '<div class="seg ag-seg" role="tablist"><button role="tab" data-a="agTab" data-v="dates" aria-selected="' + !agD + '" class="' + (agD ? "" : "on") + '">Tes dates</button><button role="tab" data-a="agTab" data-v="dispos" aria-selected="' + agD + '" class="' + (agD ? "on" : "") + '">Tes dispos' + (agN ? ' <span class="ag-sn">' + agN + "</span>" : "") + "</button></div>";
-    if (agD) return s + agEncHtml() + "</div>"; // 4.42 (Yann, 28/11) : alertes, créneaux habituels, une indispo ou d'autres horaires
+    // 4.106.0 (Yann, 5/12) : « Tes dispos » = alertes, créneaux habituels, ajouter, puis tes indispos à venir en lignes de l'Agenda (étiquette INDISPO / AUTRES HORAIRES)
+    if (agD) return s + agEncHtml() + (offs.length ? '<div class="ob-mo"><span>Tes indispos à venir</span><span>' + plural(offs.length, "période", "périodes") + '</span></div><div class="card ob-c ob-cl">' + offs.map(agRowHtml).join("") + "</div>" : "") + "</div>";
+    // « Ajouter mes dates à mon calendrier » en tête des dates (Yann : à voir sans défiler)
+    if (L.length) { var nCh = calChanged().length; s += '<div class="card ob-c ag-enc ag-cal"><button class="dz-o" data-a="calOpen"><span class="ag-ic" style="--c:var(--n-info, var(--gazon))">' + P_CAL + '</span><span class="grow"><span class="t">' + (nCh ? "Mettre ton calendrier à jour" : "Ajouter mes dates au calendrier") + '</span><span class="s">' + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " depuis ton ajout" : "Tes " + plural(L.length, "date", "dates") + ", rappel 2 h avant") + "</span></span>" + I.next + "</button></div>"; }
+
     // 4.93.1 (Yann, maquette du 4/12) : Agenda vide = de quoi le remplir, avec les boutons de la carte « Tes chances » (.ch-acts)
     if (!SK && !L.length && !offs.length) s += '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Ta saison est vide</span></div><b class="ch-e">Cale ton prochain match : il arrive ici et sur l\'accueil.</b>' +
       '<div class="ch-acts"><a class="ch-act" href="#/trouver"><span class="ch-aic">' + DV_PIN + '</span><span><b>Trouver un tournoi</b><small>Près de chez toi</small></span></a>' +
@@ -20937,7 +20941,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (lock && A.length) s += '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Tes alertes en détail avec Montée+</button></div>';
     if (!nM && !offs.length && L.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
-    if (L.length) { var nCh = calChanged().length; s += '<div class="card ob-c ag-enc ag-cal"><button class="dz-o" data-a="calOpen"><span class="ag-ic" style="--c:var(--n-info, var(--gazon))">' + P_CAL + '</span><span class="grow"><span class="t">' + (nCh ? "Mettre ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + '</span><span class="s">' + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " depuis ton dernier ajout" : "Tes " + plural(L.length, "date", "dates") + " dans le calendrier du téléphone") + "</span></span>" + I.next + "</button></div>"; }
     return s + "</div>";
   };
   function obEv(z) {
@@ -21003,7 +21006,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (hbOk) { var g = H.prof && H.prof.week ? T.weekGen(H.prof.week) : null;
       s += '<button class="dz-o" data-a="hbOpen"><span class="ag-ic" style="--c:var(--gazon)">' + P_CAL + '</span><span class="grow"><span class="t">Tes créneaux habituels</span><span class="s">' + esc(g ? (g.length ? g.map(function (x) { return dzJours(x.jours, "iso") + " " + dzH(x.hd) + " – " + dzH(x.hf); }).join(" · ") : "Aucun créneau sur Ten'Up") : "Tes heures, pour tous tes tournois") + "</span></span>" + I.next + "</button>"; }
     s += '<button class="dz-o ag-add" data-a="offOpen"><span class="ag-ic" style="--c:var(--acc-ink)">' + I.plus + '</span><span class="grow"><span class="t">Une indispo ou d\'autres horaires</span><span class="s">Sur une période' + (hbOk ? " : tes tournois suivent d'un coup" : "") + "</span></span>" + I.next + "</button>";
-    return '<div class="card ob-c ag-enc"><div class="kp-eh"><span>Tes dispos</span><b></b></div>' + s + "</div>";
+    return '<div class="card ob-c ag-enc">' + s + "</div>"; // 4.106.0 (Yann) : sans titre, l'onglet et les lignes suffisent
   }
   function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous)
     var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o);
