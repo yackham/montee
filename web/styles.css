@@ -8905,6 +8905,17 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .rv-sh .rv-acts .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 16px; }
 .rv-sh .rv-later { align-self: center; padding: 6px 12px; color: var(--muted); }
 
+/* 4.105.0 (Yann) : « Saisir le score » à côté de la date d'un match de poule : même pastille douce, l'accent dans le texte */
+.pl-wl { gap: 8px; flex-wrap: wrap; }
+.pl-when.pl-scb { color: var(--acc-ink, var(--gazon)); background: var(--chip); }
+.pl-when.pl-scb svg { width: 13px; height: 13px; }
+/* 4.105.0 : le plan d'Ace dans la feuille d'un match de poule */
+.tq-enc.pm-plan { padding: 14px; gap: 8px; }
+/* 4.105.0 : face-à-face d'un adversaire déjà programmé : « Ton match · date », puis le jour J « Le jouer en direct » et « Saisir le score » */
+.ff-prog { display: flex; flex-direction: column; gap: 10px; }
+.ff-prog .ff-prog-s { text-align: center; color: var(--muted); }
+.ff-prog .btn.soft { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ff-prog .btn.soft svg { width: 16px; height: 16px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
