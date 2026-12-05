@@ -1,0 +1,31 @@
+# Bêta ou mise en prod, lancée par Claude à la demande écrite de Yann (« lance une bêta », « mets en prod »).
+# Vérifie d'abord les minutes gratuites Codemagic du mois : rien ne part s'il n'en reste pas assez.
+name: Lancer une bêta ou la prod
+on:
+  workflow_dispatch:
+    inputs:
+      quoi:
+        description: "beta (TestFlight + test fermé Android), prod (App Store + Play production) ou minutes (juste compter)"
+        required: true
+        default: beta
+        type: choice
+        options: [beta, prod, minutes]
+      plateformes:
+        description: "tout, ios ou android"
+        required: true
+        default: tout
+        type: choice
+        options: [tout, ios, android]
+jobs:
+  lancer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Vérifier les minutes puis lancer Codemagic
+        env:
+          CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
+        run: node scripts/release/codemagic.js "${{ inputs.quoi }}" "${{ inputs.plateformes }}"
