@@ -20816,7 +20816,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- 5 · Ajouter au calendrier du téléphone ----------
   function calSig(z) { return [z.d, z.time || "", z.to || "", z.title].join("|"); }
   function calItems() { var L = obUpcoming(120); obReleases(120).slice(0, 2).forEach(function (d) { L.push({ k: "s" + d, d: d, time: "", title: "Sortie du classement", sub: "", ty: "so", rel: 1 }); }); return L.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); }
-  function calChanged() { var X = S.calX || {}; return calItems().filter(function (z) { return X[z.k] && X[z.k] !== calSig(z); }); }
+  // 4.106.0 (Yann, 5/12 : une date changée puis remise à l'identique restait « à mettre à jour ») : seuls le jour et l'heure comptent, l'heure lue sous toutes ses formes (« 8:30 », « 08h30 », « 08:30:00 », minuit = sans heure)
+  function calHm(h) { var m = /(\d{1,2})\s*[:hH]\s*(\d{2})?/.exec(String(h || "")); if (!m) return ""; var v = ("0" + m[1]).slice(-2) + ":" + (m[2] || "00"); return v === "00:00" ? "" : v; }
+  function calWhen(sig) { var p = String(sig || "").split("|"); return [String(p[0] || "").slice(0, 10), calHm(p[1]), String(p[2] || "").slice(0, 10)].join("|"); }
+  function calChanged() { var X = S.calX || {}; return calItems().filter(function (z) { return X[z.k] && calWhen(X[z.k]) !== calWhen(calSig(z)); }); }
   DET.cal = function () {
     var L = calItems(), X = S.calX || {}, ch = calChanged().map(function (z) { return z.k; });
     if (!UI.calSel) { UI.calSel = {}; L.forEach(function (z) { if (!z.rel && (!X[z.k] || ch.indexOf(z.k) >= 0)) UI.calSel[z.k] = 1; }); }
