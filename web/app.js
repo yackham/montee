@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.105.2",
+    VERSION: "4.106.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -883,7 +883,7 @@
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = UI.plSchedNx != null ? UI.plSchedNx : null; UI.plSchedNx = null; UI.plHost = null;
     // 4.105.2 (Yann) : la feuille de match de poule ne vit que dans UI.pmS (jamais dans l'adresse) : changer de page la ferme, rien ne la rouvre
-    UI.pmS = null;
+    UI.pmS = null; if (r !== "saison") UI.agTab = null;
     if (!/^tournoi\//.test(r)) { UI.trR = null; UI.trHits = null; }
     var hq = /[?&]to=([\w-]+)/.exec(location.hash); if (hq) UI.cbTo = hq[1]; // lien vers une courbe précise
     if (r.split("/")[0] !== "objectif") { UI.goalEdit = false; UI.goalDraft = null; }
@@ -20909,13 +20909,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var offs = (S.off || []).filter(function (o) { return o && o.to >= td; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
     var A = saisonAlerts(L, offs);
     var R1 = evRelItem();
-    var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves")) + '<p class="lead" style="margin-top:-8px">Tes tournois, tes indivs, ton équipe et tes pauses, sur un seul fil. Les sorties du classement en repère.</p>';
-    s += agEncHtml(); agScan(); // 4.42 (Yann, 28/11) : tes dispos en tête de l'Agenda (alertes, créneaux habituels, une indispo ou d'autres horaires)
+    var s = '<div class="screen">' + topbar("Agenda", backLab("Mes épreuves"));
+    // 4.106.0 (Yann, maquette E du 5/12) : deux onglets, « Tes dates » d'abord (visibles sans défiler), « Tes dispos » à côté ; le calendrier du téléphone en bas des dates
+    agScan(); var agN = agToursAll().filter(function (t) { return agConflicts(t).length; }).length, agD = UI.agTab === "dispos";
+    s += '<div class="seg ag-seg" role="tablist"><button role="tab" data-a="agTab" data-v="dates" aria-selected="' + !agD + '" class="' + (agD ? "" : "on") + '">Tes dates</button><button role="tab" data-a="agTab" data-v="dispos" aria-selected="' + agD + '" class="' + (agD ? "on" : "") + '">Tes dispos' + (agN ? ' <span class="ag-sn">' + agN + "</span>" : "") + "</button></div>";
+    if (agD) return s + agEncHtml() + "</div>"; // 4.42 (Yann, 28/11) : alertes, créneaux habituels, une indispo ou d'autres horaires
     // 4.93.1 (Yann, maquette du 4/12) : Agenda vide = de quoi le remplir, avec les boutons de la carte « Tes chances » (.ch-acts)
     if (!SK && !L.length && !offs.length) s += '<div class="card ch-card"><div class="ch-hd"><span class="eyebrow">Ta saison est vide</span></div><b class="ch-e">Cale ton prochain match : il arrive ici et sur l\'accueil.</b>' +
       '<div class="ch-acts"><a class="ch-act" href="#/trouver"><span class="ch-aic">' + DV_PIN + '</span><span><b>Trouver un tournoi</b><small>Près de chez toi</small></span></a>' +
       '<button class="ch-act" data-a="psOpen"><span class="ch-aic">' + JJ_CAL + '</span><span><b>Programmer un match</b><small>Contre qui tu veux</small></span></button></div></div>';
-    if (L.length) { var nCh = calChanged().length; s += '<div class="ob-btns col ob-calcta"><button class="btn balle" data-a="calOpen">' + P_CAL + "<span>" + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " : mets ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + "</span></button></div>"; }
     // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
     var nM = 0;
     for (var k = 0; k < 6; k++) {
@@ -20932,6 +20934,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (lock && A.length) s += '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Tes alertes en détail avec Montée+</button></div>';
     if (!nM && !offs.length && L.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
+    if (L.length) { var nCh = calChanged().length; s += '<div class="card ob-c ag-enc ag-cal"><button class="dz-o" data-a="calOpen"><span class="ag-ic" style="--c:var(--n-info, var(--gazon))">' + P_CAL + '</span><span class="grow"><span class="t">' + (nCh ? "Mettre ton calendrier à jour" : "Ajouter mes dates à mon calendrier") + '</span><span class="s">' + (nCh ? plural(nCh, "date a changé", "dates ont changé") + " depuis ton dernier ajout" : "Tes " + plural(L.length, "date", "dates") + " dans le calendrier du téléphone") + "</span></span>" + I.next + "</button></div>"; }
     return s + "</div>";
   };
   function obEv(z) {
@@ -26501,6 +26504,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     plSched: function (el) { UI.plSched = +el.dataset.i; UI.plHost = null; UI.pmS = null; var id = el.dataset.t; if (id && route() !== "tournoi/" + id) { UI.plSchedNx = UI.plSched; go("tournoi/" + id); return; } render(); },
     pmOpen: function (el, ev) { if (ev) ev.preventDefault(); var v = String(el.dataset.v || "").split("|"); if (!tourOf(v[0])) { go("tournoi/" + v[0]); return; } UI.pmS = { id: v[0], pid: v.slice(1).join("|") }; render(); },
     pmClose: function () { UI.pmS = null; render(); },
+    agTab: function (el) { UI.agTab = el.dataset.v === "dispos" ? "dispos" : "dates"; render(); },
     pmPool: function () { var R = UI.pmS; UI.pmS = null; if (R && route() !== "tournoi/" + R.id) go("tournoi/" + R.id); else render(); },
     plSchedClose: function () { UI.plSched = null; UI.plHost = null; render(); },
     plHost: function (el) { UI.plHost = el.classList.contains("on") ? "" : el.dataset.v; Array.prototype.forEach.call(el.parentNode.children, function (b) { b.classList.toggle("on", b.dataset.v === UI.plHost); }); haptic("light"); }, // sans re-rendu : la date en cours de saisie reste
