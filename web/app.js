@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.103.1",
+    VERSION: "4.104.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -821,7 +821,7 @@
   var kbField = function (el) { return el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|date|time)$/i.test(el.type))); };
   document.addEventListener("focusin", function (e) { if (kbField(e.target)) document.body.classList.add("kb"); });
   document.addEventListener("focusout", function () { setTimeout(function () { if (!kbField(document.activeElement)) document.body.classList.remove("kb"); }, 80); });
-  // 4.103.1 (Yann : « la barre d'onglets a disparu ») : iOS ne prévient pas (pas de focusout) quand le champ en cours de saisie est retiré
+  // 4.104.1 (Yann : « la barre d'onglets a disparu ») : iOS ne prévient pas (pas de focusout) quand le champ en cours de saisie est retiré
   // par un nouveau rendu (recherche de Joueurs, Chercher, changement d'onglet) : la barre restait cachée pour de bon. On revérifie après
   // chaque rendu, à la fermeture du clavier et au premier toucher : sans champ actif, plus de « kb ».
   var kbSync = function () { var a = document.activeElement; if (document.body.classList.contains("kb") && (!kbField(a) || !a.isConnected)) document.body.classList.remove("kb"); };
@@ -1100,7 +1100,7 @@
     Array.prototype.forEach.call(app.querySelectorAll('[data-a="simuLv"].on'), function (b) { var p = b.parentNode; if (p && p.scrollWidth > p.clientWidth) { var l = b.offsetLeft - p.offsetLeft - (p.clientWidth - b.offsetWidth) / 2; p.scrollLeft = Math.max(0, l); } });
     var f = app.querySelector("[data-autofocus]"); if (f) f.focus();
     if (UI.fafFocus && parts[0] === "faf") { UI.fafFocus = false; var fq = document.getElementById("ff-q"); if (fq) setTimeout(function () { fq.focus(); }, 120); }
-    setTimeout(function () { if (kbSync) kbSync(); }, 250); // 4.103.1 : un champ retiré par ce rendu ne laisse plus la barre d'onglets cachée
+    setTimeout(function () { if (kbSync) kbSync(); }, 250); // 4.104.1 : un champ retiré par ce rendu ne laisse plus la barre d'onglets cachée
     if (UI.partyKey && S.celebrated !== UI.partyKey && !(SK && !(kidCur() || {}).at)) { // 4.15 : pas de fête pour ce que son 1er import trouve déjà acquis
       S.celebrated = UI.partyKey; save(); setTimeout(party, 350); }
     reviewAsk(); // 4.4.7
@@ -3774,7 +3774,7 @@
     var sgn = function (x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x); };
     var s = '<div class="card pl-st"><span class="eyebrow">Le classement</span>' + poolProgHtml(t) + st.map(function (x, i) {
       return '<div class="pl-r' + (x.m.me ? " me" : "") + (!x.m.me && x.m.tid ? ' tap" data-a="plOpen" data-v="' + esc(x.m.tid) + '" role="button' : "") + '"><b class="pl-k' + (i < (t.qual || 1) ? " q" : "") + '">' + (i + 1) + "</b><b>" + esc(x.m.me ? "Toi" : trNm(x.m.name)) + (x.m.me && i === 0 && x.v + x.d > 0 ? TM_CUP : "") + (x.m.rank ? ' <b class="rk-tag">' + esc(x.m.rank) + "</b>" : "") + (!x.m.me && x.m.age ? '<span class="muted pl-age"> · ' + x.m.age + " ans</span>" : "") + (x.scN ? '<small class="pl-tb">sets ' + sgn(x.sd) + " · jeux " + sgn(x.gd) + "</small>" : "") + '</b><span class="pl-d">' + x.res.map(function (r) { return '<i class="' + (r === "V" ? "v" : r === "D" ? "d" : "") + '"></i>'; }).join("") + '</span><b class="pl-vd">' + x.v + "-" + x.d + '<small class="pl-pt">' + plural(x.p, "pt", "pts") + "</small></b></div>";
-    }).join("") + '<span class="small">Classement aux points : victoire 2 pts, défaite 1 pt, pas encore joué 0.' + (tieUsed ? " À égalité de points : départage aux sets gagnés − perdus, puis aux jeux." + (games.some(function (gm) { return !gm.sc; }) ? " Il manque des scores : ajoute-les pour un départage juste." : "") : "") + "</span>" + (NATIVE ? "" : '<span class="small">Les matchs des autres se lisent sur Ten\'Up depuis l\'appli iPhone ou Android.</span>') + "</div>";
+    }).join("") + (poolShareV(t) ? '<button class="lc-shw" data-a="plShare" data-v="' + esc(t.id) + '">' + I.share + "Partager ma poule</button>" : "") + '<span class="small">Classement aux points : victoire 2 pts, défaite 1 pt, pas encore joué 0.' + (tieUsed ? " À égalité de points : départage aux sets gagnés − perdus, puis aux jeux." + (games.some(function (gm) { return !gm.sc; }) ? " Il manque des scores : ajoute-les pour un départage juste." : "") : "") + "</span>" + (NATIVE ? "" : '<span class="small">Les matchs des autres se lisent sur Ten\'Up depuis l\'appli iPhone ou Android.</span>') + "</div>";
     // 3.74.7 (maquette poule-matchs validée par Yann) : « Les résultats » à plat, tes matchs d'abord (pastille V/D), puis les autres (date), du plus récent au plus ancien
     var played = games.slice().sort(function (a, b) { return ((b.me ? 1 : 0) - (a.me ? 1 : 0)) || (String(b.date || "") > String(a.date || "") ? 1 : String(b.date || "") < String(a.date || "") ? -1 : 0); });
     var lead = function (gm) { if (gm.me) { var v = gm.w === "a"; return '<span class="pl-lead"><span class="pl-ok ' + (v ? "v" : "d") + '" aria-label="' + (v ? "Victoire" : "Défaite") + '">' + (v ? "V" : "D") + "</span></span>"; } var dd = gm.date && E.parseDate(String(gm.date).slice(0, 10)); return '<span class="pl-lead">' + (dd && !isNaN(dd) ? '<span class="pl-dt">' + dd.getDate() + "<br>" + MOIS[dd.getMonth()] + "</span>" : "") + "</span>"; };
@@ -17314,7 +17314,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var V = UI.shv; if (!V) return null; var f = UI.shvF || "45";
       var seg = [["45", "Carré 4:5"], ["916", "Story 9:16"], ["txt", "Texte"]].map(function (x) { return '<button class="' + (f === x[0] ? "on" : "") + '" data-a="shvFmt" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + "</button>"; }).join("");
       var prev = f === "txt" ? '<p class="shv-txt">' + esc(V.text || V.title) + "</p>" : '<img class="shv-img' + (f === "916" ? " st" : "") + '" alt="Aperçu de l\'image partagée" src="' + shvDraw(V, f).toDataURL("image/png") + '">';
-      var sSeg = V.stys && f !== "txt" ? '<div class="seg shv-seg" role="group" aria-label="Style">' + V.stys.map(function (x, i) { var on = (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) === x; return '<button class="' + (on ? "on" : "") + '" data-a="shvSty" data-v="' + x + '" aria-pressed="' + on + '">' + ({ ace: "Ace", balle: "Balle", affiche: "Affiche", tableau: "Tableau" })[x] + "</button>"; }).join("") + "</div>" : "";
+      var sSeg = V.stys && f !== "txt" ? '<div class="seg shv-seg" role="group" aria-label="Style">' + V.stys.map(function (x, i) { var on = (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) === x; return '<button class="' + (on ? "on" : "") + '" data-a="shvSty" data-v="' + x + '" aria-pressed="' + on + '">' + ({ ace: "Ace", balle: "Balle", affiche: "Affiche", tableau: "Tableau", classement: "Le classement", matchs: "Mes matchs" })[x] + "</button>"; }).join("") + "</div>" : "";
       return { title: "Partager", sub: f === "txt" ? "Le texte seul, pour ton prof ou un groupe d'équipe." : "Une image prête pour Instagram, WhatsApp ou Messages.", body: '<div class="shv">' + prev + '<div class="seg shv-seg" role="group" aria-label="Format">' + seg + '</div>' + sSeg + '<button class="btn primary" data-a="shvGo">Partager ' + I.next + "</button></div>" };
     },
     badge: function (v) { return badgeSheet(v); }, // 3.59 : un badge, ouvert // 3.59 (Yann) : tous les matchs d'un face-à-face
@@ -22691,6 +22691,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return { key: "tournoi-" + t.id, sty: "parcours", eb: "Mon tournoi", pTitle: tt, sub: String(t.name || "Tournoi") + (d ? " · " + MOIS[d.getMonth()] + " " + d.getFullYear() : ""), rounds: rows, tiles: tiles,
       text: plural(nv, "tour") + " passé" + s(nv) + (np ? " dont " + plural(np, "perf") : "") + " à « " + String(t.name || "mon tournoi") + " »" + (pts ? ", +" + pts + " pts au bilan" : "") + ". Suivi avec Montée." };
   }
+  // 4.104.0 (Yann, maquette validée le 5/12/2026, retour testeur « partager la prouesse ») : partager sa poule d'indivs une fois tous ses matchs joués,
+  // deux styles (le classement, mes matchs) dans l'image « parcours » du tournoi ; classement = poolStand (un seul calcul avec l'écran)
+  function poolShareV(t) {
+    if (!(t.pool || []).length || (t.pool || []).some(function (x) { return !x.res; })) return null;
+    var P = poolStand(t), me = P.st.filter(function (x) { return x.m.me; })[0], pos = P.st.indexOf(me) + 1; if (!me || !me.v) return null;
+    var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, np = 0, s = function (n) { return n > 1 ? "s" : ""; };
+    var mine = P.games.filter(function (g) { return g.me; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var rows = mine.map(function (g, k) { var x = (t.pool || []).filter(function (y) { return y.id === g.bi; })[0] || {}, o = E.idx(T.normRank(x.rank || "")), v = g.w === "a", pf = v && o != null && o > cur; if (pf) np++;
+      return { lab: "MATCH " + (k + 1), n: nameCase(trNm(g.b)), rk: x.rank || "", sc: g.sc, v: v, pf: pf }; });
+    var stand = P.st.map(function (x, i) { return { k: i + 1, me: !!x.m.me, cup: !!x.m.me && i === 0, lab: "", n: x.m.me ? "Moi" : nameCase(trNm(x.m.name)), rk: x.m.rank || "", sc: x.v + "-" + x.d, v: true }; });
+    var d = E.parseDate(mine.length ? mine[mine.length - 1].date : t.to), first = pos === 1;
+    var tt = !me.d ? [shvNw(me.v) + " victoire" + s(me.v) + ",", "zéro défaite."] : first ? ["Premier", "de ma poule."] : pos === 2 ? ["Deuxième", "de ma poule."] : [shvNw(me.v) + " victoire" + s(me.v), "en poule."];
+    var tiles = [[pos + (pos === 1 ? "er" : "e"), "sur " + P.n + " joueurs"], [me.v + "-" + me.d, "mes matchs"]]; if (np) tiles.push([String(np), "perf" + s(np)]);
+    return { key: "poule-" + t.id, sty: "parcours", stys: ["classement", "matchs"], eb: "Ma poule", cup: first ? "1er de ma poule" : "", pTitle: tt, sub: String(t.name || "Poule") + (d ? " · " + MOIS[d.getMonth()] + " " + d.getFullYear() : ""), rounds: rows, stand: stand, tiles: tiles,
+      text: (first ? "1er de ma poule" : pos + "e de ma poule") + " « " + String(t.name || "") + " » : " + plural(me.v, "victoire") + ", " + plural(me.d, "défaite") + ". Suivi avec Montée." };
+  }
+  var SHV_CUP = ["M8 4h8v5a4 4 0 0 1-8 0z", "M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4"];
+  function shvCup(g, x, y, sz, col) { g.save(); g.translate(x, y); g.scale(sz / 24, sz / 24); g.strokeStyle = col; g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; SHV_CUP.forEach(function (d) { g.stroke(new Path2D(d)); }); g.restore(); }
   // la tête d'Ace dessinée à la main (le canvas ne lit pas son SVG d'un coup) : balle, coutures, yeux rieurs
   function shvAce(g, cx, cy, r) {
     if (SHV_ACE) { var k = r / 80; g.drawImage(SHV_ACE, cx - 100 * k, cy - 120 * k, 200 * k, 220 * k); return; } // la balle du dessin : centre (100, 120), rayon 80
@@ -22708,23 +22726,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 6; var ty = H * .53; g.beginPath();
     g.moveTo(300, ty); g.lineTo(120, H); g.moveTo(780, ty); g.lineTo(960, H); g.moveTo(360, ty); g.lineTo(260, H); g.moveTo(720, ty); g.lineTo(820, H);
     var my = ty + (H - ty) * .33; g.moveTo(330, my); g.lineTo(750, my); g.moveTo(540, my); g.lineTo(540, H); g.stroke();
-    var n = V.rounds.length, rh = Math.min(st ? 200 : 150, ((st ? 1000 : 640) - 40) / Math.max(n, 3)), ts = st ? 150 : 112, y = st ? 190 : 130;
+    var n = V.rounds.length, rh = Math.min(st ? 200 : 150, ((st ? 1000 : 640) - 40 - (V.cup ? (st ? 130 : 72) : 0)) / Math.max(n, 3)), ts = st ? 150 : 112, y = st ? 190 : 130;
     shvAce(g, W - X - 62, y + (st ? 20 : 10), st ? 62 : 48);
     g.fillStyle = ba; g.font = "800 " + (st ? 38 : 32) + "px " + F; shvSp(g, "6px"); g.fillText(String(V.eb || "").toUpperCase(), X, y); shvSp(g, "0px");
     g.fillStyle = ink; g.font = "800 " + ts + "px " + SF; shvSp(g, "-3px"); y += st ? 40 : 30;
     V.pTitle.forEach(function (l) { var fs = ts; g.font = "800 " + fs + "px " + SF; while (g.measureText(l).width > MW && fs > 60) { fs -= 6; g.font = "800 " + fs + "px " + SF; } y += ts * .95; g.fillText(l, X - 4, y); }); shvSp(g, "0px");
     g.fillStyle = mut; g.font = "600 " + (st ? 42 : 36) + "px " + F; y += st ? 66 : 54; var sb = V.sub; while (g.measureText(sb).width > MW && sb.length > 10) sb = sb.slice(0, -2); if (sb !== V.sub) sb = sb.replace(/\s+\S*$/, "") + "…"; g.fillText(sb, X, y);
+    if (V.cup) { y += st ? 40 : 28; var cs = st ? 40 : 34, ch = st ? 84 : 72; g.font = "800 " + cs + "px " + F; var cw = g.measureText(V.cup).width + ch + 40; g.fillStyle = "rgba(212,230,74,.16)"; shvRR(g, X, y, cw, ch, ch / 2); g.fill(); shvCup(g, X + 22, y + (ch - cs * 1.1) / 2, cs * 1.1, ba); g.fillStyle = ba; g.fillText(V.cup, X + ch, y + ch / 2 + cs * .36); y += ch - (st ? 10 : 20); }
     y += st ? 76 : 50;
     V.rounds.forEach(function (r, i) {
       var top = y + i * rh, cy = top + rh / 2, d = Math.min(96, rh * .62);
       if (i) { g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X, top, MW, 2); }
-      g.fillStyle = r.v ? ok : ko; g.beginPath(); g.arc(X + d / 2, cy, d / 2, 0, 6.3); g.fill();
-      g.fillStyle = "#10140F"; g.font = "800 " + Math.round(d * .48) + "px " + F; g.textAlign = "center"; g.fillText(r.v ? "V" : "D", X + d / 2, cy + d * .17); g.textAlign = "left";
+      g.fillStyle = r.k ? (r.me ? ba : "rgba(255,255,255,.12)") : r.v ? ok : ko; g.beginPath(); g.arc(X + d / 2, cy, d / 2, 0, 6.3); g.fill();
+      g.fillStyle = r.k && !r.me ? ink : "#10140F"; g.font = "800 " + Math.round(d * .48) + "px " + F; g.textAlign = "center"; g.fillText(r.k ? String(r.k) : r.v ? "V" : "D", X + d / 2, cy + d * .17); g.textAlign = "left";
       var tx = X + d + 34, sc = r.sc; g.font = "800 " + (st ? 48 : 42) + "px " + F; var sw = sc ? g.measureText(sc).width : 0;
       g.fillStyle = ink; g.globalAlpha = r.v ? 1 : .6; g.textAlign = "right"; if (sc) g.fillText(sc, X + MW, cy + 16); g.textAlign = "left"; g.globalAlpha = 1;
       var nmax = MW - d - 34 - sw - 30, ls = st ? 30 : 24, ns = st ? 50 : 40, ks = st ? 36 : 30;
-      g.fillStyle = mut; g.font = "800 " + ls + "px " + F; shvSp(g, "3px"); g.fillText(r.lab, tx, cy - ns * .75); shvSp(g, "0px");
-      g.fillStyle = ink; g.font = "800 " + ns + "px " + F; var nm = r.n; while (g.measureText(nm).width > nmax - (r.pf ? 150 : 0) && nm.length > 4) nm = nm.slice(0, -1); if (nm !== r.n) nm = nm.trim() + "…"; g.fillText(nm, tx, cy + ns * .32);
+      if (r.lab) { g.fillStyle = mut; g.font = "800 " + ls + "px " + F; shvSp(g, "3px"); g.fillText(r.lab, tx, cy - ns * .75); shvSp(g, "0px"); }
+      g.fillStyle = r.me ? ba : ink; if (r.k && !r.me) g.globalAlpha = .85; g.font = "800 " + ns + "px " + F; var nm = r.n; while (g.measureText(nm).width > nmax - (r.pf ? 150 : 0) && nm.length > 4) nm = nm.slice(0, -1); if (nm !== r.n) nm = nm.trim() + "…"; g.fillText(nm, tx, cy + ns * .32); g.globalAlpha = 1; if (r.cup) shvCup(g, tx + g.measureText(nm).width + 16, cy + ns * .32 - ns * .82, ns * .9, ba);
       if (r.pf) { var px = tx + g.measureText(nm).width + 16, pw; g.font = "800 " + (ls - 2) + "px " + F; shvSp(g, "2px"); pw = g.measureText("PERF").width + 34; g.fillStyle = "rgba(212,230,74,.18)"; shvRR(g, px, cy + ns * .32 - ls - 4, pw, ls + 16, 22); g.fill(); g.fillStyle = ba; g.fillText("PERF", px + 17, cy + ns * .32 + 2); shvSp(g, "0px"); }
       if (r.rk) { var ky = cy + ns * .32 + ks + 14; g.fillStyle = ba; g.beginPath(); g.arc(tx + 11, ky - ks * .33, 11, 0, 6.3); g.fill(); g.fillStyle = ink; g.font = "700 " + ks + "px " + F; g.fillText(r.rk, tx + 34, ky); }
     });
@@ -22805,7 +22824,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sty = V.stys ? (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) : V.sty;
     if (sty === "balle") return shvDrawBalle(V, fmt);
     if (sty === "tableau") return shvDrawTableau(V, fmt);
-    if (sty === "parcours") return shvDrawParcours(V, fmt);
+    if (sty === "parcours" || sty === "matchs") return shvDrawParcours(V, fmt);
+    if (sty === "classement") return shvDrawParcours(Object.assign({}, V, { rounds: V.stand }), fmt);
     if (sty === "win" || sty === "ace") return shvDrawWin(V, fmt);
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 84, MW = W - 2 * X, col = V.col || "#D4E64A", ink = "#F4F2EE", mut = "#B9B7B0";
@@ -25025,9 +25045,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.103.0", // 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.104.0", // 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
+      // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
+      { hero: true, title: "Montée 4.104", text: "Ta poule se partage enfin : le classement avec ta coupe, ou tes matchs un par un, prêts pour Instagram ou WhatsApp." },
+      { tag: "Nouveau", tone: "rose", title: "Partage ta poule", text: "Tous tes matchs de poule joués ? « Partager ma poule » sous le classement : choisis « Le classement » ou « Mes matchs »." + (IOS ? " Et « Enregistrer l'image » met l'image dans tes Photos." : "") },
       { hero: true, title: "Montée 4.103", text: IOS ? "Tes coups gagnants et tes fautes directes, notés sur ta montre, servent enfin partout : sur la fiche du match, dans tes Courbes, dans les conseils d'Ace et sur ton image de victoire." : "Tes coups gagnants et tes fautes directes, notés sur l'Apple Watch, servent partout : fiche du match, Courbes, conseils d'Ace." },
       { tag: "Nouveau", tone: "rose", title: "D'où viennent tes points", text: "Sur la fiche du match : tes points gagnés (tes coups gagnants, ses fautes) et tes points perdus (tes fautes directes, ses points à lui), et tes fautes sur les points clés. Dans tes Courbes, match après match, victoires contre défaites." },
       { tag: "Amélioré", tone: "bleu", title: "Une touche sur ta montre", text: "Après un point, un rond au centre : « Coup gagnant » si c'est ton point, « Faute directe » si c'est le sien. Touche n'importe où sur l'écran, ou rien : c'est un point normal." },
@@ -26946,6 +26969,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     arrNotif: function () { UI.arrStep = 0; askNotif(); },
     arrLater: function () { UI.arrStep = 0; },
     shareWinM: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.v; })[0]; var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (m && m.result === "V") shareVisual(winShareV(m)); },
+    plShare: function (el) { var t = tourOf(el.dataset.v), V = t && poolShareV(t); if (V) shareVisual(V); },
     trShare: function (el) { var t = toursAll().filter(function (x) { return x.id === (el.dataset.v || (UI.tour || {}).id); })[0], V = t && tourShareV(t); if (V) shareVisual(V); },
     don: function () {
       UI.menu = false;
