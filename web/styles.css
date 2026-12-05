@@ -8893,6 +8893,18 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .nm2-bars.hwx-tr .nm2-b i { bottom: 0; max-height: 100%; }
 
 
+/* 4.102.0 (Yann, 5/12) : la feuille de demande d'avis (DET.rev) : Ace au-dessus, titre centré, texte dans un encart doux, boutons pleine largeur */
+.rv-sh .rv-ace { display: flex; justify-content: center; margin: 4px 0 6px; }
+.rv-sh .rv-ace .cbl-b { transform: scale(1.25); }
+.rv-sh .sh-head { justify-content: center; }
+.rv-sh .sh-head b { text-align: center; }
+.rv-sh .sh-head .iconbtn { position: absolute; right: 14px; top: 14px; } /* la croix dans le coin de la feuille, jamais sur le titre (320 px) */
+.rv-sh > .small { text-align: center; margin-bottom: 14px; }
+.rv-sh .rv-p { margin: 0 0 18px; line-height: 1.5; font-size: 15px; background: var(--card); border-radius: 18px; padding: 14px 16px; }
+.rv-sh .rv-acts { display: flex; flex-direction: column; gap: 10px; }
+.rv-sh .rv-acts .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 16px; }
+.rv-sh .rv-later { align-self: center; padding: 6px 12px; color: var(--muted); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
