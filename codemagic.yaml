@@ -60,7 +60,7 @@ workflows:
       # Clé de signature Android : groupe de variables « montee_android » (Codemagic › app › Environment variables)
       groups:
         - montee_android
-    scripts:
+    scripts: &android_aab   # réutilisée par android-beta et android-prod
       - name: Dézipper le projet
         script: |
           echo "Fichiers du dépôt :"; ls -la
@@ -90,7 +90,12 @@ workflows:
           EOF
       - name: Construire le paquet Play Store
         script: |
-          echo "Numéro de version Play Store : $((PROJECT_BUILD_NUMBER + 100))"
+          # Bêta / prod publiées par Codemagic : numéro = le plus haut de la Play Console + 1 (toutes pistes)
+          if [ -n "$PLAY_PISTE" ]; then
+            LATEST=$(google-play get-latest-build-number --package-name fr.montennis.app) || { echo "Play Console illisible : vérifie GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (groupe montee_android)"; exit 1; }
+            export VERSION_CODE=$((LATEST + 1))
+          fi
+          echo "Numéro de version Play Store : ${VERSION_CODE:-$((PROJECT_BUILD_NUMBER + 100))}"
           cd montee/android
           chmod +x gradlew
           ./gradlew bundleRelease
@@ -98,18 +103,59 @@ workflows:
           cp app/build/outputs/bundle/release/app-release.aab "$CM_BUILD_DIR/dist/Montee.aab"
           # Fichier de désobscurcissement à importer dans la Play Console avec le .aab
           cp app/build/outputs/mapping/release/mapping.txt "$CM_BUILD_DIR/dist/Montee-mapping.txt" || echo "Pas de mapping.txt"
-    artifacts:
+      - name: Notes de version (Quoi de neuf)
+        script: node montee/scripts/release/notes.js release_notes.json
+    artifacts: &android_art
       - dist/Montee.aab
       - dist/Montee-mapping.txt
+
+  # Lancées par l'action GitHub « Lancer une bêta ou la prod » (après contrôle des minutes gratuites), jamais par une fusion
+  android-beta:
+    name: Montée Android → test fermé (Alpha)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+      java: 21
+      # montee_android doit contenir GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (JSON du compte de service Google Play)
+      groups:
+        - montee_android
+      vars:
+        PLAY_PISTE: alpha
+    scripts: *android_aab
+    artifacts: *android_art
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: $PLAY_PISTE
+
+  android-prod:
+    name: Montée Android → production
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 20
+      java: 21
+      groups:
+        - montee_android
+      vars:
+        PLAY_PISTE: production
+    scripts: *android_aab
+    artifacts: *android_art
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: $PLAY_PISTE
+        # Déploiement progressif possible : rollout_fraction: 0.2 (20 % des utilisateurs)
 
   ios-testflight:
     name: Montée iPhone → TestFlight
     max_build_duration: 60
     instance_type: mac_mini_m2
-    integrations:
+    integrations: &ios_int
       # Nom de la clé API App Store Connect ajoutée dans Codemagic (Team settings › Integrations)
       app_store_connect: Montee API
-    environment:
+    environment: &ios_env
       ios_signing:
         distribution_type: app_store
         bundle_identifier: fr.montennis.app
@@ -125,7 +171,7 @@ workflows:
         SANS_WIDGETS_IOS: 0
       node: 20
       xcode: 27.2  # SDK iOS 27 exigé par Apple dès avril 2027 (ITMS-90725). Version stable figée : « latest » restait sur 26.x
-    scripts:
+    scripts: &ios_ipa   # réutilisée par ios-appstore
       - name: Dézipper le projet
         script: |
           echo "Fichiers du dépôt :"; ls -la
@@ -174,13 +220,30 @@ workflows:
             --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME" \
             --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD MARKETING_VERSION=$VER"
-    artifacts:
+      - name: Notes de version (Quoi de neuf)
+        script: node montee/scripts/release/notes.js release_notes.json
+    artifacts: &ios_art
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
+
+  ios-appstore:
+    name: Montée iPhone → App Store (soumis à Apple)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations: *ios_int
+    environment: *ios_env
+    scripts: *ios_ipa
+    artifacts: *ios_art
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_app_store: true
+        # AFTER_APPROVAL : en ligne dès qu'Apple valide ; MANUAL : c'est Yann qui publie dans App Store Connect
+        release_type: AFTER_APPROVAL
 
   ios-simulator:
     name: Montée iPhone → test Appetize (simulateur, gratuit)

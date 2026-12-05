@@ -1,0 +1,55 @@
+// Lance les builds Codemagic d'une bêta ou d'une mise en prod, APRÈS avoir vérifié qu'il reste assez
+// de minutes gratuites Mac ce mois-ci (500 min/mois sur un compte personnel, remises à zéro le 1er).
+// Usage : CODEMAGIC_TOKEN=… node scripts/release/codemagic.js <beta|prod|minutes> [ios|android|tout]
+// Rien n'est lancé si les minutes ne peuvent pas être lues ou s'il n'en reste pas assez.
+const API = "https://codemagic.io";
+const TOKEN = process.env.CODEMAGIC_TOKEN, REPO = process.env.CODEMAGIC_REPO || "montee";
+const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
+const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" } };
+const COUT = { ios: 10, android: 10 }; // minutes Mac réservées avant de lancer (Yann, 6/12 : un build dure 3 à 4 min, marge de 10 min)
+const kind = process.argv[2], plat = process.argv[3] || "tout";
+const out = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n"); };
+const stop = (s) => { out("❌ " + s); process.exit(1); };
+async function get(url) { const r = await fetch(API + url, { headers: { "x-auth-token": TOKEN, accept: "application/json" } }); if (!r.ok) throw new Error(url + " → HTTP " + r.status); return r.json(); }
+const mois0 = () => { const d = new Date(); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); };
+// Minutes Mac du mois sur le compte personnel (tous les projets : Montée, Vitre…) : la durée de chaque build commencé ce mois-ci, arrondie à la minute supérieure
+async function minutesDuMois(team) {
+  let tot = 0, n = 0, cursor = null; const t0 = mois0();
+  for (let page = 0; page < 30; page++) {
+    const j = await get("/api/v3/teams/" + team + "/builds?page_size=100" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+    const L = j.data || []; let vieux = false;
+    for (const b of L) {
+      const s = Date.parse(b.started_at || ""); if (!s) continue; // jamais démarré : rien de consommé
+      if (s < t0) { vieux = true; continue; }
+      if (b.instance_type && !/mac/i.test(b.instance_type)) continue; // seules les machines Mac comptent dans les 500 min
+      tot += Math.ceil(Math.max(0, (Date.parse(b.finished_at || "") || Date.now()) - s) / 60000); n++;
+    }
+    if (vieux || !j.cursor || !L.length) break; cursor = j.cursor;
+  }
+  return { tot, n };
+}
+(async () => {
+  if (!TOKEN) stop("Le secret CODEMAGIC_TOKEN manque dans GitHub (Settings › Secrets and variables › Actions).");
+  if (!/^(beta|prod|minutes)$/.test(kind || "")) stop("Usage : beta | prod | minutes");
+  let team, app, m;
+  try {
+    team = ((await get("/api/v3/user/teams")).data || []).find((t) => t.personal);
+    app = ((await get("/api/v3/user/apps?page_size=100")).data || []).find((a) => !a.archived && (a.name || "").toLowerCase().replace(/é/g, "e").includes(REPO));
+  } catch (e) { stop("Codemagic ne répond pas (" + e.message + ") : rien n'est lancé."); }
+  if (!team) stop("Compte personnel Codemagic introuvable : rien n'est lancé.");
+  if (!app && kind !== "minutes") stop("App « " + REPO + " » introuvable dans Codemagic : rien n'est lancé.");
+  try { m = await minutesDuMois(team.id); } catch (e) { stop("Impossible de lire les minutes du mois (" + e.message + ") : rien n'est lancé."); }
+  const reste = FREE - m.tot;
+  out("Minutes Mac utilisées ce mois-ci : " + m.tot + " / " + FREE + " (" + m.n + " builds, tous projets). Reste : " + reste + " min.");
+  if (kind === "minutes") return;
+  const plats = plat === "tout" ? ["ios", "android"] : [plat];
+  const besoin = plats.reduce((s, p) => s + COUT[p], 0);
+  if (reste - besoin < MARGE) stop("Pas assez de minutes gratuites : il en faut environ " + besoin + " (+ " + MARGE + " de marge), il en reste " + reste + ". Rien n'est lancé.");
+  for (const p of plats) {
+    const wf = WF[kind][p];
+    const r = await fetch(API + "/api/v3/apps/" + app.id + "/builds", { method: "POST", headers: { "x-auth-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ workflow_id: wf, branch: process.env.BRANCHE || "main" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) stop("Codemagic a refusé " + wf + " (HTTP " + r.status + ") " + JSON.stringify(j));
+    out("✅ " + wf + " lancé : https://codemagic.io/app/" + app.id + "/build/" + j.id);
+  }
+})();
