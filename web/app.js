@@ -2983,7 +2983,8 @@
       return '<button class="chip hb-dc' + (on ? (d.play ? " on" : " hb-dcoff") : "") + '" data-a="hbAlso" data-v="' + k + '"' + (k === wd ? " disabled" : "") + ' aria-label="' + hbDayName(k) + '">' + "LMMJVSD"[k - 1] + "</button>"; }).join("") + "</div></div>";
     var n = hbOffCount(proj), warn = n >= 2 && n > hbOffCount(H.prof.week);
     if (warn) b += '<div class="hb-warn"><span class="hb-wi">' + I.warn + '</span><span class="grow"><b>' + n + ' jours sans tennis par semaine</b><span>Le juge-arbitre doit pouvoir te programmer. S\'il n\'y arrive pas, il peut refuser ton inscription.</span></span></div>'; // 4.10 (Yann) : titre seul sur sa ligne, explication dessous
-    return { title: "Le " + JOURS[wd % 7], sub: "D'habitude : " + (hab.length ? hab.map(dzSl).join(" · ") : "pas dispo"), body: '<div class="tz-sh dz-sh hb-day">' + b + '</div><button class="btn primary" data-a="hbOk">' + (warn ? "Oui, je ne joue pas ces jours-là" : "OK") + "</button>" };
+    var grp = [wd].concat(Object.keys(d.also).filter(function (k) { return d.also[k]; }).map(Number)).sort(); // 4.106.0 : un groupe de jours se nomme en entier (« Lun. au ven. »)
+    return { title: grp.length > 1 ? cap1(dzJours(grp, "iso")) : "Le " + JOURS[wd % 7], sub: "D'habitude : " + (hab.length ? hab.map(dzSl).join(" · ") : "pas dispo"), body: '<div class="tz-sh dz-sh hb-day">' + b + '</div><button class="btn primary" data-a="hbOk">' + (warn ? "Oui, je ne joue pas ces jours-là" : "OK") + "</button>" };
   }
   function hbTours() { // tes tournois à venir dont les indispos se changent encore
     var td = E.iso(today()); return (S.tours || []).filter(function (t) { return t.ins && t.tuid && (t.to || t.from) >= td && tzDispo((t.ins.more || {}).dispoLim).ok; });
@@ -20998,15 +20999,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var t = agToursAll().filter(function (x) { return !S.agSeen[x.id] && agConflicts(x).length; })[0]; if (!t) return;
     S.agSeen[t.id] = 1; save(); UI.agSel = {}; UI.sheet = { k: "agc", v: "t:" + t.id }; render();
   }
+  // Les jours qui ont exactement les mêmes heures vont ensemble (pastilles L M M J V S D), les heures en gros ; un groupe touché ouvre son premier jour
+  function agHbHtml(week) {
+    var G = [], JL = ["", "L", "M", "M", "J", "V", "S", "D"];
+    for (var wd = 1; wd <= 7; wd++) { var sl = week[wd] || [], k = sl.map(function (x) { return x.from + "-" + x.to; }).join(","), g = G.filter(function (o) { return o.k === k; })[0]; if (g) g.j.push(wd); else G.push({ k: k, j: [wd], sl: sl }); }
+    G.sort(function (a, b) { return (a.sl.length ? 0 : 1) - (b.sl.length ? 0 : 1) || a.j[0] - b.j[0]; });
+    var who = function (j) { return j.length === 7 ? "Tous les jours" : j.length === 1 ? "Le " + JOURS[j[0] % 7] : cap1(dzJours(j, "iso")); };
+    return '<div class="card ob-c ag-hb"><div class="ag-hbh"><b>Tes créneaux habituels</b><button class="linkbtn" data-a="hbOpen">Modifier ' + I.next + "</button></div>" +
+      (G.every(function (g) { return !g.sl.length; }) ? '<span class="small">Aucun créneau sur Ten\'Up pour l\'instant.</span>' : "") +
+      G.filter(function (g) { return g.sl.length || G.some(function (o) { return o.sl.length; }); }).map(function (g) {
+        return '<button class="ag-hbg' + (g.sl.length ? "" : " off") + '" data-a="hbDay" data-v="' + g.j[0] + '" data-g="' + g.j.join(",") + '"><span class="ag-hbd">' + [1, 2, 3, 4, 5, 6, 7].map(function (d) { return '<i class="' + (g.j.indexOf(d) >= 0 ? "on" : "") + '">' + JL[d] + "</i>"; }).join("") + "</span>" +
+          "<b>" + (g.sl.length ? g.sl.map(dzSl).join(" · ") : "Pas de créneau") + "</b><small>" + esc(who(g.j)) + "</small></button>";
+      }).join("") + '<span class="small ag-hbs">Lus sur Ten\'Up · touche un groupe pour changer ses heures</span></div>';
+  }
   function agEncHtml() { // « Tes dispos », en tête de l'Agenda : alertes, créneaux habituels, ajouter
     var hbOk = NATIVE && S.tenup.linked, s = "", H = UI.hb || {};
     if (hbOk) hbLoad();
     agToursAll().forEach(function (t) { var c = agConflicts(t); if (!c.length) return; var off = c.every(function (iso) { return !(agWantDay(t, iso) || []).length; });
       s += '<button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + esc(t.name) + '</span><span class="s">' + esc((off ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(c) + (off ? ", pendant ton indispo" : "")) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button>"; });
-    if (hbOk) { var g = H.prof && H.prof.week ? T.weekGen(H.prof.week) : null;
+    var hbC = hbOk && H.prof && H.prof.week ? agHbHtml(H.prof.week) : "";
+    if (!hbOk || hbC) { /* créneaux en carte à part, au-dessus */ } // 4.106.0 (Yann, 5/12, option « groupes de jours ») : tes créneaux habituels en carte à part, au-dessus
+    else if (hbOk) { var g = null;
       s += '<button class="dz-o" data-a="hbOpen"><span class="ag-ic" style="--c:var(--gazon)">' + P_CAL + '</span><span class="grow"><span class="t">Tes créneaux habituels</span><span class="s">' + esc(g ? (g.length ? g.map(function (x) { return dzJours(x.jours, "iso") + " " + dzH(x.hd) + " – " + dzH(x.hf); }).join(" · ") : "Aucun créneau sur Ten'Up") : "Tes heures, pour tous tes tournois") + "</span></span>" + I.next + "</button>"; }
     s += '<button class="dz-o ag-add" data-a="offOpen"><span class="ag-ic" style="--c:var(--acc-ink)">' + I.plus + '</span><span class="grow"><span class="t">Une indispo ou d\'autres horaires</span><span class="s">Sur une période' + (hbOk ? " : tes tournois suivent d'un coup" : "") + "</span></span>" + I.next + "</button>";
-    return '<div class="card ob-c ag-enc">' + s + "</div>"; // 4.106.0 (Yann) : sans titre, l'onglet et les lignes suffisent
+    return hbC + '<div class="card ob-c ag-enc">' + s + "</div>"; // 4.106.0 (Yann) : sans titre, l'onglet et les lignes suffisent
   }
   function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous)
     var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o);
@@ -27571,7 +27587,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.hbd = null; UI.sheet = null; render(); },
     // 4.10 : créneaux habituels (profil Ten'Up) et indispo d'un tournoi
     hbOpen: function () { if (!S.hbSeen) { S.hbSeen = 1; save(); } UI.hbd = null; UI.sheet = { k: "hb" }; hbLoad(!!(UI.hb && UI.hb.err)); render(); },
-    hbDay: function (el) { UI.hbd = null; UI.sheet = { k: "hbd", v: el.dataset.v, back: "hb" }; render(); },
+    hbDay: function (el) { UI.hbd = null; UI.sheet = { k: "hbd", v: el.dataset.v, back: "hb" };
+      // 4.106.0 (Yann) : un groupe de jours de l'Agenda ouvre son 1er jour avec « Pareil pour » déjà coché sur les autres jours du groupe
+      var wd = +el.dataset.v, H = UI.hb; if (el.dataset.g && H && H.week) { var al = {}; el.dataset.g.split(",").map(Number).forEach(function (k) { if (k !== wd) al[k] = true; }); UI.hbd = { wd: wd, play: !!(H.week[wd] || []).length, slots: JSON.parse(JSON.stringify(H.week[wd] || [])), also: al }; }
+      render(); },
     hbPlay: function (el) { var d = UI.hbd; if (!d) return; d.play = el.dataset.v === "1";
       if (d.play && !d.slots.length) { var h = d.dz ? d.hab : (UI.hb.prof.week[d.wd] || []); d.slots = h.length ? JSON.parse(JSON.stringify(h)) : [{ from: "18:00", to: "22:00" }]; } render(); },
     hbDel: function (el) { var d = UI.hbd; if (!d) return; d.slots.splice(+el.dataset.v, 1); if (!d.slots.length) d.play = false; render(); },
