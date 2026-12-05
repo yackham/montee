@@ -2,6 +2,10 @@
 # Vérifie d'abord les minutes gratuites Codemagic du mois : rien ne part s'il n'en reste pas assez.
 name: Lancer une bêta ou la prod
 on:
+  # Lancement par Claude (API repository_dispatch : type beta, prod ou minutes ; client_payload.plateformes)
+  repository_dispatch:
+    types: [beta, prod, minutes]
+  # Lancement à la main depuis l'onglet Actions de GitHub
   workflow_dispatch:
     inputs:
       quoi:
@@ -28,4 +32,9 @@ jobs:
       - name: Vérifier les minutes puis lancer Codemagic
         env:
           CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
-        run: node scripts/release/codemagic.js "${{ inputs.quoi }}" "${{ inputs.plateformes }}"
+          QUOI: ${{ github.event.action || inputs.quoi }}
+          PLATEFORMES: ${{ github.event.client_payload.plateformes || inputs.plateformes || 'tout' }}
+        run: |
+          case "$QUOI" in beta|prod|minutes) ;; *) echo "Demande inconnue : $QUOI"; exit 1;; esac
+          case "$PLATEFORMES" in tout|ios|android) ;; *) echo "Plateformes inconnues : $PLATEFORMES"; exit 1;; esac
+          node scripts/release/codemagic.js "$QUOI" "$PLATEFORMES"
