@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.103.0",
+    VERSION: "4.103.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -821,6 +821,11 @@
   var kbField = function (el) { return el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|date|time)$/i.test(el.type))); };
   document.addEventListener("focusin", function (e) { if (kbField(e.target)) document.body.classList.add("kb"); });
   document.addEventListener("focusout", function () { setTimeout(function () { if (!kbField(document.activeElement)) document.body.classList.remove("kb"); }, 80); });
+  // 4.103.1 (Yann : « la barre d'onglets a disparu ») : iOS ne prévient pas (pas de focusout) quand le champ en cours de saisie est retiré
+  // par un nouveau rendu (recherche de Joueurs, Chercher, changement d'onglet) : la barre restait cachée pour de bon. On revérifie après
+  // chaque rendu, à la fermeture du clavier et au premier toucher : sans champ actif, plus de « kb ».
+  var kbSync = function () { var a = document.activeElement; if (document.body.classList.contains("kb") && (!kbField(a) || !a.isConnected)) document.body.classList.remove("kb"); };
+  document.addEventListener("touchstart", kbSync, { passive: true });
   // 4.4.4 (Yann) : un toucher pendant une glissade n'est pas perdu : la glissade s'arrête net et le toucher part vers ce qui est dessous
   // 4.8.0 (Yann : petits clignotements au chargement de Mes épreuves et de Ta saison) : on retient le dernier geste ;
   // une mise à jour qui arrive toute seule (synchro Ten'Up, équipes, club) ne rejoue plus l'apparition des blocs ajoutés
@@ -1095,6 +1100,7 @@
     Array.prototype.forEach.call(app.querySelectorAll('[data-a="simuLv"].on'), function (b) { var p = b.parentNode; if (p && p.scrollWidth > p.clientWidth) { var l = b.offsetLeft - p.offsetLeft - (p.clientWidth - b.offsetWidth) / 2; p.scrollLeft = Math.max(0, l); } });
     var f = app.querySelector("[data-autofocus]"); if (f) f.focus();
     if (UI.fafFocus && parts[0] === "faf") { UI.fafFocus = false; var fq = document.getElementById("ff-q"); if (fq) setTimeout(function () { fq.focus(); }, 120); }
+    setTimeout(function () { if (kbSync) kbSync(); }, 250); // 4.103.1 : un champ retiré par ce rendu ne laisse plus la barre d'onglets cachée
     if (UI.partyKey && S.celebrated !== UI.partyKey && !(SK && !(kidCur() || {}).at)) { // 4.15 : pas de fête pour ce que son 1er import trouve déjà acquis
       S.celebrated = UI.partyKey; save(); setTimeout(party, 350); }
     reviewAsk(); // 4.4.7
@@ -27855,6 +27861,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
     document.body.classList.toggle("kb-open", window.visualViewport.height < window.innerHeight * 0.78);
+    if (!document.body.classList.contains("kb-open")) kbSync();
     var a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) try { a.scrollIntoView({ block: "center" }); } catch (x) {}
   });
 
