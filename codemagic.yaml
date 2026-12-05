@@ -130,23 +130,23 @@ workflows:
         track: $PLAY_PISTE
 
   android-prod:
-    name: Montée Android → production
-    max_build_duration: 30
+    # « Mets en prod » : promeut EXACTEMENT la version testée en test fermé Alpha vers la production,
+    # sans recompiler (quelques secondes de machine).
+    name: Montée Android → production (version Alpha testée)
+    max_build_duration: 10
     instance_type: mac_mini_m2
     environment:
-      node: 20
-      java: 21
       groups:
         - montee_android
-      vars:
-        PLAY_PISTE: production
-    scripts: *android_aab
-    artifacts: *android_art
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: $PLAY_PISTE
-        # Déploiement progressif possible : rollout_fraction: 0.2 (20 % des utilisateurs)
+    scripts:
+      - name: Passer la version Alpha en production
+        script: |
+          set -e
+          google-play tracks promote-release \
+            --credentials @env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS \
+            --package-name fr.montennis.app \
+            --source-track alpha --target-track production
+          # Déploiement progressif possible : ajouter --user-fraction 0.2 (20 % des utilisateurs)
 
   ios-testflight:
     name: Montée iPhone → TestFlight
@@ -231,19 +231,30 @@ workflows:
         submit_to_testflight: false
 
   ios-appstore:
-    name: Montée iPhone → App Store (soumis à Apple)
-    max_build_duration: 60
+    # « Mets en prod » / « déploie la dernière TestFlight » : soumet à Apple EXACTEMENT le dernier
+    # build TestFlight (celui que Yann a testé), sans recompiler. Notes = Quoi de neuf.
+    name: Montée iPhone → App Store (dernier build TestFlight, soumis à Apple)
+    max_build_duration: 15
     instance_type: mac_mini_m2
     integrations: *ios_int
-    environment: *ios_env
-    scripts: *ios_ipa
-    artifacts: *ios_art
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_app_store: true
-        # AFTER_APPROVAL : en ligne dès qu'Apple valide ; MANUAL : c'est Yann qui publie dans App Store Connect
-        release_type: AFTER_APPROVAL
+    environment:
+      node: 20
+      vars:
+        APP_STORE_APPLE_ID: 6826303003
+    scripts:
+      - name: Soumettre le dernier build TestFlight à l'App Store
+        script: |
+          set -e
+          node scripts/release/notes.js release_notes.json
+          WHATS=$(python3 -c 'import json;print(json.load(open("release_notes.json"))[0]["text"])')
+          N=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          ID=$(app-store-connect builds list --app-id "$APP_STORE_APPLE_ID" --build-version-number "$N" --not-expired --processing-state VALID --json \
+            | python3 -c 'import json,sys;b=json.load(sys.stdin);print(b[0]["id"] if b else "")')
+          if [ -z "$ID" ]; then echo "Aucun build TestFlight valide (n° $N) : rien n'est soumis."; exit 1; fi
+          echo "Build TestFlight n° $N soumis à Apple"
+          # AFTER_APPROVAL : en ligne dès qu'Apple valide ; MANUAL : c'est Yann qui publie dans App Store Connect
+          app-store-connect builds submit-to-app-store "$ID" \
+            --release-type AFTER_APPROVAL --locale fr-FR --whats-new "$WHATS" --cancel-previous-submissions
 
   ios-simulator:
     name: Montée iPhone → test Appetize (simulateur, gratuit)
