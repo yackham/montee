@@ -130,23 +130,25 @@ workflows:
         track: $PLAY_PISTE
 
   android-prod:
-    # « Mets en prod » : promeut EXACTEMENT la version testée en test fermé Alpha vers la production,
-    # sans recompiler (quelques secondes de machine).
-    name: Montée Android → production (version Alpha testée)
-    max_build_duration: 10
+    # « Mets en prod » : construit Android depuis le code de la dernière bêta iOS testée
+    # (étiquette git beta-testee posée au lancement de la bêta), puis publie en production.
+    name: Montée Android → production (code de la dernière bêta testée)
+    max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
+      node: 20
+      java: 21
       groups:
         - montee_android
-    scripts:
-      - name: Passer la version Alpha en production
-        script: |
-          set -e
-          google-play tracks promote-release \
-            --credentials @env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS \
-            --package-name fr.montennis.app \
-            --source-track alpha --target-track production
-          # Déploiement progressif possible : ajouter --user-fraction 0.2 (20 % des utilisateurs)
+      vars:
+        PLAY_PISTE: production
+    scripts: *android_aab
+    artifacts: *android_art
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: $PLAY_PISTE
+        # Déploiement progressif possible : rollout_fraction: 0.2 (20 % des utilisateurs)
 
   ios-testflight:
     name: Montée iPhone → TestFlight

@@ -1,13 +1,14 @@
 // Lance les builds Codemagic d'une bêta ou d'une mise en prod, APRÈS avoir vérifié qu'il reste assez
 // de minutes gratuites Mac ce mois-ci (500 min/mois sur un compte personnel, remises à zéro le 1er).
-// Usage : CODEMAGIC_TOKEN=… node scripts/release/codemagic.js <beta|prod|minutes> [ios|android|tout]
+// Usage : CODEMAGIC_TOKEN=… node scripts/release/codemagic.js <beta|prod|minutes> [defaut|ios|android|tout] (défaut : bêta = ios, prod = tout)
 // Rien n'est lancé si les minutes ne peuvent pas être lues ou s'il n'en reste pas assez.
 const API = "https://codemagic.io";
 const TOKEN = process.env.CODEMAGIC_TOKEN, REPO = process.env.CODEMAGIC_REPO || "montee";
 const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
 const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" } };
 const COUT = { ios: 10, android: 10 }; // minutes Mac réservées avant de lancer (Yann, 6/12 : un build dure 3 à 4 min, marge de 10 min)
-const kind = process.argv[2], plat = process.argv[3] || "tout";
+const kind = process.argv[2];
+let plat = process.argv[3] || "defaut";
 const out = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n"); };
 const stop = (s) => { out("❌ " + s); process.exit(1); };
 async function get(url) { const r = await fetch(API + url, { headers: { "x-auth-token": TOKEN, accept: "application/json" } }); if (!r.ok) throw new Error(url + " → HTTP " + r.status); return r.json(); }
@@ -42,12 +43,18 @@ async function minutesDuMois(team) {
   const reste = FREE - m.tot;
   out("Minutes Mac utilisées ce mois-ci : " + m.tot + " / " + FREE + " (" + m.n + " builds, tous projets). Reste : " + reste + " min.");
   if (kind === "minutes") return;
+  // Par défaut (Yann, 6/12) : bêta = iPhone seul ; prod = les deux
+  if (!plat || plat === "defaut") plat = kind === "beta" ? "ios" : "tout";
   const plats = plat === "tout" ? ["ios", "android"] : [plat];
   const besoin = plats.reduce((s, p) => s + COUT[p], 0);
   if (reste - besoin < MARGE) stop("Pas assez de minutes gratuites : il en faut environ " + besoin + " (+ " + MARGE + " de marge), il en reste " + reste + ". Rien n'est lancé.");
+  // Prod Android : construite depuis le code de la dernière bêta (étiquette beta-testee), jamais depuis main
+  // qui a pu bouger depuis. La prod iPhone, elle, soumet le dernier build TestFlight (rien à compiler).
+  const ref = (k, p) => (k === "prod" && p === "android" ? { tag: "beta-testee" } : { branch: process.env.BRANCHE || "main" });
+  if (kind === "prod" && plats.includes("android") && !process.env.BETA_TESTEE) stop("Aucune bêta lancée par l'automatisation (étiquette beta-testee absente) : rien n'est lancé.");
   for (const p of plats) {
     const wf = WF[kind][p];
-    const r = await fetch(API + "/api/v3/apps/" + app.id + "/builds", { method: "POST", headers: { "x-auth-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify({ workflow_id: wf, branch: process.env.BRANCHE || "main" }) });
+    const r = await fetch(API + "/api/v3/apps/" + app.id + "/builds", { method: "POST", headers: { "x-auth-token": TOKEN, "content-type": "application/json" }, body: JSON.stringify(Object.assign({ workflow_id: wf }, ref(kind, p))) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) stop("Codemagic a refusé " + wf + " (HTTP " + r.status + ") " + JSON.stringify(j));
     out("✅ " + wf + " lancé : https://codemagic.io/app/" + app.id + "/build/" + j.id);
