@@ -352,7 +352,17 @@
     return { games: G, all: sum(G), last: last, before: before, drop: drop, dfFirst: dfAt ? { set: dfAt.set, no: dfAt.no } : null };
   }
 
-  var api = { replay: replay, read: read, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, baseOf: baseOf, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
+  // 4.103.0 (Yann, 5/12) : le geste → de la montre compte un SERVICE GAGNANT (pas d'échange) ; le rond « Ace ? » qui suit dit
+  // si la balle n'a pas été touchée : « 12a » dans how. « q » = la question a été posée dans ce match : sans lui, on ne sait pas
+  // (anciens matchs) et on rend null. { me, him } = aces de chacun, parmi ses services gagnants.
+  function acesOf(ev, srv0, fmt, how, bG) {
+    if (!ev || srv0 == null || !how || how.indexOf("q") < 0) return null;
+    var H = {}; how.forEach(function (x) { var m = /^(\d+)a$/.exec(String(x)); if (m) H[+m[1]] = 1; });
+    var o = { me: 0, him: 0 };
+    replay(ev, srv0, fmt || "full", bG).pts.forEach(function (p) { if (p.ace && H[p.i]) o[p.s === 0 ? "me" : "him"]++; });
+    return o;
+  }
+  var api = { replay: replay, read: read, acesOf: acesOf, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, baseOf: baseOf, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);

@@ -243,7 +243,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState 
             M.plog.append(w); M.pgi.append(M.gi)
             point(w, server: s)
         case .ace:
-            // Ace / service gagnant : point au serveur, compté sur 1re ou 2e balle
+            // Service gagnant (ace ou non : voir Live.how « Na ») : point au serveur, compté sur 1re ou 2e balle
             if M.isBreakPoint { M.stats[s].bpFaced += 1; M.stats[s].bpSaved += 1 }
             M.stats[s].pts += 1
             if M.second {
@@ -254,7 +254,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState 
                 M.stats[s].aces1 = (M.stats[s].aces1 ?? 0) + 1
             }
             M.second = false
-            M.last = "Ace"
+            M.last = "Service gagnant"
             M.plog.append(s); M.pgi.append(M.gi)
             point(s, server: s)
         }

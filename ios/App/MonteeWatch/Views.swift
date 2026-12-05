@@ -1286,7 +1286,7 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 7) {
                 SectionLabel(t: "COMMENT TU COMPTES ?")
                 ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Deux boutons, juste le score", on: !d.adv) { d.adv = false }
-                ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes, aces, stats de service", on: d.adv) { d.adv = true }
+                ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes, services gagnants, aces", on: d.adv) { d.adv = true }
                 SectionLabel(t: "LE MATCH").padding(.top, 4)
                 Segmented(a: "Homologué", b: "Libre", first: d.hom) { d.hom = $0 }
                 Text(d.hom ? "Compte pour ton classement" : "Sans effet sur ton classement")
@@ -1628,7 +1628,7 @@ struct GuidedWarm: View {
 
 // MARK: - Pendant le match (3.34)
 // Plus de pages à faire glisser : l'écran de score seul, ↶ en bas à gauche, ••• en bas à droite.
-// Deux façons de compter : simple (boutons Moi / Lui) ou avancé (gestes ↓ toi, ↑ lui, ← faute, → ace).
+// Deux façons de compter : simple (boutons Moi / Lui) ou avancé (gestes ↓ toi, ↑ lui, ← faute, → service gagnant).
 
 struct MatchView: View {
     @ObservedObject var vm = MatchVM.shared
@@ -1723,8 +1723,8 @@ struct SideHint: View {
     var body: some View {
         HStack(spacing: 2) {
             if left { chevron }
-            Text(text).font(.fig(size: 11, weight: .heavy)).kerning(0.6).foregroundColor(color)
-                .fixedSize().rotationEffect(.degrees(left ? -90 : 90)).frame(width: 12, height: 96)
+            Text(text).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(color)
+                .fixedSize().rotationEffect(.degrees(left ? -90 : 90)).frame(width: 12, height: 124)
             if !left { chevron }
         }
         .accessibilityHidden(true)
@@ -1829,7 +1829,7 @@ struct ScoreLine: View {
     }
 }
 
-/// Mode avancé : on glisse vers celui qui gagne le point ; faute à gauche, ace à droite
+/// Mode avancé : on glisse vers celui qui gagne le point ; faute à gauche, service gagnant à droite
 struct AdvScore: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
@@ -1847,8 +1847,9 @@ struct AdvScore: View {
                 .padding(.bottom, 6) // 3.35 : de l'air avant la rangée ↶ / photo / •••
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 4.103 (Yann, 5/12) : → = service gagnant (pas d'échange) ; l'ace se précise ensuite dans le rond
         .overlay(alignment: .leading) { SideHint(text: M.second ? "DOUBLE FAUTE" : "FAUTE", color: .terre, left: true) }
-        .overlay(alignment: .trailing) { SideHint(text: "ACE", color: .balle, left: false) }
+        .overlay(alignment: .trailing) { SideHint(text: "SERVICE GAGNANT", color: .balle, left: false) }
         .background(
             RadialGradient(colors: [Color.terre.opacity(M.second ? 0.24 : 0), .clear], center: .leading, startRadius: 0, endRadius: 120)
         )
@@ -1861,7 +1862,7 @@ struct AdvScore: View {
                 } else if dx < 0 {
                     vm.tap(.fault)                            // ← faute (2e faute = double faute)
                 } else {
-                    vm.tap(.ace)                              // → ace / service gagnant : point au serveur
+                    vm.tap(.ace)                              // → service gagnant : point au serveur (« Ace ? » ensuite)
                 }
             }
         )
@@ -1869,6 +1870,7 @@ struct AdvScore: View {
         .accessibilityAction(named: "Point pour toi") { vm.tap(.me) }
         .accessibilityAction(named: Text("Point pour " + hw(vm.her, "lui", "elle"))) { vm.tap(.him) }
         .accessibilityAction(named: "Faute") { vm.tap(.fault) }
+        .accessibilityAction(named: "Service gagnant") { vm.tap(.ace) }
     }
 }
 
@@ -2023,7 +2025,7 @@ struct ModeView: View {
             VStack(spacing: 8) {
                 Text("Façon de compter").font(.fig(size: 15, weight: .heavy))
                 ModeOption(icon: "hand.tap.fill", t: "Simple", s: "Deux boutons, juste le score", on: !d.adv) { d.adv = false; dismiss() }
-                ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes et aces", on: d.adv) { d.adv = true; dismiss() }
+                ModeOption(icon: "arrow.up.arrow.down", t: "Avancé", s: "Gestes · fautes, services gagnants", on: d.adv) { d.adv = true; dismiss() }
                 Text("Le score ne bouge pas. Les stats de service ne comptent qu'en avancé.")
                     .font(.fig(size: 11, weight: .semibold)).foregroundColor(.secondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2325,19 +2327,23 @@ struct ChangeView: View {
 /// 4.101.1 (Yann, 5/12, maquette v2 validée : « le gros rond au centre, c'est très bien ») : une seule touche par point.
 /// Ton point : « Coup gagnant » (w) ; son point : « Faute directe » (f, la tienne). Un rond au centre, toujours au même endroit,
 /// tout l'écran le valide. Rien touché en 3 s = point normal (faute provoquée), rien n'est noté. Glisser = point suivant.
+/// 4.103 (Yann, 5/12, maquette validée) : après un service gagnant (→), même rond « Ace ? » (a) ; rien touché = service gagnant.
 struct HowView: View {
     let M: MatchState
     @ObservedObject var vm = MatchVM.shared
     var body: some View {
         let l = vm.live
         let i = l?.howAsk ?? -1
-        let mine = l?.howDone.map { $0.hasPrefix("m") } ?? (i >= 0 && i < (l?.ev.count ?? 0) && l?.ev[i] == .me)
+        let ace = l?.howDone.map { $0.hasSuffix("a") } ?? (i >= 0 && i < (l?.ev.count ?? 0) && l?.ev[i] == .ace)
+        // ton point (ou ton service gagnant : le dernier point du journal est le tien)
+        let mine = l?.howDone.map { $0.hasPrefix("m") } ?? (ace ? M.plog.last == 0 : (i >= 0 && i < (l?.ev.count ?? 0) && l?.ev[i] == .me))
         let col: Color = mine ? .gazon : .terre
         let done = l?.howDone != nil
-        let label = mine ? "Coup gagnant" : "Faute directe"
+        let label = ace ? (done ? "Ace" : "Ace ?") : (mine ? "Coup gagnant" : "Faute directe")
+        let key = ace ? "a" : (mine ? "w" : "f")
         VStack(spacing: 4) {
             HStack {
-                Text(mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE")).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
+                Text(ace ? (mine ? "TON SERVICE" : "SON SERVICE") : (mine ? "POINT POUR TOI" : "POINT POUR " + hw(vm.her, "LUI", "ELLE"))).font(.fig(size: 10, weight: .heavy)).kerning(0.5).foregroundColor(col)
                     .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(col.opacity(0.16)))
                 Spacer()
                 Text(ptsText).font(.fig(size: 12.5, weight: .heavy)).foregroundColor(.secondary).monospacedDigit()
@@ -2352,18 +2358,18 @@ struct HowView: View {
                 }
                 VStack(spacing: 3) {
                     if done { Image(systemName: "checkmark").font(.fig(size: 18, weight: .heavy)) }
-                    else { Circle().fill(col).frame(width: 10, height: 10) }
-                    Text(label).font(.fig(size: 16, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    else { Circle().fill(ace ? Color.balle : col).frame(width: 10, height: 10) }
+                    Text(label).font(.fig(size: ace ? 22 : 16, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                     if !done { Text("touche l'écran").font(.fig(size: 10.5, weight: .semibold)).opacity(0.75) }
                 }
                 .foregroundColor(done ? .black : .white)
                 .frame(width: 106, height: 106)
-                .background(Circle().fill(done ? col : Color.card))
+                .background(Circle().fill(done ? (ace ? Color.balle : col) : Color.card))
             }
             .frame(width: 124, height: 124)
             Spacer(minLength: 0)
             ZStack {
-                Text(done ? "Noté" : "Sinon : point normal").font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
+                Text(done ? "Noté" : (ace ? "Sinon : service gagnant" : "Sinon : point normal")).font(.fig(size: 10.5, weight: .semibold)).foregroundColor(.secondary)
                 // 4.68 (Yann) : un point donné par erreur s'annule tout de suite, sans attendre les 3 secondes
                 if !done { HStack { CornerButton(icon: "arrow.uturn.backward") { vm.undo() }.accessibilityLabel("Annuler ce point"); Spacer() } }
             }
@@ -2371,9 +2377,9 @@ struct HowView: View {
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { if !done { vm.setHow(mine ? "w" : "f") } }   // tout l'écran valide le rond : rien à viser
+        .onTapGesture { if !done { vm.setHow(key) } }   // tout l'écran valide le rond : rien à viser
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text(label)) { if !done { vm.setHow(mine ? "w" : "f") } }
+        .accessibilityAction(named: Text(ace ? "Ace" : label)) { if !done { vm.setHow(key) } }
         .gesture(DragGesture(minimumDistance: 18).onEnded { g in
             guard !done else { return }
             let dx = g.translation.width, dy = g.translation.height

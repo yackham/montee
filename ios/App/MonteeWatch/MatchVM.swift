@@ -56,6 +56,7 @@ struct Live: Codable {
     var feelG: [String: Int]? = nil
     /// 4.68 (Yann, 1/12, maquette 2 validée) : comment le point s'est joué, « indice dans ev » + « w » (coup gagnant du gagnant du point)
     /// ou « f » (faute directe de celui qui le perd). Rien touché en 3 s = faute provoquée, rien n'est noté.
+    /// 4.103 : « 12a » = le service gagnant du point 12 était un ace ; « q » = la question « Ace ? » a été posée dans ce match.
     var how: [String]? = nil
     var howAsk: Int? = nil      // le point dont on demande « Comment ? » (écran plein, 3 s)
     var howDone: String? = nil  // le choix qui vient d'être fait (« Noté », une demi-seconde)
@@ -368,11 +369,14 @@ final class MatchVM: ObservableObject {
         let M = replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base)
         if M.winner != nil { l.t1 = Date() }
         if M.change { l.changeAt = Date(); pickCue(M, &l) }
-        // 4.68 : point joué (pas un ace ni une double faute) : « Comment ? » 3 secondes, sauf si tu l'as éteint
+        // 4.68 : point joué (pas une double faute) : « Comment ? » 3 secondes, sauf si tu l'as éteint
+        // 4.103 (Yann, 5/12) : après un service gagnant (→), le même rond demande « Ace ? »
         l.howDone = nil
-        if (e == .me || e == .him) && M.winner == nil && Draft.shared.howOn {
+        if (e == .me || e == .him || e == .ace) && M.winner == nil && Draft.shared.howOn {
             let i = l.ev.count - 1
             l.howAsk = i
+            // « q » : la montre a posé la question « Ace ? » dans ce match ; l'iPhone sait alors que 0 ace veut dire 0 (pas « inconnu »)
+            if e == .ace, !(l.how ?? []).contains("q") { l.how = (l.how ?? []) + ["q"] }
             DispatchQueue.main.asyncAfter(deadline: .now() + MatchVM.howWindow) { [weak self] in
                 guard let self = self, var x = self.live, x.howAsk == i else { return }
                 x.howAsk = nil; self.live = x; self.save()
@@ -398,12 +402,15 @@ final class MatchVM: ObservableObject {
     }
 
     /// 4.68 (maquette 2) : « Comment ? » : k = « w » coup gagnant, « f » faute directe ; une demi-seconde « Noté », puis le score
+    /// 4.103 : k = « a » ace (le service gagnant n'a pas été touché) ; le point va au serveur
     static let howWindow: Double = 3
     func setHow(_ k: String) {
         guard var l = live, let i = l.howAsk, i == l.ev.count - 1 else { return }
         var h = (l.how ?? []).filter { Int($0.dropLast()) != i }
         h.append("\(i)" + k)
-        l.how = h; l.howAsk = nil; l.howDone = (l.ev[i] == .me ? "m" : "l") + k   // « m »/« l » : à qui le point
+        // « m »/« l » : à qui le point (après un service gagnant : au serveur, le dernier point du journal)
+        let me = l.ev[i] == .ace ? replay(srv0: l.srv0, fmt: l.fmt, ev: l.ev, base: l.base).plog.last == 0 : l.ev[i] == .me
+        l.how = h; l.howAsk = nil; l.howDone = (me ? "m" : "l") + k
         live = l
         save()
         buzz(.retry)   // une vibration à part, différente de celle du point
