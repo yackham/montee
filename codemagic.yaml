@@ -130,7 +130,9 @@ workflows:
         track: $PLAY_PISTE
 
   android-prod:
-    name: Montée Android → production
+    # « Mets en prod » : construit Android depuis le code de la dernière bêta iOS testée
+    # (étiquette git beta-testee posée au lancement de la bêta), puis publie en production.
+    name: Montée Android → production (code de la dernière bêta testée)
     max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
@@ -231,19 +233,30 @@ workflows:
         submit_to_testflight: false
 
   ios-appstore:
-    name: Montée iPhone → App Store (soumis à Apple)
-    max_build_duration: 60
+    # « Mets en prod » / « déploie la dernière TestFlight » : soumet à Apple EXACTEMENT le dernier
+    # build TestFlight (celui que Yann a testé), sans recompiler. Notes = Quoi de neuf.
+    name: Montée iPhone → App Store (dernier build TestFlight, soumis à Apple)
+    max_build_duration: 15
     instance_type: mac_mini_m2
     integrations: *ios_int
-    environment: *ios_env
-    scripts: *ios_ipa
-    artifacts: *ios_art
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_app_store: true
-        # AFTER_APPROVAL : en ligne dès qu'Apple valide ; MANUAL : c'est Yann qui publie dans App Store Connect
-        release_type: AFTER_APPROVAL
+    environment:
+      node: 20
+      vars:
+        APP_STORE_APPLE_ID: 6826303003
+    scripts:
+      - name: Soumettre le dernier build TestFlight à l'App Store
+        script: |
+          set -e
+          node scripts/release/notes.js release_notes.json
+          WHATS=$(python3 -c 'import json;print(json.load(open("release_notes.json"))[0]["text"])')
+          N=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
+          ID=$(app-store-connect builds list --app-id "$APP_STORE_APPLE_ID" --build-version-number "$N" --not-expired --processing-state VALID --json \
+            | python3 -c 'import json,sys;b=json.load(sys.stdin);print(b[0]["id"] if b else "")')
+          if [ -z "$ID" ]; then echo "Aucun build TestFlight valide (n° $N) : rien n'est soumis."; exit 1; fi
+          echo "Build TestFlight n° $N soumis à Apple"
+          # AFTER_APPROVAL : en ligne dès qu'Apple valide ; MANUAL : c'est Yann qui publie dans App Store Connect
+          app-store-connect builds submit-to-app-store "$ID" \
+            --release-type AFTER_APPROVAL --locale fr-FR --whats-new "$WHATS" --cancel-previous-submissions
 
   ios-simulator:
     name: Montée iPhone → test Appetize (simulateur, gratuit)
