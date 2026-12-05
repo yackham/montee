@@ -33,6 +33,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Montée enregistre dans tes Photos l'image que tu choisis de garder (victoire, tournoi, carte du mois). Elle ne lit pas tes photos.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Montée ajoute les dates de tes matchs dans le calendrier que tu choisis. Elle n'utilise pas tes autres rendez-vous et rien n'est envoyé ailleurs.</string>
 	<key>NSCalendarsUsageDescription</key>
