@@ -8875,6 +8875,24 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tcar-w .tcar-hd .small { color: var(--page-muted); }
 .te2-b.lead small, .te2-b.lead .te2-more { color: var(--ink); }
 
+/* 4.101.0 (Yann, 5/12) : « D'où viennent tes points » (fiche du match, noté à la montre) : barre en 3 parts, légende, un toucher ouvre le détail */
+.hwx-enc { padding-bottom: 6px; }
+.hwx-p { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: var(--ink); font: inherit; }
+.hwx-h { display: flex; align-items: center; gap: 8px; }
+.hwx-h b { font-size: 15px; } .hwx-h small { margin-left: auto; font-family: Sora, sans-serif; font-weight: 700; font-size: 15px; color: var(--ink); }
+.hwx-h .acr-go { margin-left: 0; }
+.hwx-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); gap: 2px; }
+.hwx-bar i { display: block; height: 100%; min-width: 0; }
+.hwx-bar i:last-child { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.hwx-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.hwx-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: color-mix(in srgb, var(--ink) 14%, transparent); vertical-align: 0; }
+.hwx-leg b { color: var(--ink); font-family: Sora, sans-serif; }
+.hwx .kw-p { margin-top: 12px; }
+.nm2-bars.hwx-tr::before { display: none; }
+.nm2-bars.hwx-tr { align-items: flex-end; border-bottom: 1px solid var(--line); }
+.nm2-bars.hwx-tr .nm2-b i { bottom: 0; max-height: 100%; }
+
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
