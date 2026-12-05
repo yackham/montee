@@ -21004,12 +21004,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var G = [], JL = ["", "L", "M", "M", "J", "V", "S", "D"];
     for (var wd = 1; wd <= 7; wd++) { var sl = week[wd] || [], k = sl.map(function (x) { return x.from + "-" + x.to; }).join(","), g = G.filter(function (o) { return o.k === k; })[0]; if (g) g.j.push(wd); else G.push({ k: k, j: [wd], sl: sl }); }
     G.sort(function (a, b) { return (a.sl.length ? 0 : 1) - (b.sl.length ? 0 : 1) || a.j[0] - b.j[0]; });
-    var who = function (j) { return j.length === 7 ? "Tous les jours" : j.length === 1 ? "Le " + JOURS[j[0] % 7] : cap1(dzJours(j, "iso")); };
     return '<div class="card ob-c ag-hb"><div class="ag-hbh"><b>Tes créneaux habituels</b><button class="linkbtn" data-a="hbOpen">Modifier ' + I.next + "</button></div>" +
       (G.every(function (g) { return !g.sl.length; }) ? '<span class="small">Aucun créneau sur Ten\'Up pour l\'instant.</span>' : "") +
       G.filter(function (g) { return g.sl.length || G.some(function (o) { return o.sl.length; }); }).map(function (g) {
         return '<button class="ag-hbg' + (g.sl.length ? "" : " off") + '" data-a="hbDay" data-v="' + g.j[0] + '" data-g="' + g.j.join(",") + '"><span class="ag-hbd">' + [1, 2, 3, 4, 5, 6, 7].map(function (d) { return '<i class="' + (g.j.indexOf(d) >= 0 ? "on" : "") + '">' + JL[d] + "</i>"; }).join("") + "</span>" +
-          "<b>" + (g.sl.length ? g.sl.map(dzSl).join(" · ") : "Pas de créneau") + "</b><small>" + esc(who(g.j)) + "</small></button>";
+          "<b>" + (g.sl.length ? g.sl.map(dzSl).join(" · ") : "Pas de créneau") + "</b></button>"; // 4.106.0 (Yann) : les pastilles disent déjà les jours
       }).join("") + '<span class="small ag-hbs">Lus sur Ten\'Up · touche un groupe pour changer ses heures</span></div>';
   }
   function agEncHtml() { // « Tes dispos », en tête de l'Agenda : alertes, créneaux habituels, ajouter
