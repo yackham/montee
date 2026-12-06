@@ -14065,7 +14065,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // la famille (et le jour) en couleur dans le pied. Une couleur par famille : ta tête et ta routine = bleu de la courbe Mental, ton dernier match = celui de Forme.
   var AHC_F = { "Ta tête": ["bl", '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'], "Ton objectif": ["ok", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'],
     "Ton dernier match": ["fo", '<path d="M4 18l5-6 4 3 7-9"/>'], "Ta routine": ["bl", '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'] };
-  function ahItem(x) { var f = AHC_F[x.k] || AHC_F["Ta tête"], lead = x.h && x.h !== x.t ? "<b>" + esc(cap1(x.t)) + ".</b> " : "";
+  function ahItem(x) { var f = AHC_F[x.k] || AHC_F["Ta tête"], lead = x.h && x.h !== x.t && x.t.toLowerCase().indexOf(x.h.toLowerCase()) !== 0 ? esc(cap1(x.t)) + ". " : ""; // 4.107.1 (Yann, 6/12) : sans gras, et pas de consigne qui redit le titre
     return '<button class="ahc-i f-' + f[0] + '" data-a="ahGo" data-v="' + esc(x.v) + '"><span class="ahc-h"><span class="ahc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + f[1] + "</svg></span><b>" + esc(x.h || x.t) + "</b></span><span class=\"ahc-p\">" + lead + x.d + '</span><span class="ahc-f"><span>' + esc(x.k) + (x.j ? " · " + esc(lc1(x.j)) : "") + '</span><span class="ahc-go" aria-hidden="true">' + I.next + "</span></span></button>"; }
   function ahHome(c) {
     var L = []; try { L = ahList(c); } catch (e) {} if (!L.length) return "";

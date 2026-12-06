@@ -8777,23 +8777,24 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ahc-i { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 16px 16px 12px; color: var(--ink); font: inherit; cursor: pointer; }
 .ahc-h { display: flex; gap: 8px; align-items: flex-start; }
 .ahc-i { --fc: var(--bleu3); }
-.ahc-i.f-ok { --fc: var(--n-ok); } .ahc-i.f-fo { --fc: var(--hacc3); }
+.ahc-i.f-ok { --fc: var(--n-ok, var(--gazon)); } .ahc-i.f-fo { --fc: var(--hacc3); }
 .ahc-h { gap: 10px; align-items: center; }
 .ahc-ico { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--fc) 20%, transparent); color: var(--fc); }
 .ahc-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ahc-h b { font-size: 17px; line-height: 1.25; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ahc-f > span:first-child { color: color-mix(in srgb, var(--fc) 60%, var(--ink)); font-weight: 700; } /* teinte de la famille, assez foncée pour l'AA dans les thèmes clairs */
-.ahc-l .ahc-p > b { font-size: inherit; line-height: inherit; font-weight: 700; color: var(--ink); }
-.ahc-p { display: block; margin-top: 6px; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
-.ahc-p em, .ahc-p b { font-style: normal; font-weight: 700; color: var(--ink); }
+/* 4.107.1 (Yann, 6/12 : « trop de gras, moins lisible que Bevel ») : texte des conseils sans gras, un ton sous l'encre ; dans la feuille, une carte par conseil */
+.ahc-p { display: block; color: color-mix(in srgb, var(--ink) 80%, transparent); font-size: 15px; line-height: 1.5; margin-top: 8px; }
+.ahc-p em, .ahc-p b { font-style: normal; font-weight: 400; color: inherit; }
+.ahc-f > span:first-child { font-weight: 600; }
+.kp-enc.ahc-l { background: none; padding: 0; }
+.ahc-l .ahc-i { background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: 22px; padding: 16px 16px 12px; margin-top: 12px; }
+.ahc-l .ahc-i + .ahc-i { border-top: 0; }
 .ahc-f { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 .ahc-go { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--balle-soft); color: var(--ink); }
 .ahc-go svg { width: 16px; height: 16px; }
 .ahc-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 36px; margin: 6px auto 0; padding: 0 14px; border-radius: 99px; background: var(--card); border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--ink); }
 .ahc-more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ahc-l { padding: 0 14px; }
-.ahc-l .ahc-i { padding: 14px 0 10px; }
-.ahc-l .ahc-i + .ahc-i { border-top: 1px solid var(--line); }
 .ahc-n { margin: 12px 4px 0; }
 /* 4.99.4 (Yann, maquette validée 4/12) : Courbes, forme et mental en grand chiffre + repère + mini-courbe (plage normale en fond) */
 .cb-r.cbk { padding: 14px 0; gap: 10px; }
