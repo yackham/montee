@@ -4,7 +4,7 @@ name: Lancer une bêta ou la prod
 on:
   # Lancement par Claude (API repository_dispatch : type beta, prod ou minutes ; client_payload.plateformes)
   repository_dispatch:
-    types: [beta, prod, minutes]
+    types: [beta, prod, minutes, aab]
   # Lancement à la main depuis l'onglet Actions de GitHub
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ on:
         required: true
         default: beta
         type: choice
-        options: [beta, prod, minutes]
+        options: [beta, prod, minutes, aab]
       plateformes:
         description: "defaut (bêta = iPhone seul, prod = les deux), tout, ios ou android"
         required: true
@@ -54,7 +54,7 @@ jobs:
           CODEMAGIC_REPO: ${{ github.event.client_payload.app || inputs.app || 'montee' }}
         run: |
           case "$CODEMAGIC_REPO" in montee|vitre) ;; *) echo "App inconnue : $CODEMAGIC_REPO"; exit 1;; esac
-          case "$QUOI" in beta|prod|minutes) ;; *) echo "Demande inconnue : $QUOI"; exit 1;; esac
+          case "$QUOI" in beta|prod|minutes|aab) ;; *) echo "Demande inconnue : $QUOI"; exit 1;; esac
           case "$PLATEFORMES" in defaut|tout|ios|android) ;; *) echo "Plateformes inconnues : $PLATEFORMES"; exit 1;; esac
           node scripts/release/codemagic.js "$QUOI" "$PLATEFORMES"
       - name: Retenir le code de cette bêta (la prod Android partira de là)
