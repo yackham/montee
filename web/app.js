@@ -16827,7 +16827,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var oe = oppEffIdx(m); if (oe == null || oe < o) oe = o;
       byRank[o] = byRank[o] || { o: o, v: 0, d: 0, e: 0, rz: 0, rzD: 0, ms: [] };
       if (m.result === "V" || m.result === "D") byRank[o].ms.push(m);
-      byRank[o].e += expM(oe); if (oe > o) { if (oppRose(m)) byRank[o].rz++; else byRank[o].up = (byRank[o].up || 0) + 1; risenN++; if (m.result === "D") byRank[o].rzD++; }
+      byRank[o].e += expM(oe);
+      // 4.107.1 (testeur : « 1 seul sur les 4 est monté ») : « monté depuis » = classement OFFICIEL plus haut (oppRose), jamais le niveau estimé
+      if (oe > o) { var rs = oppRose(m); if (rs) byRank[o].rz++; else byRank[o].up = (byRank[o].up || 0) + 1; risenN++; if (m.result === "D") { if (rs) byRank[o].rzD++; else byRank[o].upD = (byRank[o].upD || 0) + 1; } }
       if (m.result === "V") byRank[o].v++; else if (m.result === "D") byRank[o].d++;
     });
     if (!byRank[c.cur] && c.cur >= 0) byRank[c.cur] = { o: c.cur, v: 0, d: 0, e: 0, rz: 0, rzD: 0, ms: [] };
@@ -21322,8 +21324,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (weak) L.push({ w: 3, ic: "!", c: "var(--terre)", t: "Point faible : " + lab(weak.o) + " · " + weak.v + " sur " + n(weak), s: weak.rz || weak.up ? "Parmi ces " + lab(weak.o) + riseNote(weak.rz, weak.up).replace(" (dont ", " : ").replace(/\)$/, "") + ". En les comptant à leur vrai niveau, un " + lab(cur) + " en gagne " + ex(weak) + "." : "Un " + lab(cur) + " en gagne " + ex(weak) + "." });
     // 3.39.1 : une contre-perf = toute défaite contre un moins bien classé (comme la FFT) ; on détaille par classement
     var cp = low.filter(function (r) { return r.d > 0; }).sort(function (a, b) { return b.o - a.o; }), cpn = cp.reduce(function (s, r) { return s + r.d; }, 0);
-    var cpz = cp.reduce(function (s, r) { return s + (r.rzD || 0); }, 0);
-    if (cpn) L.push({ w: 2, ic: "↓", c: "var(--terre)", t: (cpn > 1 ? cpn + " contre-perfs" : "1 contre-perf") + " sur 12 mois", s: cp.map(function (r) { return r.d + " contre " + (r.d > 1 ? "des " : "un ") + lab(r.o); }).join(", ").replace(/, ([^,]*)$/, " et $1") + "." + (cpz ? " Dont " + cpz + " contre " + (cpz > 1 ? "des joueurs montés" : "un joueur monté") + " depuis." : "") });
+    var cpz = cp.reduce(function (s, r) { return s + (r.rzD || 0); }, 0), cpu = cp.reduce(function (s, r) { return s + (r.upD || 0); }, 0);
+    var cpN = (cpz ? [cpz + " contre " + (cpz > 1 ? "des joueurs montés" : "un joueur monté") + " depuis"] : []).concat(cpu ? [cpu + " contre " + (cpu > 1 ? "des joueurs plus forts que leur classement" : "un joueur plus fort que son classement")] : []);
+    if (cpn) L.push({ w: 2, ic: "↓", c: "var(--terre)", t: (cpn > 1 ? cpn + " contre-perfs" : "1 contre-perf") + " sur 12 mois", s: cp.map(function (r) { return r.d + " contre " + (r.d > 1 ? "des " : "un ") + lab(r.o); }).join(", ").replace(/, ([^,]*)$/, " et $1") + "." + (cpN.length ? " Dont " + cpN.join(" et ") + "." : "") });
     if (eq && n(eq) >= 3) { var re = eq.v - exp(eq) * n(eq); L.push({ w: 1, ic: "=", c: "var(--bleu3)", t: "Ton classement (" + lab(cur) + ") : " + eq.v + " sur " + n(eq), s: re >= 1 ? "Mieux que la moyenne : tu as le niveau." : re <= -1 ? "Un peu en dessous de la moyenne." : "Dans la norme." }); }
     var un = up.v + up.d;
     if (un) L.push({ w: 1.5, ic: "↑", c: up.v >= up.e + 1 ? "var(--gazon)" : "var(--bleu3)", t: "Mieux classés : " + up.v + " sur " + un, s: up.v ? (up.v >= up.e + 1 ? "Au-dessus de la moyenne : ta montée est à portée." : "Chaque perf rapproche ta montée.") : "C'est là que se jouera ta montée." });
