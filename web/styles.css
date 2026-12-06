@@ -8787,6 +8787,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ahc-p { display: block; color: color-mix(in srgb, var(--ink) 80%, transparent); font-size: 15px; line-height: 1.5; margin-top: 8px; }
 .ahc-p em, .ahc-p b { font-style: normal; font-weight: 400; color: inherit; }
 .ahc-f > span:first-child { font-weight: 600; }
+.ahc-l .ahc-f > span:first-child { color: color-mix(in srgb, var(--fc) 50%, var(--ink)); } /* 4.107.2 : sur la carte en relief de la feuille, AA en Moquette */
 .kp-enc.ahc-l { background: none; padding: 0; }
 /* 4.107.1 (Yann, 6/12, maquette B « façon Bevel ») : RELIEF des cartes à mettre en évidence (conseils d'Ace + la carte en vedette de l'écran) :
    un peu plus claire en haut, un reflet qui s'efface vers le bas (pas un contour : il disparaît avant le milieu), une ombre douce dessous. */
