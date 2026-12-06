@@ -8933,6 +8933,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ag-hbs { display: block; margin-top: 4px; }
 /* 4.106.1 : onglets de l'Agenda posés sur le ciel du thème Crépuscule : le rail reste translucide mais assombri (contraste AA). */
 :root[data-skin="crep"] .screen > .seg.ag-seg:not(.res):not(.mini) { background: color-mix(in srgb, var(--bg) 45%, transparent); }
+/* 4.106.3 (Yann, 6/12 : « une marge chelou » sous les boutons) : une feuille à actions fixées (sh-dock) n'a plus de marge du bas, le dock la porte déjà (marge de l'iPhone comprise), comme sh-lock */
+.sheet:has(> .sh-dock) { padding-bottom: 0; }
 .pm-two { display: flex; flex-wrap: wrap; gap: 8px; } .pm-two .btn { flex: 1 1 0; width: auto; min-width: max-content; } /* côte à côte, l'un sous l'autre si le texte agrandi ne tient plus */
 .pm-two .btn { white-space: nowrap; padding: 0 10px; font-size: 15px; }
 .tq-sheet .sh-dock .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .tq-sheet .sh-dock .btn svg { width: 18px; height: 18px; flex: none; }
