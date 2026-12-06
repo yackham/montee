@@ -8933,6 +8933,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ag-hbs { display: block; margin-top: 4px; }
 /* 4.106.1 : onglets de l'Agenda posés sur le ciel du thème Crépuscule : le rail reste translucide mais assombri (contraste AA). */
 :root[data-skin="crep"] .screen > .seg.ag-seg:not(.res):not(.mini) { background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.pm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pm-two.one { grid-template-columns: 1fr; }
+.pm-two .btn { white-space: nowrap; padding: 0 10px; font-size: 15px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.106.1",
+    VERSION: "4.106.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6016,6 +6016,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 3.45 : programmer un match de poule : date et heure en saisie directe, « Retirer la date » (jamais supprimer le joueur)
   // 3.46.2 (Yann) : en indivs, qui reçoit ? (chez toi / chez lui)
+  // 4.106.2 (Yann, 6/12 : « c'est con de devoir scroller pour avoir accès au bouton voir la poule ») : actions fixées en bas de la feuille,
+  // le score en grand, puis Préparer le match et Voir la poule côte à côte (maquette A)
+  function pmDock(x, scB) { var pr = x.tid ? '<button class="btn soft" data-a="plOpen" data-v="' + esc(x.tid) + '">Préparer le match</button>' : "";
+    return '<div class="sh-dock">' + scB + '<div class="pm-two' + (pr ? "" : " one") + '">' + pr + '<button class="btn soft" data-a="pmPool">Voir la poule</button></div></div>'; }
   function hostLab(x) { return x && x.host === "me" ? "chez toi" : x && x.host === "him" ? "chez lui" : ""; }
   var HOME_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
   function plSchedSheet(t) {
@@ -6043,8 +6047,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="tq-rs-who">' + (rk ? '<span class="rk-tag">' + esc(rk) + "</span> · " : "") + esc(t.name || "Ta poule") + "</span>" +
       '<div class="tq-enc">' + rows + "</div>" +
       (plan.length ? '<div class="tq-enc pm-plan"><span class="eyebrow">Ton plan en ' + plural(plan.length, "point", "points") + "</span>" + plan.map(function (z, j) { return '<div class="dx-pl' + (j ? "" : " f") + '"><i>' + (j + 1) + "</i><span><b>" + esc(z.t) + "</b>" + (z.s ? "<small>" + esc(z.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
-      (past ? scB : "") + (x.tid ? '<button class="btn soft" data-a="plOpen" data-v="' + esc(x.tid) + '">Préparer le match</button>' : "") + (past ? "" : scB) +
-      '<button class="linkbtn" data-a="pmPool" style="align-self:center">Voir la poule</button></div>';
+      pmDock(x, scB) + "</div>";
   }
   // 4.22.0 (Yann) : « Ton résultat » : Victoire / Défaite puis le score set par set (facultatif), le même sélecteur que la saisie d'un match
   // 4.22.0 (Yann : « pas joli la restitution ») : le score fini se lit comme sur Ton chemin (tableau d'arbitre), un seul « Modifier »
@@ -27942,7 +27945,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (dy > 110 || fast) {
         t.style.transition = "transform .18s ease-in"; t.style.transform = "translateY(100%)"; haptic("light");
         // 3.44.3 : la feuille d'un tour (UI.trR) se fermait à l'écran mais restait ouverte (fond flou bloqué)
-        setTimeout(function () { if (UI.menu) { UI.menu = false; render(); } else if (UI.sheet) { UI.sheet = null; render(); } else if (UI.trR) { UI.trR = null; UI.trHits = null; render(); } else if (UI.plSched != null) { UI.plSched = null; UI.plHost = null; render(); } else { t.style.transition = ""; t.style.transform = ""; } }, 170);
+        setTimeout(function () { if (UI.menu) { UI.menu = false; render(); } else if (UI.sheet) { UI.sheet = null; render(); } else if (UI.trR) { UI.trR = null; UI.trHits = null; render(); } else if (UI.plSched != null) { UI.plSched = null; UI.plHost = null; render(); } else { var sbg = t.previousElementSibling; /* 4.106.2 (Yann, 6/12 : « la modale réapparaît ») : la feuille de match (et toute feuille à voile) glissait hors de l'écran sans être fermée, puis revenait : on passe par l'action de son voile, comme le bouton retour */ if (sbg && sbg.classList.contains("sheet-bg") && sbg.dataset.a && A[sbg.dataset.a]) { var fev = { preventDefault: function () {}, stopPropagation: function () {}, target: sbg }; CUR_ACT = { a: sbg.dataset.a, el: sbg, ev: fev }; A[sbg.dataset.a](sbg, fev); } else { t.style.transition = ""; t.style.transform = ""; } } }, 170);
       } else { t.style.transition = "transform .2s ease"; t.style.transform = ""; }
       dy = 0;
     }, { passive: true });
