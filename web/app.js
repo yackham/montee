@@ -6018,8 +6018,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.46.2 (Yann) : en indivs, qui reçoit ? (chez toi / chez lui)
   // 4.106.2 (Yann, 6/12 : « c'est con de devoir scroller pour avoir accès au bouton voir la poule ») : actions fixées en bas de la feuille,
   // le score en grand, puis Préparer le match et Voir la poule côte à côte (maquette A)
-  function pmDock(x, scB) { var pr = x.tid ? '<button class="btn soft" data-a="plOpen" data-v="' + esc(x.tid) + '">Préparer le match</button>' : "";
-    return '<div class="sh-dock">' + scB + '<div class="pm-two' + (pr ? "" : " one") + '">' + pr + '<button class="btn soft" data-a="pmPool">Voir la poule</button></div></div>'; }
+  // Icônes (Yann, 6/12) : crayon pour le score, cible pour préparer, œil pour la poule
+  function pmDock(x, scB) { var pr = x.tid ? '<button class="btn soft" data-a="plOpen" data-v="' + esc(x.tid) + '">' + P_TARGET + "Préparer le match</button>" : "";
+    return '<div class="sh-dock">' + scB.replace(/(<button[^>]*>)/, "$1" + PEN_IC) + '<div class="pm-two">' + pr + '<button class="btn soft" data-a="pmPool">' + svg(TZ_IC.eye, 2.2) + "Voir la poule</button></div></div>"; }
   function hostLab(x) { return x && x.host === "me" ? "chez toi" : x && x.host === "him" ? "chez lui" : ""; }
   var HOME_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
   function plSchedSheet(t) {
