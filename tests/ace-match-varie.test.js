@@ -2,7 +2,7 @@
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const grab = (re) => { const m = app.match(re); assert.ok(m, "introuvable : " + re); return m[0]; };
-const X = new Function(grab(/function plural\(n, s, p\) \{[^\n]+\n/) + grab(/function mdCalm\(st, A, me, L\) \{[\s\S]*?\n  \}\n/) + "; return { mdCalm };")();
+const X = new Function(grab(/function mdSaid\(L, x\) \{[^\n]+\n/) + grab(/function plural\(n, s, p\) \{[^\n]+\n/) + grab(/function mdCalm\(st, A, me, L\) \{[\s\S]*?\n  \}\n/) + "; return { mdCalm };")();
 // un set joué jeu par jeu, chacun tient son service ; on change de côté et Ace parle à chaque fois
 const games = (seq) => seq.map((w, i) => ({ set: 0, srv: i % 2, w }));
 test("au fil d'un set où chacun tient son service, deux conseils de suite ne sont jamais les mêmes", () => {

@@ -495,6 +495,7 @@ final class MatchVM: ObservableObject {
         var best = cands[0], bestS = Int.min
         for c in cands {
             if c.id == l.cueId && cands.count > 1 { continue } // jamais deux fois de suite la même carte
+            if (seen[c.id] ?? 0) > 0 && cands.contains(where: { (seen[$0.id] ?? 0) == 0 }) { continue } // 4.107.0 : une carte déjà vue dans le match ne revient pas tant qu'il en reste une neuve
             let s = c.prio - (seen[c.id] ?? 0) * 4 // une carte déjà vue cède vite la place
             if s > bestS { bestS = s; best = c }
         }

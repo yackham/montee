@@ -350,6 +350,32 @@ func serveDrop(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> ServeDro
 /// 4.87.0 : les points perdus d'affilée juste avant (plog = qui a gagné chaque point, dans l'ordre)
 func lostRun(_ M: MatchState) -> Int { var n = 0; for w in M.plog.reversed() { if w == 1 { n += 1 } else { break } }; return n }
 
+/// 4.107.0 (Yann, 6/12 : « souvent les mêmes conseils, pas adapté au score ») : les conseils par situation de score,
+/// validés un par un (44 Oui), recopiés mot pour mot de web/app.js (MD_SIT). Un id par phrase : pickCue ne redit jamais une carte déjà vue.
+let MD_SIT: [String: [String]] = [
+    "debut-mene": ["Il est chaud, toi pas encore. Allonge l'échange : 3 balles au centre avant de chercher l'angle.", "Le début de set ne dit rien. Ce qui compte : tenir ton prochain service. 1re balle au corps, une cible.", "Respire entre les points, 2 grandes expirations. Tu as démarré trop vite, pas trop mal."],
+    "debut-mene2": ["Recule d'un pas sur sa 1re balle : tu remets en jeu, c'est tout ce qu'on demande.", "Sur sa 2e balle, avance d'un pas et vise le centre, long. Il doit sentir que tu es là."],
+    "debut-mene3": ["C'est le moment où l'autre se réveille. Garde ton plan, il va forcer : laisse-le faire les fautes.", "Ton prochain service vaut le double : il confirme le break. 1re balle d'abord, pas d'ace à chercher.", "Ne te mets pas à gérer. Joue le prochain point comme à 0-0."],
+    "serre": ["À ce score, le premier qui donne des points perd. 1re balle à 80 %, et remets tout dans le court.", "Sur son service : un seul objectif, retourner long au centre. Le break vient souvent d'une faute de sa part.", "Ta routine entre les points, toujours la même : raquette dans la main gauche, regard sur les cordes, souffle. Le score attendra."],
+    "setbreak-up": ["Il n'a plus rien à perdre, il va taper plus fort. Laisse-lui le risque : de la marge, de la longueur.", "Le match n'est pas fini, mais il est à toi. Un jeu de service à la fois : celui-là, puis le suivant.", "Si tu sens que tu te crispes : joue plus haut au-dessus du filet. La balle lente, c'est lui qui doit la finir."],
+    "setbreak-down": ["Ce qui se passe ne marche pas : change une seule chose. Plus de balles hautes sur son revers, ou monte sur la 1re balle courte.", "Oublie le score, vise un jeu : son prochain service. Retour long au centre, et tu fais jouer un coup de plus.", "Il va peut-être se relâcher en pensant que c'est fini. Sois là quand ça arrive : chaque balle dans le court."],
+    "apres-set-perdu": ["Le 1er jeu donne le ton : tiens-le, et c'est lui qui se demande si tu reviens.", "Repense à tes jeux gagnés : tu les as pris comment ? Refais exactement ça.", "Bouteille d'eau, serviette, 20 secondes. On repart à 0-0."],
+    "apres-set-gagne": ["C'est souvent là qu'on lâche 2 jeux sans s'en rendre compte. Les 3 premiers jeux, joue-les à fond.", "C'est lui qui doit changer quelque chose. Toi, même plan, même rythme.", "Le relâchement après un set gagné, tout le monde l'a. Ta parade : ta routine, même au 1er point."],
+    "service-lu": ["Il anticipe ton côté. Sur les points importants, sers au corps : c'est le plus dur à attaquer.", "Mieux vaut une 1re à 80 % qui passe qu'une 2e balle attaquée. Ralentis ta 1re.", "Varie l'ordre : au T, au corps, large. Ne sers jamais deux fois de suite au même endroit à 30-30."],
+    "debreak": ["Ça arrive à tout le monde, c'est le jeu le plus piégeux. Tu as déjà pris son service une fois : tu sais faire.", "Le score est revenu à égalité, pas lui. Retour long au centre : il est aussi nerveux que toi.", "La prochaine fois que tu breakes : 1re balle au corps et une balle de plus dans l'échange. Pas de coup gagnant."],
+    "remonte": ["Ce que tu fais depuis 3 jeux marche : surtout, ne change rien.", "C'est lui qui doute maintenant. Fais-le jouer, il va chercher à finir trop vite.", "Garde la même vitesse entre les points. Ni plus vite parce que ça va bien, ni plus lent."],
+    "sert-match": ["Le jeu le plus dur du match, tout le monde le sait. 1re balle à 80 %, cible au corps.", "Pense au premier point, pas au dernier. 15-0, puis on voit.", "Si le bras se crispe : souffle long avant de lancer la balle, et sers un peu plus lent."],
+    "il-sert-match": ["C'est lui qui a la pression. Toi, rien à perdre : avance en retour et remets tout dans le court.", "Beaucoup de joueurs ratent leur 1re balle à ce moment-là. Sur sa 2e, avance d'un pas et vise le centre.", "Fais-le jouer chaque point : c'est à lui de le finir, pas à toi de le perdre."],
+    "set-decisif": ["Le 3e set, c'est souvent la tête et les jambes. Bois, mange quelque chose, et prends ton temps entre les points.", "Repense au set que tu as gagné : qu'est-ce qui marchait ? C'est le plan pour ce set.", "Les 3 premiers jeux décident beaucoup. Joue-les comme une balle de set."],
+    "tient-tout": ["Change quelque chose en retour : un pas en arrière sur sa 1re, un pas dans le court sur sa 2e.", "Vise ses pieds en retour, pas les lignes. Une balle basse et longue le gêne plus qu'un retour gagnant raté.", "Tiens les tiens : à 5-5 ou au tie-break, un seul point de retour suffit."]
+]
+func sitFem(_ x: String, _ her: Bool) -> String {
+    guard her else { return x }
+    var y = x
+    for (a, b) in [("\\bIl\\b", "Elle"), ("\\bil\\b", "elle"), ("\\blui\\b", "elle"), ("-le\\b", "-la"), ("\\ble gêne\\b", "la gêne")] { y = y.replacingOccurrences(of: a, with: b, options: .regularExpression) }
+    return y
+}
+
 func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = false, drop: ServeDrop? = nil, rt: [String]? = nil, run: Int = 0) -> [Cue] {
     let Il = her ? "Elle" : "Il", le = her ? "la" : "le"
     let me = M.stats[0], him = M.stats[1]
@@ -436,6 +462,23 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
     if me.bpFaced >= 4 && pct(me.bpSaved, me.bpFaced) >= 70 {
         out.append(Cue(id: "m-clutch", fromWatch: true, t: "Solide sous pression", s: "\(me.bpSaved) balles de break sauvées sur \(me.bpFaced). Fais-toi confiance.", prio: 5))
     }
+    // --- 4.107.0 : la situation de score du moment, avec les phrases validées (une carte par phrase, jamais deux fois la même)
+    func sit(_ k: String, _ t: String, _ p: Int) { for (i, x) in (MD_SIT[k] ?? []).enumerated() { out.append(Cue(id: "sit-\(k)-\(i)", fromWatch: false, t: sitFem(t, her), s: sitFem(x, her), prio: p - i)) } }
+    let sw = M.setsWon[0], sl = M.setsWon[1], closes = { (x: Int, y: Int) in x + 1 >= 6 && x + 1 - y >= 2 }
+    if M.setBreak && a == 0 && b == 0 {
+        if sw == 1 && sl == 1 { sit("set-decisif", "Un set partout", 21) }
+        else if let last = M.sets.last { sit(last.a > last.b ? "apres-set-gagne" : "apres-set-perdu", last.a > last.b ? "Set gagné \(last.a)-\(last.b)" : "On repart", 19) }
+    }
+    if !M.inTB {
+        if sw == 1 && M.server == 0 && closes(a, b) { sit("sert-match", "Tu sers pour le match", 16) }
+        if sl == 1 && M.server == 1 && closes(b, a) { sit("il-sert-match", "\(Il) sert pour le match", 16) }
+        if a + b == 2 && b == 2 { sit(M.server == 0 ? "debut-mene" : "debut-mene2", "Mené 0-2", 14) }
+        if a + b == 2 && a == 2 { sit("debut-mene3", "Bon départ, 2-0", 14) }
+        if streak >= 3 && b - (a - streak) >= 2 && a <= b + 1 { sit("remonte", "\(streak) jeux de suite", 14) }
+        if a == b && a >= 4 { sit("serre", "\(a)-\(b), ça se serre", 14) }
+    }
+    if me.games >= 3 && me.games - me.held >= 2 { sit("service-lu", "\(Il) lit ton service", 9) }
+    if him.games >= 3 && him.held == him.games { sit("tient-tout", "\(Il) tient tout", 8) }
     // --- Le plan, seulement quand le moment s'y prête (sinon en bas de pile)
     let tight = !M.inTB && a >= 4 && b >= 4, early = setNo == 1 && a + b <= 3
     let decider = setNo >= 3 || (M.setsWon[0] == 1 && M.setsWon[1] == 1)
