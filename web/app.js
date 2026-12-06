@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.106.4",
+    VERSION: "4.107.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -19749,13 +19749,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Combien de jeux à dire à ce changement de côté : 1 au début d'un set, puis 2 (on change de côté après les jeux impairs)
   function mdPend(st) { return st.tbNow ? 0 : (st.a + st.b) % 2 === 0 ? 1 : 2; }
   // Le conseil d'Ace au changement de côté : mêmes règles que la montre (coachCues), au niveau du jeu
-  function mdCue(L) {
+  function mdCue0(L) {
     var st = mdState(L), A = st.A, G = L.G, last = L.last || [], me = st.next === 0, sw = st.sw, sl = st.sl;
     var setJustOver = st.setOver;
     if (st.stbNext) return { cl: "y", tag: "Super tie-break", t: "Tout repart à zéro.", s: "Premier à 10, 2 points d'écart. Des 1res balles sûres, de la marge, et fais-le jouer : c'est lui qui doit prendre les risques." };
     if (st.tbNow) return { cl: "y", tag: "Tie-break", t: "Chaque point compte double.", s: "1res balles sûres, de la marge, fais-le jouer. Tu me donnes son score à la fin." };
-    if (setJustOver) { var pw = A.sets[A.sets.length - 1]; return pw && pw.me > pw.him ? { cl: "g", tag: sw === 1 && sl === 0 ? "Un set à zéro" : "Set gagné", t: "Même plan au set suivant.", s: "C'est lui qui doit changer quelque chose. Ton 1er jeu de service donne le ton : 1re au corps, une balle de plus." } :
-      { cl: "r", tag: "On repart", t: "Nouveau set, tout repart à zéro.", s: "Ton 1er jeu de service compte double : 1re au corps, une balle de plus. Fais-le jouer, ne cherche pas le coup gagnant." }; }
+    if (setJustOver) { var pw = A.sets[A.sets.length - 1], won = pw && pw.me > pw.him, sc0 = pw ? pw.me + "-" + pw.him : "";
+      // 4.107.0 (Yann, 6/12, 44 Oui) : le conseil d'après-set vient de ses phrases validées, jamais deux fois le même dans le match
+      if (sw === 1 && sl === 1) { var x3 = mdPick(L, "set-decisif"); if (x3) return { cl: "y", tag: "3e set", t: "Un set partout.", s: x3 }; }
+      var xs = mdPick(L, won ? "apres-set-gagne" : "apres-set-perdu");
+      if (xs) return won ? { cl: "g", tag: sw === 1 && sl === 0 ? "Un set à zéro" : "Set gagné", t: "Set gagné " + sc0 + ".", s: xs } : { cl: "r", tag: "On repart", t: "Set perdu " + sc0 + ", nouveau set.", s: xs };
+      return won ? { cl: "g", tag: sw === 1 && sl === 0 ? "Un set à zéro" : "Set gagné", t: "Même plan au set suivant.", s: "C'est lui qui doit changer quelque chose." } :
+      { cl: "r", tag: "On repart", t: "Nouveau set, tout repart à zéro.", s: "Fais-le jouer, ne cherche pas le coup gagnant." }; }
+    var sit = mdSit(st, L); if (sit) return sit;
     // 4.92.0 : ce qu'Ace t'a dit de retenir pour ce match revient au bon moment (sans montre aussi) : début, mené de 3 jeux, 4-4
     var mo = L.opp ? aceMemoOf(L.opp) : null;
     if (mo && A.games.length <= 2 && L.pTag !== "Ton entrée de match") return { cl: "g", tag: "Ton entrée de match", t: cap1(mo.one) + ".", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés. Tu regardes une seule chose : " + (mo.look ? lc1(mo.look) : "ce que tu as noté sur sa fiche") };
@@ -19772,9 +19778,53 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (lg && !lg.w && run >= 3) { var rtw = rtWatch(); return { cl: "r", tag: "Casse son rythme", t: "Il enchaîne " + run + " jeux.", s: rtw ? "Ta routine : « " + rtw[0] + ". " + rtw[1] + ". » Puis 1re balle au centre, fais-le jouer un coup de plus." : "Prends ton temps entre les points, 1re balle au centre, fais-le jouer un coup de plus." }; } // 4.89.0 : avec ta routine, tes mots
     if (lg && lg.w && run >= 3 && L.pTag === "Ne change rien") return { cl: "g", tag: "Garde la main", t: run + " jeux d'affilée.", s: "Le moment où on se relâche, c'est maintenant : chaque point se joue comme à 0-0." };
     if (lg && lg.w && run >= 3) return { cl: "g", tag: "Ne change rien", t: run + " jeux d'affilée pour toi.", s: "Même plan, même rythme : c'est lui qui doit trouver une solution." + (A.brk[0] ? " Tu l'as breaké " + plural(A.brk[0], "fois", "fois") + " et ton service tient (" + A.held[0] + " sur " + A.held[1] + ")." : "") };
-    if (L.pTag !== "Il lit ton service" && A.held[1] >= 3 && A.held[1] - A.held[0] >= 2 && (A.held[1] - A.held[0]) * 10 >= A.held[1] * 4) return { cl: "r", tag: "Il lit ton service", t: "Breaké " + (A.held[1] - A.held[0]) + " fois sur " + A.held[1] + ".", s: "Varie : au corps, dans le T, slice large. Et une 1re balle de plus, quitte à ralentir." };
+    if (L.pTag !== "Il lit ton service" && A.held[1] >= 3 && A.held[1] - A.held[0] >= 2 && (A.held[1] - A.held[0]) * 10 >= A.held[1] * 4) return { cl: "r", tag: "Il lit ton service", t: "Breaké " + (A.held[1] - A.held[0]) + " fois sur " + A.held[1] + ".", s: mdPick(L, "service-lu") || "Varie : au corps, dans le T, slice large. Et une 1re balle de plus, quitte à ralentir." };
     if (L.pTag !== "Ton retour fait mal" && A.brk[0] >= 2) return { cl: "g", tag: "Ton retour fait mal", t: "Tu l'as breaké " + A.brk[0] + " fois.", s: "Garde la même position en retour, et remets en jeu long : il doute." };
     return mdCalm(st, A, me, L);
+  }
+  // 4.107.0 (Yann, 6/12 : « souvent les mêmes conseils, pas adapté au score ») : Ace retient tout ce qu'il t'a dit pendant le match (L.said)
+  // et ne le redit jamais ; s'il n'a plus rien de neuf pour ce moment, il passe au conseil suivant qui colle au score.
+  function mdSaid(L, x) { return !!(L && L.said && x && L.said.indexOf(x) >= 0); }
+  function mdCue(L) { var r = mdCue0(L); if (r && !mdSaid(L, r.s)) return mdIl(r, L); var st = mdState(L); return mdIl(mdCalm(st, st.A, st.next === 0, L), L); }
+  // une adversaire : « il / lui / le » deviennent « elle / la » (les phrases sont écrites au masculin)
+  function mdIl(r, L) { if (!r || !L || L.oppSexe !== "F") return r; var f = function (x) { return String(x || "").replace(/\bIl\b/g, "Elle").replace(/\bil\b/g, "elle").replace(/\blui\b/g, "elle").replace(/-le\b/g, "-la").replace(/\ble gêne\b/g, "la gêne").replace(/\bl'autre\b/g, "l'autre"); }; return Object.assign({}, r, { tag: f(r.tag), t: f(r.t), s: f(r.s) }); }
+  // Les conseils par situation de score, validés un par un (page de votes du 6/12/2026 : 44 Oui sur 44)
+  var MD_SIT = {
+    "debut-mene": ["Il est chaud, toi pas encore. Allonge l'échange : 3 balles au centre avant de chercher l'angle.", "Le début de set ne dit rien. Ce qui compte : tenir ton prochain service. 1re balle au corps, une cible.", "Respire entre les points, 2 grandes expirations. Tu as démarré trop vite, pas trop mal."],
+    "debut-mene2": ["Recule d'un pas sur sa 1re balle : tu remets en jeu, c'est tout ce qu'on demande.", "Sur sa 2e balle, avance d'un pas et vise le centre, long. Il doit sentir que tu es là."],
+    "debut-mene3": ["C'est le moment où l'autre se réveille. Garde ton plan, il va forcer : laisse-le faire les fautes.", "Ton prochain service vaut le double : il confirme le break. 1re balle d'abord, pas d'ace à chercher.", "Ne te mets pas à gérer. Joue le prochain point comme à 0-0."],
+    "serre": ["À ce score, le premier qui donne des points perd. 1re balle à 80 %, et remets tout dans le court.", "Sur son service : un seul objectif, retourner long au centre. Le break vient souvent d'une faute de sa part.", "Ta routine entre les points, toujours la même : raquette dans la main gauche, regard sur les cordes, souffle. Le score attendra."],
+    "setbreak-up": ["Il n'a plus rien à perdre, il va taper plus fort. Laisse-lui le risque : de la marge, de la longueur.", "Le match n'est pas fini, mais il est à toi. Un jeu de service à la fois : celui-là, puis le suivant.", "Si tu sens que tu te crispes : joue plus haut au-dessus du filet. La balle lente, c'est lui qui doit la finir."],
+    "setbreak-down": ["Ce qui se passe ne marche pas : change une seule chose. Plus de balles hautes sur son revers, ou monte sur la 1re balle courte.", "Oublie le score, vise un jeu : son prochain service. Retour long au centre, et tu fais jouer un coup de plus.", "Il va peut-être se relâcher en pensant que c'est fini. Sois là quand ça arrive : chaque balle dans le court."],
+    "apres-set-perdu": ["Le 1er jeu donne le ton : tiens-le, et c'est lui qui se demande si tu reviens.", "Repense à tes jeux gagnés : tu les as pris comment ? Refais exactement ça.", "Bouteille d'eau, serviette, 20 secondes. On repart à 0-0."],
+    "apres-set-gagne": ["C'est souvent là qu'on lâche 2 jeux sans s'en rendre compte. Les 3 premiers jeux, joue-les à fond.", "C'est lui qui doit changer quelque chose. Toi, même plan, même rythme.", "Le relâchement après un set gagné, tout le monde l'a. Ta parade : ta routine, même au 1er point."],
+    "service-lu": ["Il anticipe ton côté. Sur les points importants, sers au corps : c'est le plus dur à attaquer.", "Mieux vaut une 1re à 80 % qui passe qu'une 2e balle attaquée. Ralentis ta 1re.", "Varie l'ordre : au T, au corps, large. Ne sers jamais deux fois de suite au même endroit à 30-30."],
+    "debreak": ["Ça arrive à tout le monde, c'est le jeu le plus piégeux. Tu as déjà pris son service une fois : tu sais faire.", "Le score est revenu à égalité, pas lui. Retour long au centre : il est aussi nerveux que toi.", "La prochaine fois que tu breakes : 1re balle au corps et une balle de plus dans l'échange. Pas de coup gagnant."],
+    "remonte": ["Ce que tu fais depuis 3 jeux marche : surtout, ne change rien.", "C'est lui qui doute maintenant. Fais-le jouer, il va chercher à finir trop vite.", "Garde la même vitesse entre les points. Ni plus vite parce que ça va bien, ni plus lent."],
+    "sert-match": ["Le jeu le plus dur du match, tout le monde le sait. 1re balle à 80 %, cible au corps.", "Pense au premier point, pas au dernier. 15-0, puis on voit.", "Si le bras se crispe : souffle long avant de lancer la balle, et sers un peu plus lent."],
+    "il-sert-match": ["C'est lui qui a la pression. Toi, rien à perdre : avance en retour et remets tout dans le court.", "Beaucoup de joueurs ratent leur 1re balle à ce moment-là. Sur sa 2e, avance d'un pas et vise le centre.", "Fais-le jouer chaque point : c'est à lui de le finir, pas à toi de le perdre."],
+    "set-decisif": ["Le 3e set, c'est souvent la tête et les jambes. Bois, mange quelque chose, et prends ton temps entre les points.", "Repense au set que tu as gagné : qu'est-ce qui marchait ? C'est le plan pour ce set.", "Les 3 premiers jeux décident beaucoup. Joue-les comme une balle de set."],
+    "tient-tout": ["Change quelque chose en retour : un pas en arrière sur sa 1re, un pas dans le court sur sa 2e.", "Vise ses pieds en retour, pas les lignes. Une balle basse et longue le gêne plus qu'un retour gagnant raté.", "Tiens les tiens : à 5-5 ou au tie-break, un seul point de retour suffit."]
+  };
+  function mdPick(L, k) { return (MD_SIT[k] || []).filter(function (x) { return !mdSaid(L, x); })[0] || null; }
+  // La situation de score du moment (une seule, la plus marquante), avec un conseil encore jamais dit dans ce match
+  function mdSit(st, L) {
+    var A = st.A, a = st.a, b = st.b, sc = a + "-" + b, me = st.next === 0, gs = A.games, cs = gs.filter(function (g) { return g.set === st.set; });
+    var closes = function (x, y) { return x + 1 >= 6 && x + 1 - y >= 2; }, out = [], add = function (k, cl, tag, t) { var x = mdPick(L, k); if (x) out.push({ cl: cl, tag: tag, t: t, s: x }); };
+    var myBrk = cs.filter(function (g) { return g.srv === 1 && g.w; }).length, hisBrk = cs.filter(function (g) { return g.srv === 0 && !g.w; }).length;
+    var g1 = gs[gs.length - 1], g2 = gs[gs.length - 2];
+    if (st.sw === 1 && me && closes(a, b)) add("sert-match", "y", "Tu sers pour le match", sc + " : ton service pour finir.");
+    if (st.sl === 1 && !me && closes(b, a)) add("il-sert-match", "r", "Il sert pour le match", sc + " : rien à perdre.");
+    if (g1 && g2 && g2.set === st.set && g1.set === st.set && g2.srv === 1 && g2.w && g1.srv === 0 && !g1.w) add("debreak", "r", "Débreak", "Break, puis débreak : " + sc + ".");
+    if (st.sw === 1 && st.sl === 0 && a > b && myBrk > hisBrk) add("setbreak-up", "g", "Un set et un break", sc + " : un set et un break d'avance.");
+    if (st.sl === 1 && st.sw === 0 && b > a && hisBrk > myBrk) add("setbreak-down", "r", "Un set et un break", sc + " : il a un set et un break d'avance.");
+    if (a + b === 2 && b === 2) add(me ? "debut-mene" : "debut-mene2", "r", "Mené d'entrée", "0-2" + (me ? " : il a pris un jeu sur ton service." : ", c'est à lui de servir."));
+    if (a + b === 2 && a === 2) add("debut-mene3", "g", "Bon départ", "2-0, tu as pris un jeu sur son service.");
+    var run = 0; for (var i = gs.length - 1; i >= 0 && gs[i].w && gs[i].set === st.set; i--) run++;
+    if (run >= 3 && a <= b + 1 && b - (a - run) >= 2) add("remonte", "g", "Tu reviens", "De " + (a - run) + "-" + b + " à " + sc + " : " + run + " jeux de suite pour toi.");
+    if (a === b && a >= 4) add("serre", "y", "Ça se serre", sc + " : chacun son service jusqu'ici.");
+    var hisH = cs.filter(function (g) { return g.srv === 1; }); if (hisH.length >= 3 && !myBrk) add("tient-tout", "r", "Il tient tout", hisH.length + " jeux de service tenus sur " + hisH.length + " pour lui.");
+    return out[0] || null;
   }
   // 4.100.10 (Yann, 4/12 : « à chaque fois qu'il prend son service tu me dis la même chose ») : quand rien de marquant, le conseil suit le score
   // (mené, devant, égalité au début ou en fin de set, services tenus) et ne répète jamais le précédent mot pour mot
@@ -19797,7 +19847,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (a === b && n < 6) c.push(["Il sert", sc + " : lis son service.", "Où sert-il sur les points importants ? Note-le, tu t'en serviras à 30-30."]);
       c.push(["Il sert", sc + ", un jeu à la fois.", "En retour : de la marge, en profondeur, au centre."], ["Il sert", sc + " : fais-le jouer.", "Un retour de plus dans le court, et c'est lui qui doute."]);
     }
-    var pick = c.filter(function (x) { return x[2] !== (L && L.pS); })[0] || c[0];
+    var pick = c.filter(function (x) { return x[2] !== (L && L.pS) && !mdSaid(L, x[2]); })[0] || c.filter(function (x) { return x[2] !== (L && L.pS); })[0] || c[0]; // 4.107.0 : rien de déjà dit dans le match
     return { cl: "n", tag: pick[0], t: pick[1], s: pick[2] };
   }
   function mdSeg(a, items) { return '<div class="md-seg' + (items.some(function (x) { return x.s; }) ? " two" : "") + '" role="group">' + items.map(function (x) { return '<button class="' + (x.on ? "on " : "") + (x.k || "") + '" data-a="' + a + '" data-v="' + esc(String(x.v)) + '" aria-pressed="' + !!x.on + '">' + (x.s ? "<b>" + esc(x.l) + "</b><small>" + esc(x.s) + "</small>" : esc(x.l)) + "</button>"; }).join("") + "</div>"; }
@@ -20102,7 +20152,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mdPush(L, wins) { var G = L.G, before = MonteePlay.games(G).n, last = []; L.hist = (L.hist || []).concat([JSON.stringify(G)]).slice(-30);
     wins.forEach(function (w) { var cur = MonteePlay.gameState(G); if (cur.setOver) G.s.push({ g: "" }); G.s[G.s.length - 1].g += w ? "1" : "0"; last.push(before + last.length); });
     L.last = last; }
-  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; L.pS = L.cue.s; // le même constat de tout le match ne revient pas deux changements de côté de suite
+  function mdCueOpen(L) { L.cue = mdCue(L); L.pTag = L.cue.tag; L.pS = L.cue.s; L.said = (L.said || []).concat(L.cue.s ? [L.cue.s] : []).slice(-60); // le même constat de tout le match ne revient pas deux changements de côté de suite
     var st = mdState(); L.cueAt = Date.now(); L.cueLen = st.setOver ? 120 : 90; save(); render(); clearInterval(mdTimer); mdTimer = setInterval(mdTick, 1000); }
   // 4.44.0 (Yann, maquette du 29/11) : « Pourquoi tu as perdu / gagné », en tête de la fiche. Une phrase, deux images qui la prouvent,
   // les raisons classées par jeux coûtés. Puis tes moments clés, dans l'ordre. Gratuit : c'est ce match.
@@ -23823,6 +23873,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.68.0 : le plan d'Ace préparé pour ce match (30 jours), après celui de sa fiche
     var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { return !(out.plan || []).some(function (y) { return y.t === x.t; }); }));
     if (out.plan) { var j1 = out.plan.filter(function (x) { return x.id === "a-jeu1"; }); if (j1.length) out.plan = j1.concat(out.plan.filter(function (x) { return x.id !== "a-jeu1"; })); } // 4.92.0
+    // 4.107.0 (Yann, 6/12 : « 1re au corps » deux fois sur la montre) : une consigne qui commence comme une autre déjà dans le plan n'y revient pas
+    if (out.plan) { var k3 = function (x) { return String(x.t || "").toLowerCase().replace(/[^a-z0-9àâçéèêëîïôûùüÿœ' ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 3).join(" "); }, sk = {};
+      out.plan = out.plan.filter(function (x) { var k = k3(x); if (x.th === "obj" || x.th === "planb" || !k) return true; if (sk[k]) return false; sk[k] = 1; return true; }); }
     var gls = goalsCur(); if (gls.length) out.plan = (out.plan || []).concat(gls.map(function (g) { return { id: "o-" + g.id, t: g.w, s: g.s, k: g.cat, th: "obj" }; }));
     var T = hisTraits([k], null);
     if (T.f.length) out.forts = T.f.map(function (x) { return TR_LAB[x]; });
