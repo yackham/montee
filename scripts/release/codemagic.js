@@ -5,7 +5,8 @@
 const API = "https://codemagic.io";
 const TOKEN = process.env.CODEMAGIC_TOKEN, REPO = process.env.CODEMAGIC_REPO || "montee";
 const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
-const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" } };
+const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" }, aab: { android: "android-playstore" } };
+// aab (Yann, 6/12) : construit le .aab Play Store sans le publier (à importer à la main dans la Play Console)
 const COUT = { ios: 10, android: 10 }; // minutes Mac réservées avant de lancer (Yann, 6/12 : un build dure 3 à 4 min, marge de 10 min)
 const kind = process.argv[2];
 let plat = process.argv[3] || "defaut";
@@ -31,9 +32,9 @@ async function minutesDuMois(team) {
 }
 (async () => {
   if (!TOKEN) stop("Le secret CODEMAGIC_TOKEN manque dans GitHub (Settings › Secrets and variables › Actions).");
-  if (!/^(beta|prod|minutes)$/.test(kind || "")) stop("Usage : beta | prod | minutes");
+  if (!/^(beta|prod|minutes|aab)$/.test(kind || "")) stop("Usage : beta | prod | minutes | aab");
   // Vitre (6/12) : seule la bêta iPhone est automatisée (son codemagic.yaml n'a que ios-testflight et android-play)
-  if (REPO === "vitre" && (kind === "prod" || (plat !== "defaut" && plat !== "ios"))) stop("Vitre : seule la bêta iPhone est automatisée pour l'instant. Rien n'est lancé.");
+  if (REPO === "vitre" && (kind === "prod" || kind === "aab" || (plat !== "defaut" && plat !== "ios"))) stop("Vitre : seule la bêta iPhone est automatisée pour l'instant. Rien n'est lancé.");
   let team, app, m;
   try {
     team = ((await get("/api/v3/user/teams")).data || []).find((t) => t.personal);
@@ -46,8 +47,8 @@ async function minutesDuMois(team) {
   out("Minutes Mac utilisées ce mois-ci : " + m.tot + " / " + FREE + " (" + m.n + " builds, tous projets). Reste : " + reste + " min.");
   if (kind === "minutes") return;
   // Par défaut (Yann, 6/12) : bêta = iPhone seul ; prod = les deux
-  if (!plat || plat === "defaut") plat = kind === "beta" ? "ios" : "tout";
-  const plats = plat === "tout" ? ["ios", "android"] : [plat];
+  if (!plat || plat === "defaut") plat = kind === "beta" ? "ios" : kind === "aab" ? "android" : "tout";
+  const plats = kind === "aab" ? ["android"] : plat === "tout" ? ["ios", "android"] : [plat];
   const besoin = plats.reduce((s, p) => s + COUT[p], 0);
   if (reste - besoin < MARGE) stop("Pas assez de minutes gratuites : il en faut environ " + besoin + " (+ " + MARGE + " de marge), il en reste " + reste + ". Rien n'est lancé.");
   // Prod Android : construite depuis le code de la dernière bêta (étiquette beta-testee), jamais depuis main
