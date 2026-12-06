@@ -8946,6 +8946,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .as-k > div > b { grid-row: 2; align-self: end; }
 .as-b { grid-template-columns: 104px minmax(0, 1fr) auto; }
 .as-b > b { white-space: nowrap; }
+/* 4.106.3 (Yann, 6/12 : « une marge chelou » sous les boutons) : une feuille à actions fixées (sh-dock) n'a plus de marge du bas, le dock la porte déjà (marge de l'iPhone comprise), comme sh-lock */
+.sheet:has(> .sh-dock) { padding-bottom: 0; }
 .pm-two { display: flex; flex-wrap: wrap; gap: 8px; } .pm-two .btn { flex: 1 1 0; width: auto; min-width: max-content; } /* côte à côte, l'un sous l'autre si le texte agrandi ne tient plus */
 .pm-two .btn { white-space: nowrap; padding: 0 10px; font-size: 15px; }
 .tq-sheet .sh-dock .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .tq-sheet .sh-dock .btn svg { width: 18px; height: 18px; flex: none; }
