@@ -13557,6 +13557,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var CH_SRV = { kdf: 1, kfirst: 1, hot: 1, bp: 1, first: 1, srv: 1 };
   function aceCh() {
     var lw = null; try { lw = cxLastW(); } catch (e) {} if (!lw || dGap(lw.date) < -21) return null;
+    // 4.112.1 : s'il y a un chantier suivi sur tes derniers matchs (chOf, le même que la fiche et Ton lundi), c'est lui ; sinon la leçon du dernier match
+    var C = null; try { C = chOf(lw); } catch (e) {}
+    if (C) { var cid = C.done ? Object.keys(CH).filter(function (k) { return CH[k] === C.next; })[0] : C.id;
+      if (cid && CH[cid]) { var D0 = WP_DRILL[cid] || []; return { id: cid, t: CH[cid].t, d: D0[1] || "", goal: WP_GOAL[cid] || null, m: lw, tag: CH_TAG[cid] || "", ch: 1 }; } }
     var W = wpOf(lw), b = W && wpBad(W), D = b && WP_DRILL[b.id]; if (!D) return null;
     return { id: b.id, t: D[0], d: D[1], goal: WP_GOAL[b.id] || null, m: lw, tag: CH_TAG[b.id] || "" };
   }
