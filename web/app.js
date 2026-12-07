@@ -6575,45 +6575,93 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var who = function (k, h) { var nm = k.name && k.name !== "Ton adversaire"; return h ? (nm ? esc(k.name) + " " : "un ") + mpRk(k.rank) : nm ? k.name + " (" + k.rank + ")" : "un " + k.rank; };
     var h1 = !n ? esc(t1) : key ? (n === 1 ? "Une semaine à un seul match, " + dl(key.day) + " contre " + who(key, 1) + ". C'est lui qui compte." :
       plural(n, "rendez-vous", "rendez-vous") + " cette semaine. Le plus important : " + dl(key.day) + " contre " + who(key, 1) + (g ? " (+" + g + " pts)" : "") + ".") : esc(t1);
-    return { n: n, key: key, lv: lv, gain: g, r: r, t: t1, h: h1 };
+    return { n: n, key: key, lv: lv, gain: g, r: r, t: t1, h: h1, up: up };
   }
   // 3.93.1 (Yann, retour build) : Ace dans la carte (plus chaleureux) et le cap en vrai compteur à cocher, relié au match de la semaine
+  // 4.110.0 (Yann, 7/12/2026 : « Ace est là pour aider à planifier » ; 1er niveau très visuel, aéré façon Bevel, et le détail au toucher) :
+  // la carte du lundi devient le plan de la semaine. Frise des 7 jours (TOUS tes matchs avec leurs chances, tes séances), 3 tuiles
+  // (semaine passée, cap, chantier), une phrase d'Ace tirée de tes matchs. Le détail : la feuille « Ta semaine avec Ace » (DET.wkPlan).
   function weekHtml(c) {
     var t = today(); if (t.getDay() !== 1 || !S.matches.length || S.demo || isRelDay()) return "";
     if ((S.wkSeen || "") === E.iso(t)) return "";
-    var W = weekInfo(c), open = !PLUS_LOCK(), cp = null; try { cp = capData(c); } catch (e) {}
-    var s = '<div class="card mp-c mp-wk"><div class="mp-wk-top">' + coBall("wk" + E.iso(t), W.key ? "concentree" : "joie", "sm") +
-      '<div class="mp-wk-tx"><span class="eyebrow">Ton lundi avec Ace</span><b class="mp-t mp-t2">' + W.h + "</b></div>" +
+    var D = wkData(c), W = D.W, open = !PLUS_LOCK(), cp = D.cp;
+    var s = '<div class="card mp-c mp-wk"><div class="mp-wk-top">' + coBall("wk" + E.iso(t), D.mood, "sm") +
+      '<div class="mp-wk-tx"><span class="eyebrow">Ton lundi avec Ace</span><b class="mp-t mp-t2">' + (open && D.title ? D.title : W.h) + "</b></div>" +
       '<button class="iconbtn sm" data-a="wkHide" aria-label="Masquer jusqu\'à lundi prochain">' + I.cross + "</button></div>";
-    // 4.109.0 (Yann, 7/12/2026, maquette validée) : la carte du lundi regarde derrière (ta semaine passée) et devant (ton cap
-    // sur la MÊME sortie que l'accueil, via capGives, puis ton chantier pour le match qui compte), sans rien retirer.
-    var lw = wkLast(t);
-    if (lw) s += '<div class="mp-sep"></div>' + lw;
-    if (cp && !cp.done) {
-      var k = cp.won.length, left = cp.n - k, lvl = mpRk(lab(cp.lvl)), counts = W.key && E.idx(T.normRank(W.key.rank || "")) >= cp.lvl;
-      var jd = W.key ? JOURS[E.parseDate(W.key.day).getDay()] : "", Jd = jd.charAt(0).toUpperCase() + jd.slice(1);
-      var gv = capGives(cp), soon = / dès le /.test(gv);
-      var nx = W.key ? (counts ? Jd + " contre " + wkWho(W.key) + ", c'est l'occasion." : Jd + " ne coche pas ton cap, mais une victoire compte quand même pour ton bilan.") : "Pas de match prévu cette semaine pour avancer ton cap.";
-      s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + "</small></div>" +
-        (open ? '<div class="mp-cap-d">' + (cp.n > 1 ? capDots(cp.n, k) : "") + "<b>" + (left > 1 ? "Encore " + left + " victoires contre des " + lvl + " ou mieux" : (k ? "Plus qu'une victoire" : "Une victoire") + " contre un " + lvl + " ou mieux") + "</b></div>" +
-          '<span class="mp-s">' + (soon ? '<b class="mp-g">' + gv.replace(/ si tu /, "</b> si tu ") : "Avant la sortie du " + esc(chRelLab(cp.rel)) + ".") + (soon ? "." : "") + " " + nx + "</span>"
-          : '<b class="mp-cap-l">Ace peut compter tes victoires et les cocher pour toi.</b><span class="mp-s">Avant la sortie du ' + esc(chRelLab(cp.rel)) + ".</span>") + "</div>"; // 4.54.0 : plus de balles floutées
+    s += wkStrip(D);
+    if (!open) { var lw = wkLast(t); return s + (lw ? '<div class="mp-sep"></div>' + lw : "") + mpPill("week") + "</div>"; } // 4.54.0 : en gratuit, rien de flouté
+    var tl = [], L = D.past;
+    if (L.length) { var v = L.filter(function (m) { return m.result === "V"; }).length; tl.push('<a class="wk-t" href="#/' + (L.length === 1 ? "match/" + encodeURIComponent(L[0].id) : "palmares") + '"><b>' + v + "–" + (L.length - v) + "</b><span>La semaine dernière</span></a>"); }
+    else tl.push('<span class="wk-t"><b>Repos</b><span>La semaine dernière</span></span>');
+    if (cp && !cp.done) tl.push('<button class="wk-t" data-a="sheet" data-k="capm" data-v="1"><b>' + cp.won.length + "<small>/" + cp.n + "</small></b><span>Ton cap " + mpRk(lab(cp.tgt)) + "</span></button>");
+    else if (W.r && !W.r.down) tl.push('<button class="wk-t" data-a="sheet" data-k="wkPlan"><b>' + Math.round(W.r.p * 100) + "<small> %</small></b><span>Chances de monter " + mpRk(lab(W.r.target)) + "</span></button>");
+    var ch = D.ch;
+    if (ch && ch.v != null) tl.push('<a class="wk-t" href="#/match/' + encodeURIComponent(ch.mid) + '"><b>' + ch.v + "<small> %</small></b><span>" + esc(ch.sh) + '</span><span class="wk-bar" role="img" aria-label="' + ch.v + " %, objectif " + ch.ref + ' %"><i style="width:' + Math.min(100, ch.v) + '%"></i><u style="left:' + ch.ref + '%"></u></span></a>');
+    s += '<div class="wk-tiles">' + tl.join("") + "</div>";
+    if (D.ace) s += '<p class="wk-ace">' + D.ace + "</p>";
+    var k = D.key && D.key.o, ph = k ? (k.tid ? "joueur/" + encodeURIComponent(k.tid) : k.trid ? "tournoi/" + encodeURIComponent(k.trid) : "") : "";
+    var prep = ph ? '<a class="go-pill mp-go" href="#/' + ph + '">Préparer ' + (k.name && k.name !== "Ton adversaire" ? esc(k.name) : esc(JOURS[E.parseDate(k.day).getDay()])) + " " + I.next + "</a>" : "";
+    return s + '<div class="mp-acts"><button class="go-pill" data-a="sheet" data-k="wkPlan">Le plan de ma semaine ' + I.next + "</button>" + prep + "</div></div>";
+  }
+  // Les données de la semaine, calculées une fois pour la carte et pour sa feuille (mêmes chances, même cap, même chantier)
+  function wkData(c) {
+    var t = today(), td = E.iso(t), end = E.iso(new Date(t.getTime() + 6 * 864e5)), W = weekInfo(c), cp = null; try { cp = capData(c); } catch (e) {}
+    var lev = (W.r && W.r.lev) || [], dl = function (d) { return JOURS[E.parseDate(d).getDay()]; }, up = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+    var ms = (W.up || []).filter(function (o) { return o.day >= td && o.day <= end; }).map(function (o) {
+      var l = lev.filter(function (x) { return x.o.day === o.day && x.o.rank === o.rank && x.o.name === o.name; })[0], g = l ? l.gain : null;
+      if (g == null) { try { TR_COMP = ""; TR_KIND = o.kind; g = trGain(o.rank); } catch (e) {} }
+      var nm = o.name && o.name !== "Ton adversaire", mine = []; if (nm) { try { mine = oppMineK([nameKey(o.name)]); } catch (e) {} }
+      return { o: o, day: o.day, p: o.p, ifW: l ? l.ifW : null, gain: g, cap: !!(cp && !cp.done && E.idx(T.normRank(o.rank || "")) >= cp.lvl), mine: mine, nm: nm };
+    });
+    var ev = []; try { friseItems().forEach(function (z) { // 4.110.0 : aussi tes matchs par équipes et tes débuts de tournoi (sans chances calculées)
+      if (!z.d || z.d < td || z.d > end || z.todo || z.rel || z.dim || z.bd || z.k === "round" || z.k === "pool" || z.pl) return;
+      ev.push({ d: z.d, team: !!z.team, title: z.title || "", sub: z.sub || "", href: z.href || "", time: z.time || "" });
+    }); } catch (e) {}
+    var ss = []; try { var sl0 = sjSlotToday(); sjNextList(8).forEach(function (x) {
+      if (x.d < td || x.d > end || (x.cur && !sl0) || ms.some(function (m) { return m.day === x.d; }) || ev.some(function (z) { return z.d === x.d; })) return;
+      var dow = (E.parseDate(x.d).getDay() + 6) % 7, sl = (S.slots || []).filter(function (y) { return y.dow === dow && y.label !== "Cours" && (!y.since || x.d >= y.since); })[0];
+      ss.push({ d: x.d, ax: x.ax, sl: sl || null });
+    }); } catch (e) {}
+    var past = wkPast(t), pv = past.filter(function (m) { return m.result === "V"; }).length;
+    var key = W.key ? ms.filter(function (m) { return m.day === W.key.day && m.o.rank === W.key.rank && m.o.name === W.key.name; })[0] || null : null;
+    var ch = wkFocus(), played = []; try { played = playedOf(c.proj.matches); } catch (e) {}
+    var MD = mentalData(played), f = MD.f1w, fl = MD.f1l, sh = wkShort(played);
+    // Le titre : ce que la semaine peut t'apporter, avec le moteur des chances (une victoire suffit = monter à coup sûr si tu gagnes)
+    var sure = W.r && !W.r.down ? ms.filter(function (m) { return m.ifW != null && m.ifW >= 0.95; }) : [], title = "";
+    if (sure.length) title = (sure.length === 1 ? up(dl(sure[0].day)) : up(sure.slice(0, 2).map(function (m) { return dl(m.day); }).join(" ou "))) + ", une victoire et tu montes " + mpRk(lab(W.r.target)) + " le " + esc(chRelLab(W.r.rel)) + ".";
+    else if (ms.length > 1 && key) title = ms.length + " matchs cette semaine. Le plus important : " + dl(key.day) + " contre " + (key.nm ? esc(key.o.name) + " " : "un ") + mpRk(key.o.rank) + (key.gain ? " (+" + key.gain + " pts)" : "") + ".";
+    // La phrase d'Ace : un constat tiré de tes matchs, relié au match qui compte ; réconfort après une semaine difficile, fête après une belle
+    var jk = key ? up(dl(key.day)) : "", ace = "", pre = past.length >= 2 && pv === past.length ? "Belle semaine dernière, savoure. " : past.length >= 2 && !pv ? "La semaine dernière a piqué, ça arrive aux meilleurs. " : "";
+    if (key && f.n >= 6 && f.v / f.n >= 0.85) ace = "Chez toi, <b>le 1er set décide</b> : " + f.v + " victoires sur " + f.n + " quand tu le gagnes. " + jk + ", entre fort.";
+    else if (key && fl.n >= 5 && fl.v / fl.n >= 0.4) ace = "<b>Tu sais revenir</b> : " + fl.v + " matchs renversés sur " + fl.n + " après un 1er set perdu. " + jk + ", ne lâche rien.";
+    else if (key && sh && sh.d < 0 && ms.length > 1) ace = "<b>Garde de l'énergie</b> : quand tu rejoues sous 72 h, tu gagnes " + sh.a.v + " fois sur " + sh.a.n + ". Ta semaine a " + ms.length + " matchs.";
+    else if (ch && ch.v != null) ace = "Ton chantier, <b>" + esc(ch.t.charAt(0).toLowerCase() + ch.t.slice(1)) + "</b> : " + ch.v + " % au dernier match, vise " + ch.ref + " %" + (key ? " " + dl(key.day) : "") + ".";
+    else if (key && cp && cp.yn >= 3) ace = "Contre des " + mpRk(lab(cp.lvl)) + ", tu en as battu <b>" + cp.yv + " sur " + cp.yn + "</b> cette saison. " + jk + ", c'est le moment d'en ajouter un.";
+    if (ace) ace = pre + ace;
+    return { W: W, cp: cp, ms: ms, ev: ev, ss: ss, past: past, key: key, ch: ch, MD: MD, sh: sh, played: played, title: title, ace: ace, mood: key ? "concentree" : "joie", td: td, end: end };
+  }
+  // La frise des 7 jours : un anneau de chances par match, « Séance » sur tes créneaux ; elle ouvre le plan
+  function wkStrip(D) {
+    var t = today(), R = function (p) { var r = 18, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, p || 0)); return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="wk-rb"/><circle cx="20" cy="20" r="18" class="wk-rf" stroke-dasharray="' + (c * v / 100).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg>'; };
+    var cells = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(t.getTime() + i * 864e5); d.setHours(0, 0, 0, 0); var iso = E.iso(d), m = D.ms.filter(function (x) { return x.day === iso; }), se = D.ss.filter(function (x) { return x.d === iso; })[0], ev = D.ev.filter(function (x) { return x.d === iso; })[0];
+      var cl = m.length ? "wk-ma" : ev ? "wk-ev" : se ? "wk-se" : "", em = m.length ? m[0].p + " %" : ev ? (ev.team ? "Équipe" : "Tournoi") : se ? "Séance" : "", jn = JOURS[d.getDay()];
+      var al = jn + " " + d.getDate() + (m.length ? " : match contre " + (m[0].nm ? m[0].o.name : "un " + m[0].o.rank) + ", " + m[0].p + " % de chances" : ev ? " : " + ev.title : se ? " : séance" : "");
+      cells.push('<span class="wk-dy ' + cl + (i ? "" : " wk-td") + '" role="listitem" aria-label="' + esc(al) + '"><small>' + jn.charAt(0).toUpperCase() + '</small><span class="wk-d">' + (m.length ? R(m[0].p) : "") + d.getDate() + "</span><em>" + em + "</em></span>");
     }
-    var cd = null; try { cd = coachData(); } catch (e) {}
-    // le conseil « Va chercher les perfs » redit le cap juste au-dessus : on prend alors la consigne suivante d'Ace
-    var tips = cd && Array.isArray(cd.plan) ? cd.plan.filter(function (x) { return !(cp && !cp.done && x.l && x.l.k === "perf"); }) : [], tip = tips[0], ch = open ? wkFocus() : null;
-    if (ch) s += '<div class="mp-sep mp-sep2"></div><div class="mp-r"><small>' + (W.key ? "Pour " + jd : "À travailler cette semaine") + "</small><b>" + esc(ch.t) + '</b><span class="mp-rs">' + ch.s + "</span></div>";
-    else if (tip && open) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", esc(tip.t), false); // 4.54.0 : en gratuit, pas de conseil flouté
-    var ph = W.key ? (W.key.tid ? "joueur/" + encodeURIComponent(W.key.tid) : W.key.trid ? "tournoi/" + encodeURIComponent(W.key.trid) : "") : "";
-    var prep = open && ph ? '<a class="go-pill mp-go" href="#/' + ph + '">Préparer ' + esc(jd) + " " + I.next + "</a>" : "";
-    return s + (open ? '<div class="mp-acts">' + prep + '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a></div>" : mpPill("week")) + "</div>";
+    return '<button class="wk-strip" data-a="sheet" data-k="wkPlan" aria-label="Ton plan de la semaine"><span role="list">' + cells.join("") + "</span></button>";
+  }
+  // Tes matchs joués sous 72 h après un autre : gagnes-tu moins (ou plus) souvent ? Montré seulement avec assez de matchs et un vrai écart
+  function wkShort(P) {
+    var L = (P || []).slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; }), a = { v: 0, n: 0 }, o = { v: 0, n: 0 };
+    L.forEach(function (m, i) { var pv = null; for (var j = i - 1; j >= 0; j--) if (L[j].date && L[j].date < m.date) { pv = L[j]; break; } var g = pv ? Math.round((E.parseDate(m.date) - E.parseDate(pv.date)) / 864e5) : 99, b = g >= 1 && g <= 3 ? a : o; b.n++; if (m.result === "V") b.v++; });
+    if (a.n < 4 || o.n < 4) return null; var d = a.v / a.n - o.v / o.n; return Math.abs(d) >= 0.15 ? { a: a, o: o, d: d } : null;
   }
   function wkWho(k) { return k.name && k.name !== "Ton adversaire" ? esc(k.name) : "un " + esc(k.rank); }
   // La semaine passée (lundi à dimanche) en une ligne : le match, ou le bilan des matchs, et un toucher pour le revoir
   function wkLast(t) {
-    var a = E.iso(new Date(t.getTime() - 7 * 864e5)), b = E.iso(new Date(t.getTime() - 864e5));
-    var L = S.matches.filter(function (m) { return m.date && m.date >= a && m.date <= b && !m.wo && (m.result === "V" || m.result === "D"); })
-      .sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+    var L = wkPast(t);
     if (!L.length) return "";
     var m = L[L.length - 1], who = function (x) { return isAnon(x.opp) ? "un " + esc(x.oppRank || "joueur") : esc(x.opp); }, sc = m.score ? '<span class="mp-sc">' + esc(m.score) + "</span>" : "";
     var v = L.filter(function (x) { return x.result === "V"; }).length, d = L.length - v;
@@ -6622,12 +6670,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sub = L.length === 1 ? sc + (wpOf(m) ? (sc ? ". " : "") + "Ace a lu ton match." : "") : "Le dernier : " + (m.result === "V" ? "victoire" : "défaite") + " contre " + who(m) + (sc ? ", " + sc : "") + ".";
     return '<a class="mp-r mp-ra" href="#/' + (L.length === 1 ? "match/" + encodeURIComponent(m.id) : "palmares") + '"><span class="grow"><small>La semaine dernière</small><b>' + head + '</b><span class="mp-rs">' + sub + "</span></span>" + I.next + "</a>";
   }
+  function wkPast(t) {
+    var a = E.iso(new Date(t.getTime() - 7 * 864e5)), b = E.iso(new Date(t.getTime() - 864e5));
+    return S.matches.filter(function (m) { return m.date && m.date >= a && m.date <= b && !m.wo && (m.result === "V" || m.result === "D"); })
+      .sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+  }
   // Le chantier en cours (le même que la fiche du match, chOf) : ce qui revient dans tes matchs à la montre
   function wkFocus() {
     var L = []; try { L = wpHist(null, 8); } catch (e) {} if (!L.length) return null;
     var m = L[L.length - 1], C = null; try { C = chOf(m); } catch (e) {} if (!C) return null;
-    if (C.done) return C.next ? { t: C.next.t, s: "Ton nouveau chantier : le précédent est tenu sur tes 3 derniers matchs. Objectif : " + C.next.ref + " % de " + esc(C.next.y) + "." } : null; // comme la fiche du match : « Au prochain, on passe à … »
-    return { t: C.c.t, s: "Ton chantier depuis le " + esc(fdate(C.from)) + ". Objectif : " + C.c.ref + " % de " + esc(C.c.y) + "." };
+    if (C.done) return C.next ? { t: C.next.t, sh: C.next.sh, ref: C.next.ref, v: null, s: "Ton nouveau chantier : le précédent est tenu sur tes 3 derniers matchs. Objectif : " + C.next.ref + " % de " + esc(C.next.y) + "." } : null; // comme la fiche du match : « Au prochain, on passe à … »
+    var lp = C.pts[C.pts.length - 1]; // 4.110.0 : la dernière mesure, pour la tuile du lundi
+    return { t: C.c.t, sh: C.c.sh, ref: C.c.ref, v: lp ? lp.v : null, mid: lp ? lp.m.id : m.id, s: "Ton chantier depuis le " + esc(fdate(C.from)) + ". Objectif : " + C.c.ref + " % de " + esc(C.c.y) + "." };
   }
   // 6. Ton objectif : le bilan d'Ace à chaque sortie (pendant la semaine qui suit), mois cochés quand tu as gagné
   function goalBlock(c, inCard) {
@@ -19192,6 +19246,48 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     b += '<button class="btn soft" data-a="sheet" data-k="sjSet" data-v="1">Régler mes axes</button>';
     return { title: "Chaque séance bosse autre chose", sub: "", body: b };
   };
+  // 4.110.0 : « Ta semaine avec Ace », le détail de la carte du lundi. Ton plan jour par jour (séances, matchs, ce que chacun apporte),
+  // ton cap, ce qu'Ace a lu dans tes matchs (chaque ligne ouvre son détail) et ta semaine passée. Mêmes données que la carte (wkData).
+  DET.wkPlan = function () {
+    var c = null; try { c = ctx(); } catch (e) {} if (!c) return null;
+    var D = wkData(c), cp = D.cp, t = today(), dl = function (d) { return JOURS[E.parseDate(d).getDay()]; }, up = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+    var enc = function (h, b, body) { return '<div class="kp-enc wk-enc"><div class="kp-eh"><span>' + h + "</span>" + (b ? "<b>" + b + "</b>" : "") + "</div>" + body + "</div>"; };
+    var row = function (tag, attr, sm, b, rs, v) { return "<" + tag + ' class="wk-r" ' + attr + '><span class="grow"><small>' + sm + "</small><b>" + b + "</b>" + (rs ? '<span class="mp-rs">' + rs + "</span>" : "") + "</span>" + (v ? '<span class="wk-v">' + v + "</span>" : "") + I.next + "</" + tag + ">"; };
+    var dd = function (iso) { var d = E.parseDate(iso); return up(dl(iso)) + " " + d.getDate(); };
+    var it = D.ms.map(function (m) { return { d: m.day, m: m }; }).concat(D.ss.map(function (x) { return { d: x.d, s: x }; }), D.ev.map(function (z) { return { d: z.d, e: z }; })).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    var prevM = null, rows = it.map(function (x) {
+      if (x.s) {
+        var sl = x.s.sl, wh = sl ? " · " + coHour(sl.time) + (sl.label === "Collectif" ? " · ton collectif" : sl.label ? " · " + esc(String(sl.label).toLowerCase()) : "") : "";
+        return row("button", 'data-a="sheet" data-k="sjNext"', dd(x.d) + wh, "Séance : " + esc(sjTitleOf(x.s.ax).charAt(0).toLowerCase() + sjTitleOf(x.s.ax).slice(1)), S.chantier ? "Ton chantier revient en test de 5 min." : "", "");
+      }
+      if (x.e) { prevM = { day: x.d }; return row("a", 'href="' + esc(x.e.href) + '"', dd(x.d) + (x.e.time ? " · " + coHour(x.e.time) : "") + (x.e.team ? " · par équipes" : ""), esc(x.e.title), esc(x.e.sub), ""); }
+      var m = x.m, o = m.o, ri = E.idx(T.normRank(o.rank || "")), rs = [];
+      if (m.mine.length) { var lm = m.mine[0], mv = m.mine.filter(function (y) { return y.result === "V"; }).length; rs.push((lm.result === "V" ? "Tu l'as battu" : "Il t'a battu") + " en " + MOIS_L[E.parseDate(lm.date).getMonth()] + (lm.score ? " (" + esc(lm.score) + ")" : "") + (m.mine.length > 1 ? ", " + mv + "–" + (m.mine.length - mv) + " en tout" : "") + "."); }
+      else if (ri != null && cp && !cp.done && ri === cp.lvl && cp.yn) rs.push("Contre des " + esc(lab(ri)) + " ou mieux cette saison : " + cp.yv + " sur " + cp.yn + ".");
+      else if (ri != null) { var rr = D.played.filter(function (y) { return E.idx(y.oppRank) === ri; }), rv = rr.filter(function (y) { return y.result === "V"; }).length; rs.push(rr.length >= 2 ? "Contre des " + esc(lab(ri)) + " cette saison : " + rv + " victoire" + (rv > 1 ? "s" : "") + " sur " + rr.length + "." : "Premier match contre lui."); }
+      if (prevM) { var gp = Math.round((E.parseDate(m.day) - E.parseDate(prevM.day)) / 864e5); if (gp >= 1 && gp <= 3) rs.push((gp === 1 ? "Au lendemain de ton match de " + dl(prevM.day) : gp + " jours après ton match de " + dl(prevM.day)) + (D.sh && D.sh.d < 0 ? " : tu gagnes moins souvent quand tu enchaînes, soigne ta récup." : ".")); }
+      if (m.ifW != null && m.ifW >= 0.95 && D.W.r && !D.W.r.down) rs.unshift("Une victoire et tu montes " + esc(lab(D.W.r.target)) + ".");
+      prevM = m;
+      var ph = o.tid ? 'href="#/joueur/' + encodeURIComponent(o.tid) + '"' : o.trid ? 'href="#/tournoi/' + encodeURIComponent(o.trid) + '"' : 'href="#/coach"';
+      return row("a", ph, dd(m.day) + " · " + (m.cap ? "coche ton cap" : esc(o.where || "match")), (m.nm ? esc(o.name) + " " : "Un ") + mpRk(o.rank), rs.join(" "), m.p + " %" + (m.gain ? "<small>+" + m.gain + " pts</small>" : ""));
+    });
+    var nS = D.ss.length, nM = D.ms.length + D.ev.filter(function (z) { return z.team; }).length, t2 = new Date(t.getTime() + 6 * 864e5);
+    var b = enc("Ton plan", nM ? plural(nM, "match", "matchs") : "", rows.length ? rows.join("") : '<span class="small wk-0">Pas de match ni de séance prévus cette semaine. Ajoute tes créneaux d\'entraînement (Activité › +) ou programme un match : Ace construira ton plan.</span>');
+    if (cp && !cp.done) {
+      var k = cp.won.length, left = cp.n - k, lvl = mpRk(lab(cp.lvl)), gv = capGives(cp), soon = / dès le /.test(gv);
+      b += enc("Ton cap " + mpRk(lab(cp.tgt)), k + " sur " + cp.n, '<div class="mp-cap"><div class="mp-cap-d">' + (cp.n > 1 ? capDots(cp.n, k) : "") + "<b>" + (left > 1 ? "Encore " + left + " victoires contre des " + lvl + " ou mieux" : (k ? "Plus qu'une victoire" : "Une victoire") + " contre un " + lvl + " ou mieux") + "</b></div>" +
+        '<span class="mp-s">' + (soon ? '<b class="mp-g">' + gv.replace(/ si tu /, "</b> si tu ") + "." : "Avant la sortie du " + esc(chRelLab(cp.rel)) + ".") + "</span></div>");
+    }
+    var MD = D.MD, L = [];
+    if (MD.f1w.n >= 3) L.push(row("button", 'data-a="sheet" data-k="mental" data-v="f1w"', "Quand tu gagnes le 1er set", MD.f1w.v / MD.f1w.n >= 0.85 ? "Tu conclus presque toujours" : MD.f1w.v / MD.f1w.n >= 0.6 ? "Tu conclus le plus souvent" : "Tu ne conclus pas toujours", "", MD.f1w.v + "/" + MD.f1w.n));
+    if (MD.f1l.n >= 3) L.push(row("button", 'data-a="sheet" data-k="mental" data-v="f1l"', "Quand tu perds le 1er set", MD.f1l.v / MD.f1l.n >= 0.4 ? "Tu renverses souvent" : MD.f1l.v / MD.f1l.n >= 0.2 ? "Tu en renverses parfois" : "Tu renverses rarement", "", MD.f1l.v + "/" + MD.f1l.n));
+    if (cp && cp.yn) L.push(row("button", 'data-a="sheet" data-k="capm" data-v="1"', "Contre des " + esc(lab(cp.lvl)) + " ou mieux", cp.yv * 2 >= cp.yn ? "Tu en bats un sur deux ou plus" : "Tu en bats moins d'un sur deux", "", cp.yv + "/" + cp.yn));
+    if (D.sh) L.push(row("span", "", "Quand tu rejoues sous 72 h", D.sh.d < 0 ? "Tu gagnes moins souvent" : "Tu gagnes plus souvent", "Sinon : " + D.sh.o.v + " sur " + D.sh.o.n + ".", D.sh.a.v + "/" + D.sh.a.n));
+    if (D.ch && D.ch.v != null) L.push(row("a", 'href="#/match/' + encodeURIComponent(D.ch.mid) + '"', esc(D.ch.sh) + ", ton dernier match", "Ton chantier, objectif " + D.ch.ref + " %", "", D.ch.v + " %"));
+    if (L.length) b += enc("Ce qu'Ace a lu", "sur " + plural(D.played.length, "match", "matchs"), L.join(""));
+    var lw = wkLast(t); if (lw) b += enc("La semaine dernière", "", lw.replace("<small>La semaine dernière</small>", ""));
+    return { title: "Ta semaine avec Ace", sub: "Du " + t.getDate() + (t.getMonth() !== t2.getMonth() ? " " + MOIS[t.getMonth()] : "") + " au " + t2.getDate() + " " + MOIS[t2.getMonth()] + (nM || nS ? " · " + [nM ? plural(nM, "match", "matchs") : "", nS ? plural(nS, "séance", "séances") : ""].filter(Boolean).join(", ") : ""), body: b };
+  };
   DET.sjAlt = function (id) {
     var g = goalOf(id), nv = 1 + (SJ_ALT[id] || []).length, cur = sjVar(id), c = sjCfg(), P = sjBuild(c);
     var size = c.mode === "grp" ? (P.grp.cs.sizes[0] || 4) : c.mode === "solo" ? 1 : 2;
@@ -20489,11 +20585,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Le chantier = ce que « Mon bilan » te demande de corriger le plus souvent sur tes derniers matchs à la montre (même calcul : wpBilanGoal),
   // mesuré en % sur chaque match, avec l'objectif de WP_GOAL. Réussi quand l'objectif est tenu 3 matchs de suite ; on passe alors au suivant.
   var CH = {
-    kfirst: { t: "Ta 1re balle sur les points clés", y: "1res balles sur points clés", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
-    first: { t: "Le 1er point de tes jeux de service", y: "1ers points gagnés à ton service", ref: 60, pc: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? wpPc(w, n) : null; } },
-    hot: { t: "Ton service sur les points chauds", y: "points chauds gagnés à ton service", ref: 50, pc: function (P) { var x = P.hot.srv; return x.n >= 5 ? wpPc(x.won, x.n) : null; } },
-    bp: { t: "Tes balles de break à sauver", y: "balles de break sauvées", ref: 50, pc: function (P) { var x = P.bp.saved; return x.n >= 3 ? wpPc(x.won, x.n) : null; } },
-    rally: { t: "Les échanges longs", y: "échanges longs gagnés", ref: 50, pc: function (P) { var x = P.rally && P.rally.long; return x && x.n >= 5 ? wpPc(x.won, x.n) : null; } }
+    kfirst: { sh: "1re balle, points clés", t: "Ta 1re balle sur les points clés", y: "1res balles sur points clés", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
+    first: { sh: "1er point au service", t: "Le 1er point de tes jeux de service", y: "1ers points gagnés à ton service", ref: 60, pc: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? wpPc(w, n) : null; } },
+    hot: { sh: "Service, points chauds", t: "Ton service sur les points chauds", y: "points chauds gagnés à ton service", ref: 50, pc: function (P) { var x = P.hot.srv; return x.n >= 5 ? wpPc(x.won, x.n) : null; } },
+    bp: { sh: "Balles de break", t: "Tes balles de break à sauver", y: "balles de break sauvées", ref: 50, pc: function (P) { var x = P.bp.saved; return x.n >= 3 ? wpPc(x.won, x.n) : null; } },
+    rally: { sh: "Échanges longs", t: "Les échanges longs", y: "échanges longs gagnés", ref: 50, pc: function (P) { var x = P.rally && P.rally.long; return x && x.n >= 5 ? wpPc(x.won, x.n) : null; } }
   };
   function chOf(m) {
     var L = wpHist(m, 8); if (L.length < 3) return null;
