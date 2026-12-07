@@ -8979,7 +8979,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .vf-pick small { font-size: 13px; color: var(--muted); }
 .vf-ck { flex: none; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--ink); }
 .vf-ck svg { width: 18px; height: 18px; }
-/* 4.108.1 : « Tes 12 derniers mois », le nombre de matchs se touche (feuille DET.nbM) */
+/* 4.108.4 : « Tes 12 derniers mois », le nombre de matchs se touche (feuille DET.nbM) */
 .as-k .as-nb { all: unset; display: grid; grid-row: span 2; grid-template-rows: subgrid; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .as-k .as-nb > small { grid-row: 1; align-self: start; margin: 0; }
 .as-k .as-nb > b { grid-row: 2; align-self: end; }

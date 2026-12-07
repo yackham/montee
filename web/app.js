@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.108.1",
+    VERSION: "4.108.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -21297,7 +21297,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var EU_TK = svg('<path d="M3 7a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V5H3z"/><path d="M14 5v12" stroke-dasharray="2 2.4"/>', 2.2);
   function euDay(d) { var x = E.parseDate(d); return '<span class="ob-d">' + MOIS[x.getMonth()] + "<b>" + x.getDate() + "</b></span>"; }
   function euEye(k, ic, lab) { return '<span class="evr-et ' + k + '">' + ic + "<span>" + esc(lab) + "</span></span>"; } // 4.41 : même étiquette que Ce qui arrive et l'Agenda (.evr-et)
-  // 4.108.1 (Yann, 7/12 : « d'où il sort ce 27 ? ») : le décompte des matchs de « Tes 12 derniers mois », même base que actStatsHtml
+  // 4.108.4 (Yann, 7/12 : « d'où il sort ce 27 ? ») : le décompte des matchs de « Tes 12 derniers mois », même base que actStatsHtml
   // (playedWin, sans doubles) : ta liste − doubles − W.O. − hors période du classement = comptés.
   DET.nbM = function () {
     var rel = ctx().opts.release || E.nextRelease(today()), from = new Date(rel); from.setFullYear(from.getFullYear() - 1);
