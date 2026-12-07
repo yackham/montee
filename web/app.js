@@ -12422,6 +12422,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (nK) {
       var pk = pisteLabel(ez).split(" contre "), pk0 = nK === 1 ? "une victoire" : pk.shift(), pk1 = nK === 1 ? "contre un " + lab(Math.min(ez.top, one ? one.top : ez.top)) + " ou mieux" : "contre " + pk.join(" contre ");
       line = '<span class="h3-ace" role="button" tabindex="0" data-a="ace" data-v="up" aria-label="Demander à Ace">' + coBall("h3:" + E.iso(p.release) + ":" + nK, "joie", "xs") + "</span><span><b>Encore " + esc(pk0) + "</b> " + esc(pk1) + " et tu montes. Il manque <b><span class=\"c-acc\">" + plural(p.gap, "pt", "pts") + "</span></b>.</span>";
+      // 4.113 (2e passe, 8/12/2026) : quand un match déjà programmé suffit (moteur des chances : monter à coup sûr si tu le gagnes), Ace le nomme
+      if (nK === 1) { var rS = null; try { rS = chancesOk(c); } catch (e) {}
+        var sv = rS && !rS.down ? rS.lev.filter(function (x) { return x.ifW >= 0.95 && x.o.p != null; }).sort(function (a, b) { return a.o.day < b.o.day ? -1 : 1; }).slice(0, 2) : [];
+        var nmS = function (o) { var g = dGap(o.day), j = JOURS[E.parseDate(o.day).getDay()]; return esc(o.name && o.name !== "Ton adversaire" ? o.name : "un " + o.rank) + " " + (g === 0 ? "aujourd'hui" : g === 1 ? "demain" : g < 7 ? j : "le " + E.parseDate(o.day).getDate()) + " (" + o.p + " %)"; };
+        if (sv.length) line = line.replace(/<span><b>Encore [\s\S]*$/, "<span><b>Une victoire suffit</b> : " + sv.map(function (x) { return nmS(x.o); }).join(" ou ") + ". Il manque <b><span class=\"c-acc\">" + plural(p.gap, "pt", "pts") + "</span></b>.</span>");
+      }
       // 4.51.0 (audit 30/11) : si cette sortie est hors d'atteinte (relOut, le même calcul que Projection et la tuile des chances),
       // la carte ne promet plus « et tu montes » : elle le dit, et donne la sortie que vise le cap (une seule échéance, décision A2 du 24/11)
       var ro = null; try { ro = relOut(c); } catch (e) { ro = null; }
@@ -14345,7 +14351,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         }
       } else if (k[0] === "leaks") {
         var lk = coLeaks(d), nx = d.c.proj.next || {}, norm0 = nx.norme || 0, acc = nx.total || 0, pass = -1; mood = "reflexion";
-        if (lk.sum < 5) { A.push("<b>Rien de flagrant.</b> Tu gagnes ce qu'un " + esc(d.P.curL) + " doit gagner. Pour monter, il faut aller chercher les perfs."); F.push(["Comment je monte ?", "up"]); }
+        if (lk.sum < 5) { A.push(coNoLeak(d)); F.push(["Comment je monte ?", "up"]); }
         else {
           var mxL = lk.l[0] ? lk.l[0].pts : 1;
           XH += acCard("Ce qui te coûte des points", acBig("≈ " + lk.sum + "<small> pts</small>", "laissés en route sur 12 mois", "r") + lk.l.slice(0, 4).map(function (l, i) { var lkd = !sup && i > 0, on = !lkd && UI.aceLk === l.k, dt = lkd ? "" : acLkDetail(l, d);
@@ -16377,12 +16383,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return L + " à cette sortie";
   }
+  // 4.113 (2e passe d'audit, 8/12/2026 : « pas de conseils bateau ») : quand rien ne coûte de points, Ace dit ce qui est vrai et
+  // ce qu'il faut pour monter, avec ton cap (capData) : combien de victoires, contre qui, et ce que tu as déjà fait contre eux.
+  function coNoLeak(d) {
+    var cp = null; try { cp = capData(d.c); } catch (e) {}
+    var s = "<b>Rien ne te coûte de points.</b> Tu gagnes ce qu'un " + esc(d.P.curL) + " doit gagner contre les joueurs à ta portée.";
+    if (cp && !cp.done) { var left = cp.n - cp.won.length; return s + " Pour monter " + mpRk(lab(cp.tgt)) + ", il te faut " + (left > 1 ? left + " victoires" : "une victoire") + " contre des " + mpRk(lab(cp.lvl)) + " ou mieux" + (cp.yn ? " : cette saison, tu en as battu " + cp.yv + " sur " + cp.yn + "." : "."); }
+    return s + " Pour monter, il faudra battre des joueurs mieux classés que toi.";
+  }
   function capHtml(cp) {
     if (!cp) return "";
     var L = function (r) { return esc(lab(r)); }, who = "joueurs classés " + mpRk(lab(cp.lvl)) + " ou mieux"; // 3.93.1 : balle jaune devant le classement
-    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap</span><span class="cap-j">' + esc(fdate(cp.rel).replace(/ \d{4}$/, "")) + " · " + (cp.done ? "atteint" : "J-" + cp.days) + "</span></div>" +
+    var s = '<div class="card cap"><div class="cap-hd"><span class="eyebrow">Ton cap</span><span class="cap-j">' + (cp.done ? "atteint" : "avant le " + esc(fdate(cp.rel).replace(/ \d{4}$/, "")) + " · J-" + cp.days) + "</span></div>" +
       '<b class="cap-t">' + (cp.done ? "Cap atteint : " + plural(cp.n, "victoire") + " contre des " + who + "." : "Bats " + (cp.n > 1 ? cp.n + " " + who : "1 " + who.replace(/^joueurs classés/, "joueur classé").replace(/ ou mieux$/, " ou mieux")) + ".") + "</b>" +
-      '<div class="cap-row mp-cap-d">' + capDots(cp.n, cp.won.length) + (cp.done ? '<small>' + cp.won.length + " sur " + cp.n + "</small>" : "<b>" + (cp.n - cp.won.length > 1 ? "Encore " + (cp.n - cp.won.length) + " à aller chercher" : "Plus qu'une à aller chercher") + '</b><small>coché tout seul dès qu\'un match entre</small>') + "</div>" + // 3.93.1 (Yann) : un compteur, pas un bilan
+      '<div class="cap-row mp-cap-d">' + capDots(cp.n, cp.won.length) + (cp.done ? '<small>' + cp.won.length + " sur " + cp.n + "</small>" : "<b>" + (cp.n - cp.won.length > 1 ? "Encore " + (cp.n - cp.won.length) + " à aller chercher" : cp.won.length ? "Plus qu'une à aller chercher" : "Une à aller chercher") + '</b><small>coché tout seul dès qu\'un match entre</small>') + "</div>" + // 3.93.1 (Yann) : un compteur, pas un bilan
 
       '<div class="cap-kv">' +
       (cp.gap ? "<span>Pourquoi " + cp.n + "</span><b>il te manque " + cp.gap + " pts" + (cp.pts ? ", un " + L(cp.lvl) + " battu en vaut " + cp.pts : "") + "</b>" : "") +
@@ -16462,7 +16476,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (ch && ch.goal) w1.push("Ton objectif dans ce match : " + ch.goal.l);
       L.push({ k: "match", h: "Prépare ton match contre " + nx.name + ", " + nx.when + ".", s: "Ton plan contre lui est prêt sur sa fiche.", w: w1, go: '<a class="btn balle" href="#/joueur/' + esc(nx.id) + '">Voir son plan</a>' });
     }
-    if (cp && !cp.done && S.tzr && S.tzr.list) {
+    var path = null; // 4.113 (2e passe, 8/12) : avant, « Va chercher ta victoire… Trouve un tournoi » alors que deux matchs programmés suffisaient
+    if (cp && !cp.done) { var rr = null; try { rr = chancesOk(d.c); } catch (e) {}
+      // d'abord les matchs qui te font monter à coup sûr si tu les gagnes (même calcul que l'accueil), sinon ceux qui cochent ton cap
+      var sure = rr && !rr.down ? rr.lev.filter(function (x) { return x.ifW >= 0.95 && x.o.p != null; }).map(function (x) { return x.o; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; }) : [];
+      var cnt = sure.length ? sure : rr ? rr.up.filter(function (o) { return E.idx(window.MonteeTenup.normRank(o.rank || "")) >= cp.lvl && o.day <= E.iso(cp.by); }) : [], left = sure.length ? 1 : cp.n - cp.won.length, tk = sure.length ? "te faire monter " + lab(rr.target) + " le " + chRelLab(rr.rel) : "cocher ton cap";
+      if (cnt.length) {
+        var best = cnt.slice().sort(function (a, b) { return b.p - a.p; })[0], nmO = function (o) { return o.name && o.name !== "Ton adversaire" ? o.name : "un " + o.rank; };
+        var dO = function (o) { var g = dGap(o.day), j = JOURS[E.parseDate(o.day).getDay()]; return g === 0 ? "aujourd'hui" : g === 1 ? "demain" : j + " " + E.parseDate(o.day).getDate(); };
+        var hd = cnt.length > 1 ? plural(cnt.length, "match programmé", "matchs programmés") + " peuvent " + tk + ". " + (left <= cnt.length ? "Il en suffit " + (left > 1 ? "de " + left : "d'un") + "." : "Il en faudra " + left + ".") : "Ton match contre " + nmO(cnt[0]) + ", " + dO(cnt[0]) + ", peut " + tk + ".";
+        var hrf = function (o) { return o.tid ? "#/joueur/" + encodeURIComponent(o.tid) : o.trid ? "#/tournoi/" + encodeURIComponent(o.trid) : "#/"; };
+        path = { k: "path", h: hd, s: cnt.length > 1 ? "Le plus sûr : " + nmO(best) + " (" + best.p + " % de chances)." + (best !== cnt[0] ? " Commence par " + nmO(cnt[0]) + ", " + dO(cnt[0]) + "." : "") : "Tes chances : " + cnt[0].p + " %. Prépare-le.",
+          w: cnt.map(function (o) { var g = o.p; return cap1(dO(o)) + " · " + nmO(o) + " (" + o.rank + ") : " + g + " % de chances"; }), go: '<a class="btn balle" href="' + hrf(cnt[0]) + '">Préparer ' + esc(nmO(cnt[0])) + "</a>" };
+        L.push(path);
+      }
+    }
+    if (!path && cp && !cp.done && S.tzr && S.tzr.list) {
       var T = []; try { T = tzAll().filter(function (v) { var mx = v.ep && v.ep.max ? E.idx(v.ep.max) : null; return v.ep && !v.clash.length && !tzIn(v.t) && !v.ins && (mx == null || mx >= cp.lvl); }).sort(function (a, b) { return b.score - a.score; }); } catch (e) { T = []; }
       var v = T[0];
       if (v) {
@@ -16475,7 +16504,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var lv = ch.pts[ch.pts.length - 1].v;
       L.push({ k: "drill", h: "Cette semaine, à l'entraînement : " + lc(ch.drill[0]) + ".", s: ch.drill[1], w: [ch.c.t + " : " + lv + " % à ton dernier match, objectif " + ch.c.ref + " %", ch.ok ? "Objectif tenu sur " + ch.ok + " de tes 3 derniers matchs" : "Objectif pas encore tenu sur tes 3 derniers matchs"], go: '<button class="btn balle" data-a="sheet" data-k="chx" data-v="' + esc(ch.m.id) + '">Voir ton chantier</button>' });
     }
-    if (cp && !cp.done && !L.filter(function (x) { return x.k === "tz"; }).length) L.push({ k: "cap", h: "Va chercher " + (cp.n - cp.won.length > 1 ? "tes victoires" : "ta victoire") + " contre des " + lab(cp.lvl) + " ou mieux.", s: "Trouve un tournoi ouvert à ce classement, près de chez toi.", w: [capW, cp.gap ? "Pourquoi ce nombre : il te manque " + cp.gap + " pts" : ""].filter(Boolean), go: '<a class="btn balle" href="#/trouver">Trouver un tournoi</a>' });
+    if (!path && cp && !cp.done && !L.filter(function (x) { return x.k === "tz"; }).length) L.push({ k: "cap", h: "Va chercher " + (cp.n - cp.won.length > 1 ? "tes victoires" : "ta victoire") + " contre des " + lab(cp.lvl) + " ou mieux.", s: "Trouve un tournoi ouvert à ce classement, près de chez toi.", w: [capW, cp.gap ? "Pourquoi ce nombre : il te manque " + cp.gap + " pts" : ""].filter(Boolean), go: '<a class="btn balle" href="#/trouver">Trouver un tournoi</a>' });
     return { L: L, ch: ch };
   }
   function npHtml(d) {
@@ -16557,7 +16586,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         (passIdx >= 0 ? '<span class="co-p">Si tu faisais comme un ' + esc(P.curL) + " moyen " + (passIdx === 0 ? "sur le premier point" : "sur les " + (passIdx + 1) + " premiers") + ", tu serais <b>" + esc(lab(d.tgt)) + "</b>.</span>" : '<span class="co-p">Même en faisant comme un ' + esc(P.curL) + " moyen partout, il manquerait " + Math.max(0, norm0 - tot) + " pts : il faudra aussi battre des " + esc(lab(d.tgt)) + ".</span>") +
         '<span class="ch-how">Chaque barre orange : les points que tu aurais gagnés en faisant aussi bien qu\'un ' + esc(P.curL) + " moyen face aux mêmes adversaires. Touche une ligne pour voir le détail.</span></div>";
     }
-    else s += '<div class="card"><span class="eyebrow">Ce qui te coûte des points</span><span class="co-p">Rien de flagrant : tu gagnes ce qu\'un ' + esc(P.curL) + " doit gagner. Pour monter, il faut aller chercher les perfs.</span></div>";
+    else s += '<div class="card"><span class="eyebrow">Ce qui te coûte des points</span><span class="co-p">' + coNoLeak(d) + "</span></div>";
     // 5 · Ce que le coach te demande : Montée+ (Yann, 19/11) : des consignes mesurables, cochées toutes seules
     if (orders.length) { if (!capIn) s += capOrdersHtml(orders); }
     else if (d.plan.length) s += '<div class="card"><span class="eyebrow">Ce qu\'Ace te demande</span><ol class="co-plan">' + d.plan.map(function (p) { return "<li><span><b>" + esc(p.t) + "</b><small>" + esc(p.s) + "</small>" + coachProof(p.l, P) + '<button class="co-go" data-a="sheet" data-k="cbCard" data-v="' + esc(COACH_SHEET[p.lt] || "plafond") + '">Voir ' + esc(p.lt) + " →</button></span></li>"; }).join("") + "</ol></div>";
