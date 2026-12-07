@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.111.0",
+    VERSION: "4.112.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -16548,6 +16548,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.67.1 (Yann, 1/12) : plus la même phrase sur chaque ligne ; « face aux mêmes adversaires » est dit une fois, en bas de la carte
     return cap1(x.what) + " : toi " + g.v + " sur " + g.n + " · un\u00a0" + P.curL + " : " + Math.round(g.e) + " sur " + g.n + ".";
   }
+  // 4.112.0 (Yann, 7/12/2026, maquette « Ace plus intelligent » n° 5 validée) : la carte « Ton profil de compétiteur » remplace la ligne
+  // « Ton bilan avec Ace » en tête des Courbes. Les mêmes calculs que la page profil (compSkills) et le même chantier que partout (aceCh).
+  // Sans Montée+ : la fleur floutée et ta 1re force (comme la page profil), « À travailler » reste derrière Montée+.
+  var CP_ART = { perf: "La perf", solid: "La solidité", mental: "Le mental", endu: "L'endurance", service: "Le service", retour: "Le retour", rythme: "Le rythme" };
+  function cpxCardHtml() {
+    var P = compSkills(), sup = isSup(), f = P.forts[0], w = P.faibs[0], ch = null; try { ch = aceCh(); } catch (e) {}
+    if (!f && !w && !ch) return "";
+    var it = function (h, v, cl) { return "<span>" + h + "<b" + (cl ? ' class="' + cl + '"' : "") + ">" + v + "</b></span>"; };
+    var L = (f ? it("Ta force", CP_ART[f], "g") : "") + (w ? it("À travailler", sup ? CP_ART[w] : "Avec Montée+", sup ? "r" : "") : "") + (ch ? it("Ton chantier en cours", esc(ch.t)) : "");
+    return '<div class="card cpx"><div class="wp-h"><span class="eyebrow">Ton profil de compétiteur</span><span class="small">tes 12 mois</span></div>' +
+      '<div class="cpx-t"><a class="cp-fw" href="#/competiteur" aria-label="Les 7 compétences">' + compFlower(P, 104, null, !sup) + '</a><div class="cpx-l">' + L + "</div></div>" +
+      '<div class="cpx-f"><a href="#/competiteur">Les 7 compétences ›</a><button class="cpx-ac" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">Ton bilan avec Ace ›</button></div></div>';
+  }
   V.comp = function (k) {
     if (!isSup()) { // 3.55 (maquette E) : ta 1re force offerte, le reste flouté
       var P0 = null; try { P0 = compSkills(); } catch (e) {}
@@ -16938,7 +16951,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!SK) try { s += badgesStripHtml(); } catch (e) {} // 3.59 (Yann, maquette B1) : tes badges en tête des Courbes ; 4.17 : pas sur son profil
     B.defis = ""; // 3.59 : les défis vivent dans les badges (famille « Saison »)
     // 3.73.1 (Yann) : Ace remplace la carte « Ton coach » ; il reprend son portrait, ses fuites, sa consigne, ses matchs clés, sa meilleure version et son scouting
-    if (!SK) s += '<button class="card mmo-det" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">' + coBall("ace:cb", "repos", "sm") + '<span class="grow"><b>Ton bilan avec Ace</b><span class="small">Ton portrait, ce qui te coûte des points, ta consigne du mois</span></span>' + I.next + "</button>"; // avant : coachCardHtml() ; 3.48.4 (Yann) : « Ton coach » remplace la carte profil (même place) ; 3.43 : ton profil de compétiteur, juste sous le classement réel (Montée+)
+    var cpx = ""; if (!SK) try { cpx = cpxCardHtml(); } catch (e) {} // 4.112.0 (Yann, 7/12, maquette validée) : ton profil de compétiteur en tête des Courbes
+    if (cpx) s += cpx; else if (!SK) s += '<button class="card mmo-det" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">' + coBall("ace:cb", "repos", "sm") + '<span class="grow"><b>Ton bilan avec Ace</b><span class="small">Ton portrait, ce qui te coûte des points, ta consigne du mois</span></span>' + I.next + "</button>"; // avant : coachCardHtml() ; 3.48.4 (Yann) : « Ton coach » remplace la carte profil (même place) ; 3.43 : ton profil de compétiteur, juste sous le classement réel (Montée+)
     // 4.2 : Ace se pose sur « Ton bilan » (sa phrase en parle) ; sans cette carte, sa bulle reste en haut
     if (B.bilan) B.bilan = dockAce(B.bilan, "cb", coCbTips(c), 'ⓘ</button></span>', "bilan"); var cbB = B.bilan ? "" : coachBubble("cb", coCbTips(c)); s = s.replace("<!--CBACE-->", function () { return cbB; });
     if (SK) { var kC = { bilan: 1, niveau: 1, defend: 1, saisons: 1, forme: 1, records: 1, plafond: 1, defaites: 1 }; Object.keys(B).forEach(function (k) { if (!kC[k]) B[k] = ""; }); } // 4.17 (Yann) : son classement et ses résultats seulement
@@ -25414,17 +25428,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.111.0", // 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.112.0", // 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
       // 4.109 (Yann, 7/12/2026, maquette validée) : le débrief d'Ace en tête de la fiche d'un match à la montre
       // 4.110 (Yann, 7/12/2026, maquettes validées) : un seul chantier partout, le carnet À revoir et le tie-break du dimanche
       // 4.111 (Yann, 7/12/2026, maquette validée) : le rendez-vous d'Ace, un par jour au plus
-      { hero: true, title: "Montée 4.111", text: "Ace devient plus malin : il fait le débrief de tes matchs à la montre, garde le même chantier partout et te donne un rendez-vous par jour, pas plus." },
+      { hero: true, title: "Montée 4.112", text: "Ace devient plus malin : il fait le débrief de tes matchs à la montre, garde le même chantier partout et te donne un rendez-vous par jour, pas plus." },
       { tag: "Nouveau", tone: "rose", title: "Le débrief d'Ace", text: "En tête de la fiche du match : ses deux points forts, les deux choses qui t'ont coûté, l'exercice de la semaine et ton objectif pour le prochain match. Tous les chiffres restent dans « Pour creuser »." },
       { tag: "Nouveau", tone: "rose", title: "Le tie-break du dimanche", text: "Dans ton carnet tactique : 7 coups contre Ace, juste le point est pour toi, faux pour lui. Et les coups ratés reviennent 2 jours plus tard dans « À revoir », jusqu'à ce que tu les aies." },
-      { tag: "Amélioré", tone: "bleu", title: "Un seul chantier", text: "Ton lundi, ton plan de match et le coup du jour parlent de la même chose : le chantier sorti de ton dernier match. 30 nouvelles situations dans le carnet." },
+      { tag: "Amélioré", tone: "bleu", title: "Un seul chantier", text: "Ton lundi, ton plan de match, le coup du jour et ton profil en tête des Courbes parlent de la même chose : le chantier sorti de ton dernier match. 30 nouvelles situations dans le carnet." },
       { tag: "Nouveau", tone: "rose", title: "Le rendez-vous d'Ace", text: "Une notification par jour au plus : ton débrief, le coup du jour à l'heure où tu ouvres Montée, ta donnée du vendredi, le tie-break du dimanche. Jamais le soir d'une défaite. Réglages › Notifications." },
       // 4.105 (Yann, 5/12/2026, maquette validée) : un vrai flux pour les matchs programmés
       { hero: true, title: "Montée 4.105", text: "Un match programmé se suit du début à la fin : ton plan avant, le direct pendant, le score par sets après, en deux touches." },

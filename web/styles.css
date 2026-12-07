@@ -9002,6 +9002,18 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .vf-pick small { font-size: 13px; color: var(--muted); }
 .vf-ck { flex: none; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--ink); }
 .vf-ck svg { width: 18px; height: 18px; }
+/* 4.112.0 : Ton profil de compétiteur, en tête des Courbes (maquette validée le 7/12) */
+.cpx { padding: 16px; }
+.cpx-t { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+.cpx-t .cp-fw { width: 104px; }
+.cpx-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.cpx-l span { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cpx-l b { display: block; font-size: 15.5px; letter-spacing: 0; text-transform: none; color: var(--ink); margin-top: 1px; }
+.cpx-l b.g { color: var(--n-ok, var(--gazon-dark)); }
+.cpx-l b.r { color: var(--n-ko, var(--terre-dark)); }
+.cpx-f { display: flex; gap: 8px; margin-top: 14px; }
+.cpx-f a, .cpx-f button { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-weight: 800; font-size: 14.5px; text-decoration: none; white-space: nowrap; }
+.cpx-f .cpx-ac { background: color-mix(in srgb, var(--balle) 22%, transparent); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

@@ -42,3 +42,8 @@ test("branché : réglage rdv, liens ouverts, file commune", () => {
 test("jamais deux fois le même numéro, quel que soit le jour de départ", () => {
   for (let d = 7; d <= 13; d++) { const ids = plan({ now: new Date(2026, 11, d, 7), don: null }).map((n) => n.id); assert.equal(new Set(ids).size, ids.length); }
 });
+test("Courbes : la carte profil de compétiteur reprend compSkills et aceCh, la ligne « Ton bilan avec Ace » reste en secours", () => {
+  const f = app.match(/function cpxCardHtml\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(f, /compSkills\(\)/); assert.match(f, /aceCh\(\)/); assert.match(f, /compFlower\(P, 104, null, !sup\)/);
+  assert.match(app, /if \(cpx\) s \+= cpx; else if \(!SK\) s \+= '<button class="card mmo-det"/);
+});
