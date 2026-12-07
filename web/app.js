@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.108.2",
+    VERSION: "4.109.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6585,22 +6585,49 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="card mp-c mp-wk"><div class="mp-wk-top">' + coBall("wk" + E.iso(t), W.key ? "concentree" : "joie", "sm") +
       '<div class="mp-wk-tx"><span class="eyebrow">Ton lundi avec Ace</span><b class="mp-t mp-t2">' + W.h + "</b></div>" +
       '<button class="iconbtn sm" data-a="wkHide" aria-label="Masquer jusqu\'à lundi prochain">' + I.cross + "</button></div>";
+    // 4.109.0 (Yann, 7/12/2026, maquette validée) : la carte du lundi regarde derrière (ta semaine passée) et devant (ton cap
+    // sur la MÊME sortie que l'accueil, via capGives, puis ton chantier pour le match qui compte), sans rien retirer.
+    var lw = wkLast(t);
+    if (lw) s += '<div class="mp-sep"></div>' + lw;
     if (cp && !cp.done) {
-      var k = cp.won.length, lvl = mpRk(lab(cp.lvl)), counts = W.key && E.idx(T.normRank(W.key.rank || "")) >= cp.lvl;
-      var jd = W.key ? JOURS[E.parseDate(W.key.day).getDay()] : "";
-      var nx = W.key ? (counts ? "Gagne " + jd + " et tu coches ta " + (k ? (k + 1) + "e" : "1re") + " balle." : "Vendredi ne coche pas de balle, mais une victoire compte quand même pour ton bilan.".replace("Vendredi", jd.charAt(0).toUpperCase() + jd.slice(1))) : "Pas de match prévu cette semaine pour cocher une balle.";
-      s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + "</small>" + // 4.53 : une seule étiquette Montée+ par carte, sur la pastille du bas
-
-        "</div>" +
-        (open ? '<div class="mp-cap-d">' + capDots(cp.n, k) + "<b>" + (cp.n - k > 1 ? "Encore " + (cp.n - k) + " à aller chercher" : "Plus qu'une à aller chercher") + "</b></div>"
-          : '<b class="mp-cap-l">Ace peut compter tes victoires et les cocher pour toi.</b>') + // 4.54.0 : plus de balles floutées
-        '<span class="mp-s">Avant la sortie du ' + esc(chRelLab(cp.rel)) + " · chaque victoire coche une balle.</span>" +
-        (open ? '<span class="mp-cap-nx">' + nx + "</span>" : "") + "</div>";
+      var k = cp.won.length, left = cp.n - k, lvl = mpRk(lab(cp.lvl)), counts = W.key && E.idx(T.normRank(W.key.rank || "")) >= cp.lvl;
+      var jd = W.key ? JOURS[E.parseDate(W.key.day).getDay()] : "", Jd = jd.charAt(0).toUpperCase() + jd.slice(1);
+      var gv = capGives(cp), soon = / dès le /.test(gv);
+      var nx = W.key ? (counts ? Jd + " contre " + wkWho(W.key) + ", c'est l'occasion." : Jd + " ne coche pas ton cap, mais une victoire compte quand même pour ton bilan.") : "Pas de match prévu cette semaine pour avancer ton cap.";
+      s += '<div class="mp-sep"></div><div class="mp-cap"><div class="mp-cap-h"><small>Ton cap pour monter ' + mpRk(lab(cp.tgt)) + "</small></div>" +
+        (open ? '<div class="mp-cap-d">' + (cp.n > 1 ? capDots(cp.n, k) : "") + "<b>" + (left > 1 ? "Encore " + left + " victoires contre des " + lvl + " ou mieux" : (k ? "Plus qu'une victoire" : "Une victoire") + " contre un " + lvl + " ou mieux") + "</b></div>" +
+          '<span class="mp-s">' + (soon ? '<b class="mp-g">' + gv.replace(/ si tu /, "</b> si tu ") : "Avant la sortie du " + esc(chRelLab(cp.rel)) + ".") + (soon ? "." : "") + " " + nx + "</span>"
+          : '<b class="mp-cap-l">Ace peut compter tes victoires et les cocher pour toi.</b><span class="mp-s">Avant la sortie du ' + esc(chRelLab(cp.rel)) + ".</span>") + "</div>"; // 4.54.0 : plus de balles floutées
     }
     var cd = null; try { cd = coachData(); } catch (e) {}
-    var tip = cd && Array.isArray(cd.plan) && cd.plan[0];
-    if (tip && open) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", esc(tip.t), false); // 4.54.0 : en gratuit, pas de conseil flouté
-    return s + (open ? '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a>" : mpPill("week")) + "</div>";
+    // le conseil « Va chercher les perfs » redit le cap juste au-dessus : on prend alors la consigne suivante d'Ace
+    var tips = cd && Array.isArray(cd.plan) ? cd.plan.filter(function (x) { return !(cp && !cp.done && x.l && x.l.k === "perf"); }) : [], tip = tips[0], ch = open ? wkFocus() : null;
+    if (ch) s += '<div class="mp-sep mp-sep2"></div><div class="mp-r"><small>' + (W.key ? "Pour " + jd : "À travailler cette semaine") + "</small><b>" + esc(ch.t) + '</b><span class="mp-rs">' + ch.s + "</span></div>";
+    else if (tip && open) s += '<div class="mp-sep mp-sep2"></div>' + mpRow("À travailler cette semaine", esc(tip.t), false); // 4.54.0 : en gratuit, pas de conseil flouté
+    var ph = W.key ? (W.key.tid ? "joueur/" + encodeURIComponent(W.key.tid) : W.key.trid ? "tournoi/" + encodeURIComponent(W.key.trid) : "") : "";
+    var prep = open && ph ? '<a class="go-pill mp-go" href="#/' + ph + '">Préparer ' + esc(jd) + " " + I.next + "</a>" : "";
+    return s + (open ? '<div class="mp-acts">' + prep + '<a class="go-pill mp-go" href="#/coach">Ma semaine en entier ' + I.next + "</a></div>" : mpPill("week")) + "</div>";
+  }
+  function wkWho(k) { return k.name && k.name !== "Ton adversaire" ? esc(k.name) : "un " + esc(k.rank); }
+  // La semaine passée (lundi à dimanche) en une ligne : le match, ou le bilan des matchs, et un toucher pour le revoir
+  function wkLast(t) {
+    var a = E.iso(new Date(t.getTime() - 7 * 864e5)), b = E.iso(new Date(t.getTime() - 864e5));
+    var L = S.matches.filter(function (m) { return m.date && m.date >= a && m.date <= b && !m.wo && (m.result === "V" || m.result === "D"); })
+      .sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+    if (!L.length) return "";
+    var m = L[L.length - 1], who = function (x) { return isAnon(x.opp) ? "un " + esc(x.oppRank || "joueur") : esc(x.opp); }, sc = m.score ? '<span class="mp-sc">' + esc(m.score) + "</span>" : "";
+    var v = L.filter(function (x) { return x.result === "V"; }).length, d = L.length - v;
+    var head = L.length === 1 ? "1 match : " + (m.result === "V" ? "victoire" : "défaite") + " contre " + who(m)
+      : plural(L.length, "match", "matchs") + " : " + [v ? plural(v, "victoire", "victoires") : "", d ? plural(d, "défaite", "défaites") : ""].filter(Boolean).join(", ");
+    var sub = L.length === 1 ? sc + (wpOf(m) ? (sc ? ". " : "") + "Ace a lu ton match." : "") : "Le dernier : " + (m.result === "V" ? "victoire" : "défaite") + " contre " + who(m) + (sc ? ", " + sc : "") + ".";
+    return '<a class="mp-r mp-ra" href="#/' + (L.length === 1 ? "match/" + encodeURIComponent(m.id) : "palmares") + '"><span class="grow"><small>La semaine dernière</small><b>' + head + '</b><span class="mp-rs">' + sub + "</span></span>" + I.next + "</a>";
+  }
+  // Le chantier en cours (le même que la fiche du match, chOf) : ce qui revient dans tes matchs à la montre
+  function wkFocus() {
+    var L = []; try { L = wpHist(null, 8); } catch (e) {} if (!L.length) return null;
+    var m = L[L.length - 1], C = null; try { C = chOf(m); } catch (e) {} if (!C) return null;
+    if (C.done) return C.next ? { t: C.next.t, s: "Ton nouveau chantier : le précédent est tenu sur tes 3 derniers matchs. Objectif : " + C.next.ref + " % de " + esc(C.next.y) + "." } : null; // comme la fiche du match : « Au prochain, on passe à … »
+    return { t: C.c.t, s: "Ton chantier depuis le " + esc(fdate(C.from)) + ". Objectif : " + C.c.ref + " % de " + esc(C.c.y) + "." };
   }
   // 6. Ton objectif : le bilan d'Ace à chaque sortie (pendant la semaine qui suit), mois cochés quand tu as gagné
   function goalBlock(c, inCard) {
@@ -16657,9 +16684,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var add = function (o) { var k = o.tid ? "t" + o.tid : nameKey(o.name || "") + "|" + o.rank; if (seen[k] || E.idx(T.normRank(o.rank || "")) == null) return; seen[k] = 1; out.push(o); };
     try { toursOpen().forEach(function (t) {
       var kind = t.kind === "champ" ? "champ" : "tournoi", end = t.dl || t.to || "";
-      (t.pool || []).forEach(function (x) { if (x.res) return; var d = x.day || end; if (d && d >= td && d <= relI) add({ name: trNm(x.name), rank: x.rankNow || x.rank, tid: x.tid || "", day: d, kind: kind, where: "Poule" + (t.name ? " · " + t.name : ""), p: trP(x.rankNow || x.rank, x.tid, x.name), wait: oppWait(x.tid) }); });
+      (t.pool || []).forEach(function (x) { if (x.res) return; var d = x.day || end; if (d && d >= td && d <= relI) add({ name: trNm(x.name), rank: x.rankNow || x.rank, tid: x.tid || "", day: d, kind: kind, trid: t.id, where: "Poule" + (t.name ? " · " + t.name : ""), p: trP(x.rankNow || x.rank, x.tid, x.name), wait: oppWait(x.tid) }); });
       var r = (t.rounds || []).filter(function (y) { return !y.res; })[0];
-      if (r && r.opp && r.opp.rank) { var d2 = r.day || end; if (d2 && d2 >= td && d2 <= relI) add({ name: trNm(r.opp.name) || "Ton adversaire", rank: rkShow(r.opp, d2), tid: r.opp.tid || "", day: d2, kind: kind, where: "Tableau" + (t.name ? " · " + t.name : ""), p: trP(rkOn(r.opp, d2), r.opp.tid, r.opp.name), wait: oppWait(r.opp.tid) }); }
+      if (r && r.opp && r.opp.rank) { var d2 = r.day || end; if (d2 && d2 >= td && d2 <= relI) add({ name: trNm(r.opp.name) || "Ton adversaire", rank: rkShow(r.opp, d2), tid: r.opp.tid || "", day: d2, kind: kind, trid: t.id, where: "Tableau" + (t.name ? " · " + t.name : ""), p: trP(rkOn(r.opp, d2), r.opp.tid, r.opp.name), wait: oppWait(r.opp.tid) }); }
     }); } catch (e) {}
     plans().forEach(function (pl) { if (pl.day >= td && pl.day <= relI) add({ name: pl.name || "Ton adversaire", rank: pl.rank, tid: pl.id || "", day: pl.day, kind: "tournoi", where: "Match prévu", p: planP(pl), wait: oppWait(pl.id) }); });
     return out.filter(function (o) { return o.p != null; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; }).slice(0, 8);

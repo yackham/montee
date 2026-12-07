@@ -6353,6 +6353,15 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .mp-cap-d > b { font-size: 16px; font-weight: 800; }
 .mp-cap-d .cap-dots { gap: 8px; }
 .mp-cap-d .cap-dots i { width: 24px; height: 24px; border-width: 2.5px; }
+/* 4.109.0 : carte du lundi (semaine passée, cap sur la sortie de l'accueil, chantier, Préparer) */
+.mp-g { color: var(--n-ok, var(--gazon)); font-weight: 800; }
+.mp-rs { display: block; font-size: 13.5px; color: var(--muted); font-weight: 400; line-height: 1.4; margin-top: 3px; }
+.mp-ra { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; border-bottom: 0; padding: 0; }
+.mp-ra b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; line-height: 1.35; }
+.mp-ra > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.mp-sc { white-space: nowrap; }
+.mp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mp-acts .mp-go { margin-top: 0; }
 .mp-cap-nx { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.4; }
 .cap-row.mp-cap-d small { white-space: normal; flex-basis: 100%; }
 .co-ace { margin-top: 4px; }
