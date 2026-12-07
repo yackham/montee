@@ -1,4 +1,4 @@
-// 4.108.1 : sur iPhone (iOS 17+), un widget dessiné en image doit couper les marges d'Apple,
+// 4.108.2 : sur iPhone (iOS 17+), un widget dessiné en image doit couper les marges d'Apple,
 // sinon l'image s'affiche réduite dans un cadre blanc ou noir (Ace, Ce qui arrive, Ton équipe, Tes chances, Ta forme, Ton sac).
 const test = require("node:test");
 const assert = require("node:assert");
