@@ -8971,6 +8971,14 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .ob-d.wt svg { width: 22px; height: 22px; }
 .evl-w .grow b { font-size: 15px; }
 
+/* 4.108.0 (Yann, 7/12) : feuille « Réunir les deux » (ta saisie et le match Ten'Up) : choix du score à plat, coche à droite */
+.vf-v { margin-left: auto; text-align: right; }
+.vf-row .tq-el2 { flex: none; }
+.vf-pick { cursor: pointer; }
+.vf-pick .grow { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vf-pick small { font-size: 13px; color: var(--muted); }
+.vf-ck { flex: none; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--ink); }
+.vf-ck svg { width: 18px; height: 18px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
