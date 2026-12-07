@@ -19253,12 +19253,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function sjTitleOf(ax) { return ax.length > 1 ? sjShort(ax[0]) + " et " + sjShort(ax[1]).replace(/^./, function (c) { return c.toLowerCase(); }) : sjShort(ax[0]); }
   // Les prochaines séances (G3) : tes créneaux à venir, et les axes qui tournent d'une séance à l'autre
+  // Un match est prévu ce jour-là (tournoi, poule, équipe, match programmé) : même relevé que « Ce qui arrive » (friseItems)
+  function sjMatchDay(iso) {
+    try { return friseItems().some(function (z) { return z.d === iso && !z.todo && !z.rel && !z.dim && !z.bd && (z.k === "round" || z.k === "pool" || z.team || z.pl); }); } catch (e) { return false; }
+  }
   function sjNextList(n) {
     var c = sjCfg(), A = sjAxes().ids, k0 = (S.seances || []).length, out = [], last = c.ax.slice(), d = new Date(today()), slots = (S.slots || []).filter(function (x) { return x.label !== "Cours"; });
     out.push({ d: E.iso(d), ax: c.ax.slice(), cur: 1 });
     for (var k = 1; k <= 21 && out.length < n; k++) {
       var dd = new Date(today()); dd.setDate(dd.getDate() + k); var dow = (dd.getDay() + 6) % 7;
       if (!slots.some(function (x) { return x.dow === dow && (!x.since || E.iso(dd) >= x.since); })) continue;
+      if (sjMatchDay(E.iso(dd))) continue; // 4.109.0 (audit de nuit) : pas de séance proposée le jour d'un match programmé
       var nx = sjRotAx(A, last, Math.max(1, Math.min(2, c.ax.length)), ++k0);
       out.push({ d: E.iso(dd), ax: nx }); last = nx;
     }
