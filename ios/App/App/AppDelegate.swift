@@ -1608,7 +1608,12 @@ enum MonteeBackground {
     }
 
     /// Une seule lecture à la fois (les deux tâches peuvent tomber ensemble).
+    /// 4.108.1 : iOS lance les deux tâches sur deux files différentes, en même temps : « busy » est lu et posé sous verrou
+    /// (avant, les deux passaient le test ensemble et deux lectures se marchaient dessus).
     static var busy = false
+    static let gate = NSLock()
+    static func claim() -> Bool { gate.lock(); defer { gate.unlock() }; if busy { return false }; busy = true; return true }
+    static func release() { gate.lock(); busy = false; gate.unlock() }
 
     /// 4.5.0 : 3 h comme avant, ou plus tôt si un moment utile arrive avant (au moins 5 min plus tard).
     /// iOS reste libre de l'heure exacte ; demander ce moment-là lui donne la bonne heure au plus tôt.
@@ -1633,14 +1638,14 @@ enum MonteeBackground {
 
     static func handle(task: BGTask, timeout: TimeInterval) {
         scheduleFresh()
-        if busy { task.setTaskCompleted(success: true); return }
+        if !claim() { task.setTaskCompleted(success: true); return }
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "montee.bgLast") // 3.59 : affiché dans Réglages › Notifications
         guard let script = MonteeStore.script, MonteeStore.state != nil else {
             log("sans-lecture")
+            release()
             task.setTaskCompleted(success: true)
             return
         }
-        busy = true
         var completed = false
         // 4.31.2 : une vérification coupée net (plantage, iPhone qui arrête Montée) ne laissait aucune trace :
         // l'étape en cours est notée, et relue au passage suivant (« coupe:direct » ou « coupe:page »).
@@ -1666,7 +1671,7 @@ enum MonteeBackground {
                 log("interrompu:\(Int(Date().timeIntervalSince(started)))")
                 NativeTenup.cancel()
                 TenupSilentRefresh.cancel()
-                DispatchQueue.main.async { completed = true; busy = false }
+                DispatchQueue.main.async { completed = true; release() }
             }
         }
         // 4.24.1 : d'abord la lecture directe (quelques secondes, sans navigateur caché) ; si Ten'Up la refuse,
@@ -1676,7 +1681,7 @@ enum MonteeBackground {
             DispatchQueue.main.async {
                 if completed { return }
                 completed = true
-                busy = false
+                release()
                 if signaled { return }
                 if text.hasPrefix("MONTEE1") {
                     // 3.43.2 : une relance « joueurs suivis » n'écrase pas un palmarès pas encore importé
