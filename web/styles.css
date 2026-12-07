@@ -8665,6 +8665,16 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cq-li:last-child { border-bottom: 0; }
 .cq-li b { display: block; font-size: 14.5px; line-height: 1.3; }
 .cq-li small, .cq-bd small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+/* 4.110 : le carnet qui revient (À revoir) et le tie-break du dimanche contre Ace */
+.cq-dot.cq-rv { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--ink); }
+.tbk-h { display: flex; align-items: center; gap: 14px; padding: 12px 0 10px; }
+.tbk-s { flex: none; font-family: var(--fd, inherit); font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+.tbk-s small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tbk-h p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); } .tbk-h p b { color: var(--ink); }
+.tbk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 14px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.tbk-n { flex: none; font-weight: 900; font-size: 26px; letter-spacing: -.02em; color: var(--ink); } .tbk-n em { font-style: normal; font-weight: 700; font-size: 15px; color: var(--muted); margin: 0 6px; }
+.tbk-b { flex: 1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; } .tbk-b i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.tbk-b i.w { background: var(--balle); } .tbk-b i.l { background: color-mix(in srgb, var(--terre) 75%, transparent); }
 .cq-li .grow, .cq-bd .grow { flex: 1; min-width: 0; }
 .cq-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; background: color-mix(in srgb, var(--hl) 26%, transparent); color: var(--ink); }
 .cq-bd { display: flex; align-items: center; gap: 12px; padding: 10px 0 12px; }
