@@ -6642,7 +6642,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // La frise des 7 jours : un anneau de chances par match, « Séance » sur tes créneaux ; elle ouvre le plan
   function wkStrip(D) {
-    var t = today(), R = function (p) { var r = 18, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, p || 0)); return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="wk-rb"/><circle cx="20" cy="20" r="18" class="wk-rf" stroke-dasharray="' + (c * v / 100).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg>'; };
+    var t = today(), R = function (p) { var r = 18, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, p || 0)); return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="wk-rf" stroke-dasharray="' + (c * v / 100).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 20 20)"/></svg>'; };
     var cells = [];
     for (var i = 0; i < 7; i++) {
       var d = new Date(t.getTime() + i * 864e5); d.setHours(0, 0, 0, 0); var iso = E.iso(d), m = D.ms.filter(function (x) { return x.day === iso; }), se = D.ss.filter(function (x) { return x.d === iso; })[0], ev = D.ev.filter(function (x) { return x.d === iso; })[0];
