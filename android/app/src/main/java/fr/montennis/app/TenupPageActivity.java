@@ -9,6 +9,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -105,6 +106,14 @@ public class TenupPageActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String u) {
                 CookieManager.getInstance().flush();
+            }
+
+            /** 4.108.1 : moteur web arrêté par Android : on ferme la page Ten'Up au lieu de laisser arrêter toute l'application. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+                close(); // onDestroy détruit la WebView
+                return true;
             }
         });
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

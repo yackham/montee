@@ -88,6 +88,7 @@ public class TenupActivity extends AppCompatActivity {
             return WindowInsetsCompat.CONSUMED;
         });
 
+        tw.onGone = () -> close(null); // 4.108.1 : moteur web arrêté par Android : la connexion se ferme, l'app continue
         tw.listener = text -> {
             if (text.startsWith("MONTEE1")) { close(text); return true; }
             return false;

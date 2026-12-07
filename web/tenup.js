@@ -819,7 +819,7 @@
   }
 
   // ---- Code exécuté sur tenup.fft.fr (ne pas utiliser de variable extérieure) ----
-  function tenupFetch(LIC, MODE, ORIGIN, KID, WHO) {
+  function tenupFetch(LIC, MODE, ORIGIN, KID, WHO, LITE) {
     // Fenêtre Montée affichée par-dessus Ten'Up (favori) : un bouton pour copier, un lien pour ouvrir Montée
     function panel(html) {
       var old = document.getElementById("montee-panel"); if (old) old.remove();
@@ -959,7 +959,9 @@
           return { y: y, d0: d0, n: ms.filter(function (m) { return !m.wo; }).length, v: v, cl: clOf(pal), wl: wl, keys: Object.keys(pal || {}).slice(0, 12), raw: ms };  // 3.47 : le détail de toutes les saisons (face-à-face sur plusieurs années, comparaison à date égale)
         }).catch(function () { return null; });
       };
-      var seasonsP = Promise.all([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (k) { return season(y0 - k); })) /* 4.0.4 (Davy) : 10 saisons, comme la liste « Tes saisons » */;
+      // 4.108.1 : relance en arrière-plan (LITE) : la saison passée seule (les 9 autres ne bougent plus ; l'app garde celles qu'elle a).
+      // Avant, 15 requêtes et 10 saisons de matchs à chaque relance de nuit : lecture plus longue, résumé lourd, mémoire.
+      var seasonsP = Promise.all((LITE ? [1] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).map(function (k) { return season(y0 - k); })) /* 4.0.4 (Davy) : 10 saisons, comme la liste « Tes saisons » */;
       return Promise.all([
         j(b + "/palmares/tennis?millesime&mobile=false"),
         j(b + "/profil-joueur").catch(function () { return null; }),
@@ -975,7 +977,7 @@
           var dv = function (re) { var v; try { v = deepK(me, re); } catch (e) {} return v == null || typeof v === "object" ? null : v; };
           var l1 = dv(/^licencieMillesimeSuivant$/i); out.licN1 = l1 == null ? null : !!l1;
           var np = dv(/^nbPaiementsEnAttente$/i); out.pay = np == null ? null : +np || 0;
-          if (!ph || typeof ph !== "string" || !/^(https?:|\/|data:image)/.test(ph)) return out;
+          if (LITE || !ph || typeof ph !== "string" || !/^(https?:|\/|data:image)/.test(ph)) return out; // 4.108.1 : pas de photo en arrière-plan (l'app garde la sienne)
           return new Promise(function (res) {
             var done = false, fin = function (d) { if (!done) { done = true; out.photo = d || null; res(out); } };
             setTimeout(function () { fin(null); }, 5000);
@@ -1378,7 +1380,7 @@
     return MAINT + base + "var F = " + JSON.stringify(fol || []) + ", LK = \"montee_bg_own\", last = -1;\n" +
       "try { last = +(localStorage.getItem(LK) || 0); } catch (e) {}\n" +
       "var ownDue = !F.length || (last < 0 ? Math.floor(Date.now() / 3600000) % 2 === 0 : Date.now() - last > 12 * 3600000);\n" +
-      "if (ownDue) { var main = await new Promise(function (r) { __fetch(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + "); });\n" +
+      "if (ownDue) { var main = await new Promise(function (r) { __fetch(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", true); });\n" +
       "  if (String(main).indexOf(\"MONTEE1\") === 0) { try { localStorage.setItem(LK, String(Date.now())); } catch (e) {} }\n  return main; }\n" +
       "var t0 = Date.now(), o = { folOnly: true, fol: [] };\nF.sort(function () { return Math.random() - 0.5; }); F.sort(function (a, b) { return (b.w ? 1 : 0) - (a.w ? 1 : 0); });\n" +
       "var one = function (f) { return Promise.race([__query(\"player\", f.hit), new Promise(function (r) { setTimeout(function () { r(\"\"); }, 6000); })]).then(function (q) { q = String(q || \"\"); if (q.indexOf(\"MONTEE1\") === 0) o.fol.push({ id: f.id, d: JSON.parse(q.slice(7)) }); }).catch(function () {}); };\n" +
