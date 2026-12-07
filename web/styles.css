@@ -9033,6 +9033,14 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .vf-pick small { font-size: 13px; color: var(--muted); }
 .vf-ck { flex: none; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--ink); }
 .vf-ck svg { width: 18px; height: 18px; }
+/* 4.108.4 : « Tes 12 derniers mois », le nombre de matchs se touche (feuille DET.nbM) */
+.as-k .as-nb { all: unset; display: grid; grid-row: span 2; grid-template-rows: subgrid; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.as-k .as-nb > small { grid-row: 1; align-self: start; margin: 0; }
+.as-k .as-nb > b { grid-row: 2; align-self: end; }
+.nb-go { font-style: normal; font-size: 20px; font-weight: 600; color: var(--muted); margin-left: 4px; vertical-align: 3px; }
+.kp-r .nb-v { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; }
+.nb-tot .nb-v { font-size: 22px; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

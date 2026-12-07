@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -38,6 +39,9 @@ final class TenupWeb {
     Listener listener;
     /** Appelé à chaque page chargée (sert à repérer la page de blocage anti-robots). */
     Runnable onPage;
+    /** 4.108.1 : moteur de page arrêté (voir onRenderProcessGone) ; sans ce rappel, la lecture finit en erreur. */
+    Runnable onGone;
+    private boolean dead = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface", "AddJavascriptInterface"})
     TenupWeb(Context ctx, String script) {
@@ -61,7 +65,28 @@ final class TenupWeb {
                 if (onPage != null) onPage.run();
                 runScript();
             }
+
+            /**
+             * 4.108.1 : Android a arrêté le moteur des pages web (manque de mémoire, mise à jour de « Android System WebView »,
+             * souvent la nuit). Toutes les WebView de Montée partagent ce moteur : si une seule ne le prend pas en charge,
+             * Android arrête l'application entière (rapport de plantage). On le prend en charge : la lecture finit en erreur.
+             */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                gone();
+                return true;
+            }
         });
+    }
+
+    private void gone() {
+        if (dead) return;
+        dead = true;
+        if (onGone != null) { onGone.run(); return; }
+        Listener l = listener;
+        boolean was = finished;
+        destroy();
+        if (!was && l != null) l.onResult("MONTEE-ERR moteur web arrêté par le téléphone, réessaie");
     }
 
     void load() {
@@ -87,7 +112,7 @@ final class TenupWeb {
 
     /** Exécute le script Montée, uniquement sur tenup.fft.fr. */
     void runScript() {
-        if (running || finished) return;
+        if (running || finished || dead) return;
         String url = web.getUrl();
         if (url == null) return;
         String host = Uri.parse(url).getHost();
