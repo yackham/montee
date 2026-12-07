@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.108.3",
+    VERSION: "4.108.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14681,7 +14681,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<div class="as-b as-q"><span>' + lb + "</span>" + wlSq(l) + "<b>" + a[0] + " sur " + a[1] + "</b></div>"; };
     var me = lab(cur < 0 ? 0 : cur);
     return '<div class="card as-c"><div class="as-h"><span class="eyebrow">Tes 12 derniers mois</span>' + (X && X.G.length ? '<a href="#/tournois">Tes tournois ›</a>' : "") + "</div>" +
-      '<div class="as-k"><div><b>' + ms.length + "</b><small>matchs · " + v + " V</small></div><div><b style=\"color:var(--gazon)\">" + perf + "</b><small>" + (perf > 1 ? "perfs" : "perf") + " au-dessus de " + esc(me) + "</small></div>" + (far ? '<div><b class="as-far">' + esc(far) + "</b><small>ton plus loin en tournoi</small></div>" : "") + "</div>" +
+      '<div class="as-k"><button class="as-nb" data-a="sheet" data-k="nbM" aria-label="D\'où viennent tes ' + ms.length + ' matchs"><b>' + ms.length + '<i class="nb-go" aria-hidden="true">›</i></b><small>en simple · ' + v + " V</small></button><div><b style=\"color:var(--gazon)\">" + perf + "</b><small>" + (perf > 1 ? "perfs" : "perf") + " au-dessus de " + esc(me) + "</small></div>" + (far ? '<div><b class="as-far">' + esc(far) + "</b><small>ton plus loin en tournoi</small></div>" : "") + "</div>" +
       '<div class="as-bs">' + bar("Mieux classés", B.up) + bar("Comme toi", B.eq) + bar("Moins classés", B.dn) + "</div>" + WL_LEG +
       (nK >= 3 ? '<span class="as-f">Tu gagnes <b>' + pv + " %</b> de tes matchs, Montée en attendait <b>" + pe + " %</b> vu tes adversaires" + (vd === "above" ? " : tu fais mieux que prévu." : vd === "below" ? " : un peu en dessous." : ".") + "</span>" : "") + "</div>";
   }
@@ -21297,6 +21297,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var EU_TK = svg('<path d="M3 7a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V5H3z"/><path d="M14 5v12" stroke-dasharray="2 2.4"/>', 2.2);
   function euDay(d) { var x = E.parseDate(d); return '<span class="ob-d">' + MOIS[x.getMonth()] + "<b>" + x.getDate() + "</b></span>"; }
   function euEye(k, ic, lab) { return '<span class="evr-et ' + k + '">' + ic + "<span>" + esc(lab) + "</span></span>"; } // 4.41 : même étiquette que Ce qui arrive et l'Agenda (.evr-et)
+  // 4.108.4 (Yann, 7/12 : « d'où il sort ce 27 ? ») : le décompte des matchs de « Tes 12 derniers mois », même base que actStatsHtml
+  // (playedWin, sans doubles) : ta liste − doubles − W.O. − hors période du classement = comptés.
+  DET.nbM = function () {
+    var rel = ctx().opts.release || E.nextRelease(today()), from = new Date(rel); from.setFullYear(from.getFullYear() - 1);
+    var fromIso = E.iso(from), fromTxt = fdate(fromIso) + " " + from.getFullYear();
+    var L = allMatches().filter(function (m) { return m.result === "V" || m.result === "D"; });
+    var dbl = L.filter(function (m) { return m.dbl; }), wo = L.filter(function (m) { return !m.dbl && m.wo; });
+    var ok = playedWin().filter(function (m) { return !m.dbl; });
+    var out = L.filter(function (m) { return !m.dbl && !m.wo && ok.indexOf(m) < 0; });
+    var old = out.filter(function (m) { return m.date && m.date < fromIso; }), oth = out.length - old.length;
+    var v = ok.filter(function (m) { return m.result === "V"; }).length;
+    var mn = function (n) { return n ? "− " + n : "0"; };
+    var row = function (t, sub, n) { return '<div class="kp-r"><span class="grow"><b>' + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + '</span><b class="nb-v">' + n + "</b></div>"; };
+    var h = '<div class="kp-enc"><div class="kp-eh"><span>Le décompte</span><b>' + plural(ok.length, "match") + "</b></div>" +
+      row("Dans ta liste", "Tous tes matchs avec un résultat", L.length) +
+      row("Doubles", "Ils ont leur propre classement", mn(dbl.length)) +
+      row("W.O.", "Pas joués : ils ne comptent pas", mn(wo.length)) +
+      row("Avant le " + esc(fromTxt), "Hors de la période du classement", mn(old.length)) +
+      (oth ? row("Autres", "Classement de l'adversaire inconnu, ou plus compté par Ten'Up", mn(oth)) : "") +
+      '<div class="kp-r nb-tot"><span class="grow"><b>Comptés</b><small>' + plural(v, "victoire") + " · " + plural(ok.length - v, "défaite") + '</small></span><b class="nb-v">' + ok.length + "</b></div></div>" +
+      '<span class="ob-foot">C\'est la même base que l\'anneau Victoires de l\'accueil et que les barres « Mieux classés, Comme toi, Moins classés ».</span>';
+    return { title: "Tes " + plural(ok.length, "match") + " compté" + (ok.length > 1 ? "s" : ""), sub: "En simple, du " + fromTxt + " à aujourd'hui : la période du classement de " + MOIS_L[rel.getMonth()] + ".", body: h };
+  };
   DET.eu = function () {
     var D = euData(), A = function (x) { return x ? "≈&nbsp;" : ""; };
     var pI = D.tot ? Math.round(D.eIns / D.tot * 100) : 0;
