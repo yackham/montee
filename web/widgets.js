@@ -213,7 +213,7 @@
     var ac2 = st === "down" ? p.terre : accent(p);
     s = '<div class="x-w" style="' + glow(p, ac2) + ';gap:5px">';
     s += '<div class="x-row" style="align-items:center;gap:8px"><span class="x-ey x-ell" style="flex:1;font-size:10px;color:' + (st === "down" ? p.terre : p.muted) + '">' + esc(ey + (d.days != null ? " · dans " + d.days + " j" : "")) + "</span>" + (d.target ? (st === "down" ? '<span class="x-sm" style="font-weight:700">Maintien ' + rkb(d.rankNow || d.rank, p, 12) + "</span>" : rkb(String(d.target).split("→")[0].trim(), p, 12) + '<b style="color:' + p.muted + ';font-size:12px">→</b>' + rkb((String(d.target).split("→")[1] || "").trim(), p, 12, ac2)) : "") + "</div>" +
-      '<span class="x-t1 x-clamp2" style="font-size:21px;margin-top:3px">' + esc(d.headline) + "</span>" + (d.sub ? '<span class="x-sm x-ell" style="color:' + p.muted + '">' + esc(d.sub) + "</span>" : "") + '<div class="x-sp"></div>';
+      '<span class="x-t1 x-clamp2" style="flex:none;font-size:' + (H && H < 166 ? 19 : 21) + 'px;margin-top:3px">' + esc(d.headline) + "</span>" + (d.sub && !(H && H < 166) ? '<span class="x-sm x-ell" style="color:' + p.muted + '">' + esc(d.sub) + "</span>" : "") + '<div class="x-sp"></div>';
     if (d.norme) s += bbar(p, d.pct, ac2) + '<div class="x-row x-sm" style="color:' + p.muted + '"><span><b style="color:' + p.ink + '">' + d.total + "</b> / " + d.norme + " pts au bilan " + esc(d.label || "") + '</span><div class="x-sp"></div><span>il en faut ' + d.norme + "</span></div>";
     return s + "</div>";
   };
@@ -289,13 +289,13 @@
         '<b style="font-size:11px;line-height:1;color:' + (today ? p.ink : p.muted) + '">' + l + '</b><span style="font-size:9.5px;line-height:1;color:' + p.muted + ';height:10px">' + esc(mins[i] || (today && !k ? "auj." : "")) + "</span></div>";
     }).join("");
     var sl = w.slot;
-    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + ';gap:6px;padding:13px 16px 12px"><div class="x-row" style="align-items:flex-start"><div><span class="x-ey" style="color:' + p.muted + '">Ta semaine</span>' +
+    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + ';gap:4px;padding:12px 16px 11px"><div class="x-row" style="align-items:flex-start"><div><span class="x-ey" style="color:' + p.muted + '">Ta semaine</span>' +
       '<div style="font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:1px">' + esc(w.total || "0 h") + (w.count ? ' <span style="font-size:13px;font-weight:600;color:' + p.muted + '">· ' + esc(w.count) + "</span>" : "") + "</div></div>" +
       '<div class="x-sp"></div>' + (w.streak ? chip(w.streak, p.menthe, p["gazon-dark"]) : "") + "</div>" +
       '<div class="x-sp"></div><div class="x-row">' + cells + '</div><div class="x-sp"></div>' +
       '<div class="x-row" style="margin-top:auto;align-items:center;gap:8px"><span class="x-sm" style="color:' + p.muted + '">' +
       '<i class="x-dot" style="background:' + p.gazon + '"></i> entraînement  <i class="x-dot" style="background:' + p.balle + '"></i> match</span><div class="x-sp"></div>' +
-      (sl && sl.ask ? '<span class="x-btn" style="background:' + p.solid + ";color:" + p["on-solid"] + '">T\'as joué ?</span>' : sl ? '<span class="x-sm" style="font-weight:600;text-align:right">' + esc(sl.label) + "</span>" : "") + "</div></div>";
+      (sl && sl.ask ? '<span class="x-btn" style="padding:4px 12px;background:' + p.solid + ";color:" + p["on-solid"] + '">T\'as joué ?</span>' : sl ? '<span class="x-sm" style="font-weight:600;text-align:right">' + esc(sl.label) + "</span>" : "") + "</div></div>";
   };
 
   // 7. Tableau de bord (4 × 3)
@@ -378,7 +378,7 @@
     var rec = (d.recent || []).slice(0, W >= 300 ? 3 : 0);
     var av = rec.map(function (o) { return '<span class="x-vd" style="width:30px;height:30px;font-size:11px;background:' + p.menthe + ";color:" + p["gazon-dark"] + ';box-shadow:0 0 0 2px ' + p.card + '">' + esc(o.ini) + "</span>"; }).join("");
     return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + ';padding:10px 12px;justify-content:center;gap:6px">' +
-      '<div class="x-row" style="align-items:center;gap:10px;background:' + p.chip + ';border-radius:16px;padding:0 6px 0 14px;height:46px;box-shadow:0 0 0 1.5px ' + mix(p.gazon, 40) + '">' +
+      '<div class="x-row" style="align-items:center;gap:10px;background:' + p.chip + ';border-radius:16px;padding:0 6px 0 14px;height:46px">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="' + p.muted + '" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>' +
       '<span style="flex:1;font-size:15px;color:' + p.muted + '" class="x-ell">Chercher un joueur</span>' +
       (av ? '<span class="x-row" style="gap:0;margin-right:2px">' + av.replace(/box-shadow/g, "margin-left:-6px;box-shadow") + "</span>" : "") + "</div></div>";
@@ -522,9 +522,9 @@
   // ---- 3.81 : formats iPhone de la forme (carré) et du sac (moyen) ----
   T.forme2 = function (d, p) {
     var f = d.form || [];
-    var dots = f.map(function (r) { var v = r === "V"; return '<span class="x-vd" style="width:34px;height:34px;font-size:13px;background:' + (v ? p["chart-v"] : p["terre-soft"]) + ";color:" + (v ? p["on-gazon"] : p["terre-dark"]) + '">' + r + "</span>"; }).join("");
-    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + ';gap:8px"><div class="x-row"><span class="x-ey" style="color:' + p.muted + '">Forme</span><div class="x-sp"></div><span class="x-sm" style="color:' + p.muted + '">' + esc(d.recordShort || "") + "</span></div>" +
-      '<div class="x-sp"></div><div style="display:grid;grid-template-columns:repeat(3,34px);gap:8px;justify-content:center">' + (dots || "") + "</div>" + (dots ? "" : '<span class="x-sm" style="color:' + p.muted + '">Pas encore de match</span>') +
+    var dots = f.map(function (r) { var v = r === "V"; return '<span class="x-vd" style="width:30px;height:30px;font-size:12.5px;background:' + (v ? p["chart-v"] : p["terre-soft"]) + ";color:" + (v ? p["on-gazon"] : p["terre-dark"]) + '">' + r + "</span>"; }).join("");
+    return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + ';gap:4px"><div class="x-row"><span class="x-ey" style="color:' + p.muted + '">Forme</span><div class="x-sp"></div><span class="x-sm" style="color:' + p.muted + '">' + esc(d.recordShort || "") + "</span></div>" +
+      '<div class="x-sp"></div><div style="display:grid;grid-template-columns:repeat(3,30px);gap:7px 10px;justify-content:center">' + (dots || "") + "</div>" + (dots ? "" : '<span class="x-sm" style="color:' + p.muted + '">Pas encore de match</span>') +
       '<div class="x-sp"></div><span class="x-sm x-ell" style="font-weight:700">' + esc(d.streak || "") + "</span></div>";
   };
   T.sac2 = function (d, p) {
@@ -565,7 +565,7 @@
     return '<div class="x-w" style="background:' + p.card + ";color:" + p.ink + '">' + eyeb((t.live ? "En cours" : "Équipe") + (t.when ? " · " + t.when : ""), t.live ? accent(p) : p.muted) + '<div class="x-sp"></div>' +
       '<b class="x-clamp2" style="font-size:17px;line-height:1.2;letter-spacing:-.01em">' + esc(nm[0] || "") + "</b>" + (nm[1] ? '<span style="font-size:13px;font-weight:700;color:' + p.muted + '">contre</span><b class="x-clamp2" style="font-size:17px;line-height:1.2;letter-spacing:-.01em">' + esc(nm[1]) + "</b>" : "") +
       '<div class="x-sp"></div><span class="x-sm x-ell" style="color:' + p.muted + '">' + esc(String(t.s || "").replace(/^(Équipe|Suivie) · /, "")) + "</span>" +
-      (t.st ? '<span style="align-self:flex-start;margin-top:5px;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;white-space:nowrap;border:1.5px solid ' + (t.live ? accent(p) : p.gazon) + ";color:" + (t.live ? accent(p) : p.gazon) + '">' + esc(t.st) + "</span>" : "") + "</div>";
+      (t.st ? '<span style="margin-top:5px;align-self:flex-start;display:flex">' + pill(t.st, t.live ? accent(p) : p.gazon) + "</span>" : "") + "</div>";
   };
 
   // ---- 3.81 : tes chances de monter (Montée+), le même calcul que sur l'iPhone ----
