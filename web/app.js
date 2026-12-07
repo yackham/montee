@@ -18544,7 +18544,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function tbCard() {
     var T = tbOf(false), sun = tbSun(), best = tbBestTx(), over = T && COUPS.tbEnd(T.me, T.ace, T.a.length);
     var nx = 7 - today().getDay(), lab = !sun ? (nx === 1 ? "demain" : "dimanche") : over ? (T.me > T.ace ? "gagné " + T.me + "-" + T.ace : "perdu " + T.me + "-" + T.ace) : T && T.a.length ? T.me + "-" + T.ace : "7 points";
-    var body = '<div class="tbk-h"><span class="tbk-s">' + (best ? esc(best) + "<small>ton record</small>" : "0-0<small>ton 1er</small>") + "</span><p><b>Un tie-break en 7 points contre Ace.</b> Juste, le point est pour toi ; faux, pour lui. Les coups viennent de tes thèmes et de ton chantier. Deux minutes, le dimanche.</p></div>";
+    var body = '<div class="tbk-h"><span class="tbk-s">' + (best ? esc(best) + "<small>ton record</small>" : "7<small>points</small>") + "</span><p><b>Un tie-break en 7 points contre Ace.</b> Juste, le point est pour toi ; faux, pour lui. Les coups viennent de tes thèmes et de ton chantier. Deux minutes, le dimanche.</p></div>";
     if (sun && !over) body += '<button class="kp-cta" data-a="tbGo">' + (T && T.a.length ? "Reprendre le tie-break, " + T.me + "-" + T.ace : "Jouer le tie-break") + "</button>";
     else if (sun && over) body += '<p class="cq-sm">' + (T.me > T.ace ? "Gagné " + T.me + "-" + T.ace + " contre Ace." : "Ace gagne " + T.ace + "-" + T.me + ".") + " Prochain tie-break dimanche prochain.</p>";
     return cqEnc("Le tie-break du dimanche", esc(lab), body);
@@ -18663,7 +18663,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var amB = A0 ? '<button class="kp-cta" data-a="amGo" data-v="' + (A0.done ? A0.ids.length + 1 : A0.step || 0) + '">' + (A0.done ? "Revoir ton plan pour " + esc(amDayLab(A0)) : "Préparer ton match contre " + esc(cqShort(A0.name))) + "</button>" : "";
     var head = mine.length ? "Avant " + (dGap(nm.day) === 0 ? "ton match" : dGap(nm.day) === 1 ? "demain" : JOURS[E.parseDate(nm.day).getDay()]) : "Tes dernières règles";
     var bd = Math.min(M.n, COUPS.BADGE), got = M.n >= COUPS.BADGE;
-    var RV = COUPS.review ? COUPS.review(Q.log, td).slice(0, 3) : [], rvLab = function (x) { return x.due <= td ? "revient aujourd'hui" : dGap(x.due) === 1 ? "revient demain" : "revient " + JOURS[E.parseDate(x.due).getDay()]; };
+    var RV = COUPS.review ? COUPS.review(Q.log, td).slice(0, 3) : [], nDue = 0, rvLab = function (x) { if (x.due <= td) { var k = nDue++; return k === 0 ? (Q.today && Q.today.d === td && Q.today.id === x.id ? "c'est ton coup du jour" : "revient aujourd'hui") : k === 1 ? "revient demain" : "revient dans " + k + " jours"; } return dGap(x.due) === 1 ? "revient demain" : "revient " + JOURS[E.parseDate(x.due).getDay()]; }; // un coup revu par jour : les suivants attendent leur tour
     var rvB = RV.length ? cqEnc("À revoir", plural(RV.length, "coup"), RV.map(function (x) { var s = COUPS.BY[x.id], dd = E.parseDate(x.miss);
       return '<div class="cq-li"><span class="cq-dot cq-rv" aria-hidden="true">↻</span><span class="grow"><b>' + esc(s.q) + "</b><small>" + esc(CQ_TH[s.th]) + " · raté le " + dd.getDate() + " " + MOIS[dd.getMonth()] + " · " + rvLab(x) + "</small></span></div>"; }).join("") +
       '<p class="cq-sm">Un coup raté revient 2 jours plus tard, puis 7 jours, jusqu\'à ce que tu l\'aies juste deux fois. C\'est comme ça que la règle reste en match.</p>') : "";
