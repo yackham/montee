@@ -80,11 +80,18 @@ public class MonteeWorker extends Worker {
         final Handler main = new Handler(Looper.getMainLooper());
         final TenupWeb[] holder = {null};
         main.post(() -> {
-            TenupWeb tw = new TenupWeb(activity != null ? activity : ctx, script);
-            holder[0] = tw;
-            tw.listener = text -> { out[0] = text; latch.countDown(); return true; };
-            tw.attachHidden(activity);
-            tw.load();
+            // 4.108.1 : moteur web indisponible (« Android System WebView » en cours de mise à jour, la nuit) : la création
+            // de la WebView lève une exception ; sur le fil principal, elle arrêtait l'application. On finit en erreur.
+            try {
+                TenupWeb tw = new TenupWeb(activity != null ? activity : ctx, script);
+                holder[0] = tw;
+                tw.listener = text -> { out[0] = text; latch.countDown(); return true; };
+                tw.attachHidden(activity);
+                tw.load();
+            } catch (Throwable e) {
+                out[0] = "MONTEE-ERR moteur web indisponible, réessaie";
+                latch.countDown();
+            }
         });
         try { latch.await(timeoutSec, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
         main.post(() -> { if (holder[0] != null) holder[0].destroy(); });
@@ -94,6 +101,14 @@ public class MonteeWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
+        // 4.108.1 : une relance de nuit ne doit jamais arrêter l'application, quoi qu'il arrive
+        try { return work(); } catch (Throwable e) {
+            try { MonteeStore.log(getApplicationContext(), "erreur"); } catch (Throwable ignored) {}
+            return Result.success();
+        }
+    }
+
+    private Result work() {
         Context ctx = getApplicationContext();
         String script = MonteeStore.get(ctx, "script");
         String state = MonteeStore.get(ctx, "state");
@@ -112,7 +127,7 @@ public class MonteeWorker extends Worker {
                 MonteeNotify.show(ctx, MonteeNotify.CHANNEL, "Ten'Up t'a déconnecté", "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.", "montee://open/tenup");
             }
         } else {
-            MonteeStore.log(ctx, text.contains("délai") ? "timeout" : text.contains("maintenance") ? "maintenance" : "erreur");
+            MonteeStore.log(ctx, text.contains("délai") ? "timeout" : text.contains("maintenance") ? "maintenance" : text.contains("moteur web") ? "moteur" : "erreur");
         }
         return Result.success();
     }
