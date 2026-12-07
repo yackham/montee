@@ -8094,11 +8094,11 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .dbf-enc .acr { border-bottom: 1px solid var(--line); } .dbf-enc .acr:last-child { border-bottom: 0; }
 .dbf-w { padding: 10px 0 12px; } .dbf-w p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
 .dbf-w p.dbf-m { margin-top: 8px; font-size: 14px; color: var(--muted); } .dbf-w p.dbf-m b { color: var(--ink); }
-.dbf-ck { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); } .dbf-ck .wpt { width: fit-content; } .dbf-ck p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.dbf-ck { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); } .dbf-ck .wpt { width: fit-content; } .dbf-ck .wpt:not(.g) { color: var(--ink); } .dbf-ck p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
 .dbf-ob { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .dbf-ob span { flex: 1; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .dbf-ob span b { display: block; margin-top: 2px; font-size: 15.5px; letter-spacing: 0; text-transform: none; color: var(--ink); }
-.dbf-ob i { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--balle) 22%, transparent); color: var(--ink); white-space: nowrap; }
+.dbf-ob i { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--balle) 14%, transparent); color: var(--ink); white-space: nowrap; }
 .dbf-ft { display: flex; gap: 10px; } .dbf-ft .kw-go { flex: 1.2; }
 .dbf-dg { flex: 1; border: 0; border-radius: 999px; min-height: 48px; padding: 12px 14px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .kw-ks { display: flex; flex-direction: column; gap: 10px; }
