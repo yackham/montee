@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
@@ -41,7 +42,9 @@ final class MonteeSummary {
         final Handler main = new Handler(Looper.getMainLooper());
         final WebView[] holder = {null};
         main.post(() -> {
-            WebView w = new WebView(ctx);
+            WebView w;
+            // 4.108.1 : moteur web indisponible (mise à jour la nuit) : pas de résumé, mais plus de plantage
+            try { w = new WebView(ctx); } catch (Throwable e) { latch.countDown(); return; }
             holder[0] = w;
             w.getSettings().setJavaScriptEnabled(true);
             w.setWebViewClient(new WebViewClient() {
@@ -52,6 +55,13 @@ final class MonteeSummary {
                     if (done) return;
                     done = true;
                     view.evaluateJavascript(src, v -> { value[0] = v; latch.countDown(); });
+                }
+
+                /** 4.108.1 : moteur arrêté par Android : pris en charge, sinon toute l'application est arrêtée. */
+                @Override
+                public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                    latch.countDown();
+                    return true;
                 }
             });
             w.loadDataWithBaseURL("https://localhost/", "<html><body></body></html>", "text/html", "utf-8", null);

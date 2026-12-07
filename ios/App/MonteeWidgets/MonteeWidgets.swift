@@ -369,6 +369,7 @@ struct AceWidget: Widget {
             .configurationDisplayName("Ace")
             .description("Ce que ton coach a à te dire en ce moment.")
             .supportedFamilies([.systemSmall, .systemMedium])
+            .contentMarginsDisabled()
     }
 }
 
@@ -378,6 +379,7 @@ struct AvenirWidget: Widget {
             .configurationDisplayName("Ce qui arrive")
             .description("Tes tournois, tes matchs d'équipe, tes matchs prévus et la sortie du classement.")
             .supportedFamilies([.systemMedium, .systemLarge])
+            .contentMarginsDisabled()
     }
 }
 
@@ -387,6 +389,7 @@ struct EquipeWidget: Widget {
             .configurationDisplayName("Ton équipe")
             .description("La prochaine rencontre de ton équipe, puis le score.")
             .supportedFamilies([.systemSmall])
+            .contentMarginsDisabled()
     }
 }
 
@@ -396,6 +399,7 @@ struct ChancesWidget: Widget {
             .configurationDisplayName("Tes chances")
             .description("Tes chances de monter à la prochaine sortie (Montée+).")
             .supportedFamilies([.systemSmall])
+            .contentMarginsDisabled()
     }
 }
 
@@ -405,6 +409,7 @@ struct FormeWidget: Widget {
             .configurationDisplayName("Ta forme")
             .description("Tes 6 derniers matchs et ta série.")
             .supportedFamilies([.systemSmall])
+            .contentMarginsDisabled()
     }
 }
 
@@ -414,6 +419,7 @@ struct SacWidget: Widget {
             .configurationDisplayName("Ton sac")
             .description("L'usure du cordage de chacune de tes raquettes.")
             .supportedFamilies([.systemMedium])
+            .contentMarginsDisabled()
     }
 }
 
