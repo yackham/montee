@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.107.2",
+    VERSION: "4.108.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15273,15 +15273,35 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function mDiff(a, b) {
     return { date: a.date !== b.date, opp: nameKey(a.opp) !== nameKey(b.opp), oppRank: a.oppRank !== b.oppRank, score: (a.score || "").replace(/\s/g, "") !== (b.score || "").replace(/\s/g, "") };
   }
+  // 4.108.0 (Yann, 7/12) : pourquoi on pense que c'est le même match, et ce qui diffère
+  function vfWhy(a, b, d) {
+    if (!vfTwin(a, b)) return "";
+    var same = ["Même adversaire"].concat(a.comp && b.comp ? ["même tournoi"] : [], ["même résultat"]).join(", ") + ".";
+    var dif = [d.date ? "la date" : "", d.score ? "le score" : "", d.oppRank ? "son classement" : ""].filter(Boolean);
+    return '<span class="small"><b>' + same + "</b>" + (dif.length ? " " + (dif.length > 1 ? "Seuls " + dif.slice(0, -1).join(", ") + " et " + dif[dif.length - 1] + " diffèrent" : "Seul" + (dif[0] === "la date" ? "e " : " ") + dif[0] + " diffère") + (d.score ? " : le juge-arbitre s'est sans doute trompé en saisissant." : ".") : "") + "</span>";
+  }
+  function vfScoreClash(a, b) { return !!(a && b && a.score && b.score && scoreKey(a.score) !== scoreKey(b.score)); }
+  // Feuille « Réunir les deux » : date et résultat de Ten'Up pour le classement, le score de tes stats au choix
+  function vfJoinSheet(id) {
+    var v = (S.verify || []).filter(function (x) { return x.id === id; })[0], a = v && mById(v.id), b = v && mById(v.tid); if (!a || !b) return null;
+    var mine = UI.vfMine !== false, ck = function (on) { return '<span class="vf-ck">' + (on ? I.check : "") + "</span>"; };
+    var pick = function (on, val, t, sub) { return '<div class="tq-er vf-pick" role="button" tabindex="0" data-a="vfPick" data-v="' + val + '" aria-pressed="' + on + '"><span class="grow"><b>' + t + "</b><small>" + sub + "</small></span>" + ck(on) + "</div>"; }; // une ligne à plat (trait fin), pas un bouton
+    return { title: "Réunir les deux", sub: [b.opp || a.opp, b.comp || a.comp].filter(Boolean).join(" · "),
+      body: "<h3>Pour ton classement · Ten'Up</h3>" + '<div class="tq-enc">' + tqRow("Date", "<b class=\"vf-v\">" + esc(fdate(b.date)) + "</b>", "vf-row") + tqRow("Résultat", "<b class=\"vf-v\">" + (b.result === "V" ? "Victoire" : "Défaite") + (b.oppRank ? " contre un " + esc(b.oppRank) : "") + "</b>", "vf-row") + "</div>" +
+        '<span class="small">Le classement ne regarde pas le score. Pour la date, c\'est celle de Ten\'Up qui compte (fenêtre de 12 mois, points à défendre).</span>' +
+        "<h3>Le score dans tes stats</h3>" + '<div class="tq-enc">' + pick(mine, "mine", "Ta saisie · " + esc(a.score), "Celle que tu as notée le jour du match") + pick(!mine, "tenup", "Celui de Ten'Up · " + esc(b.score), "Saisi par le juge-arbitre") + "</div>" +
+        '<span class="small">Ta raquette, ton ressenti et tes notes passent sur le match réuni. Seul le juge-arbitre peut corriger le score sur Ten\'Up.</span>' +
+        '<button class="btn primary" data-a="vfJoinGo" data-id="' + esc(id) + '">Réunir</button>' };
+  }
   // Rapprochements douteux : on demande au joueur
   function verifyHtml() {
     return (S.verify || []).map(function (v) {
       var a = mById(v.id), b = mById(v.tid); if (!a || !b) return "";
       var d = mDiff(a, b);
       return '<div class="card vf-card"><span class="eyebrow">' + I.warn + " À vérifier · c'est le même match ?</span>" +
-        '<span class="vf-k">Ta saisie</span>' + mLine(a, d) + '<span class="vf-k">Sur Ten\'Up</span>' + mLine(b, d) +
-        '<span class="small">Tant que tu n\'as pas répondu, seule la version Ten\'Up compte dans ton bilan.</span>' +
-        '<div class="btn-pair"><button class="btn primary small" data-a="verifySame" data-id="' + v.id + '">Oui, c\'est le même</button><button class="btn soft small" data-a="verifyDiff" data-id="' + v.id + '">Non, deux matchs</button></div></div>';
+        '<span class="vf-k">Ta saisie</span>' + mLine(a, d) + '<span class="vf-k">Sur Ten\'Up</span>' + mLine(b, d) + vfWhy(a, b, d) +
+        '<span class="small">Ton classement suit Ten\'Up quoi qu\'il arrive. En attendant ta réponse, seule la version Ten\'Up compte.</span>' +
+        '<div class="btn-pair"><button class="btn primary small" data-a="verifySame" data-id="' + v.id + '">Oui, les réunir</button><button class="btn soft small" data-a="verifyDiff" data-id="' + v.id + '">Non, deux matchs</button></div></div>';
     }).join("");
   }
   // Saisies jamais retrouvées sur Ten'Up après 30 jours
@@ -17367,6 +17387,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     clubNx: function (v) { return clubListSheet(v, false); },
     // 3.81 : onglet « Le club » : les rencontres de la saison (ou les V / N / D touchés), le bilan d'une saison passée
     lcRes: function (v) { return lcResSheet(v); },
+    vfJoin: function (v) { return vfJoinSheet(v); }, // 4.108.0 : réunir ta saisie et le match Ten'Up
     lcSea: function (v) { return lcSeaSheet(v); },
     // 4.13 : la saison d'une équipe (qui joue, dispos, compo d'Ace, convocation)
     kpWho: function (v) { return kpWhoSheet(v); },
@@ -22294,17 +22315,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var pendingVerify = (S.verify || []).map(function (v) { return v.id; });
     rows.forEach(function (r) {
       if (r.match || !r.result) return;
-      var best = null, bestScore = -Infinity, bestSig = 0, bestD = 99;
+      var best = null, bestScore = -Infinity, bestSig = 0, bestD = 99, bestNm = false, bestSc = false;
       S.matches.forEach(function (m) {
         if (claimed[m.id] || m.result !== r.result || (m.source === "tenup" && m.date) || keepM[m.id] || pendingVerify.indexOf(m.id) >= 0) return;
         var d = m.date && r.date ? dayDiff(m.date, r.date) : 0;
         if (d > 21) return;
         var nm = (!isAnon(r.opp) && sameName(m.opp, r.opp)) || !!(m.oid && r.oid && String(m.oid) === String(r.oid)), rk = !!(m.oppRank && m.oppRank === r.oppRank), sc = !!(m.score && r.score && scoreKey(m.score) === scoreKey(r.score));
         var sig = (nm ? 1 : 0) + (rk ? 1 : 0) + (sc ? 1 : 0);
-        // 3.54.2 (Davy : saisi le 8 nov., homologué le 17) : au-delà de 7 jours, seulement le même adversaire avec le même score
-        if (d > 7 && !(nm && sc)) return;
+        // 3.54.2 (Davy : saisi le 8 nov., homologué le 17) : au-delà de 7 jours, seulement le même adversaire
+        // 4.108.0 (Yann, 7/12 : le JA a saisi le 28 nov. et 6-3 au lieu du 6 déc. et 6-2) : le même adversaire suffit pour poser la question
+        if (d > 7 && !nm) return;
         var pts = (nm ? 3 : 0) + (rk ? 2 : 0) + (sc ? 3 : 0) - d * 0.5;
-        if (pts > bestScore) { bestScore = pts; best = m; bestSig = sig; bestD = d; }
+        if (pts > bestScore) { bestScore = pts; best = m; bestSig = sig; bestD = d; bestNm = nm; bestSc = sc; }
       });
       if (!best) return;
       claimed[best.id] = 1;
@@ -22313,9 +22335,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 6-0 6-1 et le match de tournoi 6-4 6-1 contre le même joueur) : jamais de fusion automatique.
       var scoreClash = best.score && r.score && scoreKey(best.score) !== scoreKey(r.score);
       var sameId = !!(best.oid && r.oid && String(best.oid) === String(r.oid)); // 3.40 : match de la montre lancé depuis sa fiche
-      var sameMatch = bestSig === 3 || (bestD > 7 && bestSig >= 2); // même adversaire et même score (et le même classement) : c'est le même match, même homologué plus tard
+      var sameMatch = bestSig === 3 || (bestD > 7 && bestNm && bestSc); // même adversaire et même score (et le même classement) : c'est le même match, même homologué plus tard
       if (!scoreClash && ((bestSig >= 2 && bestD <= 3) || (bestSig >= 1 && bestD === 0) || (sameId && bestD <= 3) || sameMatch)) r.match = best;
-      else if (scoreClash && bestD > 1) { delete claimed[best.id]; return; }
+      // 4.108.0 : score différent (ou plus de 7 jours d'écart) : on ne réunit jamais tout seul. Même adversaire, même tournoi s'il est connu,
+      // pas un amical : on te demande (« À vérifier »). Sinon ce sont deux matchs (ex. un amical 6-0 6-1 et le match de tournoi 6-4 6-1).
+      else if ((scoreClash && bestD > 1) || bestD > 7) { if (!vfTwin(best, r)) { delete claimed[best.id]; return; } r.verifyWith = best.id; }
       else r.verifyWith = best.id; // douteux : on garde les deux, le joueur tranchera
     });
     // 3. fusion : Ten'Up fait foi pour la date, l'adversaire, le score ; tes annotations restent
@@ -22333,7 +22357,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (r.oppRank) m.oppRank = r.oppRank;
         if (r.oid) m.oid = r.oid; if (r.olic) m.olic = r.olic; if (r.oclub) m.oclub = r.oclub; if (r.oyear) m.oyear = r.oyear;
         if (r.finPec) m.finPec = r.finPec; else delete m.finPec;
-        if (r.score) m.score = r.score; if (!m.kindSet || m.kind === "amical") m.kind = r.kind; m.wo = r.wo; m.source = "tenup"; if (r.comp) m.comp = r.comp;
+        if (r.score) { if (m.scoreMine) { m.scoreTenup = r.score; m.score = m.scoreMine; } else m.score = r.score; } if (!m.kindSet || m.kind === "amical") m.kind = r.kind; m.wo = r.wo; m.source = "tenup"; if (r.comp) m.comp = r.comp;
         if (before) recap.push({ before: before, after: { date: m.date, opp: m.opp, oppRank: m.oppRank, result: m.result, score: m.score } });
       }
       r.dup = !!m; r.keep = r.ok && !m; r.id = uid(); delete r.match;
@@ -22368,6 +22392,33 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     S.syncRecap = (S.syncRecap || []).concat(recap); save();
     return recap.length;
   }
+  // 4.108.0 (Yann, 7/12) : même adversaire, même résultat, même tournoi s'il est connu, pas un amical : sans doute le même match,
+  // même si le juge-arbitre a saisi une autre date (début du tournoi) ou un autre score. Sert au rapprochement et aux paires déjà en double.
+  function vfTwin(m, t) {
+    if (!m || !t || m.result !== t.result || m.kind === "amical" || m.dbl || t.dbl || isAnon(m.opp) || isAnon(t.opp)) return false;
+    var sameId = !!(m.oid && t.oid && String(m.oid) === String(t.oid));
+    if (!(sameName(m.opp, t.opp) || sameId)) return false;
+    if (!sameId && m.oppRank && t.oppRank && m.oppRank !== t.oppRank) return false; // un autre classement : sans doute un autre joueur du même nom
+    if (m.date && t.date && dayDiff(m.date, t.date) > 21) return false;
+    return !(m.comp && t.comp && !sameName(m.comp, t.comp));
+  }
+  // Paires déjà en double (le match Ten'Up arrivé avant 4.108 n'est plus jamais réexaminé) : la carte « À vérifier » les propose
+  function verifyTwins() {
+    var keep = S.keepManual || {}, V = S.verify || [], used = {}, n = 0, P = [];
+    V.forEach(function (v) { used[v.id] = used[v.tid] = 1; });
+    var T = S.matches.filter(function (x) { return !used[x.id] && x.source === "tenup" && x.date && !x.manualOrigin; });
+    S.matches.forEach(function (m) {
+      if (used[m.id] || !isManual(m) || keep[m.id] || !m.date) return;
+      T.forEach(function (t) { if (vfTwin(m, t)) P.push({ m: m, t: t, d: dayDiff(m.date, t.date) }); });
+    });
+    // un-pour-un : les paires les plus proches d'abord
+    P.sort(function (a, b) { return a.d - b.d; }).forEach(function (x) {
+      if (used[x.m.id] || used[x.t.id]) return;
+      used[x.m.id] = used[x.t.id] = 1; V.push({ id: x.m.id, tid: x.t.id }); n++;
+    });
+    if (n) { S.verify = V; save(); }
+    return n;
+  }
   function isManual(m) { return !m.source || m.source === "manual" || m.source === "manuel" || m.source === "tournoi"; } // 3.44.2 : un résultat déclaré dans une épreuve reste modifiable
   function importPayload(pl, opts) {
     if (pl && !pl.folOnly && !pl.error) demoPurge();
@@ -22383,6 +22434,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var rows = T.rows(pl), have = {};
     var rec = reconcile(rows), removed = rec.removed, confirmedN = rec.confirmed;
     try { confirmedN += dedupeManualTwins(); } catch (e) {}
+    try { verifyTwins(); } catch (e) {}
     var doubles = 0;
     if (pl.raw && pl.raw.length) {
       var dKey = function (x) { return [x.date, nameKey(x.opp || ""), x.result].join("|"); }, oldD = {};
@@ -24394,7 +24446,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     watchSync(true); watchTake(); wlTake(); watchStatusCheck();
     hcWake();
     try { if (watchAttach()) render(); } catch (e) {}
-    try { if (dedupeManualTwins()) render(); } catch (e) {}
+    try { if (dedupeManualTwins() + verifyTwins()) render(); } catch (e) {}
     // 3.53 : sans Santé activée, les matchs comptés à la montre ont quand même leur courbe cardio
     if (HC_OK && !hcOn()) hcStatus().then(function (st) { if (st && st.hr) { if (!S.hrV) { S.hrV = 1; save(); hcLoad(365, true).then(function () { try { if (hcLink(365)) save(); } catch (e) {} hrBackfill(); }); } else hrBackfill(); } });
     if (UI.hcWait) setTimeout(function () { hcStatus().then(function (st) { if (st && !st.granted && UI.hcWait) { UI.hcWait = false; UI.hcDenied = true; if (route().indexOf("sante") === 0) render(); } }); }, 1500);
@@ -27519,13 +27571,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     demoExit: function () { demoPurge(); save(); go("tenup"); window.scrollTo(0, 0); },
     verifySame: function (el) {
+      var mine = UI.vfGo; UI.vfGo = null; // 4.108.0 : true / false quand on vient de la feuille « Réunir les deux »
       var v = (S.verify || []).filter(function (x) { return x.id === el.dataset.id; })[0]; if (!v) return;
       var a = mById(v.id), b = mById(v.tid);
+      // 4.108.0 : deux scores différents : on choisit d'abord celui de tes stats (feuille « Réunir les deux »)
+      if (mine == null && vfScoreClash(a, b)) { UI.vfMine = true; UI.sheet = { k: "vfJoin", v: v.id }; render(); return; }
+      if (a && b && mine) { b.scoreMine = a.score; b.scoreTenup = b.score; b.score = a.score; }
       if (a && b && isAnon(b.opp) && a.opp && !isAnon(a.opp)) { b.oppTenup = b.opp; b.opp = a.opp; }
       if (a && b) { ["racketId", "string", "tension", "tensionCross", "surface", "indoor", "feel", "note", "minutes", "serve", "hr", "kcal"].forEach(function (k) { if (a[k] != null && a[k] !== "" && (b[k] == null || b[k] === "")) b[k] = a[k]; }); b.manualOrigin = true; b.confirmedAt = E.iso(today()); }
       S.matches = S.matches.filter(function (m) { return m.id !== v.id; });
       S.verify = S.verify.filter(function (x) { return x !== v; }); save(); toast("C'est noté : la version Ten'Up remplace ta saisie."); render();
     },
+    vfPick: function (el) { UI.vfMine = el.dataset.v === "mine"; render(); },
+    vfJoinGo: function (el) { var mine = UI.vfMine !== false; UI.sheet = null; UI.vfMine = null; UI.vfGo = mine; A.verifySame(el); },
     verifyDiff: function (el) {
       S.verify = (S.verify || []).filter(function (x) { return x.id !== el.dataset.id; });
       S.keepManual = S.keepManual || {}; S.keepManual[el.dataset.id] = true; save(); toast("Les deux matchs sont gardés."); render();
