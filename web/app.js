@@ -1955,7 +1955,7 @@
   // match n'entre dans le bilan) passent kind = TR_KIND pour compter le bonus, comme la fiche du match. tests/un-seul-calcul.test.js.
   function trGain(rank, kind) { var o = E.idx(T.normRank(rank || "")); if (o == null) return null; try { var c = ctx(); return E.simulateWin(allMatches(), c.cur, c.sex, o, Object.assign({}, c.opts, { kind: kind || "tournoi", comp: TR_COMP })).gain; } catch (e) { return null; } }
   function trWhen(r) { return r.day ? dayLab(r.day) + (r.time ? " · " + coHour(r.time) : "") : "date à venir"; } // 4.99.4 : « 18 h » comme partout (avant : « 18:00 »)
-  function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : /(^|\s)[A-Za-zÀ-ÿ]\.?(\s|$)/.test(n) ? n.toUpperCase() : nameCase(n); }
+  function trNm(n) { n = String(n || "").trim(); return /^q\d+$/i.test(n) ? "qualifié " + n.toLowerCase() : nameCase(n); } // 4.116 (Yann, 8/12, D4) : « M. Caron » partout, plus de noms en capitales
   function trWho(r) {
     var rk = r.opp ? (r.res ? rkNow(r.opp, true) : rkShow(r.opp, r.day)) : "";
     if (r.opp && r.opp.name) return trNm(r.opp.name) + (rk ? " · " + rk : "");
@@ -1985,8 +1985,8 @@
       var href = "#/tournoi/" + t.id, short = t.name || "Épreuve", n0 = out.length;
       if (t.wait) { if (t.from && t.from >= td) out.push({ d: t.from, t: t, href: href, title: short, sub: "liste d'attente", dim: 1 }); return; }
       (t.rounds || []).forEach(function (r, i) { if (r.res || !r.day || r.day < td) return; var rk = trRk(r);
-        out.push({ k: "round", i: i, d: r.day, time: r.time, t: t, oid: r.opp && r.opp.tid || "", href: href, title: trWho(r), sub: trLab(i) + " · " + short, st: stake(t, rk, r.opp && r.opp.rank ? r.opp.tid : "", r.opp && r.opp.name), wait: r.opp && r.opp.rank ? oppWait(r.opp.tid) : !!(trAlt(r) && trAlt(r).wait) }); });
-      (t.pool || []).forEach(function (x, pi) { if (x.res || !x.day || x.day < td) return; out.push({ k: "pool", i: pi, d: x.day, time: x.time, t: t, oid: x.tid || "", href: href, pm: x.id ? t.id + "|" + x.id : "", title: trNm(x.name) + (rkNow(x) ? " · " + rkShow(x, x.day) : ""), sub: "Poule" + (hostLab(x) ? " · " + hostLab(x) : "") + " · " + short, st: stake(t, x.rankNow || x.rank, x.tid, x.name), wait: oppWait(x.tid) }); });
+        out.push({ k: "round", i: i, d: r.day, time: r.time, t: t, oid: r.opp && r.opp.tid || "", href: href, title: trWho(r), rk: r.opp ? (r.res ? rkNow(r.opp, true) : rkShow(r.opp, r.day)) : "", sub: trLab(i) + " · " + short, st: stake(t, rk, r.opp && r.opp.rank ? r.opp.tid : "", r.opp && r.opp.name), wait: r.opp && r.opp.rank ? oppWait(r.opp.tid) : !!(trAlt(r) && trAlt(r).wait) }); });
+      (t.pool || []).forEach(function (x, pi) { if (x.res || !x.day || x.day < td) return; out.push({ k: "pool", i: pi, d: x.day, time: x.time, t: t, oid: x.tid || "", href: href, pm: x.id ? t.id + "|" + x.id : "", title: trNm(x.name) + (rkNow(x) ? " · " + rkShow(x, x.day) : ""), rk: rkNow(x) ? rkShow(x, x.day) : "", sub: "Poule" + (hostLab(x) ? " · " + hostLab(x) : "") + " · " + short, st: stake(t, x.rankNow || x.rank, x.tid, x.name), wait: oppWait(x.tid) }); });
       var left = (t.pool || []).filter(function (x) { return !x.res && !x.day; }).length;
       if (left) out.push({ d: td, t: t, href: href, title: plural(left, "match", "matchs") + " à programmer", sub: short, todo: 1 });
       if (out.length === n0) {
@@ -1999,7 +1999,7 @@
     if (teamsOn()) myTeams().concat(clubTeams().filter(function (c) { return clubFol(c.id) && !c.cloture; })).forEach(function (c) { var nx = tmNext(c); if (!nx) return; var me = c.me.mine, mt = tmOf(c, me) || {}, lv = tmLive(nx) && (nx.c1 || nx.c2);
       out.push({ d: nx.d, team: 1, live: lv, href: "#/equipe/" + c.id, title: tmNm(nx.an) + " – " + tmNm(nx.bn), sub: (c.cl ? "Suivie · " : "Équipe · ") + (nx.dom === me ? "à domicile" : "à l'extérieur") + " · " + tmDiv(c.div), st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
     plans().filter(function (x) { return dGap(x.day) >= 0 && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
-      out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
+      out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), rk: pl.rank || "", sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
     });
     var R0 = evRelItem(); if (R0) out.push({ d: R0.d, rel: 1, href: "#/projection", title: "Sortie du classement", sub: R0.title.replace(/^Projection /, "projection : ").replace(/^Risque : /, "risque : ").replace(/^Tu passes /, "tu passes "), st: R0.bar ? R0.bar[0] + " / " + R0.bar[1] + " pts" : "" }); // 4.41 : même calcul que Ta saison (evRelItem) // 3.57 (audit parcours P1) : le même bilan que la carte de la sortie (avant : 44 / 360 ici, 74 / 335 dessous)
     // 3.59 (Yann, maquette B4) : un badge tout juste obtenu (3 jours), sinon celui qui est presque à toi
@@ -2022,9 +2022,11 @@
   function evIc(ty) { return { eq: TEAM_IC, so: FR_REL, po: FT_IC.po, to: FT_IC.to, li: FT_IC.li }[ty] || FT_IC.li; }
   // 4.105.2 (Yann) : un match de poule s'ouvre en feuille SUR la page où tu es (plus de ?pm= dans l'adresse : la page derrière ne changeait plus et la feuille se rouvrait)
   function pmAttr(pm) { return pm ? ' data-a="pmOpen" data-v="' + esc(pm) + '"' : ""; }
+  // 4.116 (D3) : « Nom · 15/1 » s'écrit avec la balle devant le classement ; le titre texte reste tel quel pour les autres lecteurs
+  function evTitle(o) { var t = String(o.title || ""), k = o.rk ? " · " + o.rk : ""; return k && t.slice(-k.length) === k ? esc(t.slice(0, -k.length)) + " · " + rkTag(o.rk) : esc(t); }
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
-    return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + esc(o.title) + "</b>" +
+    return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
       (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + OB_NX + "</a>";
   }
   // La sortie du classement qui vient (même calcul que la carte Sortie) : « Projection 15/2 » et les points du bilan visé
@@ -2045,7 +2047,7 @@
     var sub = z.todo ? (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") : parts.join(" · ");
     if (z.time) sub = z.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") + (sub ? " · " + sub : "");
     if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
-    return evRowHtml({ d: z.d, ty: ty, eye: eye, title: z.title, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
+    return evRowHtml({ d: z.d, ty: ty, eye: eye, title: z.title, rk: z.rk, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
   }
   // 4.106.4 (Yann, 6/12, maquette A) : ce qui n'a pas encore de date (poule pas reçue, matchs à programmer, tour à noter) ne se date plus du jour :
   // une partie « En attente » à part, en bas de Ce qui arrive et en tête de Ta saison. Le nom de l'épreuve en titre, ce qui manque dessous.
@@ -3541,7 +3543,7 @@
       var rdL = function (z) { return dN(z.rel) + " " + MOIS[z.rel.getMonth()].replace(/\.$/, ""); };
       return '<div class="card pt-card pt-lock"><span class="eyebrow">À la prochaine sortie</span>' + L.map(function (z) {
         var mv = z.sp.dir === "same" ? '<span class="pt-mv">= ' + lab(z.sp.cur) + (z.sp.kept ? " · protégé" : "") + "</span>" : '<span class="pt-mv ' + (z.sp.dir === "up" ? "up" : "dn") + '">' + (z.sp.dir === "up" ? "↗ " : "↘ ") + lab(z.sp.proj) + " au " + rdL(z) + "</span>";
-        return '<div class="pt-r pt-rl"><div class="pt-h"><b>' + esc(trNm(z.x.name)) + ' <span class="muted">· ' + esc(lab(z.sp.cur)) + "</span></b>" + mv + "</div></div>";
+        return '<div class="pt-r pt-rl"><div class="pt-h"><b>' + esc(trNm(z.x.name)) + ' <span class="muted">·</span> ' + rkTag(lab(z.sp.cur)) + "</b>" + mv + "</div></div>";
       }).join("") +
         '<div class="pt-up"><b>Avant ou après ? Montée+ fait le calcul.</b><span class="small">Ce que vaut ta victoire contre chacun avant et après la sortie, le bon moment pour le jouer, et un rappel 5 jours avant.</span><button class="btn soft small" data-a="goSoutenirComp">Découvrir Montée+</button></div></div>';
     }
@@ -3830,7 +3832,7 @@
       var wt = oppWait(z.x.tid), p = wt ? null : trP(z.x.rankNow || z.x.rank, z.x.tid, z.x.name), g = trGain(z.x.rankNow || z.x.rank), past = z.x.day && dGap(z.x.day) <= 0;
       var sub = [p != null ? '<span class="obq-i">' + oddsBall(p / 100, 26) + "</span>" : wt ? WAIT_P : "", g > 0 ? "+" + g + " pts" : "", hostLab(z.x)].filter(Boolean).join(" · ");
       var when = z.x.day ? '<button class="pl-when' + (past ? " past" : "") + '" data-a="plSched" data-i="' + z.i + '">' + CAL_IC + esc(trWhen(z.x)) + "</button>" : "";
-      return '<div class="pl-u2"><button class="pl-ub" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(z.x.name)) + (z.x.rank ? ' <span class="muted">· ' + esc(z.x.rank) + "</span>" : "") + "</b><small>" + sub + "</small></button>" +
+      return '<div class="pl-u2"><button class="pl-ub" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(z.x.name)) + (z.x.rank ? ' <span class="muted">·</span> ' + rkTag(z.x.rank) : "") + "</b><small>" + sub + "</small></button>" +
         '<span class="pl-tel">' + (z.x.day ? "" : '<button class="pl-ic pl-cal" data-a="plSched" data-i="' + z.i + '" aria-label="Programmer le match">' + CAL_IC + "</button>") +
         (z.x.tel ? '<button class="pl-ic" data-a="trSms" data-v="' + z.i + '" aria-label="Lui envoyer un SMS">' + SMS_IC + '</button><button class="pl-ic" data-a="trCall" data-v="' + z.i + '" aria-label="L\'appeler">' + CALL_IC + "</button>" : "") + "</span>" +
         (when || !past ? '<span class="pl-wl">' + when + (past ? "" : '<button class="pl-when pl-scb" data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button>") + "</span>" : "") + // 4.105.0 (Yann) : le score se saisit d'ici, set par set, sans tout ressaisir
@@ -3851,7 +3853,7 @@
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="plEdit"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Modifier la poule"><span class="sheet-grab"></span>' +
       '<div class="sh-head tq-hd"><b>Modifier la poule</b></div><span class="tq-rs-who">' + esc(t.name || "") + " · " + plural(n, "adversaire", "adversaires") + "</span>" +
       '<div class="blk pl-ed">' + (t.pool || []).map(function (x, i) {
-        return '<div class="pl-er"><span class="grow"><b>' + esc(trNm(x.name) || "Un " + (x.rank || "joueur")) + (x.rank ? ' <span class="muted">· ' + esc(x.rank) + "</span>" : "") + "</b>" + (x.res ? "<small>match joué (" + (x.res === "V" ? "victoire" : "défaite") + ")</small>" : "") + '</span><button class="pl-ic" data-a="trRound" data-k="pool" data-i="' + i + '" aria-label="Modifier">' + svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 2) + '</button><button class="pl-ic pl-del" data-a="plDel" data-i="' + i + '" aria-label="Retirer de la poule">' + svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', 2) + "</button></div>";
+        return '<div class="pl-er"><span class="grow"><b>' + esc(trNm(x.name) || "Un " + (x.rank || "joueur")) + (x.rank ? ' <span class="muted">·</span> ' + rkTag(x.rank) : "") + "</b>" + (x.res ? "<small>match joué (" + (x.res === "V" ? "victoire" : "défaite") + ")</small>" : "") + '</span><button class="pl-ic" data-a="trRound" data-k="pool" data-i="' + i + '" aria-label="Modifier">' + svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 2) + '</button><button class="pl-ic pl-del" data-a="plDel" data-i="' + i + '" aria-label="Retirer de la poule">' + svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', 2) + "</button></div>";
       }).join("") + "</div>" +
       '<button class="btn soft" data-a="trRound" data-k="pool" data-i="new">' + I.plus + " Ajouter un adversaire</button>" +
       '<button class="btn primary" data-a="plEdit">Terminé</button></div>';
@@ -8072,7 +8074,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var re = Object.keys(S.scout || {}).map(function (id) { var sc = S.scout[id], pr = (sc && sc.profil) || {}; return { id: id, nm: [pr.prenom, pr.nom].filter(Boolean).join(" "), rk: pr.classement || "" }; }).filter(function (x) { return x.nm && mt(x.nm) && !seenK[nameKey(x.nm)] && !(S.follow || {})[x.id]; }).slice(0, 5);
       if (SK) { fo = []; re = []; } // 4.17 : tes suivis et tes recherches restent sur ton profil
       if (fo.length) cta += '<div class="blk-h"><span class="eyebrow">Dans tes suivis</span><span class="cnt">' + fo.length + "</span></div>" + fo.map(function (f) { var nm = nameCase(f.name); return '<button class="row" data-a="folOpen" data-id="' + esc(f.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + hl(nm) + (f.rank ? '  <span class="rk-tag">' + esc(f.rank) + "</span>" : "") + '</span><span class="s">Suivi</span></span>' + I.next + "</button>"; }).join("");
-      if (re.length) cta += '<div class="blk-h"><span class="eyebrow">Dans tes recherches récentes</span><span class="cnt">' + re.length + "</span></div>" + re.map(function (x) { var nm = nameCase(x.nm); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + hl(nm) + (x.rk ? ' <span class="muted" style="font-weight:400">· ' + esc(T.normRank(x.rk) || x.rk) + "</span>" : "") + "</span></span>" + I.next + "</button>"; }).join("");
+      if (re.length) cta += '<div class="blk-h"><span class="eyebrow">Dans tes recherches récentes</span><span class="cnt">' + re.length + "</span></div>" + re.map(function (x) { var nm = nameCase(x.nm); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + hl(nm) + (x.rk ? ' <span class="muted" style="font-weight:400">·</span> ' + rkTag(T.normRank(x.rk) || x.rk) : "") + "</span></span>" + I.next + "</button>"; }).join("");
     }
     var head = '<div class="blk-h"><span class="eyebrow">' + (k ? "Dans tes adversaires" : "Tes adversaires") + '</span><span class="cnt">' + (lim < list.length ? '<button class="linkbtn" data-a="fafAll" style="padding:0;min-height:0;font-size:inherit">' + list.length + " · voir tout ›</button>" : list.length) + "</span></div>";
     if (!known.length || (k && !rows && cta)) return cta;
@@ -8163,7 +8165,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       try { s += folPzHtml(); } catch (e) {}
       try { s += folSugHtml(); } catch (e) {}
     } else if (ft === "rec") {
-      s += '<div class="blk">' + (rec.length ? rec.map(function (x) { var pr = x.sc.profil || {}, nm = [pr.prenom, pr.nom].filter(Boolean).join(" "); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + ' <span class="muted" style="font-weight:400">· ' + esc(pr.classement || "") + '</span></span><span class="s">' + esc(pr.club || "") + "</span></span>" + I.next + "</button>"; }).join("") : '<span class="small" style="padding:10px 0">Les fiches que tu ouvres apparaîtront ici.</span>') + "</div>";
+      s += '<div class="blk">' + (rec.length ? rec.map(function (x) { var pr = x.sc.profil || {}, nm = [pr.prenom, pr.nom].filter(Boolean).join(" "); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + (pr.classement ? ' <span class="muted" style="font-weight:400">·</span> ' + rkTag(pr.classement) : "") + '</span><span class="s">' + esc(pr.club || "") + "</span></span>" + I.next + "</button>"; }).join("") : '<span class="small" style="padding:10px 0">Les fiches que tu ouvres apparaîtront ici.</span>') + "</div>";
     } else if (!searching && !oppIndex().length) {
       // 3.57 (audit parcours P5, validé) : l'onglet vide dit à quoi il sert et comment le remplir
       s += '<div class="card emp-c id-dock">' + acePeek("") + coBall("vx:faf", "joie") + '<span class="ace-bub">Ils arrivent !</span></span><b>Ici, tous ceux que tu as joués, et ce qu\'ils deviennent</b>' +
@@ -8670,6 +8672,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.16.2 (Yann) : les balles un « mini chouille » plus petites, partout dans l'appli (×0,9)
   function oddsBall(p, S) { var W = window.MonteeWidgetArt, c = ballTheme(); S = Math.round(S * 0.9); return W && W.ballSvg ? W.ballSvg(p, S, { col: W.ballCol(p, c.t, c.g) }) : "<b>" + Math.round(p * 100) + " %</b>"; }
   // une mini-balle dans une ligne (pc en %)
+  // 4.116 (Yann, 8/12, D5) : les chances d'une ligne = la mini-balle qui se remplit, comme « Ton chemin » (les phrases d'Ace gardent les mots)
+  function chBall(pc) { return '<span class="tq-ch">' + oddsBall(pc / 100, 26) + " de chances</span>"; }
   function oddsBallI(pc, S) { return '<span class="obq-i">' + oddsBall(pc / 100, S || 22) + "</span>"; }
   // la couleur de la balle pour la montre (toujours sur fond sombre : couleurs de Nuit)
   function ballHexWatch(pc) { var W = window.MonteeWidgetArt; if (!W || !W.ballCol || pc == null) return null; var P = W.palette("nuit"); return W.ballCol(pc / 100, P.terre, P.gazon); }
@@ -12009,12 +12013,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function semaineHtml() {
     // 4.51.0 (audit 30/11) : « Cette semaine » = la semaine du lundi, comme la carte Temps de jeu juste dessous (avant : 7 derniers jours, la défaite de dimanche restait listée le lundi sous « Pas encore joué cette semaine »)
     var ev = [], td = E.iso(today()), l = E.iso(mondayOf(today()));
-    plans().filter(function (x) { return false && dGap(x.day) >= 0 && dGap(x.day) <= 10; }).forEach(function (pl) { /* 3.46.5 : les matchs à venir sont dans la frise */ ev.push({ k: pl.day + "z", ic: initials(pl.name), cls: "sm-plan", h: dayLab(pl.day), t: "Match contre " + (pl.name || "ton adversaire"), s: (pl.p != null ? pl.p + " % de chances · " : "") + "plan de jeu prêt", href: "joueur/" + pl.id }); });
+    plans().filter(function (x) { return false && dGap(x.day) >= 0 && dGap(x.day) <= 10; }).forEach(function (pl) { /* 3.46.5 : les matchs à venir sont dans la frise */ ev.push({ k: pl.day + "z", ic: initials(pl.name), cls: "sm-plan", h: dayLab(pl.day), t: "Match contre " + (pl.name || "ton adversaire"), s: (pl.p != null ? pl.p + " % de chances · " : "") + "plan de jeu prêt", sh: (pl.p != null ? chBall(pl.p) + " · " : "") + "plan de jeu prêt", href: "joueur/" + pl.id }); });
     (S.trainings || []).filter(function (t) { return t.date && t.date >= l && t.date <= td; }).forEach(function (t) { var it = trainIntensity(t); ev.push({ k: t.date + (t.at || ""), ic: "", raw: '<span class="sem3-rk">' + RACKET_SVG + "</span>", cls: "sm-train", h: dayLab(t.date), t: "Entraînement · " + fmtDur(playMinutes(t)), s: [t.label, it ? it.label : "", t.serve && (t.serve.ins + t.serve.outs) ? "service " + Math.round(t.serve.ins * 100 / (t.serve.ins + t.serve.outs)) + " %" : ""].filter(Boolean).join(" · ") || "à la montre", href: "entrainement/" + t.id }); });
     S.matches.filter(function (m) { return m.date && m.date >= l && m.date <= td && !m.wo; }).forEach(function (m) { ev.push({ k: m.date, ic: m.result, cls: m.result === "V" ? "sm-v" : "sm-d", h: dayLab(m.date), t: (m.result === "V" ? "Victoire contre " : "Défaite contre ") + (m.opp || "un " + m.oppRank), s: (m.score || "") + (m.oppRank ? " · " + m.oppRank : ""), href: "match/" + m.id }); });
     if (!ev.length) return "";
     ev.sort(function (a, b) { return a.k < b.k ? 1 : -1; });
-    return '<div class="card sem3">' + ev.slice(0, 5).map(function (e) { return '<a class="sem3-r" href="#/' + esc(e.href) + '"><span class="sem3-ic ' + e.cls + '">' + (e.raw || esc(e.ic)) + '</span><span class="sem3-t"><small>' + esc(e.h) + "</small><b>" + esc(e.t) + "</b><span>" + esc(e.s) + '</span></span><i class="sem3-a">' + I.next + "</i></a>"; }).join("") + "</div>";
+    return '<div class="card sem3">' + ev.slice(0, 5).map(function (e) { return '<a class="sem3-r" href="#/' + esc(e.href) + '"><span class="sem3-ic ' + e.cls + '">' + (e.raw || esc(e.ic)) + '</span><span class="sem3-t"><small>' + esc(e.h) + "</small><b>" + esc(e.t) + "</b><span>" + (e.sh || esc(e.s)) + '</span></span><i class="sem3-a">' + I.next + "</i></a>"; }).join("") + "</div>";
   }
   // ---------- Semaine type : créneaux fixes à confirmer d'un tap ----------
   var DAYS_L = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
@@ -15076,7 +15080,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       };
       var det = "", gO = UI.teOpen === "a" ? gA : UI.teOpen === "b" ? gB : null;
       if (gO && gO.ms.length) det = '<div class="te2-d"><span class="eyebrow">' + esc(gO.l) + " · " + plural(gO.ms.length, "match", "matchs") + '</span><span class="small">Prévu : <b>' + String(Math.round(gO.ex * 10) / 10).replace(".", ",") + " victoire" + (gO.ex >= 2 ? "s" : "") + "</b> (la somme de tes chances avant chaque match). Réel : <b>" + gO.v + "</b>. Écart : <b>" + f1(gO.dl) + "</b>.</span>" +
-        gO.ms.map(function (x) { var m = x.m; return mItemHtml(m, { cls: "flat", extra: (x.h ? fmtDur(x.h) + " d'entraînement avant" : "pas d'entraînement avant") + " · " + Math.round(x.p * 100) + " % de chances" }); }).join("") +
+        gO.ms.map(function (x) { var m = x.m; return mItemHtml(m, { cls: "flat", extra: (x.h ? fmtDur(x.h) + " d'entraînement avant" : "pas d'entraînement avant") + " · " + chBall(Math.round(x.p * 100)) }); }).join("") +
         '<span class="small">Chances : calculées sur l\'écart entre ton classement et celui de l\'adversaire le jour du match, comme ailleurs dans Montée.</span></div>';
       var nOld = ms12.length - msT.length, few = [gA, gB].filter(function (g) { return g.ms.length < 5; });
       var dT = E.parseDate(t1), t1L = dN(dT) + " " + MOIS[dT.getMonth()].replace(/\.$/, "") + (dT.getFullYear() !== t.getFullYear() ? " " + dT.getFullYear() : "");
@@ -15718,6 +15722,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // mini-tableau des listes (Activité, face-à-face)
   // 3.60.1 (Yann) : en double, la paire en « L. Roy / M. Blanc » (initiale du prénom + nom) pour tenir sur une ligne ; en simple, prénom et nom en entier
   // 3.62 (Davy : « un seul classement pour les 2 joueurs du double ») : les deux classements de la paire, dans l'ordre des noms
+  // 4.116 (Yann, 8/12, D3) : le classement d'un joueur = la petite balle jaune devant, partout où il suit un nom
+  function rkTag(r) { return r ? '<b class="rk-tag">' + esc(r) + "</b>" : ""; }
   function rkTagOf(m) {
     var L = (m.dbl || m._dbl) && (m.oppRanks || []).filter(Boolean).length > 1 ? m.oppRanks.filter(Boolean).slice(0, 2) : m.oppRank ? [m.oppRank] : [];
     return L.length ? '<b class="rk-tag">' + esc(L.join(" et ")) + "</b>" : "";
@@ -16904,7 +16910,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Ce qui fait bouger le %
     if (r.lev.length) {
       var levH = function (x) {
-        var good = '<div class="ch-lev"><b>Battre ' + esc(x.o.name) + " · " + esc(T.normRank(x.o.rank) || x.o.rank) + '</b><span class="s">' + esc(x.o.where) + " · " + esc(dayLab(x.o.day)) + " · " + x.o.p + ' % de chances</span><span class="d pos">→ ' + Math.round(x.ifW * 100) + " %" + (x.gain > 0 ? "<small>+" + x.gain + " pts</small>" : "") + "</span></div>";
+        var good = '<div class="ch-lev"><b>Battre ' + esc(x.o.name) + " · " + rkTag(T.normRank(x.o.rank) || x.o.rank) + '</b><span class="s">' + esc(x.o.where) + " · " + esc(dayLab(x.o.day)) + " · " + chBall(x.o.p) + '</span><span class="d pos">→ ' + Math.round(x.ifW * 100) + " %" + (x.gain > 0 ? "<small>+" + x.gain + " pts</small>" : "") + "</span></div>";
         return good;
       };
       s += '<div class="ch-sep"></div><span class="ch-h">Ce qui fait bouger ton %</span>';
@@ -18058,7 +18064,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.46.5 (Yann) : une ligne : qui, quand, tes chances, et « Lancer » (la frise montre déjà le reste)
       var tr = pl.tour && tourOf(pl.tour), px = tr ? (tr.pool || []).filter(function (x) { return String(x.tid) === String(pl.id); })[0] : null;
       var when = ["Aujourd'hui", px && px.time ? px.time.replace(":", "h") : "", hostLab(px)].filter(Boolean).join(" · ");
-      return '<div class="card jj-card jj1' + (IOS || !NATIVE ? " wu" : "") + '"><a class="jj1-a" href="#/' + (tr ? "tournoi/" + esc(pl.tour) : "joueur/" + esc(pl.id)) + '"><span class="eyebrow">' + esc(when) + "</span><b>" + esc(pl.name || "Ton adversaire") + (pl.rank ? ' <span class="muted">· ' + esc(pl.rank) + "</span>" : "") + "</b>" + (pl.p != null ? "<small>" + pl.p + " % de chances" + (tr ? " · " + esc(tr.name) : "") + "</small>" : "") + "</a>" +
+      return '<div class="card jj-card jj1' + (IOS || !NATIVE ? " wu" : "") + '"><a class="jj1-a" href="#/' + (tr ? "tournoi/" + esc(pl.tour) : "joueur/" + esc(pl.id)) + '"><span class="eyebrow">' + esc(when) + "</span><b>" + esc(pl.name || "Ton adversaire") + (pl.rank ? ' <span class="muted">·</span> ' + rkTag(pl.rank) : "") + "</b>" + (pl.p != null ? "<small>" + chBall(pl.p) + (tr ? " · " + esc(tr.name) : "") + "</small>" : "") + "</a>" +
         '<button class="btn primary jj1-go" data-a="planGo" data-id="' + esc(pl.id) + '">' + svg('<path d="M8 5v14l11-7z"/>', 2) + " Lancer</button>" + (IOS || !NATIVE ? warmRow(pl) : "") + "</div>"; // 3.55 : échauffement guidé
     }).join("");
   }
@@ -22057,7 +22063,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       list.map(function (x) {
         var ms = x.ms.sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; }), v = ms.filter(function (m) { return m.result === "V"; }).length, d = ms.length - v;
         var nt = revNotes(x.name)[0];
-        return '<a class="row" href="#/' + advPath(nameKey(x.name)) + '" style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="grow"><span class="t">' + esc(x.name) + ' <span class="muted" style="font-weight:400">· ' + esc(ms[0].oppRank || "") + '</span></span><span class="s">Dernier : ' + (ms[0].result === "V" ? "victoire" : "défaite") + (ms[0].date ? " le " + esc(fdate(ms[0].date)) : "") + (ms[0].score ? " · " + esc(ms[0].score) : "") + "</span>" + "</span>" +
+        return '<a class="row" href="#/' + advPath(nameKey(x.name)) + '" style="padding:10px 0;border-bottom:1px solid var(--line)"><span class="grow"><span class="t">' + esc(x.name) + (ms[0].oppRank ? ' <span class="muted" style="font-weight:400">·</span> ' + rkTag(ms[0].oppRank) : "") + '</span><span class="s">Dernier : ' + (ms[0].result === "V" ? "victoire" : "défaite") + (ms[0].date ? " le " + esc(fdate(ms[0].date)) : "") + (ms[0].score ? " · " + esc(ms[0].score) : "") + "</span>" + "</span>" +
           '<span class="pts" style="color:' + (v > d ? "var(--gazon)" : v < d ? "var(--terre)" : "var(--ink)") + '">' + v + " – " + d + "</span>" + noteHtml(nt && nt.text, 140) + "</a>";
       }).join("") + findBtn + "</div>";
   }

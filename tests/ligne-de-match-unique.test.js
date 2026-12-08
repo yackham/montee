@@ -19,3 +19,11 @@ test("aucune ligne de match faite main", () => {
   assert.deepStrictEqual(hits, [], "ligne de match recopiée : utiliser mItemHtml(m, options)");
   for (const k of ['class="num-r" href="#/match/', 'class="te2-r"', 'class="an-hrow"', 'class="ob-r" href="#/double/']) assert.ok(!SRC.includes(k), k + " remplacé par mItemHtml");
 });
+
+// 4.116 (Yann, 8/12) : D3 balle devant le classement, D4 « M. Caron » partout, D5 mini-balle des chances dans les lignes
+test("classement, nom et chances : une seule représentation", () => {
+  assert.ok(!/toUpperCase/.test(body("trNm")), "trNm ne met plus les noms en capitales");
+  assert.ok(/rkTag\(/.test(body("evTitle")), "Ce qui arrive : balle devant le classement");
+  for (const f of ["planHomeHtml", "chancesHtml"]) assert.ok(/chBall\(/.test(body(f)) && !/% de chances/.test(body(f)), f + " : mini-balle des chances");
+  assert.ok(!/muted[^>]*>· ' \+ esc\([^)]*[Rr]ank/.test(SRC), "plus de classement en gris : rkTag()");
+});
