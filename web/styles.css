@@ -4389,6 +4389,8 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .ff-fm { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
 .ff-fm .lab2 { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); }
 .ff-fm .vd { width: 20px; height: 20px; font-size: 10px; }
+.ff-fm { flex-wrap: wrap; row-gap: 8px; } .ff-fm .lab2 { order: -1; width: 100%; max-width: none; text-align: center; } .ff-fm .form-dots { flex-wrap: nowrap; } /* 4.116 (K1) : 6 matchs de forme de chaque côté, le titre au-dessus */
+@media (max-width: 374px) { .ff-fm .form-dots { gap: 3px; } .ff-fm .vd { width: 17px; height: 17px; font-size: 9px; } }
 
 /* 3.55 · Feuille « d'où vient ce chiffre » + cap du coach + « À surveiller » */
 .num-l { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); cursor: pointer; }
@@ -4939,6 +4941,8 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 
 /* 3.58.1 : les points d'une victoire sur la ligne de la date, le score en tableau d'arbitre à droite */
 .pts-in { color: var(--gazon); font-weight: 800; white-space: nowrap; }
+.pts-out { color: var(--terre); font-weight: 800; white-space: nowrap; } /* 4.116 : points qui sortent, dans la ligne de match */
+:root .sheet .row.m-it.flat, .row.m-it.flat { background: none; padding: 10px 0 12px; border-radius: 0; } /* 4.116 : ligne de match posée dans un encart ou une carte = à plat */
 
 /* ---- 3.58.1 : contraste et lisibilité (retour testeur en 3.58.0, scan de tous les thèmes) ---- */
 /* Thèmes à fond sombre (Terre, Dur) : ce qui est posé sur le fond, pas dans une carte, passe en clair */
