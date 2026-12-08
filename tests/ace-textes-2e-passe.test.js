@@ -3,7 +3,7 @@ const test = require("node:test"), assert = require("node:assert"), fs = require
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 test("plus de « il faut aller chercher les perfs » : un constat chiffré (coNoLeak) pour Courbes et pour Ace", () => {
   assert.ok(!/il faut aller chercher les perfs/.test(app));
-  assert.ok((app.match(/coNoLeak\(d\)/g) || []).length >= 3);
+  assert.ok((app.match(/coNoLeak\(d(, (true|noRec))?\)/g) || []).length >= 3);
 });
 test("Ton prochain pas passe d'abord par tes matchs programmés (moteur des chances)", () => {
   const np = app.match(/  function npList\(d\) \{[\s\S]*?\n  \}\n/)[0];

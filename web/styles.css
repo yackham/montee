@@ -907,7 +907,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .moi-hero > span:not(.eyebrow) { font-size: 14.5px; line-height: 1.45; color: var(--sub); }
 .mirror { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .av-me { width: 48px; height: 48px; border-radius: 24px; background: var(--hl) center / cover; color: var(--on-balle); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
-.av-me.ghost { background-color: transparent; border: 2px dashed var(--hl); color: var(--hl); opacity: .85; transform: scaleX(-1); }
+.av-me.ghost { background-color: color-mix(in srgb, var(--hl) 16%, transparent); border: 0; color: var(--hl); opacity: .85; transform: scaleX(-1); }
 .av-me.ghost:not([style]) { transform: none; }
 .mirror .vs { font-weight: 800; color: var(--hl); font-size: 14px; }
 .moi-c { gap: 12px; }
@@ -1703,8 +1703,8 @@ details.ff-bdd .ff-bd { margin-top: 10px; }
 .rp { display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; background: var(--card); border-radius: 22px; padding: 14px; }
 .rp-ic { width: 48px; height: 48px; border-radius: 15px; display: flex; align-items: center; justify-content: center; }
 .rp-ic svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rp.g .rp-ic { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: var(--gazon); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gazon) 35%, transparent); }
-.rp.o .rp-ic { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--terre); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--terre) 35%, transparent); }
+.rp.g .rp-ic { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: var(--gazon); }
+.rp.o .rp-ic { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--terre); }
 .rp.n .rp-ic { background: var(--chip); color: var(--acc-ink); }
 .rp-h { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; justify-content: center; }
 .rp-h b { font-size: 16px; letter-spacing: -.01em; line-height: 1.25; }
@@ -2311,7 +2311,7 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 /* Ta semaine type */
 .card.sm-week { flex-direction: row; justify-content: space-between; padding: 14px 16px; }
 .sm-d { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-.sm-d i { width: 26px; height: 26px; border-radius: 13px; box-shadow: inset 0 0 0 2px var(--chip); }
+.sm-d i { width: 26px; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .sm-d.on i { background: var(--gazon); box-shadow: none; }
 .sm-d.on b { color: var(--gazon); }
 .sm-t { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; }
@@ -2776,7 +2776,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .cp-li .small { display: block; margin-top: 2px; line-height: 1.4; }
 .cp-ib { flex: none; width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); }
 .cp-ib.fort { background: var(--c); color: var(--on, var(--card)); }
-.cp-ib.lock { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 70%, transparent); color: var(--muted); }
+.cp-ib.lock { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
 .cp-ib.big { width: 46px; height: 46px; border-radius: 15px; }
 
   
@@ -3380,7 +3380,7 @@ html:root[data-theme="nuit"] .card.hero.h3.h3.h3.terre { --hacc: var(--terre); }
 /* 3.46.6 : carte classement — pas de trait entre les conditions, piste de la jauge plus lisible */
 .h3c .h3-cond .cd3-r { padding: 2px 0; border-top: 0 !important; }
 .h3c .h3-cond { gap: 10px; }
-.card.hero.h3c .bbar .bb-t { background: color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent); }
+.card.hero.h3c .bbar .bb-t { background: color-mix(in srgb, var(--ink) 16%, transparent); }
 /* 3.46.6 : même espacement partout entre les cartes d'une section (14 px = l'écart de l'écran) */
 .screen > .ct3-g + .card { margin-top: 0; }
 .screen > .sv-sec { margin: 10px 2px -2px; }
@@ -4339,7 +4339,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .pw-list > .eyebrow { margin-bottom: 4px; }
 .pw-it { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
 .pw-list > .eyebrow + .pw-it, .pw-sec + .pw-it { border-top: 0; padding-top: 6px; }
-.pw-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--acc-ink, var(--ink)); }
+.pw-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--acc-ink, var(--ink)); }
 .pw-ic svg { width: 17px; height: 17px; }
 .pw-it .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .pw-it small { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -4607,7 +4607,7 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 .gl-r, .tp-sec { display: flex; gap: 12px; padding: 11px 0 2px; border-top: 1px solid var(--line); align-items: flex-start; }
 .gl-r .grow, .tp-sec .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .gl-r b { font-size: 15.5px; line-height: 1.3; }
-.gl-ic, .tp-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--line); }
+.gl-ic, .tp-ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); } /* 4.120 (audit G13) : fond doux, plus de contour */
 .tp-ic { color: var(--balle); }
 .gl-ic svg, .tp-ic svg { width: 16px; height: 16px; }
 .gl-rh, .tp-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -5489,7 +5489,7 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .sjg-dl .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sjg-dl b { font-size: 15px; }
 .sjg-dl small { font-size: 12px; color: var(--muted); }
-.sjg-av { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.sjg-av { width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
 .sjg-rk { border: 0; font: inherit; cursor: pointer; background: transparent; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 4px 10px; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--muted); white-space: nowrap; }
 .sjg-rk.set { color: var(--ink); }
 .sjg-n { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 3px 9px; box-shadow: inset 0 0 0 1.5px var(--line); white-space: nowrap; }
@@ -6641,7 +6641,7 @@ span.wk-r > svg { display: none; }
 .sup-proof { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pw-sec.pw-secp { margin: 16px 0 4px; }
 .pw-list > .pw-sec.pw-secp:first-child { margin-top: 0; }
-.pw-it.pw-acc .pw-ic, .pw-it.pw-gazon .pw-ic, .pw-it.pw-dur .pw-ic { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor !important; }
+.pw-it.pw-acc .pw-ic, .pw-it.pw-gazon .pw-ic, .pw-it.pw-dur .pw-ic { background: color-mix(in srgb, currentColor 16%, transparent) !important; box-shadow: none !important; } /* 4.120 (audit G13) : pastille teintée de sa couleur, plus d'anneau */
 .pw-it.pw-acc .pw-ic { color: var(--acc-ink) !important; }
 .pw-it.pw-gazon .pw-ic { color: var(--id-gazon, var(--gazon)) !important; }
 .pw-it.pw-dur .pw-ic { color: var(--id-dur) !important; }
@@ -8231,7 +8231,7 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .apl-ok, .apl-no { text-align: center; font-weight: 800; } .apl-ok { color: var(--n-ok, var(--gazon-dark)); } .apl-no { color: var(--muted); }
 .apl-f { margin: 12px 0 0; text-align: center; }
 /* 4.47 : Points à défendre, onglets en intercalaire « Garder » / « Monter » ; l'onglet choisi se prolonge dans le panneau du dessous, teinté de sa couleur (sans contour) */
-.d3tw { display: flex; flex-direction: column; margin: 6px -6px 0; --tA: color-mix(in srgb, var(--terre) 72%, var(--ink)); --gA: color-mix(in srgb, var(--gazon) 72%, var(--ink)); }
+.d3tw { display: flex; flex-direction: column; margin: 6px -6px 0; --tA: color-mix(in srgb, var(--terre) 55%, var(--ink)); --gA: color-mix(in srgb, var(--gazon) 55%, var(--ink)); }
 .d3tabs, .d3pane { --terre: var(--tA); --gazon: var(--gA); } /* sur le fond teinté, les accents prennent un ton de plus vers l'encre : contraste AA dans les 12 thèmes */
 .d3tabs { display: grid; grid-template-columns: 1fr 1fr; }
 .d3t { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 14px 12px; border: 0; border-radius: 18px 18px 0 0; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
@@ -8879,6 +8879,10 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.107.1 (Yann, 6/12 : « trop de gras, moins lisible que Bevel ») : texte des conseils sans gras, un ton sous l'encre ; dans la feuille, une carte par conseil */
 .ahc-p { display: block; color: color-mix(in srgb, var(--ink) 80%, transparent); font-size: 15px; line-height: 1.5; margin-top: 8px; }
 .ahc-p em, .ahc-p b { font-style: normal; font-weight: 400; color: inherit; }
+/* 4.118 (audit G1) : le fil rouge du mois, où il en est sur les 3 derniers matchs */
+.ahc-bar { display: block; margin-top: 10px; }
+.ahc-bar i { display: inline-block; width: 28px; height: 5px; margin-right: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.ahc-bar i.on { background: var(--fc); }
 .ahc-f > span:first-child { font-weight: 600; }
 .ahc-l .ahc-f > span:first-child { color: color-mix(in srgb, var(--fc) 50%, var(--ink)); } /* 4.107.2 : sur la carte en relief de la feuille, AA en Moquette */
 .kp-enc.ahc-l { background: none; padding: 0; }
@@ -9111,6 +9115,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cpx-f { display: flex; gap: 8px; margin-top: 14px; }
 .cpx-f a, .cpx-f button { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-weight: 800; font-size: 14.5px; text-decoration: none; white-space: nowrap; }
 .cpx-f .cpx-ac { background: color-mix(in srgb, var(--balle) 22%, transparent); }
+/* 4.116.0 : sur un petit iPhone (320 px), les deux boutons passent l'un sous l'autre au lieu de sortir de la carte */
+@media (max-width: 359px) { .cpx-f { flex-wrap: wrap; } .cpx-f a, .cpx-f button { flex: 1 1 100%; } }
 /* 4.108.4 : « Tes 12 derniers mois », le nombre de matchs se touche (feuille DET.nbM) */
 .as-k .as-nb { all: unset; display: grid; grid-row: span 2; grid-template-rows: subgrid; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .as-k .as-nb > small { grid-row: 1; align-self: start; margin: 0; }
@@ -9181,7 +9187,8 @@ body.glow:has(.edm-scr)::before { display: none; }
 /* 4.117 : carte du mois (Yann 8/12) : bilan en grand + suite V/D en pastilles douces */
 .km2 .km2-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; } .km2 .km2-big b { font-size: 34px; letter-spacing: -.03em; line-height: 1; }
 .km2 .km2-sq { display: flex; gap: 6px; margin: 10px 0 4px; } .km2 .km2-sq i { flex: 1; height: 34px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 14px; }
-.km2 .km2-sq .V { background: color-mix(in srgb, var(--gazon) 22%, transparent); color: var(--gazon); } .km2 .km2-sq .D { background: color-mix(in srgb, var(--terre) 20%, transparent); color: var(--terre); }
+.km2 .km2-sq .V { background: color-mix(in srgb, var(--gazon) 22%, transparent); color: color-mix(in srgb, var(--gazon) 55%, var(--ink)); } .km2 .km2-sq .D { background: color-mix(in srgb, var(--terre) 20%, transparent); color: color-mix(in srgb, var(--terre) 55%, var(--ink)); } /* 4.121.0 : texte V/D au-dessus de 4,5:1 dans les 12 thèmes */
+:root[data-skin="moquette"] .km2 .km2-sq .D { background: color-mix(in srgb, var(--terre) 16%, var(--bg)); color: var(--ink); } :root[data-skin="moquette"] .km2 .km2-sq .V { background: color-mix(in srgb, var(--gazon) 18%, var(--bg)); }
 .km2 .km2-ft { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 /* 4.120 (Yann, 8/12/2026, maquettes validées, inspiration Bevel) : le Quoi de neuf, un seul écran qui défile, chaleureux.
    Suit le thème ; la scène, le halo et le fondu restent doux (pas d'aplat, pas de contour, pas de cadre autour des visuels). */
