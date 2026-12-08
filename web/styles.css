@@ -3967,7 +3967,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tm-cl td:first-child { color: var(--muted); text-align: center; width: 20px; }
 .tm-cl td:nth-child(2) { font-weight: 600; }
 .tm-cl tr.me td:nth-child(2) { font-weight: 800; color: var(--gazon); }
-.tm-cl tr.me td { background: color-mix(in srgb, var(--gazon) 9%, transparent); }
+/* 4.135 (audit personas G6) : ton équipe en texte d'accent, sans fond */
 .tm-gh { margin: 8px 4px -4px; }
 .tm-j { gap: 2px; }
 
@@ -9476,3 +9476,6 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 
 
 
+/* 4.135 (audit personas G5) : « Tout voir » au bout de la liste d'Activité, une carte comme les lignes */
+.td3-more.pal-more { background: var(--card); border-top: 0; border-radius: 20px; padding: 12px 16px; flex-direction: row; }
+.tf > .bl2-h .eyebrow { color: inherit; }

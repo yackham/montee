@@ -225,6 +225,8 @@
   function effRank() { return S.ahead && S.ahead.rank ? S.ahead.rank : S.profile.rank; }
   // 4.135 (audit personas B2, Yann 8/12) : montée acquise pour la prochaine sortie (classement anticipé) : jamais « vigilance au maintien »
   // avant même d'être monté ; une fois monté, Ten'Up gèle le classement plusieurs mois (upProtection le lit après la sortie)
+  // 4.135 (audit personas G9) : montée acquise, la fenêtre du bilan est celle de la sortie suivante : on le dit au lieu de « 12 derniers mois »
+  function winLab(c, def) { var r = c && c.proj && c.proj.release; if (!r || !aheadOn(c.cur)) return def; var d = E.parseDate(E.iso(r)); return "Pour la sortie du " + dN(d) + " " + MOIS[d.getMonth()]; }
   function aheadOn(cur) { return !!(S.ahead && S.ahead.rank && S.ahead.release >= E.iso(today()) && E.idx(S.ahead.rank) === cur); }
   // 4.135 (audit personas B4, Yann 8/12) : l'enjeu du moment, un seul pour tous les écrans : le maintien quand il est menacé, sinon la montée.
   // Renvoie le bilan qui compte (b : total, norme) et son libellé (« pour rester 15/2 » ou « pour 15/1 »).
@@ -4500,7 +4502,7 @@
       s1.forEach(function (m) { sN++; if (m.result === "V") sV++; }); d1.forEach(function (m) { dblN++; if (m.result === "V") dV++; });
     });
     myV = sV + dV; myN = sN + dblN;
-    if (!W.k) return '<div class="card tm-imp"><span class="eyebrow">Ton impact</span><span class="small">Tu n\'as pas encore joué dans ce championnat cette saison.</span></div>';
+    if (!W.k) return ""; // 4.135 (audit personas G6) : rien à dire tant que tu n'as pas joué : « À venir » remonte sous le classement
     var pc = function (B) { return B.k ? Math.round((B.v + B.n * 0.5) / B.k * 100) : 0; };
     var bar = function (lab, B, on) { return '<div class="tim-cl"><span class="tim-l' + (on ? " on" : "") + '">' + lab + '</span><span class="tim-tr">' + (B.k ? '<i class="v" style="width:' + B.v / B.k * 100 + '%"></i><i class="n" style="width:' + B.n / B.k * 100 + '%"></i><i class="d" style="width:' + B.d / B.k * 100 + '%"></i>' : "") + '</span><b class="' + (on && B.k ? "on" : "") + '">' + (B.k ? pc(B) + " %" : "–") + "</b></div>"; };
     // la frise des journées : le score de l'équipe, « TOI » quand tu as joué
@@ -5258,12 +5260,12 @@
       var mv = kpMv(p); if (mv) anyMv = true; if ((p.R || {}).b) anyB = true; var x = p.R || {};
       return '<button data-a="sheet" data-k="kpJo" data-v="' + esc(c.id + "|" + p.id) + '" class="kp-r">' + kpRkTag(p) + '<span class="grow"><b>' + esc(kpNm(p)) + (x.b ? '<span class="kp-fl">brûlé</span>' : "") + kpMvi(mv) + "</b></span>" + kpRes(x.rs, "s") + kpRes(x.rsd, "d") + '<span class="pa-ch" aria-hidden="true">›</span></button>';
     }).join("");
-    return '<h2 class="tm-gh">L\'effectif</h2><div class="card kp-eff"><span class="eyebrow">' + plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small></span>" +
+    return '<h2 class="tm-gh">L\'effectif</h2><div class="card kp-eff"><span class="eyebrow">' + (P.length ? plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small>" : "Aucun joueur pour l'instant") + "</span>" +
       (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match…</span>' : "") + (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
       (U.length ? '<button class="kp-more" data-a="sheet" data-k="kpDz" data-v="' + esc(c.id) + '"><span>Les dispos, rencontre par rencontre</span><span aria-hidden="true">›</span></button>' : "") +
       '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
       '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button></div>' +
-      '<p class="kp-note kp-pn">Carré : un simple, rond : un double, dans ce championnat. Vert : gagné, orangé : perdu.' + (anyMv ? " Flèche : son classement à la sortie du " + JOURS[rel.getDay()] + " " + dN(rel) + " " + MOIS[rel.getMonth()] + " (simulation Ten'Up)." : "") + (anyB ? "<br>Brûlé (d'après la feuille de match Ten'Up) : il a déjà assez joué dans cette équipe ou une plus forte du club pour ne plus pouvoir jouer dans une équipe de numéro plus grand. Le nombre de rencontres dépend du règlement du championnat." : "") + "</p>";
+      (rows ? '<p class="kp-note kp-pn">' : '<p class="kp-note kp-pn" hidden>') + 'Carré : un simple, rond : un double, dans ce championnat. Vert : gagné, orangé : perdu.' + (anyMv ? " Flèche : son classement à la sortie du " + JOURS[rel.getDay()] + " " + dN(rel) + " " + MOIS[rel.getMonth()] + " (simulation Ten'Up)." : "") + (anyB ? "<br>Brûlé (d'après la feuille de match Ten'Up) : il a déjà assez joué dans cette équipe ou une plus forte du club pour ne plus pouvoir jouer dans une équipe de numéro plus grand. Le nombre de rencontres dépend du règlement du championnat." : "") + "</p>";
   }
 
   // 4.16.6 (Yann) : la fiche « championnat » d'un joueur de l'effectif : classement, simples, doubles, dispos à venir, forme ; un encart doux par section
@@ -5552,8 +5554,9 @@
       return '<a class="tf-it" href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"><span class="tf-d">' + (j ? "J" + j.j : "") + "<small>" + d.getDate() + "/" + (d.getMonth() + 1) + '</small></span><span class="tf-rl"><span class="tf-dot ' + res + '">' + res + '</span></span><span class="tf-bx"><span class="tf-r1"><span>' + (home ? "contre " : "à ") + esc(opp) + (home ? ' <i class="tm-dom" title="reçoit">⌂</i>' : "") + '</span><b class="tf-sc ' + res + '">' + (r.f ? "forfait" : (a != null ? a : "") + "–" + (b != null ? b : "")) + "</b></span>" +
         ((plT || mine) ? '<span class="tf-r2"><small class="tf-pl">' + (plT ? "Équipe <b>" + plT + "</b>" + arrow : "") + "</small>" + mine + "</span>" : "") + "</span></a>";
     }).join("");
-    return '<div class="card tf"><span class="eyebrow">' + (c.cl ? "La saison, journée par journée" : "Ta saison, journée par journée") + '</span><div class="tf-l">' + items + "</div>" +
-      '<span class="small">Point de couleur : le résultat de la rencontre. À droite : tes matchs ce jour-là (carré : simple, rond : double ; vert : gagné). Place de l\'équipe après la journée' + (nT ? " (sur " + nT + ")" : "") + ", recalculée depuis les résultats ; la dernière est celle de Ten'Up. Touche une journée : la feuille de match.</span></div>";
+    // 4.135 (audit personas G6) : le mode d'emploi derrière ⓘ, comme la courbe du bilan
+    return '<div class="card tf"><span class="bl2-h"><span class="eyebrow">' + (c.cl ? "La saison, journée par journée" : "Ta saison, journée par journée") + '</span><button class="bl2-i" data-a="tfInfo" aria-label="Comment lire cette frise" aria-expanded="' + !!UI.tfInfo + '">ⓘ</button></span><div class="tf-l">' + items + "</div>" +
+      '<span class="small"' + (UI.tfInfo ? "" : " hidden") + '>Point de couleur : le résultat de la rencontre. À droite : tes matchs ce jour-là (carré : simple, rond : double ; vert : gagné). Place de l\'équipe après la journée' + (nT ? " (sur " + nT + ")" : "") + ", recalculée depuis les résultats ; la dernière est celle de Ten'Up. Touche une journée : la feuille de match.</span></div>";
   }
   // 3.50 : la feuille de match d'une rencontre. Ten'Up ne documente pas son format : on reconnaît les matchs à leurs joueurs
   // (objets avec nom / prénom) et leurs sets (petits tableaux de nombres), le côté de chaque joueur au nom de sa clé (…1 / …2, domicile / extérieur).
@@ -15223,7 +15226,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var chip = function (t, c) { return '<span class="as-chip" style="--gc:' + c + '">' + t + "</span>"; };
     var chips = (perf ? chip(plural(perf, "perf"), "var(--hacc3)") : "") + (nK >= 3 ? chip(pv + " % gagnés", "var(--n-ok, var(--gazon))") : "") + (bs >= 2 ? chip(bs + " de suite", "var(--bleu3)") : "") + (far ? chip("Ton plus loin : " + esc(far.toLowerCase()), "var(--n-info, var(--bleu3))") : "");
     var hd = B.up[1] ? ["Mieux classés", B.up] : B.eq[1] ? ["Comme toi", B.eq] : ["Moins classés", B.dn];
-    var c9 = ctx(), wl = aheadOn(c9.cur) && c9.proj && c9.proj.release ? "Pour la sortie du " + dN(E.parseDate(E.iso(c9.proj.release))) + " " + MOIS[E.parseDate(E.iso(c9.proj.release)).getMonth()] : "Tes 12 derniers mois"; // 4.135 (audit personas G9) : montée acquise, la période est celle de la sortie suivante : on le dit
+    var wl = winLab(ctx(), "Tes 12 derniers mois");
     return '<div class="card as-c"><div class="as-h"><span class="eyebrow">' + wl + '</span>' + (X && X.G.length ? '<a href="#/tournois">Tes tournois ›</a>' : "") + "</div>" +
       '<button class="as-vd" data-a="sheet" data-k="nbM" aria-label="' + v + " victoires, " + d + " défaites en simple : d'où viennent tes " + ms.length + ' matchs"><b class="as-v">' + v + '</b><b class="as-s">–</b><b class="as-d">' + d + '</b><small>victoires – défaites en simple ›</small></button>' +
       (chips ? '<div class="as-chips">' + chips + "</div>" : "") +
@@ -15332,7 +15335,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     };
     var palAll = {}; try { palAll = paliers(); } catch (e) {}
     s += '<div class="stack pal-st" style="gap:8px">'; var stI = s.length;
+    // 4.135 (audit personas G5) : 10 lignes (un tournoi = une ligne), puis « Tout voir » ; le reste s'ouvre sur place
+    var nI = 0, nHid = 0, cutL = !moreOn("palL");
     list.forEach(function (m) {
+      if (cutL && nI >= 10) { if (TG[m.id]) { if (!tgDone[TG[m.id].id]) { tgDone[TG[m.id].id] = 1; nHid += TG[m.id].ms.length; } } else nHid++; return; }
+      if (!TG[m.id] || !tgDone[TG[m.id].id]) nI++;
       if (TG[m.id]) {
         // la carte du tournoi prend la place de son match le plus récent (la liste va du plus récent au plus ancien)
         if (tgDone[TG[m.id].id]) return; tgDone[TG[m.id].id] = 1;
@@ -15359,6 +15366,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += mItemHtml(m, { st: "background:var(--card);border-radius:20px" + (old ? ";opacity:.65" : ""), cls: isManual(m) ? "manual" : "", dot: tdot, tag: tag, extra: [!m.date && !m.score ? "Ajoute date et score si tu veux" : "", ptsHtml || ""].filter(Boolean).join(" · ") }); // 4.116 : la ligne de match commune
       if (!old && !chips.length && m.date) (palAll[m.id] || []).forEach(function (x) { s += palCard(x, m, s.indexOf("pal-c id-dock") < 0); if (moSt[curMonth]) moSt[curMonth].pal++; }); // 4.2 : Ace fête le 1er palier de la liste // 3.55 (Yann, maquette F)
     });
+    if (nHid) s += moreBtn("palL", "Les matchs plus anciens", "Tout voir").replace('class="td3-more"', 'class="td3-more card pal-more"');
     s += "</div>";
     // 4.5.1 (Davy, Yann) : plus de regroupement par mois (un tournoi à cheval sur 2 mois tombait sous le 2e) : tournois à plat comme avant
     if (!chips.length) s = s.slice(0, stI) + (MO_FOLD ? moFold(s.slice(stI), moSt) : s.slice(stI).replace(/<!--MO:[^>]*?-->/g, ""));
@@ -17814,7 +17822,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // ---------- 3.30 : le détail « Ton service » ----------
   V.victoires = function () {
-    var c = ctx(), s = '<div class="screen">' + topbar("Tes victoires", "12 derniers mois");
+    var c = ctx(), s = '<div class="screen">' + topbar("Tes victoires", winLab(c, "12 derniers mois"));
     var w12 = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date; });
     if (!w12.length) return s + '<div class="card"><span>Pas encore de match sur 12 mois.</span></div></div>';
     var nv = w12.filter(function (m) { return m.result === "V"; }).length, nd = w12.length - nv, pv = nv / w12.length, cur = c.cur < 0 ? 0 : c.cur;
@@ -17832,7 +17840,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!ms.length) return "";
       return '<div class="vi-r"><span>' + g[0] + "</span>" + wlSq(ms) + "<b>" + v + " sur " + ms.length + "</b></div>"; // 4.2 : les mêmes carrés qu'Activité et Courbes
     }).join("") + WL_LEG + "</div>";
-    s += '<h3 class="sv-sec">Tes matchs</h3>' + listHtml(w12.slice().sort(byDateDesc));
+    var wS = w12.slice().sort(byDateDesc), wCut = !moreOn("viL") && wS.length > 12; // 4.135 (audit personas G5) : 10 matchs, puis « Tout voir »
+    s += '<h3 class="sv-sec">Tes matchs</h3>' + listHtml(wCut ? wS.slice(0, 10) : wS) + (wCut ? moreBtn("viL", "Les matchs plus anciens", "Tout voir").replace('class="td3-more"', 'class="td3-more card pal-more"') : "");
     return s + "</div>";
   };
   // 3.47 (Yann) : ta courbe, match après match : ce qui monte (vert), ce qui baisse (orange), ce qui tient (gris)
@@ -28392,6 +28401,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     goTenup: function () { UI.menu = false; UI.importRows = null; go("tenup"); },
     bilanInfo: function () { UI.bilanInfo = !UI.bilanInfo; render(); },
+    tfInfo: function () { UI.tfInfo = !UI.tfInfo; render(); },
     mtAll: function () { UI.mtAll = !UI.mtAll; render(); },
     strMerge: function (el) {
       var from = el.dataset.v, to = el.dataset.to; S.strAlias = S.strAlias || {}; S.strAlias[from] = to;
