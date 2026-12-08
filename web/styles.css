@@ -9334,7 +9334,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .fpas-s { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]) .fpas-hd .h3sec { color: var(--page-ink); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .fpas-n { color: var(--page-muted); } /* posé sur la terre battue, comme .tz-nx-h */
 
-/* 4.126.0 (Yann, maquette du 8/12) : Activité, « Tes 12 derniers mois » façon Bevel : V – D en grand, pastilles à fond doux, détail des carrés au toucher */
+/* 4.127.0 (Yann, maquette du 8/12) : Activité, « Tes 12 derniers mois » façon Bevel : V – D en grand, pastilles à fond doux, détail des carrés au toucher */
 .as-vd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .as-vd b { font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .as-vd .as-v { color: var(--n-ok, var(--gazon)); } .as-vd .as-d { color: var(--n-ko, var(--terre)); } .as-vd .as-s { font-size: 30px; color: var(--muted); }

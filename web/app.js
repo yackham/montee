@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.126.0",
+    VERSION: "4.127.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15057,7 +15057,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bar = function (lb, a) { if (!a[1]) return ""; var l = a[2].slice().sort(function (x, y) { return x.date < y.date ? -1 : 1; });
       return '<div class="as-b as-q"><span>' + lb + "</span>" + wlSq(l) + "<b>" + a[0] + " sur " + a[1] + "</b></div>"; };
     var me = lab(cur < 0 ? 0 : cur), d = ms.length - v, bs = 0; try { bs = arrSeason(ctx()).bs; } catch (e) {} // la série : même calcul que l'arrivée d'Ace et « Tes premiers pas »
-    // 4.126.0 (Yann, maquette du 8/12 validée « ça c'est bien ») : façon Bevel, V – D en grand, 3 pastilles, la phrase, et « Contre qui tu gagnes » au toucher (les carrés d'avant, tels quels)
+    // 4.127.0 (Yann, maquette du 8/12 validée « ça c'est bien ») : façon Bevel, V – D en grand, 3 pastilles, la phrase, et « Contre qui tu gagnes » au toucher (les carrés d'avant, tels quels)
     var chip = function (t, c) { return '<span class="as-chip" style="--gc:' + c + '">' + t + "</span>"; };
     var chips = (perf ? chip(plural(perf, "perf"), "var(--hacc3)") : "") + (nK >= 3 ? chip(pv + " % gagnés", "var(--n-ok, var(--gazon))") : "") + (bs >= 2 ? chip(bs + " de suite", "var(--bleu3)") : "") + (far ? chip("Ton plus loin : " + esc(far.toLowerCase()), "var(--n-info, var(--bleu3))") : "");
     var hd = B.up[1] ? ["Mieux classés", B.up] : B.eq[1] ? ["Comme toi", B.eq] : ["Moins classés", B.dn];
