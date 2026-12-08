@@ -26,5 +26,5 @@ test("Préparer le match qui compte et le plan de la semaine", () => {
 test("la case « Repos » s'ouvre aussi (Yann, 8/12)", () => {
   assert.ok(/data-k="wkRest"><b>Repos/.test(wk), "Repos = bouton, pas une case morte");
   const r = src.slice(src.indexOf("DET.wkRest = function"), src.indexOf("DET.sjAlt = function"));
-  assert.ok(/Une semaine de repos/.test(r) && /fmtDur/.test(r) && /dayLab\(/.test(r), "titre + composants communs");
+  assert.ok(/Une semaine de repos/.test(r) && /fmtDur/.test(r) && /dayLab\(/.test(r) && /mrowHtml\(lm\)/.test(r), "titre + composants communs (ligne de match habituelle)");
 });
