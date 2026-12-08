@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.131.0",
+    VERSION: "4.132.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15228,7 +15228,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!SK) s += dayStripHtml();
     if (SK) s += '<!--KIDSEG-->';
     s += '<div class="seg act-seg" role="tablist"><button data-a="actTab" data-v="m" class="' + (act === "m" ? "on" : "") + '" aria-pressed="' + (act === "m") + '">Matchs</button><button data-a="actTab" data-v="t" class="' + (act === "t" ? "on" : "") + '" aria-pressed="' + (act === "t") + '">Entraînements</button></div>';
-    if (act === "t") return s + (tcarHtml() || profHtml()) + trainMonthHtml() + trainListHtml() + "</div>" + tabbar("palmares"); // 3.55 : le point pour ton prof
+    if (act === "t") { var tc0 = tcarHtml(); return s + (tc0 || profHtml()) + (tc0 ? trainSumOnly() : trainMonthHtml()) + trainListHtml() + "</div>" + tabbar("palmares"); } // 3.55 : le point pour ton prof
     var nF = (fRes !== "all" ? 1 : 0) + (fType !== "all" ? 1 : 0);
     s = s.replace('<div class="seg act-seg"', '<div class="act-bar"><div class="seg act-seg"');
     if (SK) s = s.replace(/<!--KIDSEG-->[\s\S]*$/, ""); // 4.17 (Yann) : ni entraînements, ni cloche, ni filtre sur son profil
@@ -15538,6 +15538,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("") + "</div>";
   }
   function trainMonthHtml() { var X = trainParts(); return X ? X.month + trSumHtml(X) : ""; }
+  function trainSumOnly() { var X = trainParts(); return X ? trSumHtml(X) : ""; } // 4.132.0 : le mois est dans le carrousel
   function trainParts() {
     // 3.32 : comparé au même jour du mois dernier (pas au mois entier), et les 6 derniers mois en barres
     var a = new Date(today()); a.setDate(1); var m0 = E.iso(a), p = new Date(a); p.setMonth(p.getMonth() - 1); var p0 = E.iso(p);
@@ -20145,6 +20146,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           (sqFor ? '<span class="sq-df">' + tball(15) + "<span><b>Pour " + esc(dayLab(sqFor.day)) + "</b> : contre " + esc(sqFor.name) + '</span><span class="sq-go">' + I.next + "</span></span>" : dfb ? '<span class="sq-df">' + tball(15) + "<span><b>Défi</b> : " + esc(dfb.df.t.replace(/\.$/, "")) + '</span><span class="sq-go">' + I.next + "</span></span>" : '<span class="sq-df"><span>' + esc(plural(P.blocks.length, "étape")) + '</span><span class="sq-go">' + I.next + "</span></span>") + "</a>");
       } else cards.push('<div class="tcar-c tcar-new"><span class="eyebrow">Pas de séance prévue</span><b class="tcar-t">Crée ta séance en 20 secondes</b><span class="small">Durée, avec qui, ce que tu veux bosser : Montée la prépare' + (S.chantier ? " avec ton chantier dedans" : "") + '.</span><button class="btn primary" data-a="sheet" data-k="sjSet" data-v="1">Créer une séance</button></div>');
     } catch (e) {}
+    // 4.132.0 (Yann, 8/12, maquette validée « go ») : la carte du mois entre dans le carrousel, en 2e, juste après la séance ;
+    // « Ce que ça t'apporte » remonte d'autant (trainSumOnly sous le carrousel)
+    try { var XM = trainParts(); if (XM) cards.push(XM.month.replace('<div class="card tm4">', '<div class="tcar-c tm4"><span class="eyebrow">Ton mois · ' + esc(MOIS_L[today().getMonth()]) + "</span>")); } catch (e) {}
     // 2. ton chantier
     var C = S.chantier;
     if (C) {
