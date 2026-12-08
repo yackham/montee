@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.2",
+    VERSION: "4.114.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6612,7 +6612,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!open) { var lw = wkLast(t); return s + (lw ? '<div class="mp-sep"></div>' + lw : "") + mpPill("week") + "</div>"; } // 4.54.0 : en gratuit, rien de flouté
     var tl = [], L = D.past;
     if (L.length) { var v = L.filter(function (m) { return m.result === "V"; }).length; tl.push('<a class="wk-t" href="#/' + (L.length === 1 ? "match/" + encodeURIComponent(L[0].id) : "palmares") + '"><b>' + v + "–" + (L.length - v) + "</b><span>La semaine dernière</span></a>"); }
-    else tl.push('<span class="wk-t"><b>Repos</b><span>La semaine dernière</span></span>');
+    else tl.push('<button class="wk-t" data-a="sheet" data-k="wkRest"><b>Repos</b><span>La semaine dernière</span></button>'); // 4.114.3 (Yann) : la case Repos s'ouvre aussi
     if (cp && !cp.done) tl.push('<button class="wk-t" data-a="sheet" data-k="capm" data-v="1"><b>' + cp.won.length + "<small>/" + cp.n + "</small></b><span>Ton cap " + mpRk(lab(cp.tgt)) + "</span></button>");
     else if (W.r && !W.r.down) tl.push('<button class="wk-t" data-a="sheet" data-k="wkPlan"><b>' + Math.round(W.r.p * 100) + "<small> %</small></b><span>Chances de monter " + mpRk(lab(W.r.target)) + "</span></button>");
     var ch = D.ch;
@@ -19414,6 +19414,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (L.length) b += enc("Ce qu'Ace a lu", "sur " + plural(D.played.length, "match", "matchs"), L.join(""));
     var lw = wkLast(t); if (lw) b += enc("La semaine dernière", "", lw.replace("<small>La semaine dernière</small>", ""));
     return { title: "Ta semaine avec Ace", sub: "Du " + t.getDate() + (t.getMonth() !== t2.getMonth() ? " " + MOIS[t.getMonth()] : "") + " au " + t2.getDate() + " " + MOIS[t2.getMonth()] + (nM || nS ? " · " + [nM ? plural(nM, "match", "matchs") : "", nS ? plural(nS, "séance", "séances") : ""].filter(Boolean).join(", ") : ""), body: b };
+  };
+  // 4.114.3 (Yann, 8/12 : « tu peux l'ouvrir en disant que c'était une semaine de repos ») : la case « Repos » du lundi
+  DET.wkRest = function () {
+    var c = null; try { c = ctx(); } catch (e) {} if (!c) return null;
+    var D = wkData(c), t = today(), a = new Date(t.getTime() - 7 * 864e5), b = new Date(t.getTime() - 864e5), ai = E.iso(a), bi = E.iso(b);
+    var enc = function (h, r, body) { return '<div class="kp-enc wk-enc"><div class="kp-eh"><span>' + h + "</span>" + (r ? "<b>" + r + "</b>" : "") + "</div>" + body + "</div>"; };
+    var ss = (S.seances || []).filter(function (x) { return x.date >= ai && x.date <= bi; }), mn = ss.reduce(function (n, x) { return n + (x.min || 0); }, 0);
+    var dur = fmtDur;
+    var bd = ss.length ? ss.map(function (x) { var dl = dayLab(x.date); return '<div class="wk-r"><span class="grow"><small>' + dl.charAt(0).toUpperCase() + dl.slice(1) + "</small><b>Séance" + (x.ax && x.ax.length ? " : " + esc(sjTitleOf(x.ax).charAt(0).toLowerCase() + sjTitleOf(x.ax).slice(1)) : "") + '</b></span><span class="wk-v">' + dur(x.min || 0) + "</span></div>"; }).join("")
+      : '<span class="small wk-0">Ni match ni séance : ton corps a eu le temps de récupérer.</span>';
+    var x = enc("La semaine dernière", ss.length ? plural(ss.length, "séance", "séances") + " · " + dur(mn) : "Repos", bd);
+    var lm = sortedMatches().filter(function (m) { return m.date && m.date < ai && !m.wo && (m.result === "V" || m.result === "D"); })[0]; // sortedMatches = du plus récent au plus ancien
+    if (lm) { var nd = Math.round((t - E.parseDate(lm.date)) / 864e5); var old = nd > 60, ld = E.parseDate(lm.date); x += enc("Ton dernier match", old ? "" : "il y a " + nd + " jours", '<a class="wk-r" href="#/match/' + encodeURIComponent(lm.id) + '"><span class="grow"><small>' + (old ? JOURS[ld.getDay()] + " " + ld.getDate() + " " + MOIS[ld.getMonth()] + " " + ld.getFullYear() : dayLab(lm.date)).replace(/^./, function (c) { return c.toUpperCase(); }) + "</small><b>" + (lm.result === "V" ? "Victoire" : "Défaite") + " contre " + (isAnon(lm.opp) ? "un " + esc(lm.oppRank || "joueur") : esc(lm.opp)) + "</b>" + (lm.score ? '<span class="mp-rs">' + esc(lm.score) + "</span>" : "") + "</span>" + I.next + "</a>"); }
+    var nd2 = D.ms.map(function (m) { return m.day; }).concat(D.ev.filter(function (z) { return z.team; }).map(function (z) { return z.d; })).sort()[0], ace = nd2 ? "Une semaine sans match, ça recharge. Tu arrives frais pour " + JOURS[E.parseDate(nd2).getDay()] + " : c'est un vrai atout." : "Souffler fait partie de la montée. Tu repars cette semaine avec les jambes neuves.";
+    x += '<p class="wk-ace">' + ace + "</p>";
+    return { title: "Une semaine de repos", sub: "Du " + a.getDate() + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " au " + b.getDate() + " " + MOIS[b.getMonth()] + " · aucun match joué", body: x };
   };
   DET.sjAlt = function (id) {
     var g = goalOf(id), nv = 1 + (SJ_ALT[id] || []).length, cur = sjVar(id), c = sjCfg(), P = sjBuild(c);
