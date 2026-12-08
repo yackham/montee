@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.120.0",
+    VERSION: "4.121.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -18765,12 +18765,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function sjHomeHtml() {
     if (!S.matches.length || !sjDayOk()) return "";
     var c = sjCfg(), P = sjBuild(c), grp = c.mode === "grp", sl = c.sl, when = "";
-    if (sl) { var hh = String(sl.time || "").replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"), h0 = +String(sl.time || "0").split(":")[0]; when = (h0 >= 17 ? "Ce soir " : h0 >= 12 ? "Cet après-midi " : "Ce matin ") + hh + " · " + (sl.label === "Collectif" ? "ton collectif" : sl.label === "Partenaire" ? "avec ton partenaire" : "ton créneau"); }
-    var eb = sl ? when : "Séance du jour";
+    var tv0 = sjTime(c); // 4.120 : l'heure choisie sur l'écran de la séance, sinon ton créneau habituel
+    if (tv0) { var hh = tv0.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"), h0 = +tv0.split(":")[0]; when = (h0 >= 17 ? "Ce soir " : h0 >= 12 ? "Cet après-midi " : "Ce matin ") + hh + (sl ? " · " + (sl.label === "Collectif" ? "ton collectif" : sl.label === "Partenaire" ? "avec ton partenaire" : "ton créneau") : ""); }
+    var eb = when || "Séance du jour";
     // 3.63 (Yann, 21/11) : la carte tient sur une ligne. Vignette, titre, une pastille par axe et « Détail ». ▶ lance tout de suite ;
     // le reste de la carte ouvre la séance (durée, exercices, partenaire) avant de lancer.
     var nb = P.blocks.length, w = sjWatchOk() && !grp;
-    var eb2 = (sl ? eb : "Séance du jour") + " · " + fmtDur(P.min) + (grp ? " · " + P.grp.n + " joueurs" : c.mode === "solo" ? " · seul" : " · à deux");
+    var eb2 = eb + " · " + fmtDur(P.min) + (grp ? " · " + P.grp.n + " joueurs" : c.mode === "solo" ? " · seul" : " · à deux");
     var dots = P.ax.map(function (id) { var g = goalOf(id); return '<i class="gcat-d" style="background:' + gcol(g ? g.cat : "tac") + '" title="' + esc(g ? g.t : SJ_EX[id].t) + '"></i>'; }).join("");
     var axTxt = P.ax.map(function (id) { var g = goalOf(id); return g ? g.t : SJ_EX[id].t; }).join(", ");
     return '<div class="card sj sj1"><a class="sj-vig" href="#/seance" aria-hidden="true" tabindex="-1">' + sjVig(P) + '</a><a class="grow sj1-a" href="#/seance" aria-label="' + esc(P.title + ". " + nb + " étapes : " + axTxt + ". Voir le détail") + '"><span class="sj1-eb">' + esc(eb2) + '</span><b class="sj1-t">' + esc(P.title) + '</b><span class="sj1-ds">' + dots + '<span class="sj1-lnk">Détail ' + I.next + "</span></span></a>" +
@@ -19052,6 +19053,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (b.out ? '<div class="sjg-out"><span class="k">' + esc(b.outK || "") + "</span><span>" + esc(b.out) + "</span></div>" : "") + // 3.69
       (b.df ? '<div class="sj-df"><div class="l"><span class="t df">Défi</span><span>' + esc((b.df.m < b.min ? "Les " + b.df.m + " dernières minutes : " : "") + b.df.t) + "</span></div>" + (b.df.gage ? '<div class="l"><span class="t gg">Gage</span><span>' + esc(b.df.gage.t + (b.df.gage.s ? ", " + b.df.gage.s : "") + (b.df.grp ? " (les perdants de chaque match)" : b.df.solo ? " (si tu ne l'as pas)" : "")) + "</span></div>" : "") + "</div>" : "") + "</div></div>";
   }
+  // 4.120 (Yann, maquette « façon Bevel » validée le 8/12) : une étape = une carte. Vignette (le terrain de l'exercice), titre, catégorie ;
+  // trois cases Début · Durée · Réussi si ; « Comment on joue » en lignes numérotées ; la mise en place et « Ce qui compte » se déplient ;
+  // Changer d'exo, Plus facile, Plus dur passent dans le « ··· » de la carte. Même contenu qu'avant, rien de retiré.
+  function sjCardHtml(b, i, P) {
+    var h = b.how || {}, rich = b.how && (b.k === "ax" || b.k === "ch"), np = b.np || 2, lv = (UI.sjLv || {})[i];
+    var op = (UI.sjOpen || {})[i], mo = (UI.sjMo || {})[i];
+    var tm = Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2);
+    var th = rich && h.z !== "" ? sjCourt(h.z, np, 1) : sjVig(P);
+    var setup = b.ct ? '<div class="ct2">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>" : "<p>" + esc(b.x) + "</p>";
+    var st = rich ? (h.st && b.fm && b.fm.st0 ? [b.fm.st0].concat(h.st.slice(1)) : h.st) : null;
+    var acts = rich ? (b.k === "ax" ? '<button class="go-pill" data-a="sheet" data-k="sjAlt" data-v="' + esc(b.g) + '">' + svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>', 2) + " Changer d'exo</button>" : "") +
+      (h.e ? '<button class="go-pill' + (lv === "e" ? " on" : "") + '" data-a="sjLv" data-v="' + i + '" data-k="e">Plus facile</button>' : "") + (h.h ? '<button class="go-pill' + (lv === "h" ? " on" : "") + '" data-a="sjLv" data-v="' + i + '" data-k="h">Plus dur</button>' : "") : "";
+    var c = '<div class="sjc' + (rich && b.nw ? " nw" : "") + '"><div class="sjc-h"><span class="sjc-th" aria-hidden="true">' + th + '</span><span class="sjc-tt"><b>' + esc(b.t) + "</b>" + catLab(b.cat, (b.six ? "à " + b.six : "") + (rich && b.nw ? (b.six ? ", " : "") + "nouveau pour toi" : "")) + "</span>" +
+      (acts ? '<button class="sjc-mo" data-a="sjMo" data-v="' + i + '" aria-expanded="' + !!mo + '" aria-label="Changer cet exercice">' + svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', 2.4) + "</button>" : "") + "</div>" +
+      (mo && acts ? '<div class="sj-xb sjc-xb">' + acts + "</div>" : "") +
+      '<div class="sjc-cells' + (b.obj ? "" : " two") + '"><div><small>Début</small><span>' + tm + '</span></div><div><small>Durée</small><span>' + esc(fmtDur(b.min)) + "</span></div>" + (b.obj ? "<div><small>Réussi si</small><span>" + esc(b.obj) + "</span></div>" : "") + "</div>";
+    if (st && st.length) c += '<span class="sj-k">Comment on joue</span>' + st.map(function (x, k) { return '<div class="sjc-r"><span class="sjc-n">' + (k + 1) + "</span><p>" + esc(x) + "</p></div>"; }).join("");
+    else c += '<span class="sj-k">Mise en place</span>' + (b.ct ? setup : '<div class="sjc-r"><div class="sjc-x">' + setup + "</div></div>") + sjFmHtml(b); // plusieurs terrains : leurs cases à plat, jamais d'encadré dans un encadré
+    if (lv && h[lv]) c += '<span class="sj-lv">' + (lv === "e" ? "Plus facile : " : "Plus dur : ") + esc(h[lv]) + "</span>";
+    if (b.rot) c += '<span class="ob">Toutes les <b>' + fmtDur(Math.round(b.rot)) + "</b> : " + (b.bench ? (b.ct && b.ct.length === 1 ? "des joueurs sortent à l'atelier, ceux de l'atelier rentrent." : "1 joueur par terrain sort à l'atelier, ceux de l'atelier rentrent.") : b.ct && b.ct.length === 1 ? "1 joueur sort, 1 joueur du bord rentre." : "1 joueur par terrain change de terrain.") + "</span>";
+    if (b.out) c += '<div class="sjg-out"><span class="k">' + esc(b.outK || "") + "</span><span>" + esc(b.out) + "</span></div>";
+    if (b.df) c += '<div class="sj-df"><div class="l"><span class="t df">Défi</span><span>' + esc((b.df.m < b.min ? "Les " + b.df.m + " dernières minutes : " : "") + b.df.t) + "</span></div>" + (b.df.gage ? '<div class="l"><span class="t gg">Gage</span><span>' + esc(b.df.gage.t + (b.df.gage.s ? ", " + b.df.gage.s : "") + (b.df.grp ? " (les perdants de chaque match)" : b.df.solo ? " (si tu ne l'as pas)" : "")) + "</span></div>" : "") + "</div>";
+    if (st && st.length) {
+      c += '<button class="sjc-more" data-a="sjOpen" data-v="' + i + '" aria-expanded="' + !!op + '"><span>Mise en place et ce qui compte</span>' + svg(op ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M9 6l6 6-6 6"/>', 2.4) + "</button>";
+      if (op) {
+        c += '<div class="sj-hw1">' + (h.z !== "" ? sjCourt(h.z, np) : "") + '<div class="sj-hw1t"><span class="sj-k">Mise en place</span>' + setup + "</div></div>" + sjFmHtml(b);
+        if (h.k && h.k.length) c += '<span class="sj-k">Ce qui compte</span><ul class="sj-ul">' + h.k.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+      }
+    }
+    return c + "</div>";
+  }
+  // L'heure de la séance du jour : celle que tu as choisie, sinon ton créneau habituel
+  function sjTime(c) { var A = S.sjAt; return A && A.d === E.iso(today()) && A.t ? A.t : c.sl && c.sl.time ? String(c.sl.time).slice(0, 5) : ""; }
+  function sjWhenTxt(t) { if (!t) return "Aujourd'hui · heure ?"; var h0 = +t.split(":")[0]; return (h0 >= 17 ? "Ce soir" : h0 >= 12 ? "Cet après-midi" : "Ce matin") + " · " + t.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"); }
   function sjRotHtml(P) {
     var G = P.grp; if (!G || (G.cs.sizes.length < 2 && !G.cs.bench)) return "";
     var b = P.blocks.filter(function (x) { return x.rot; })[0]; if (!b) return "";
@@ -19069,19 +19104,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (sub === "fin") return sjEndView();
     var c = sjCfg(), P = sjBuild(c), grp = c.mode === "grp";
     if (grp) { var D0 = S.sjDraw; sjDrawFor(P.grp.n, P.grp.c); if (S.sjDraw !== D0) save(); } // 3.69 : le tirage du jour
-    var s = '<div class="screen sj-scr">' + topbar("", (grp ? "Séance de groupe · " : "Séance du jour · ") + fmtDur(P.min));
-    s += '<h1 class="sj-h1">' + esc(P.title) + '</h1><p class="small sj-sub">' + esc(plural(P.blocks.length, "étape") + " · " + (grp ? plural(P.grp.n, "joueur") + " · " + plural(P.grp.cs.sizes.length, "terrain") : c.mode === "solo" ? "seul" : "avec un partenaire")) + ' · <button class="linkbtn" data-a="sheet" data-k="sjSet" data-v="1">Changer</button></p>';
+    var ax0 = P.blocks.filter(function (x) { return x.k === "ax"; })[0] || P.blocks[0] || {}, tv = sjTime(c);
+    var s = '<div class="screen sj-scr sjb">' + topbar("", "");
+    s += '<div class="sjb-hd" style="--sjc:' + gcol(ax0.cat || "tac") + '"><span class="sjb-ic" aria-hidden="true">' + sjVig(P) + '</span><span class="eyebrow sjb-eb">' + (grp ? "Séance de groupe" : "Séance du jour") + '</span><h1 class="sj-h1">' + esc(P.title) + '</h1><p class="sj-sub">' + esc(plural(P.blocks.length, "étape") + " · " + (grp ? plural(P.grp.n, "joueur") + " · " + plural(P.grp.cs.sizes.length, "terrain") : c.mode === "solo" ? "seul" : "avec un partenaire") + " · " + fmtDur(P.min)) + "</p>" +
+      '<button class="sjb-when" data-a="sjWhen" aria-label="Heure de la séance : ' + esc(sjWhenTxt(tv)) + '">' + svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2) + "<span>" + esc(sjWhenTxt(tv)) + "</span>" + I.next + "</button></div>";
     if (grp) { var rb0 = P.blocks.filter(function (x) { return x.rot; })[0]; s += sjRotCard(P) || '<div class="sj-wait">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 2.2) + "<span>" + sjWaitTxt(P.grp.n, P.grp.c, rb0 && rb0.rot) + "</span></div>"; }
+    s += '<div class="sjb-sec"><b>Ton programme</b><button class="sjb-mod" data-a="sheet" data-k="sjSet" data-v="1">' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 2.2) + " Modifier</button></div>";
     s += '<div class="sj-mini" aria-hidden="true">' + P.blocks.map(function (b) { return '<i style="flex:' + b.min + ";background:" + gcol(b.cat) + '"></i>'; }).join("") + "</div>";
     var DF = sjDefs();
     s += '<div class="sj-dfl"><span class="small">' + (DF.on ? (DF.gage ? "Défis et gages pour le perdant" : "Défis, sans gage") : "Sans défis") + (c.mode === "duo" && DF.on ? " · avec " + esc(sjMate()) : "") + '</span><button class="linkbtn" data-a="sheet" data-k="sjDef" data-v="1">Régler</button></div>';
-    s += '<div class="sq">' + P.blocks.map(function (b, i) { return sjBlockHtml(b, i, null); }).join("") + "</div>";
+    s += P.blocks.map(function (b, i) { return sjCardHtml(b, i, P); }).join("");
     s += sjAtHtml(P) + sjDrawHtml(P) + sjRotHtml(P);
     s += '<button class="linkbtn sj-nx" data-a="sheet" data-k="sjNext" data-v="1">Tes prochaines séances ' + I.next + "</button>";
-    var w = sjWatchOk() && !grp;
-    s += '<div class="sj-acts">' + (grp ? '<button class="btn primary" data-a="sjGo" data-v="phone">' + svg('<path d="M8 5v14l11-7z"/>', 2) + " Lancer le minuteur du groupe</button>" :
-      '<button class="btn soft" data-a="sjGo" data-v="phone">' + svg('<path d="M8 5v14l11-7z"/>', 2) + " Sur l'iPhone</button>" + (w ? '<button class="btn primary" data-a="sjGo" data-v="watch">' + svg(SJ_WATCH, 2) + " Sur la montre</button>" : "")) + "</div>";
+    var w = sjWatchOk() && !grp, dv = w && UI.sjDev !== "phone" ? "watch" : "phone";
     s += '<div class="sj-share"><span class="small">' + (grp ? "Envoie le plan au groupe :" : "Envoie la séance à ton partenaire :") + '</span><button class="go-pill" data-a="sjShare" data-v="img">' + svg('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', 2) + ' Envoyer en image</button><button class="go-pill" data-a="sjShare" data-v="copy">Copier le texte</button></div>';
+    s += '<div class="sjb-dock">' + (w ? '<button class="sjb-dev" data-a="sjDev" aria-label="Changer d\'appareil"><span>Appareil</span><b>' + (dv === "watch" ? "iPhone + Apple Watch" : "iPhone") + "</b>" + I.next + "</button>" : "") +
+      '<button class="sjb-go" data-a="sjGo" data-v="' + (grp ? "phone" : dv) + '">' + svg('<path d="M8 5v14l11-7z"/>', 2.4) + (grp ? " Lancer le minuteur du groupe" : " Commencer") + "</button></div>";
     s += '<button class="linkbtn sj-hide" data-a="sjHide">Pas aujourd\'hui</button>';
     return s + "</div>";
   };
@@ -25885,7 +25923,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.120.0", // 4.120 : le Quoi de neuf qui défile, avec Ace ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.121.0", // 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -25894,8 +25932,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.111 (Yann, 7/12/2026, maquette validée) : le rendez-vous d'Ace, un par jour au plus
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
-      // 4.120 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
-      { hero: true, title: "Montée 4.120", head: "Tes chiffres, en clair", bub: "Regarde tes tendances\u00a0!", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant tout de suite le résultat, et Ace planifie ta semaine avec toi." },
+      // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
+      { hero: true, title: "Montée 4.121", head: "Tes chiffres, en clair", bub: "Regarde tes tendances\u00a0!", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant le résultat, et ta séance se lit d'un coup d'œil." },
+      { tag: "Amélioré", tone: "bleu", title: "Ta séance, plus claire", vis: "sj120", text: "Chaque étape tient dans une carte : quand, combien de temps, ce qui compte comme réussi, puis comment on joue en 3 temps. Choisis l'heure d'un toucher et lance avec « Commencer »." },
       { tag: "Nouveau", tone: "rose", title: "Tes tendances", vis: "td119", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
       { tag: "Nouveau", tone: "rose", title: "La fiche d'une tendance", vis: "tf119", text: "Touche une tendance : ta bande en chiffres, la période (3 mois à tout), ce qui bouge sur tes derniers matchs, et les autres tendances en un toucher." },
       { tag: "Amélioré", tone: "bleu", title: "Ton accueil, en direct", vis: "ed119", text: "Modifier l'accueil : tes vraies cartes, « − » pour retirer, ≡ pour glisser, « À ajouter » pour remettre. Tes anneaux et Ace restent en haut. Pareil pour tes Courbes." },
@@ -26207,7 +26246,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["td119", "tf119", "ed119", "wk109", "db113"]; // 4.120 (8/12/2026) : le titre parlait des tendances (4.119) mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["sj120", "td119", "tf119", "ed119", "wk109"]; // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -26306,6 +26345,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.120 : visuels des tendances (4.119), même style que les autres (fond sombre, repassés au thème clair par notesHtml)
     var spk = function (pts, w, hgt, lo, hi) { var X = function (i) { return (i * w / (pts.length - 1)).toFixed(1); }, Y = function (v) { return (hgt - v * hgt / 100).toFixed(1); };
       return '<svg viewBox="0 0 ' + w + " " + hgt + '" style="width:100%;height:' + hgt + 'px;display:block"><rect x="0" y="' + Y(hi) + '" width="' + w + '" height="' + (Y(lo) - Y(hi)).toFixed(1) + '" rx="4" fill="rgba(212,230,74,.16)"/><polyline points="' + pts.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ") + '" fill="none" stroke="#D4E64A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + X(pts.length - 1) + '" cy="' + Y(pts[pts.length - 1]) + '" r="3.6" fill="#D4E64A"/></svg>'; };
+    if (k === "sj120") return nvc('<span class="nv-k" style="color:#D4E64A">TA SÉANCE DU JOUR · AUJOURD\'HUI 18 H</span><span style="display:block;font-size:15px;font-weight:800;margin:6px 0 6px;text-align:left">La 2e balle sous pression</span>' + r114("1 · Échauffement", "10 min", "") + r114("2 · 2e balle décidée", "20 min · réussi : 7 sur 10", "") + r114("3 · Jeu de fin", "15 min · tie-break en 7", ""));
     if (k === "td119") return nvc('<span class="nv-k" style="color:#D4E64A">TES TENDANCES</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + [["Forme", "72 %", "au-dessus de ta moyenne", [40, 46, 44, 52, 58, 55, 64, 72]], ["1re balle", "61 %", "dans ta moyenne", [58, 63, 55, 60, 57, 62, 59, 61]]].map(function (t) { return '<span style="background:rgba(255,255,255,.07);border-radius:12px;padding:9px 9px 8px;text-align:left"><small style="color:#B6BAC3;font-size:11px;font-weight:700">' + t[0] + '</small><b style="display:block;font-size:22px;margin:1px 0 4px">' + t[1] + "</b>" + spk(t[3], 120, 34, 45, 65) + '<small style="display:block;color:#B6BAC3;font-size:10.5px;font-weight:700;margin-top:5px">' + t[2] + "</small></span>"; }).join("") + "</span>");
     if (k === "tf119") return nvc('<span class="nv-k" style="color:#D4E64A">1RE BALLE · TA TENDANCE</span><span style="display:flex;align-items:baseline;gap:8px;margin:6px 0 8px"><b style="font-size:30px">61 %</b><small style="color:#B6BAC3;font-weight:700">ta bande : 56 à 64 %</small></span>' + spk([52, 58, 63, 55, 60, 57, 62, 66, 59, 61], 280, 60, 56, 64) +
       '<span style="display:flex;gap:6px;margin-top:10px">' + ["3 mois", "6 mois", "1 an", "Tout"].map(function (t, i) { return '<span style="flex:1;text-align:center;border-radius:99px;padding:5px 0;font-size:11.5px;font-weight:700;background:' + (i === 0 ? "rgba(212,230,74,.18)" : "rgba(255,255,255,.07)") + ";color:" + (i === 0 ? "#D4E64A" : "#F2F3F5") + '">' + t + "</span>"; }).join("") + "</span>");
@@ -26488,6 +26528,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     np109: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
     tb113: '<ellipse cx="14" cy="9.5" rx="6" ry="6.5" transform="rotate(35 14 9.5)"/><path d="M9.6 14.2L4 20M10.5 6.5l6.8 6.3M13 4.6l5.8 5.4"/>',
     rdv113: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    sj120: '<path d="M9 3h6"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/>',
     td119: '<path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/>',
     tf119: '<path d="M4 19h16"/><path d="M4 14c3-1 4-6 7-6s4 4 9 2"/><circle cx="11" cy="8" r="1.4"/>',
     ed119: '<path d="M5 7h11M5 12h14M5 17h8"/><path d="M18.5 15.5v5M16 18h5"/>',
@@ -26807,6 +26848,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     sjEnd: function () { var L = S.sjLive; if (!L) return; clearInterval(sjTimer); sjTimer = null; mmWake(false); UI.sjEnd = sjSave(L, "phone"); S.sjLive = null; save(); haptic("success"); location.replace("#/seance/fin"); },
     sjDone: function () { UI.sjEnd = null; go(""); },
     // 3.64 : séances (G1-G3)
+    sjOpen: function (el) { UI.sjOpen = UI.sjOpen || {}; var i = el.dataset.v; UI.sjOpen[i] = !UI.sjOpen[i]; render(); },
+    sjMo: function (el) { UI.sjMo = UI.sjMo || {}; var i = el.dataset.v; UI.sjMo[i] = !UI.sjMo[i]; render(); },
+    sjDev: function () { UI.sjDev = UI.sjDev === "phone" ? "watch" : "phone"; haptic("light"); render(); },
+    sjWhen: function () { var c = sjCfg(); natAsk({ m: "time", rg: [7 * 60, 22 * 60], e: "Heure", t: "Heure de ta séance" }, "", sjTime(c) || "18:00", function (d, t) { if (!t) return; S.sjAt = { d: E.iso(today()), t: t }; save(); haptic("light"); render(); }); },
     sjLv: function (el) { UI.sjLv = UI.sjLv || {}; var i = el.dataset.v; UI.sjLv[i] = UI.sjLv[i] === el.dataset.k ? null : el.dataset.k; render(); },
     sjAltPick: function (el) { var td = E.iso(today()); if (!S.sjExSel || S.sjExSel.d !== td) S.sjExSel = { d: td }; S.sjExSel[el.dataset.k] = +el.dataset.v; save(); haptic("light"); UI.sheet = null; toast("Exercice changé."); render(); },
     sjRotM: function (el) { S.sjRotM = +el.dataset.v; save(); haptic("light"); render(); },

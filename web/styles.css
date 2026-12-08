@@ -9232,6 +9232,49 @@ body.glow:has(.edm-scr)::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .qn-sc { scroll-behavior: auto; } }
 
 
+/* 4.120 (Yann, maquette « façon Bevel » validée le 8/12) : la Séance du jour. En-tête centré, heure en pastille, une carte par étape, Commencer fixé en bas */
+.sjb { padding-bottom: calc(var(--sab, 0px) + 150px); }
+.sjb-hd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.sjb-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--sjc) 18%, transparent); margin-bottom: 6px; }
+.sjb-ic > svg { width: 46px; height: 46px; border-radius: 12px; display: block; }
+.sjb-eb { font-weight: 800; color: var(--acc-ink); }
+.sjb-hd .sj-h1 { margin: 0; text-align: center; }
+.sjb-hd .sj-sub { font-size: 15px; font-weight: 600; }
+.sjb-when { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 11px 16px 11px 18px; min-height: 46px; border-radius: 99px; border: 0; background: var(--card); color: var(--ink); font: 800 16px/1 var(--font); cursor: pointer; }
+.sjb-when svg { width: 18px; height: 18px; flex: none; }
+.sjb-sec { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 0; } .sjb-sec > b { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.sjb-mod { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 99px; border: 0; background: var(--card); color: var(--ink); font: 700 14px/1 var(--font); cursor: pointer; }
+.sjb-mod svg { width: 16px; height: 16px; }
+.sjc { background: var(--card); border-radius: 24px; padding: 16px 16px 14px; display: flex; flex-direction: column; }
+.sjc-h { display: flex; align-items: center; gap: 12px; }
+.sjc-th { flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--chip); }
+.sjc-th svg { width: 52px; height: 52px; display: block; }
+.sjc-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .sjc-tt > b { font-size: 17px; font-weight: 800; line-height: 1.2; }
+.sjc-mo { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--chip); color: var(--ink); cursor: pointer; }
+.sjc-mo svg { width: 18px; height: 18px; }
+.sjc-xb { margin-top: 12px; }
+.sjc-cells { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 8px; margin: 14px 0 2px; } .sjc-cells.two { grid-template-columns: 1fr 1fr; }
+.sjc-cells > div { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.sjc-cells small { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sjc-cells span { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 4px 6px; border-radius: 12px; background: var(--chip); font-weight: 800; font-size: 15px; line-height: 1.2; }
+.sjc .sj-k { margin-top: 14px; }
+.sjc-r { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.sjc-n { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); font-weight: 800; font-size: 15px; }
+.sjc-r > p, .sjc-x { flex: 1; margin: 0; padding: 9px 12px; border-radius: 12px; background: var(--chip); font-size: 15px; line-height: 1.35; }
+.sjc-x p { margin: 0; }
+.sjc .sj-df { margin-top: 12px; }
+.sjc-tt .gcat { color: var(--ink) !important; }  /* la couleur de la catégorie reste dans la pastille, le texte reste lisible dans les 12 thèmes */
+.sjb > .sj-dfl, .sjb > .sj-share { background: var(--card); border-radius: 18px; padding: 12px 16px; margin: 0; }  /* en encart, pas posés sur le fond */
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-hd .sj-sub { color: var(--page-muted); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-eb, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-sec > b, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-hd .sj-h1 { color: var(--page-ink); }
+.sjc .ct2 { margin-top: 8px; } .sjc .ct2 > div { background: var(--chip); box-shadow: none; }
+.sjc-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: 700 14.5px/1.3 var(--font); text-align: left; cursor: pointer; }
+.sjc-more svg { width: 18px; height: 18px; flex: none; }
+.sjc .sj-hw1 { margin-top: 12px; }
+.sjb-dock { position: fixed; left: 12px; right: 12px; bottom: calc(var(--sab, 0px) + 12px); z-index: 40; display: flex; flex-direction: column; gap: 8px; max-width: 560px; margin: 0 auto; }
+.sjb-dev { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 14px 10px 18px; border-radius: 99px; border: 0; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ink); font: 700 15px/1.2 var(--font); cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.sjb-dev span { flex: 1; text-align: left; color: var(--muted); } .sjb-dev svg { width: 18px; height: 18px; }
+.sjb-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 99px; border: 0; background: var(--balle); color: var(--on-balle); font: 800 19px/1 var(--font); cursor: pointer; box-shadow: 0 10px 28px rgba(0, 0, 0, .22); }
+.sjb-go svg { width: 20px; height: 20px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
