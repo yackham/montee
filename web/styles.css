@@ -9479,3 +9479,8 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 /* 4.135 (audit personas G5) : « Tout voir » au bout de la liste d'Activité, une carte comme les lignes */
 .td3-more.pal-more { background: var(--card); border-top: 0; border-radius: 20px; padding: 12px 16px; flex-direction: row; }
 .tf > .bl2-h .eyebrow { color: inherit; }
+/* 4.135 (audit personas G4) : « Ton jeu, revu par ta montre » : choix en fond doux teinté (plus de gros boutons pleins), dans une feuille */
+.wf2-y.g { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: var(--n-ok, var(--gazon)); }
+.wf2-y.w { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--n-ko, var(--terre)); }
+.wf2-sh { display: flex; flex-direction: column; padding-top: 14px; }
+.wf2-sh .wf2-p:first-of-type { margin-top: 8px; }

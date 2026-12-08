@@ -9785,10 +9785,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var T = myTraits(), meas = myMeasured(), keep = S.myKeep || {};
     return Object.keys(meas).filter(function (k) { var x = meas[k]; return x.src === "montre" && traitVal(T, k) !== x.v && !(keep[k] && keep[k] >= (x.last || "")); }).map(function (k) { return { k: k, cur: traitVal(T, k), v: meas[k].v, why: meas[k].why }; });
   }
-  function myPropsHtml() {
+  // 4.135 (audit personas G4) : sur la fiche d'un match, une ligne qui ouvre la feuille ; les deux choix vivent dans la feuille
+  function myPropsLine() {
+    var P = myProps(); if (!P.length) return "";
+    return '<button class="card cond-min wf2-ln" data-a="sheet" data-k="myProps"><span class="grow"><span class="eyebrow">Ton jeu, revu par ta montre</span><b>' + (P.length > 1 ? P.length + " notes de ta fiche à revoir" : "Une note de ta fiche à revoir") + "</b><small>" + esc(P.map(function (x) { return cap1(trOf("me", x.k)); }).join(", ")) + '</small></span><span class="cond-ed">Voir ' + I.next + "</span></button>";
+  }
+  var DET_MYP = function () {
+    var h = myPropsHtml(true);
+    return { title: "Ton jeu, revu par ta montre", sub: "Ta fiche, d'après tes derniers matchs suivis", body: h || '<p class="small">Ta fiche est à jour : tes plans de jeu la suivent.</p>' };
+  };
+  function myPropsHtml(sh) {
     var P = myProps(); if (!P.length) return "";
     var word = function (v) { return v > 0 ? "force" : v < 0 ? "à protéger" : "neutre"; };
-    return '<div class="card wf2 me"><span class="eyebrow">Ton jeu, revu par ta montre</span><span class="small">' + (P.length > 1 ? P.length + " notes de ta fiche ne collent plus" : "Une note de ta fiche ne colle plus") + ". Mets-la à jour : tes plans de jeu suivront.</span>" +
+    return (sh ? '<div class="kp-enc wf2-sh"><span class="small">' : '<div class="card wf2 me"><span class="eyebrow">Ton jeu, revu par ta montre</span><span class="small">') + (P.length > 1 ? P.length + " notes de ta fiche ne collent plus" : "Une note de ta fiche ne colle plus") + ". Mets-la à jour : tes plans de jeu suivront.</span>" +
       P.map(function (x) { return '<div class="wf2-p"><div class="wf2-h">' + trIc(x.k, 17) + "<b>" + esc(cap1(trOf("me", x.k))) + '</b><span class="pl n">' + word(x.cur) + '</span><span class="small">→</span><span class="pl ' + (x.v > 0 ? "g" : "w") + '">' + word(x.v) + '</span></div><span class="small">' + esc(x.why) + '</span><div class="wf2-a"><button class="wf2-y ' + (x.v > 0 ? "g" : "w") + '" data-a="myApply" data-k="' + x.k + '" data-v="' + x.v + '">Passer en ' + word(x.v) + '</button><button class="wf2-n" data-a="myKeep" data-k="' + x.k + '">Garder ' + (x.cur ? "en " : "") + word(x.cur) + "</button></div></div>"; }).join("") + "</div>";
   }
   function tonJeuCard() {
@@ -16422,7 +16431,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hv = hm.filter(function (x) { return x.result === "V"; }).length;
       s += '<a class="h2h2" href="#/' + advPath(hk) + '"><span class="ini">' + esc(initials(m.opp)) + '</span><span class="grow"><b>Face-à-face avec ' + esc(nameCase(m.opp)) + "</b><small>" + (hm.length > 1 ? '<span class="h2h-dots">' + hm.slice(-8).map(function (x) { return '<i class="' + x.result + (x.id === m.id ? " me" : "") + '"></i>'; }).join("") + "</span>" + hv + " – " + (hm.length - hv) : "1er match contre lui · sa fiche ›") + "</small></span>" + I.next + "</a>";
     }
-    if (!isNew) { var m0 = mA; s += (goalSnapOf(m0) || tacSnapOf(m0) ? avmCheckHtml(m0) + (tacSnapOf(m0) ? "" : planCheckHtml(m0)) : planCheckHtml(m0)) + watchFicheHtml(m0) + (m0.serve ? myPropsHtml() : ""); }
+    if (!isNew) { var m0 = mA; s += (goalSnapOf(m0) || tacSnapOf(m0) ? avmCheckHtml(m0) + (tacSnapOf(m0) ? "" : planCheckHtml(m0)) : planCheckHtml(m0)) + watchFicheHtml(m0) + (m0.serve ? myPropsLine() : ""); }
     if (!isNew && m.serve) s += serveHtml(m) + dfHtml(m);
     if (!isNew && isManual(m) && !UI.mEdit) s += '<p class="small m-man">' + I.edit + (m.kind === "amical" ? " Match d'entraînement : dans tes stats, pas pour le classement." : " " + (m._wid || m.watch || m.serve ? "Compté à la montre" : "Saisi à la main") + (S.tenup.linked ? " : Ten'Up le remplacera une fois homologué, tes annotations restent." : ".")) + "</p>";
     else if (!isNew && m.manualOrigin && m.confirmedAt) s += '<div class="card menthe" style="flex-direction:row;gap:10px;align-items:flex-start;padding:12px 14px">' + I.check + '<span style="font-size:14px;line-height:1.45"><b>Confirmé par Ten\'Up le ' + esc(fdate(m.confirmedAt).replace(/\.$/, "")) + '.</b> Tu l\'avais saisi à la main : les infos officielles ont remplacé ta saisie, tes annotations sont gardées.</span></div>';
@@ -16472,9 +16481,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += annSummaryHtml(mS) + "</div>";
       return mxFold(s, m); // 4.99.4
     }
-    if (isNew && !UI.condOpen) { // 3.55 (audit, validé) : repliées, pré-remplies avec ta dernière saisie
+    var cOpen = UI.condOpen === true || (!isNew && UI.condOpen === m.id), cFold = false;
+    if (isNew && !cOpen) { // 3.55 (audit, validé) : repliées, pré-remplies avec ta dernière saisie
       var cS = [m.surface ? SURF_LAB[m.surface] || m.surface : "", m.indoor === true ? "intérieur" : m.indoor === false ? "extérieur" : ""].filter(Boolean).join(", ");
       s += '<button class="card cond-min" data-a="condOpen"><span class="grow"><span class="eyebrow">Les conditions</span><b>' + esc(cS ? cap1(cS) : "Surface, lieu, durée") + "</b><small>" + (cS ? "Comme ton dernier match · durée et ton retour en option" : "En option : surface, lieu, durée, ton retour") + '</small></span><span class="cond-ed">Modifier</span></button>';
+    } else if (!isNew && !UI.mEdit && !cOpen && (cFold = true)) { // 4.135 (audit personas G4) : la fiche d'un match non annoté : les conditions en une ligne, le formulaire au toucher
+      var cS2 = [m.surface ? SURF_LAB[m.surface] || m.surface : "", m.indoor === true ? "intérieur" : m.indoor === false ? "extérieur" : "", m.minutes && !m.wo ? fmtDur(m.minutes) : ""].filter(Boolean).join(" · ");
+      s += '<h2>Tes annotations</h2><button class="card cond-min" data-a="condOpen" data-v="' + esc(m.id) + '"><span class="grow"><span class="eyebrow">Les conditions</span><b>' + esc(cS2 ? cap1(cS2) : "Surface, lieu, durée") + "</b><small>" + (cS2 ? "Surface, lieu et ton retour en un geste" : "En option : surface, lieu, durée, ton retour") + '</small></span><span class="cond-ed">Modifier</span></button>';
     } else
     s += '<h2>' + (official || !isNew ? "Tes annotations · les conditions" : "Les conditions") + '</h2><div class="form">' +
       '<div class="field"><span class="lbl">Surface</span><div class="chips">' + SURFACES.map(function (x) { return '<button class="chip' + (m.surface === x ? " on" : "") + '" data-a="dset" data-k="surface" data-v="' + x + '">' + surfPic(x) + (SURF_LAB[x] || x) + "</button>"; }).join("") + "</div></div>" +
@@ -16483,7 +16496,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="field"><label for="m-note">Ton retour sur ce match</label><textarea id="m-note" data-d="note" rows="3" placeholder="Ex. : il a tout joué sur mon revers, j\'ai lâché au 3e set">' + esc(m.note || "") + "</textarea>" + '<span class="small">Un retour par match : il ressortira avant votre prochaine rencontre. Ce qui vaut pour toujours (gaucher, sert au T…) va dans ' +
         (m.opp && !isAnon(m.opp) && S.matches.some(function (x) { return x.opp && nameKey(x.opp) === nameKey(m.opp); }) ? '<a href="#/' + advPath(nameKey(m.opp)) + '">sa fiche</a>' : "sa fiche") + ".</span></div>" +
       "</div>";
-    s += '<h2>' + (official || !isNew ? "Tes annotations · ta raquette" : "Ta raquette") + '</h2>' + gearHtml(m);
+    s += (cFold ? "" : '<h2>' + (official || !isNew ? "Tes annotations · ta raquette" : "Ta raquette") + '</h2>') + gearHtml(m); // 4.135 : repliées, conditions et raquette sous un seul titre
     s += saveBar("saveMatch", m, isNew) + "</div>";
     return isNew ? s : mxFold(s, m); // 4.99.4
   };
@@ -22240,7 +22253,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.myProps = DET_MYP; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
@@ -28731,7 +28744,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       });
     },
     mTuNone: function () { var d = UI.draft; if (!d) return; UI.mNone = d.opp || ""; UI.mHits = null; UI.mHitsQ = null; delete d.oid; render(); setTimeout(function () { var r = document.getElementById("m-rank"); if (r) r.focus(); }, 60); },
-    condOpen: function () { UI.condOpen = true; render(); },
+    condOpen: function (el) { UI.condOpen = (el && el.getAttribute("data-v")) || true; render(); }, // 4.135 : ouvert pour CE match seulement
     mTuPick: function (el) {
       var d = UI.draft, h = (UI.mHits || [])[+el.dataset.v]; if (!d || !h) return;
       var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), rk = T.normRank(h.rank) || "";
