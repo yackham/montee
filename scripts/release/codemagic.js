@@ -33,8 +33,8 @@ async function minutesDuMois(team) {
 (async () => {
   if (!TOKEN) stop("Le secret CODEMAGIC_TOKEN manque dans GitHub (Settings › Secrets and variables › Actions).");
   if (!/^(beta|prod|minutes|aab)$/.test(kind || "")) stop("Usage : beta | prod | minutes | aab");
-  // Vitre (6/12) : seule la bêta iPhone est automatisée (son codemagic.yaml n'a que ios-testflight et android-play)
-  if (REPO === "vitre" && (kind === "prod" || kind === "aab" || (plat !== "defaut" && plat !== "ios"))) stop("Vitre : seule la bêta iPhone est automatisée pour l'instant. Rien n'est lancé.");
+  // Vitre : bêta iPhone (6/12) et bêta Android en test interne (8/12, workflow android-beta) ; ni prod ni .aab seul pour l'instant
+  if (REPO === "vitre" && (kind === "prod" || kind === "aab")) stop("Vitre : seule la bêta (iPhone, Android) est automatisée pour l'instant. Rien n'est lancé.");
   let team, app, m;
   try {
     team = ((await get("/api/v3/user/teams")).data || []).find((t) => t.personal);
