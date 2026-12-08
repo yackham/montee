@@ -9199,3 +9199,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 
 
 
+/* 4.117 : carte du mois (Yann 8/12) : bilan en grand + suite V/D en pastilles douces */
+.km2 .km2-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; } .km2 .km2-big b { font-size: 34px; letter-spacing: -.03em; line-height: 1; }
+.km2 .km2-sq { display: flex; gap: 6px; margin: 10px 0 4px; } .km2 .km2-sq i { flex: 1; height: 34px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 14px; }
+.km2 .km2-sq .V { background: color-mix(in srgb, var(--gazon) 22%, transparent); color: var(--gazon); } .km2 .km2-sq .D { background: color-mix(in srgb, var(--terre) 20%, transparent); color: var(--terre); }
+.km2 .km2-ft { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
