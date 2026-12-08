@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.128.0",
+    VERSION: "4.130.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7382,9 +7382,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var G = badgesData(); if (!S.matches.length) return "";
     var pick = [G.near].concat(G.all.filter(function (b) { return b.p < 1 && b.p > 0 && b !== G.near; }).slice(0, 1), G.all.filter(function (b) { return b.p >= 1; }).sort(function (a, b) { return ((b.m && b.m.date) || "") < ((a.m && a.m.date) || "") ? -1 : 1; })).filter(Boolean).slice(0, 4);
     if (!pick.length) pick = G.saison.slice(0, 4);
-    var head = G.near ? bdNearTxt(G.near) : G.fresh ? "Nouveau badge : « " + G.fresh.t + " »." : G.got ? "Déjà " + plural(G.got, "badge") + " à toi." : "Tes premiers badges arrivent avec tes matchs.";
-    return '<a class="card bd-card" href="#/badges"><span class="bd-h"><span class="eyebrow">Tes badges</span><span class="small">' + (G.got ? plural(G.got, "obtenu", "obtenus") + " · " : "") + "tout voir ›</span></span>" +
-      '<b class="m2-t">' + esc(head) + '</b><span class="bd-strip">' + pick.map(function (b) { return bdCell(b).replace(/^<button/, "<span").replace(/<\/button>$/, "</span>").replace(/ data-a="sheet" data-k="badge" data-v="[^"]*"/, ""); }).join("") + "</span></a>";
+    // 4.130.0 (Yann, 8/12, « sans texte… juste le lien 9 obtenus » puis « remplis même avec ceux pas obtenus ») : médailles seules,
+    // la rangée complétée par les badges pas encore obtenus (grisés) ; le détail reste sur l'écran Tes badges
+    pick = pick.concat(G.saison.concat(G.mois, G.rec).filter(function (b) { return pick.indexOf(b) < 0; })).slice(0, 6);
+    return '<a class="card bd-card bd-row" href="#/badges"><span class="bd-h"><span class="eyebrow">Tes badges</span><span class="small">' + (G.got ? plural(G.got, "obtenu", "obtenus") : "tout voir") + ' ›</span></span>' +
+      '<span class="bd-meds">' + pick.map(function (b) { return '<span class="bd' + (b.p >= 1 ? " ok" : "") + '">' + bdMedal(b.fam, b.ic, b.p, 42) + "</span>"; }).join("") + "</span></a>";
   }
   V.badges = function () {
     var G = badgesData(), mo = MOIS_L[today().getMonth()];
@@ -17085,11 +17087,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cpxCardHtml() {
     var P = compSkills(), sup = isSup(), f = P.forts[0], w = P.faibs[0], ch = null; try { ch = aceCh(); } catch (e) {}
     if (!f && !w && !ch) return "";
-    var it = function (h, v, cl) { return "<span>" + h + "<b" + (cl ? ' class="' + cl + '"' : "") + ">" + v + "</b></span>"; };
+    var it = function (h, v, cl) { return "<span>" + h + " : <b" + (cl ? ' class="' + cl + '"' : "") + ">" + v + "</b></span>"; };
     var L = (f ? it("Ta force", CP_ART[f], "g") : "") + (w ? it("À travailler", sup ? CP_ART[w] : "Avec Montée+", sup ? "r" : "") : "") + (ch ? it("Ton chantier en cours", esc(ch.t)) : "");
-    return '<div class="card cpx"><div class="wp-h"><span class="eyebrow">Ton profil de compétiteur</span><span class="small">tes 12 mois</span></div>' +
-      '<div class="cpx-t"><a class="cp-fw" href="#/competiteur" aria-label="Les 7 compétences">' + compFlower(P, 104, null, !sup) + '</a><div class="cpx-l">' + L + "</div></div>" +
-      '<div class="cpx-f"><a href="#/competiteur">Les 7 compétences ›</a><button class="cpx-ac" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">Ton bilan avec Ace ›</button></div></div>';
+    // 4.130.0 (Yann, 8/12, maquette « Courbes compact » validée) : en-tête titre à gauche + « 7 compétences › » à droite (comme Tes badges),
+    // fleur 64 px, « Ta force : La perf » en une ligne, « Ton bilan avec Ace » en pastille sous les lignes
+    return '<div class="card cpx"><div class="wp-h"><span class="eyebrow">Ton profil de compétiteur</span><a class="small cpx-lk" href="#/competiteur">7 compétences ›</a></div>' +
+      '<div class="cpx-t"><a class="cp-fw" href="#/competiteur" aria-label="Les 7 compétences">' + compFlower(P, 64, null, !sup) + '</a><div class="cpx-l">' + L +
+      '<button class="cpx-ac" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">Ton bilan avec Ace ›</button></div></div></div>';
   }
   V.comp = function (k) {
     if (!isSup()) { // 3.55 (maquette E) : ta 1re force offerte, le reste flouté
@@ -17491,11 +17495,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.double = dblCardHtml(); // 3.94 : ton double, partenaire par partenaire
     B.service = watchStatsHtml(); // 3.38 : ton service rejoint le groupe « Ton jeu »
     if (B.service) tdServiceK(); else if (UI.cbK) delete UI.cbK.service; // 4.116 : tuile tendance « jeux de service tenus »
-    if (!SK) try { s += badgesStripHtml(); } catch (e) {} // 3.59 (Yann, maquette B1) : tes badges en tête des Courbes ; 4.17 : pas sur son profil
+    var bdS = ""; if (!SK) try { bdS = badgesStripHtml(); } catch (e) {} // 3.59 (Yann, maquette B1) : tes badges en tête des Courbes ; 4.17 : pas sur son profil
     B.defis = ""; // 3.59 : les défis vivent dans les badges (famille « Saison »)
     // 3.73.1 (Yann) : Ace remplace la carte « Ton coach » ; il reprend son portrait, ses fuites, sa consigne, ses matchs clés, sa meilleure version et son scouting
     var cpx = ""; if (!SK) try { cpx = cpxCardHtml(); } catch (e) {} // 4.112.0 (Yann, 7/12, maquette validée) : ton profil de compétiteur en tête des Courbes
-    if (cpx) s += cpx; else if (!SK) s += '<button class="card mmo-det" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">' + coBall("ace:cb", "repos", "sm") + '<span class="grow"><b>Ton bilan avec Ace</b><span class="small">Ton portrait, ce qui te coûte des points, ta consigne du mois</span></span>' + I.next + "</button>"; // avant : coachCardHtml() ; 3.48.4 (Yann) : « Ton coach » remplace la carte profil (même place) ; 3.43 : ton profil de compétiteur, juste sous le classement réel (Montée+)
+    if (cpx) s += cpx + bdS; else if (!SK) s += '<button class="card mmo-det" data-a="ace" data-v="' + (coD() ? "profil" : "") + '">' + coBall("ace:cb", "repos", "sm") + '<span class="grow"><b>Ton bilan avec Ace</b><span class="small">Ton portrait, ce qui te coûte des points, ta consigne du mois</span></span>' + I.next + "</button>"; // avant : coachCardHtml() ; 3.48.4 (Yann) : « Ton coach » remplace la carte profil (même place) ; 3.43 : ton profil de compétiteur, juste sous le classement réel (Montée+)
+    if (!cpx) s += bdS; // 4.130.0 : les badges sous le profil (ou sous « Ton bilan avec Ace » sans profil)
     // 4.2 : Ace se pose sur « Ton bilan » (sa phrase en parle) ; sans cette carte, sa bulle reste en haut
     if (B.bilan) B.bilan = dockAce(B.bilan, "cb", coCbTips(c), 'ⓘ</button></span>', "bilan"); var cbB = B.bilan ? "" : coachBubble("cb", coCbTips(c)); s = s.replace("<!--CBACE-->", function () { return cbB; });
     if (SK) { var kC = { bilan: 1, niveau: 1, defend: 1, saisons: 1, forme: 1, records: 1, plafond: 1, defaites: 1 }; Object.keys(B).forEach(function (k) { if (!kC[k]) B[k] = ""; }); } // 4.17 (Yann) : son classement et ses résultats seulement

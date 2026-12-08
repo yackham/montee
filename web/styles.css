@@ -9346,6 +9346,20 @@ body.glow:has(.edm-scr)::before { display: none; }
 details.as-more > summary { color: var(--ink); font-size: 15px; font-weight: 600; gap: 10px; }
 details.as-more > summary .as-mr { color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
 details.as-more[open] > .as-bs { margin: 12px 0 8px; }
+/* 4.130.0 (Yann, 8/12, maquette « Courbes compact ») : profil puis badges, mêmes en-têtes, médailles seules */
+.cpx { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.cpx .wp-h { margin: 0; }
+.cpx-lk { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.cpx-t { margin-top: 0; }
+.cpx-t .cp-fw { width: 64px; }
+.cpx-l { gap: 6px; align-items: flex-start; }
+.cpx-l span { font-size: 16px; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cpx-l b { display: inline; font-size: 16px; margin: 0; }
+.cpx-l .cpx-ac { margin-top: 2px; min-height: 36px; padding: 0 13px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--balle) 22%, transparent); color: var(--ink); font: inherit; font-weight: 800; font-size: 14px; }
+.bd-row { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+.bd-meds { display: flex; justify-content: space-between; gap: 4px; }
+.bd-meds .bd { line-height: 0; }
+@media (max-width: 359px) { .bd-meds .bd:nth-child(6) { display: none; } }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
