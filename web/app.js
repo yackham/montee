@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.118.0",
+    VERSION: "4.119.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -997,6 +997,7 @@
     if (!S.onboarded && (parts[0] === "" || parts[0] === "palmares" || parts[0] === "courbes")) { location.replace("#/bienvenue"); return; }
     // 3.55.3 : une page qui plante ne bloque plus l'app (avant : « il ne se passe rien » au toucher)
     try {
+    if (UI.edm && parts[0] !== "perso" && parts[0] !== (UI.edm === "home" ? "" : "courbes")) { UI.edm = null; UI.edmSnap = null; } // 4.116 : quitter l'écran = garder et sortir du mode édition
     if (kidBlocked(parts)) html = V.kidLim(parts[0]); else // 4.15 : pages de ton compte, pas sur son profil
     switch (parts[0]) {
       case "bienvenue": html = V.welcome(); break;
@@ -6943,7 +6944,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + ahHome(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
-      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + combatHtml(c) + tourHomeHtml() + planHomeHtml() + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--TODAY-->";
+      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
@@ -7090,6 +7091,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
       B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
       var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
+      if (hidH.indexOf("u:today") >= 0) s = s.replace("<!--TODAY-->", ""); // 4.116 : section retirée en mode édition
       if (fr1) sm4 = wk4 = "";
       B.semaine = ""; B.week = ""; B.weekEnd = sm4 || wk4 ? '<h2 class="h3sec">Cette semaine</h2>' + sm4 + wk4 : "";
     }
@@ -7097,7 +7099,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var kB = { tiles: 1, week: 1, defendAl: 1, drops: 1 }; Object.keys(B).forEach(function (k) { if (!kB[k]) B[k] = ""; }); X = {};
       s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
     } else if (fr1) s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
-    else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd || "") + '<a class="linkbtn perso-btn3"');
+    else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd ? "<!--U:semaine-->" + B.weekEnd + "<!--/U-->" : "") + '<a class="linkbtn perso-btn3"');
+    if (!SK && !fr1) s = homeUnits(s);
+    if (UI.edm === "home") return s + "</div>";
     s += '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>';
     return s + "</div>" + tabbar("home");
   };
@@ -11890,25 +11894,95 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } catch (e) { return null; }
   }
   // 4.99.4 (Yann, maquette validée 4/12, idée Bevel) : grand chiffre, repère par rapport à ta normale, mini-courbe avec ta plage normale en fond
+  // 4.116 (Yann, maquettes Bevel validées 8/12) : la même tuile pour Ton service et Temps de jeu ; un seul verdict (cbkTone) pour la tuile et sa fiche
+  var TD_KEYS = ["forme", "mental", "temps", "service"], TD_LAB = { forme: "Forme du moment", mental: "Mental · matchs serrés", temps: "Temps de jeu · semaine dernière", service: "Ton service · jeux tenus" }, TD_CHIP = { forme: "Forme", mental: "Mental", temps: "Temps de jeu", service: "Service" };
+  function cbkTone(k, K) {
+    if (K.tone) return K.tone;
+    return K.d >= (k === "forme" ? 10 : 1) ? ["up", "var(--gazon)", k === "forme" ? "En forme" : "Tu tiens les fins serrées"] : K.d <= (k === "forme" ? -10 : -1) ? ["dn", "var(--terre)", k === "forme" ? "Petit creux" : "Les fins serrées t'échappent"] : ["ok", "var(--gazon)", "Dans ta moyenne"];
+  }
+  function cbkCol(k, K) { return K.c || (k === "forme" ? "var(--hacc3)" : k === "mental" ? "var(--bleu3)" : "var(--gazon)"); }
+  var CBK_IC = { up: '<path d="M12 19V5M6 11l6-6 6 6"/>', dn: '<path d="M12 5v14M6 13l6 6 6-6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', wait: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>' };
+  function cbkToneHtml(tone) { return '<span class="cbk-t" style="color:' + tone[1] + '"><span class="cbk-i" style="background:color-mix(in srgb,' + tone[1] + ' 18%,transparent)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + CBK_IC[tone[0]] + "</svg></span>" + esc(tone[2]) + "</span>"; }
   function cbKpi(k, K) {
-    var tone = K.d >= (k === "forme" ? 10 : 1) ? ["up", "var(--gazon)", k === "forme" ? "En forme" : "Tu tiens les fins serrées"] : K.d <= (k === "forme" ? -10 : -1) ? ["dn", "var(--terre)", k === "forme" ? "Petit creux" : "Les fins serrées t'échappent"] : ["ok", "var(--gazon)", "Dans ta moyenne"];
+    var tone = cbkTone(k, K), c = cbkCol(k, K), cap = K.cap == null ? 1 : K.cap, pad = K.pad == null ? .05 : K.pad;
     // 4.106.x (Yann, 6/12, maquette A) : ta moyenne = zone teintée de la couleur de la courbe + ligne pointillée au milieu
     function cbkBand(bt, bb, W, c) { var h = Math.max(3, bb - bt), m = ((bt + bb) / 2).toFixed(1);
       return '<rect x="2" y="' + bt.toFixed(1) + '" width="' + (W - 6) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + c + '" opacity=".14"/><line x1="2" x2="' + (W - 4) + '" y1="' + m + '" y2="' + m + '" stroke="' + c + '" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="3 3"/>'; }
-    var ic = { up: '<path d="M12 19V5M6 11l6-6 6 6"/>', dn: '<path d="M12 5v14M6 13l6 6 6-6"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' }[tone[0]];
     var sp = "";
     if (K.roll) {
-      var a = K.roll, W = 132, H = 56, lo = Math.max(0, Math.min(K.lo, Math.min.apply(null, a)) - .05), hi = Math.min(1, Math.max(K.hi, Math.max.apply(null, a)) + .05);
-      var X = function (i) { return 4 + i * (W - 12) / Math.max(1, a.length - 1); }, Y = function (v) { return 6 + (hi - v) / Math.max(.05, hi - lo) * (H - 12); };
-      var bt = Y(Math.min(1, K.hi)), bb = Y(Math.max(0, K.lo)), xe = X(a.length - 1), ye = Y(a[a.length - 1]);
-      sp = '<svg class="cbk-sp" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">' + cbkBand(bt, bb, W, k === "forme" ? "var(--hacc3)" : "var(--bleu3)") +
-        '<polyline points="' + a.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '" fill="none" stroke="' + (k === "forme" ? "var(--hacc3)" : "var(--bleu3)") + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<circle cx="' + xe.toFixed(1) + '" cy="' + ye.toFixed(1) + '" r="4.5" fill="var(--card)" stroke="' + (k === "forme" ? "var(--hacc3)" : "var(--bleu3)") + '" stroke-width="2.4"/></svg>';
+      var a = K.roll, W = 132, H = 56, lo = Math.max(0, Math.min(K.lo, Math.min.apply(null, a)) - pad), hi = Math.min(cap, Math.max(K.hi, Math.max.apply(null, a)) + pad);
+      var X = function (i) { return 4 + i * (W - 12) / Math.max(1, a.length - 1); }, Y = function (v) { return 6 + (hi - v) / Math.max(pad, hi - lo) * (H - 12); };
+      var bt = Y(Math.min(cap, K.hi)), bb = Y(Math.max(0, K.lo)), xe = X(a.length - 1), ye = Y(a[a.length - 1]);
+      sp = '<svg class="cbk-sp" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">' + cbkBand(bt, bb, W, c) +
+        '<polyline points="' + a.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<circle cx="' + xe.toFixed(1) + '" cy="' + ye.toFixed(1) + '" r="4.5" fill="var(--card)" stroke="' + c + '" stroke-width="2.4"/></svg>';
     }
-    var lab = k === "forme" ? "Forme du moment" : "Mental · matchs serrés";
+    var lab = TD_LAB[k] || k;
     return '<button class="cb-r cbk" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '" aria-label="' + esc(lab + " : " + K.big + " " + K.unit + ", " + tone[2]) + '"><span class="cb-l"><small>' + esc(lab) + '</small><span class="cbk-n">' + K.big + '<span class="cbk-u">' + esc(K.unit) + "</span></span>" +
-      '<span class="cbk-t" style="color:' + tone[1] + '"><span class="cbk-i" style="background:color-mix(in srgb,' + tone[1] + ' 18%,transparent)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + ic + "</svg></span>" + esc(tone[2]) + "</span></span>" + sp + "</button>";
+      cbkToneHtml(tone) + "</span>" + sp + "</button>";
   }
+  // Temps de jeu : la semaine dernière contre ta moyenne (mêmes semaines et mêmes seuils que la carte de l'accueil, tempsHtml)
+  function tdTempsK() {
+    UI.cbK = UI.cbK || {}; delete UI.cbK.temps;
+    if (playWeeks() < 3) return null;
+    var T = tempsWeeks(); if (!T.avg) return null;
+    var W7 = T.W.slice(0, 7), v = W7[6].m + W7[6].t, r = v / T.avg;
+    var tone = r >= 1.3 ? ["up", "var(--gazon)", "Au-dessus de ton rythme"] : r >= 0.85 ? ["ok", "var(--gazon)", "Dans ton rythme"] : ["dn", "var(--bleu3)", "Un peu en dessous"];
+    return (UI.cbK.temps = { big: fmtHours(v).replace(/ h$/, ""), unit: "h", tone: tone, roll: W7.map(function (a) { return a.m + a.t; }), dates: W7.map(function (a) { return E.iso(a.mon); }), lo: T.avg * .85, hi: T.avg * 1.3, mid: T.avg, cap: Infinity, pad: 15,
+      fmt: function (x) { return fmtHours(x); }, dfmt: function (x) { return (x < 0 ? "−" : "+") + fmtHours(Math.abs(x)); }, sub: "la semaine dernière · d'habitude " + fmtDur(Math.round(T.avg)), unitN: "semaine", unitP: "semaines" });
+  }
+  // Ton service : jeux de service tenus, tous tes matchs à la montre (le même chiffre que la carte), et l'allure de tes 3 derniers
+  function tdServiceK() {
+    UI.cbK = UI.cbK || {}; delete UI.cbK.service;
+    var ws = null; try { ws = watchServe(); } catch (e) {}
+    if (!ws || ws.held == null) return null;
+    var ms = serveMatches().slice(0, 12).reverse().filter(function (m) { return (m.serve.me.games || 0) > 0; }), roll = ms.map(function (m) { var A = serveAgg([m]); return A.held / A.games; });
+    var K = { big: ws.held, unit: "%", roll: null, dates: ms.map(function (m) { return m.date; }), sub: "jeux de service tenus · " + plural(ws.n, "match", "matchs") + " à la montre" };
+    if (roll.length < 4) { K.tone = ["wait", "var(--muted)", "Ta moyenne arrive après 4 matchs à la montre"]; return (UI.cbK.service = K); }
+    var avg = function (l) { return l.reduce(function (s0, x) { return s0 + x; }, 0) / l.length; }, mid = ws.held / 100, d = (avg(roll.slice(-3)) - avg(roll.slice(0, -3))) * 100;
+    K.roll = roll; K.mid = mid; K.lo = Math.max(0, mid - .08); K.hi = Math.min(1, mid + .08);
+    K.tone = d >= 8 ? ["up", "var(--gazon)", "En progrès sur 3 matchs"] : d <= -8 ? ["dn", "var(--terre)", "En baisse sur 3 matchs"] : ["ok", "var(--gazon)", "Dans ta moyenne"];
+    return (UI.cbK.service = K);
+  }
+  // 4.119 (Yann, maquette Bevel validée 8/12) : la fiche d'une tendance : ton chiffre et ta bande, les autres tendances en puces, la période, ce qui bouge
+  function tdSheetHtml(k, K, det) {
+    var c = cbkCol(k, K), tone = cbkTone(k, K), P = UI.tdP || 0, pct = function (x) { return Math.round(x * 100) + " %"; }, fmt = K.fmt || pct;
+    var dfmt = K.dfmt || function (x) { var v = Math.round(x * 100); return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " %"; };
+    var keys = TD_KEYS.filter(function (x) { return UI.cbK && UI.cbK[x] && UI.cbK[x].roll; });
+    var chips = keys.length > 1 ? '<div class="td-chips">' + keys.map(function (x) { return '<button class="td-chip' + (x === k ? " on" : "") + '" data-a="sheet" data-k="cbCard" data-v="' + x + '">' + esc(TD_CHIP[x]) + "</button>"; }).join("") + "</div>" : "";
+    var R = K.roll, D = K.dates || [], idx = R.map(function (v, i) { return i; });
+    if (P) { var from = new Date(today()); from.setMonth(from.getMonth() - P); var fi = E.iso(from); idx = idx.filter(function (i) { return !D[i] || D[i] >= fi; }); }
+    var chart;
+    if (idx.length < 2) chart = '<p class="small td-none">Pas assez de points sur cette période.</p>';
+    else {
+      var V = idx.map(function (i) { return R[i]; }), n = V.length, cap = K.cap == null ? 1 : K.cap;
+      var lo = Math.max(0, Math.min(K.lo, Math.min.apply(null, V))), hi = Math.min(cap, Math.max(K.hi, Math.max.apply(null, V))), sp = (hi - lo) || 1; lo = Math.max(0, lo - sp * .12); hi = hi + sp * .12;
+      var Wd = 340, Hh = 170, L0 = 8, R0 = 40, T0 = 10, B0 = Hh - 24, X = function (i) { return L0 + i * (Wd - L0 - R0) / Math.max(1, n - 1); }, Y = function (v) { return T0 + (hi - v) / (hi - lo) * (B0 - T0); };
+      var ticks = [lo + (hi - lo) * .15, (lo + hi) / 2, hi - (hi - lo) * .15];
+      var ym = Y(K.mid).toFixed(1), xm = X((n - 1) / 2), ml = "Moy. " + fmt(K.mid);
+      chart = '<svg class="td-svg" width="100%" viewBox="0 0 ' + Wd + " " + Hh + '" role="img" aria-label="' + esc(TD_LAB[k] + ", " + fmt(R[R.length - 1]) + " ; ta moyenne " + fmt(K.mid)) + '">' +
+        ticks.map(function (t) { return '<line x1="' + L0 + '" x2="' + (Wd - R0 + 6) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" stroke="var(--line)"/><text x="' + (Wd - 2) + '" y="' + (Y(t) + 4).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="600" fill="var(--muted)">' + esc(fmt(t)) + "</text>"; }).join("") +
+        '<rect x="' + L0 + '" y="' + Y(Math.min(cap, K.hi)).toFixed(1) + '" width="' + (Wd - L0 - R0) + '" height="' + Math.max(3, Y(Math.max(0, K.lo)) - Y(Math.min(cap, K.hi))).toFixed(1) + '" rx="6" fill="' + c + '" opacity=".16"/>' +
+        '<line x1="' + L0 + '" x2="' + (Wd - R0) + '" y1="' + ym + '" y2="' + ym + '" stroke="' + c + '" stroke-opacity=".7" stroke-width="1.3" stroke-dasharray="3 3"/>' +
+        '<polyline points="' + V.map(function (v, i) { return X(i).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' +
+        V.map(function (v, i) { var l = i === n - 1; return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (l ? 5 : 2.6) + '" fill="' + (l ? c : "var(--card)") + '" stroke="' + c + '" stroke-width="2"/>'; }).join("") +
+        '<rect x="' + (xm - ml.length * 3.4 - 10).toFixed(1) + '" y="' + (ym - 11) + '" width="' + (ml.length * 6.8 + 20).toFixed(1) + '" height="22" rx="11" fill="' + c + '"/><text x="' + xm.toFixed(1) + '" y="' + (+ym + 4) + '" text-anchor="middle" class="td-onb" font-size="11.5" font-weight="800" fill="var(--bg)">' + esc(ml) + "</text>" +
+        (D[idx[0]] ? '<text x="' + L0 + '" y="' + (Hh - 4) + '" font-size="11" font-weight="600" fill="var(--muted)">' + esc(fdate(D[idx[0]])) + "</text>" : "") +
+        '<text x="' + (Wd - R0) + '" y="' + (Hh - 4) + '" text-anchor="end" font-size="11" font-weight="600" fill="var(--muted)">' + esc(D[idx[n - 1]] ? fdate(D[idx[n - 1]]) : "aujourd'hui") + "</text></svg>";
+    }
+    var seg = '<div class="seg td-seg">' + [[3, "3 mois"], [6, "6 mois"], [12, "12 mois"], [0, "Tout"]].map(function (x) { return '<button class="' + (x[0] === P ? "on" : "") + '" data-a="tdPer" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    var un = K.unitN || "match", up = K.unitP || "matchs", last = R.length - 1;
+    var mini = function (a) { var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a), r = (mx - mn) || 1; return '<svg width="64" height="22" viewBox="0 0 64 22" aria-hidden="true"><polyline points="' + a.map(function (v, i) { return (3 + i * 58 / Math.max(1, a.length - 1)).toFixed(1) + "," + (4 + (mx - v) / r * 14).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>'; };
+    var row = function (n0) { if (last - n0 < 0) return ""; var d = R[last] - R[last - n0], dc = Math.abs(d) < (K.cap === Infinity ? 20 : .05) ? "var(--ink)" : d > 0 ? "var(--gazon)" : "var(--terre)";
+      return '<div class="td-r"><span>' + (n0 === 3 ? "3 derniers " : n0 + " derniers ").replace("derniers", un === "semaine" ? "dernières" : "derniers") + (un === "semaine" ? up : up) + '</span><b style="color:' + dc + '">' + esc(dfmt(d)) + "</b>" + mini(R.slice(last - n0)) + "</div>"; };
+    var rows = row(3) + (last >= 6 ? row(Math.min(10, last)) : "") + '<div class="td-r"><span>Ta moyenne</span><b>' + esc(fmt(K.mid)) + "</b><i></i></div>";
+    return '<div class="td-hd"><div><div class="cbk-n td-n">' + K.big + '<span class="cbk-u">' + esc(K.unit) + '</span></div><span class="small">' + esc(K.sub || "") + "</span></div>" +
+      '<div class="td-nm"><b style="color:' + tone[1] + '">' + esc(tone[2]) + '</b><span class="small"><i style="background:color-mix(in srgb,' + c + ' 30%,transparent)"></i><b>' + esc(fmt(Math.max(0, K.lo)) + " – " + fmt(K.hi)) + "</b></span></div></div>" +
+      chips + chart + seg + '<div class="td-sec"><b>Ce qui bouge</b>' + (D[last] ? '<span class="small">Dernier point le ' + esc(fdate(D[last])) + "</span>" : "") + '</div><div class="card td-tbl"><div class="td-r td-th"><span>Sur</span><b>Évolution</b><i>Allure</i></div>' + rows + "</div>" +
+      (det ? '<div class="td-sec"><b>' + (k === "forme" ? "Les matchs derrière ce chiffre" : "Le détail") + "</b></div>" + det : "") +
+      '<p class="small td-cap">La bande = là où tu te tiens d\'habitude ; pointillés : ta moyenne.</p>';
+  }
+
   function layout(page, B, anchors) {
     var pr = prefsOf(page), ks = pr.order.filter(function (k) { return pr.hidden.indexOf(k) < 0 && B[k]; });
     if (page === "courbes") {
@@ -11919,19 +11993,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.47.5 (Yann) : dès que ta montre a mesuré des matchs, « Ton service » passe en tête de « Ton jeu »
       var svOn = (function () { try { var w = watchServe(); return !!(w && w.n); } catch (e) { return false; } })(), pri = function (k) { return k === "service" && svOn ? -1 : k === "forme" ? -3 : k === "mental" ? -2 : 0; }; // 4.99.4 : forme et mental en grand chiffre en tête de « Tes résultats »
       ks = ks.map(function (k, i) { return { k: k, i: i }; }).sort(function (a, b) { return gi(a.k) - gi(b.k) || pri(a.k) - pri(b.k) || a.i - b.i; }).map(function (x) { return x.k; });
-      var out = "", cur = null, fam = "", flush = function () { if (fam) out += '<div class="card cb-fam">' + fam + "</div>"; fam = ""; };
+      var ED = UI.edm === "courbes", out = "", cur = null, fam = "", flush = function () { if (fam) out += '<div class="card cb-fam' + (ED ? ' edm-list" data-edm="courbes' : "") + '">' + fam + "</div>"; fam = ""; };
+      var EW = function (k, h, full) { return ED ? '<div class="edm-r' + (full ? " full" : "") + '" data-u="' + k + '"><button class="edm-m" data-a="edmHide" data-p="courbes" data-v="' + k + '" aria-label="Retirer ' + esc(edmName("courbes", k)) + '">−</button><div class="edm-rin" inert>' + h + '</div><span class="edm-h" role="button" aria-label="Glisser pour déplacer">' + EDM_H + "</span></div>" : h; };
       ks.forEach(function (k, i) {
         var g = GRP[k] || "Et aussi";
         if (g !== cur) { flush(); out += '<h2 class="h3sec cb-h">' + g + "</h2>"; cur = g; }
         // 4.4.3 (Yann, B3) : ton bilan et tes chances gardent leur carte ; les autres courbes en lignes (titre, conclusion), la carte complète s'ouvre par-dessus
+        var K = !UI.cbRaw && TD_KEYS.indexOf(k) >= 0 && UI.cbK && UI.cbK[k];
+        if (K && (K.roll || K.tone)) { fam += EW(k, cbKpi(k, K)); return; } // 4.116 : forme, mental, temps de jeu, service en tuiles tendance
         var r = UI.cbRaw || k === "bilan" || k === "chances" ? null : cbSum(k, B[k]);
-        if (!r) { flush(); out += '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>"; return; }
-        var K = (k === "forme" || k === "mental") && UI.cbK && UI.cbK[k];
-        if (K) { fam += cbKpi(k, K); return; }
-        fam += '<button class="cb-r" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '"><span class="cb-l"><small>' + esc(cbName(k)) + (r.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small><b>" + esc(r.c) + "</b></span>" + (r.v ? '<span class="cb-v">' + r.v + "</span>" : "") + '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>";
+        if (!r) { flush(); out += ED ? '<div class="edm-list" data-edm="courbes">' + EW(k, '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>", 1) + "</div>" : '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>"; return; }
+        fam += EW(k, '<button class="cb-r" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '"><span class="cb-l"><small>' + esc(cbName(k)) + (r.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small><b>" + esc(r.c) + "</b></span>" + (r.v ? '<span class="cb-v">' + r.v + "</span>" : "") + '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>");
       });
       flush();
-      return out + (SK ? "" : '<a class="linkbtn cb-perso" href="#/perso/courbes">Réorganiser les courbes</a>');
+      if (ED) return out + edmAdd("courbes") + edmBar("courbes");
+      return out + (SK ? "" : '<a class="linkbtn cb-perso" href="#/perso/courbes">Modifier tes courbes</a>');
     }
     if (page === "courbes-old") {
       var names = {}; BLOCKS.courbes.forEach(function (x) { names[x[0]] = x[1]; });
@@ -11947,6 +12023,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   V.perso = function (page) {
     if (!BLOCKS[page]) { go(""); return ""; }
+    if (!SK) { UI.edmSnap = JSON.stringify((S.prefs || {})[page] || null); UI.edm = page; edmDragInit(); setTimeout(function () { go(page === "home" ? "" : "courbes"); window.scrollTo(0, 0); }, 0); return '<div class="screen"></div>'; } // 4.116 : en direct, sur le vrai écran
     var pr = prefsOf(page), names = {}; BLOCKS[page].forEach(function (x) { names[x[0]] = x[1]; });
     var s = '<div class="screen">' + topbar(page === "home" ? "Ton accueil" : "Tes courbes", "Choisis les cartes et leur ordre");
     if (page === "home") s += '<p class="small">La carte principale (montée, maintien) reste toujours en haut. Les alertes n\'apparaissent que quand il y a quelque chose à te dire.</p>';
@@ -12380,11 +12457,77 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var keep = ["official", "plan"], order = Object.keys(X).concat(pr.order);
     var rest = order.filter(function (k, i) { return all[k] && k !== top && keep.indexOf(k) < 0 && order.indexOf(k) === i; });
     // 3.44.2 (Yann) : ton prochain match / ton épreuve d'abord, l'alerte du moment ensuite
-    var s = (all.plan || "") + (top ? '<div class="home-top">' + all[top] + "</div>" : "");
+    var u = function (k, h) { return X[k] ? h : "<!--U:" + k + "-->" + h + "<!--/U-->"; }; // 4.116 : les invitations (X) restent collées à leur place
+    var s = (all.plan ? u("plan", all.plan) : "") + (top ? u(top, '<div class="home-top">' + all[top] + "</div>") : "");
     // 3.29 : plus rien de replié dans « Autres choses à voir »
-    s += rest.map(function (k) { return all[k]; }).join("");
+    s += rest.map(function (k) { return u(k, all[k]); }).join("");
     s += keep.filter(function (k) { return k !== "plan"; }).map(function (k) { return all[k] || ""; }).join("");
-    return s + '<a class="linkbtn perso-btn3" href="#/perso/home">Réorganiser l\'accueil</a>';
+    return s + '<a class="linkbtn perso-btn3" href="#/perso/home">Modifier l\'accueil</a>';
+  }
+
+  // =====================================================================================
+  // 4.119 (Yann, maquette Bevel validée le 8/12) : modifier l'accueil et les Courbes EN DIRECT, sur les vraies cartes.
+  // Les anneaux et Ace restent en haut ; « − » retire, ≡ se glisse, « À ajouter » remet ; ✓ garde, ✕ annule.
+  // =====================================================================================
+  var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Séance, coup du jour, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"] };
+  var EDM_ALERTS = ["cordage", "sync", "drops", "slot"];
+  var EDM_DESC = { charge: "Ton volume des 4 dernières semaines", essayer: "Les fonctions à découvrir, cochées une fois vues", slot: "Rappel quand ta semaine type passe sans match", carte: "Partager ton mois en story, après chaque sortie",
+    goal: "Ce que tu vises cette saison", annoter: "Tes matchs à annoter", todo: "Tes matchs à annoter", rate: "Noter tes séances", defendAl: "Dans Ton classement : ce qui sort et quand", week: "Dans Cette semaine : ton temps de jeu", semaine: "Dans Cette semaine : ta semaine en un coup d'œil" };
+  var EDM_H = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+  function edmName(pg, k) { if (pg === "home" && EDM_SEC[k]) return EDM_SEC[k][0]; var n = ""; (BLOCKS[pg] || []).forEach(function (x) { if (x[0] === k) n = x[1]; }); return n.replace(/\s*\(.*\)$/, "") || k; }
+  function edmBar(pg) {
+    return '<div class="edm-bar"><button class="edm-rb" data-a="edmOff" data-v="0" aria-label="Annuler">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.6) + "</button><b>" + (pg === "home" ? "Modifier l'accueil" : "Modifier tes courbes") + '</b><button class="edm-rb ok" data-a="edmOff" data-v="1" aria-label="Garder">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6) + "</button></div>";
+  }
+  function edmUnit(pg, k, h, auto) {
+    var nm = edmName(pg, k), sub = pg === "home" && EDM_SEC[k] ? EDM_SEC[k][1] : "";
+    return '<div class="edm-u" data-u="' + esc(k) + '"><button class="edm-min" data-a="edmHide" data-p="' + pg + '" data-v="' + esc(k) + '" aria-label="Retirer ' + esc(nm) + '">−</button>' +
+      '<div class="edm-hd"><span><b>' + esc(nm) + "</b>" + (auto ? '<span class="edm-auto">quand il y a du neuf</span>' : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + '</span><span class="edm-h" role="button" aria-label="Glisser pour déplacer ' + esc(nm) + '">' + EDM_H + "</span></div>" +
+      '<div class="edm-in" inert>' + h + "</div></div>";
+  }
+  function edmAdd(pg) {
+    var pr = prefsOf(pg), hid = pr.hidden.filter(function (k) { return k.indexOf("u:") === 0 ? !!EDM_SEC[k.slice(2)] : EDM_ALERTS.indexOf(k) < 0 && k !== "tiles" && k !== "plan" && BLOCKS[pg].some(function (x) { return x[0] === k; }); });
+    var rows = hid.map(function (k) { var kk = k.replace(/^u:/, ""), nm = k.indexOf("u:") === 0 ? EDM_SEC[kk][0] : edmName(pg, k), d = k.indexOf("u:") === 0 ? EDM_SEC[kk][1] : EDM_DESC[k] || "";
+      return '<button class="edm-add" data-a="edmShow" data-p="' + pg + '" data-v="' + esc(k) + '"><span class="edm-min edm-plus" aria-hidden="true">+</span><span><b>' + esc(nm) + "</b>" + (d ? "<small>" + esc(d) + "</small>" : "") + "</span></button>"; }).join("");
+    var al = pg === "home" ? '<div class="card edm-al"><span><b>Alertes du moment</b><small>Cordage, synchro Ten\'Up, victoires qui sortent : seulement quand il y a quelque chose à te dire</small></span><input type="checkbox" role="switch" data-a="edmAlerts"' + (EDM_ALERTS.every(function (k) { return pr.hidden.indexOf(k) < 0; }) ? " checked" : "") + ' aria-label="Alertes du moment"></div>' : "";
+    return '<div class="edm-div">À ajouter</div>' + (rows ? '<div class="card edm-adds">' + rows + "</div>" : '<p class="small edm-none">Tout est déjà affiché. Touche « − » sur une carte pour la retirer.</p>') + al +
+      '<p class="edm-reset"><button class="linkbtn" data-a="persoReset" data-p="' + pg + '">Revenir à l\'affichage d\'origine</button></p>';
+  }
+  // L'accueil : chaque section (<!--U:k-->…<!--/U-->) se range dans l'ordre choisi ; en mode édition, elle devient une carte à retirer ou glisser
+  function homeUnits(s) {
+    var a = s.indexOf("<!--U:"), b = s.lastIndexOf("<!--/U-->");
+    if (a < 0 || b < a) return s;
+    b += 9;
+    var mid = s.slice(a, b), re = /<!--U:([\w:-]+)-->([\s\S]*?)<!--\/U-->/g, m, last = 0, L = [], pre = "";
+    while ((m = re.exec(mid))) { var gap = mid.slice(last, m.index); if (gap) { if (L.length) L[L.length - 1].x += gap; else pre += gap; } L.push({ k: m[1], h: m[2], x: "" }); last = re.lastIndex; }
+    var tail = mid.slice(last), pr = prefsOf("home"), uo = (S.prefs.home && S.prefs.home.uo) || [];
+    L = L.filter(function (u) { return u.h.replace(/<!--[\s\S]*?-->/g, "").trim() && !(EDM_SEC[u.k] && pr.hidden.indexOf("u:" + u.k) >= 0); });
+    var base = L.map(function (u) { return u.k; }), ord = uo.filter(function (k) { return base.indexOf(k) >= 0; });
+    base.forEach(function (k, i) { if (ord.indexOf(k) < 0) ord.splice(Math.min(i, ord.length), 0, k); });
+    L.sort(function (p, q) { return ord.indexOf(p.k) - ord.indexOf(q.k); });
+    if (UI.edm !== "home") return s.slice(0, a) + pre + L.map(function (u) { return u.h + u.x; }).join("") + tail + s.slice(b);
+    var head = s.slice(0, a).replace('<div class="screen has-tabs">', '<div class="screen edm-scr">');
+    return head + '<div class="edm-pill">' + svg('<path d="M7 11V8a5 5 0 0110 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/>', 2.2) + "Tes anneaux et Ace restent en haut</div>" +
+      '<div class="edm-div">Glisse ≡ pour déplacer · − pour retirer</div><div class="edm-list" data-edm="home">' + L.map(function (u) { return edmUnit("home", u.k, u.h, !EDM_SEC[u.k]); }).join("") + "</div>" + edmAdd("home") + edmBar("home");
+  }
+  // Glisser une carte (≡) : la carte suit le doigt, les autres s'écartent ; l'ordre est gardé au lâcher
+  function edmDragInit() {
+    if (edmDragInit.ok) return; edmDragInit.ok = true; var g = null;
+    var keys = function (box) { return Array.prototype.map.call(box.querySelectorAll(":scope > [data-u]"), function (e) { return e.dataset.u; }); };
+    document.addEventListener("pointerdown", function (ev) { var h = ev.target.closest && ev.target.closest(".edm-h"); if (!h || !UI.edm) return; var u = h.closest("[data-u]"), box = u && u.parentNode; if (!box) return;
+      ev.preventDefault(); g = { u: u, box: box, y0: ev.clientY, s0: window.scrollY, off: 0, k0: keys(box).join("|") }; u.classList.add("edm-up"); try { h.setPointerCapture(ev.pointerId); } catch (e) {} haptic("light"); });
+    document.addEventListener("pointermove", function (ev) { if (!g) return; ev.preventDefault();
+      if (ev.clientY < 110) window.scrollBy(0, -10); else if (ev.clientY > window.innerHeight - 110) window.scrollBy(0, 10);
+      var dy = ev.clientY - g.y0 + (window.scrollY - g.s0) - g.off; g.u.style.transform = "translateY(" + dy + "px)";
+      var r = g.u.getBoundingClientRect(), mY = (r.top + r.bottom) / 2, nx = g.u.nextElementSibling, pv = g.u.previousElementSibling, t0 = g.u.offsetTop;
+      if (nx && nx.dataset.u && mY > nx.getBoundingClientRect().top + nx.offsetHeight / 2) { nx.after(g.u); g.off += g.u.offsetTop - t0; haptic("light"); }
+      else if (pv && pv.dataset.u && mY < pv.getBoundingClientRect().top + pv.offsetHeight / 2) { pv.before(g.u); g.off += g.u.offsetTop - t0; haptic("light"); }
+      g.u.style.transform = "translateY(" + (ev.clientY - g.y0 + (window.scrollY - g.s0) - g.off) + "px)"; }, { passive: false });
+    var end = function () { if (!g) return; var gg = g; g = null; gg.u.classList.remove("edm-up"); gg.u.style.transform = ""; var k1 = keys(gg.box); if (k1.join("|") === gg.k0) return;
+      var pg = gg.box.dataset.edm; S.prefs = S.prefs || {};
+      if (pg === "home") { var pr = prefsOf("home"), old = (S.prefs.home && S.prefs.home.uo) || []; S.prefs.home = Object.assign({}, S.prefs.home || {}, { order: pr.order, hidden: pr.hidden, uo: k1.concat(old.filter(function (k) { return k1.indexOf(k) < 0; })) }); }
+      else { var pc = prefsOf(pg), slots = k1.map(function (k) { return pc.order.indexOf(k); }).sort(function (p, q) { return p - q; }); slots.forEach(function (sl, i) { pc.order[sl] = k1[i]; }); S.prefs[pg] = Object.assign({}, S.prefs[pg] || {}, { order: pc.order, hidden: pc.hidden }); }
+      save(); render(); };
+    document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
   }
   // « 3 choses à essayer » : se cochent toutes seules, disparaissent une fois faites
   function tryMark(k) { S.tried = S.tried || {}; if (!S.tried[k]) { S.tried[k] = 1; save(); } }
@@ -17124,10 +17267,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.where = whereHtml(win);
     B.raquette = S.rackets.length ? '<div class="gear-sec">' + gearAnalysisHtml() + "</div>" : "";
     B.temps = ""; // 3.29 : le temps de jeu est sur l'accueil
+    if (!SK && tdTempsK()) B.temps = tempsHtml(1); // 4.119 (Yann, maquette Bevel validée 8/12) : il revient dans Courbes en tuile tendance, la carte s'ouvre dans sa fiche
     B.saisons = saisonsHtml();
     B.forces = ""; // 3.29 : tes forces sont en tête de Courbes, en 3 anneaux
     B.double = dblCardHtml(); // 3.94 : ton double, partenaire par partenaire
     B.service = watchStatsHtml(); // 3.38 : ton service rejoint le groupe « Ton jeu »
+    if (B.service) tdServiceK(); else if (UI.cbK) delete UI.cbK.service; // 4.116 : tuile tendance « jeux de service tenus »
     if (!SK) try { s += badgesStripHtml(); } catch (e) {} // 3.59 (Yann, maquette B1) : tes badges en tête des Courbes ; 4.17 : pas sur son profil
     B.defis = ""; // 3.59 : les défis vivent dans les badges (famille « Saison »)
     // 3.73.1 (Yann) : Ace remplace la carte « Ton coach » ; il reprend son portrait, ses fuites, sa consigne, ses matchs clés, sa meilleure version et son scouting
@@ -17137,6 +17282,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (B.bilan) B.bilan = dockAce(B.bilan, "cb", coCbTips(c), 'ⓘ</button></span>', "bilan"); var cbB = B.bilan ? "" : coachBubble("cb", coCbTips(c)); s = s.replace("<!--CBACE-->", function () { return cbB; });
     if (SK) { var kC = { bilan: 1, niveau: 1, defend: 1, saisons: 1, forme: 1, records: 1, plafond: 1, defaites: 1 }; Object.keys(B).forEach(function (k) { if (!kC[k]) B[k] = ""; }); } // 4.17 (Yann) : son classement et ses résultats seulement
     s += layout("courbes", B, true);
+    if (UI.edm === "courbes") return s.replace('<div class="screen', '<div class="edm-scr screen') + "</div>"; // 4.116 : mode édition, sans barre d'onglets
     return s + "</div>" + tabbar("courbes");
   };
   // ---------- 3.29 : en tête de Courbes — anneaux, tes forces en 3 anneaux, ton service à la montre ----------
@@ -17187,7 +17333,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var best = 0, run = 0; (w12.length ? w12 : all).slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; }).forEach(function (m) { run = m.result === "V" ? run + 1 : 0; best = Math.max(best, run); });
     var top = roll.length >= 4 && roll[roll.length - 1] >= Math.max.apply(null, roll.slice(0, -1));
     var say = plural(nv, "victoire") + " sur tes " + last.length + " derniers matchs" + (pf > season + .1 ? (top ? ", ton meilleur moment sur 12 mois." : ", au-dessus de ta saison (" + Math.round(season * 100) + " %).") : pf < season - .1 ? ", en dessous de ta saison (" + Math.round(season * 100) + " %)." : ", dans la ligne de ta saison.");
-    return { last: last, roll: roll, rollFrom: asc[FORM_N - 1] ? asc[FORM_N - 1].date : null, season: season, streak: st, best: best, say: say };
+    return { last: last, roll: roll, rollDates: asc.slice(FORM_N - 1).map(function (m) { return m.date; }), rollFrom: asc[FORM_N - 1] ? asc[FORM_N - 1].date : null, season: season, streak: st, best: best, say: say };
   }
   function ringsData(c) {
     var w12 = playedWin(), WR = winRate();
@@ -17778,10 +17924,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var html = "";
       try {
         if (k === "train") html = trainMonthHtml();
-        else if (k === "service") html = watchStatsHtml() + serveTrendHtml();
+        else if (k === "service") { html = watchStatsHtml() + serveTrendHtml(); if (!UI.cbK || !UI.cbK.service) tdServiceK(); }
         else { var box = document.createElement("div"), keep = UI.sheet; UI.sheet = null; UI.cbRaw = 1; try { box.innerHTML = V.courbes(); } finally { UI.cbRaw = 0; } UI.sheet = keep; var el = box.querySelector("#cb-" + k); html = el ? el.innerHTML : ""; }
       } catch (e) { html = ""; }
       var T0 = { plafond: "Face à chaque classement", gagner: "Ce qui fait la différence", train: "Tes entraînements", service: "Ton service", chiffres: "Tes chiffres" }, ttl = T0[k] || cbName(k) || "Le détail";
+      var TK = TD_KEYS.indexOf(k) >= 0 && UI.cbK && UI.cbK[k];
+      if (TK && TK.roll) return { title: TD_LAB[k].split(" · ")[0], body: '<div class="cb-sh td-sh">' + tdSheetHtml(k, TK, k === "forme" ? TK.det : k === "temps" ? "" : html) + "</div>" }; // 4.119 (Yann, maquette Bevel validée 8/12)
       // 4.9.2 (Yann : « y'a redite ») : le titre de la carte répète celui de la feuille → on le cache, on garde ce qu'il ajoute (« · 12 mois », « · 15/2 »)
       if (html) try { var bx = document.createElement("div"), nk = function (t) { return String(t || "").replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLowerCase(); }; bx.innerHTML = html;
         Array.prototype.forEach.call(bx.querySelectorAll(".eyebrow, .chead .ct > b, .fm3-h .ct > b"), function (e) {
@@ -21816,7 +21964,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<text x="' + (Wd - R0) + '" y="' + (Hh - 6) + '" text-anchor="end" font-size="11" font-weight="600" fill="var(--muted)">aujourd\'hui</text></svg>' +
         '<span class="small fo-cap">Ta forme sur 6 matchs, recalculée après chaque match. Pointillés : ta moyenne sur 12 mois.</span>';
     }
-    UI.cbK = UI.cbK || {}; UI.cbK.forme = { big: a, unit: "%", d: d, roll: F && F.roll.length >= 3 ? F.roll : null, lo: F ? F.season - .1 : null, hi: F ? F.season + .1 : null }; // 4.99.4 : la ligne de Courbes lit ces chiffres (aucun calcul refait)
+    UI.cbK = UI.cbK || {}; UI.cbK.forme = { big: a, unit: "%", d: d, roll: F && F.roll.length >= 3 ? F.roll : null, dates: F ? F.rollDates : null, lo: F ? F.season - .1 : null, hi: F ? F.season + .1 : null, mid: F ? F.season : null, sub: "de victoires · tes " + lbl, det: '<div class="fo-ps">' + pills + '<small class="fo-ord">avant · récent</small></div>' }; // 4.99.4 : la ligne de Courbes lit ces chiffres (aucun calcul refait)
     return '<div class="card fm3"><div class="fm3-h"><div class="ct"><b>Forme du moment</b><span class="small">' + "Tes " + esc(lbl) + '</span></div><span class="tj3-pill" style="color:' + tone[1] + ";background:color-mix(in srgb," + tone[1] + ' 16%,transparent)">' + tone[0] + "</span></div>" +
       '<div class="fm3-k"><b>' + a + ' %</b><span class="small">de victoires<br>contre <b>' + b + " %</b> sur 12 mois</span></div>" +
       '<div class="fo-ps">' + pills + '<small class="fo-ord">avant · récent</small></div>' + curve + "</div>";
@@ -21983,9 +22131,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var close = MD.close, closeV = MD.closeV, head = "Mental", sub = "";
     // 4.99.4 (Yann, maquette validée 4/12) : la ligne de Courbes montre « 7 sur 13 », le verdict et ta série sur tes 6 derniers matchs serrés
     if (close >= 4) {
-      var cms = win.filter(function (m) { return mentalData([m]).close > 0; }).sort(function (p, q) { return (p.date || "") < (q.date || "") ? -1 : 1; }), mroll = [];
-      for (var ci = 0; ci < cms.length; ci++) { var w6 = mentalData(cms.slice(Math.max(0, ci - 5), ci + 1)), n6 = w6.close; if (ci >= 2 && n6) mroll.push(w6.closeV / n6); }
-      UI.cbK = UI.cbK || {}; UI.cbK.mental = { big: closeV, unit: "sur " + close, d: closeV * 2 >= close ? 1 : -1, roll: mroll.length >= 3 ? mroll : null, lo: .45, hi: .55 };
+      var cms = win.filter(function (m) { return mentalData([m]).close > 0; }).sort(function (p, q) { return (p.date || "") < (q.date || "") ? -1 : 1; }), mroll = [], mdts = [];
+      for (var ci = 0; ci < cms.length; ci++) { var w6 = mentalData(cms.slice(Math.max(0, ci - 5), ci + 1)), n6 = w6.close; if (ci >= 2 && n6) { mroll.push(w6.closeV / n6); mdts.push(cms[ci].date); } }
+      UI.cbK = UI.cbK || {}; UI.cbK.mental = { big: closeV, unit: "sur " + close, d: closeV * 2 >= close ? 1 : -1, roll: mroll.length >= 3 ? mroll : null, dates: mdts, lo: .45, hi: .55, mid: .5, sub: "fins serrées gagnées · 3es sets et tie-breaks" };
     } else if (UI.cbK) delete UI.cbK.mental;
     if (close >= 4) { var holds = closeV * 2 >= close; head = holds ? "Tu tiens dans les moments serrés" : "Les fins serrées t'échappent"; sub = closeV + " sur " + close + " gagnés (3es sets et tie-breaks).";
       // 4.109 (un seul verdict) : le pétale Mental du profil juge « après un 1er set perdu » (comparé à un joueur de ton classement).
@@ -25737,7 +25885,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.114.2", // 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.119.0", // 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -25745,6 +25893,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.110 (Yann, 7/12/2026, maquettes validées) : un seul chantier partout, le carnet À revoir et le tie-break du dimanche
       // 4.111 (Yann, 7/12/2026, maquette validée) : le rendez-vous d'Ace, un par jour au plus
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
+      // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
+      { hero: true, title: "Montée 4.119", text: "Chaque chiffre te dit s'il est dans ta moyenne, et tu ranges ton accueil en voyant tout de suite le résultat." },
+      { tag: "Nouveau", tone: "rose", title: "Tes tendances", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
+      { tag: "Nouveau", tone: "rose", title: "La fiche d'une tendance", text: "Touche une tendance : ta bande en chiffres, la période (3 mois à tout), ce qui bouge sur tes derniers matchs, et les autres tendances en un toucher." },
+      { tag: "Amélioré", tone: "bleu", title: "Ton accueil, en direct", text: "Modifier l'accueil : tes vraies cartes, « − » pour retirer, ≡ pour glisser, « À ajouter » pour remettre. Tes anneaux et Ace restent en haut. Pareil pour tes Courbes." },
       { hero: true, title: "Montée 4.114", text: "Ace devient ton coach de la semaine : il planifie avec toi, part de tes vrais matchs et fait le débrief de chacun. Et un même chiffre se calcule partout pareil." },
       { tag: "Nouveau", tone: "rose", title: "Le plan de ta semaine", vis: "wk109", text: "Le lundi, Ace pose ta semaine : tous tes matchs avec tes chances, tes séances, ton cap et ton chantier. Touche la frise : ton plan jour par jour et ce qu'Ace a lu dans tes matchs." },
       { tag: "Amélioré", tone: "bleu", title: "Ton prochain pas, sur tes matchs", vis: "np109", text: "Quand un match déjà programmé suffit pour monter, Ace le nomme, avec tes chances, et te dit lequel préparer d'abord. Plus de « trouve un tournoi » quand tu as déjà ce qu'il faut." },
@@ -27525,6 +27678,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     tryHide: function () { S.tried = S.tried || {}; S.tried.hide = 1; save(); render(); },
     goFaf: function () { go("faf"); },
     // Plus de courbes : chaque ligne s'ouvre et se referme sur place, la page ne saute pas
+    edmHide: function (el) { var pg = el.dataset.p, k = el.dataset.v, pr = prefsOf(pg), key = pg === "home" && EDM_SEC[k] ? "u:" + k : k; if (pr.hidden.indexOf(key) < 0) pr.hidden.push(key); S.prefs[pg] = Object.assign({}, S.prefs[pg] || {}, { order: pr.order, hidden: pr.hidden }); haptic("light"); save(); render(); },
+    edmShow: function (el) { var pg = el.dataset.p, pr = prefsOf(pg); pr.hidden = pr.hidden.filter(function (k) { return k !== el.dataset.v; }); S.prefs[pg] = Object.assign({}, S.prefs[pg] || {}, { order: pr.order, hidden: pr.hidden }); haptic("light"); save(); render(); },
+    edmOff: function (el) { var pg = UI.edm; if (el.dataset.v !== "1" && pg) { var o = JSON.parse(UI.edmSnap || "null"); S.prefs = S.prefs || {}; if (o) S.prefs[pg] = o; else delete S.prefs[pg]; save(); } UI.edm = null; UI.edmSnap = null; render(); window.scrollTo(0, 0); if (el.dataset.v === "1") toast(pg === "home" ? "Ton accueil est rangé." : "Tes courbes sont rangées."); },
+    tdPer: function (el) { UI.tdP = +el.dataset.v || 0; render(); }, // 4.116 : période de la fiche d'une tendance
     cbMore: function () {
       var el = document.getElementById("cb-more"), top = el ? el.getBoundingClientRect().top : 0;
       UI.cbMore = !UI.cbMore; render(); var n = document.getElementById("cb-more"); if (n) window.scrollBy(0, n.getBoundingClientRect().top - top);
@@ -28506,6 +28663,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (el.dataset.a === "raceTog") { // 3.59 : entrer / sortir de la course (toujours suivi)
       var ri = raceIn(), rk = el.dataset.v; S.league.in = ri.filter(function (x) { return x !== rk; }); if (el.checked && S.league.in.length < RACE_MAX) S.league.in.push(rk);
       save(); render(); toast(el.checked ? "Dans ta course." : "Sorti de ta course. Tu le suis toujours.");
+    } else if (el.dataset.a === "edmAlerts") { // 4.116 : les alertes du moment, un seul interrupteur dans le mode édition
+      var pa = prefsOf("home"); pa.hidden = pa.hidden.filter(function (k) { return EDM_ALERTS.indexOf(k) < 0; }); if (!el.checked) pa.hidden = pa.hidden.concat(EDM_ALERTS);
+      S.prefs.home = Object.assign({}, S.prefs.home || {}, { order: pa.order, hidden: pa.hidden }); save(); render();
     } else if (el.dataset.a === "persoToggle") {
       var pg = el.dataset.p, pr = prefsOf(pg), k = el.dataset.k;
       pr.hidden = pr.hidden.filter(function (x) { return x !== k; }); if (!el.checked) pr.hidden.push(k);
