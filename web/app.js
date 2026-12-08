@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.4",
+    VERSION: "4.115.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -899,6 +899,8 @@
     if (location.hash.indexOf("#import=") === 0) return handleImportHash();
     // 4.21 (Yann) : quitter Ace par un lien garde toute la conversation (bulle « Continuer avec Ace » sur toutes les pages, jusqu'au ✕)
     aceKeep();
+    // 4.115.0 : revenir sur un écran relance Ten'Up après un échec (promesse d'Ace sur l'écran de pause)
+    UI.tzErrAt = 0; UI.dzErrAt = 0; if (UI.hb) UI.hb.errAt = 0;
     var r = route(); UI.sheet = UI.sheetNx ? UI.sheetNx : UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; UI.sheetNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = UI.plSchedNx != null ? UI.plSchedNx : null; UI.plSchedNx = null; UI.plHost = null;
@@ -2782,7 +2784,11 @@
     tzSearch(false);
     if (UI.tzBusy && !(S.tzr && S.tzr.list)) return s + skList("Je cherche les tournois sur Ten'Up · " + esc(tzKmLab(P.km, 1)) + "…", 5) + "</div>"; // 4.80.0 : squelette (maquette du 27/11)
     if (UI.tzBusy) s += '<div class="tz-busy" role="status">' + RALLY + 'Recherche sur Ten\'Up · ' + esc(tzKmLab(P.km)) + "…</div>"; // 4.75.1 (recette de Yann) : la liste s'agrandit, on le voit
-    if (UI.tzErr || (S.tzr && !S.tzr.list)) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">' + esc(UI.tzErr ? UI.tzErr.replace(/([^.!?])$/, "$1.") : "Montée n'a pas encore trouvé la liste des tournois.") + ' En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span>' + '<button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
+    // 4.115.0 : Ten'Up en pause : la liste déjà lue reste (bandeau en tête), sinon notre écran de pause (avant : carte + « Chercher sur Ten'Up » qui ouvrait la page PAUSE)
+    var tzDn = UI.tzErr && !UI.tzBusy;
+    if (tzDn && !(S.tzr && S.tzr.list)) return s + tuPause({ err: UI.tzErr, at: UI.tzErrAt, act: "tzRetry", what: "la recherche de tournois", redo: "la recherche" }) + "</div>";
+    if (S.tzr && !S.tzr.list && !UI.tzBusy) return s + '<div class="card tz-off"><b>La recherche Ten\'Up n\'a pas répondu</b><span class="small">Montée n\'a pas encore trouvé la liste des tournois. En attendant, la recherche de Ten\'Up s\'ouvre ici, avec ta connexion.</span><button class="btn primary" data-a="tzTu" data-v="/recherche/tournois" data-t="Rechercher un tournoi">Chercher sur Ten\'Up</button></div></div>';
+    if (tzDn) s += tuPauseBar({ err: UI.tzErr, act: "tzRetry", lab: "Voici la liste lue le " + fdate(new Date(S.tzr.at)).replace(/\.$/, "") + ". Les places ont pu bouger depuis." });
     tzFavs(false);
     var K = P.kind || "all", KL = { all: "Tous", tournoi: "Tournois", tmc: "TMC", indiv: "Indivs" };
     var tzA = tzAll(), tzN = { all: tzA.length, tournoi: 0, tmc: 0, indiv: 0 }; tzA.forEach(function (v) { tzN[tzKindOf(v)]++; }); // 4.80.1 : le nombre de chaque type (même calcul que la liste)
@@ -2904,7 +2910,7 @@
     dzLoad(t);
     var agC = agConflicts(t); // 4.42 (Yann, 28/11) : une indispo de l'Agenda que ce tournoi ne suit pas encore, la même alerte que dans l'Agenda
     if (agC.length) { var agOff = agC.every(function (iso) { return !(agWantDay(t, iso) || []).length; }); s += '<div class="card ob-c ag-enc"><button class="dz-o ag-al" data-a="sheet" data-k="agc" data-v="t:' + esc(t.id) + '"><span class="ag-ic" style="--c:var(--terre)">' + AG_IC.off + '</span><span class="grow"><span class="t">' + (agOff ? "Ton indispo de l'Agenda" : "Tes horaires de l'Agenda") + '</span><span class="s">' + esc((agOff ? "Ten'Up te croit dispo " : "Ten'Up n'a pas tes horaires ") + agRange(agC)) + '</span><span class="ag-go">Mettre à jour ' + I.next + "</span></span></button></div>"; }
-    if (!D) return s + (!UI.dzErr && NATIVE && S.tenup.linked ? skList("Lecture de tes dispos sur Ten'Up…", 4) + "</div>" : '<div class="card"><span class="small">' + esc(UI.dzErr ? UI.dzErr : "Relie Ten'Up pour voir tes dispos.") + "</span></div></div>"); // 4.80.0 : squelette
+    if (!D) return s + (!UI.dzErr && NATIVE && S.tenup.linked ? skList("Lecture de tes dispos sur Ten'Up…", 4) + "</div>" : UI.dzErr ? tuPause({ err: UI.dzErr, at: UI.dzErrAt, act: "dzRetry", v: t.id, what: "la lecture de tes dispos", redo: "la lecture" }) + "</div>" : '<div class="card"><span class="small">Relie Ten\'Up pour voir tes dispos.</span></div></div>'); // 4.115.0 : écran de pause // 4.80.0 : squelette
     var can = Dl.ok && !!D.map, E1 = dzEd(t), n = Object.keys(E1).length;
     var hbOk = NATIVE && S.tenup.linked; // 4.10 : les créneaux habituels se changent depuis Montée, pour tous les tournois
     if (hbOk) hbLoad(); // 4.11.1 (Yann : « j'ai modifié mes horaires habituels, rien n'a changé ») : comparer au profil tel qu'il est maintenant
@@ -2994,7 +3000,7 @@
   }
   function DET_HB() { // la semaine
     var H = UI.hb || {}; hbLoad();
-    if (!H.week) return { title: "Tes créneaux habituels", body: H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : '<div class="sk-flat" aria-hidden="true">' + skRows(3) + "</div>" + skMsg("Lecture de tes créneaux sur Ten'Up…") }; // 4.80.0 : squelette
+    if (!H.week) return { title: "Tes créneaux habituels", body: H.err ? tuPause({ err: H.err, at: H.errAt, act: "hbRetry", what: "la lecture de tes créneaux", redo: "la lecture" }) : '<div class="sk-flat" aria-hidden="true">' + skRows(3) + "</div>" + skMsg("Lecture de tes créneaux sur Ten'Up…") }; // 4.80.0 : squelette
     var ch = !T.weekSame(H.week, H.prof.week), rows = "";
     for (var wd = 1; wd <= 7; wd++) { var sl = H.week[wd] || [], c = !T.dzSame(sl, H.prof.week[wd] || []);
       rows += '<button class="dz-o" data-a="hbDay" data-v="' + wd + '"><span class="grow"><span class="t">' + hbDayName(wd) + '</span><span class="s">' + (sl.length ? esc(sl.map(dzSl).join(" · ")) : '<span class="hb-offt">Pas dispo</span>') + (c ? ' · <span class="hb-ch1">changé</span>' : "") + "</span></span>" + I.next + "</button>"; }
@@ -4472,6 +4478,22 @@
     return '<div class="vdl"><div class="vil"><i class="ring"></i><i class="dt" style="background:' + (eq ? "#A78BFA" : "var(--balle)") + ";" + (eq ? "top:12px;left:12px;border-radius:50%" : "top:10px;right:14px") + '"></i><i class="dt" style="background:' + (eq ? "var(--gazon)" : "#8FA8FF") + ";" + (eq ? "bottom:10px;right:16px" : "bottom:16px;left:6px;border-radius:50%") + '"></i>' +
       '<span class="ic" style="background:color-mix(in srgb,' + col + ' 26%,transparent);color:' + col + '">' + ic + "</span></div><b>" + esc(t) + "</b><p>" + esc(p) + "</p>" + (foot ? "<small>" + esc(foot.charAt(0).toUpperCase() + foot.slice(1)) + "</small>" : "") + "</div>";
   }
+  // 4.115.0 (Yann, 8/12, maquette validée) : Ten'Up en maintenance ou muet : notre propre écran, avec Ace, sans renvoi vers la page PAUSE de Ten'Up.
+  // Un seul composant pour tous les écrans qui dépendent de Ten'Up. o = { err, at, act, v, what : « la recherche de tournois », redo : « la recherche » }
+  function tuDownT(err) { return tuMaint(err) ? "Ten'Up fait une pause" : "Ten'Up ne répond pas"; }
+  function tuDownLine(err) { return tuDownT(err) + (tuMaint(err) ? " : le site de la Fédé est en maintenance. Réessaie dans un moment." : ". Réessaie dans un moment."); }
+  function tuPause(o) {
+    var mt = tuMaint(o.err);
+    return '<div class="vdl tu-pz" role="status"><div class="vil"><i class="ring"></i><i class="dt" style="background:var(--balle);top:10px;right:14px"></i><i class="dt" style="background:#8FA8FF;bottom:16px;left:6px;border-radius:50%"></i>' + coBall("tu-pz", "attend", "xl") + "</div>" +
+      "<b>" + tuDownT(o.err) + "</b><p>" + esc(mt ? "Le site de la Fédé est en maintenance : " + o.what + " revient avec lui." : "Le site de la Fédé ne répond pas pour l'instant, et " + o.what + " passe par lui.") + "</p>" +
+      '<p class="tu-say">« Pas de panique, rien n\'est perdu. Tes épreuves, tes matchs et tes chiffres restent dans Montée. Je relance ' + esc(o.redo) + " dès que tu reviens ici. »</p>" +
+      '<button class="go-pill tu-re" data-a="' + o.act + '"' + (o.v ? ' data-v="' + esc(o.v) + '"' : "") + ">" + TU_RE + "Réessayer</button>" + (o.at ? "<small>Dernier essai à " + hmTxt(new Date(o.at)) + "</small>" : "") + "</div>";
+  }
+  // Une liste déjà lue reste affichée : un bandeau le dit en tête
+  function tuPauseBar(o) {
+    return '<div class="tu-bn" role="status">' + coBall("tu-bn", "attend", "sm") + '<span class="grow"><b>' + tuDownT(o.err) + "</b><small>" + esc(o.lab) + '</small></span><button class="go-pill" data-a="' + o.act + '"' + (o.v ? ' data-v="' + esc(o.v) + '"' : "") + ' aria-label="Réessayer">' + TU_RE + "</button></div>";
+  }
+  var TU_RE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
   function teamsBlk() {
     if (!teamsOn()) return "";
     var L = myTeams(true).sort(function (a, b) { return (a.cloture ? 1 : 0) - (b.cloture ? 1 : 0) || (a.cloture ? (a.last < b.last ? 1 : -1) : tmOrdOn(a, b)); });
@@ -13330,7 +13352,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push((Dl.ok ? (m.dispoLim ? Dl.txt.replace(/^Modifiables/, "Tu peux encore les changer") : "Tu peux les changer d'ici") : Dl.txt).replace(/\.?$/, "."));
       if (D) { var days = [], d = E.parseDate(t.from), end = E.parseDate(t.to || t.from); while (d <= end && days.length < 21) { days.push(E.iso(d)); d = new Date(d.getTime() + 864e5); }
         XH += acCard("Tes dispos, jour par jour", days.map(function (iso) { var z = dzDay(t, D, iso); return acRow({ l: esc(dzDayName(iso)), s: z.amb ? "À vérifier sur Ten'Up" : z.slots.length ? esc(z.slots.map(dzSl).join(" · ")) : "Pas dispo", v: z.ex ? '<span class="hb-ch1">changé</span>' : "" }); }).join(""));
-      } else XH += acCard("", UI.dzErr ? '<p class="small">' + esc("Ten'Up : " + UI.dzErr) + "</p>" : skMsg("Je lis tes dispos sur Ten'Up…"));
+      } else XH += acCard("", UI.dzErr ? '<p class="small">' + esc(tuDownLine(UI.dzErr)) + "</p>" : skMsg("Je lis tes dispos sur Ten'Up…"));
       if (Dl.ok) F.push(["Changer mes dispos", null, "#/dispos/" + t.id]);
       return { a: A, x: XH, f: F, facts: [], mood: "concentree" };
     }
@@ -13338,7 +13360,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       hbLoad(); var H = UI.hb || {}; if (!S.hbSeen) { S.hbSeen = 1; save(); }
       A.push("Tes créneaux habituels servent pour <b>tous</b> tes tournois, sauf les jours que tu changes pour un tournoi.");
       XH += H.prof ? acCard("Ta semaine sur Ten'Up", [1, 2, 3, 4, 5, 6, 7].map(function (wd) { var sl = H.prof.week[wd] || []; return acRow({ l: esc(hbDayName(wd)), s: sl.length ? esc(sl.map(dzSl).join(" · ")) : "Pas dispo" }); }).join(""))
-        : acCard("", H.err ? '<p class="small">' + esc("Ten'Up : " + H.err) + "</p>" : skMsg("Je lis tes créneaux sur Ten'Up…"));
+        : acCard("", H.err ? '<p class="small">' + esc(tuDownLine(H.err)) + "</p>" : skMsg("Je lis tes créneaux sur Ten'Up…"));
       F.push(["Changer mes créneaux habituels", null, null, ["hb", ""]]);
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
@@ -28152,6 +28174,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (!b.amb && T.dzSame(nx, b.slots)) delete ed[d.iso]; else ed[d.iso] = nx; } // revenu à ce que Ten'Up a déjà : plus rien à envoyer pour ce jour
       UI.hbd = null; UI.sheet = null; render(); },
     // 4.10 : créneaux habituels (profil Ten'Up) et indispo d'un tournoi
+    tzRetry: function () { UI.tzErrAt = 0; tzSearch(true); render(); }, // 4.115.0 : « Réessayer » de l'écran de pause
+    dzRetry: function (el) { var t = (S.tours || []).filter(function (x) { return x.id === el.dataset.v; })[0]; UI.dzErrAt = 0; if (t && t.ins) dzLoad(t, true); render(); },
+    hbRetry: function () { if (UI.hb) UI.hb.errAt = 0; hbLoad(true); render(); },
     hbOpen: function () { if (!S.hbSeen) { S.hbSeen = 1; save(); } UI.hbd = null; UI.sheet = { k: "hb" }; hbLoad(!!(UI.hb && UI.hb.err)); render(); },
     hbDay: function (el) { UI.hbd = null; UI.sheet = { k: "hbd", v: el.dataset.v, back: "hb" };
       // 4.106.0 (Yann) : un groupe de jours de l'Agenda ouvre son 1er jour avec « Pareil pour » déjà coché sur les autres jours du groupe

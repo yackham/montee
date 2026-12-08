@@ -4024,6 +4024,16 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .vdl b { font-size: 20px; letter-spacing: -.01em; line-height: 1.2; }
 .vdl p { margin: 0; font-size: 14.5px; color: var(--muted); line-height: 1.45; }
 .vdl small { font-size: 12.5px; color: var(--muted); }
+/* 4.115.0 (Yann, 8/12) : Ten'Up en pause, notre écran (Ace dans le cercle de l'état vide) et le bandeau au-dessus d'une liste déjà lue */
+.tu-pz .vil { width: 132px; height: 132px; }
+.tu-pz .vil .cbl-b { position: absolute; inset: 22px; display: grid; place-items: center; }
+.tu-pz .tu-say { color: var(--ink); }
+.tu-pz .tu-re { margin-top: 8px; padding: 11px 22px; font-size: 15px; gap: 8px; }
+.tu-bn { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 20px; padding: 12px 14px; margin: 0 0 12px; }
+.tu-bn .cbl-b { flex: none; }
+.tu-bn b { display: block; font-size: 15px; }
+.tu-bn small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.tu-bn .go-pill { padding: 10px; }
 /* 3.50.4 : rencontres en deux lignes, ton impact */
 .tm-m { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .tm-j .eyebrow + .tm-m { border-top: 0; }
