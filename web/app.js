@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.116.0",
+    VERSION: "4.117.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6878,10 +6878,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try {
       var NX = svg('<path d="M9 6l6 6-6 6"/>', 2.4), cta = function (t, a, h, v) { zL = t; zA = ' data-a="' + a + '"' + (h ? ' data-h="' + esc(h) + '"' : "") + (v ? ' data-v="' + esc(v) + '"' : ""); return '<span class="hd-cta" role="button" data-a="' + a + '"' + (h ? ' data-h="' + esc(h) + '"' : "") + (v ? ' data-v="' + esc(v) + '"' : "") + ">" + t + NX + "</span>"; };
       // 4.105.0 (Yann, maquette validée le 5/12) : l'heure du match passée, la barre demande le score (la feuille « Ton résultat » de la poule ou du tour)
-      if (jm && jm.t && jm.k && progPast({ d: jm.d, time: jm.time })) {
+      if (jm && ((jm.t && jm.k) || (jm.pl && jm.pl.id && jm.time)) && progPast({ d: jm.d, time: jm.time })) { // 4.117 (Yann, 8/12) : aussi pour un match programmé (libre ou homologué), la saisie pré-remplie
         spK = { c: "var(--balle)", i: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>' };
         var jr2 = (String(jm.title || "").match(/ · (.+)$/) || [])[1] || "", jn2 = String(jm.title || "").replace(/ · .*/, "");
-        spH = '<span class="hd-k">Ton match' + (jm.time ? " de " + esc(coHour(jm.time)) : " d'aujourd'hui") + '</span><b class="hd-2">Ça a donné quoi ?</b><small><span class="hd-o">' + esc(jn2) + "</span>" + (jr2 ? '<span class="rk-tag">' + esc(jr2) + "</span>" : "") + "</small></span>" + cta("Score", "progScore", "", jm.t.id + "|" + jm.k + "|" + jm.i);
+        spH = '<span class="hd-k">Ton match' + (jm.time ? " de " + esc(coHour(jm.time)) : " d'aujourd'hui") + '</span><b class="hd-2">Ça a donné quoi ?</b><small><span class="hd-o">' + esc(jn2) + "</span>" + (jr2 ? '<span class="rk-tag">' + esc(jr2) + "</span>" : "") + "</small></span>" + cta("Score", "progScore", "", jm.t ? jm.t.id + "|" + jm.k + "|" + jm.i : "plan|" + jm.pl.id);
       } else if (jm) {
         var shN = function (n) { n = nameCase(n); return n.length > 18 ? n.replace(/^(\S)[^\s-]*(-(\S)[^\s-]*)?\s+/, function (z, a, b, c) { return a + "." + (c ? "-" + c + "." : "") + " "; }) : n; }, jt = shN(String(jm.title || "").replace(/ · .*/, "")); var jr = (String(jm.title || "").match(/ · (.+)$/) || [])[1] || "", jst = jm.st && /%$/.test(jm.st) ? jm.st.replace(" %", " %") + " de chances" : "";
         spK = { c: "var(--balle)", i: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>' };
@@ -11792,8 +11792,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (days > 10 || (S.cardSeen || {})[key]) return "";
     var P = cardPeriod("done"); if (!P.ms.length) return "";
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo;
-    return '<div class="card key card-home"><span class="eyebrow">' + (up || days < 1 ? "Le classement est sorti" : (function (m) { return "Ta carte " + (/^[aeiou]/.test(m) ? "d'" : "de ") + esc(m); })(P.month.split(" ")[0].toLowerCase())) + "</span>" + /* 4.99.1 : les jours suivants, la carte dit ce qu'elle est */ '<b style="font-size:20px;letter-spacing:-.02em">' + (up ? "Tu es " + esc(P.rankTo) + ". Bravo !" : P.month.split(" ")[0] + " : " + P.v + " V – " + P.d + " D") + "</b>" +
-      '<span class="small">Ta carte du mois est prête : partage-la en story.</span>' + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : up && E.idx(T.normRank(P.rankTo)) > E.idx(T.normRank(P.rankFrom)) ? jkY("monte", key) : "") + '<div class="btn-pair"><button class="btn soft small" data-a="cardHide" data-v="' + key + '">Plus tard</button><button class="btn primary small" data-a="goCarte">Voir ma carte</button></div></div>';
+    return '<div class="card key card-home km2"><span class="eyebrow">' + (up || days < 1 ? "Le classement est sorti" : (function (m) { return "Ta carte " + (/^[aeiou]/.test(m) ? "d'" : "de ") + esc(m); })(P.month.split(" ")[0].toLowerCase())) + "</span>" + /* 4.99.1 : les jours suivants, la carte dit ce qu'elle est */ /* 4.117 (Yann 8/12, carte « fade ») : le bilan en grand, la suite V/D du mois, partager en pastille */ (up ? '<b style="font-size:20px;letter-spacing:-.02em">Tu es ' + esc(P.rankTo) + ". Bravo !</b>" : "") +
+      '<span class="km2-big"><b>' + P.v + " V – " + P.d + ' D</b><span class="small">' + plural(P.ms.length, "match", "matchs") + (P.perfs ? " · " + plural(P.perfs, "perf", "perfs") + (P.perfs === 1 && P.best != null ? " à " + esc(lab(P.best)) : "") : "") + "</span></span>" +
+      '<span class="km2-sq">' + P.ms.slice(-10).map(function (m) { return '<i class="' + m.result + '">' + m.result + "</i>"; }).join("") + "</span>" + (P.rankFrom && P.rankTo && P.rankFrom === P.rankTo ? jkY("reste", key) : up && E.idx(T.normRank(P.rankTo)) > E.idx(T.normRank(P.rankFrom)) ? jkY("monte", key) : "") + '<div class="km2-ft"><button class="linkbtn" data-a="cardHide" data-v="' + key + '" style="padding:0;min-height:0">Plus tard</button><button class="go-pill" data-a="goCarte">Voir et partager ma carte ›</button></div></div>';
   }
 
   // ---------- Ta charge de jeu : trop, ou pas assez, avant ton prochain match ----------
@@ -14690,7 +14691,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="kv"><span>Défaites un échelon en dessous (I)</span><b>' + b.I + "</b></div>" +
       '<div class="kv"><span>Défaites deux échelons ou plus en dessous (G)</span><b>' + b.G + "</b></div>" +
       '<div class="kv"><span>V − E − 2I − 5G</span><b>' + b.ve + "</b></div>" +
-      '<div class="kv"><span>Victoires prises en compte</span><b>' + b.n + "</b></div>" +
+      // 4.117 (P5, Yann 8/12) : d'où vient le nombre de victoires, dit en clair
+      '<div class="kv" style="flex-wrap:wrap"><span>Victoires prises en compte</span><b>' + b.n + '</b><span class="small" style="flex-basis:100%;margin-top:2px">' + b.nBase + " de base à " + esc(b.label) + ", " + (b.nAdj > 0 ? "+" : b.nAdj < 0 ? "−" : "+") + Math.abs(b.nAdj) + " avec un V − E − 2I − 5G de " + (b.ve < 0 ? "−" + (-b.ve) : b.ve) + (b.n !== b.nBase + b.nAdj ? " (jamais moins de 0)" : "") + " (barème FFT).</span></div>" +
       (b.extra.length ? '<div class="kv"><span>Victoires hors quota</span><b>' + b.extra.length + "</b></div>" : "") + "</div>";
     return s;
   }
@@ -17016,16 +17018,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var B = {};
     if (c.proj.status !== "top") {
       // 3.40 : la courbe utilise aussi les matchs des saisons passées ; un point dont les 12 mois ne sont pas tous connus est marqué
-      var h = bilanHist(c, target, cur);
+      // 4.117 (Yann, 8/12 : « si on risque de descendre, pas la peine de viser la montée ») : en risque de descente, le bilan pour RESTER, comme l'accueil et Points à défendre
+      var keepB = c.proj.status === "descente" && !c.proj.kept && cur > 0, bT = keepB ? cur : target;
+      var h = bilanHist(c, bT, cur);
       var partN = h.filter(function (p) { return p.partial; }).length;
       // 3.39 : chiffre en grand, barre vers la norme, courbe compacte, une seule ligne pour la sortie ; les explications dans ⓘ
       var hl = h[h.length - 1], miss = Math.max(0, hl.norme - hl.total), pc = Math.min(100, Math.round(hl.total * 100 / Math.max(1, hl.norme)));
-      B.bilan = '<div class="card chart bl2"><span class="bl2-h"><span class="eyebrow">Ton bilan pour ' + esc(lab(target)) + '</span><button class="bl2-i" data-a="bilanInfo" aria-label="Comment lire cette courbe">ⓘ</button></span>' +
+      B.bilan = '<div class="card chart bl2"><span class="bl2-h"><span class="eyebrow">Ton bilan pour ' + (keepB ? "rester " : "") + esc(lab(bT)) + '</span><button class="bl2-i" data-a="bilanInfo" aria-label="Comment lire cette courbe">ⓘ</button></span>' +
         '<span class="bl2-v"><b>' + hl.total + "</b><span>/ " + hl.norme + " pts</span><em>" + (miss ? "il manque " + miss : "norme atteinte") + "</em></span>" +
         '<span class="bl2-bar"><i style="width:' + pc + '%"></i></span>' + lineChart(h) +
         (partN ? '<span class="small bl2-note">En gris : Montée n\'a pas tous tes matchs des 12 mois avant ' + (partN > 1 ? "ces sorties" : "cette sortie") + " (avant " + esc(fdate(h.first)) + ") : le bilan y est sous-estimé.</span>" : "") +
-        (UI.bilanInfo ? '<span class="small bl2-note">Chaque point : ton bilan à cette sortie, sur les 12 mois glissants avant elle. Pointillés : la norme pour être ' + lab(target) + " (" + h[0].norme + " pts). Dernier point : projection pour la prochaine sortie. Touche un point pour voir une autre sortie.</span>" : "") + "</div>";
-      UI._hist = { h: h, target: target, cur: cur };
+        (UI.bilanInfo ? '<span class="small bl2-note">Chaque point : ton bilan à cette sortie, sur les 12 mois glissants avant elle. Pointillés : la norme pour ' + (keepB ? "rester " : "être ") + lab(bT) + " (" + h[0].norme + " pts). Dernier point : projection pour la prochaine sortie. Touche un point pour voir une autre sortie.</span>" : "") + "</div>";
+      UI._hist = { h: h, target: bT, cur: cur };
     }
     // contre qui
     var win = c.proj.matches || [], byRank = {};
@@ -19675,11 +19679,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.2 (Yann : « triste », maquette validée le 23/11/2026) : la séance elle-même, en compact (vignette, déroulé, 2 exercices clés, défi)
         var kb = P.blocks.filter(function (b) { return b.k === "ax" || b.k === "game"; }).slice(0, 2), dfb = P.blocks.filter(function (b) { return b.df && b.df.t; })[0];
         var hm = function (m) { m = Math.round(m || 0); return Math.floor(m / 60) + ":" + ("0" + (m % 60)).slice(-2); };
+        // 4.117 (P2, Yann 8/12 : séance et « Avant ton match » faisaient doublon) : la séance qui tombe avant le match le dit, la carte 4 s'efface
+        var sqDay = sl ? E.iso(today()) : nx ? nx.d : null, plM = plans().filter(function (x) { return dGap(x.day) >= 0 && dGap(x.day) <= 7 && x.name; })[0];
+        if (plM && sqDay && sqDay < plM.day) var sqFor = plM;
         cards.push('<a class="tcar-c sq-c" href="#/seance"><span class="eyebrow id-pill c-dur">' + svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>', 2) + (when ? esc(when.charAt(0).toUpperCase() + when.slice(1)) : "Prochaine séance") + " · " + esc(fmtDur(P.min)) + "</span>" +
           '<span class="sq-top"><b class="tcar-t">' + esc(P.title) + '</b><span class="sq-vig" aria-hidden="true">' + sjVig(P) + "</span></span>" +
           '<span class="sq-bar" aria-hidden="true">' + P.blocks.map(function (b) { return '<i style="flex:' + (b.min || 1) + ";background:" + (b.cat === "cor" ? "var(--muted)" : gcol(b.cat)) + '"></i>'; }).join("") + "</span>" +
           '<span class="sq-l">' + kb.map(function (b) { return '<span class="sq-r"><time>' + hm(b.at) + '</time><i style="color:' + gcol(b.cat) + '"></i><b>' + esc(b.t) + "</b><small>" + b.min + " min</small></span>"; }).join("") + "</span>" +
-          (dfb ? '<span class="sq-df">' + tball(15) + "<span><b>Défi</b> : " + esc(dfb.df.t.replace(/\.$/, "")) + '</span><span class="sq-go">' + I.next + "</span></span>" : '<span class="sq-df"><span>' + esc(plural(P.blocks.length, "étape")) + '</span><span class="sq-go">' + I.next + "</span></span>") + "</a>");
+          (sqFor ? '<span class="sq-df">' + tball(15) + "<span><b>Pour " + esc(dayLab(sqFor.day)) + "</b> : contre " + esc(sqFor.name) + '</span><span class="sq-go">' + I.next + "</span></span>" : dfb ? '<span class="sq-df">' + tball(15) + "<span><b>Défi</b> : " + esc(dfb.df.t.replace(/\.$/, "")) + '</span><span class="sq-go">' + I.next + "</span></span>" : '<span class="sq-df"><span>' + esc(plural(P.blocks.length, "étape")) + '</span><span class="sq-go">' + I.next + "</span></span>") + "</a>");
       } else cards.push('<div class="tcar-c tcar-new"><span class="eyebrow">Pas de séance prévue</span><b class="tcar-t">Crée ta séance en 20 secondes</b><span class="small">Durée, avec qui, ce que tu veux bosser : Montée la prépare' + (S.chantier ? " avec ton chantier dedans" : "") + '.</span><button class="btn primary" data-a="sheet" data-k="sjSet" data-v="1">Créer une séance</button></div>');
     } catch (e) {}
     // 2. ton chantier
@@ -19694,7 +19701,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4. avant ton match (dans les 7 jours)
     try {
       var pl = plans().filter(function (x) { return dGap(x.day) >= 0 && dGap(x.day) <= 7 && x.name; })[0];
-      if (pl) {
+      if (pl && !sqFor) {
         var wc = watchCoach(pl.name), A2 = sjAxes().ids.slice(0, 2), bn = wc.fd > wc.fv && wc.fd >= 2;
         var plan = (wc.plan || []).slice(0, 2).map(function (x) { return x.t.replace(/\.$/, ""); }).join(", ").toLowerCase();
         cards.push('<div class="tcar-c"><span class="eyebrow">Avant ton match · ' + esc(dayLab(pl.day)) + '</span><b class="tcar-t">Contre ' + esc(pl.name) + (pl.rank ? " (" + esc(pl.rank) + ")" : "") + (bn ? ", ta bête noire" : "") + "</b>" +
