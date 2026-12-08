@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.124.0",
+    VERSION: "4.125.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6810,7 +6810,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var best = v.filter(function (m) { return E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
     return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return isPerf(m, cur); }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
   }
-  // 4.124.0 (Yann, maquette du 8/12 validée ; avis forum « trop d'infos à la 1re ouverture ») : « Tes premiers pas » sous les anneaux, 7 jours après l'arrivée.
+  // 4.125.0 (Yann, maquette du 8/12 validée ; avis forum « trop d'infos à la 1re ouverture ») : « Tes premiers pas » sous les anneaux, 7 jours après l'arrivée.
   // 4 tuiles vers des écrans qui existent (Points à défendre, ta saison, ton plan de montée, ta routine) ; une tuile touchée prend une coche, la rangée part quand tout est vu.
   function fpasList(c) {
     var L = [], p = c.proj, cur = c.cur < 0 ? 0 : c.cur;
@@ -7086,7 +7086,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var chL = ""; try { chL = chancesLine(c); } catch (e) { chL = ""; }
       if (xl || chL) { condH = condH ? condH.replace(/<\/span>$/, xl + chL + "</span>") : '<span class="h3-cond">' + xl + chL + "</span>"; B.drops = ""; if (chL) chT = ""; }
     }
-    s = s.replace("<!--COND-->", freshStart() ? "" : condH); B.conditions = ""; // 4.124.0 (maquette 1er jour) : tant que rien n'est annoté, les conditions restent dans « Le détail »
+    s = s.replace("<!--COND-->", freshStart() ? "" : condH); B.conditions = ""; // 4.125.0 (maquette 1er jour) : tant que rien n'est annoté, les conditions restent dans « Le détail »
     B.tiles = cl3 || B.official || chT ? '<h2 class="h3sec">Ton classement</h2>' + cl3 + chT + (B.official || "") : ""; B.official = "";
     var sm3 = semaineHtml(); B.semaine = sm3 ? '<h2 class="h3sec">Cette semaine</h2>' + sm3 : "";
 
@@ -22198,7 +22198,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="d3-foot"><a class="d3-pill" href="#/projection">Comment monter ' + esc(L) + " ›</a></div>" +
       '<span class="small">Touche un mois pour le détail.</span></div></div></div>';
   }
-  function defendPts(c) { var b0 = c.proj.here; return withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); } // 4.124.0 : la même série pour la carte et la tuile « Tes premiers pas »
+  function defendPts(c) { var b0 = c.proj.here; return withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); } // 4.125.0 : la même série pour la carte et la tuile « Tes premiers pas »
   function defendHtml(c) {
     var p = c.proj; if (p.status === "top" || c.cur < 0) return "";
     // Points à défendre = pour GARDER ton classement actuel (bilan à ton échelon, pas à l'échelon visé)

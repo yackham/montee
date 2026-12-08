@@ -9282,7 +9282,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .sjb-dev span { flex: 1; text-align: left; color: var(--muted); } .sjb-dev svg { width: 18px; height: 18px; }
 .sjb-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 99px; border: 0; background: var(--balle); color: var(--on-balle); font: 800 19px/1 var(--font); cursor: pointer; box-shadow: 0 10px 28px rgba(0, 0, 0, .22); }
 .sjb-go svg { width: 20px; height: 20px; }
-/* 4.124.0 (Yann, maquette du 8/12) : « Tes premiers pas », 7 jours après l'arrivée : tuiles en carrousel, icône au trait dans sa pastille teintée, grand chiffre */
+/* 4.125.0 (Yann, maquette du 8/12) : « Tes premiers pas », 7 jours après l'arrivée : tuiles en carrousel, icône au trait dans sa pastille teintée, grand chiffre */
 .fpas-w { display: flex; flex-direction: column; gap: 10px; }
 .fpas-hd { display: flex; justify-content: space-between; align-items: baseline; }
 .fpas-hd .h3sec { margin: 0; }
