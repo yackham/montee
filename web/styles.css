@@ -8865,6 +8865,10 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.107.1 (Yann, 6/12 : « trop de gras, moins lisible que Bevel ») : texte des conseils sans gras, un ton sous l'encre ; dans la feuille, une carte par conseil */
 .ahc-p { display: block; color: color-mix(in srgb, var(--ink) 80%, transparent); font-size: 15px; line-height: 1.5; margin-top: 8px; }
 .ahc-p em, .ahc-p b { font-style: normal; font-weight: 400; color: inherit; }
+/* 4.118 (audit G1) : le fil rouge du mois, où il en est sur les 3 derniers matchs */
+.ahc-bar { display: block; margin-top: 10px; }
+.ahc-bar i { display: inline-block; width: 28px; height: 5px; margin-right: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.ahc-bar i.on { background: var(--fc); }
 .ahc-f > span:first-child { font-weight: 600; }
 .ahc-l .ahc-f > span:first-child { color: color-mix(in srgb, var(--fc) 50%, var(--ink)); } /* 4.107.2 : sur la carte en relief de la feuille, AA en Moquette */
 .kp-enc.ahc-l { background: none; padding: 0; }

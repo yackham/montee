@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.117.0",
+    VERSION: "4.118.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14143,6 +14143,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Rien de neuf à calculer : ton chantier de tête (cxMindTop), ton objectif suivi (cxMem), ton dernier match à la montre (anAceKey), ta routine (rtOf).
   // Pas de balle d'Ace dans la carte : il est déjà en haut de l'accueil (une fois par écran). Rien qui redise l'accueil (prochain match, points, sortie).
   function ahEm(t) { return t.replace(/(\d+ ?%|\d+ (?:de tes|fois sur|sur) \d+)/g, "<em>$1</em>"); }
+  // 4.118 (audit G1, Yann « ah top ça » 8/12) : le fil rouge du mois. Le chantier suivi (chOf, le même que la fiche du match,
+  // le débrief et Ton lundi) passe en tête des conseils du jour, avec où il en est ; les autres petites cartes tournent comme avant.
+  function filRouge() { // un seul choix : aceCh (chantier suivi, sinon la leçon du dernier match), le même que l'écran d'Ace et Ton lundi
+    var A = null; try { A = aceCh(); } catch (e) {} if (!A || !A.goal) return null;
+    var C = null; try { C = chOf(A.m); } catch (e) {} var track = C && !C.done && C.id === A.id;
+    var done = C && C.done && C.c.t !== A.t ? C.c.t : "";
+    return { id: A.id, t: CH[A.id] ? CH[A.id].t : A.t, g: A.goal, ok: track ? C.ok : null, done: done, from: track ? C.from : A.m.date, m: A.m, fresh: !track };
+  }
+  function filRougeItem(nm) {
+    var F = filRouge(); if (!F) return null;
+    var g = nm ? dGap(nm.d) : -1, j = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : g > 1 ? cap1(JOURS[E.parseDate(nm.d).getDay()]) : "";
+    var who = nm && nm.name && !isAnon(nm.name) ? " contre " + esc(nameCase(nm.name)) : "";
+    var d = F.done ? esc(F.done) + " : tenu 3 matchs de suite, chantier réussi. Ton nouveau fil rouge, objectif : " + esc(F.g.l) + "."
+      : F.fresh ? "Ce que ton dernier match demande de travailler. Objectif : " + esc(F.g.l) + "."
+      : "Ton chantier du moment. Objectif : " + esc(F.g.l) + ". Tenu " + plural(F.ok, "match", "matchs") + " sur 3.";
+    return { k: "Ton fil rouge", h: F.t, t: F.t, fil: F.ok, d: d + (j ? " " + j + who + " : tu le gardes en tête dès le 1er jeu." : ""),
+      j: F.done || F.fresh ? "nouveau" : "depuis le " + fdate(F.from).replace(/ \d{4}$/, "").replace(/\.$/, ""), v: "sheet:chx:" + F.m.id };
+  }
   function ahList(c) {
     var L = [], nm = null, t = null; try { nm = coUpMatches(7)[0]; } catch (e) {} try { t = cxMindTop(c); } catch (e) {}
     if (t) { var g = nm ? dGap(nm.d) : -1, j = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : g > 1 ? cap1(JOURS[E.parseDate(nm.d).getDay()]) : "";
@@ -14159,9 +14177,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.106.4 (Yann, 6/12, maquette B « façon Bevel ») : icône teintée de la famille + titre court sur une ligne, la consigne ouvre le texte en gras,
   // la famille (et le jour) en couleur dans le pied. Une couleur par famille : ta tête et ta routine = bleu de la courbe Mental, ton dernier match = celui de Forme.
   var AHC_F = { "Ta tête": ["bl", '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'], "Ton objectif": ["ok", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'],
-    "Ton dernier match": ["fo", '<path d="M4 18l5-6 4 3 7-9"/>'], "Ta routine": ["bl", '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'] };
+    "Ton fil rouge": ["ok", '<path d="M4 12h4l3-7 4 14 3-7h2"/>'], "Ton dernier match": ["fo", '<path d="M4 18l5-6 4 3 7-9"/>'], "Ta routine": ["bl", '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'] };
   function ahItem(x) { var f = AHC_F[x.k] || AHC_F["Ta tête"], lead = x.h && x.h !== x.t && x.t.toLowerCase().indexOf(x.h.toLowerCase()) !== 0 ? esc(cap1(x.t)) + ". " : ""; // 4.107.1 (Yann, 6/12) : sans gras, et pas de consigne qui redit le titre
-    return '<button class="ahc-i f-' + f[0] + '" data-a="ahGo" data-v="' + esc(x.v) + '"><span class="ahc-h"><span class="ahc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + f[1] + "</svg></span><b>" + esc(x.h || x.t) + "</b></span><span class=\"ahc-p\">" + lead + x.d + '</span><span class="ahc-f"><span>' + esc(x.k) + (x.j ? " · " + esc(lc1(x.j)) : "") + '</span><span class="ahc-go" aria-hidden="true">' + I.next + "</span></span></button>"; }
+    return '<button class="ahc-i f-' + f[0] + '" data-a="ahGo" data-v="' + esc(x.v) + '"><span class="ahc-h"><span class="ahc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + f[1] + "</svg></span><b>" + esc(x.h || x.t) + "</b></span><span class=\"ahc-p\">" + lead + x.d + '</span>' + (x.fil != null ? '<span class="ahc-bar" aria-label="' + x.fil + ' sur 3">' + [0, 1, 2].map(function (i) { return "<i" + (i < x.fil ? ' class="on"' : "") + "></i>"; }).join("") + "</span>" : "") + '<span class="ahc-f"><span>' + esc(x.k) + (x.j ? " · " + esc(lc1(x.j)) : "") + '</span><span class="ahc-go" aria-hidden="true">' + I.next + "</span></span></button>"; }
   // 4.110.0 (Yann, 7/12 : « que ce soit pas redondant », et il garde les petites cartes de conseil jour après jour) : le conseil mis en tête
   // est noté (S.aceSaid, 14 jours) ; le lendemain, s'il n'a pas changé, un autre passe devant. Le même toute la journée.
   function ahKey(x) { return String(x.k || "") + "|" + String(x.t || "").slice(0, 60); }
@@ -14172,13 +14190,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var out = fresh.concat(old); if (out[0] && A[ahKey(out[0])] !== td) { A[ahKey(out[0])] = td; save(); }
     return out;
   }
+  function ahAll(c) { var L = []; try { L = ahOrder(ahList(c)); } catch (e) {} var fr = null; try { var nm = coUpMatches(7)[0]; fr = filRougeItem(nm); } catch (e) {} return fr ? [fr].concat(L) : L; } // le fil rouge reste en tête
   function ahHome(c) {
-    var L = []; try { L = ahOrder(ahList(c)); } catch (e) {} if (!L.length) return "";
+    var L = ahAll(c); if (!L.length) return "";
     var n = L.length - 1;
     return '<div class="ahc-w' + (n ? " pile" : "") + '"><div class="card ahc">' + ahItem(L[0]) + "</div>" + (n ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (n > 1 ? n + " autres conseils" : "Un autre conseil") + " aujourd'hui</button>" : "") + "</div>";
   }
   var DET_AHD = function () {
-    var L = ahOrder(ahList(ctx())), td = today();
+    var L = ahAll(ctx()), td = today();
     return { title: dN(td) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][td.getMonth()], sub: "Tes conseils d'Ace · " + L.length,
       body: '<div class="kp-enc ahc-l">' + L.map(ahItem).join("") + '</div><p class="small ahc-n">Ils changent avec tes matchs : un nouveau match compté à la montre, un objectif tenu, et la liste bouge.</p>' };
   };
@@ -16503,12 +16522,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var L = [], cp = null, ch = null, nx = null, lc = function (t) { return t.charAt(0).toLowerCase() + t.slice(1); };
     try { cp = capData(d.c); } catch (e) {}
     try { var hh = wpHist(null, 8); ch = hh.length ? chOf(hh[hh.length - 1]) : null; if (ch) ch.m = hh[hh.length - 1]; } catch (e) {}
+    var FRa = null; try { FRa = filRouge(); } catch (e) {} var frG = FRa ? FRa.g : null, frD = FRa ? WP_DRILL[FRa.id] : null; // 4.118 (audit G1) : l'objectif et l'exercice = le fil rouge, le même partout
     try { nx = nextMatch(); } catch (e) {}
     var capW = cp && !cp.done ? "Ton cap : " + plural(cp.n - cp.won.length, "victoire") + " contre des " + lab(cp.lvl) + " ou mieux avant le " + fdate(cp.by).replace(/ \d{4}$/, "") : "";
     if (nx && dGap(nx.day) <= 7) {
       var w1 = []; if (nx.p != null) w1.push("Tes chances contre lui : " + nx.p + " %, le même calcul que sur sa fiche");
       if (nx.rank) w1.push("Il est classé " + nx.rank);
-      if (ch && ch.goal) w1.push("Ton objectif dans ce match : " + ch.goal.l);
+      if (frG) w1.push("Ton objectif dans ce match : " + frG.l);
       L.push({ k: "match", h: "Prépare ton match contre " + nx.name + ", " + nx.when + ".", s: "Ton plan contre lui est prêt sur sa fiche.", w: w1, go: '<a class="btn balle" href="#/joueur/' + esc(nx.id) + '">Voir son plan</a>' });
     }
     var path = null; // 4.113 (2e passe, 8/12) : avant, « Va chercher ta victoire… Trouve un tournoi » alors que deux matchs programmés suffisaient
@@ -16552,8 +16572,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.73.2 (Yann, 2/12 : boutons écrasés, « Autre chose » sortait de la carte) : la paire de boutons commune .btn-pair, le principal à droite
     s += '<div class="btn-pair">' + x.go.replace('class="btn balle"', 'class="btn balle small"') + (L.length > 1 ? '<button class="btn soft small" data-a="npNext">Autre chose</button>' : "") + "</div>";
     var ap = [];
-    if (ch && ch.drill && x.k !== "drill") ap.push(["y", "Cette semaine", ch.drill[0] + ", à l'entraînement"]);
-    if (ch && ch.goal) ap.push(["n", x.k === "match" ? "Au match" : "Au prochain match", ch.goal.l]);
+    if (frD && x.k !== "drill") ap.push(["y", "Cette semaine", frD[0] + ", à l'entraînement"]);
+    if (frG) ap.push(["n", x.k === "match" ? "Au match" : "Au prochain match", frG.l]);
     if (ap.length) s += '<div class="npp-ap"><span class="npp-k">Et après</span>' + ap.map(function (a) { return '<div class="npp-i"><span class="wpt ' + a[0] + '">' + a[1] + "</span><span>" + esc(cap1(a[2])) + "</span></div>"; }).join("") + "</div>";
     return s + "</div>";
   }
@@ -20557,10 +20577,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="kw-say">' + coBall("wy:" + m.id, won ? "joie" : "reflexion", "sm") + "<p>" + verdict + "</p></div>";
     if (D.good.length) s += enc(won ? "Ce qui t'a fait gagner" : "Tes points forts", D.good.length, "g", rows(D.good));
     if (D.bad.length) s += enc(won ? "À surveiller" : "Ce qui t'a coûté", D.bad.length, "r", rows(D.bad));
+    // 4.118 (audit G1, fil rouge) : le chantier suivi juge le match ; l'objectif du prochain match = celui du chantier (comme les conseils du jour)
+    var FC = null; try { var C0 = chOf(m), G0 = C0 && !C0.done && WP_GOAL[C0.id], A0 = G0 && G0.of(W.P); if (A0) FC = { C: C0, g: G0, a: A0 }; } catch (e) {}
+    if (B && FC) { B = Object.assign({}, B, { chk: null, goal: FC.g, fc: FC }); }
+    else if (B) { var FR0 = null; try { FR0 = filRouge(); } catch (e) {} if (FR0 && FR0.m === m && FR0.g) B = Object.assign({}, B, { goal: FR0.g }); } // l'objectif du prochain match = le fil rouge, partout le même
     if (B && (B.drill || B.goal || B.chk)) {
       var w = "";
+      if (B.fc) w += '<div class="dbf-ck"><span class="wpt ' + (B.fc.a.ok ? "g" : "") + '">Ton chantier</span><p>' + esc(B.fc.C.c.t) + ". Objectif : " + esc(B.fc.g.l) + ". Ce match : " + esc(B.fc.a.v) + (B.fc.a.ok ? ", tenu." : ", pas encore.") + "</p></div>";
+      if (B.fc && B.drill && B.fix && B.fix.id !== B.fc.C.id) B = Object.assign({}, B, { drill: [B.drill[0], B.drill[1]], keepCh: 1 });
       if (B.chk) w += '<div class="dbf-ck"><span class="wpt ' + (B.chk.ok ? "g" : "") + '">' + (B.chk.ok ? "Objectif tenu" : "Objectif pas encore") + "</span><p>Au match d'avant : " + esc(B.chk.g.l) + ". Cette fois : " + esc(B.chk.a.v) + ".</p></div>";
-      if (B.drill) w += '<div class="dbf-w"><p><b>' + esc(B.drill[0]) + ".</b> " + esc(B.drill[1]) + "</p>" + (B.mind ? '<p class="dbf-m"><b>Dans la tête :</b> ' + esc(lc1(B.mind.t)) + "</p>" : "") + "</div>";
+      if (B.drill) w += '<div class="dbf-w"><p>' + (B.keepCh ? "<b>On garde le même chantier.</b> Ce match ajoute un point : " + esc(lc1(B.fix.t.replace(/\.$/, ""))) + ". " + esc(B.drill[0]) + " : " + esc(lc1(B.drill[1])) : "<b>" + esc(B.drill[0]) + ".</b> " + esc(B.drill[1])) + "</p>" + (B.mind ? '<p class="dbf-m"><b>Dans la tête :</b> ' + esc(lc1(B.mind.t)) + "</p>" : "") + "</div>";
       if (B.goal) w += '<div class="dbf-ob"><span>Ton objectif au prochain match<b>' + esc(cap1(B.goal.l)) + "</b></span><i>Relu à ta montre</i></div>";
       s += '<div class="kp-enc dbf-enc"><div class="kp-eh"><span>À travailler</span><span class="wpt y">Cette semaine</span></div>' + w + "</div>";
     }
@@ -23964,7 +23990,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (o.pl || nV >= 3 || dGap(o.d) !== 1) return; // les matchs prévus : rappel de schedulePlanNotif
       var d = E.parseDate(o.d); if (!d) return; var eve = new Date(d.getTime()); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0); if (eve <= now) return;
       var D = departOf(o), line = ""; try { line = aceStakeLine(o); } catch (e) {}
-      var mo = aceMemoOf(o.name), body = [mo ? "À retenir : " + mo.one + "." : "", line, D ? "Départ vers " + hmTxt(D.dep) + " pour être là " + DEP_SUR_PLACE + " min avant." : !o.time ? "Ton heure n'est pas encore fixée : regarde ta convocation." : ""].filter(Boolean).join(" ") || "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face.";
+      var FR = null; try { FR = filRouge(); } catch (e) {} // 4.118 (audit G1) : la veille, le même fil rouge que les conseils du jour et le débrief
+      var mo = aceMemoOf(o.name), body = [FR ? "Ton fil rouge : " + FR.g.l + "." : "", mo && !FR ? "À retenir : " + mo.one + "." : "", line, D ? "Départ vers " + hmTxt(D.dep) + " pour être là " + DEP_SUR_PLACE + " min avant." : !o.time ? "Ton heure n'est pas encore fixée : regarde ta convocation." : ""].filter(Boolean).join(" ") || "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face.";
       list.push({ id: 2410 + nV, title: "Demain" + (coHour(o.time) ? " " + coHour(o.time) : "") + " contre " + who(o), body: body, schedule: { at: eve }, extra: url(o) }); nV++;
     });
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
@@ -27385,7 +27412,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     aceAtt: function (el) { var p = String(el.dataset.v || "").split(":"), n = parseInt(p.pop(), 10), id = p.join(":"), m = S.matches.filter(function (x) { return x.id === id; })[0];
       if (!m || !(n >= 1 && n <= 5)) return; if (m.att === n) delete m.att; else m.att = n; save(); haptic("light"); aceRtRender(); },
     aceRtOk: function () { var R = rtDraft(); R.ok = E.iso(today()); S.aceRt = R; save(); haptic("success"); try { watchSync(); } catch (e) {} aceRtRender(); },
-    ahGo: function (el) { var v = el.dataset.v || ""; UI.sheet = null; if (v.charAt(0) === "?") askGo(v.slice(1)); else { aceAsk(v); render(); } haptic("light"); }, // 4.100.0 : un conseil du jour, de l'accueil ou de sa feuille
+    ahGo: function (el) { var v = el.dataset.v || ""; UI.sheet = null; if (v.indexOf("sheet:") === 0) { var p = v.split(":"); UI.sheet = { k: p[1], v: p.slice(2).join(":") }; render(); } else if (v.charAt(0) === "?") askGo(v.slice(1)); else { aceAsk(v); render(); } haptic("light"); }, // 4.100.0 : un conseil du jour, de l'accueil ou de sa feuille
     cxAsk: function (el) { UI.sheet = null; askGo(el.dataset.v || ""); }, // 4.50.0 : depuis la feuille des 18 moments // 4.45.0 : une question d'exemple, posée comme si tu l'avais tapée
     aceMail: function (el) { var t = (UI.aceAsks || {})[el.dataset.v] || ""; if (!t) return; window.open("mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Une question pour Ace") + "&body=" + encodeURIComponent(t), "_system"); },
     aceClose: function () { UI.ace = null; UI.aceT = null; render(); }, // 4.21 : le ✕ de la bulle « Continuer avec Ace » finit la conversation
