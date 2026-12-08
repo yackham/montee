@@ -21,7 +21,7 @@ on:
         type: choice
         options: [defaut, tout, ios, android]
       app:
-        description: "montee ou vitre (Vitre : bêta iPhone seulement pour l'instant)"
+        description: "montee ou vitre (Vitre : bêta seulement, iPhone et/ou Android)"
         required: true
         default: montee
         type: choice
@@ -50,7 +50,7 @@ jobs:
           CODEMAGIC_TOKEN: ${{ secrets.CODEMAGIC_TOKEN }}
           QUOI: ${{ github.event.action || inputs.quoi }}
           PLATEFORMES: ${{ github.event.client_payload.plateformes || inputs.plateformes || 'defaut' }}
-          # Même compte Codemagic et même jeton pour les apps du studio (Vitre : app « vitre » dans Codemagic, workflow ios-testflight)
+          # Même compte Codemagic et même jeton pour les apps du studio (Vitre : app « vitre » dans Codemagic, workflows ios-testflight et android-beta)
           CODEMAGIC_REPO: ${{ github.event.client_payload.app || inputs.app || 'montee' }}
         run: |
           case "$CODEMAGIC_REPO" in montee|vitre) ;; *) echo "App inconnue : $CODEMAGIC_REPO"; exit 1;; esac
