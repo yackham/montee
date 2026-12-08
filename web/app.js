@@ -14940,7 +14940,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (mk !== cm) { cm = mk; o += '<h2 class="sz-mh">' + mk.replace(/^./, function (x) { return x.toUpperCase(); }) + "</h2>"; }
         if (g) { o += tgHtml(g).replace('<div class="card tg old"', '<div class="card tg"'); return; }
         if (m.dbl || m._dbl) { o += dRow(m); return; }
-        o += '<a class="row" href="#/match/' + esc(m.id) + '" style="background:var(--card);border-radius:20px"><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + esc(nameCase(m.opp) || "Adversaire") + '</span><span class="s">' + rkTagOf(m) + (m.oppRank ? " · " : "") + esc([fdate(m.date), msbHtml(m) ? "" : m.score].filter(Boolean).join(" · ")) + "</span>" + (m.note ? '<span class="tag">Raconté</span>' : "") + "</span>" + msbHtml(m) + "</a>";
+        o += mItemHtml(m, "background:var(--card);border-radius:20px");
       });
       old = sv; return o;
     };
@@ -17437,6 +17437,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (max && t.length > max) t = t.slice(0, max - 2).replace(/\s+\S*$/, "") + "…";
     return '<span class="fx-note">' + NOTE_Q + "<span>" + esc(t) + "</span></span>";
   }
+  // 4.114.3 (Yann, 8/12 : « réutilise les composants ») : LA ligne de match d'Activité (pastille V/D, nom, balle + classement · date, score en grille).
+  // Une seule écriture : Activité (matchs plus anciens) et la feuille « Une semaine de repos ». Sans style = à plat (dans un encart).
+  function mItemHtml(m, st) {
+    return '<a class="row m-it" href="#/match/' + esc(m.id) + '"' + (st ? ' style="' + st + '"' : "") + '><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + esc(nameCase(m.opp) || "Adversaire") + '</span><span class="s">' + rkTagOf(m) + (m.oppRank ? " · " : "") + esc([fdate(m.date), msbHtml(m) ? "" : m.score].filter(Boolean).join(" · ")) + "</span>" + (m.note ? '<span class="tag">Raconté</span>' : "") + "</span>" + msbHtml(m) + (st ? "" : I.next) + "</a>";
+  }
   function mrowHtml(m, right, note) {
     return '<a class="row dl" href="#/' + (m.dbl ? "double/" : "match/") + m.id + '"><span class="vd ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t">' + esc(nameCase(m.opp) || "Adversaire") + ' <span class="muted" style="font-weight:400">· ' + esc(m.oppRank || "") + '</span></span><span class="s">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + (note ? " · " + note : "") + "</span></span>" + (right != null ? '<span class="pts">' + right + "</span>" : "") + "</a>";
   }
@@ -19426,7 +19431,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : '<span class="small wk-0">Ni match ni séance : ton corps a eu le temps de récupérer.</span>';
     var x = enc("La semaine dernière", ss.length ? plural(ss.length, "séance", "séances") + " · " + dur(mn) : "Repos", bd);
     var lm = sortedMatches().filter(function (m) { return m.date && m.date < ai && !m.wo && (m.result === "V" || m.result === "D"); })[0]; // sortedMatches = du plus récent au plus ancien
-    if (lm) { var nd = Math.round((t - E.parseDate(lm.date)) / 864e5); x += enc("Ton dernier match", nd <= 60 ? "il y a " + nd + " jours" : "", '<div class="list">' + mrowHtml(lm) + "</div>"); } // 4.114.3 (Yann) : la ligne de match habituelle (V/D), pas une ligne refaite
+    if (lm) { var nd = Math.round((t - E.parseDate(lm.date)) / 864e5); x += enc("Ton dernier match", nd <= 60 ? "il y a " + nd + " jours" : "", mItemHtml(lm)); } // 4.114.3 (Yann) : la ligne de match d'Activité, à plat dans l'encart
     var nd2 = D.ms.map(function (m) { return m.day; }).concat(D.ev.filter(function (z) { return z.team; }).map(function (z) { return z.d; })).sort()[0], ace = nd2 ? "Une semaine sans match, ça recharge. Tu arrives frais pour " + JOURS[E.parseDate(nd2).getDay()] + " : c'est un vrai atout." : "Souffler fait partie de la montée. Tu repars cette semaine avec les jambes neuves.";
     x += '<p class="wk-ace">' + ace + "</p>";
     return { title: "Une semaine de repos", sub: "Du " + a.getDate() + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " au " + b.getDate() + " " + MOIS[b.getMonth()] + " · aucun match joué", body: x };
