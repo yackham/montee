@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.3",
+    VERSION: "4.114.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9145,7 +9145,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var imp = od.k === "impossible", n = Math.max(5, Math.min(12, Math.abs(od.gap || (D.hi - D.me) || 5)));
       var JOKES = imp ? ["Il faudrait qu'il ait oublié ses raquettes. Toutes.", "Statistiquement, il faudrait qu'il joue de la main gauche. Et qu'il ne soit pas gaucher.", "À moins d'un orage pile sur ses jeux de service…"] : ["Et franchement, tu en es capable.", "Sur le papier c'est plié. Sur le court, il faut quand même le jouer.", "Le piège, c'est de croire que c'est déjà fini."];
       return '<div class="card ff-odds ff-x ' + od.k + '"><span class="eyebrow id-pill c-dur">Le match</span><div class="row1"><div class="ff-ring ff-ball">' + oddsBall(od.p, 92) + '</div><div><span class="h">' + esc(od.head) + '</span><span class="small">' +
-        (imp ? "Il est " + plural(n, "échelon") + " au-dessus. Sur un malentendu, ça peut marcher." : plural(n, "échelon") + " entre vous. Le seul qui peut te battre aujourd'hui, c'est toi.") + '</span></div></div><span class="p">' + JOKES[(D.hi || 0) % JOKES.length] + "</span></div>";
+        (imp ? "Il est " + plural(n, "échelon") + " au-dessus. Sur un malentendu, ça peut marcher." : plural(n, "échelon") + " entre vous. Le seul qui peut te battre aujourd'hui, c'est toi.") + '</span></div></div><span class="p">' + JOKES[Math.abs(D.hi || 0) % JOKES.length] + "</span></div>";
     }
     var parts = [], paper = D.me - D.hi;
     parts.push(paper > 0 ? plural(paper, "échelon") + " d'écart en ta faveur" : paper < 0 ? "il est " + plural(-paper, "échelon") + " au-dessus" : "même classement");
