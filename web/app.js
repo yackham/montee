@@ -17750,7 +17750,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var go = !UI.cr3Go; UI.cr3Go = 1; // 3.57 (Yann) : les anneaux se remplissent, une fois par ouverture de l'appli
     // 4.3 : le projecteur de l'arrivée se pose sur l'anneau qui porte la bonne nouvelle (même calcul que la phrase)
     var spot = lvl != null && lvl > cur ? 2 : up ? 1 : -1;
-    return '<div class="card cr3' + (go ? " cr3-go" : "") + '"' + (spot >= 0 ? ' data-spot="' + spot + '" data-say="' + esc(spot === 2 ? "Regarde ton anneau Niveau : tu joues " + lab(lvl) + " !" : "Regarde ton anneau Forme : elle monte !") + '"' : "") + '><div class="cr3-row">' +
+    return '<div class="card cr3' + (go ? " cr3-go" : "") + '"' + (spot >= 0 ? ' data-spot="' + spot + '" data-say="' + esc(spot === 2 && /^Tu joues au niveau/.test(say) ? "Regarde ton anneau Niveau : tu joues " + lab(lvl) + " !" : say) + '"' : "") + '><div class="cr3-row">' +
       cell(ring3(pv, "var(--gazon)", 84, 9, Math.round(pv * 100) + "%"), "Victoires", "victoires") +
       cell(ring3(pf, acc, 84, 9, Math.round(pf * 100) + "%"), "Forme", "!forme") +
       (f && f.wait ? cell(ring3(.04, "var(--bleu3)", 84, 9, lab(cur)), '<span class="op-wait"><span class="rally-l" aria-hidden="true"><i></i></span>Niveau</span>', "!rrWhy") /* 4.2.3 : 1re lecture des niveaux de tes adversaires en cours */
