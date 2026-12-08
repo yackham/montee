@@ -16623,6 +16623,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 3.66 (Yann, maquettes F3 + J2) : à l'arrivée sur le profil, la fleur s'ouvre en éventail puis le point fort pulse ;
   // dans le détail, la jauge se remplit, les paliers s'allument au passage et le contour du pétale se referme. Une fois par arrivée sur la page.
+  // 4.135 (Yann, 8/12) : le niveau d'une compétence (la jauge du pétale), le même dans la fleur du profil et dans sa fiche
+  function cpLevel(x) { return x.st === "lock" ? 0 : x.g ? Math.max(0.15, Math.min(1, x.g.v / Math.max(0.5, x.g.e) * 0.7)) : x.st === "fort" ? 0.95 : x.st === "norme" ? 0.7 : 0.4; }
   function compFlower(P, size, sel, blur, links, focus) {
     // 4.31.1 : la fleur qui s'est ouverte à l'arrivée garde ce dessin aux rendus suivants de la même page (sinon chaque synchro la redessinait)
     var flK = location.hash + (focus ? "|j" : "|f");
@@ -16652,6 +16654,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
             return '<circle' + tk + ' cx="' + f(cx) + '" cy="' + f(cx) + '" r="' + f(rt) + '" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 4"/>';
           }).join("") + "</g>" + (an ? '<path class="edge" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" pathLength="1"/>' : "");
         icc = focus.level >= 0.62 ? cpOnFill(col) : col;
+      }
+      else if (links && stt !== "lock") { // 4.135 (Yann, 8/12 : « faut forcément cliquer pour voir où on en est ? ») : chaque pétale montre sa jauge, comme dans sa fiche
+        var lv2 = cpLevel(x), rl2 = r0 + (rr - r0) * lv2, cid2 = "cpg" + k;
+        s += '<clipPath id="' + cid2 + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + col + '" fill-opacity=".14" stroke="' + col + '" stroke-width="2.2"/><circle clip-path="url(#' + cid2 + ')" cx="' + f(cx) + '" cy="' + f(cx) + '" r="' + f(rl2) + '" fill="' + col + '"/>';
+        icc = lv2 >= 0.62 ? cpOnFill(col) : col;
       }
       else if (stt === "fort") { s += '<path d="' + d + '" fill="' + col + '"/>'; icc = cpOnFill(col); }
       else if (stt === "norme") { s += '<path d="' + d + '" fill="' + col + '" fill-opacity=".38" stroke="' + col + '" stroke-width="2"/>'; icc = col; }
@@ -17203,10 +17210,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small">Coche « ' + esc(lab) + " » sur tes entraînements : Montée te montre l'effet sur les matchs qui suivent.</span></div>";
   }
   function compDetail(P, k) {
-    var x = P.R[k], c = cpCol(k), lvl;
-    if (x.st === "lock") lvl = 0;
-    else if (x.g) lvl = Math.max(0.15, Math.min(1, x.g.v / Math.max(0.5, x.g.e) * 0.7));
-    else lvl = x.st === "fort" ? 0.95 : x.st === "norme" ? 0.7 : 0.4;
+    var x = P.R[k], c = cpCol(k), lvl = cpLevel(x);
     // 3.43.1 : page aux couleurs de la compétence, seul son pétale reste allumé et se remplit selon ton niveau
     var s = '<div class="screen has-tabs cp-pg" style="--c:' + c + '"><div class="cp-bgfx" aria-hidden="true"></div>' + topbar("", "Ton profil");
     s += '<div class="cp-hd"><b class="cp-nm">' + CP_LAB[k] + '</b><b class="cp-sv">' + cpStLab(x) + "</b>" + (x.tr === "up" ? '<em class="cp-tn up">▲ en progrès depuis 3 mois</em>' : x.tr === "dn" ? '<em class="cp-tn dn">▼ en baisse depuis 3 mois</em>' : "") + ((k === "service" || k === "retour") ? '<small class="cp-wt">Mesuré à la montre</small>' : "") + "</div>";
