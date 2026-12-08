@@ -8141,6 +8141,19 @@ a.eu-best { display: block; color: inherit; text-decoration: none; }
 .kw-rh, .kw-kl { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .kw-rs .acr:first-of-type { border-top: 0; }
 .kw-go { border: 0; border-radius: 999px; min-height: 48px; padding: 12px 16px; background: var(--balle); color: var(--on-balle, #15170F); font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+/* 4.109.0 : « Le débrief d'Ace » (fiche d'un match à la montre) : encarts doux, une chose à travailler, objectif relu au prochain match */
+.card.dbf .dbf-enc { margin-top: 0; }
+.dbf-enc .kp-eh .wpt { font-size: 11.5px; letter-spacing: 0; text-transform: none; }
+.dbf-enc .acr { border-bottom: 1px solid var(--line); } .dbf-enc .acr:last-child { border-bottom: 0; }
+.dbf-w { padding: 10px 0 12px; } .dbf-w p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.dbf-w p.dbf-m { margin-top: 8px; font-size: 14px; color: var(--muted); } .dbf-w p.dbf-m b { color: var(--ink); }
+.dbf-ck { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); } .dbf-ck .wpt { width: fit-content; } .dbf-ck .wpt:not(.g) { color: var(--ink); } .dbf-ck p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.dbf-ob { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dbf-ob span { flex: 1; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dbf-ob span b { display: block; margin-top: 2px; font-size: 15.5px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.dbf-ob i { flex: none; font-style: normal; font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--balle) 14%, transparent); color: var(--ink); white-space: nowrap; }
+.dbf-ft { display: flex; gap: 10px; } .dbf-ft .kw-go { flex: 1.2; }
+.dbf-dg { flex: 1; border: 0; border-radius: 999px; min-height: 48px; padding: 12px 14px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .kw-ks { display: flex; flex-direction: column; gap: 10px; }
 .kw-kr { display: flex; align-items: center; gap: 10px; }
 .kw-kl { width: 58px; flex: none; letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 12px; line-height: 1.25; }
@@ -8705,6 +8718,16 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cq-li:last-child { border-bottom: 0; }
 .cq-li b { display: block; font-size: 14.5px; line-height: 1.3; }
 .cq-li small, .cq-bd small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+/* 4.110 : le carnet qui revient (À revoir) et le tie-break du dimanche contre Ace */
+.cq-dot.cq-rv { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--ink); }
+.tbk-h { display: flex; align-items: center; gap: 14px; padding: 12px 0 10px; }
+.tbk-s { flex: none; font-family: var(--fd, inherit); font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+.tbk-s small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tbk-h p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); } .tbk-h p b { color: var(--ink); }
+.tbk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 14px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.tbk-n { flex: none; font-weight: 900; font-size: 26px; letter-spacing: -.02em; color: var(--ink); } .tbk-n em { font-style: normal; font-weight: 700; font-size: 15px; color: var(--muted); margin: 0 6px; vertical-align: 5px; }
+.tbk-b { flex: 1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; } .tbk-b i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.tbk-b i.w { background: var(--balle); } .tbk-b i.l { background: color-mix(in srgb, var(--terre) 75%, transparent); }
 .cq-li .grow, .cq-bd .grow { flex: 1; min-width: 0; }
 .cq-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; background: color-mix(in srgb, var(--hl) 26%, transparent); color: var(--ink); }
 .cq-bd { display: flex; align-items: center; gap: 12px; padding: 10px 0 12px; }
@@ -9032,6 +9055,18 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .vf-pick small { font-size: 13px; color: var(--muted); }
 .vf-ck { flex: none; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; color: var(--ink); }
 .vf-ck svg { width: 18px; height: 18px; }
+/* 4.112.0 : Ton profil de compétiteur, en tête des Courbes (maquette validée le 7/12) */
+.cpx { padding: 16px; }
+.cpx-t { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+.cpx-t .cp-fw { width: 104px; }
+.cpx-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.cpx-l span { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cpx-l b { display: block; font-size: 15.5px; letter-spacing: 0; text-transform: none; color: var(--ink); margin-top: 1px; }
+.cpx-l b.g { color: var(--n-ok, var(--gazon-dark)); }
+.cpx-l b.r { color: var(--n-ko, var(--terre-dark)); }
+.cpx-f { display: flex; gap: 8px; margin-top: 14px; }
+.cpx-f a, .cpx-f button { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font: inherit; font-weight: 800; font-size: 14.5px; text-decoration: none; white-space: nowrap; }
+.cpx-f .cpx-ac { background: color-mix(in srgb, var(--balle) 22%, transparent); }
 /* 4.108.4 : « Tes 12 derniers mois », le nombre de matchs se touche (feuille DET.nbM) */
 .as-k .as-nb { all: unset; display: grid; grid-row: span 2; grid-template-rows: subgrid; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .as-k .as-nb > small { grid-row: 1; align-self: start; margin: 0; }
