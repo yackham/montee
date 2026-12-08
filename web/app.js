@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.135.0",
+    VERSION: "4.136.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -104,7 +104,7 @@
   }
   function load() {
     try { var raw = localStorage.getItem(KEY); if (raw) { var s = JSON.parse(raw); return Object.assign(blank(), s); } } catch (e) {}
-    return blank();
+    var b0 = blank(); b0.fresh0 = new Date().toISOString().slice(0, 10); return b0; // 4.136.0 : appareil neuf (arrDue)
   }
   var S = load();
   // 4.48.0 : les victoires de poule saisies à partir de cette version deviennent « à envoyer » (celles d'avant sont déjà envoyées)
@@ -6829,7 +6829,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         plusCta()) };
   };
   // 3. Juste après le 1er import : « Ace a lu tes 12 mois », 3 découvertes (la 1re offerte)
-  function arrDue() { return !S.arrSeen && !S.demo && S.tenup && S.tenup.linked && S.matches.length >= 5 && freshStart(); }
+  // 4.136.0 (Yann, 8/12 : « j'ai tout effacé, refait une 1re synchro, et pas de pas à pas ») : les minutes de la montre ou de Santé
+  // remplies toutes seules faisaient croire à des matchs déjà annotés (freshStart faux), donc ni arrivée ni « Tes premiers pas ».
+  // Un appareil neuf ou effacé (S.fresh0, posé à l'installation et par « Tout effacer », jamais au chargement d'un état existant) y a droit dans ses 14 premiers jours ; un joueur installé reste comme avant.
+  function arrDue() { return !S.arrSeen && !S.demo && S.tenup && S.tenup.linked && S.matches.length >= 5 && (freshStart() || (S.fresh0 && dGap(S.fresh0) > -14)); }
   // 4.60 (Yann, maquette « Le waouh du premier import » validée le 1/12/2026) : juste après le 1er import, Ace montre en 3 écrans
   // ce qu'il a compris : ta saison, ta montée (la vraie carte de l'accueil : un seul calcul), ton prochain combat (s'il y en a un).
   function arrSeason(c) {
@@ -6893,7 +6896,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   V.arrivee = function () {
     var c = null; try { c = ctx(); } catch (e) {}
-    if (!S.arrSeen) { S.arrSeen = E.iso(today()); save(); }
+    if (!S.arrSeen) { S.arrSeen = E.iso(today()); delete S.fresh0; save(); }
     // 4.67.1 (audit 1/12, Yann OK) : calcul indisponible : Ace le dit, au lieu d'un écran avec un seul bouton
     if (!c) return '<div class="screen wx"><div class="wx-ace">' + coBall("wx:none", "joie", "sm") + '<span class="wx-bub">J\'ai bien reçu tes matchs.</span></div>' +
       "<h1>On commence ?</h1><p class=\"wx-lead\">Tes matchs sont rangés dans Activité, et l'accueil te dit où tu en es.</p>" + '<div class="wx-sp"></div><a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a></div>';
@@ -29101,7 +29104,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     wipe: function () {
       if (!askOk("Effacer tout ton palmarès, tes raquettes et ton profil de cet appareil ?")) return;
       if (SK) kidSwitch(null); // 4.15
-      S = blank(); save(); UI.draft = null; watchSync(true); go("bienvenue");
+      S = blank(); S.fresh0 = E.iso(today()); save(); UI.draft = null; watchSync(true); go("bienvenue"); // 4.136.0 : effacé = comme neuf (arrDue)
     }
   };
 
