@@ -213,7 +213,8 @@
       }
     });
     var ve = V - E - 2 * I - 5 * G;
-    var n = Math.max(0, BAREME.base[sex][Math.min(calc, MAX_CALC)] + ajustement(calc, ve));
+    var nBase = BAREME.base[sex][Math.min(calc, MAX_CALC)], nAdj = ajustement(calc, ve);
+    var n = Math.max(0, nBase + nAdj);
     wins.sort(function (a, b) { return b.pts - a.pts || (a.m.date < b.m.date ? 1 : -1); });
     var counted = wins.slice(0, n), extraWins = wins.slice(n);
     var sum = counted.reduce(function (s, w) { return s + w.pts; }, 0);
@@ -231,7 +232,7 @@
     var norme = calc <= 0 ? 0 : BAREME.norme[sex][Math.min(calc, MAX_CALC)];
     var winAtLevel = wins.some(function (w) { return w.opp >= calc; });
     return {
-      calc: calc, label: label(calc), V: V, E: E, I: I, G: G, ve: ve, n: n,
+      calc: calc, label: label(calc), V: V, E: E, I: I, G: G, ve: ve, n: n, nBase: nBase, nAdj: nAdj,
       counted: counted, extra: extraWins, adjust: extra, sum: sum, bonusSD: bonusSD, bonusCh: bonusCh,
       bonusDbl: db.total, doubles: db.counted, doublesWon: dbl.length,
       total: total, norme: norme, reached: total >= norme, winAtLevel: winAtLevel,
