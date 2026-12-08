@@ -969,7 +969,18 @@
   function frSp(html) {
     return String(html).split(FR_SKIP).map(function (seg, i) { return i % 2 ? seg : seg.replace(/>([^<]+)</g, function (m, t) { return ">" + frTx(t) + "<"; }); }).join("");
   }
-  function render() { CTX_ON = true; CTX_M = null; SAVE_PEND = false; try { return render0(); } finally { CTX_ON = false; CTX_M = null; if (SAVE_PEND) { SAVE_PEND = false; save(); } } }
+  // 4.121.0 (audit P3) : au retour dans l'app, les relectures (poule, suivis, adversaires, équipes…) arrivent en rafale ;
+  // pendant 16 s, deux redessins à moins de 400 ms d'écart sont regroupés en un seul, sauf juste après un toucher.
+  var WAKE_AT = 0, RN_LAST = 0, RN_T = 0, USR_AT = 0;
+  ["click", "input", "change", "keydown", "touchstart"].forEach(function (ev) { document.addEventListener(ev, function () { USR_AT = Date.now(); }, true); });
+  function render() {
+    var now = Date.now();
+    if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
+    if (RN_T) { clearTimeout(RN_T); RN_T = 0; }
+    RN_LAST = now;
+    return render1();
+  }
+  function render1() { CTX_ON = true; CTX_M = null; SAVE_PEND = false; try { return render0(); } finally { CTX_ON = false; CTX_M = null; if (SAVE_PEND) { SAVE_PEND = false; save(); } } }
   function render0() {
     SVG_N = 0; try { window.MonteeWidgetArt.ballReset(); } catch (e) {}
     if (UI.trRen && route() !== "tournoi/" + UI.trRen) UI.trRen = null; // 3.46.1 : on ne garde pas une épreuve en modification en la quittant
@@ -22865,6 +22876,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (hm.length) { var hy = function (m) { var d = E.parseDate(m.date); return d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear(); };
         S.histMatches = hm.concat((S.histMatches || []).filter(function (m) { return m.date && !gotY[hy(m)]; })); }
       S.tenupSeasonsDiag = { keys: pl.palKeys || [], cl: pl.palCl || "", n: pl.seasons.length, at: E.iso(today()) };
+      if (Array.isArray(pl.skipped)) { // 4.121.0 : relecture de la page (pas la relance de nuit) : saisons lues ou déjà gardées
+        var sy = {}; pl.seasons.concat(pl.skipped.map(function (y) { return { y: y }; })).forEach(function (x) { if (x && x.y) sy[x.y] = 1; });
+        S.tenup.seasY = Object.keys(sy).map(Number); if (!pl.skipped.length) S.tenup.seasAllAt = Date.now();
+      }
     }
     S.tenup = Object.assign({}, S.tenup, { lastImport: E.iso(today()), official: T.official(pl), sample: pl.sample || null, id: pl.id, who: pr.nom ? { nom: String(pr.nom), prenom: String(pr.prenom || "") } : (S.tenup || {}).who });
     try { fixRankLog(); } catch (e) {} // 4.62.1
@@ -23602,7 +23617,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- App iPhone : liaison Ten'Up, actualisation, notifications ----------
   function tenupWho() { var w = S.tenup.who; return w ? { nom: w.nom, prenom: w.prenom, cfg: S.tenup.searchCfg || null } : null; }
-  function nativeScript() { return T.nativeScript(S.profile.licence || "", S.tenup.id || "", tenupWho()); }
+  // 4.121.0 (audit P4) : les saisons closes déjà lues ne sont plus redemandées à Ten'Up (relecture complète une fois par mois)
+  function seasSkip() {
+    var t = S.tenup || {}; if (!t.seasAllAt || Date.now() - t.seasAllAt > 30 * 864e5 || !Array.isArray(t.seasY)) return [];
+    var n = new Date(), y0 = n.getMonth() >= 8 ? n.getFullYear() + 1 : n.getFullYear();
+    return t.seasY.filter(function (y) { return y <= y0 - 2; });
+  }
+  function nativeScript() { return T.nativeScript(S.profile.licence || "", S.tenup.id || "", tenupWho(), seasSkip()); }
   function tenupKeys() {
     return S.matches.filter(function (m) { return m.source === "tenup" && m.date; }).map(function (m) { return m.date + "|" + m.oppRank + "|" + m.result; });
   }
@@ -24893,6 +24914,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ou en revenant dans l'app après quelques minutes, l'onglet repart sur « Toi ». Un retour depuis une épreuve ou une équipe garde l'onglet.
   function epToi() { if (S.prefs && S.prefs.epTab && S.prefs.epTab !== "toi") { S.prefs.epTab = "toi"; save(); return true; } return false; }
   function nativeWake() {
+    WAKE_AT = Date.now();
     if (UI.bgAt && Date.now() - UI.bgAt > 3 * 60000 && route() === "tournoi" && epToi()) render(); UI.bgAt = 0;
     if (SK) { kidAuto(); return; } // 4.15
     if (!NATIVE) return;
