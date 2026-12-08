@@ -44,6 +44,6 @@ test("jamais deux fois le même numéro, quel que soit le jour de départ", () =
 });
 test("Courbes : la carte profil de compétiteur reprend compSkills et aceCh, la ligne « Ton bilan avec Ace » reste en secours", () => {
   const f = app.match(/function cpxCardHtml\(\) \{[\s\S]*?\n  \}/)[0];
-  assert.match(f, /compSkills\(\)/); assert.match(f, /aceCh\(\)/); assert.match(f, /compFlower\(P, 104, null, !sup\)/);
-  assert.match(app, /if \(cpx\) s \+= cpx; else if \(!SK\) s \+= '<button class="card mmo-det"/);
+  assert.match(f, /compSkills\(\)/); assert.match(f, /aceCh\(\)/); assert.match(f, /compFlower\(P, 64, null, !sup\)/);
+  assert.match(app, /if \(cpx\) s \+= cpx \+ bdS; else if \(!SK\) s \+= '<button class="card mmo-det"/);
 });
