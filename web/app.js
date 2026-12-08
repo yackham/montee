@@ -7083,7 +7083,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           // 3.82.1 (Yann, maquette M4 du 23/11) : 2 tâches visibles, le reste derrière « N autres »
           var ord = tuOut ? ["sync"].concat(tdK.filter(function (k) { return k !== "sync"; })) : tdK; if (B.notif) ord = ["notif"].concat(ord.filter(function (k) { return k !== "notif"; })); /* 4.4.7 : la sortie n'attend pas */ var vis = moreOn("td") || ord.length <= 3 ? ord : ord.slice(0, 2), rest = ord.slice(vis.length);
           var TDN = { annoter: "annotation", rate: "ressenti", slot: "séance", cordage: "cordage", sync: "Ten'Up", backup: "sauvegarde", pay: "inscription", notif: "notifications" };
-          return vis.map(function (k) { return '<div class="td3-i">' + (k === "rate" && !moreOn("rate") ? rateCardHtml(true) || B[k] : B[k]) + "</div>"; }).join("") +
+          return vis.map(function (k) { var h = k === "rate" && !moreOn("rate") ? rateCardHtml(true) || B[k] : B[k]; return '<div class="td3-i">' + (SK ? h : tdLine(h)) + "</div>"; }).join("") +
             (rest.length ? moreBtn("td", cap1(rest.map(function (k) { return TDN[k] || k; }).join(", ")), rest.length > 1 ? rest.length + " autres" : "1 autre") : "");
         })() + "</div>";
         tdK.forEach(function (k) { B[k] = ""; }); if (SK) B[tdK[0] === "pay" || tdK[0] === "notif" ? "sync" : tdK[0]] = tdH; else todayTd = tdH; // 4.41 : À faire rejoint la séance dans « Aujourd'hui »
@@ -11840,6 +11840,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function chargeHtml() {
     var ci = chargeInfo(); if (!ci || !ci.kind) return "";
+    if (ci.kind === "high" && !SK && prefsOf("home").hidden.indexOf("week") < 0 && playWeeks() >= 3) return ""; // 4.118 : dite dans Temps de jeu
     var key = ci.kind + ":" + E.iso(today()).slice(0, 8) + Math.floor(today().getDate() / 7);
     if (S.chargeSeen === key) return "";
     var J = ["D", "L", "M", "M", "J", "V", "S"], mx = Math.max(150, Math.max.apply(null, ci.days.map(function (x) { return x.m; })));
@@ -12003,10 +12004,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
     var labs = W.map(function (a, i) { var d = a.mon; return "<span" + (i === 7 ? ' class="on"' : "") + ">" + (i === 7 ? "Cette sem." : i % 2 === 0 ? d.getDate() + (i === 0 || d.getDate() <= 7 ? " " + MOIS[d.getMonth()] : "") : "") + "</span>"; }).join("");
     // 4.2 (lisibilité) : la durée de chaque semaine, sur sa propre ligne, centrée sous sa barre
-    var durs = W.map(function (a, i) { var tot = a.m + a.t; return "<span" + (i === 7 ? ' class="on"' : "") + ">" + (tot ? fmtHours(tot) : "") + "</span>"; }).join("");
+    var durs = W.map(function (a, i) { var tot = a.m + a.t; return "<span" + (i === 7 ? ' class="on"' : "") + ">" + (tot ? (i === 7 ? fmtDur(Math.round(tot)) : fmtHours(tot)) : "") + "</span>"; }).join(""); // 4.118 : cette semaine, la même valeur que le gros chiffre (1 h 40, pas 1,5 h)
     var y = H - T.avg / mx * H;
     return '<div class="tj3-ch' + (lastP >= 0 ? " lit" : "") + '" style="height:' + H + 'px">' + cols + (T.avg ? '<i class="tj3-avg" style="top:' + y.toFixed(0) + 'px"></i><span class="tj3-al" style="top:' + Math.max(0, y - 17).toFixed(0) + 'px">moy. ' + fmtDur(Math.round(T.avg)) + "</span>" : "") + "</div>" +
       '<div class="tj3-lb tj3-du">' + durs + '</div><div class="tj3-lb">' + labs + "</div>";
+  }
+  // 4.118 : la charge de jeu dite dans Temps de jeu (même seuil que chargeInfo), nuancée selon d'où viennent les heures
+  function tjCharge() {
+    var ci = null; try { ci = chargeInfo(); } catch (e) {} if (!ci || ci.kind !== "high") return null;
+    var by = activity(), mMin = 0; for (var i = 0; i < 7; i++) { var x = by[E.iso(new Date(today().getTime() - i * 864e5))]; if (x && x.m) mMin += x.min * x.m / (x.m + x.t); }
+    var cut = E.iso(new Date(today().getTime() - 6 * 864e5)), td = E.iso(today());
+    var tour = allMatches().some(function (m) { return m.date >= cut && m.date <= td && m.kind === "tournoi"; });
+    var nm = null; try { nm = nextMatch(); } catch (e) {} var av = nm && nm.day && dGap(nm.day) > 0 ? "Avant " + (dGap(nm.day) === 1 ? "demain" : JOURS[E.parseDate(nm.day).getDay()]) : "Cette semaine";
+    var h = fmtDur(Math.round(ci.last7)) + " en 7 jours";
+    if (mMin >= ci.last7 * 0.5) return { pill: [tour ? "En tournoi" : "Semaine de matchs", "var(--acc-ink)"], t: h + (mMin >= ci.last7 * 0.95 ? ", rien que des matchs : " : ", dont " + fmtDur(Math.round(mMin)) + " de matchs : ") + (tour ? "c'est ton tournoi qui avance" : "ce sont tes matchs") + ", pas un excès. Entre deux matchs, garde tes forces : séances courtes, sommeil, et 10 min de récup après chaque match." };
+    var zt = ci.zone ? (ci.zone.hi >= 99 ? "plus de " + ci.zone.lo + " h" : ci.zone.lo + " à " + ci.zone.hi + " h") : "";
+    return { pill: ["Grosse semaine", "var(--terre)"], t: h + ", surtout à l'entraînement. " + (zt ? "Tes meilleurs résultats arrivent plutôt après " + zt + " la semaine d'avant : si" : "Si") + " les jambes tirent, une séance plus courte " + av.toLowerCase() + "." };
   }
   function tempsHtml(tj) { // 4.41 (Yann) : sous « Cette semaine », la carte s'appelle Temps de jeu
     var T = tempsWeeks(), cur = T.W[7], tot = cur.m + cur.t, avg = T.avg;
@@ -12021,8 +12034,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else {
       var dow = (today().getDay() + 6) % 7 + 1, exp = avg * dow / 7, r = exp ? tot / exp : 1, pc = avg ? Math.round(tot * 100 / avg) : 100;
       var pill = !avg ? "" : r >= 1.3 ? ["au-dessus de ton rythme", "var(--gazon)"] : r >= 0.85 ? ["dans ton rythme", "var(--gazon)"] : ["un peu en dessous", "var(--bleu3)"];
-      top = '<div class="tj3-top"><span><span class="eyebrow">' + (tj ? "Temps de jeu" : "Cette semaine") + '</span><b class="tj3-v">' + fmtDur(Math.round(tot)) + "</b></span>" + (pill ? '<span class="tj3-pill" style="color:' + pill[1] + ";background:color-mix(in srgb," + pill[1] + ' 16%,transparent)">' + pill[0] + "</span>" : "") + "</div>" +
-        (avg ? '<div>' + ballBar(Math.min(100, pc), pc + " % de ta moyenne", "var(--gazon)") + '<div class="tj3-bl"><span>' + JOURS[today().getDay()].toLowerCase() + " · " + pc + " % de ta moyenne</span><span>" + fmtDur(Math.round(avg)) + "</span></div></div>" : "");
+      // 4.118 (Yann, 8/12, maquette v4 validée) : la charge de jeu vit ici (plus de carte à part) et elle nuance :
+      // en plein tournoi, beaucoup de matchs n'est pas un excès ; sinon « Grosse semaine », un repère et un conseil au conditionnel, jamais un ordre
+      var ch = tj ? tjCharge() : null; if (ch) pill = ch.pill;
+      top = '<div class="tj3-top"><span><span class="eyebrow">' + (tj ? "Temps de jeu · cette semaine" : "Cette semaine") + '</span><b class="tj3-v">' + fmtDur(Math.round(tot)) + "</b>" + (avg ? '<span class="small tj3-hb">sur ' + fmtDur(Math.round(avg)) + " d'habitude</span>" : "") + "</span>" + (pill ? '<span class="tj3-pill" style="color:' + pill[1] + ";background:color-mix(in srgb," + pill[1] + ' 16%,transparent)">' + pill[0] + "</span>" : "") + "</div>" +
+        (ch ? '<span class="tj3-why">' + esc(ch.t) + "</span>" : "");
     }
     var foot = !tot ? (avg ? '<span class="tj3-lg"><span><i style="background:var(--gazon)"></i>matchs</span>' + (SK ? "" : '<span><i style="background:var(--balle)"></i>entraînements</span>') + '</span><span class="tj3-f">D\'habitude, <b>' + fmtDur(Math.round(avg)) + "</b> par semaine" + (habit() ? " : " + habit() : "") + ".</span>" : "") :
       '<span class="tj3-lg"><span><i style="background:var(--gazon)"></i>' + plural(cur.nm, "match", "matchs") + (cur.nm ? " · " + fmtDur(Math.round(cur.m)) : "") + '</span>' + (SK ? "" : '<span><i style="background:var(--balle)"></i>' + plural(cur.nt, "entraînement") + (cur.nt ? " · " + fmtDur(Math.round(cur.t)) : "") + "</span>") + "</span>";
@@ -17016,6 +17032,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.1 : tes chances en une ligne (carte Sortie de l'accueil, Courbes) ; le détail complet s'ouvre en feuille
   // 4.1 (règle de Yann) : un seul composant pour « le reste au toucher » : la ligne td3-more, ouverte une fois par écran
   function moreOn(k) { return !!(UI.more && UI.more[k]); }
+  // 4.118 (Yann, 8/12 : « Aujourd'hui » trop massif, maquette validée) : dans « Aujourd'hui », une tâche = une ligne (ce qu'il y a à faire, l'action en accent)
+  function tdLine(h) {
+    var m = /^<button class="card qa1([^"]*)"([^>]*)><span class="eyebrow">([\s\S]*?)<\/span><span class="qa1-r"><b>([\s\S]*?)(?:<small class="qa1-more">([\s\S]*?)<\/small>)?<\/b><span class="qa1-go">([\s\S]*?)<\/span><\/span><\/button>$/.exec(String(h || "").trim());
+    if (!m) return h;
+    var lab = /rate-c/.test(m[1]) && m[5] ? "Ton ressenti, " + m[5].trim().replace(/^./, function (x) { return x.toLowerCase(); }) : m[3].replace(/<svg[\s\S]*?<\/svg>/g, "").trim();
+    return '<button class="td3-ln' + m[1] + '"' + m[2] + "><b>" + lab + '</b><span class="qa1-go">' + m[6] + "</span></button>";
+  }
   function moreBtn(k, label, right) { return '<button class="td3-more" data-a="more" data-v="' + esc(k) + '"><span>' + esc(label) + "</span><b>" + right + " ›</b></button>"; }
   // 4.4.2 (audit 24/11, M1 validée) : une seule échéance. Si la prochaine sortie est hors de portée (même en gagnant
   // tous les matchs prévus, le calcul des chances donne 0), l'accueil, Ace et Ma montée parlent de l'échéance du cap.
@@ -18156,12 +18179,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function planHomeHtml() {
     // Tous les matchs à venir (plusieurs le même jour compris), du plus proche au plus lointain
-    return plans().filter(function (x) { return dGap(x.day) === 0; }).slice(0, 4).map(function (pl) { // 3.46.2 : le match du jour, d'une épreuve aussi : bouton mode match // 3.46 : les suivants sont dans la frise
-      // 3.46.5 (Yann) : une ligne : qui, quand, tes chances, et « Lancer » (la frise montre déjà le reste)
+    // 4.118 (Yann, 8/12, maquette v4 validée) : une seule carte du jour de match : qui, tes chances, puis 3 lignes à plat
+    // (ton plan avec Ace = œil, on consulte ; échauffement et match = play, ça démarre), ronds d'accent .sj1-go à icône évidée
+    var hTx = function (t) { return String(t || "").replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"); };
+    var eye = svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2.2), play = svg('<path d="M8 5v14l11-7z"/>', 2.2);
+    var A = null; try { A = amOf(); } catch (e) {}
+    return plans().filter(function (x) { return dGap(x.day) === 0; }).slice(0, 4).map(function (pl) {
       var tr = pl.tour && tourOf(pl.tour), px = tr ? (tr.pool || []).filter(function (x) { return String(x.tid) === String(pl.id); })[0] : null;
-      var when = ["Aujourd'hui", px && px.time ? px.time.replace(":", "h") : "", hostLab(px)].filter(Boolean).join(" · ");
-      return '<div class="card jj-card jj1' + (IOS || !NATIVE ? " wu" : "") + '"><a class="jj1-a" href="#/' + (tr ? "tournoi/" + esc(pl.tour) : "joueur/" + esc(pl.id)) + '"><span class="eyebrow">' + esc(when) + "</span><b>" + esc(pl.name || "Ton adversaire") + (pl.rank ? ' <span class="muted">·</span> ' + rkTag(pl.rank) : "") + "</b>" + (pl.p != null ? "<small>" + chBall(pl.p) + (tr ? " · " + esc(tr.name) : "") + "</small>" : "") + "</a>" +
-        '<button class="btn primary jj1-go" data-a="planGo" data-id="' + esc(pl.id) + '">' + svg('<path d="M8 5v14l11-7z"/>', 2) + " Lancer</button>" + (IOS || !NATIVE ? warmRow(pl) : "") + "</div>"; // 3.55 : échauffement guidé
+      var tm = (px && px.time) || pl.time || "", host = hostLab(px), wu = IOS || !NATIVE, ws = S.watchSt || {};
+      var wt = ""; if (tm) { var hm = tm.split(":"), mn = (+hm[0]) * 60 + (+hm[1] || 0) - 15; wt = hTx(Math.floor(mn / 60) + ":" + ("0" + (mn % 60)).slice(-2)); }
+      var am = A && pl.name && nameKey(pl.name) === A.k ? A : null;
+      var row = function (eb, t, a, btn) { return '<div class="jd2-r"><a class="grow sj1-a" role="button" tabindex="0" ' + a + '><span class="sj1-eb">' + eb + '</span><b class="sj1-t">' + esc(t) + "</b></a>" + btn + "</div>"; };
+      return '<div class="card jj-card jd2"><a class="jd2-h" href="#/' + (tr ? "tournoi/" + esc(pl.tour) : "joueur/" + esc(pl.id)) + '"><span class="eyebrow">' + esc(["Jour de match", hTx(tm), host].filter(Boolean).join(" · ")) + '</span><span class="jd2-t"><b>' + esc(pl.name || "Ton adversaire") + "</b>" + (pl.rank ? rkTag(pl.rank) : "") + (pl.p != null ? '<span class="small">' + chBall(pl.p) + (tr ? " · " + esc(tr.name) : "") + "</span>" : "") + "</span></a>" +
+        (am ? row(esc("Avec Ace · " + (am.done ? "ton plan est prêt" : plural(am.ids.length, "situation"))), "Ton plan pour ce match", 'data-a="sheet" data-k="am"', '<button class="sj1-go" data-a="sheet" data-k="am" aria-label="Voir ton plan pour ce match">' + eye + "</button>") : "") +
+        (wu ? row(esc((wt ? "Vers " + wt : "15 min avant") + " · 8 min") + (isSup() ? "" : ' <span class="ch-plus">Montée+</span>'), "Échauffement guidé", 'data-a="sheet" data-k="warm" data-v="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="warmGo" data-id="' + esc(pl.id) + '" aria-label="' + (ws.installed ? "Lancer l'échauffement sur la montre" : "Lancer l'échauffement") + '">' + play + "</button>") : "") +
+        row(esc((tm ? "À " + hTx(tm) + " · " : "") + "point par point"), "Lancer le match", 'data-a="planGo" data-id="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="planGo" data-id="' + esc(pl.id) + '" aria-label="Lancer le match">' + play + "</button>") + "</div>";
     }).join("");
   }
   // =====================================================================
@@ -18703,7 +18735,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cqLearnt() { var o = {}; cqState().log.forEach(function (x) { o[x.id] = 1; }); return Object.keys(o).length; } // une règle lue compte, même après une erreur
   var CQ_VIG = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect x="6" y="6" width="108" height="108" rx="16" style="fill:var(--chip)"/><g fill="none" class="cq-ln" stroke-width="2.4"><rect x="24" y="16" width="72" height="88"/><line x1="18" y1="60" x2="102" y2="60" stroke-width="3.4"/><line x1="60" y1="32" x2="60" y2="88"/><line x1="24" y1="32" x2="96" y2="32"/><line x1="24" y1="88" x2="96" y2="88"/></g><path d="M74 98 Q 64 70 56 40" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="38" r="5.5" class="cq-hlf"/></svg>';
   function cqHomeHtml() {
-    var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
+    var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done && dGap(A.day) === 0 && plans().some(function (x) { return dGap(x.day) === 0 && x.name && nameKey(x.name) === A.k; })) return ""; /* 4.118 : le jour J, ton plan est dans la carte du jour de match (une seule fois Ace) */ if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
     var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
     var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
     var eb = (C.t.rv ? "À revoir · " : "Coup du jour · ") + th + (C.a ? " ✓" : ""); // 4.110 : un coup raté qui revient // court : l'étiquette tient sur une ligne à 390 px

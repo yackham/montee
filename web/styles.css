@@ -9098,6 +9098,16 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .kp-r .nb-v { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; }
 .nb-tot .nb-v { font-size: 22px; }
 
+/* 4.118 (Yann 8/12, maquettes validées) : carte du jour de match (une carte, 3 lignes à plat, ronds .sj1-go à icône évidée) et « Aujourd'hui » allégé */
+.jd2 { gap: 0; } .jd2-h { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--ink); padding-bottom: 4px; }
+.jd2-t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; } .jd2-t > b { font-size: 20px; letter-spacing: -.02em; }
+.jd2-r { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .jd2-h + .jd2-r { margin-top: 6px; }
+.jd2-r .sj1-t { font-size: 16px; } .jd2-r .sj1-eb { font-size: 11.5px; }
+.tdy .sj1 .sj-vig { width: 44px; height: 44px; border-radius: 12px; } .tdy .sj1 .sj-vig svg { width: 44px; height: 44px; } .tdy .sj1 .sj1-ds { display: none; } .tdy .sj1-t { font-size: 16px; line-height: 1.25; }
+.td3-ln { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.td3-ln > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.tj3-top .tj3-hb { margin-top: 2px; } .tj3-why { display: block; font-size: 13px; line-height: 1.4; margin: 10px 0 2px; color: var(--ink); text-align: left; }
+.tj3-pill[style*="acc-ink"] { background: color-mix(in srgb, var(--hl) 24%, transparent) !important; }
 /* 4.117 : carte du mois (Yann 8/12) : bilan en grand + suite V/D en pastilles douces */
 .km2 .km2-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 2px; } .km2 .km2-big b { font-size: 34px; letter-spacing: -.03em; line-height: 1; }
 .km2 .km2-sq { display: flex; gap: 6px; margin: 10px 0 4px; } .km2 .km2-sq i { flex: 1; height: 34px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 14px; }
