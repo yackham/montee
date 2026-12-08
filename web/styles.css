@@ -8908,7 +8908,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cbk-t { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .cbk-i { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; }
 .cbk-sp { flex: none; display: block; max-width: 38%; height: auto; }
-/* 4.116 (Yann, maquette Bevel validée 8/12) : fiche d'une tendance */
+/* 4.117 (Yann, maquette Bevel validée 8/12) : fiche d'une tendance */
 .td-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .td-hd .small { display: block; margin-top: 2px; }
 .cbk-n.td-n { font-size: 40px; }
@@ -9119,7 +9119,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .kp-r .nb-v { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; }
 .nb-tot .nb-v { font-size: 22px; }
 
-/* 4.116 (Yann, maquette Bevel validée 8/12) : modifier l'accueil et les Courbes en direct, sur les vraies cartes */
+/* 4.117 (Yann, maquette Bevel validée 8/12) : modifier l'accueil et les Courbes en direct, sur les vraies cartes */
 .edm-scr { padding-top: calc(var(--sat, 0px) + 64px); padding-bottom: calc(var(--sab, 0px) + 40px); }
 .edm-scr > .topbar { display: none; }
 .edm-scr > :not(.edm-list):not(.edm-div):not(.edm-pill):not(.edm-adds):not(.edm-al):not(.edm-reset):not(.edm-none):not(.edm-bar):not(.cb-fam):not(.h3sec) { pointer-events: none; }

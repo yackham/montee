@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.116.0",
+    VERSION: "4.117.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11942,7 +11942,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     K.tone = d >= 8 ? ["up", "var(--gazon)", "En progrès sur 3 matchs"] : d <= -8 ? ["dn", "var(--terre)", "En baisse sur 3 matchs"] : ["ok", "var(--gazon)", "Dans ta moyenne"];
     return (UI.cbK.service = K);
   }
-  // 4.116 (Yann, maquette Bevel validée 8/12) : la fiche d'une tendance : ton chiffre et ta bande, les autres tendances en puces, la période, ce qui bouge
+  // 4.117 (Yann, maquette Bevel validée 8/12) : la fiche d'une tendance : ton chiffre et ta bande, les autres tendances en puces, la période, ce qui bouge
   function tdSheetHtml(k, K, det) {
     var c = cbkCol(k, K), tone = cbkTone(k, K), P = UI.tdP || 0, pct = function (x) { return Math.round(x * 100) + " %"; }, fmt = K.fmt || pct;
     var dfmt = K.dfmt || function (x) { var v = Math.round(x * 100); return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " %"; };
@@ -12449,7 +12449,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
 
   // =====================================================================================
-  // 4.116 (Yann, maquette Bevel validée le 8/12) : modifier l'accueil et les Courbes EN DIRECT, sur les vraies cartes.
+  // 4.117 (Yann, maquette Bevel validée le 8/12) : modifier l'accueil et les Courbes EN DIRECT, sur les vraies cartes.
   // Les anneaux et Ace restent en haut ; « − » retire, ≡ se glisse, « À ajouter » remet ; ✓ garde, ✕ annule.
   // =====================================================================================
   var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Séance, coup du jour, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"] };
@@ -17240,7 +17240,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.where = whereHtml(win);
     B.raquette = S.rackets.length ? '<div class="gear-sec">' + gearAnalysisHtml() + "</div>" : "";
     B.temps = ""; // 3.29 : le temps de jeu est sur l'accueil
-    if (!SK && tdTempsK()) B.temps = tempsHtml(1); // 4.116 (Yann, maquette Bevel validée 8/12) : il revient dans Courbes en tuile tendance, la carte s'ouvre dans sa fiche
+    if (!SK && tdTempsK()) B.temps = tempsHtml(1); // 4.117 (Yann, maquette Bevel validée 8/12) : il revient dans Courbes en tuile tendance, la carte s'ouvre dans sa fiche
     B.saisons = saisonsHtml();
     B.forces = ""; // 3.29 : tes forces sont en tête de Courbes, en 3 anneaux
     B.double = dblCardHtml(); // 3.94 : ton double, partenaire par partenaire
@@ -17902,7 +17902,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       } catch (e) { html = ""; }
       var T0 = { plafond: "Face à chaque classement", gagner: "Ce qui fait la différence", train: "Tes entraînements", service: "Ton service", chiffres: "Tes chiffres" }, ttl = T0[k] || cbName(k) || "Le détail";
       var TK = TD_KEYS.indexOf(k) >= 0 && UI.cbK && UI.cbK[k];
-      if (TK && TK.roll) return { title: TD_LAB[k].split(" · ")[0], body: '<div class="cb-sh td-sh">' + tdSheetHtml(k, TK, k === "forme" ? TK.det : k === "temps" ? "" : html) + "</div>" }; // 4.116 (Yann, maquette Bevel validée 8/12)
+      if (TK && TK.roll) return { title: TD_LAB[k].split(" · ")[0], body: '<div class="cb-sh td-sh">' + tdSheetHtml(k, TK, k === "forme" ? TK.det : k === "temps" ? "" : html) + "</div>" }; // 4.117 (Yann, maquette Bevel validée 8/12)
       // 4.9.2 (Yann : « y'a redite ») : le titre de la carte répète celui de la feuille → on le cache, on garde ce qu'il ajoute (« · 12 mois », « · 15/2 »)
       if (html) try { var bx = document.createElement("div"), nk = function (t) { return String(t || "").replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLowerCase(); }; bx.innerHTML = html;
         Array.prototype.forEach.call(bx.querySelectorAll(".eyebrow, .chead .ct > b, .fm3-h .ct > b"), function (e) {
@@ -25846,7 +25846,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.116.0", // 4.116 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.117.0", // 4.117 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -25855,7 +25855,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.111 (Yann, 7/12/2026, maquette validée) : le rendez-vous d'Ace, un par jour au plus
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
-      { hero: true, title: "Montée 4.116", text: "Chaque chiffre te dit s'il est dans ta moyenne, et tu ranges ton accueil en voyant tout de suite le résultat." },
+      { hero: true, title: "Montée 4.117", text: "Chaque chiffre te dit s'il est dans ta moyenne, et tu ranges ton accueil en voyant tout de suite le résultat." },
       { tag: "Nouveau", tone: "rose", title: "Tes tendances", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
       { tag: "Nouveau", tone: "rose", title: "La fiche d'une tendance", text: "Touche une tendance : ta bande en chiffres, la période (3 mois à tout), ce qui bouge sur tes derniers matchs, et les autres tendances en un toucher." },
       { tag: "Amélioré", tone: "bleu", title: "Ton accueil, en direct", text: "Modifier l'accueil : tes vraies cartes, « − » pour retirer, ≡ pour glisser, « À ajouter » pour remettre. Tes anneaux et Ace restent en haut. Pareil pour tes Courbes." },
