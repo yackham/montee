@@ -31,7 +31,7 @@ test("un autre jour repart de zéro, le passé est ignoré", () => {
 });
 
 test("toutes les notifications programmées passent par la file (aucun LN.cancel/LN.schedule direct pour leurs ids)", () => {
-  for (const id of [1001, 1100, 1110, 1200, 1400, 1600, 1800, 1900, 2100, 2300, 2400, 2410, 2420, 2430, 2500]) {
+  for (const id of [1001, 1100, 1110, 1200, 1400, 1600, 1800, 1900, 2100, 2300, 2400, 2410, 2420, 2430, 2500, 2600, 2603]) {
     const direct = new RegExp("LN\\.(cancel|schedule)\\(\\{ notifications: \\[\\{ id: " + id + " \\}");
     assert.ok(!direct.test(app), "id " + id + " programmé hors de la file");
   }

@@ -5,13 +5,16 @@ import android.net.Uri;
 import android.os.Bundle;
 
 import android.view.View;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
+import android.webkit.WebView;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -22,6 +25,31 @@ public class MainActivity extends BridgeActivity {
         keepWidgetAction(getIntent());
         imeResize();
         capTextZoom();
+        survivePageEngine();
+    }
+
+    /** Dernier redémarrage de l'écran après un arrêt du moteur web (garde-fou contre une boucle). */
+    private static long lastRebuild = 0;
+
+    /**
+     * 4.108.1 : Android peut arrêter le moteur des pages web (manque de mémoire quand Montée est en arrière-plan,
+     * mise à jour de « Android System WebView » la nuit). Capacitor ne le prend pas en charge : Android arrêtait alors
+     * toute l'application (rapport de plantage). On le prend en charge : l'écran de Montée est reconstruit
+     * (les données sont gardées sur le téléphone) ; deux arrêts en moins de 10 s : on ferme proprement.
+     */
+    private void survivePageEngine() {
+        if (getBridge() == null) return;
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                if (isFinishing()) return true;
+                long now = System.currentTimeMillis();
+                boolean loop = now - lastRebuild < 10000;
+                lastRebuild = now;
+                if (loop) finish(); else recreate();
+                return true;
+            }
+        });
     }
 
     /** 4.99.3 : la WebView applique la taille de police du téléphone. On la suit jusqu'à 120 %
