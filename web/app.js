@@ -15174,11 +15174,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.48.2 (Yann) : un petit carré par match (vert V, orange D), du plus ancien au plus récent, 10 par ligne ; on touche pour ouvrir le match
     var bar = function (lb, a) { if (!a[1]) return ""; var l = a[2].slice().sort(function (x, y) { return x.date < y.date ? -1 : 1; });
       return '<div class="as-b as-q"><span>' + lb + "</span>" + wlSq(l) + "<b>" + a[0] + " sur " + a[1] + "</b></div>"; };
-    var me = lab(cur < 0 ? 0 : cur);
+    var me = lab(cur < 0 ? 0 : cur), d = ms.length - v, bs = 0; try { bs = arrSeason(ctx()).bs; } catch (e) {} // la série : même calcul que l'arrivée d'Ace et « Tes premiers pas »
+    // 4.127.0 (Yann, maquette du 8/12 validée « ça c'est bien ») : façon Bevel, V – D en grand, 3 pastilles, la phrase, et « Contre qui tu gagnes » au toucher (les carrés d'avant, tels quels)
+    var chip = function (t, c) { return '<span class="as-chip" style="--gc:' + c + '">' + t + "</span>"; };
+    var chips = (perf ? chip(plural(perf, "perf"), "var(--hacc3)") : "") + (nK >= 3 ? chip(pv + " % gagnés", "var(--n-ok, var(--gazon))") : "") + (bs >= 2 ? chip(bs + " de suite", "var(--bleu3)") : "") + (far ? chip("Ton plus loin : " + esc(far.toLowerCase()), "var(--n-info, var(--bleu3))") : "");
+    var hd = B.up[1] ? ["Mieux classés", B.up] : B.eq[1] ? ["Comme toi", B.eq] : ["Moins classés", B.dn];
     return '<div class="card as-c"><div class="as-h"><span class="eyebrow">Tes 12 derniers mois</span>' + (X && X.G.length ? '<a href="#/tournois">Tes tournois ›</a>' : "") + "</div>" +
-      '<div class="as-k"><button class="as-nb" data-a="sheet" data-k="nbM" aria-label="D\'où viennent tes ' + ms.length + ' matchs"><b>' + ms.length + '<i class="nb-go" aria-hidden="true">›</i></b><small>en simple · ' + v + " V</small></button><div><b style=\"color:var(--gazon)\">" + perf + "</b><small>" + (perf > 1 ? "perfs" : "perf") + " au-dessus de " + esc(me) + "</small></div>" + (far ? '<div><b class="as-far">' + esc(far) + "</b><small>ton plus loin en tournoi</small></div>" : "") + "</div>" +
-      '<div class="as-bs">' + bar("Mieux classés", B.up) + bar("Comme toi", B.eq) + bar("Moins classés", B.dn) + "</div>" + WL_LEG +
-      (nK >= 3 ? '<span class="as-f">Tu gagnes <b>' + pv + " %</b> de tes matchs, Montée en attendait <b>" + pe + " %</b> vu tes adversaires" + (vd === "above" ? " : tu fais mieux que prévu." : vd === "below" ? " : un peu en dessous." : ".") + "</span>" : "") + "</div>";
+      '<button class="as-vd" data-a="sheet" data-k="nbM" aria-label="' + v + " victoires, " + d + " défaites en simple : d'où viennent tes " + ms.length + ' matchs"><b class="as-v">' + v + '</b><b class="as-s">–</b><b class="as-d">' + d + '</b><small>victoires – défaites en simple ›</small></button>' +
+      (chips ? '<div class="as-chips">' + chips + "</div>" : "") +
+      (nK >= 3 ? '<span class="as-f2">Montée en attendait <b>' + pe + " %</b> d'après le classement de tes adversaires" + (vd === "above" ? " : tu fais mieux que prévu." : vd === "below" ? " : un peu en dessous." : ".") + "</span>" : "") +
+      '<details class="ff-bdd as-more"><summary><span>Contre qui tu gagnes</span><span class="as-mr">' + hd[0] + " " + hd[1][0] + " sur " + hd[1][1] + "</span></summary>" +
+      '<div class="as-bs">' + bar("Mieux classés", B.up) + bar("Comme toi", B.eq) + bar("Moins classés", B.dn) + "</div>" + WL_LEG + "</details></div>";
   }
   // 4.4.3 (Yann, B3) : Activité, le mois en cours reste ouvert, les mois passés (12 derniers mois) se replient en une ligne
   // « Octobre 2026 · 3 V · 1 D · +81 pts » ; touché, le mois s'ouvre (gardé ouvert tant que l'appli tourne).
