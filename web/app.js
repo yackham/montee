@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.132.0",
+    VERSION: "4.133.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7566,8 +7566,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function levelFit(ms, cur) {
     var lo = Math.max(0, cur - 4), hi = Math.min(E.MAX_CALC, cur + 4), ll = [];
     for (var L = lo; L <= hi; L++) {
-      var s = -Math.pow(L - cur, 2) / 3.5;
-      ms.forEach(function (m) { var p = lvP(E.idx(m.oppRank) - L), y = softY(m); s += y * Math.log(p) + (1 - y) * Math.log(1 - p); });
+      // 4.133.0 (forum : « il me dit 15/3, je plafonne à 15/5 depuis 12 ans » ; Yann, 8/12 : « un juste milieu ») : ton classement
+      // pèse deux fois plus (1,75 au lieu de 3,5) et une défaite où tu prends un set compte moitié moins comme une demi-victoire.
+      // Le niveau des adversaires (oppEffIdx : l'ancien 5/6 devenu 30/2…) et les garde-fous perf / contre-perf ne changent pas.
+      var s = -Math.pow(L - cur, 2) / 1.75;
+      ms.forEach(function (m) { var p = lvP(E.idx(m.oppRank) - L), y = m.result === "V" ? 1 : softY(m) / 2; s += y * Math.log(p) + (1 - y) * Math.log(1 - p); });
       ll.push({ L: L, s: s });
     }
     var mx = Math.max.apply(null, ll.map(function (x) { return x.s; })), tot = 0, mean = 0, best = ll[0];
