@@ -6353,6 +6353,59 @@ button.ob-r, a.ob-r { cursor: pointer; }
 .mp-cap-d > b { font-size: 16px; font-weight: 800; }
 .mp-cap-d .cap-dots { gap: 8px; }
 .mp-cap-d .cap-dots i { width: 24px; height: 24px; border-width: 2.5px; }
+/* 4.109.0 : carte du lundi (semaine passée, cap sur la sortie de l'accueil, chantier, Préparer) */
+.mp-g { color: var(--n-ok, var(--gazon)); font-weight: 800; }
+.mp-rs { display: block; font-size: 13.5px; color: var(--muted); font-weight: 400; line-height: 1.4; margin-top: 3px; }
+.mp-ra { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; border-bottom: 0; padding: 0; }
+.mp-ra b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; line-height: 1.35; }
+.mp-ra > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.mp-sc { white-space: nowrap; }
+.mp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mp-acts .mp-go, .mp-acts .go-pill { margin-top: 0; }
+/* 4.110.0 : la carte du lundi en plan de la semaine (frise, tuiles, phrase d'Ace) et sa feuille « Ta semaine avec Ace » */
+.wk-strip { display: block; width: 100%; background: none; border: 0; padding: 0; margin: 16px 0 2px; font: inherit; color: inherit; cursor: pointer; }
+.wk-strip > span { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.wk-dy { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.wk-dy small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.wk-d { position: relative; width: 38px; height: 38px; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wk-d svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wk-rf { fill: none; stroke: var(--n-ok, var(--gazon)); stroke-width: 3.5; stroke-linecap: round; }
+.wk-rf { animation: wkRing .9s cubic-bezier(.2, .8, .2, 1) .15s both; }
+@keyframes wkRing { from { stroke-dasharray: 0 120; } }
+@media (prefers-reduced-motion: reduce) { .wk-rf { animation: none; } }
+.wk-t, .wk-strip, .wk-r { -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+.wk-t:active, .wk-strip:active { transform: scale(.98); }
+.wk-td .wk-d { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.wk-se .wk-d { background: color-mix(in srgb, var(--n-info, var(--muted)) 16%, transparent); border-radius: 50%; color: var(--n-info, var(--ink)); }
+.wk-dy em { font-style: normal; font-size: 11.5px; font-weight: 800; min-height: 15px; white-space: nowrap; color: var(--ink); }
+.wk-se em { color: var(--n-info, var(--ink)); }
+.wk-ev .wk-d { background: var(--chip); border-radius: 50%; }
+@media (max-width: 359px) { .wk-d { width: 33px; height: 33px; font-size: 14px; } .wk-dy em { font-size: 10.5px; } .wk-t > b { font-size: 21px; } }
+.wk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 14px 0 2px; }
+.wk-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: left; background: var(--chip); border: 0; border-radius: 16px; padding: 12px 12px 11px; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.wk-t > b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.wk-t > b small { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+.wk-t > span { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--muted); }
+.wk-t .rk-tag { color: var(--muted); }
+.wk-bar { position: relative; display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 20%, transparent); }
+.wk-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--n-info, var(--ink)); }
+.wk-bar u { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; }
+.wk-ace { margin: 14px 0 0; font-size: 15px; line-height: 1.45; }
+.wk-ace b { font-weight: 800; }
+.wk-enc + .wk-enc { margin-top: 24px; }
+.wk-r { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.kp-eh + .wk-r { border-top: 0; }
+span.wk-r { cursor: default; padding-right: 26px; }
+span.wk-r > svg { display: none; }
+.wk-r .grow { flex: 1; min-width: 0; }
+.wk-r small { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.wk-r b { display: block; font-size: 15.5px; line-height: 1.3; margin-top: 1px; }
+.wk-r .mp-rs { display: block; margin-top: 3px; }
+.wk-r > svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.wk-v { font-size: 17px; font-weight: 800; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.wk-v small { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.wk-enc .mp-cap { padding: 8px 0 12px; }
+.wk-0 { display: block; padding: 10px 0 12px; }
 .mp-cap-nx { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.4; }
 .cap-row.mp-cap-d small { white-space: normal; flex-basis: 100%; }
 .co-ace { margin-top: 4px; }
