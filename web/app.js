@@ -22190,7 +22190,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (solid.indexOf(" ") > 0 ? '<polyline points="' + solid + '" fill="none" style="stroke:var(--gazon)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
       '<polyline points="' + dash + '" fill="none" style="stroke:var(--gazon)" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="round"/>' +
       dots + bubble + hits + "</svg>" + '<div class="axis">' + lbl + "</div>" +
-      '<button class="sel-panel" data-a="sheet" data-k="bilan" data-v="' + sel + '"><span class="grow"><b>' + esc(when) + "</b>" + (sel === h.length - 1 ? "" : '<span class="small">' + sp.total + " / " + sp.norme + " pts" + (sp.total >= sp.norme ? " · norme atteinte" : " · il manque " + (sp.norme - sp.total)) + "</span>") + '</span><span class="go-pill">Le détail ' + I.arrow + "</span></button>" +
+      (sp.projected ? '<button class="sel-panel" data-a="sheet" data-k="mmBilan" data-v="' + (ctx().proj.status === "descente" ? "keep" : "up") + '">' : '<button class="sel-panel" data-a="sheet" data-k="bilan" data-v="' + sel + '">') + // 4.116 (Yann, 8/12, D2) : la prochaine sortie s'ouvre sur LA feuille de Sortie (onglets Monter / Rester), les sorties passées gardent leur bilan
+      '<span class="grow"><b>' + esc(when) + "</b>" + (sel === h.length - 1 ? "" : '<span class="small">' + sp.total + " / " + sp.norme + " pts" + (sp.total >= sp.norme ? " · norme atteinte" : " · il manque " + (sp.norme - sp.total)) + "</span>") + '</span><span class="go-pill">Le détail ' + I.arrow + "</span></button>" +
       "";
   }
 
