@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.122.0",
+    VERSION: "4.124.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -756,7 +756,10 @@
   }
   function stringType(r) { return (r && (r.stringType || guessType(r.string))) || ""; }
   function typeLabel(t) { return (STYPES.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]; }
-  var MONO_WARN = 15 * 60, MONO_MAX = 20 * 60;
+  // 4.124 (Yann, 8/12 : « un monofilament se joue max 15 h ») : repère des cordeurs, 10 à 12 h, 15 h grand max.
+  // Bientôt à 10 h, À recorder à 12 h ; MONO_LIM ne sert qu'au texte. Sources : feuille DET.cordWhy.
+  var MONO_WARN = 10 * 60, MONO_MAX = 12 * 60, MONO_LIM = 15 * 60;
+  var MONO_TX = "Un monofilament se joue 10 à 12 h, 15 h grand max.";
 
   // Séances (matchs joués + entraînements) d'une raquette, dans l'ordre
   function playEvents(racketId) {
@@ -800,7 +803,7 @@
   function brokenNow(r) {
     return r.brokenOpen ? (r.breaks || []).slice(-1)[0] || null : null;
   }
-  // level : ok · soon (mono ≥ 15 h, ou proche de tes casses) · change (mono ≥ 20 h) · broken · unknown
+  // level : ok · soon (mono ≥ 10 h, ou proche de tes casses) · change (mono ≥ 12 h) · broken · unknown
   function racketStatus(r) {
     var l = stringInfo(r.id).last || { min: 0, nm: 0, nt: 0, known: false };
     var type = stringType(r), level = !l.known ? "unknown" : type === "mono" ? (l.min >= MONO_MAX ? "change" : l.min >= MONO_WARN ? "soon" : "ok") : "ok";
@@ -1041,6 +1044,7 @@
       case "courbes": html = V.courbes(); break;
       case "perso": html = V.perso(parts[1]); break;
       case "materiel": html = V.materiel(); break;
+      case "cordcheck": html = V.cordcheck(parts[1], parts[2]); break;
       case "semaine": html = V.semaine(); break;
       case "raquette": html = V.raquette(parts[1], parts[2]); break;
       case "adversaire": html = V.adversaire(parts.slice(1).join("/")); break;
@@ -7000,7 +7004,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var ref = wearRef(st), pc = Math.max(4, Math.min(100, Math.round(st.min / ref * 100)));
       var title = st.level === "broken" ? "Cordage cassé" : st.level === "change" ? "À recorder" : "Bientôt à recorder";
       var sub = st.level === "broken" ? "Dis-le quand c'est recordé, le compteur repart à zéro." :
-        st.type === "mono" && st.min >= MONO_WARN ? (st.level === "change" ? "Au-delà de 20 h, un monofilament a perdu l'essentiel de sa tension : change-le." : "Un monofilament perd sa tension vers 20 h de jeu : songe à le changer.") :
+        st.type === "mono" && st.min >= MONO_WARN ? (st.level === "change" ? "Au-delà de 12 h, un monofilament a perdu l'essentiel de sa tension : change-le." : "Un monofilament se joue 10 à 12 h : prévois de le changer.") :
           "Tu casses en général vers " + fmtHours(st.breakAvg.avg) + ".";
       // 3.46.5 (Yann) : une ligne : la raquette, les heures, « Recordé »
       B.cordage += '<div class="card strc1' + (st.level === "soon" ? "" : " hot") + '"><a href="#/raquette/' + r.id + '" class="strc1-a"><span class="eyebrow">' + I.cordage + "Cordage · " + esc(r.name) + "</span><b>" + title + (st.level === "broken" ? "" : ' <span class="muted">· ' + fmtHours(st.min) + " / " + fmtHours(ref) + "</span>") + "</b>" + (st.level === "change" && jk("c-ret") ? '<span class="jk">Ton cordage demande une retraite anticipée.</span>' : "") + "</a>" +
@@ -13568,6 +13572,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push("Je compte tes heures de jeu depuis le dernier recordage, raquette par raquette.");
       XH += acCard("Tes cordages", R.map(function (r) { var st = racketStatus(r), ref = wearRef(st), lv = st.level; return acRow({ l: esc(r.name), s: lv === "broken" ? "Cordage cassé" : lv === "change" ? "À recorder" : lv === "soon" ? "Bientôt à recorder" : st.known ? "Ça va" : "Pas encore d'heures", scl: lv === "ok" || lv === "unknown" ? "" : "r", bar: st.known ? 100 * st.min / (ref || 1) : null, cl: lv === "ok" ? "g" : lv === "soon" ? "y" : "r", v: st.known ? esc(fmtHours(st.min)) : "", href: "#/raquette/" + r.id }); }).join(""));
       F.push(["Ton matériel", null, "#/materiel"]);
+      if (R[0]) F.push([R[0].cc ? "Ton check-up cordage" : "Check-up cordage en 30 s", null, "#/cordcheck/" + R[0].id + (R[0].cc ? "" : "/q")]); // 4.124
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
     return null;
@@ -22520,8 +22525,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return Object.keys(g).map(function (k) { var x = g[k]; x.n = x.v + x.d; x.pct = Math.round(x.v * 100 / x.n); return x; })
       .sort(function (a, b) { return b.pct - a.pct || b.n - a.n; });
   }
-  var USURE = ["moins de 5 h", "5 à 12 h", "12 à 20 h", "plus de 20 h"];
-  function usureBucket(m) { var a = stringAge(m); if (a == null) return null; a = a / 60; return a < 5 ? USURE[0] : a < 12 ? USURE[1] : a < 20 ? USURE[2] : USURE[3]; }
+  var USURE = ["moins de 5 h", "5 à 10 h", "10 à 15 h", "plus de 15 h"];
+  function usureBucket(m) { var a = stringAge(m); if (a == null) return null; a = a / 60; return a < 5 ? USURE[0] : a < 10 ? USURE[1] : a < 15 ? USURE[2] : USURE[3]; }
   // 3.37 : « Réglage » regroupé par raquette, trié par nombre de matchs, comparé à ta moyenne ; titre honnête s'il n'y a pas d'écart
   function strFix(x) { var map = S.strAlias || {}; return x && map[x] ? map[x] : x; }
   function gearSetupHtml(ms) {
@@ -22711,7 +22716,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Combien tiennent tes cordages : moyenne des cordages terminés, par cordage
   function cordLife() {
     var g = {};
-    S.rackets.forEach(function (r) { cordSegments(r).forEach(function (x) { if (x.end === "cur" || x.min <= 0) return; var k = cordKey(x); g[k] = g[k] || { k: k, n: 0, sum: 0, br: 0 }; g[k].n++; g[k].sum += x.min; if (x.end === "broken") g[k].br++; }); });
+    S.rackets.forEach(function (r) { cordSegments(r).forEach(function (x) { if (x.end === "cur" || x.min <= 0) return; var k = cordKey(x); g[k] = g[k] || { k: k, n: 0, sum: 0, br: 0, type: x.type || "" }; g[k].n++; g[k].sum += x.min; if (x.end === "broken") g[k].br++; }); });
     return Object.keys(g).map(function (k) { var x = g[k]; x.avg = x.sum / x.n; return x; }).sort(function (a, b) { return b.n - a.n || b.avg - a.avg; });
   }
   // Ton rythme sur une raquette : minutes de jeu par semaine (8 dernières semaines)
@@ -22724,6 +22729,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function matNeed(r) {
     var st = racketStatus(r), segs = cordSegments(r), cur = segs[segs.length - 1], life = cordLife(), k = cur ? cordKey(cur) : null;
     var mine = k ? life.filter(function (x) { return x.k === k; })[0] : null, ref = mine ? mine.avg : wearRef(st);
+    // 4.124 : un mono casse souvent bien après sa mort (Yann, 8/12) : ta moyenne de casse ne repousse jamais le repère des 12 h
+    if (st.type === "mono") ref = mine ? Math.min(mine.avg, MONO_MAX) : MONO_MAX;
     var now = st.level === "broken" || st.level === "change" || (st.known && mine && st.min >= mine.avg);
     return { st: st, ref: ref, mine: mine, now: now, rate: racketRate(r) };
   }
@@ -22742,7 +22749,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var ill = IL ? '<span class="mt-ill">' + IL.racket(r.color || "noir", r.accent, r.pattern) + "</span>" : "";
       var gauge = '<span class="mt-g">' + ring3(pct, col, wide ? 66 : 58, 6, hrs) + '<small>de jeu</small></span>';
       var sub = [r.model, [r.string, fmtTension(r)].filter(Boolean).join(" · ")].filter(Boolean).join(" · ") || "Cordage à renseigner";
-      var note = [st.since ? "cordée le " + fdate(st.since) : "", n.mine ? "tient ≈ " + fmtHours(n.mine.avg) : ""].filter(Boolean).join(" · ");
+      var note = [st.since ? "cordée le " + fdate(st.since) : "", st.type === "mono" ? "un mono se joue 10 à 12 h" : n.mine ? "tient ≈ " + fmtHours(n.mine.avg) : ""].filter(Boolean).join(" · ");
       var hot = lbl === "À recorder" || lbl === "Cordage cassé";
       return '<a class="mt-c' + (wide ? " wide" : "") + (hot ? " hot" : "") + '" href="#/raquette/' + r.id + '" style="--c:' + col + '">' + ill +
         '<span class="mt-b">' + (r.main && list.length > 1 ? '<span class="mt-star">★ Principale</span>' : "") + "<b>" + esc(r.name || "Raquette") + '</b><span class="mt-s">' + esc(sub) + '</span><span class="mt-st">' + lbl + "</span>" + (wide && note ? '<span class="mt-n">' + esc(note) + "</span>" : "") + "</span>" + gauge + "</a>";
@@ -22756,7 +22763,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card mt-plan"><b class="mt-h">À prévoir</b>' + info.map(function (x) {
         var r = x.r, n = x.n, st = n.st, nm = list.length > 1 ? esc(r.name) + " : " : "", dot, txt;
         if (st.level === "broken") { dot = "var(--terre)"; txt = "<b>" + nm + "cordage cassé.</b> Recorde-la avant ton prochain match."; }
-        else if (n.now) { dot = "var(--terre)"; txt = "<b>" + nm + "maintenant.</b> <span>" + fmtHours(st.min) + (n.mine ? ", au-delà de ta moyenne (" + fmtHours(n.mine.avg) + ")." : ", au-delà des " + fmtHours(n.ref) + " conseillées.") + "</span>"; }
+        else if (n.now) { dot = "var(--terre)"; txt = "<b>" + nm + "maintenant.</b> <span>" + (st.type === "mono" ? fmtHours(st.min) + " de jeu sur un mono : le repère des cordeurs, c'est 10 à 12 h, et 15 h grand max." : fmtHours(st.min) + (n.mine ? ", au-delà de ta moyenne (" + fmtHours(n.mine.avg) + ")." : ", au-delà des " + fmtHours(n.ref) + " conseillées.")) + "</span>"; }
         else if (!st.known) { dot = "var(--bleu3)"; txt = "<b>" + nm + "</b><span>indique quand elle a été cordée.</span>"; }
         else if (n.rate >= 20 && (n.ref - st.min) / n.rate <= 26) { var w = (n.ref - st.min) / n.rate, d = new Date(today().getTime() + Math.max(0, w) * 7 * 864e5); dot = st.level === "soon" ? "var(--forme3)" : "var(--gazon)"; txt = "<b>" + nm + "vers le " + fdate(E.iso(d)).replace(/\.$/, "") + ".</b> <span>À ton rythme de " + fmtDur(Math.round(n.rate / 15) * 15) + " par semaine.</span>"; }
         else { dot = "var(--gazon)"; txt = "<b>" + nm + fmtHours(st.min) + " de jeu.</b> <span>" + (n.rate > 0 ? "Peu jouée ces 2 derniers mois" : "Pas jouée depuis 2 mois") + " : rien à prévoir.</span>"; }
@@ -22766,14 +22773,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }).join("") + (first ? '<a class="mt-done" href="#/raquette/' + esc(first.id) + '/recordee">' + I.check + " J'ai recordé " + (list.length > 1 ? ": " + esc(first.name) : "ma raquette") + "</a>" : "") + "</div>";
     }
     s += '<a class="mt-add" href="#/raquette/new">' + I.plus + " Ajouter une raquette</a>";
+    if (list.length) s += ccCard(list[0]); // 4.124 : le check-up de la principale
     // Combien tiennent tes cordages
     var life = cordLife(), mx = Math.max.apply(null, life.map(function (x) { return x.avg; }).concat([60]));
     var lc = ["var(--forme3)", "var(--bleu3)", "var(--gazon)", "var(--terre)"];
     s += '<div class="card mt-life"><b class="mt-h">Combien tiennent tes cordages</b><span class="small">En heures de jeu, avant de recorder ou de casser</span>' +
       (life.length ? life.slice(0, 4).map(function (x, i) {
-        return '<span class="mt-l"><span class="mt-lh"><b>' + esc(x.k) + "</b><b>" + fmtHours(x.avg) + '</b></span><span class="mt-lb"><i style="width:' + Math.round(x.avg * 100 / mx) + "%;background:" + lc[i] + '"></i></span><span class="small">' + plural(x.n, "cordage") + (x.br ? " · cassé " + (x.br === 1 ? "1 fois" : x.br + " fois") : "") + (x.n < 2 ? " · pas encore assez pour conclure" : "") + "</span></span>";
+        // 4.124 : un mono, jouable ≈ 12 h (partie pleine), puis « mort » jusqu'à ce qu'il casse ou soit recordé (partie pâle)
+        var mo = x.type === "mono" && x.avg > MONO_MAX, bar = mo ? '<span class="mt-lb mt-lb2"><i style="width:' + Math.round(x.avg * 100 / mx) + '%"></i><i style="width:' + Math.round(MONO_MAX * 100 / mx) + "%;background:" + lc[i] + '"></i></span>' : '<span class="mt-lb"><i style="width:' + Math.round(x.avg * 100 / mx) + "%;background:" + lc[i] + '"></i></span>';
+        return '<span class="mt-l"><span class="mt-lh"><b>' + esc(x.k) + "</b><b>" + fmtHours(x.avg) + "</b></span>" + bar + '<span class="small">' + plural(x.n, "cordage") + (x.br ? " · cassé " + (x.br === 1 ? "1 fois" : x.br + " fois") : "") + (x.n < 2 ? " · pas encore assez pour conclure" : "") + "</span>" + (mo ? '<span class="small">Jouable ≈ 12 h, ensuite il est « mort » : raide, moins d\'effet, plus dur pour le bras.</span>' : "") + "</span>";
       }).join("") : '<span style="font-size:14px;line-height:1.45">Dès que tu recordes une raquette, tu verras ici combien d\'heures son cordage a tenu.</span>') +
-      (function () { var m = info[0], mm = m && m.n.mine; if (!mm || !(m.n.rate >= 20)) return ""; return '<span class="mt-say">Ton ' + esc(mm.k.split(" · ")[0].toLowerCase()) + " tient <b>" + fmtHours(mm.avg) + "</b> : <b>≈ " + plural(Math.max(1, Math.round(mm.avg / m.n.rate)), "semaine") + "</b> à ton rythme.</span>"; })() + "</div>";
+      (function () { var m = info[0], mm = m && m.n.mine; if (!mm || !(m.n.rate >= 20)) return ""; var mo = m.n.st.type === "mono", h = mo ? Math.min(mm.avg, MONO_MAX) : mm.avg; return '<span class="mt-say">Ton ' + esc(mm.k.split(" · ")[0].toLowerCase()) + (mo ? " se joue <b>" : " tient <b>") + fmtHours(h) + "</b> : <b>≈ " + plural(Math.max(1, Math.round(h / m.n.rate)), "semaine") + "</b> à ton rythme.</span>"; })() + "</div>";
     // Historique
     var segs = []; S.rackets.forEach(function (r) { segs = segs.concat(cordSegments(r)); });
     segs.sort(function (a, b) { return a.from < b.from ? 1 : -1; });
@@ -22836,9 +22846,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!cordM) { s += saveBar("saveRacket", r2, isNew) + "</div>"; return s; }
     s += "<h2>" + (isNew ? "Cordages" : "Dates de cordage") + "</h2><div class=\"card\" style=\"gap:8px\">" +
       (st.known ? '<span style="font-size:22px;font-weight:700;letter-spacing:-.02em">' + (st.min ? "≈ " + fmtHours(st.min) + " de jeu" : "Cordage neuf") + "</span>" +
-        (ty === "mono" ? '<div class="meter" role="img" aria-label="' + fmtHours(st.min) + ' sur 20 h"><span class="track"><span class="fill" style="display:block;width:' + Math.min(100, st.min / MONO_MAX * 100) + "%;background:" + (st.level === "ok" ? "var(--chart-v)" : "var(--terre)") + '"></span></span><b>20 h</b></div>' : "") +
+        (ty === "mono" ? '<div class="meter" role="img" aria-label="' + fmtHours(st.min) + ' sur 12 h"><span class="track"><span class="fill" style="display:block;width:' + Math.min(100, st.min / MONO_MAX * 100) + "%;background:" + (st.level === "ok" ? "var(--chart-v)" : "var(--terre)") + '"></span></span><b>12 h</b></div>' : "") +
         '<span class="small">' + esc([st.nm ? plural(st.nm, "match") : "", st.nt ? plural(st.nt, "entraînement") : ""].filter(Boolean).join(" et ")) + (st.nm || st.nt ? " · " : "") + "depuis " + (st.since ? "le " + fdate(st.since).replace(/\.$/, "") : "le dernier changement") + ".</span>" +
-        (st.level === "change" ? '<span class="neg">Plus de 20 h sur un monofilament : il est temps de le changer.</span>' : st.level === "soon" ? '<span class="neg">Bientôt 20 h : prévois de le changer.</span>' : "")
+        (st.level === "change" ? '<span class="neg">Plus de 12 h sur un monofilament : il est temps de le changer.</span>' : st.level === "soon" ? '<span class="neg">Bientôt 12 h : prévois de le changer.</span>' : "")
       : '<span style="font-size:20px;font-weight:700">Date de cordage inconnue</span>' +
         '<span class="small">Ajoute la date du dernier cordage ci-dessous (ou coche « Cordage neuf » sur le premier match ou entraînement après). Sans ça, Montée ne sait pas si ton cordage est frais.</span>') +
       rs.map(function (x) {
@@ -22848,7 +22858,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ""+
       ((r2.breaks || []).length ? '<span class="small">' + plural(r2.breaks.length, "casse notée", "casses notées") + (st.breakAvg ? " · en moyenne vers " + fmtHours(st.breakAvg.avg) + " de jeu (toutes raquettes). Montée te le signale sur l\'accueil quand tu t\'en approches." : "") + "</span>" : "") +
       "</div>";
-    if (!isNew) s += adviceHtml(r2, st, ty);
     s += saveBar("saveRacket", r2, isNew) + "</div>";
     return s;
   };
@@ -22872,7 +22881,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // L'état du cordage, avec les deux gestes du quotidien
     var facts = [st.since ? "Cordée le <b>" + esc(fdate(st.since)) + "</b>" : "", st.nm || st.nt ? [st.nm ? plural(st.nm, "match") : "", st.nt ? plural(st.nt, "entraînement") : ""].filter(Boolean).join(", ") : ""].filter(Boolean).join(" · ");
     var why = st.level === "broken" ? "Cassé le " + esc(fdate(brokenNow(r).date).replace(/\.$/, "")) + "." : !st.known ? "Indique quand elle a été cordée : sans date, Montée ne sait pas si ton cordage est frais." :
-      n.mine ? "Ce cordage tient <b>≈ " + fmtHours(n.mine.avg) + "</b> en moyenne" + (n.mine.n > 1 ? " (" + n.mine.n + " fois)." : ".") : ty === "mono" ? "Un monofilament se change vers <b>20 h</b>." : "";
+      ty === "mono" ? "Un monofilament se joue <b>10 à 12 h</b>, 15 h grand max. " + cordWhyLnk() :
+      n.mine ? "Ce cordage tient <b>≈ " + fmtHours(n.mine.avg) + "</b> en moyenne" + (n.mine.n > 1 ? " (" + n.mine.n + " fois)." : ".") : "";
     s += '<div class="card rf-st' + (hot ? " hot" : "") + '" style="--c:' + col + '"><div class="rf-row"><span class="mt-g">' + ring3(st.known ? Math.min(1, st.min / Math.max(60, n.ref)) : 0, col, 66, 6, st.known ? fmtHours(st.min) : "?") + "<small>de jeu</small></span>" +
       '<span class="rf-txt"><span class="mt-st">' + lbl + "</span><span>" + [facts ? facts + "." : "", why].filter(Boolean).join(" ") + "</span></span></div>" +
       (r.archived ? "" : '<div class="rf-act"><a class="btn balle" href="#/raquette/' + r.id + '/recordee">' + I.check + " " + (st.known ? "Recordée aujourd'hui" : "Indiquer le cordage") + "</a>" + (st.level === "broken" || !st.known ? "" : '<button class="btn soft rf-break" data-a="breakNow" data-id="' + r.id + '">Cassé</button>') + "</div>") + "</div>";
@@ -22892,18 +22902,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       [[String(ms.length), ms.length > 1 ? "matchs" : "match"], [v + " V", ms.length ? Math.round(v * 100 / ms.length) + " %" : "—"], [fmtHours(tot), "de jeu"]].map(function (x) { return "<span><b>" + x[0] + "</b><small>" + x[1] + "</small></span>"; }).join("") + "</div></div>";
     s += '<div class="list rf-more"><a class="row" href="#/raquette/' + r.id + '/look"><span class="grow"><span class="t">Nom et apparence</span></span><span class="muted">' + esc(r.name) + "</span>" + I.next + "</a>" +
       (r.archived ? "" : '<button class="row" data-a="rkMain" data-id="' + r.id + '"><span class="grow"><span class="t">Raquette principale</span><span class="s">Celle comptée par défaut quand tu n\'en choisis pas</span></span><span class="muted">' + (r.main ? "Oui" : "Non") + "</span></button>") + "</div>";
-    s += adviceHtml(r, st, ty);
+    s += ccCard(r);
     return s + "</div>";
   }
   // « Recordée » : même cordage ou un autre ? (l'historique sait alors ce qui a tenu combien)
   function rsFlowView(id) {
     var r = racket(id); if (!r) { go("materiel"); return ""; }
-    if (!UI.rsFlow || UI.rsFlow.id !== id) UI.rsFlow = { id: id, same: !!r.string, string: "", stringType: "", tension: r.tension || 24, tensionCross: null, date: E.iso(today()) };
+    var ccT = r.cc && r.cc.nt && r.cc.nt !== r.tension ? r.cc.nt : null; // 4.124 : la tension gardée au check-up
+    if (!UI.rsFlow || UI.rsFlow.id !== id) UI.rsFlow = { id: id, same: !!r.string, string: "", stringType: "", tension: ccT || r.tension || 24, tensionCross: null, date: E.iso(today()) };
+    if (!UI.rsFlow.ccT && ccT) UI.rsFlow.ccT = ccT;
     var F = UI.rsFlow, cur = [r.string, fmtTension(r)].filter(Boolean).join(" · ");
     var opt = function (v, t, sub) { var on = F.same === v; return '<button class="mode-opt' + (on ? " on" : "") + '" data-a="rfSame" data-v="' + (v ? 1 : 0) + '"><span class="grow"><b>' + t + '</b><span class="small">' + sub + '</span></span><span class="mo-chk">' + (on ? I.check : "") + "</span></button>"; };
     var s = '<div class="screen">' + topbar("Recordée", r.name);
     s += '<p class="p">Le compteur de ' + esc(r.name) + " repart à zéro." + (r.string ? " Tu as remis le même cordage ?" : " Quel cordage as-tu mis ?") + "</p>";
-    if (r.string) s += opt(true, "Le même", esc(cur)) + opt(false, "Un autre cordage", "Nom, type, tension");
+    if (r.string) s += opt(true, "Le même" + (F.ccT ? ", à " + fmtT(F.ccT) + " kg" : ""), F.ccT ? esc(r.string) + " · la tension gardée à ton check-up" : esc(cur)) + opt(false, "Un autre cordage", "Nom, type, tension");
     if (!F.same || !r.string) {
       var ty = F.stringType || guessType(F.string);
       s += '<div class="form"><div class="field"><label for="rf-str">Cordage</label><input id="rf-str" type="text" data-rf="string" value="' + esc(F.string) + '" placeholder="Ex. : polyester 1,25"></div>' +
@@ -22913,43 +22925,117 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="form"><div class="field inline"><label for="rf-date">Date</label><input id="rf-date" type="date" data-rf="date" value="' + esc(F.date) + '" max="' + E.iso(today()) + '"></div></div>';
     s += '<button class="btn primary" data-a="rfValidate">Valider</button>';
     s += '<p class="small">Chaque cordage garde son nom : c\'est ce qui remplit « Combien tiennent tes cordages ».</p>';
+    s += '<p class="small">Pas sûr de ton cordage ? ' + cordWhyLnk("D'où viennent les repères") + ' · <a class="cw-lnk" href="#/cordcheck/' + esc(id) + '/q">Check-up en 30 s</a></p>';
     return s + "</div>";
   }
 
-  // Conseils cordage et raquette : repères courants des cordeurs, adaptés à ta raquette
-  function adviceHtml(r, st, ty) {
-    var tips = [];
-    var regle = ["Un repère simple", "Recorde au moins autant de fois par an que tu joues de fois par semaine : 2 séances par semaine, 2 cordages par an minimum. N'attends pas la casse."];
-    if (ty === "mono") {
-      tips.push(["Recorde vers 15 à 20 h de jeu", "Un monofilament (polyester) perd vite sa tension, puis devient raide et « mort » bien avant de casser. Au-delà de 20 h, il ne te rend plus ce qu'il te donnait neuf."]);
-      tips.push(["Ménage ton bras", "Le polyester est le cordage le plus raide. Au moindre mal au coude ou à l'épaule, passe en hybride (mono en montants, multi en travers) ou en multifilament."]);
-      tips.push(["Tension : un peu plus bas", "Si tu viens d'un multifilament, baisse de 1 à 2 kg pour compenser la raideur, puis ajuste à l'essai."]);
-      if (st.since && (today() - E.parseDate(st.since)) / 864e5 > 70) tips.unshift(["Plus de 10 semaines", "Même sans jouer beaucoup, un polyester posé il y a plus de 10 semaines a perdu de sa tension. Pense à le changer."]);
-    } else if (ty === "multi") {
-      tips.push(["Confort et puissance", "Un multifilament est souple et doux pour le bras. Pas besoin de surveiller les heures comme un polyester : change-le quand il s'effiloche ou que tu perds en contrôle."]);
-      tips.push(regle);
-    } else if (ty === "hybride") {
-      tips.push(["Le meilleur des deux", "Le monofilament en montants apporte contrôle et durée, le multi ou le boyau en travers apporte du confort. Il vieillit plus doucement qu'un full polyester."]);
-      tips.push(regle);
-    } else if (ty === "boyau") {
-      tips.push(["Boyau naturel", "Le plus confortable et celui qui garde le mieux sa tension. Il craint l'humidité : évite de jouer sous la pluie avec."]);
-      tips.push(regle);
-    } else if (ty === "synth") {
-      tips.push(["Synthétique", "Économique et polyvalent, mais il perd ses sensations assez vite. Si tu casses souvent ou veux plus d'effet, essaie un hybride."]);
-      tips.push(regle);
-    } else {
-      tips.push(["Indique le type de cordage", "Monofilament, multifilament ou hybride : c'est ce qui permet à Montée de te dire quand recorder."]);
-    }
-    tips.push(["La tension baisse dès la pose", "Un cordage perd 10 à 30 % de sa tension dans les 48 h après la pose, même sans jouer. Ne laisse pas ta raquette dans une voiture au soleil : la chaleur accélère la perte."]);
-    var others = S.rackets.filter(function (x) { return x.id !== r.id; });
-    var diff = others.filter(function (x) { return x.tension && r.tension && (Math.abs(x.tension - r.tension) >= 1 || stringType(x) !== ty); })[0];
-    if (diff) tips.push(["Tes raquettes ne sont pas cordées pareil", esc(r.name) + " : " + esc([typeLabel(ty), fmtTension(r)].filter(Boolean).join(", ")) + ". " + esc(diff.name) + " : " + esc([typeLabel(stringType(diff)), fmtTension(diff)].filter(Boolean).join(", ")) + ". En match, mieux vaut deux raquettes identiques, recordées ensemble avant un tournoi."]);
-    else if (!others.length) tips.push(["Une raquette de secours", "Une casse en match sans deuxième raquette, c'est un match qui bascule. Idéalement, une seconde raquette identique, cordée pareil."]);
-    var ms = S.matches.filter(function (m) { return m.racketId === r.id && !m.wo && (m.result === "V" || m.result === "D") && r.string && m.string && m.string.trim().toLowerCase() === r.string.trim().toLowerCase(); });
-    if (ms.length >= 3) { var v = ms.filter(function (m) { return m.result === "V"; }).length; tips.push(["Avec ce cordage, toi", "Tu as gagné " + v + " matchs sur " + ms.length + " avec " + esc(r.string) + "."]); }
-    return '<details class="card advice"><summary><b>Conseils cordage</b><span class="small">' + plural(tips.length + 1, "repère") + " pour ta raquette</span></summary><div class=\"stack\" style=\"gap:8px\">" + tips.map(function (t) { return '<div class="card" style="gap:4px;padding:14px 16px"><b style="font-size:15px">' + t[0] + '</b><span style="font-size:14px;line-height:1.45">' + t[1] + "</span></div>"; }).join("") +
-      '<p class="small">Repères courants des cordeurs, pas une règle : ton ressenti passe avant.</p></div></details>';
+  // ---------- 4.124 : le check-up de ton cordage (Yann, 8/12/2026, maquettes validées) ----------
+  // Demandé, jamais poussé : Ton matériel, la fiche raquette, « Recordée », Ace. Montée dit ce qu'elle sait, pose 4 questions,
+  // rend 4 verdicts (Fraîcheur, Matière, Tension, Bras) qui disent d'où ils viennent (feuille DET.cordWhy), et Ace donne UN conseil.
+  // Un seul calcul : cordCheck(r, a), relu à chaque affichage (les heures de jeu bougent, le verdict suit).
+  var CC_Q = [["jeu", "Ton jeu", ["Plutôt à plat", "Un peu lifté", "Très lifté"]], ["bras", "Ton bras (coude, épaule, poignet)", ["Rien", "Une gêne parfois", "Mal en ce moment"]],
+    ["faute", "Tes fautes partent surtout", ["Dans le filet", "Trop long", "Ni l'un ni l'autre"]], ["envie", "Ce que tu aimerais en plus", ["Confort", "Contrôle", "Effet", "Rien, ça me va"]]];
+  var CC_LV = { ok: ["var(--gazon)", "Ça colle"], piste: ["var(--forme3)", "Une piste"], surv: ["var(--forme3)", "À surveiller"], revoir: ["var(--terre)", "À revoir"] };
+  var CC_PR = { rep: "Repère de cordeurs", lab: "Mesuré en labo", labm: "Mesuré en labo, effet modeste", lab2: "Mesuré en labo, à confirmer", ter: "Mesuré sur le terrain", avis: "Avis" };
+  function cordWhyLnk(t) { return '<button class="cw-lnk" data-a="sheet" data-k="cordWhy">' + (t || "Pourquoi ?") + "</button>"; }
+  function ccBreaks12(r) { var lim = E.iso(new Date(today().getTime() - 365 * 864e5)); return (r.breaks || []).filter(function (b) { return b.date >= lim; }).length; }
+  function cordCheck(r, a) {
+    var st = racketStatus(r), n = matNeed(r), ty = st.type, mono = ty === "mono", t = r.tension || null, nb = ccBreaks12(r), rate = n.rate, L = [], nt = null;
+    // Fraîcheur
+    if (!st.known) L.push({ k: "Fraîcheur", v: "Date de cordage ?", lv: "piste", tx: "Indique quand elle a été cordée : je compte ses heures de jeu à partir de là.", pr: "rep" });
+    else if (mono) L.push({ k: "Fraîcheur", v: fmtHours(st.min) + " de jeu", lv: st.min >= MONO_MAX ? "revoir" : st.min >= MONO_WARN ? "surv" : "ok",
+      tx: st.min >= MONO_MAX ? "Un mono se joue 10 à 12 h, 15 h grand max. Ensuite il a perdu sa tension et devient raide : moins d'effet, plus de chocs dans le bras." : st.min >= MONO_WARN ? "Il arrive au bout de sa bonne période : un mono se joue 10 à 12 h. Prévois le prochain cordage." : "Il est dans sa bonne période : un mono se joue 10 à 12 h.", pr: "rep" });
+    else L.push({ k: "Fraîcheur", v: fmtHours(st.min) + " de jeu", lv: n.now ? "revoir" : "ok", tx: n.now ? "Au-delà de ce que tient d'habitude ce cordage (≈ " + fmtHours(n.ref) + ")." : "Un multi vieillit plus doucement qu'un mono : change-le quand il s'effiloche ou que tu perds en contrôle.", pr: "rep" });
+    // Matière
+    var lab = typeLabel(ty).replace(/ \(.*\)$/, "");
+    if (!ty) L.push({ k: "Matière", v: "Type de cordage ?", lv: "piste", tx: "Mono, multi ou hybride : c'est ce qui me dit quand recorder. Indique-le dans Son cordage.", pr: "rep" });
+    else if (mono && a.bras === 2) L.push({ k: "Matière", v: "Polyester et bras douloureux", lv: "revoir", tx: "Le polyester est le cordage le plus raide. Le temps que ça passe, un multi ou un hybride (mono en montants, multi en travers) est plus doux.", pr: "rep" });
+    else if (mono && a.jeu === 0 && !nb) L.push({ k: "Matière", v: "Polyester et jeu à plat", lv: "piste", tx: "Un mono sert surtout à l'effet et à la durée. À plat et sans casser, un multi ou un hybride te donnerait plus de confort, pour un contrôle proche.", pr: "avis" });
+    else if (mono) L.push({ k: "Matière", v: "Polyester et jeu " + (a.jeu === 0 ? "à plat" : "lifté"), lv: "ok", tx: a.jeu === 0 ? "Tu casses : le mono tient plus longtemps qu'un multi. Il te va." : "Le polyester glisse mieux entre les cordes : elles reviennent en place et donnent un peu plus d'effet quand tu brosses la balle.", pr: a.jeu === 0 ? "rep" : "labm" });
+    else if (ty === "hybride") L.push({ k: "Matière", v: "Hybride", lv: "ok", tx: "Le contrôle et la durée du mono, le confort du multi : il vieillit plus doucement qu'un full polyester.", pr: "rep" });
+    else if (a.jeu === 2 && nb >= 2) L.push({ k: "Matière", v: lab + " et " + plural(nb, "casse") + " en 12 mois", lv: "piste", tx: "Tu liftes beaucoup et tu casses : un hybride (mono en montants) durera plus longtemps sans trop perdre en confort.", pr: "rep" });
+    else L.push({ k: "Matière", v: lab + " et ton jeu", lv: "ok", tx: ty === "boyau" ? "Le boyau est le plus confortable et celui qui garde le mieux sa tension." : "Souple et doux pour le bras, il garde mieux sa tension qu'un mono.", pr: ty === "boyau" ? "lab" : "rep" });
+    // Tension
+    if (!t) L.push({ k: "Tension", v: "Tension ?", lv: "piste", tx: "Indique ta tension dans Son cordage.", pr: "ter" });
+    else if (a.faute === 0) { nt = t - 1; L.push({ k: "Tension", v: fmtT(t) + " kg, fautes dans le filet", lv: "piste", tx: "Plus c'est tendu, plus la balle sort bas et finit dans le filet. Essaie " + fmtT(nt) + " kg au prochain cordage, puis ajuste.", pr: "ter" }); }
+    else if (a.faute === 1) { nt = t + 1; L.push({ k: "Tension", v: fmtT(t) + " kg, fautes trop longues", lv: "piste", tx: "Plus c'est souple, plus la balle part long. Essaie " + fmtT(nt) + " kg au prochain cordage, puis ajuste.", pr: "ter" }); }
+    else L.push({ k: "Tension", v: fmtT(t) + " kg", lv: "ok", tx: "Tes fautes ne penchent ni vers le filet ni vers le fond : ta tension te va.", pr: "ter" });
+    // Bras
+    if (a.bras === 0) L.push({ k: "Ton bras", v: "Rien à signaler", lv: "ok", tx: "Rien à changer de ce côté.", pr: "lab2" });
+    else L.push({ k: "Ton bras", v: a.bras === 1 ? "Une gêne parfois" : "Mal en ce moment", lv: a.bras === 1 ? "surv" : "revoir",
+      tx: (a.bras === 2 ? "Une douleur qui dure, c'est un médecin, pas un cordage. En attendant : " : "Une tension plus basse charge moins le coude. Si la gêne revient : ") + "1 à 2 kg de moins" + (mono ? ", ou un hybride (mono en montants, multi en travers)." : "."), pr: "lab2" });
+    if (t && a.bras) nt = Math.min(nt == null ? t : nt, t - a.bras);
+    if (nt != null) nt = Math.max(15, Math.min(30, nt));
+    if (nt === t) nt = null;
+    // Ace : un seul conseil, le plus important d'abord
+    var fr = L[0], ma = L[1], wk = mono && rate >= 20 ? Math.max(1, Math.round(MONO_MAX / rate)) : 0, ace;
+    if (a.bras === 2) ace = "Ton bras d'abord : si la douleur dure, vois un médecin. Au prochain cordage" + (nt ? ", " + fmtT(nt) + " kg" : ", baisse ta tension") + (mono ? " et un cordage plus souple." : ".");
+    else if (fr.lv === "revoir" && mono) ace = (ma.lv === "ok" ? "Ton polyester va bien avec ton jeu. " : "") + "Le vrai point : tu le gardes trop longtemps. Recorde " + (wk ? "toutes les <b>" + plural(wk, "semaine") + "</b> à ton rythme." : "dès <b>12 h</b> de jeu.");
+    else if (fr.lv === "revoir") ace = "Le vrai point : ton cordage a fait son temps. Recorde-la avant ton prochain match.";
+    else if (ma.lv !== "ok") ace = ma.tx.split(". ").slice(-1)[0].replace(/\.?$/, ".");
+    else if (nt) ace = "Tout le reste colle. Une piste : <b>" + fmtT(nt) + " kg</b> au prochain cordage, puis tu ajustes.";
+    else ace = a.envie === 0 ? "Tout colle. Pour plus de confort : 1 kg de moins au prochain cordage." : a.envie === 1 ? "Tout colle. Pour plus de contrôle : 1 kg de plus, la balle part un peu moins vite." : a.envie === 2 ? (mono ? "Tout colle. L'effet vient surtout de la vitesse de ta raquette : ton mono fait déjà sa part." : "Tout colle. Pour plus d'effet, essaie un hybride avec un mono en montants.") : "Ton réglage colle à ton jeu : garde-le.";
+    var cnt = function (lv) { return L.filter(function (x) { return x.lv === lv; }).length; }, nr = cnt("revoir"), npi = cnt("piste"), nsu = cnt("surv");
+    var parts = [nr ? nr + " à revoir" : "", npi ? plural(npi, "piste") : "", nsu ? nsu + " à surveiller" : ""].filter(Boolean);
+    return { L: L, ace: ace, nt: nt, nr: nr, np: npi + nsu, parts: parts };
   }
+  function ccPills(L) { return '<div class="cc-pills">' + L.map(function (x) { return '<span class="cc-pill" style="--c:' + CC_LV[x.lv][0] + '">' + esc(x.k === "Ton bras" ? "Bras" : x.k) + "</span>"; }).join("") + "</div>"; }
+  function ccSum(c) { return c.parts.length ? c.parts.join(", ").replace(/^./, function (x) { return x.toUpperCase(); }) + "." : "Tout colle à ton jeu."; }
+  // La carte d'entrée (Ton matériel, fiche raquette) : la question si pas encore fait, le résumé sinon
+  function ccCard(r) {
+    if (!r || r.archived) return "";
+    if (!r.cc) return '<div class="card cc-c"><b class="mt-h">Ton cordage colle à ton jeu ?</b><a class="ff-ace" href="#/cordcheck/' + esc(r.id) + '/q">' + coBall("cc:" + r.id, "repos", "sm") + "<span>4 questions, 30 secondes. Je croise avec ce que je sais déjà de " + (bag().length > 1 ? esc(r.name) : "ta raquette") + ".</span>" + I.next + '</a><a class="btn soft" href="#/cordcheck/' + esc(r.id) + '/q">Faire le check-up</a></div>';
+    var c = cordCheck(r, r.cc.a);
+    return '<div class="card cc-c"><span class="rf-h"><b class="mt-h">Le check-up ' + (bag().length > 1 ? "de " + esc(r.name) : "de ton cordage") + '</b><span class="small">fait le ' + esc(fdate(r.cc.at)) + "</span></span>" + ccPills(c.L) +
+      '<span class="cc-s">' + esc(ccSum(c)) + '</span><a class="btn soft" href="#/cordcheck/' + esc(r.id) + '">Voir le détail</a></div>';
+  }
+  V.cordcheck = function (id, mode) {
+    var r = racket(id); if (!r) { go("materiel"); return ""; }
+    var q = mode === "q" || !r.cc;
+    if (q) {
+      if (!UI.cc || UI.cc.id !== id) UI.cc = { id: id, a: r.cc ? Object.assign({}, r.cc.a) : {} };
+      var A = UI.cc.a, st = racketStatus(r), rate = racketRate(r), nb = ccBreaks12(r), ba = (r.breaks || []).filter(function (b) { return b.min > 0; });
+      var s = '<div class="screen">' + topbar("Check-up cordage", r.name);
+      s += '<div class="ff-ace cc-ace">' + coBall("cc:" + id, "repos", "sm") + "<span>Ta raquette, je la connais déjà. Il me manque 4 réponses de toi, pas plus.</span></div>";
+      s += '<div class="card cc-k"><b class="mt-h">Ce que je sais déjà</b>' + [["Cordage", [r.string || typeLabel(st.type), fmtTension(r)].filter(Boolean).join(" · ") || "à renseigner"],
+        ["Ton rythme", rate >= 20 ? "≈ " + fmtDur(Math.round(rate / 15) * 15) + " de jeu par semaine" : "peu jouée ces 2 derniers mois"],
+        ["Casses", nb ? plural(nb, "casse") + " en 12 mois" + (ba.length ? ", vers " + fmtHours(ba.reduce(function (x, b) { return x + b.min; }, 0) / ba.length) : "") : "aucune en 12 mois"]].map(function (x) { return '<span class="rf-kv"><span>' + x[0] + "</span><b>" + esc(x[1]) + "</b></span>"; }).join("") + "</div>";
+      s += '<div class="card cc-q"><b class="mt-h">À toi</b>' + CC_Q.map(function (x, i) {
+        return '<div class="cc-qi"><b>' + (i + 1) + ". " + x[1] + '</b><div class="chips">' + x[2].map(function (o, j) { var on = A[x[0]] === j; return '<button class="chip' + (on ? " on" : "") + '" data-a="ccA" data-k="' + x[0] + '" data-v="' + j + '" aria-pressed="' + on + '">' + esc(o) + "</button>"; }).join("") + "</div></div>";
+      }).join("") + "</div>";
+      s += '<button class="btn balle" data-a="ccGo">Voir mon check-up</button><p class="small cc-foot">Rien n\'est envoyé : tout reste sur ton téléphone.</p>';
+      return s + "</div>";
+    }
+    var c = cordCheck(r, r.cc.a), t = r.tension;
+    var s2 = '<div class="screen">' + topbar("Ton check-up", [r.name, r.string, fmtTension(r)].filter(Boolean).join(" · "));
+    s2 += '<div class="card cc-hd"><div class="cc-big"><b>' + (c.parts.length ? esc(c.parts[0]) : "Tout colle") + "</b><span>" + (c.parts.length > 1 ? esc(c.parts.slice(1).join(", ")) : c.parts.length ? "le reste colle" : "à ton jeu") + "</span></div>" +
+      '<div class="ff-ace cc-ace">' + coBall("cc:" + id, c.nr ? "concentree" : "joie", "sm") + "<span>" + c.ace + "</span></div></div>";
+    s2 += '<div class="card cc-l"><span class="rf-h"><b class="mt-h">Point par point</b><span class="small">touche une étiquette pour la source</span></span>' + c.L.map(function (x) {
+      return '<div class="cc-li"><div class="cc-lh"><span><small>' + esc(x.k) + "</small><b>" + esc(x.v) + '</b></span><span class="cc-pill" style="--c:' + CC_LV[x.lv][0] + '">' + CC_LV[x.lv][1] + "</span></div><p>" + esc(x.tx) + '</p><button class="cc-pr" data-a="sheet" data-k="cordWhy">' + CC_PR[x.pr] + " ›</button></div>";
+    }).join("") + "</div>";
+    if (c.nt && r.cc.nt !== c.nt) s2 += '<button class="btn balle" data-a="ccKeep" data-id="' + esc(id) + '" data-v="' + c.nt + '">Garder ' + fmtT(c.nt) + " kg pour mon prochain cordage</button>";
+    else if (c.nt && r.cc.nt === c.nt) s2 += '<p class="small cc-foot">C\'est noté : ' + fmtT(c.nt) + " kg te seront proposés quand tu diras « Recordée ».</p>";
+    s2 += '<a class="btn soft" href="#/cordcheck/' + esc(id) + '/q">Refaire le check-up</a><p class="small cc-foot">Ton ressenti passe avant : si ton réglage te va, garde-le. Une douleur qui dure, c\'est un médecin, pas un cordage.</p>';
+    return s2 + "</div>";
+  };
+  // D'où viennent les repères : mesuré, repère de cordeurs, avis (toutes les étiquettes du check-up et le « Pourquoi ? » ouvrent cette feuille)
+  DET.cordWhy = function () {
+    var row = function (t, sub) { return '<div class="kp-r"><span class="grow"><b>' + t + "</b><small>" + sub + "</small></span></div>"; };
+    var enc = function (h, b) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span></div>" + b + "</div>"; };
+    return { title: "Pourquoi 10 à 12 h ?", sub: "Ce qu'on sait d'un cordage, et d'où ça vient", body:
+      enc("Mesuré", row("Un mono perd sa tension dès la pose", "Jusqu'à 40 % sous la tension demandée juste après le cordage, plus qu'un multi. Et elle continue de baisser, même sans jouer.") +
+        row("Il « meurt » bien avant de casser", "Même détendu, un polyester reste raide : il renvoie moins bien la balle et l'effet baisse.") +
+        row("Tension et fautes", "Plus tendu, la balle sort plus bas et finit plus souvent dans le filet ; plus souple, elle part plus vite et plus long.") +
+        row("Tension et coude", "Une tension plus haute transmet plus de choc au coude. Mesuré en labo, pas encore sur des blessures.") +
+        row("Polyester et effet", "Le polyester glisse mieux entre les cordes, ce qui aide l'effet. L'écart reste modeste à une tension normale.")) +
+      enc("Repère de cordeurs", row("10 à 12 h, 15 h grand max", "Le repère que donnent les cordeurs pour un monofilament. Ce n'est pas une mesure de labo, mais il colle à ce qui est mesuré.") +
+        row("Montée te prévient à 10 h", "Sur l'accueil, puis « À recorder » à 12 h.") +
+        row("Un multi, au calendrier", "Autant de cordages par an que de séances par semaine. On change quand il s'effiloche.") +
+        row("Bras fragile", "Multi ou hybride (mono en montants, multi en travers) plutôt que full polyester, 1 à 2 kg plus bas.")) +
+      enc("Ce qui reste un avis", row("« Le polyester donne mal au coude »", "Plausible, il est raide. Mais ce n'est pas démontré sur des joueurs blessés.") +
+        row("Jeu à plat et mono", "Sans lift et sans casse, un mono apporte peu. C'est logique, pas prouvé.")) +
+      '<span class="ob-foot">Sources : mesures de tension en raquette et sur le terrain (Université de Sydney, 2001 et 2005), charge au coude selon la tension (Université de Dundee, 2016), tests de cordages de Tennis Warehouse University, repères de cordeurs.</span>' };
+  };
 
   // ---------- Ten'Up ----------
   function rowsFromText(t) {
@@ -24521,7 +24607,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var st = racketStatus(rk);
       d.racket = { id: rk.id, name: rk.name, hours: st.known ? "≈ " + fmtHours(st.min) : "?", level: st.level,
         pct: st.known && st.type === "mono" ? Math.min(100, Math.round(st.min * 100 / MONO_MAX)) : st.known ? Math.min(100, Math.round(st.min * 100 / (40 * 60))) : 0,
-        msg: st.level === "broken" ? "Cordage cassé" : st.level === "change" ? "À recorder" : st.level === "soon" ? "Bientôt à recorder" : !st.known ? "Date de cordage ?" : st.type === "mono" ? "recorder vers 20 h" : "de jeu sur le cordage" };
+        msg: st.level === "broken" ? "Cordage cassé" : st.level === "change" ? "À recorder" : st.level === "soon" ? "Bientôt à recorder" : !st.known ? "Date de cordage ?" : st.type === "mono" ? "recorder vers 12 h" : "de jeu sur le cordage" };
     }
     // Détails pour les widgets dessinés (illustration, titre, sac complet)
     var wr = function (r) {
@@ -26007,7 +26093,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.121.0", // 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.124.0", // 4.124 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -26017,6 +26103,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
       // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
+      // 4.124 (Yann, 8/12/2026, maquettes validées) : le check-up de ton cordage, repère mono 10 à 12 h
+      { hero: true, title: "Montée 4.124", head: "Ton cordage, au clair", bub: "30 secondes pour ta raquette\u00a0?", text: "Ton cordage colle-t-il à ton jeu ? Ace croise ce qu'il sait de ta raquette avec 4 questions, et te dit d'où vient chaque repère." },
+      { tag: "Nouveau", tone: "rose", title: "Le check-up de ton cordage", text: "Dans Ton matériel : ton jeu, ton bras, tes fautes, ce que tu aimerais en plus. Quatre verdicts, fraîcheur, matière, tension et bras, chacun avec sa source. Et la tension conseillée t'attend au prochain « Recordée »." },
+      { tag: "Amélioré", tone: "bleu", title: "Un mono se joue 10 à 12 h", text: "Le repère des cordeurs : « Bientôt » à 10 h, « À recorder » à 12 h, 15 h grand max. Touche « Pourquoi ? » pour voir ce qui est mesuré et ce qui reste un avis." },
       { hero: true, title: "Montée 4.121", head: "Tes chiffres, en clair", bub: "Regarde tes tendances\u00a0!", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant le résultat, et ta séance se lit d'un coup d'œil." },
       { tag: "Amélioré", tone: "bleu", title: "Ta séance, plus claire", vis: "sj120", text: "Chaque étape tient dans une carte : quand, combien de temps, ce qui compte comme réussi, puis comment on joue en 3 temps. Choisis l'heure d'un toucher et lance avec « Commencer »." },
       { tag: "Nouveau", tone: "rose", title: "Tes tendances", vis: "td119", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
@@ -28066,6 +28156,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     strKeep: function (el) { S.strNoAlias = S.strNoAlias || {}; S.strNoAlias[el.dataset.v] = 1; var p = el.dataset.v.split("|"); S.strNoAlias[p[1] + "|" + p[0]] = 1; save(); render(); },
     rfSame: function (el) { UI.rsFlow.same = el.dataset.v === "1"; render(); },
+    // 4.124 : check-up cordage
+    ccA: function (el) { var A = UI.cc && UI.cc.a; if (!A) return; var k = el.dataset.k, v = +el.dataset.v; A[k] = A[k] === v ? undefined : v; render(); },
+    ccGo: function () {
+      var C = UI.cc, r = C && racket(C.id); if (!r) return;
+      if (CC_Q.some(function (x) { return C.a[x[0]] == null; })) return toast("Réponds aux 4 questions.");
+      r.cc = { at: E.iso(today()), a: Object.assign({}, C.a), nt: r.cc && r.cc.nt || null }; save(); UI.cc = null; go("cordcheck/" + r.id);
+    },
+    ccKeep: function (el) { var r = racket(el.dataset.id); if (!r || !r.cc) return; r.cc.nt = +el.dataset.v; save(); toast("C'est noté : " + fmtT(r.cc.nt) + " kg te seront proposés quand tu diras « Recordée »."); render(); },
     rfType: function (el) { var F = UI.rsFlow; F.stringType = (F.stringType || guessType(F.string)) === el.dataset.v ? "" : el.dataset.v; render(); },
     rfValidate: function () {
       var F = UI.rsFlow, r = racket(F.id); if (!r) return;
@@ -28075,6 +28173,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         rsFill(r);
         r.string = F.string.trim(); r.stringType = F.stringType || ""; r.tension = F.tension; r.tensionCross = F.tensionCross;
       }
+      if (F.same && r.string && F.ccT) { var dT = F.ccT - (r.tension || F.ccT); r.tension = F.ccT; if (r.tensionCross != null) r.tensionCross = Math.round((r.tensionCross + dT) * 2) / 2; }
+      if (r.cc && r.cc.nt) r.cc.nt = null; // 4.124 : la tension du check-up a servi (ou il a choisi un autre cordage)
       var d = F.date && F.date <= E.iso(today()) ? F.date : E.iso(today());
       r.restrings = (r.restrings || []).concat([d]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); r.brokenOpen = false;
       r.rsInfo = r.rsInfo || {}; r.rsInfo[d] = { string: r.string || "", type: stringType(r), tension: r.tension || null, tensionCross: r.tensionCross != null ? r.tensionCross : null };

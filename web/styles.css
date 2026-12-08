@@ -2318,11 +2318,11 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 .sm-t b { font-size: 11.5px; color: var(--gazon); letter-spacing: .06em; }
 .sm-t span { font-size: 15px; font-weight: 800; }
 /* 3.36 : fiche raquette */
-.card.rf-hero { flex-direction: row; align-items: center; gap: 14px; background: radial-gradient(70% 90% at 15% 40%, color-mix(in srgb, var(--rc) 30%, transparent), transparent 70%), var(--card); }
+.card.rf-hero { flex-direction: row; align-items: center; gap: 14px; background: var(--card); } /* 4.124 : sans halo derrière la raquette */
 .rf-ill { flex: none; width: 52px; height: 104px; } .rf-ill svg { width: 52px; height: 104px; }
 .rf-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rf-b > b { font-size: 24px; letter-spacing: -.02em; line-height: 1.1; }
-.card.rf-st { --c: var(--gazon); gap: 12px; background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 60%), var(--card); }
+.card.rf-st { --c: var(--gazon); gap: 12px; background: var(--card); }
 .card.rf-st.hot { box-shadow: inset 0 0 0 1.5px var(--c); }
 .rf-row { display: flex; align-items: center; gap: 14px; }
 .rf-txt { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; }
@@ -9282,6 +9282,42 @@ body.glow:has(.edm-scr)::before { display: none; }
 .sjb-dev span { flex: 1; text-align: left; color: var(--muted); } .sjb-dev svg { width: 18px; height: 18px; }
 .sjb-go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 99px; border: 0; background: var(--balle); color: var(--on-balle); font: 800 19px/1 var(--font); cursor: pointer; box-shadow: 0 10px 28px rgba(0, 0, 0, .22); }
 .sjb-go svg { width: 20px; height: 20px; }
+/* 4.124 : cordage. Pastille d'état de la raquette = fond doux + point de couleur, texte encre (même rendu Ton matériel / fiche) */
+:root :is(.mt-st, .rf-st .mt-st, .mt-grid .mt-st), :root[data-theme] .mt-c.hot .mt-st { color: var(--ink); background: color-mix(in srgb, var(--c) 18%, transparent); display: inline-flex; align-items: center; gap: 6px; }
+.mt-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.rf-act .rf-break { background: var(--chip); }
+.mt-lb2 { position: relative; }
+.mt-lb2 i:first-child { background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.mt-lb2 i + i { position: absolute; left: 0; top: 0; }
+.cw-lnk { border: 0; background: none; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 4.124 : check-up cordage */
+.cc-c { gap: 10px; }
+.cc-c .ff-ace, .cc-ace { text-decoration: none; }
+.cc-ace { background: var(--card); }
+.cc-hd .cc-ace, .cc-c .ff-ace { background: var(--chip); }
+.cc-c .btn, .cc-l ~ .btn, .screen > a.btn { text-align: center; text-decoration: none; }
+.cc-c .btn.soft, .cc-l ~ .btn.soft { background: var(--chip); }
+.cc-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--ink); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.cc-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.cc-s { font-size: 14px; line-height: 1.45; }
+.cc-k, .cc-q, .cc-l { gap: 0; }
+.cc-qi { padding: 12px 0; border-top: 1px solid var(--line); }
+.cc-qi:first-of-type { margin-top: 8px; }
+.cc-qi > b { display: block; font-size: 15px; margin-bottom: 8px; }
+.cc-hd { gap: 10px; }
+.cc-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cc-big b { font-family: Sora, sans-serif; font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.cc-big span { font-size: 15px; color: var(--muted); }
+.cc-li { padding: 12px 0; border-top: 1px solid var(--line); }
+.cc-li:first-of-type { margin-top: 8px; }
+.cc-lh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cc-lh small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.cc-lh b { font-size: 15px; }
+.cc-li p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.cc-pr { margin-top: 8px; padding: 4px 10px; min-height: 28px; border: 0; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 700; background: var(--chip); color: var(--muted); cursor: pointer; }
+.cc-foot { text-align: center; line-height: 1.45; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -9301,7 +9337,8 @@ body.glow:has(.edm-scr)::before { display: none; }
 .gw-c.on.w { box-shadow: none !important; background: color-mix(in srgb, #E09A1A 18%, var(--card)) !important; }
 .kp-dz button.on.q { box-shadow: none !important; background: color-mix(in srgb, var(--muted) 20%, var(--card)) !important; }
 .tn-c.on { box-shadow: none !important; background: color-mix(in srgb, var(--bleu3, #8FA8FF) 22%, var(--card)) !important; }
-.mt-c.hot, .card.rf-st.hot { box-shadow: none !important; background: color-mix(in srgb, var(--c) 16%, var(--card)) !important; }
+/* 4.124 (Yann, 8/12 : « pas terrible la couleur de fond ») : cartes de raquette neutres, la couleur reste sur l'anneau et la pastille */
+.mt-c.hot, .card.rf-st.hot { box-shadow: none !important; background: var(--card) !important; }
 .mt-done { box-shadow: none !important; }
 
 .card.qa .rl2-p.on, .ce-fl.on { box-shadow: none !important; background: color-mix(in srgb, currentColor 16%, transparent) !important; }
