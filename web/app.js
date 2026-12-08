@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.123.0",
+    VERSION: "4.125.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12998,6 +12998,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Courbes : ton niveau joué face à ton classement, et ce qu'il manque
   function coCbTips(c) {
     var p = c.proj, tips = [], cur = c.cur < 0 ? 0 : c.cur; if (p.status === "top" || !p.next) return tips;
+    // 4.124 (Yann, 8/12, audit R4 validé) : Ace lit la courbe du bilan (12 mois + la prochaine sortie) au lieu de redire la carte Sortie
+    try { var Hh = UI._hist && UI._hist.h, hn = Hh ? Hh.length : 0;
+      if (hn >= 4) { var hl = Hh[hn - 1], i0 = hn - 1; while (i0 > 0 && Hh[i0 - 1].total < Hh[i0].total && !Hh[i0 - 1].partial) i0--;
+        var j0 = hn - 1; while (j0 > 0 && Hh[j0 - 1].total > Hh[j0].total && !Hh[j0 - 1].partial) j0--;
+        var top = Hh.slice(0, hn - 1).every(function (x) { return x.total < hl.total; }), dl = function (x) { return dN(x.date) + " " + MOIS_L[x.date.getMonth()]; };
+        if (hn - 1 - i0 >= 2) { var gn = hl.total - Hh[i0].total; tips.push({ id: "cb:crb:up:" + hl.total, mood: "joie", t: "<b>Ton bilan remonte depuis " + MOIS_L[Hh[i0].date.getMonth()] + "</b> : " + (top ? "à la sortie du " + dl(hl) + ", il sera au plus haut de ton année." : "+" + gn + " pts d'ici la sortie du " + dl(hl) + "."), act: { l: "Ma montée", href: "#/projection" } }); }
+        else if (hn - 1 - j0 >= 2) { var ls = Hh[j0].total - hl.total; tips.push({ id: "cb:crb:dn:" + hl.total, mood: "reflexion", t: "<b>Ton bilan baisse depuis " + MOIS_L[Hh[j0].date.getMonth()] + "</b> : −" + ls + " pts d'ici la sortie du " + dl(hl) + ". Le détail dit quelles victoires sortent.", act: { l: "Le détail", a: "sheet", k: "mmBilan", v: p.status === "descente" ? "keep" : "up" } }); }
+      } } catch (e) {}
     var f = null, pl = null; try { f = levelNow(c); } catch (e) {} try { pl = pistes(c); } catch (e) {}
     var ez = pl && pl.list && pl.list[0], gap = Math.max(0, p.next.norme - p.next.total);
     var how = p.status === "descente" && ez ? "Pour rester " + esc(lab(cur)) + " : " + esc(pisteLabel(ez)) + "." : gap ? "Il te manque " + plural(gap, "pt") + " pour " + esc(p.next.label) + (ez && pl.goal === "up" ? " : " + esc(pisteLabel(ez)) + ", et c'est fait." : ".") : "";
@@ -17393,7 +17401,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.1 (Yann, audit densité validé) : la carte Sortie de l'accueil et Ma montée disent déjà où tu en es : ici, tes chances en une ligne, le détail en feuille
     if (B.chances) { var chR = ""; try { chR = chancesLine(c, true); } catch (e) { chR = ""; } if (chR) B.chances = chR; }
     // 4.55.1 (Yann, 1/12) : tes chances deviennent la dernière ligne de « Ton bilan » (avant : une tuile à part qui redisait « il te manque »)
-    if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
+    // 4.124 (Yann, 8/12, audit R4 validé) : la carte Sortie de l'accueil donne déjà tes chances ; ici, Ton bilan garde sa vraie valeur, la courbe sur 12 mois
+    if (B.chances && B.bilan && !SK) B.chances = "";
+    else if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
     B.chiffres = numTrendHtml(); // 3.48 (Yann) : débrief express
     B.points = howTrendHtml(); // 4.101.0 : coups gagnants et fautes directes notés à la montre, match après match
     B.defaites = lossCardHtml(c); // 3.55 (Yann) : tes défaites progressent
@@ -17591,10 +17601,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // mêmes valeurs que les 4 rubriques ci-dessus. Un fait, une seule fois : si la bulle d'Ace en haut parle déjà des points qui manquent, la carte ne le redit pas
     var bub = null; try { var ht = coHomeTip(c); bub = ht && ht.tip ? ht.tip.v : null; } catch (e) {}
     var sh = [], s1 = "", s2 = "";
-    if (lvl != null) s1 = "Tu joues " + (lvl === cur ? "pile à ton classement" : crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton classement");
+    // 4.124 (Yann, 8/12, audit C4 validé) : le niveau et le classement nommés une fois, côte à côte (avant : « un cran au-dessus de ton classement » sous un anneau 15/2 et une bulle « niveau 15/1 »)
+    if (lvl != null) s1 = lvl === cur ? "Tu joues pile à ton " + lab(cur) : "Tu joues au niveau " + lab(lvl) + ", " + crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton " + lab(cur);
     if (F && n6) { var fv = nv6 === n6 ? (n6 > 1 ? "tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 === 0 ? (n6 > 1 ? "aucun de tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 + " de tes " + n6 + " derniers matchs";
       var gw = nv6 === 0 ? (n6 > 1 ? "tu n'as gagné " : "tu as perdu ") : "tu as gagné ";
-      s1 = s1 ? s1 + " et " + gw + fv : gw.charAt(0).toUpperCase() + gw.slice(1) + fv; }
+      s1 = s1 ? s1 + (lvl != null && lvl !== cur ? ", et " : " et ") + gw + fv : gw.charAt(0).toUpperCase() + gw.slice(1) + fv; }
     if (s1) sh.push(s1 + ".");
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
