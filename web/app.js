@@ -6854,10 +6854,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try {
       var NX = svg('<path d="M9 6l6 6-6 6"/>', 2.4), cta = function (t, a, h, v) { zL = t; zA = ' data-a="' + a + '"' + (h ? ' data-h="' + esc(h) + '"' : "") + (v ? ' data-v="' + esc(v) + '"' : ""); return '<span class="hd-cta" role="button" data-a="' + a + '"' + (h ? ' data-h="' + esc(h) + '"' : "") + (v ? ' data-v="' + esc(v) + '"' : "") + ">" + t + NX + "</span>"; };
       // 4.105.0 (Yann, maquette validée le 5/12) : l'heure du match passée, la barre demande le score (la feuille « Ton résultat » de la poule ou du tour)
-      if (jm && jm.t && jm.k && progPast({ d: jm.d, time: jm.time })) {
+      if (jm && ((jm.t && jm.k) || (jm.pl && jm.pl.id && jm.time)) && progPast({ d: jm.d, time: jm.time })) { // 4.117 (Yann, 8/12) : aussi pour un match programmé (libre ou homologué), la saisie pré-remplie
         spK = { c: "var(--balle)", i: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>' };
         var jr2 = (String(jm.title || "").match(/ · (.+)$/) || [])[1] || "", jn2 = String(jm.title || "").replace(/ · .*/, "");
-        spH = '<span class="hd-k">Ton match' + (jm.time ? " de " + esc(coHour(jm.time)) : " d'aujourd'hui") + '</span><b class="hd-2">Ça a donné quoi ?</b><small><span class="hd-o">' + esc(jn2) + "</span>" + (jr2 ? '<span class="rk-tag">' + esc(jr2) + "</span>" : "") + "</small></span>" + cta("Score", "progScore", "", jm.t.id + "|" + jm.k + "|" + jm.i);
+        spH = '<span class="hd-k">Ton match' + (jm.time ? " de " + esc(coHour(jm.time)) : " d'aujourd'hui") + '</span><b class="hd-2">Ça a donné quoi ?</b><small><span class="hd-o">' + esc(jn2) + "</span>" + (jr2 ? '<span class="rk-tag">' + esc(jr2) + "</span>" : "") + "</small></span>" + cta("Score", "progScore", "", jm.t ? jm.t.id + "|" + jm.k + "|" + jm.i : "plan|" + jm.pl.id);
       } else if (jm) {
         var shN = function (n) { n = nameCase(n); return n.length > 18 ? n.replace(/^(\S)[^\s-]*(-(\S)[^\s-]*)?\s+/, function (z, a, b, c) { return a + "." + (c ? "-" + c + "." : "") + " "; }) : n; }, jt = shN(String(jm.title || "").replace(/ · .*/, "")); var jr = (String(jm.title || "").match(/ · (.+)$/) || [])[1] || "", jst = jm.st && /%$/.test(jm.st) ? jm.st.replace(" %", " %") + " de chances" : "";
         spK = { c: "var(--balle)", i: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>' };
