@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.119.0",
+    VERSION: "4.120.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4911,7 +4911,7 @@
     var Il = f ? "Elle" : "Il", il = Il.toLowerCase(), B = "(^|[^" + KV_L + "'’])", E = "(?![" + KV_L + "])";
     var X = { "Montée lit son palmarès sur Ten'Up avec ta session, comme le site. Rien n'est publié.": "Montée lit les palmarès sur Ten'Up avec ta connexion, comme le site. Rien n'est publié.", "Ma saison": "Sa saison", "Mes épreuves": "Ses épreuves", "Ce qui se joue pour toi": "Ce qui se joue pour " + n, "Si tu gagnes": "Si " + n + " gagne", "Si tu perds": "Si " + n + " perd",
       "Je joue contre lui": n + " le joue", "Je joue contre elle": n + " la joue", "Je le joue": n + " le joue", "Je la joue": n + " la joue", "Prépare-moi le match": "Son plan de match", "Je te prépare le match ?": "On prépare son match ?",
-      "Temps de jeu": "Temps de match", "Activité": "Palmarès", "Classement réel": "Son classement réel", "Ma montée": "Sa montée", "Montée t'a déjà mis à jour": "Montée a déjà mis à jour son profil", "Comme toi": "Même classement", "le suivi de tes objectifs, et ta montre a son match offert": "le suivi des objectifs" };
+      "Temps de jeu": "Temps de match", "Activité": "Palmarès", "Classement réel": "Son classement réel", "Ma montée": "Sa montée", "Montée t'a déjà mis à jour": "Montée a déjà mis à jour son profil", "Tu as les points et la victoire qu'il faut": "Il a les points et la victoire qu'il faut", "Comme toi": "Même classement", "le suivi de tes objectifs, et ta montre a son match offert": "le suivi des objectifs" };
     var tt = t.trim(), t0 = tt.replace(/\s*›$/, ""); if (X[t0]) return t.replace(t0, X[t0]);
     Object.keys(X).forEach(function (k) { if (k.length > 12 && t.indexOf(k) >= 0) t = t.split(k).join(X[k]); });
     t = t.replace(new RegExp("^(\\s*)Tu montes" + E), "$1" + n + " monte").replace(new RegExp(B + "te battre" + E, "g"), "$1" + (f ? "la" : "le") + " battre").replace(/Il jouera libéré\b/g, f ? "Elle jouera libérée" : "Il jouera libéré");
@@ -12317,8 +12317,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     reviewWish("u", A.rank);
     // 4.2.4 (passe 2) : Ace se pose sur la carte (c'est lui qu'on garde ce jour-là), date en pastille, nouveau classement avec sa balle
     return '<div class="card hero h3 up fete id-dock ace-prio" role="status">' + feteConfetti() + acePeek("up") + coBall("fete:" + A.release, "fier") + '<span class="ace-bub">On l\'a fait !</span></span>' +
-      '<span class="eyebrow id-pill c-dur">Sortie du ' + esc(flong(rel)) + " · validée</span><span class=\"big\">Tu montes à <b class=\"rk-tag\">" + esc(A.rank) + "</b> !</span>" +
-      '<span class="h3-sub">Tu passes de ' + esc(A.from) + " à " + esc(A.rank) + ". Montée t'a déjà mis à jour et calcule la suite depuis " + esc(A.rank) + ".</span>" +
+      // 4.120 (audit B2, Yann OK 8/12) : avant la date, « en bonne voie » (un match d'ici là peut encore la faire bouger), plus de « validée »
+      '<span class="eyebrow id-pill c-dur">Sortie du ' + esc(dN(rel) + " " + MOIS_L[rel.getMonth()]) + " · en bonne voie</span><span class=\"big\">Tu montes à <b class=\"rk-tag\">" + esc(A.rank) + "</b> !</span>" +
+      '<span class="h3-sub">Tu as les points et la victoire qu\'il faut. À tenir jusqu\'au ' + esc(dN(new Date(rel.getTime() - 864e5)) + " " + MOIS_L[new Date(rel.getTime() - 864e5).getMonth()]) + " : Montée calcule déjà la suite depuis " + esc(A.rank) + ".</span>" +
       ballBar(100) + '<button class="go" data-a="goProjection">Ton nouveau cap ›</button></div>';
   }
   // ---------- Accueil qui hiérarchise : la carte la plus urgente, le reste replié ----------
