@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.0",
+    VERSION: "4.114.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -8213,7 +8213,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (m.date) { var prev = E.parseDate(m.date); prev.setDate(prev.getDate() - 1); if (byDay[E.iso(prev)] && m.comp && byDay[E.iso(prev)].some(function (x) { return x.comp === m.comp; })) { st.second.n++; if (won) st.second.v++; } }
     });
     // 4.109 : les comptes des scores = scoreTally (tie-break = set 7-6, super tie-break à part), comme Courbes et la fiche Face-à-face
-    var T = scoreTally(ms); st.v = T.v; st.three = T.three; st.f1l = T.f1l; st.f1 = { lost: T.f1.lost, n: T.f1.n }; st.tb = T.tb; st.tb7 = T.tb; st.stb = T.stb;
+    var TL = scoreTally(ms); st.v = TL.v; st.three = TL.three; st.f1l = TL.f1l; st.f1 = { lost: TL.f1.lost, n: TL.f1.n }; st.tb = TL.tb; st.tb7 = TL.tb; st.stb = TL.stb;
     return st;
   }
   function gamePlan(st, rank) {
@@ -8652,7 +8652,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (sets.length && sets[0][0] > sets[0][1] && !won && o < own) r.weakAfterSet++;
     });
     // 4.109 : les comptes des scores = scoreTally (avant : un super tie-break comptait comme un tie-break ici, pas dans Courbes)
-    var T = scoreTally(p); r.scored = T.scored; r.gw = T.gw; r.gl = T.gl; r.sets = T.sets; r.tb = T.tb; r.stb = T.stb; r.close = T.tight; r.bag = T.bag; r.three = T.three; r.two = T.two; r.f1 = { w: T.f1.w, n: T.f1.n }; r.f1w = { l: T.f1w.l, n: T.f1w.n }; r.f1l = T.f1l;
+    var TL = scoreTally(p); r.scored = TL.scored; r.gw = TL.gw; r.gl = TL.gl; r.sets = TL.sets; r.tb = TL.tb; r.stb = TL.stb; r.close = TL.tight; r.bag = TL.bag; r.three = TL.three; r.two = TL.two; r.f1 = { w: TL.f1.w, n: TL.f1.n }; r.f1w = { l: TL.f1w.l, n: TL.f1w.n }; r.f1l = TL.f1l;
     r.weak = r.dn.n - r.dn.v;
     r.form = formOf(p); // 4.109 : la forme = tes FORM_N derniers matchs, comme l'anneau Forme (avant : 5 ici, 6 partout ailleurs)
     return r;
@@ -9215,7 +9215,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }
     });
     // 4.109 : les comptes des scores = scoreTally, le même calcul que Courbes, la fiche Face-à-face et le scouting
-    var T = scoreTally(playedOf(ms || [])); o.f1 = { lost: T.f1.lost, n: T.f1.n }; o.back = T.f1l; o.hold = T.f1w; o.three = T.three; o.tb = T.tb; o.stb = T.stb; o.tight = T.tight;
+    var TL = scoreTally(playedOf(ms || [])); o.f1 = { lost: TL.f1.lost, n: TL.f1.n }; o.back = TL.f1l; o.hold = TL.f1w; o.three = TL.three; o.tb = TL.tb; o.stb = TL.stb; o.tight = TL.tight;
     return o;
   }
   function sitEst(q, k, norm) { return (q.v + 4 * norm) / (q.n + 4); }
@@ -21856,8 +21856,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.4.3 : les comptes du mental, lus aussi par le bilan PDF (un seul calcul)
   function mentalData(win) {
     // 4.109 : les comptes viennent de scoreTally ; « moments serrés » = 3es sets + tie-breaks (un super tie-break n'est plus compté deux fois)
-    var T = scoreTally(win);
-    return { f1w: T.f1w, f1l: T.f1l, three: T.three, tb: T.tb, stb: T.stb, setsW: T.setsW, games: T.games, close: T.three.n + T.tb.n, closeV: T.three.v + T.tb.v };
+    var TL = scoreTally(win);
+    return { f1w: TL.f1w, f1l: TL.f1l, three: TL.three, tb: TL.tb, stb: TL.stb, setsW: TL.setsW, games: TL.games, close: TL.three.n + TL.tb.n, closeV: TL.three.v + TL.tb.v };
   }
   function mentalHtml(win) {
     var MD = mentalData(win), f1w = MD.f1w, f1l = MD.f1l, three = MD.three, tb = MD.tb, stb = MD.stb, setsW = MD.setsW, games = MD.games;
@@ -24415,8 +24415,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Mental pour la montre : mêmes calculs que la carte Mental des Courbes
   function watchMental() {
     try {
-      var T = mentalData(playedWin()); // 4.109 : le même calcul que la carte Mental des Courbes (avant : une copie, tie-breaks et super tie-breaks mélangés)
-      var out = [["1er set gagné → match", T.f1w], ["Après avoir perdu le 1er", T.f1l], ["Au 3e set", T.three], ["Tie-breaks", T.tb], ["Super tie-breaks", T.stb], ["Sets gagnés", T.setsW]].filter(function (r) { return r[1].n; })
+      var TL = mentalData(playedWin()); // 4.109 : le même calcul que la carte Mental des Courbes (avant : une copie, tie-breaks et super tie-breaks mélangés)
+      var out = [["1er set gagné → match", TL.f1w], ["Après avoir perdu le 1er", TL.f1l], ["Au 3e set", TL.three], ["Tie-breaks", TL.tb], ["Super tie-breaks", TL.stb], ["Sets gagnés", TL.setsW]].filter(function (r) { return r[1].n; })
         .map(function (r) { return { k: r[0], v: r[1].v, n: r[1].n }; });
       return out.length ? out : null;
     } catch (e) { return null; }

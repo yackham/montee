@@ -39,7 +39,7 @@ test("un set serré, un tie-break : une seule définition", () => {
 });
 
 test("moments serrés : un super tie-break n'est pas compté deux fois", () => {
-  assert.ok(/close: T\.three\.n \+ T\.tb\.n/.test(body("mentalData")));
+  assert.ok(/close: TL\.three\.n \+ TL\.tb\.n/.test(body("mentalData")));
   assert.ok(!/three\.n \+ tb\.n \+ stb\.n/.test(SRC));
 });
 
@@ -81,4 +81,9 @@ test("doubles fautes : jeux coûtés et jeux donnés = MonteePlay.read", () => {
 
 test("tes chances contre un classement : la chance commune, aussi dans les pistes", () => {
   assert.ok(/expWin\(/.test(body("winChance")) && !/PRIOR/.test(SRC));
+});
+// 4.114.1 (ré-audit du 8/12) : une variable locale « T » masquait le module Ten'Up (T.normRank) : fiche joueur en erreur
+test("aucune variable locale ne s'appelle T (T = module Ten'Up)", () => {
+  const app = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  assert.ok(!/\bvar T = (scoreTally|mentalData)\(/.test(app));
 });
