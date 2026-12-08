@@ -7025,7 +7025,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
-      var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
+      var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
@@ -12662,11 +12662,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var f = Math.max(0, Math.min(100, pct)) / 100;
     return '<div class="bbar" role="img"' + (col ? ' style="color:' + col + '"' : "") + (label ? ' aria-label="' + esc(label) + '"' : "") + '><span class="bb-t"></span><span class="bb-f" style="width:calc((100% - 22px) * ' + f.toFixed(3) + ' + 11px)"></span><span class="bb-b" style="left:calc((100% - 22px) * ' + f.toFixed(3) + ')">' + tball(22) + "</span></div>";
   }
-  function heroHtml(c) {
+  function heroHtml(c, noFete) { // 4.135 (audit personas G2) : noFete = l'en-tête dit déjà « Montée détectée » : Ton classement passe à l'étape suivante
     var p = c.proj, rel = "Sortie du " + flong(p.release), cur = c.cur < 0 ? 0 : c.cur;
     var nx = p.next, pct = nx.norme ? Math.min(100, Math.round(nx.total * 100 / nx.norme)) : 100;
     var gauge = ballBar(pct, nx.total + " points sur " + nx.norme), leg = "<b>" + nx.total + "</b> / " + nx.norme + " pts au bilan " + nx.label;
-    var cls = "balle", title, sub = "", pre = S.ahead ? feteHtml() : "";
+    var cls = "balle", title, sub = "", pre = S.ahead ? (noFete ? (reviewWish("u", S.ahead.rank), "") : feteHtml()) : "";
     if (p.status === "montee") {
       var b = p.steps.filter(function (x) { return x.calc === p.projected; })[0];
       title = "Et ensuite " + lab(p.projected) + " :<br>tu as déjà les points.";
