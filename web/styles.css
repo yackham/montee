@@ -9360,6 +9360,9 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 .bd-meds { display: flex; justify-content: space-between; gap: 4px; }
 .bd-meds .bd { line-height: 0; }
 @media (max-width: 359px) { .bd-meds .bd:nth-child(6) { display: none; } }
+/* 4.132.0 (Yann, 8/12) : la carte du mois dans le carrousel « Ta progression » */
+.tcar-c.tm4 .tm4-n b { white-space: nowrap; }
+.tcar-c.tm4 .tm4-bars { flex: 1; height: auto; min-height: 96px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
