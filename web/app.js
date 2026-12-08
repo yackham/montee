@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.124.0",
+    VERSION: "4.126.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -756,7 +756,7 @@
   }
   function stringType(r) { return (r && (r.stringType || guessType(r.string))) || ""; }
   function typeLabel(t) { return (STYPES.filter(function (x) { return x[0] === t; })[0] || ["", ""])[1]; }
-  // 4.124 (Yann, 8/12 : « un monofilament se joue max 15 h ») : repère des cordeurs, 10 à 12 h, 15 h grand max.
+  // 4.126 (Yann, 8/12 : « un monofilament se joue max 15 h ») : repère des cordeurs, 10 à 12 h, 15 h grand max.
   // Bientôt à 10 h, À recorder à 12 h ; MONO_LIM ne sert qu'au texte. Sources : feuille DET.cordWhy.
   var MONO_WARN = 10 * 60, MONO_MAX = 12 * 60, MONO_LIM = 15 * 60;
   var MONO_TX = "Un monofilament se joue 10 à 12 h, 15 h grand max.";
@@ -6814,6 +6814,33 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var best = v.filter(function (m) { return E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
     return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return isPerf(m, cur); }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
   }
+  // 4.125.0 (Yann, maquette du 8/12 validée ; avis forum « trop d'infos à la 1re ouverture ») : « Tes premiers pas » sous les anneaux, 7 jours après l'arrivée.
+  // 4 tuiles vers des écrans qui existent (Points à défendre, ta saison, ton plan de montée, ta routine) ; une tuile touchée prend une coche, la rangée part quand tout est vu.
+  function fpasList(c) {
+    var L = [], p = c.proj, cur = c.cur < 0 ? 0 : c.cur;
+    if (p.status !== "top" && cur > 0 && p.here) { var pts = null; try { pts = defendPts(c); } catch (e) {}
+      if (pts && pts.length) { var dr = Math.max(0, pts[0].total - pts[pts.length - 1].total);
+        L.push({ k: "def", f: "ko", ic: '<path d="M5 20V11M10 20V6M15 20v-7M20 20V9"/>', big: String(dr), u: "pts", t: "Points à défendre", s: dr ? "mois par mois, d'ici " + MOIS_L[pts[pts.length - 1].rel.getMonth()] : "rien ne sort d'ici 6 mois" }); } }
+    var A = arrSeason(c);
+    if (A.n) L.push({ k: "sai", f: "ok", ic: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>', big: A.v + "–" + A.d, u: "", t: "Ta saison",
+      s: [A.perfs ? plural(A.perfs, "perf") : "", A.bs >= 2 ? A.bs + " victoires de suite" : ""].filter(Boolean).join(", ") || plural(A.n, "match", "matchs") + " sur 12 mois" });
+    var cp = null; try { cp = capData(c); } catch (e) {}
+    if (cp) L.push({ k: "cap", f: "fo", ic: '<path d="M4 19h5v-5h5V9h6"/><path d="M17 6l3 3-3 3"/>', big: String(cp.n), u: cp.n > 1 ? "victoires" : "victoire", t: "Ton plan pour " + lab(cp.tgt),
+      s: !isSup() && cp.n >= 2 ? "la 1re étape est offerte" : "qui viser, et quand" });
+    if (!rtOf() && freshStart()) L.push({ k: "rt", f: "bl", ic: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>', big: "15", u: "s", t: "Ta routine", s: "entre les points, avec Ace" });
+    return L;
+  }
+  function fpasOn() { return !!(S.arrSeen && !S.demo && dGap(S.arrSeen) > -7 && S.matches.length); }
+  function fpasHtml(c) {
+    if (!fpasOn()) return "";
+    var L = [], V0 = S.fpas || {}; try { L = fpasList(c); } catch (e) { L = []; }
+    var n = L.filter(function (x) { return V0[x.k]; }).length;
+    if (!L.length || n >= L.length) return "";
+    var CK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+    return '<div class="fpas-w"><div class="fpas-hd"><h2 class="h3sec">Tes premiers pas</h2><span class="fpas-n">' + n + " sur " + L.length + '</span></div><div class="fpas-car">' +
+      L.map(function (x) { var v = !!V0[x.k]; return '<button class="fpas-t f-' + x.f + (v ? " vu" : "") + '" data-a="fpasGo" data-k="' + x.k + '"><span class="fpas-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (v ? CK : x.ic) + "</svg></span>" +
+        '<span class="fpas-big">' + esc(x.big) + (x.u ? "<small>" + esc(x.u) + "</small>" : "") + '</span><span class="fpas-tt">' + esc(x.t) + '</span><span class="fpas-s">' + esc(x.s) + "</span></button>"; }).join("") + "</div></div>";
+  }
   // 4.87.0 (Yann, maquette M2 validée le 3/12, pistes A + C du diagnostic J1) : la fin de l'arrivée donne rendez-vous à la sortie
   // et demande les notifications à ce moment-là (avant : juste après la connexion Ten'Up, avant toute valeur)
   function arrRdv(c) {
@@ -6962,7 +6989,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + ahHome(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -7063,7 +7090,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var chL = ""; try { chL = chancesLine(c); } catch (e) { chL = ""; }
       if (xl || chL) { condH = condH ? condH.replace(/<\/span>$/, xl + chL + "</span>") : '<span class="h3-cond">' + xl + chL + "</span>"; B.drops = ""; if (chL) chT = ""; }
     }
-    s = s.replace("<!--COND-->", condH); B.conditions = "";
+    s = s.replace("<!--COND-->", freshStart() ? "" : condH); B.conditions = ""; // 4.125.0 (maquette 1er jour) : tant que rien n'est annoté, les conditions restent dans « Le détail »
     B.tiles = cl3 || B.official || chT ? '<h2 class="h3sec">Ton classement</h2>' + cl3 + chT + (B.official || "") : ""; B.official = "";
     var sm3 = semaineHtml(); B.semaine = sm3 ? '<h2 class="h3sec">Cette semaine</h2>' + sm3 : "";
 
@@ -12642,7 +12669,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
       '<span class="sr-only">' + num + " sur " + of + " points pour " + esc(tgt) + '</span><span class="h3-num" aria-hidden="true"><b>' + num + '</b><span>/ ' + of + " pts pour <b>" + esc(tgt) + "</b></span></span>" + gauge +
-      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("attente", E.iso(p.release)) : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
+      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("attente", E.iso(p.release)) : nK && !freshStart() ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
   }
 
 
@@ -13000,6 +13027,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Courbes : ton niveau joué face à ton classement, et ce qu'il manque
   function coCbTips(c) {
     var p = c.proj, tips = [], cur = c.cur < 0 ? 0 : c.cur; if (p.status === "top" || !p.next) return tips;
+    // 4.124 (Yann, 8/12, audit R4 validé) : Ace lit la courbe du bilan (12 mois + la prochaine sortie) au lieu de redire la carte Sortie
+    try { var Hh = UI._hist && UI._hist.h, hn = Hh ? Hh.length : 0;
+      if (hn >= 4) { var hl = Hh[hn - 1], i0 = hn - 1; while (i0 > 0 && Hh[i0 - 1].total < Hh[i0].total && !Hh[i0 - 1].partial) i0--;
+        var j0 = hn - 1; while (j0 > 0 && Hh[j0 - 1].total > Hh[j0].total && !Hh[j0 - 1].partial) j0--;
+        var top = Hh.slice(0, hn - 1).every(function (x) { return x.total < hl.total; }), dl = function (x) { return dN(x.date) + " " + MOIS_L[x.date.getMonth()]; };
+        if (hn - 1 - i0 >= 2) { var gn = hl.total - Hh[i0].total; tips.push({ id: "cb:crb:up:" + hl.total, mood: "joie", t: "<b>Ton bilan remonte depuis " + MOIS_L[Hh[i0].date.getMonth()] + "</b> : " + (top ? "à la sortie du " + dl(hl) + ", il sera au plus haut de ton année." : "+" + gn + " pts d'ici la sortie du " + dl(hl) + "."), act: { l: "Ma montée", href: "#/projection" } }); }
+        else if (hn - 1 - j0 >= 2) { var ls = Hh[j0].total - hl.total; tips.push({ id: "cb:crb:dn:" + hl.total, mood: "reflexion", t: "<b>Ton bilan baisse depuis " + MOIS_L[Hh[j0].date.getMonth()] + "</b> : −" + ls + " pts d'ici la sortie du " + dl(hl) + ". Le détail dit quelles victoires sortent.", act: { l: "Le détail", a: "sheet", k: "mmBilan", v: p.status === "descente" ? "keep" : "up" } }); }
+      } } catch (e) {}
     var f = null, pl = null; try { f = levelNow(c); } catch (e) {} try { pl = pistes(c); } catch (e) {}
     var ez = pl && pl.list && pl.list[0], gap = Math.max(0, p.next.norme - p.next.total);
     var how = p.status === "descente" && ez ? "Pour rester " + esc(lab(cur)) + " : " + esc(pisteLabel(ez)) + "." : gap ? "Il te manque " + plural(gap, "pt") + " pour " + esc(p.next.label) + (ez && pl.goal === "up" ? " : " + esc(pisteLabel(ez)) + ", et c'est fait." : ".") : "";
@@ -13572,7 +13607,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push("Je compte tes heures de jeu depuis le dernier recordage, raquette par raquette.");
       XH += acCard("Tes cordages", R.map(function (r) { var st = racketStatus(r), ref = wearRef(st), lv = st.level; return acRow({ l: esc(r.name), s: lv === "broken" ? "Cordage cassé" : lv === "change" ? "À recorder" : lv === "soon" ? "Bientôt à recorder" : st.known ? "Ça va" : "Pas encore d'heures", scl: lv === "ok" || lv === "unknown" ? "" : "r", bar: st.known ? 100 * st.min / (ref || 1) : null, cl: lv === "ok" ? "g" : lv === "soon" ? "y" : "r", v: st.known ? esc(fmtHours(st.min)) : "", href: "#/raquette/" + r.id }); }).join(""));
       F.push(["Ton matériel", null, "#/materiel"]);
-      if (R[0]) F.push([R[0].cc ? "Ton check-up cordage" : "Check-up cordage en 30 s", null, "#/cordcheck/" + R[0].id + (R[0].cc ? "" : "/q")]); // 4.124
+      if (R[0]) F.push([R[0].cc ? "Ton check-up cordage" : "Check-up cordage en 30 s", null, "#/cordcheck/" + R[0].id + (R[0].cc ? "" : "/q")]); // 4.126
       return { a: A, x: XH, f: F, facts: [], mood: "repos" };
     }
     return null;
@@ -17280,7 +17315,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.1 (Yann, audit densité validé) : la carte Sortie de l'accueil et Ma montée disent déjà où tu en es : ici, tes chances en une ligne, le détail en feuille
     if (B.chances) { var chR = ""; try { chR = chancesLine(c, true); } catch (e) { chR = ""; } if (chR) B.chances = chR; }
     // 4.55.1 (Yann, 1/12) : tes chances deviennent la dernière ligne de « Ton bilan » (avant : une tuile à part qui redisait « il te manque »)
-    if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
+    // 4.124 (Yann, 8/12, audit R4 validé) : la carte Sortie de l'accueil donne déjà tes chances ; ici, Ton bilan garde sa vraie valeur, la courbe sur 12 mois
+    if (B.chances && B.bilan && !SK) B.chances = "";
+    else if (B.chances && B.bilan && /<\/div>$/.test(B.bilan)) { var chB = ""; try { chB = chancesLine(c); } catch (e) { chB = ""; } if (chB) { B.bilan = B.bilan.replace(/<\/div>$/, chB + "</div>"); B.chances = ""; } }
     B.chiffres = numTrendHtml(); // 3.48 (Yann) : débrief express
     B.points = howTrendHtml(); // 4.101.0 : coups gagnants et fautes directes notés à la montre, match après match
     B.defaites = lossCardHtml(c); // 3.55 (Yann) : tes défaites progressent
@@ -17478,10 +17515,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // mêmes valeurs que les 4 rubriques ci-dessus. Un fait, une seule fois : si la bulle d'Ace en haut parle déjà des points qui manquent, la carte ne le redit pas
     var bub = null; try { var ht = coHomeTip(c); bub = ht && ht.tip ? ht.tip.v : null; } catch (e) {}
     var sh = [], s1 = "", s2 = "";
-    if (lvl != null) s1 = "Tu joues " + (lvl === cur ? "pile à ton classement" : crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton classement");
+    // 4.124 (Yann, 8/12, audit C4 validé) : le niveau et le classement nommés une fois, côte à côte (avant : « un cran au-dessus de ton classement » sous un anneau 15/2 et une bulle « niveau 15/1 »)
+    if (lvl != null) s1 = lvl === cur ? "Tu joues pile à ton " + lab(cur) : "Tu joues au niveau " + lab(lvl) + ", " + crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton " + lab(cur);
     if (F && n6) { var fv = nv6 === n6 ? (n6 > 1 ? "tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 === 0 ? (n6 > 1 ? "aucun de tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 + " de tes " + n6 + " derniers matchs";
       var gw = nv6 === 0 ? (n6 > 1 ? "tu n'as gagné " : "tu as perdu ") : "tu as gagné ";
-      s1 = s1 ? s1 + " et " + gw + fv : gw.charAt(0).toUpperCase() + gw.slice(1) + fv; }
+      s1 = s1 ? s1 + (lvl != null && lvl !== cur ? ", et " : " et ") + gw + fv : gw.charAt(0).toUpperCase() + gw.slice(1) + fv; }
     if (s1) sh.push(s1 + ".");
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
@@ -22165,11 +22203,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="d3-foot"><a class="d3-pill" href="#/projection">Comment monter ' + esc(L) + " ›</a></div>" +
       '<span class="small">Touche un mois pour le détail.</span></div></div></div>';
   }
+  function defendPts(c) { var b0 = c.proj.here; return withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); } // 4.125.0 : la même série pour la carte et la tuile « Tes premiers pas »
   function defendHtml(c) {
     var p = c.proj; if (p.status === "top" || c.cur < 0) return "";
     // Points à défendre = pour GARDER ton classement actuel (bilan à ton échelon, pas à l'échelon visé)
     if (c.cur <= 0) return '<div class="card" style="gap:6px">' + chead("defend", "Points à défendre", "") + '<span style="font-size:15px">À 40, pas de descente possible : rien à défendre.</span></div>';
-    var b0 = p.here, pts = withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
+    var b0 = p.here, pts = defendPts(c); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
     var drop = pts[0].total - pts[pts.length - 1].total, tabs = drop > 0 && !!p.next;
     if (tabs && UI.defTgt) return defendTgtHtml(c, pts);
     UI._defend = { pts: pts, label: b0.label };
@@ -22729,7 +22768,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function matNeed(r) {
     var st = racketStatus(r), segs = cordSegments(r), cur = segs[segs.length - 1], life = cordLife(), k = cur ? cordKey(cur) : null;
     var mine = k ? life.filter(function (x) { return x.k === k; })[0] : null, ref = mine ? mine.avg : wearRef(st);
-    // 4.124 : un mono casse souvent bien après sa mort (Yann, 8/12) : ta moyenne de casse ne repousse jamais le repère des 12 h
+    // 4.126 : un mono casse souvent bien après sa mort (Yann, 8/12) : ta moyenne de casse ne repousse jamais le repère des 12 h
     if (st.type === "mono") ref = mine ? Math.min(mine.avg, MONO_MAX) : MONO_MAX;
     var now = st.level === "broken" || st.level === "change" || (st.known && mine && st.min >= mine.avg);
     return { st: st, ref: ref, mine: mine, now: now, rate: racketRate(r) };
@@ -22773,13 +22812,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }).join("") + (first ? '<a class="mt-done" href="#/raquette/' + esc(first.id) + '/recordee">' + I.check + " J'ai recordé " + (list.length > 1 ? ": " + esc(first.name) : "ma raquette") + "</a>" : "") + "</div>";
     }
     s += '<a class="mt-add" href="#/raquette/new">' + I.plus + " Ajouter une raquette</a>";
-    if (list.length) s += ccCard(list[0]); // 4.124 : le check-up de la principale
+    if (list.length) s += ccCard(list[0]); // 4.126 : le check-up de la principale
     // Combien tiennent tes cordages
     var life = cordLife(), mx = Math.max.apply(null, life.map(function (x) { return x.avg; }).concat([60]));
     var lc = ["var(--forme3)", "var(--bleu3)", "var(--gazon)", "var(--terre)"];
     s += '<div class="card mt-life"><b class="mt-h">Combien tiennent tes cordages</b><span class="small">En heures de jeu, avant de recorder ou de casser</span>' +
       (life.length ? life.slice(0, 4).map(function (x, i) {
-        // 4.124 : un mono, jouable ≈ 12 h (partie pleine), puis « mort » jusqu'à ce qu'il casse ou soit recordé (partie pâle)
+        // 4.126 : un mono, jouable ≈ 12 h (partie pleine), puis « mort » jusqu'à ce qu'il casse ou soit recordé (partie pâle)
         var mo = x.type === "mono" && x.avg > MONO_MAX, bar = mo ? '<span class="mt-lb mt-lb2"><i style="width:' + Math.round(x.avg * 100 / mx) + '%"></i><i style="width:' + Math.round(MONO_MAX * 100 / mx) + "%;background:" + lc[i] + '"></i></span>' : '<span class="mt-lb"><i style="width:' + Math.round(x.avg * 100 / mx) + "%;background:" + lc[i] + '"></i></span>';
         return '<span class="mt-l"><span class="mt-lh"><b>' + esc(x.k) + "</b><b>" + fmtHours(x.avg) + "</b></span>" + bar + '<span class="small">' + plural(x.n, "cordage") + (x.br ? " · cassé " + (x.br === 1 ? "1 fois" : x.br + " fois") : "") + (x.n < 2 ? " · pas encore assez pour conclure" : "") + "</span>" + (mo ? '<span class="small">Jouable ≈ 12 h, ensuite il est « mort » : raide, moins d\'effet, plus dur pour le bras.</span>' : "") + "</span>";
       }).join("") : '<span style="font-size:14px;line-height:1.45">Dès que tu recordes une raquette, tu verras ici combien d\'heures son cordage a tenu.</span>') +
@@ -22908,7 +22947,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // « Recordée » : même cordage ou un autre ? (l'historique sait alors ce qui a tenu combien)
   function rsFlowView(id) {
     var r = racket(id); if (!r) { go("materiel"); return ""; }
-    var ccT = r.cc && r.cc.nt && r.cc.nt !== r.tension ? r.cc.nt : null; // 4.124 : la tension gardée au check-up
+    var ccT = r.cc && r.cc.nt && r.cc.nt !== r.tension ? r.cc.nt : null; // 4.126 : la tension gardée au check-up
     if (!UI.rsFlow || UI.rsFlow.id !== id) UI.rsFlow = { id: id, same: !!r.string, string: "", stringType: "", tension: ccT || r.tension || 24, tensionCross: null, date: E.iso(today()) };
     if (!UI.rsFlow.ccT && ccT) UI.rsFlow.ccT = ccT;
     var F = UI.rsFlow, cur = [r.string, fmtTension(r)].filter(Boolean).join(" · ");
@@ -22929,7 +22968,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return s + "</div>";
   }
 
-  // ---------- 4.124 : le check-up de ton cordage (Yann, 8/12/2026, maquettes validées) ----------
+  // ---------- 4.126 : le check-up de ton cordage (Yann, 8/12/2026, maquettes validées) ----------
   // Demandé, jamais poussé : Ton matériel, la fiche raquette, « Recordée », Ace. Montée dit ce qu'elle sait, pose 4 questions,
   // rend 4 verdicts (Fraîcheur, Matière, Tension, Bras) qui disent d'où ils viennent (feuille DET.cordWhy), et Ace donne UN conseil.
   // Un seul calcul : cordCheck(r, a), relu à chaque affichage (les heures de jeu bougent, le verdict suit).
@@ -26093,7 +26132,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.124.0", // 4.124 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.126.0", // 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -26103,8 +26142,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
       // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
-      // 4.124 (Yann, 8/12/2026, maquettes validées) : le check-up de ton cordage, repère mono 10 à 12 h
-      { hero: true, title: "Montée 4.124", head: "Ton cordage, au clair", bub: "30 secondes pour ta raquette\u00a0?", text: "Ton cordage colle-t-il à ton jeu ? Ace croise ce qu'il sait de ta raquette avec 4 questions, et te dit d'où vient chaque repère." },
+      // 4.126 (Yann, 8/12/2026, maquettes validées) : le check-up de ton cordage, repère mono 10 à 12 h
+      { hero: true, title: "Montée 4.126", head: "Ton cordage, au clair", bub: "30 secondes pour ta raquette\u00a0?", text: "Ton cordage colle-t-il à ton jeu ? Ace croise ce qu'il sait de ta raquette avec 4 questions, et te dit d'où vient chaque repère." },
       { tag: "Nouveau", tone: "rose", title: "Le check-up de ton cordage", text: "Dans Ton matériel : ton jeu, ton bras, tes fautes, ce que tu aimerais en plus. Quatre verdicts, fraîcheur, matière, tension et bras, chacun avec sa source. Et la tension conseillée t'attend au prochain « Recordée »." },
       { tag: "Amélioré", tone: "bleu", title: "Un mono se joue 10 à 12 h", text: "Le repère des cordeurs : « Bientôt » à 10 h, « À recorder » à 12 h, 15 h grand max. Touche « Pourquoi ? » pour voir ce qui est mesuré et ce qui reste un avis." },
       { hero: true, title: "Montée 4.121", head: "Tes chiffres, en clair", bub: "Regarde tes tendances\u00a0!", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant le résultat, et ta séance se lit d'un coup d'œil." },
@@ -28082,6 +28121,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     scoutReload: function (el) { var p = (S.scout || {})[el.dataset.v]; if (p && p.hit) openScout(p.hit, true); },
     // « Voir ce qui sort à chaque sortie » : droit sur la courbe Points à défendre (dépliée si besoin)
     defTgt: function (el) { UI.defTgt = el.dataset.v === "1"; UI.d3Gen = (UI.d3Gen || 0) + 1; render(); }, // l'animation des barres en cours s'arrête : la mise à jour sur place pose les nouvelles hauteurs
+    fpasGo: function (el) { var k = el.dataset.k; S.fpas = S.fpas || {}; S.fpas[k] = 1; save(); haptic("light");
+      if (k === "def") { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); } else if (k === "sai") go("palmares"); else if (k === "cap") { if (isSup()) go("objectif"); else { UI.sheet = { k: "plusPrev", v: "cap" }; render(); } } else if (k === "rt") askGo(CX_EX.routine); },
     goDefend: function () { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); },
     sheetGo: function (el) { UI.sheet = null; go(el.dataset.v); },
     sheetDefend: function (el) { UI.sheet = { k: "defend", v: el.dataset.v, back: "defendH" }; render(); },
@@ -28156,7 +28197,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     strKeep: function (el) { S.strNoAlias = S.strNoAlias || {}; S.strNoAlias[el.dataset.v] = 1; var p = el.dataset.v.split("|"); S.strNoAlias[p[1] + "|" + p[0]] = 1; save(); render(); },
     rfSame: function (el) { UI.rsFlow.same = el.dataset.v === "1"; render(); },
-    // 4.124 : check-up cordage
+    // 4.126 : check-up cordage
     ccA: function (el) { var A = UI.cc && UI.cc.a; if (!A) return; var k = el.dataset.k, v = +el.dataset.v; A[k] = A[k] === v ? undefined : v; render(); },
     ccGo: function () {
       var C = UI.cc, r = C && racket(C.id); if (!r) return;
@@ -28174,7 +28215,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         r.string = F.string.trim(); r.stringType = F.stringType || ""; r.tension = F.tension; r.tensionCross = F.tensionCross;
       }
       if (F.same && r.string && F.ccT) { var dT = F.ccT - (r.tension || F.ccT); r.tension = F.ccT; if (r.tensionCross != null) r.tensionCross = Math.round((r.tensionCross + dT) * 2) / 2; }
-      if (r.cc && r.cc.nt) r.cc.nt = null; // 4.124 : la tension du check-up a servi (ou il a choisi un autre cordage)
+      if (r.cc && r.cc.nt) r.cc.nt = null; // 4.126 : la tension du check-up a servi (ou il a choisi un autre cordage)
       var d = F.date && F.date <= E.iso(today()) ? F.date : E.iso(today());
       r.restrings = (r.restrings || []).concat([d]).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(); r.brokenOpen = false;
       r.rsInfo = r.rsInfo || {}; r.rsInfo[d] = { string: r.string || "", type: stringType(r), tension: r.tension || null, tensionCross: r.tensionCross != null ? r.tensionCross : null };

@@ -1,7 +1,7 @@
 // Usage: node cap.js <theme> <outdir> [filtre]
 const L=require('./lib.js'); const fs=require('fs');
 const th=process.argv[2], OUT=process.argv[3], F=process.argv[4];
-const st=require('./st2.js')('toi'); st.aceSeen=1; st.arrSeen=1; st.revDone=1; // 4.105.1 : la feuille « demande d'avis » (4.102) s'ouvrait seule 2 s après la fiche d'une belle perf, pendant la capture du fond : faux écarts sur match-direct
+const st=require('./st2.js')('toi'); st.aceSeen=1; st.arrSeen=new Date().toISOString().slice(0,10); /* 4.125 : « Tes premiers pas » (7 jours après l'arrivée) capturés sur l'accueil */ st.revDone=1; // 4.105.1 : la feuille « demande d'avis » (4.102) s'ouvrait seule 2 s après la fiche d'une belle perf, pendant la capture du fond : faux écarts sur match-direct
  delete st.seenNotes; st.prefs.theme=th;
 // 4.90 : Ton groupe relié à Ten'Up (balle = classement officiel, fiche « son classement »)
 st.grps=[{id:'g1',t:'Ton groupe',m:[{n:'Thomas Martin',id:'101',h:{id:'101',prenom:'Thomas',nom:'MARTIN',club:'TC Exemple',age:34,sexe:'H',rank:'15/2'},ra:'2026-11-20'},{n:'Hugo Leroy',id:'102',h:{id:'102',prenom:'Hugo',nom:'LEROY',club:'TC Exemple',age:22,sexe:'H',rank:'15/2'},ra:'2026-10-20'},{n:'Léa'},{n:'Sarah',lv:'30/1'}],last:[]}];
