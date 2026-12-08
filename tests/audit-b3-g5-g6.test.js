@@ -7,7 +7,7 @@ test("B3 : les pistes et Ace prennent la chance de la carte du match (oppChance)
   assert.match(body("winChance"), /oppChance\(lab\(L\)\)/);
 });
 test("G5 : en pause, plus de rappels de match ni de consigne de jeu", () => {
-  assert.match(body("np"), /"avant"[^;]*"apres"[^;]*pauseOn\(\)/);
+  assert.doesNotMatch(body("np"), /"avant"[^;]*pauseOn\(\)/); // les rappels d'un match programmé continuent en pause (Yann, 8/12)
   assert.match(body("ahAll"), /pauseOn\(\)\) return \[pauseWord\(\)\]/);
 });
 test("G6 : une trentaine d'intentions libres, testées avant les sujets", () => {
@@ -15,4 +15,7 @@ test("G6 : une trentaine d'intentions libres, testées avant les sujets", () => 
   assert.ok(i > 0 && j > i);
   assert.ok((SRC.slice(i, j).match(/\n    ,?\[\/ /g) || []).length >= 30);
   assert.ok(body("askAns").indexOf("ASK_FREE") < body("askAns").indexOf("ASK_TOPICS"));
+});
+test("app.js se lit sans erreur de syntaxe (une apostrophe dans une chaîne a déjà tout bloqué)", () => {
+  assert.doesNotThrow(() => new Function(SRC));
 });

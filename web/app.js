@@ -14510,6 +14510,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ["Prépare ton retour", "Quand tu te sentiras prêt, touche « Je reprends » : on repart en douceur, sur 3 semaines."]]
   };
   function pauseWord() {
+    // 4.123.0 (Yann, 8/12 : « s'il oublie d'enlever la pause, il est niqué ») : un match prévu ou joué pendant la pause, Ace propose de reprendre
+    var nm = null; try { nm = coUpMatches(14)[0]; } catch (e) {}
+    var pl = (S.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && S.pause && m.date >= S.pause.from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+    if (nm || pl) { var g = nm ? dGap(nm.d) : 0, j = !nm ? "" : g === 0 ? "aujourd'hui" : g === 1 ? "demain" : JOURS[E.parseDate(nm.d).getDay()];
+      return { k: "Ta tête", h: nm ? "Tu reprends " + j + " ?" : "Tu as rejoué !", t: nm ? "Tu reprends " + j + " ?" : "Tu as rejoué !",
+        d: nm ? "Tu as un match " + j + (nm.name && !isAnon(nm.name) ? " contre " + esc(nameCase(nm.name)) : "") + ". Ses rappels restent actifs. Si tu es prêt, lève ta pause : je reprends tes conseils pour le préparer."
+          : "Ton match du " + esc(fdate(pl.date).replace(/ \d{4}$/, "").replace(/\.$/, "")) + " est compté. Si tu es prêt, lève ta pause : je reprends tes conseils.", j: "en pause", v: "sheet:pause" }; }
     var p = S.pause || {}, wk = Math.max(0, Math.floor(-dGap(p.from) / 7)), L = PZ_WORDS[p.why === "blessure" ? "blessure" : "autre"], w = L[Math.min(wk, L.length - 1)];
     return { k: "Ta tête", h: w[0], t: w[0], d: w[1], j: "semaine " + (wk + 1) + " de pause", v: "sheet:pause" };
   }
@@ -21603,7 +21610,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="ob-lbl">Jusqu\'à quand</span><div class="seg pz-seg" role="group" aria-label="Jusqu\'à quand">' + PZ_LEN.map(function (w) { return chip("len", w[0], w[1], p.len === w[0]); }).join("") + chip("len", "d", "Une date", p.len === "d") + "</div>" +
       (p.len === "d" ? '<input type="date" class="ob-date" data-pz="until" value="' + esc(p.until || "") + '" min="' + E.iso(today()) + '" aria-label="Fin de ta pause">' : "") +
       '<span class="ob-lbl">Pendant ta pause</span>' +
-      '<div class="ob-li"><i>✓</i><span>Ace ne te relance plus sur tes matchs et tes entraînements.</span></div>' +
+      '<div class="ob-li"><i>✓</i><span>Ace ne te donne plus de consignes de jeu ni d\'entraînement. Un match déjà prévu garde ses rappels.</span></div>' +
       '<div class="ob-li"><i>✓</i><span>Les rappels d\'entraînement et de badges se taisent.</span></div>' +
       (mt ? '<div class="ob-li"><i>' + (/Attention/.test(mt) ? "!" : "✓") + "</i><span>" + mt + "</span></div>" : "") +
       '<div class="ob-li"><i>✓</i><span>À ton retour, un plan de reprise sur 3 semaines.</span></div>' +
@@ -24109,7 +24116,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     LN.cancel({ notifications: cancel }).catch(function () {}).then(function () { if (fin.length) return LN.schedule({ notifications: fin }); }).catch(function () {});
   }
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1, rdv: 1 };
-  function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons" || k === "rdv" || k === "avant" || k === "apres") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent ; 4.123.0 (audit G5) : et les rappels de match aussi, comme la feuille de pause le promet */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
+  function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons" || k === "rdv") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent. 4.123.0 (Yann, 8/12) : les rappels d'un match programmé continuent, même en pause : s'il est prévu, il se joue */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
   function npApply() { lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
