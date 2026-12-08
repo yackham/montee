@@ -8863,8 +8863,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 
 /* 4.100.0 : les conseils d'Ace du jour, sous les anneaux (maquette validée le 4/12 : la carte seulement). Carte neutre, accent en texte, pas de contour. */
 .ahc-w { position: relative; margin-bottom: 4px; }
-.ahc-w.pile .ahc { position: relative; z-index: 1; }
-.ahc-w.pile .ahc { box-shadow: 0 7px 0 -3px color-mix(in srgb, var(--card) 60%, transparent), 0 14px 0 -7px color-mix(in srgb, var(--card) 30%, transparent); }
+.ahc-w.pile .ahc, .ahc-w.pile .rb-card { position: relative; z-index: 1; }
+.ahc-w.pile .ahc, .ahc-w.pile .rb-card { box-shadow: 0 7px 0 -3px color-mix(in srgb, var(--card) 60%, transparent), 0 14px 0 -7px color-mix(in srgb, var(--card) 30%, transparent); }
 .ahc-w.pile .ahc-more { margin-top: 16px; }
 .ahc { padding: 0; margin-bottom: 0; }
 .ahc-i { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 16px 16px 12px; color: var(--ink); font: inherit; cursor: pointer; }

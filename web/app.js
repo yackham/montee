@@ -223,6 +223,16 @@
   // 3.57 (audit parcours M4) : le classement anticipé dit sa date tant que la sortie n'a pas eu lieu (« 15/2 le 1er déc. »)
   function aheadDay() { var d = E.parseDate(S.ahead.release); return (d.getDate() === 1 ? "1er" : d.getDate()) + " " + d.toLocaleDateString("fr-FR", { month: "short" }); }
   function effRank() { return S.ahead && S.ahead.rank ? S.ahead.rank : S.profile.rank; }
+  // 4.135 (audit personas B2, Yann 8/12) : montée acquise pour la prochaine sortie (classement anticipé) : jamais « vigilance au maintien »
+  // avant même d'être monté ; une fois monté, Ten'Up gèle le classement plusieurs mois (upProtection le lit après la sortie)
+  function aheadOn(cur) { return !!(S.ahead && S.ahead.rank && S.ahead.release >= E.iso(today()) && E.idx(S.ahead.rank) === cur); }
+  // 4.135 (audit personas B4, Yann 8/12) : l'enjeu du moment, un seul pour tous les écrans : le maintien quand il est menacé, sinon la montée.
+  // Renvoie le bilan qui compte (b : total, norme) et son libellé (« pour rester 15/2 » ou « pour 15/1 »).
+  function stakeOf(c) {
+    var p = c && c.proj; if (!p) return null; var cur = c.cur < 0 ? 0 : c.cur;
+    if (p.status === "descente" && p.here && p.here.norme) return { keep: true, b: p.here, lab: "pour rester " + lab(cur), short: "maintien " + lab(cur) };
+    return p.next ? { keep: false, b: p.next, lab: "pour " + p.next.label, short: "bilan " + p.next.label } : null;
+  }
   function curIdx() { var i = E.idx(effRank()); return i == null ? -1 : i; }
   function refreshAhead() {
     var td = E.iso(today());
@@ -7145,14 +7155,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }
       B.backup = ""; B.pay = ""; B.notif = "";
     }
-    X.rebond = rebondHtml(c); // 3.55 (Yann) : mode rebond
+    X.rebond = String(top0 || "").indexOf("rb-card") >= 0 ? "" : rebondHtml(c); // 3.55 (Yann) : mode rebond ; 4.135 (audit B3) : déjà en tête, sous les anneaux
     // 3.57 (audit parcours M1, M2) : une seule invitation à la fois, « Tu joues pour quoi ? » compris ; aucune pendant un passage à vide
-    var invOn = !(X.rebond && rebondData(c));
+    var invOn = !rebondData(c);
     X.why = invOn && !B.goal ? whyAsk() : "";
     var inv = ["carte"].concat(tuOut ? [] : ["sync"]).concat(["goal", "essayer"]), got = !!X.why; inv.forEach(function (k) { if (B[k] && (k !== "sync" || !tuOut)) { if (got || (!invOn && k !== "sync")) B[k] = ""; got = true; } });
     X.checkin = ciAsk(); // 3.55 (Yann) : check-in d'avant-match
     whyHome(X, c); // 3.55 (Yann) : pourquoi tu joues
-    if (X.rebond && S.rebond && S.rebond.quiet >= E.iso(today())) { B.defendAl = ""; B.drops = ""; }
+    if (rebondData(c) && S.rebond && S.rebond.quiet >= E.iso(today())) { B.defendAl = ""; B.drops = ""; }
     if (!SK) { // 4.41 (Yann, 28/11) : les sections de l'accueil
       var hidH = prefsOf("home").hidden;
       s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
@@ -14591,7 +14601,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ahAll(c) { if (pauseOn()) return [pauseWord()]; var L = []; try { L = ahOrder(ahList(c)); } catch (e) {} var fr = null; try { var nm = coUpMatches(7)[0]; fr = filRougeItem(nm); } catch (e) {} return fr ? [fr].concat(L) : L; } // le fil rouge reste en tête
   function ahHome(c) {
-    var L = ahAll(c); if (!L.length) return "";
+    var L = ahAll(c), rb = pauseOn() ? "" : rebondHtml(c);
+    // 4.135 (audit personas B3) : pendant un passage à vide, la carte rebond prend la place du conseil du jour ; le fil rouge et les conseils restent derrière « N conseils »
+    if (rb) return '<div class="ahc-w' + (L.length ? " pile" : "") + '">' + rb + (L.length ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (L.length > 1 ? L.length + " conseils" : "Un conseil") + " d'Ace aujourd'hui</button>" : "") + "</div>";
+    if (!L.length) return "";
     var n = L.length - 1;
     return '<div class="ahc-w' + (n ? " pile" : "") + '"><div class="card ahc">' + ahItem(L[0]) + "</div>" + (n ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (n > 1 ? n + " autres conseils" : "Un autre conseil") + " aujourd'hui</button>" : "") + "</div>";
   }
@@ -16014,8 +16027,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           (d < 0 ? { b: d + " pts", t: weight ? "Pour le classement FFT, c'est une défaite contre un " + m.oppRank + " : la règle ne regarde pas son niveau réel" : "Une défaite de plus réduit le nombre de victoires prises en compte dans ton bilan" } : { b: "0 pt perdu", t: hi != null && hi >= me ? "Une défaite contre un joueur de ton échelon ou au-dessus ne retire rien" : "Elle ne change pas ton bilan" }));
         if (bTx && imp.length && /^\+/.test(imp[imp.length - 1].b) && imp[imp.length - 1].t.indexOf("bonus championnat") < 0) imp[imp.length - 1].t += bTx;
       } catch (e) {}
-      var nx = c.proj.next;
-      imp.push(c.proj.status === "montee" ? { b: lab(c.proj.projected), t: "Tu montes le " + fdate(c.proj.release) + " si rien ne bouge" } : { b: nx.total + " / " + nx.norme, t: "Bilan " + nx.label + " : " + (nx.total >= nx.norme ? (nx.winAtLevel ? "c'est bon" : "il te faut une victoire contre un " + nx.label) : "il te manque " + (nx.norme - nx.total) + " pts") });
+      var nx = c.proj.next, stk = stakeOf(c);
+      if (stk && stk.keep) imp.push({ b: stk.b.total + " / " + stk.b.norme, t: "Pour rester " + lab(c.cur) + " : " + (stk.b.total >= stk.b.norme ? "c'est bon" : "il te manque toujours " + (stk.b.norme - stk.b.total) + " pts") });
+      else imp.push(c.proj.status === "montee" ? { b: lab(c.proj.projected), t: "Tu montes le " + fdate(c.proj.release) + " si rien ne bouge" } : { b: nx.total + " / " + nx.norme, t: "Bilan " + nx.label + " : " + (nx.total >= nx.norme ? (nx.winAtLevel ? "c'est bon" : "il te faut une victoire contre un " + nx.label) : "il te manque " + (nx.norme - nx.total) + " pts") });
     }
     var all = palItems.slice(0, 3).concat(scoreItems.slice(0, 2)).concat(items).concat(palItems.slice(3));
     return { head: head, items: all.slice(0, 6), imp: imp, anon: anon, pal: !!pal, won: won, weight: weight };
@@ -16170,7 +16184,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="off-score">' + esc(m.wo ? "Forfait · non joué" : m.score || "Score non renseigné") + "</span>";
     var badge = { best: "★ Ta plus belle perf", perf: "★ Perf", logique: "Défaite logique" }[matchBadge(m)] || "";
     var imp = (a && a.imp) || [], i0 = imp[0], i1 = imp[1];
-    var nx = null; try { nx = ctx().proj.next; } catch (e) {}
+    var nx = null, nxL = ""; try { var stk0 = stakeOf(ctx()); nx = stk0 && stk0.b; nxL = stk0 ? stk0.short : ""; } catch (e) {} // 4.135 (audit B4) : l'enjeu du moment
     var bar = "";
     if (nx && nx.norme && counts(m)) {
       var tot = nx.total, add = v && pts != null ? pts : 0, pT = Math.min(100, tot / nx.norme * 100), pA = Math.min(pT, add / nx.norme * 100);
@@ -16182,7 +16196,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small hx-meta">' + esc(fdate(m.date)) + " · " + esc(m.comp || kind) + (isManual(m) ? " · " + (m._wid || m.watch ? "compté à la montre" : "saisi à la main") + "</span>" : ' · <span class="hx-ok">' + I.check + " officiel Ten'Up</span></span>") +
       (!isManual(m) && m.oppTenup != null && !isAnon(m.opp) ? '<span class="small">Anonyme sur Ten\'Up · nom ajouté par toi</span>' : "") +
       setsHtml +
-      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/^([+−-]?\d+) (.+)$/, "$1<small>$2</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">bilan ' + esc(nx.label) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
+      (i0 ? '<div class="hx-imp"><div class="hx-row"><b class="hx-big' + (i0.v ? " pos" : "") + '">' + esc(i0.b).replace(/^([+−-]?\d+) (.+)$/, "$1<small>$2</small>") + "</b>" + (nx && nx.norme && counts(m) ? '<span class="small">' + esc(nxL) + " · <b>" + nx.total + "</b> / " + nx.norme + "</span>" : "") + "</div>" + bar +
         '<span class="hx-say">' + nbUnit(esc(i0.t) + (i1 && i1.t ? ". " + i1.t.replace(/^Bilan [^:]+: /, "").replace(/^./, function (x) { return x.toUpperCase(); }) : "")) + ".</span></div>" : "") +
       "</div>";
     return s;
@@ -17005,6 +17019,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try {
       var acp = capData(ctx()), fo = d.strong && d.strong[0] ? d.strong[0].t : "", fa = P.faibs && P.faibs[0] ? CP_LAB[P.faibs[0]] : "";
       var at = "<b>J'ai lu tes " + plural(d.ms.length, "match", "matchs") + ".</b> " + (fo ? "Ton point fort : <b>" + esc(fo) + "</b>. " : "") + (fa ? "À travailler : <b>" + esc(fa) + "</b>. " : "") +
+        (function () { var rbD = null; try { rbD = rebondData(ctx()); } catch (e) {} return rbD ? (rbD.good >= 2 ? plural(rbD.good, "défaite") + " sur " + rbD.k + " accrochée" + (rbD.good > 1 ? "s" : "") + " : ton niveau est là. On repart avec un match à ta portée, ton plan est sur l'accueil." : rbD.k + " défaites de suite, ça arrive aux meilleurs. On repart avec un match à ta portée, ton plan est sur l'accueil.") : ""; })() || // 4.135 (audit personas B3) : pendant un passage à vide, Ace ne dit pas « on garde le rythme »
         (acp && !acp.done ? "Ton cap est juste en dessous, je coche tes victoires pour toi." : "On garde le rythme, je te suis à chaque match."); // 4.55.1 (Yann, 1/12) : la carte Ton cap le dit, Ace ne le répète plus
       var npH = ""; try { npH = npHtml(d); } catch (e) {} // 4.49.0 : le prochain pas d'Ace prend la place de son mot d'accueil
       s += npH || ('<div class="card cbl mp-ace co-ace" role="note">' + coBall("coach-intro", fa ? "concentree" : "joie") + '<div class="cbl-t"><span>' + at + "</span></div></div>");
@@ -17038,9 +17053,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 2 · Où tu en es
     var k3 = (potOn ? "" : '<div><b>' + esc(lab(d.cur)) + "</b><small>classé</small></div>" + (d.lv && d.lv.ms ? '<div><b class="' + (d.lv.mean >= d.cur + 0.3 ? "g" : d.lv.mean <= d.cur - 0.3 ? "r" : "") + '">' + esc(lab(Math.max(0, Math.min(E.MAX_CALC, Math.round(d.lv.mean))))) + "</b><small>ton vrai niveau</small></div>" : "")) +
       (d.ch && d.ch.up.length ? "<div><b>" + Math.round(d.ch.p * 100) + " %</b><small>" + (d.ch.down ? "de te maintenir" : "d'être " + esc(lab(d.ch.target))) + "</small></div>" : "");
-    var nx = d.c.proj.next || {}, gap = Math.max(0, (nx.norme || 0) - (nx.total || 0)), dz = (d.drops || []).reduce(function (a, x) { return a + (x.pts || 0); }, 0);
+    var stkA = stakeOf(d.c), nx = (stkA && stkA.b) || d.c.proj.next || {}, gap = Math.max(0, (nx.norme || 0) - (nx.total || 0)), dz = (d.drops || []).reduce(function (a, x) { return a + (x.pts || 0); }, 0);
     // 4.1 (audit densité) : « Où tu en es » répète les anneaux et Courbes : seulement quand il n'y a pas de cap
-    if (!capH) s += '<div class="card"><span class="eyebrow">Où tu en es</span>' + (k3 ? '<div class="co-kpis">' + k3 + "</div>" : "") + '<span class="co-p">' + (d.c.proj.status === "montee" ? "Tu montes à la sortie du " + chRelLab(d.c.proj.release) + " si rien ne bouge. " : gap ? "Il te manque <b>≈ " + gap + " pts</b> pour " + esc(lab(Math.min(d.cur + 1, E.MAX_CALC))) + ". " : "") + (dz ? plural((d.drops || []).length, "victoire sort", "victoires sortent") + " bientôt de ton bilan (−" + dz + " pts)." : "") + "</span></div>";
+    if (!capH) s += '<div class="card"><span class="eyebrow">Où tu en es</span>' + (k3 ? '<div class="co-kpis">' + k3 + "</div>" : "") + '<span class="co-p">' + (d.c.proj.status === "montee" ? "Tu montes à la sortie du " + chRelLab(d.c.proj.release) + " si rien ne bouge. " : gap ? "Il te manque <b>≈ " + gap + " pts</b> " + esc(stkA ? stkA.lab : "pour " + lab(Math.min(d.cur + 1, E.MAX_CALC))) + ". " : "") + (dz ? plural((d.drops || []).length, "victoire sort", "victoires sortent") + " bientôt de ton bilan (−" + dz + " pts)." : "") + "</span></div>";
     // 3 · Les matchs qui ont compté
     if (d.matches.length) s += '<div class="card"><span class="eyebrow">Les matchs qui ont compté</span>' + d.matches.map(function (x) {
       var v = x.m.result === "V"; return '<a class="co-m" href="#/match/' + esc(x.m.id) + '"><span class="co-sq ' + (v ? "g" : "r") + '">' + (v ? "V" : "D") + '</span><span class="grow"><b>Contre un ' + esc(T.normRank(x.m.oppRank) || x.m.oppRank) + " · " + esc(MOIS[E.parseDate(x.m.date).getMonth()].replace(/\.$/, "")) + "</b><small>" + esc(x.why) + (x.m.score ? " · " + esc(x.m.score) : "") + '</small></span><span class="co-pts ' + (v ? "g" : "r") + '">' + (x.pts > 0 ? "+" : "−") + Math.abs(x.pts) + "<small>pts</small></span></a>";
@@ -17617,6 +17632,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (idle >= 30) { var wk = Math.round(idle / 7); return plural(wk, "semaine") + " sans match : " + (thr ? "il te manque " + plural(-p.margin, "point") + " pour rester " + lab(cur) + "." : "ton niveau se lit sur des matchs anciens, on reprend en douceur."); }
     if (lvl != null && lvl > cur) return up ? (thr ? "Tu joues au niveau " + lab(lvl) + ", mais il te manque " + plural(-p.margin, "point") + " pour rester " + lab(cur) + "." : "Tu joues au niveau " + lab(lvl) + " et ta forme monte : la montée approche.") : dn ? "Tu joues au niveau " + lab(lvl) + ", mais ta forme baisse en ce moment." : "Tu joues au niveau " + lab(lvl) + " : ton classement devrait suivre.";
+    if (aheadOn(cur)) return "Montée acquise ! Prochain défi : t'installer à " + lab(cur) + ".";
     if (lvl != null && lvl < cur) return up ? "Tes résultats sont un cran sous ton " + lab(cur) + ", mais ta forme remonte." : "Tes résultats sont un cran sous ton " + lab(cur) + " : attention au maintien.";
     if (lvl != null) return up ? "Ton niveau colle à ton classement, et ta forme monte." : dn ? "Ton niveau colle à ton classement, mais ta forme baisse." : "Tes résultats collent à ton classement.";
     return "";
@@ -17635,6 +17651,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var B = function (x) { return "<b>" + x + "</b>"; };
     var ic = "=", col = "var(--bleu3)", title;
     if (F && F.streak.n >= 3) { ic = F.streak.r === "V" ? "🔥" : "↓"; col = F.streak.r === "V" ? "var(--balle)" : "var(--terre)"; title = F.streak.r === "V" ? plural(F.streak.n, "victoire") + " d'affilée" + (F.streak.n >= F.best ? " : ta meilleure série" : "") : plural(F.streak.n, "défaite") + " d'affilée" + (lvl != null ? " · tu joues " + lab(lvl) + " en ce moment" : ""); } // 3.57 (audit parcours M1) : le réconfort est dans la carte « Passage à vide », ici on reste factuel
+    else if (aheadOn(cur)) { ic = "↑"; col = "var(--gazon)"; title = "Montée acquise : prêt pour " + lab(cur) + " ?"; }
     else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) { ic = "⛨"; col = "var(--terre)"; title = "Maintien menacé : " + plural(-p.margin, "pt") + " de retard"; } // 4.19.0 : jamais « vise plus haut » quand le maintien est menacé
     else if (lvl != null && lvl > cur) { ic = "↑"; col = "var(--gazon)"; title = up ? "En forme, la montée approche" : "Tu joues au-dessus de ton " + lab(cur); }
     else if (lvl != null && lvl < cur) { ic = "↓"; col = "var(--terre)"; title = (cur - lvl === 1 ? "Un cran" : crans(cur - lvl).replace(/^./, function (x) { return x.toUpperCase(); })) + " sous ton " + lab(cur) + " : vigilance"; }
@@ -17644,9 +17661,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // le détail (cran, série, maintien) passe dans le texte ; la feuille « Ton point du jour » garde le titre complet
     var head;
     if (F && F.streak.n >= 3) head = F.streak.r === "V" ? (F.streak.n >= F.best ? "Ta meilleure série" : F.streak.n + " victoires d'affilée") : F.streak.n + " défaites d'affilée";
+    else if (aheadOn(cur)) head = "Prêt pour " + lab(cur) + " ?";
     else if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) head = "Vigilance au maintien"; // le titre ne dit jamais « vise plus haut » quand le texte dit « maintien menacé »
     else if (lvl != null && lvl > cur) head = up ? "La montée approche" : "Tu joues au-dessus";
-    else if (lvl != null && lvl < cur) head = "Vigilance au maintien";
+    else if (lvl != null && lvl < cur) head = (cur - lvl === 1 ? "Un cran" : crans(cur - lvl).replace(/^./, function (x) { return x.toUpperCase(); })) + " sous ton " + lab(cur); // 4.135 (audit G3) : « maintien » seulement quand il est vraiment menacé (p.margin)
     else if (lvl != null) head = up ? "En forme, vise " + nextL : dn ? "La forme baisse" : "Stable à " + lab(cur);
     else head = "Ta saison : " + r.v + " V · " + r.d + " D";
     // Les 4 rubriques
@@ -17660,6 +17678,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (d.norme) { var gp = Math.max(0, d.norme - d.total), rel = E.parseDate(d.releaseIso), j = Math.round((rel - today()) / 864e5); mon = "Sortie du " + B(dN(rel) + " " + MOIS[rel.getMonth()]) + " (J-" + Math.max(0, j) + ") : " + B(d.total + " / " + d.norme) + " au bilan " + esc(d.label || nextL) + "." + (gp ? " Il te manque " + B(gp + " pts") + "." : ""); }
     var mai = "", z = null; try { z = defendThreat(c); } catch (e) {}
     if (cur <= 0) mai = "À 40, pas de descente possible.";
+    else if (aheadOn(cur)) mai = "Une fois ta montée officielle, Ten'Up gèle ton classement plusieurs mois : pas de maintien à surveiller d'ici là.";
     else if (p.kept) mai = "Protégé à la prochaine sortie. " + protLine(p.protectUntil) + (z ? " Le " + B(dN(z.rel) + " " + MOIS[z.rel.getMonth()]) + ", il te manquera " + B(Math.max(0, z.norme - z.total) + " pts") + " pour rester " + lab(z.calc) + "." : "");
     else if (p.margin != null) mai = (p.margin >= 0 ? "Assuré à la prochaine sortie (" + B("+" + p.margin + " pts") + " d'avance)." : "Menacé à la prochaine sortie : " + B(-p.margin + " pts") + " de retard.") +
       (z ? " Le " + B(dN(z.rel) + " " + MOIS[z.rel.getMonth()]) + ", " + (z.gone.length > 1 ? "des victoires sortent" : "une victoire sort") + " : " + B("−" + z.lost + " pts") + (z.need != null ? ", une victoire contre un " + lab(z.need) + " compense." : ".") : "");
@@ -17673,10 +17692,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bub = null; try { var ht = coHomeTip(c); bub = ht && ht.tip ? ht.tip.v : null; } catch (e) {}
     var sh = [], s1 = "", s2 = "";
     // 4.124 (Yann, 8/12, audit C4 validé) : le niveau et le classement nommés une fois, côte à côte (avant : « un cran au-dessus de ton classement » sous un anneau 15/2 et une bulle « niveau 15/1 »)
-    if (lvl != null) s1 = lvl === cur ? "Tu joues pile à ton " + lab(cur) : "Tu joues au niveau " + lab(lvl) + ", " + crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton " + lab(cur);
+    if (lvl != null && !aheadOn(cur)) s1 = lvl === cur ? "Tu joues pile à ton " + lab(cur) : "Tu joues au niveau " + lab(lvl) + ", " + crans(Math.abs(lvl - cur)) + (lvl > cur ? " au-dessus" : " en dessous") + " de ton " + lab(cur);
     if (F && n6) { var fv = nv6 === n6 ? (n6 > 1 ? "tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 === 0 ? (n6 > 1 ? "aucun de tes " + n6 + " derniers matchs" : "ton dernier match") : nv6 + " de tes " + n6 + " derniers matchs";
       var gw = nv6 === 0 ? (n6 > 1 ? "tu n'as gagné " : "tu as perdu ") : "tu as gagné ";
       s1 = s1 ? s1 + (lvl != null && lvl !== cur ? ", et " : " et ") + gw + fv : gw.charAt(0).toUpperCase() + gw.slice(1) + fv; }
+    if (lvl != null && aheadOn(cur)) { // 4.135 (audit B2) : montée acquise, le défi est de s'installer au nouveau classement
+      var fw = F && n6 ? (nv6 === 0 ? "tu n'as gagné aucun de tes " + n6 + " derniers matchs" : "tu as gagné " + (nv6 === n6 ? "tes " + n6 : nv6 + " de tes " + n6) + " derniers matchs") : "";
+      s1 = "Ta montée à " + lab(cur) + " est acquise. " + (lvl < cur ? "Tu joues encore au niveau " + lab(lvl) + (fw ? " et " + fw : "") + " : vise des victoires contre des " + lab(cur) : "Tu joues déjà à ce niveau" + (fw ? " et " + fw : ""));
+    }
     if (s1) sh.push(s1 + ".");
     var dt = function (x) { return dN(x) + " " + MOIS_L[x.getMonth()]; };
     if (p.status === "montee") sh.push("Tu montes " + lab(p.projected) + " le " + dt(E.parseDate(E.iso(p.release))) + ".");
