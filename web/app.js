@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.134.0",
+    VERSION: "4.135.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2531,7 +2531,7 @@
       // 4.43.1 (Yann : Seloncourt absent) : « Senior 19 à 44 ans » n'écarte pas un 45 ans et + quand le tournoi ne limite pas la participation
       // à la catégorie (limiterParticipationCategorieAge) ; une épreuve seniors+ (35 ans et +) reste fermée aux plus jeunes
       if (ag && ((e.aMin && ag < e.aMin && (t.ageLim || e.aMin >= 35)) || (e.aMax && ag > e.aMax && t.ageLim))) return; // 4.11.1 (Yann) : l'âge autorisé par Ten'Up pour l'épreuve (Senior, 35 ans…)
-      var et = (e.name || "") + " · " + (e.aud || ""); if (T.youthOnly(et)) return; // 4.9.2 : pas les épreuves jeunes (balle orange, U12…)
+      var et = (e.name || "") + " · " + (e.aud || ""); if (tzYouthOut(et)) return; // 4.9.2 (4.135 : sauf pour un jeune de cet âge) : pas les épreuves jeunes (balle orange, U12…)
       if (e.aMin == null && T.seniorsPlus(et)) { if (!old) old = e; return; } // sans les âges de Ten'Up : seniors+ seulement s'il n'y a rien d'autre // seniors+ : seulement s'il n'y a rien d'ouvert à tous (l'âge n'est pas connu)
       if (!tzRgOk(e.min, e.max, cur)) return;
       // 4.85.3 (testeur : « +35 ? +45 ? +55 ? ») : entre épreuves seniors+, celle de TA tranche d'âge (la plus haute que ton âge permet)
@@ -2541,7 +2541,11 @@
   }
   // 4.9.2 : tournoi réservé aux jeunes, d'après son nom, sa catégorie et les libellés de la recherche (un seul calcul : T.youthOnly)
   function tzSen(e) { var n = e ? T.seniorsPlus((e.name || "") + " · " + (e.aud || "")) : 0; return n === true ? "Seniors +" : n ? n + " ans et +" : ""; }
-  function tzYouth(t) { return T.youthOnly([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
+  // 4.135 (audit personas B1, Yann 8/12 : « on regarde juste les tournois auxquels le joueur connecté a le droit de participer ») :
+  // un jeune (18 ans ou moins d'après Ten'Up) voit les tournois jeunes de son âge ; un adulte, ou un âge inconnu, ne les voit toujours pas (4.9.2)
+  function tzYoung() { var a = +tuMe().age || 0; return a > 0 && a <= 18 ? a : 0; }
+  function tzYouthOut(txt) { if (!T.youthOnly(txt)) return false; var a = tzYoung(); if (!a) return true; var mx = T.youthMax ? T.youthMax(txt) : null; return mx != null && mx < a; }
+  function tzYouth(t) { return tzYouthOut([t.name, t.cat, t.aud].filter(Boolean).join(" · ")); }
   // 4.44.4 (Davy : « en indivs je choisis mes dates » ; Yann, 30/11 : « plus jamais ») : les indivs ne font jamais collision avec un tournoi
   function tzClash(t) { // ce que tu as déjà ces jours-là : épreuves, rencontres, matchs prévus, tes indispos Montée
     var a = t.from, b = t.to || t.from, out = [], me = tzMine(t.id), own = me ? "#/tournoi/" + me.id : "", ind = {}; // 4.43.1 : pas de collision avec soi-même
