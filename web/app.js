@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.120.0",
+    VERSION: "4.121.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1114,7 +1114,7 @@
     // 3.74.1 (accessibilité) : à chaque nouveau sujet d'Ace, on repart du haut et le focus va sur la question
     // 4.21 : dans le fil, on arrive sur la dernière question (ou là où on l'avait laissé, en revenant par la bulle)
     try { var aceK = UI.ace ? "q:" + (UI.ace.q || "") + ":" + (UI.ace.q && UI.aceT ? UI.aceT.t.length : 0) + ":" + (UI.aceRest || 0) : ""; if (aceK && aceK !== UI.aceK) { var ae = document.querySelector(".ace"); if (ae) { var mes = ae.querySelectorAll(".ace-me"), af = mes[mes.length - 1] || ae.querySelector(".ace-hero b"); ae.scrollTop = UI.aceRest && UI.aceT && UI.aceT.y != null ? UI.aceT.y : mes.length > 1 ? Math.max(0, af.getBoundingClientRect().top + ae.scrollTop - 76) : 0; UI.aceRest = 0; if (af) { af.setAttribute("tabindex", "-1"); af.focus({ preventScroll: true }); } } } UI.aceK = aceK; } catch (e) {}
-    try { mountBalles(document.body); } catch (e) {} // 3.73 : la Balle (bulles du coach, accueil, discussion)
+    try { mountBalles(document.body); } catch (e) {} try { qnBind(); } catch (e) {} // 4.120 : Quoi de neuf qui défile ; 3.73 : la Balle (bulles du coach, accueil, discussion)
     // Barre des courbes : recréée par le rendu, on remet tout de suite son fond « collé » et le bon onglet (sinon transparente jusqu'au prochain défilement)
     try { cbSpy(true); } catch (e) {}
     if (UI.cbTo && parts[0] === "courbes") {
@@ -25923,7 +25923,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.120.0", // 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.121.0", // 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -25932,12 +25932,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.111 (Yann, 7/12/2026, maquette validée) : le rendez-vous d'Ace, un par jour au plus
       // 4.114 (Yann, nuit du 7 au 8/12/2026) : le plan de ta semaine, Ace part de tes vrais matchs, un seul calcul partout
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
-      { hero: true, title: "Montée 4.120", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant le résultat, et ta séance se lit d'un coup d'œil." },
-      { tag: "Amélioré", tone: "bleu", title: "Ta séance, plus claire", text: "Chaque étape tient dans une carte : quand, combien de temps, ce qui compte comme réussi, puis comment on joue en 3 temps. Choisis l'heure d'un toucher et lance avec « Commencer »." },
-      { tag: "Nouveau", tone: "rose", title: "Tes tendances", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
-      { tag: "Nouveau", tone: "rose", title: "La fiche d'une tendance", text: "Touche une tendance : ta bande en chiffres, la période (3 mois à tout), ce qui bouge sur tes derniers matchs, et les autres tendances en un toucher." },
-      { tag: "Amélioré", tone: "bleu", title: "Ton accueil, en direct", text: "Modifier l'accueil : tes vraies cartes, « − » pour retirer, ≡ pour glisser, « À ajouter » pour remettre. Tes anneaux et Ace restent en haut. Pareil pour tes Courbes." },
-      { hero: true, title: "Montée 4.114", text: "Ace devient ton coach de la semaine : il planifie avec toi, part de tes vrais matchs et fait le débrief de chacun. Et un même chiffre se calcule partout pareil." },
+      // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
+      { hero: true, title: "Montée 4.121", head: "Tes chiffres, en clair", bub: "Regarde tes tendances\u00a0!", text: "Chaque chiffre te dit s'il est dans ta moyenne, tu ranges ton accueil en voyant le résultat, et ta séance se lit d'un coup d'œil." },
+      { tag: "Amélioré", tone: "bleu", title: "Ta séance, plus claire", vis: "sj120", text: "Chaque étape tient dans une carte : quand, combien de temps, ce qui compte comme réussi, puis comment on joue en 3 temps. Choisis l'heure d'un toucher et lance avec « Commencer »." },
+      { tag: "Nouveau", tone: "rose", title: "Tes tendances", vis: "td119", text: "Dans Courbes, ton service et ton temps de jeu rejoignent ta forme et ton mental : un grand chiffre, sa mini-courbe et la bande de ta moyenne." },
+      { tag: "Nouveau", tone: "rose", title: "La fiche d'une tendance", vis: "tf119", text: "Touche une tendance : ta bande en chiffres, la période (3 mois à tout), ce qui bouge sur tes derniers matchs, et les autres tendances en un toucher." },
+      { tag: "Amélioré", tone: "bleu", title: "Ton accueil, en direct", vis: "ed119", text: "Modifier l'accueil : tes vraies cartes, « − » pour retirer, ≡ pour glisser, « À ajouter » pour remettre. Tes anneaux et Ace restent en haut. Pareil pour tes Courbes." },
+      { hero: true, title: "Montée 4.114", head: "Ta semaine, avec Ace", bub: "J'ai bossé ta semaine. Regarde\u00a0!", text: "Ace devient ton coach de la semaine : il planifie avec toi, part de tes vrais matchs et fait le débrief de chacun. Et un même chiffre se calcule partout pareil." },
       { tag: "Nouveau", tone: "rose", title: "Le plan de ta semaine", vis: "wk109", text: "Le lundi, Ace pose ta semaine : tous tes matchs avec tes chances, tes séances, ton cap et ton chantier. Touche la frise : ton plan jour par jour et ce qu'Ace a lu dans tes matchs." },
       { tag: "Amélioré", tone: "bleu", title: "Ton prochain pas, sur tes matchs", vis: "np109", text: "Quand un match déjà programmé suffit pour monter, Ace le nomme, avec tes chances, et te dit lequel préparer d'abord. Plus de « trouve un tournoi » quand tu as déjà ce qu'il faut." },
       { tag: "Nouveau", tone: "rose", title: "Le débrief d'Ace", vis: "db113", text: "En tête de la fiche du match : ses deux points forts, les deux choses qui t'ont coûté, l'exercice de la semaine et ton objectif pour le prochain match. Tous les chiffres restent dans « Pour creuser »." },
@@ -26245,7 +26246,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["wk109", "db113", "np109", "tb113", "rdv113"]; // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["sj120", "td119", "tf119", "ed119", "wk109"]; // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -26341,6 +26342,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return nvc('<span class="nv-k" style="color:#D4E64A">ILS JOUENT AVEC TOI</span><span style="display:block;margin-top:6px"></span>' + ijR("NB", "Nicolas Bernard", "15/1", "coéquipier · 4 rencontres") + ijR("SR", "Sébastien Roux", "15/2", "joué 3 fois · 1 – 2")); }
     // 4.114 : les 5 phares de la nuit du 7 au 8/12/2026 (couleurs fixes, noms génériques)
     var r114 = function (a, b, c) { return '<span style="display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13.5px;text-align:left"><span style="flex:1;min-width:0">' + a + (b ? '<small style="display:block;color:#B6BAC3;font-size:12px">' + b + "</small>" : "") + "</span>" + (c ? '<b style="font-size:15px">' + c + "</b>" : "") + "</span>"; };
+    // 4.120 : visuels des tendances (4.119), même style que les autres (fond sombre, repassés au thème clair par notesHtml)
+    var spk = function (pts, w, hgt, lo, hi) { var X = function (i) { return (i * w / (pts.length - 1)).toFixed(1); }, Y = function (v) { return (hgt - v * hgt / 100).toFixed(1); };
+      return '<svg viewBox="0 0 ' + w + " " + hgt + '" style="width:100%;height:' + hgt + 'px;display:block"><rect x="0" y="' + Y(hi) + '" width="' + w + '" height="' + (Y(lo) - Y(hi)).toFixed(1) + '" rx="4" fill="rgba(212,230,74,.16)"/><polyline points="' + pts.map(function (v, i) { return X(i) + "," + Y(v); }).join(" ") + '" fill="none" stroke="#D4E64A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + X(pts.length - 1) + '" cy="' + Y(pts[pts.length - 1]) + '" r="3.6" fill="#D4E64A"/></svg>'; };
+    if (k === "sj120") return nvc('<span class="nv-k" style="color:#D4E64A">TA SÉANCE DU JOUR · AUJOURD\'HUI 18 H</span><span style="display:block;font-size:15px;font-weight:800;margin:6px 0 6px;text-align:left">La 2e balle sous pression</span>' + r114("1 · Échauffement", "10 min", "") + r114("2 · 2e balle décidée", "20 min · réussi : 7 sur 10", "") + r114("3 · Jeu de fin", "15 min · tie-break en 7", ""));
+    if (k === "td119") return nvc('<span class="nv-k" style="color:#D4E64A">TES TENDANCES</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + [["Forme", "72 %", "au-dessus de ta moyenne", [40, 46, 44, 52, 58, 55, 64, 72]], ["1re balle", "61 %", "dans ta moyenne", [58, 63, 55, 60, 57, 62, 59, 61]]].map(function (t) { return '<span style="background:rgba(255,255,255,.07);border-radius:12px;padding:9px 9px 8px;text-align:left"><small style="color:#B6BAC3;font-size:11px;font-weight:700">' + t[0] + '</small><b style="display:block;font-size:22px;margin:1px 0 4px">' + t[1] + "</b>" + spk(t[3], 120, 34, 45, 65) + '<small style="display:block;color:#B6BAC3;font-size:10.5px;font-weight:700;margin-top:5px">' + t[2] + "</small></span>"; }).join("") + "</span>");
+    if (k === "tf119") return nvc('<span class="nv-k" style="color:#D4E64A">1RE BALLE · TA TENDANCE</span><span style="display:flex;align-items:baseline;gap:8px;margin:6px 0 8px"><b style="font-size:30px">61 %</b><small style="color:#B6BAC3;font-weight:700">ta bande : 56 à 64 %</small></span>' + spk([52, 58, 63, 55, 60, 57, 62, 66, 59, 61], 280, 60, 56, 64) +
+      '<span style="display:flex;gap:6px;margin-top:10px">' + ["3 mois", "6 mois", "1 an", "Tout"].map(function (t, i) { return '<span style="flex:1;text-align:center;border-radius:99px;padding:5px 0;font-size:11.5px;font-weight:700;background:' + (i === 0 ? "rgba(212,230,74,.18)" : "rgba(255,255,255,.07)") + ";color:" + (i === 0 ? "#D4E64A" : "#F2F3F5") + '">' + t + "</span>"; }).join("") + "</span>");
+    if (k === "ed119") return nvc('<span class="nv-k" style="color:#D4E64A">MODIFIER L\'ACCUEIL</span>' + [["Ce qui arrive", 0], ["Points à défendre", 0], ["Ta forme", 0], ["Tes équipes", 1]].map(function (t) { return '<span style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;font-weight:700;text-align:left' + (t[1] ? ";opacity:.75" : "") + '"><span style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:' + (t[1] ? "rgba(111,194,143,.18);color:#6FC28F\">+" : "rgba(240,145,95,.18);color:#F0915F\">−") + '</span><span style="flex:1">' + t[0] + (t[1] ? ' <small style="color:#B6BAC3;font-weight:700">· à ajouter</small>' : "") + '</span><span style="color:#B6BAC3;font-size:16px">' + (t[1] ? "" : "≡") + "</span></span>"; }).join(""));
     if (k === "wk109") { var wr = function (p) { var c = 2 * Math.PI * 13; return '<svg viewBox="0 0 30 30" style="position:absolute;inset:0;width:100%;height:100%"><circle cx="15" cy="15" r="13" fill="none" stroke="#6FC28F" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (c * p / 100).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 15 15)"/></svg>'; };
       var wd = [["L", 7, ""], ["M", 8, "s"], ["M", 9, 56], ["J", 10, ""], ["V", 11, ""], ["S", 12, 72], ["D", 13, ""]];
       return nvc('<span class="nv-k" style="color:#D4E64A">TON LUNDI AVEC ACE</span><span style="display:block;font-size:15px;font-weight:800;margin:6px 0 10px;text-align:left">Mercredi, une victoire et tu montes 15/1.</span><span style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center">' +
@@ -26508,14 +26517,57 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (k === "clavier") return '<div class="nv-kb"><div class="nv-field">Gaucher, slice revers très bas<i></i></div><div class="nv-keys">' + new Array(28).join("<span></span>") + "</div></div>";
     return "";
   }
+  // 4.120 (Yann, 8/12/2026, maquettes validées, inspiration Bevel) : un seul écran qui défile, chaleureux et visuel.
+  // En tête : la scène (court, lumières) avec Ace en grand et sa bulle (sa seule apparition), la version, un titre accrocheur (head) et la phrase ;
+  // « Au programme » : les nouveautés d'un coup d'œil (icône évidée dans sa pastille + étiquette), toucher = descendre jusqu'à elle ;
+  // chaque nouveauté : son visuel sans cadre, en fondu par le bas sur un halo de sa couleur, icône + étiquette, titre, texte.
+  // « Suivant → » flottant descend à la suivante, « C'est parti » à la fin. L'écran suit le thème (clair en Lin, Gazon…).
+  var QN_IC = {
+    wk109: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>',
+    db113: '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 3h6v3H9zM8.5 12l2.2 2.2L15.5 10"/>',
+    np109: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
+    tb113: '<ellipse cx="14" cy="9.5" rx="6" ry="6.5" transform="rotate(35 14 9.5)"/><path d="M9.6 14.2L4 20M10.5 6.5l6.8 6.3M13 4.6l5.8 5.4"/>',
+    rdv113: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    sj120: '<path d="M9 3h6"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2"/>',
+    td119: '<path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/>',
+    tf119: '<path d="M4 19h16"/><path d="M4 14c3-1 4-6 7-6s4 4 9 2"/><circle cx="11" cy="8" r="1.4"/>',
+    ed119: '<path d="M5 7h11M5 12h14M5 17h8"/><path d="M18.5 15.5v5M16 18h5"/>',
+    plus411: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    _: '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>'
+  };
+  // Fond sombre ou clair, lu sur le thème réellement affiché (Terre, Dur… ont un fond clair malgré leurs cartes)
+  function qnDark() { try { var c = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(), m = c.match(/^#([0-9a-f]{6})$/i); if (m) { var n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) < 128; } } catch (e) {} return themeDark(); }
+  function qnIc(v) { return svg(QN_IC[v] || QN_IC._); }
   function notesHtml() {
-    var p = NOTES.pages[UI.notesPage || 0], last = (UI.notesPage || 0) === NOTES.pages.length - 1, IL = window.MonteeIll;
-    var dots = '<div class="nv-dots">' + NOTES.pages.map(function (x, i) { return '<i class="' + (i === (UI.notesPage || 0) ? "on" : "") + '"></i>'; }).join("") + "</div>";
-    var body = p.hero ? '<div class="nv-hero">' + (IL ? IL.welcome() : "") + '<span class="nv-big">' + esc(p.title) + '</span><span class="nv-lead">' + esc(p.text) + "</span></div>" :
-      '<div class="nv-vis">' + notesVis(p.vis) + '</div><span class="nv-tag ' + p.tone + '">' + esc(p.tag) + '</span><span class="nv-title">' + esc(p.title) + '</span><span class="nv-text">' + esc(p.text) + "</span>";
-    return '<div class="notes" role="dialog" aria-modal="true" aria-label="Quoi de neuf"><button class="iconbtn nv-close" data-a="notesClose" aria-label="Fermer">' + I.cross + '</button><div class="nv-body">' + body + "</div>" +
-      '<div class="nv-foot' + (p.cta ? " cta" : "") + '">' + dots + (p.cta ? '<button class="btn nv-next" data-a="notesPlus">Essayer 1 mois offert</button><button class="linkbtn" data-a="notesNext" style="align-self:center">' + (last ? "Plus tard" : "Suivant") + "</button>" : '<button class="btn nv-next" data-a="notesNext">' + (last ? "C'est parti" : "Suivant " + I.next) + "</button>") + "</div></div>";
+    var P = NOTES.pages, hero = P[0] && P[0].hero ? P[0] : null, items = P.filter(function (x) { return !x.hero; }), dk = qnDark();
+    var TONE = { rose: dk ? "#F28CB6" : "#B8396F", bleu: dk ? "var(--n-info, #6CB8F0)" : "#1E6AA8", vert: dk ? "var(--n-ok2, #6FC28F)" : "#2E7D4F" };
+    // Les visuels sont dessinés pour un fond sombre : en thème clair, leurs couleurs passent aux variables du thème
+    var lit = function (h) { return dk ? h : h.replace(/#F2F3F5/g, "var(--ink)").replace(/#B6BAC3/g, "var(--muted)").replace(/color:#D4E64A/g, "color:var(--gazon)").replace(/#6CB8F0/g, "#1E6AA8").replace(/#6FC28F/g, "#2E7D4F").replace(/#F0915F/g, "#B04A22").replace(/rgba\(255,255,255,\.07\)/g, "rgba(0,0,0,.05)"); };
+    var court = '<svg class="qn-court" viewBox="0 0 420 170" fill="none" stroke-width="2" aria-hidden="true"><path d="M120 18h180l90 140H30z"/><path d="M150 18L95 158M270 18l55 140M140 56h140M210 56v70M108 126h204"/><path d="M62 104h296" stroke-width="3"/></svg>';
+    var h = '<div class="qn' + (dk ? "" : " clair") + '" role="dialog" aria-modal="true" aria-label="Quoi de neuf"><button class="qn-x" data-a="notesClose" aria-label="Fermer">' + I.cross + '</button><div class="qn-sc">';
+    if (hero) h += '<section class="qn-hero"><div class="qn-scene" aria-hidden="true">' + court + '<i class="qn-sp" style="left:18%;top:30%"></i><i class="qn-sp" style="left:80%;top:22%;width:4px;height:4px"></i><i class="qn-sp" style="left:70%;top:52%;width:3px;height:3px"></i></div>' +
+      '<div class="qn-ace"><span class="qn-sh"></span><span class="cbl-b" data-k="qdn" data-id="qdn:' + esc(NOTES.v) + '" data-m="joie" data-s="150" aria-hidden="true"></span><span class="qn-bub">' + esc(hero.bub || "J'ai plein de nouveautés pour toi !") + "</span></div>" +
+      '<div class="qn-k">' + esc(hero.title) + "</div><h1 class=\"qn-big\">" + esc(hero.head || hero.title) + '</h1><p class="qn-lead">' + esc(hero.text) + "</p>" +
+      (items.length > 1 ? '<div class="qn-menu"><div class="qn-mh">Au programme<span>' + items.length + " nouveauté" + (items.length > 1 ? "s" : "") + "</span></div>" +
+        items.map(function (x, i) { return '<button class="qn-mr" data-a="notesGo" data-i="' + i + '" style="--tone:' + TONE[x.tone || "rose"] + '"><span class="qn-ic">' + qnIc(x.vis) + "</span><b>" + esc(x.title) + "</b><em>" + esc(x.tag) + "</em></button>"; }).join("") + "</div>" : "") + "</section>";
+    h += items.map(function (x, i) { var vis = x.vis ? notesVis(x.vis) : "";
+      return '<section class="qn-it" data-qn="' + i + '" style="--tone:' + TONE[x.tone || "rose"] + '">' + (vis ? '<div class="qn-vis">' + lit(vis) + "</div>" : "") +
+        '<div class="qn-row"><span class="qn-ic">' + qnIc(x.vis) + '</span><span class="qn-tag">' + esc(x.tag) + '</span></div><h2 class="qn-t">' + esc(x.title) + '</h2><p class="qn-p">' + esc(x.text) + "</p>" +
+        (x.cta ? '<button class="btn qn-cta" data-a="notesPlus">Essayer 1 mois offert</button>' : "") + "</section>"; }).join("");
+    h += '<div class="qn-end"><b>C\'est tout pour cette fois</b>Tout est déjà dans ton app. Bons matchs !</div></div>';
+    return h + '<div class="qn-fade"></div><button class="qn-next" data-a="notesNext">' + (items.length ? "Suivant " + I.arrow : "C'est parti") + "</button></div>";
   }
+  // Suivant → : la nouveauté sous celle qu'on lit ; à la fin, le bouton devient « C'est parti » et ferme
+  function qnNextSec(sc) { var L = sc.querySelectorAll(".qn-it"), y = sc.scrollTop + 80; for (var i = 0; i < L.length; i++) if (L[i].offsetTop > y) return L[i]; return null; }
+  function qnAtEnd(sc) { return sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 40 || !qnNextSec(sc); }
+  function qnBind() {
+    var sc = document.querySelector(".qn-sc"), b = document.querySelector(".qn-next"); if (!sc || !b || sc._qn) return; sc._qn = 1;
+    var up = function () { var end = qnAtEnd(sc); if (end !== !!b._end) { b._end = end; b.innerHTML = end ? "C'est parti" : "Suivant " + I.arrow; } };
+    if (UI.qnY) sc.scrollTop = UI.qnY; // un nouveau rendu (synchro…) garde l'endroit où on lit
+    sc.addEventListener("scroll", function () { UI.qnY = sc.scrollTop; up(); }, { passive: true }); up();
+  }
+  function qnGo(el) { var sc = document.querySelector(".qn-sc"); if (!sc || !el) return; var red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; sc.scrollTo({ top: Math.max(0, el.offsetTop - 70), behavior: red ? "auto" : "smooth" }); }
+
 
   // ---------- Données ----------
   function backupTxt() { var copy = JSON.parse(JSON.stringify(SK ? SP : S)); // 4.15 : toujours ta sauvegarde, même sur le profil de ton enfant
@@ -28035,8 +28087,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     setWTheme: function (el) { S.prefs = S.prefs || {}; S.prefs.wtheme = el.dataset.v; save(); render(); syncWidgets(true); toast("Widgets mis à jour"); },
     npLvl: function (el) { S.notifP = S.notifP || {}; S.notifP.lvl = el.dataset.v; save(); npApply(); render(); },
     setPull: function (el) { S.prefs = S.prefs || {}; S.prefs.pull = el.dataset.v; save(); render(); },
-    openNotes: function () { UI.notesPage = 0; UI.notesOpen = true; render(); },
-    notesNext: function () { if (UI.notesPage < NOTES.pages.length - 1) { UI.notesPage++; render(); } else A.notesClose(); },
+    openNotes: function () { UI.notesPage = 0; UI.qnY = 0; UI.notesOpen = true; render(); },
+    notesNext: function () { var sc = document.querySelector(".qn-sc"); if (sc && !qnAtEnd(sc)) qnGo(qnNextSec(sc)); else A.notesClose(); },
+    notesGo: function (el) { var sc = document.querySelector(".qn-sc"); if (sc) qnGo(sc.querySelector('.qn-it[data-qn="' + el.getAttribute("data-i") + '"]')); },
     hrAsk: function () { hrAsk(); },
     hkRead: function () {
       if (!Tenup || !Tenup.healthRequest) return;
@@ -28068,7 +28121,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     onOpen: function (el) { UI.onOpen = el.dataset.v; render(); setTimeout(function () { var t = document.getElementById("o-note"); if (t) t.focus(); }, 60); },
     plusMomLater: function (el) { var M = S.plusMom = S.plusMom || { snz: {} }, t = el.getAttribute("data-t") || ""; M.snz[t] = Date.now() + 30 * 864e5; M.cur = null; save(); render(); },
     notesPlus: function () { S.seenNotes = NOTES.v; UI.notesOpen = false; UI.notesPage = 0; save(); UI.supFrom = "notes"; go("soutenir"); },
-    notesClose: function () { S.seenNotes = NOTES.v; UI.notesOpen = false; UI.notesPage = 0; save(); render(); },
+    notesClose: function () { S.seenNotes = NOTES.v; UI.notesOpen = false; UI.notesPage = 0; UI.qnY = 0; save(); render(); },
     openStore: function () { var u = IOS ? "itms-apps://apps.apple.com/app/id" + CONFIG.APPSTORE_ID : NATIVE ? "market://details?id=fr.montennis.app" : "https://play.google.com/store/apps/details?id=fr.montennis.app"; window.open(u, "_system"); },
     goApropos: function () { UI.menu = false; go("apropos"); },
     goProjection: function () { go("projection"); },
