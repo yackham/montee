@@ -819,7 +819,7 @@
   }
 
   // ---- Code exécuté sur tenup.fft.fr (ne pas utiliser de variable extérieure) ----
-  function tenupFetch(LIC, MODE, ORIGIN, KID, WHO, LITE) {
+  function tenupFetch(LIC, MODE, ORIGIN, KID, WHO, LITE, SKIP) {
     // Fenêtre Montée affichée par-dessus Ten'Up (favori) : un bouton pour copier, un lien pour ouvrir Montée
     function panel(html) {
       var old = document.getElementById("montee-panel"); if (old) old.remove();
@@ -961,8 +961,16 @@
       };
       // 4.108.1 : relance en arrière-plan (LITE) : la saison passée seule (les 9 autres ne bougent plus ; l'app garde celles qu'elle a).
       // Avant, 15 requêtes et 10 saisons de matchs à chaque relance de nuit : lecture plus longue, résumé lourd, mémoire.
-      var seasonsP = Promise.all((LITE ? [1] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).map(function (k) { return season(y0 - k); })) /* 4.0.4 (Davy) : 10 saisons, comme la liste « Tes saisons » */;
-      return Promise.all([
+      // 4.121.0 (audit P4, Yann : « on peut pas envoyer 12 requêtes d'un coup ») : 1re vague = l'essentiel (palmarès, profil, bilan,
+      // simulation, compte) + la saison passée ; les saisons closes que l'app a déjà (SKIP) ne sont plus relues ; les autres suivent 3 par 3.
+      var skip = {}; (SKIP || []).forEach(function (y) { skip[y] = 1; });
+      var olds = LITE ? [] : [2, 3, 4, 5, 6, 7, 8, 9, 10].filter(function (k) { return !skip[y0 - k]; });
+      var last1 = season(y0 - 1), wave1 = [];
+      var seasonsP = function () { return Promise.all(wave1).catch(function () {}).then(function () {
+        var out = [], i = 0, next = function () { if (i >= olds.length) return Promise.resolve(); var g = olds.slice(i, i + 3); i += 3; return Promise.all(g.map(function (k) { return season(y0 - k); })).then(function (r) { out = out.concat(r); return next(); }); };
+        return Promise.all([last1, next()]).then(function (r) { return [r[0]].concat(out); });
+      }); } /* 4.0.4 (Davy) : 10 saisons, comme la liste « Tes saisons » */;
+      return Promise.all(wave1 = [
         j(b + "/palmares/tennis?millesime&mobile=false"),
         j(b + "/profil-joueur").catch(function () { return null; }),
         j(b + "/bilan-classement", "POST").catch(function () { return null; }),
@@ -1005,9 +1013,9 @@
           };
         });
         var p = r[1] || {}, ct = p.classementTennis || {};
-        return seasonsP.then(function (ss) {
+        return seasonsP().then(function (ss) {
         done({
-          v: 1, sv: "__SV__", at: new Date().toISOString(), id: id, seasons: ss.filter(Boolean), palD0: ms.map(function (m) { return String(m.date || m.dateMatch || ""); }).sort().pop() || "", palKeys: Object.keys(pal || {}).slice(0, 15), palCl: clOf(pal),
+          v: 1, sv: "__SV__", at: new Date().toISOString(), id: id, skipped: LITE ? null : Object.keys(skip).map(Number), seasons: ss.filter(Boolean), palD0: ms.map(function (m) { return String(m.date || m.dateMatch || ""); }).sort().pop() || "", palKeys: Object.keys(pal || {}).slice(0, 15), palCl: clOf(pal),
           profil: { prenom: p.prenom, nom: p.nom, sexe: p.sexe, licence: p.numeroLicence, fiche: ficheOf(p), club: (r[4] && r[4].club) || "", photo: (r[4] && r[4].photo) || null,
             classement: ct.dernierClassement && ct.dernierClassement.libelle, meilleur: ct.meilleurClassement && ct.meilleurClassement.libelle,
             // 3.83 : profil rempli tout seul (âge, catégorie, saison du meilleur classement, licence N+1, paiements, bilan par saison)
@@ -1369,8 +1377,8 @@
   // 3.47 : page de maintenance / file d'attente Ten'Up : on le dit au lieu de « Ten'Up n'a pas répondu »
   var MAINT = "var __mt = (document.title || \"\") + \" \" + Array.prototype.map.call(document.querySelectorAll(\"h1,h2\"), function (e) { return e.innerText; }).slice(0, 3).join(\" \");\n" +
     "if (/maintenance|mise à jour du site|file d'attente|queue-it|service (momentanément )?indisponible/i.test(__mt) || /maintenance/i.test(location.pathname)) return \"MONTEE-ERR maintenance\";\n";
-  function nativeScript(licence, knownId, who) {
-    return MAINT + "return await new Promise(function (r) { " + src(tenupFetch) + "(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + "); });";
+  function nativeScript(licence, knownId, who, skip) {
+    return MAINT + "return await new Promise(function (r) { " + src(tenupFetch) + "(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", false, " + JSON.stringify(skip || []) + "); });";
   }
   // 3.43.2 : relance en arrière-plan (iPhone), en alternance (Yann) : ton palmarès au plus toutes les 12 h,
   // les autres relances servent à relire tes joueurs suivis (10 au plus, 5 à la fois, 6 s max chacun).
