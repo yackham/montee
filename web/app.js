@@ -6812,6 +6812,33 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var best = v.filter(function (m) { return E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
     return { n: ms.length, v: v.length, d: ms.length - v.length, best: best, perfs: v.filter(function (m) { return isPerf(m, cur); }).length, bs: bs, bsEnd: bsEnd, from: ms.length ? ms[0].date : null };
   }
+  // 4.125.0 (Yann, maquette du 8/12 validée ; avis forum « trop d'infos à la 1re ouverture ») : « Tes premiers pas » sous les anneaux, 7 jours après l'arrivée.
+  // 4 tuiles vers des écrans qui existent (Points à défendre, ta saison, ton plan de montée, ta routine) ; une tuile touchée prend une coche, la rangée part quand tout est vu.
+  function fpasList(c) {
+    var L = [], p = c.proj, cur = c.cur < 0 ? 0 : c.cur;
+    if (p.status !== "top" && cur > 0 && p.here) { var pts = null; try { pts = defendPts(c); } catch (e) {}
+      if (pts && pts.length) { var dr = Math.max(0, pts[0].total - pts[pts.length - 1].total);
+        L.push({ k: "def", f: "ko", ic: '<path d="M5 20V11M10 20V6M15 20v-7M20 20V9"/>', big: String(dr), u: "pts", t: "Points à défendre", s: dr ? "mois par mois, d'ici " + MOIS_L[pts[pts.length - 1].rel.getMonth()] : "rien ne sort d'ici 6 mois" }); } }
+    var A = arrSeason(c);
+    if (A.n) L.push({ k: "sai", f: "ok", ic: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>', big: A.v + "–" + A.d, u: "", t: "Ta saison",
+      s: [A.perfs ? plural(A.perfs, "perf") : "", A.bs >= 2 ? A.bs + " victoires de suite" : ""].filter(Boolean).join(", ") || plural(A.n, "match", "matchs") + " sur 12 mois" });
+    var cp = null; try { cp = capData(c); } catch (e) {}
+    if (cp) L.push({ k: "cap", f: "fo", ic: '<path d="M4 19h5v-5h5V9h6"/><path d="M17 6l3 3-3 3"/>', big: String(cp.n), u: cp.n > 1 ? "victoires" : "victoire", t: "Ton plan pour " + lab(cp.tgt),
+      s: !isSup() && cp.n >= 2 ? "la 1re étape est offerte" : "qui viser, et quand" });
+    if (!rtOf() && freshStart()) L.push({ k: "rt", f: "bl", ic: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>', big: "15", u: "s", t: "Ta routine", s: "entre les points, avec Ace" });
+    return L;
+  }
+  function fpasOn() { return !!(S.arrSeen && !S.demo && dGap(S.arrSeen) > -7 && S.matches.length); }
+  function fpasHtml(c) {
+    if (!fpasOn()) return "";
+    var L = [], V0 = S.fpas || {}; try { L = fpasList(c); } catch (e) { L = []; }
+    var n = L.filter(function (x) { return V0[x.k]; }).length;
+    if (!L.length || n >= L.length) return "";
+    var CK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+    return '<div class="fpas-w"><div class="fpas-hd"><h2 class="h3sec">Tes premiers pas</h2><span class="fpas-n">' + n + " sur " + L.length + '</span></div><div class="fpas-car">' +
+      L.map(function (x) { var v = !!V0[x.k]; return '<button class="fpas-t f-' + x.f + (v ? " vu" : "") + '" data-a="fpasGo" data-k="' + x.k + '"><span class="fpas-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (v ? CK : x.ic) + "</svg></span>" +
+        '<span class="fpas-big">' + esc(x.big) + (x.u ? "<small>" + esc(x.u) + "</small>" : "") + '</span><span class="fpas-tt">' + esc(x.t) + '</span><span class="fpas-s">' + esc(x.s) + "</span></button>"; }).join("") + "</div></div>";
+  }
   // 4.87.0 (Yann, maquette M2 validée le 3/12, pistes A + C du diagnostic J1) : la fin de l'arrivée donne rendez-vous à la sortie
   // et demande les notifications à ce moment-là (avant : juste après la connexion Ten'Up, avant toute valeur)
   function arrRdv(c) {
@@ -6960,7 +6987,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), top0 = freshHtml(c) + courbesRings(c) + ahHome(c) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -7061,7 +7088,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var chL = ""; try { chL = chancesLine(c); } catch (e) { chL = ""; }
       if (xl || chL) { condH = condH ? condH.replace(/<\/span>$/, xl + chL + "</span>") : '<span class="h3-cond">' + xl + chL + "</span>"; B.drops = ""; if (chL) chT = ""; }
     }
-    s = s.replace("<!--COND-->", condH); B.conditions = "";
+    s = s.replace("<!--COND-->", freshStart() ? "" : condH); B.conditions = ""; // 4.125.0 (maquette 1er jour) : tant que rien n'est annoté, les conditions restent dans « Le détail »
     B.tiles = cl3 || B.official || chT ? '<h2 class="h3sec">Ton classement</h2>' + cl3 + chT + (B.official || "") : ""; B.official = "";
     var sm3 = semaineHtml(); B.semaine = sm3 ? '<h2 class="h3sec">Cette semaine</h2>' + sm3 : "";
 
@@ -12640,7 +12667,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return pre + '<button class="card hero h3 h3c ' + cls + (p.status === "montee" ? " up" : "") + '" data-a="goProjection">' + (p.status === "montee" ? feteConfetti() : "") + peek +
       '<span class="h3-top"><span class="eyebrow id-pill c-dur"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Sortie du ' + dN(p.release) + " " + MOIS[p.release.getMonth()] + (days > 0 ? " · J-" + days : "") + '</span><span class="go">Le détail ' + I.next + "</span></span>" +
       '<span class="sr-only">' + num + " sur " + of + " points pour " + esc(tgt) + '</span><span class="h3-num" aria-hidden="true"><b>' + num + '</b><span>/ ' + of + " pts pour <b>" + esc(tgt) + "</b></span></span>" + gauge +
-      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("attente", E.iso(p.release)) : nK ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
+      '<span class="h3-line' + (nK ? " h3-al" : "") + '">' + (p.status === "montee" ? line + jkY("attente", E.iso(p.release)) : nK && !freshStart() ? line.replace(/<\/span>$/, jkY("ose", E.iso(p.release)) + "</span>") : line) + "</span><!--COND--></button>";
   }
 
 
@@ -22290,11 +22317,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="d3-foot"><a class="d3-pill" href="#/projection">Comment monter ' + esc(L) + " ›</a></div>" +
       '<span class="small">Touche un mois pour le détail.</span></div></div></div>';
   }
+  function defendPts(c) { var b0 = c.proj.here; return withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); } // 4.125.0 : la même série pour la carte et la tuile « Tes premiers pas »
   function defendHtml(c) {
     var p = c.proj; if (p.status === "top" || c.cur < 0) return "";
     // Points à défendre = pour GARDER ton classement actuel (bilan à ton échelon, pas à l'échelon visé)
     if (c.cur <= 0) return '<div class="card" style="gap:6px">' + chead("defend", "Points à défendre", "") + '<span style="font-size:15px">À 40, pas de descente possible : rien à défendre.</span></div>';
-    var b0 = p.here, pts = withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
+    var b0 = p.here, pts = defendPts(c); // 3.78.1 : sorties, relais et bonus d'une sortie à l'autre
     var drop = pts[0].total - pts[pts.length - 1].total, tabs = drop > 0 && !!p.next;
     if (tabs && UI.defTgt) return defendTgtHtml(c, pts);
     UI._defend = { pts: pts, label: b0.label };
@@ -28122,6 +28150,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     scoutReload: function (el) { var p = (S.scout || {})[el.dataset.v]; if (p && p.hit) openScout(p.hit, true); },
     // « Voir ce qui sort à chaque sortie » : droit sur la courbe Points à défendre (dépliée si besoin)
     defTgt: function (el) { UI.defTgt = el.dataset.v === "1"; UI.d3Gen = (UI.d3Gen || 0) + 1; render(); }, // l'animation des barres en cours s'arrête : la mise à jour sur place pose les nouvelles hauteurs
+    fpasGo: function (el) { var k = el.dataset.k; S.fpas = S.fpas || {}; S.fpas[k] = 1; save(); haptic("light");
+      if (k === "def") { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); } else if (k === "sai") go("palmares"); else if (k === "cap") { if (isSup()) go("objectif"); else { UI.sheet = { k: "plusPrev", v: "cap" }; render(); } } else if (k === "rt") askGo(CX_EX.routine); },
     goDefend: function () { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); },
     sheetGo: function (el) { UI.sheet = null; go(el.dataset.v); },
     sheetDefend: function (el) { UI.sheet = { k: "defend", v: el.dataset.v, back: "defendH" }; render(); },
