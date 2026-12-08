@@ -364,8 +364,25 @@
   // le verdict d'un groupe de matchs (v victoires, e attendues, n matchs) : Perf, Solidité, Mental, Endurance… dans l'app ET les notifications
   function skillSt(v, e, n, min) { if (n < (min || 4)) return "lock"; var vd = v - e >= 1 ? "above" : e - v >= 0.9 ? "below" : "par"; if (vd === "par" && v >= 1.5 * e && v - e >= 0.6) vd = "above"; return vd === "above" ? "fort" : vd === "below" ? "faible" : "norme"; }
 
+  // 4.109 (Yann, 7/12 : « une même donnée = un seul calcul ») : les sets d'un score, lus pareil par l'app et les notifications
+  function setsOf(score) { var out = []; String(score || "").replace(/(\d{1,2})\s*[-\/]\s*(\d{1,2})(\s*\(\s*\d+(?:\s*[-\/]\s*\d+)?\s*\))?/g, function (_, x, y) { out.push([+x, +y]); return _; }); return out; }
+  // 4.109 : les groupes de matchs de ton profil de compétiteur (Perf, Solidité, Mental = après un 1er set perdu, Endurance = matchs en 3 sets)
+  // et l'attendu d'un joueur de ton classement sur ces mêmes matchs. Un seul calcul pour le profil, « Ce qui fait la différence »
+  // et les notifications « ton profil a bougé » (summary.js). expOf(m) = ta chance attendue contre cet adversaire.
+  function skillGroups(ms, cur, expOf) {
+    var c0 = cur < 0 ? 0 : cur, f1 = function (m) { var x = setsOf(m.score); return x.length ? x[0][0] > x[0][1] : null; };
+    var g = function (list, ef) { var es = list.map(function (m) { var p = expOf(m); return ef ? ef(p) : p; }); return { ms: list, es: es, n: list.length, v: list.filter(function (m) { return m.result === "V"; }).length, e: es.reduce(function (s, x) { return s + x; }, 0) }; };
+    return {
+      perf: g(ms.filter(function (m) { return idx(m.oppRank) > c0; })),
+      solid: g(ms.filter(function (m) { return idx(m.oppRank) < c0; })),
+      mental: g(ms.filter(function (m) { return f1(m) === false; }), function (p) { var x = setP(p); return x * x; }),
+      won1: g(ms.filter(function (m) { return f1(m) === true; }), function (p) { var x = setP(p); return x * (2 - x); }),
+      endu: g(ms.filter(function (m) { return setsOf(m.score).length >= 3; }), function (p) { return setP(p); })
+    };
+  }
+
   var api = {
-    expWin: expWin, setP: setP, skillSt: skillSt,
+    expWin: expWin, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,

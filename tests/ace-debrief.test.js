@@ -9,7 +9,9 @@ test("une seule raison choisie pour le débrief, Mon bilan et l'objectif", () =>
   assert.match(app, /var bad = \(!won && why && why\.R\[0\]\) \|\| rows\.filter/);
 });
 test("les doubles fautes : un seul calcul des jeux coûtés", () => {
-  assert.match(app, /if \(W && W\.P\.key\) cost = W\.P\.key\.cost\.df;/);
+  // 4.114 : dfImpact lit W.P.key (MonteePlay.read) pour les jeux coûtés ET les jeux donnés (voir un-seul-calcul-metriques)
+  assert.match(app, /var K = W && W\.P && W\.P\.key/);
+  assert.match(app, /cost = K && K\.cost \? K\.cost\.df : 0/);
 });
 test("Mon bilan ne répète plus le titre dans sa phrase", () => {
   const f = new Function("cap1", "bad", 'var rest = String(bad.ace || "").indexOf(bad.l) === 0 ? String(bad.ace).slice(bad.l.length).replace(/^[\\s,.:]+/, "") : bad.ace; return { t: bad.l + ".", d: rest ? cap1(rest) : "" };');

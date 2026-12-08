@@ -44,7 +44,7 @@
 
 
   // ---- 3.43.2 : ton profil de compétiteur, version légère (même calcul avant / après les nouveaux matchs) ----
-  function setsOf(score) { var out = []; String(score || "").replace(/(\d{1,2})\s*[-\/]\s*(\d{1,2})(\s*\(\s*\d+(?:\s*[-\/]\s*\d+)?\s*\))?/g, function (_, x, y) { out.push([+x, +y]); return _; }); return out; }
+  function setsOf(score) { return root.MonteeEngine.setsOf(score); } // 4.109 : la lecture commune (engine.js)
   // 4.2.3 : mêmes fonctions que l'app (engine.js), plus de copie
   function expWin(o, cur) { return root.MonteeEngine.expWin(o, cur); }
   function setP(p) { return root.MonteeEngine.setP(p); }
@@ -54,12 +54,9 @@
     var E = root.MonteeEngine, lim = new Date(todayD.getTime()); lim.setFullYear(lim.getFullYear() - 1);
     var ms = rows.filter(function (r) { return r.ok && !r.wo && (r.result === "V" || r.result === "D") && E.idx(r.oppRank) != null && r.date && E.parseDate(r.date) > lim; });
     var c0 = cur < 0 ? 0 : cur, out = {};
-    var g = function (k, list, ef) { var v = 0, e = 0; list.forEach(function (m) { var o = eff && eff[key(m)] != null ? eff[key(m)] : E.idx(m.oppRank), p = expWin(o, c0); e += ef ? ef(p) : p; if (m.result === "V") v++; }); var n = list.length;
-      out[k] = { n: n, v: v, e: e, st: E.skillSt(v, e, n) }; };
-    g("perf", ms.filter(function (m) { return E.idx(m.oppRank) > c0; }));
-    g("solid", ms.filter(function (m) { return E.idx(m.oppRank) < c0; }));
-    g("mental", ms.filter(function (m) { var x = setsOf(m.score); return x.length && x[0][0] < x[0][1]; }), function (p) { var x = setP(p); return x * x; });
-    g("endu", ms.filter(function (m) { return setsOf(m.score).length >= 3; }), function (p) { return setP(p); });
+    // 4.109 : les groupes et l'attendu = E.skillGroups, le même calcul que l'écran Compétiteur (avant : une copie ici)
+    var G = E.skillGroups(ms, c0, function (m) { var o = eff && eff[key(m)] != null ? eff[key(m)] : E.idx(m.oppRank); return expWin(o, c0); });
+    ["perf", "solid", "mental", "endu"].forEach(function (k) { var x = G[k]; out[k] = { n: x.n, v: x.v, e: x.e, st: E.skillSt(x.v, x.e, x.n) }; });
     return out;
   }
   function cpNotes(before, after, curL, plus) {

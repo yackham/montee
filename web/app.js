@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.113.0",
+    VERSION: "4.114.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -554,15 +554,9 @@
   // On ne propose que des adversaires à ta portée (déjà battus), classés par probabilité de réussite
   // d'après ton palmarès.
   var pistesMemo = { key: "", val: null };
-  var PRIOR = { "-3": 0.85, "-2": 0.75, "-1": 0.62, "0": 0.45, "1": 0.3, "2": 0.18, "3": 0.1 };
-  function winChance(c, L) {
-    var cur = c.cur < 0 ? 0 : c.cur, d = Math.max(-3, Math.min(3, L - cur)), v = 0, n = 0;
-    S.matches.forEach(function (m) {
-      if (m.wo || !(m.result === "V" || m.result === "D") || E.idx(m.oppRank) !== L) return;
-      n++; if (m.result === "V") v++;
-    });
-    return (v + 4 * PRIOR[String(d)]) / (n + 4);
-  }
+  // 4.109 (un seul calcul) : ta chance contre un joueur classé L = la chance commune (expWin, celle de « Ce qui arrive », des tours
+  // et des prochains adversaires). Avant : un 2e modèle ici (ton palmarès + un a priori), d'où un % des pistes différent du reste.
+  function winChance(c, L) { return expWin(L, c.cur < 0 ? 0 : c.cur); }
   function maxBeaten() {
     var b = null;
     S.matches.forEach(function (m) { var o = E.idx(m.oppRank); if (m.result === "V" && !m.wo && o != null && (b == null || o > b)) b = o; });
@@ -694,13 +688,39 @@
   // Un jeu dure en moyenne 4 min (changements de côté compris), +10 min d'échauffement,
   // +6 min par jeu décisif, 15 min pour un super tie-break. Sans score : 1 h 30.
   var MIN_GAME = 4, WARMUP = 10, TB_EXTRA = 6, SUPER_TB = 15, DEFAULT_MATCH = 90;
-  function setsOf(score) {
-    var out = [];
-    String(score || "").replace(/(\d{1,2})\s*[-\/]\s*(\d{1,2})(\s*\(\s*\d+(?:\s*[-\/]\s*\d+)?\s*\))?/g, function (_, x, y) { out.push([+x, +y]); return _; });
-    return out;
-  }
+  function setsOf(score) { return E.setsOf(score); } // 4.109 : la lecture commune (engine.js), la même que les notifications
   function isSuperTb(st, i) { return i === 2 && (Math.max(st[0], st[1]) >= 10 || st[0] + st[1] === 1); }
   function isTb(st) { return (st[0] === 7 && st[1] === 6) || (st[0] === 6 && st[1] === 7); }
+  // 4.109 (Yann, 7/12 : « pour une même donnée affichée ou interprétée, toujours le même calcul ») : un set serré = un tie-break,
+  // un super tie-break ou un 7-5. Partout : face-à-face, plan de match, analyse d'un match, Ace, détail des lignes.
+  function isTightSet(st, i) { return isTb(st) || isSuperTb(st, i) || (Math.max(st[0], st[1]) === 7 && Math.abs(st[0] - st[1]) === 2); }
+  // 4.109 : TOUS les comptes tirés des scores viennent d'ici (Courbes Mental et records, fiche Face-à-face, scouting, plan de match,
+  // conseils, montre). Tie-break = un set 7-6 ; super tie-break = le 3e set joué en tie-break, compté à part (c'est déjà un match en 3 sets).
+  function scoreTally(ms) {
+    var Z = function () { return { v: 0, n: 0 }; };
+    var o = { n: 0, v: 0, scored: 0, f1: { n: 0, lost: 0, w: 0 }, f1w: { v: 0, n: 0, l: 0 }, f1l: Z(), three: Z(), two: Z(), tb: Z(), stb: Z(), tight: Z(), setsW: Z(), games: Z(), gw: 0, gl: 0, sets: 0, bag: 0, bagels: 0, bagelAt: "" };
+    (ms || []).forEach(function (m) {
+      if (!m || m.wo || !(m.result === "V" || m.result === "D")) return;
+      var won = m.result === "V", sets = setsOf(m.score); o.n++; if (won) o.v++;
+      if (!sets.length) return;
+      o.scored++; o.f1.n++;
+      if (won) { o.two.n++; if (sets.length === 2) o.two.v++; }
+      if (sets.length === 3) { o.three.n++; if (won) o.three.v++; }
+      if (sets[0][0] > sets[0][1]) { o.f1.w++; o.f1w.n++; if (won) o.f1w.v++; else o.f1w.l++; }
+      else if (sets[0][0] < sets[0][1]) { o.f1.lost++; o.f1l.n++; if (won) o.f1l.v++; }
+      sets.forEach(function (st, i) {
+        var a = st[0], b = st[1]; o.setsW.n++; if (a > b) o.setsW.v++;
+        if (isSuperTb(st, i)) { o.stb.n++; if (a > b) o.stb.v++; return; }
+        o.games.n += a + b; o.games.v += a; o.gw += a; o.gl += b; o.sets++;
+        if (isTb(st)) { o.tb.n++; if (a > b) o.tb.v++; }
+        if (isTightSet(st, i)) { o.tight.n++; if (a > b) o.tight.v++; }
+        if (a >= 6 && b <= 2) o.bag++;
+        if (a === 6 && b === 0) { o.bagels++; if ((m.date || "") > o.bagelAt) o.bagelAt = m.date || ""; }
+      });
+    });
+    o.hold = o.f1w; o.back = o.f1l;
+    return o;
+  }
   function estMinutes(m) {
     if (m.wo) return 0;
     var sets = setsOf(m.score);
@@ -5212,7 +5232,7 @@
       var rows = null, own = E.idx(T.normRank(rk));
       if (me) { var cx = ctx(); rows = effMs(cx.proj.matches); own = cx.cur < 0 ? 0 : cx.cur; }
       else { var sc = (S.scout || {})[String(p.id)]; if (sc && sc.rows) rows = hisEffRows(sc.rows, p.id, nameCase(p.n)); }
-      if (rows && own != null) { var F = ffStats(rows, own), l5 = F.last.slice(0, 5);
+      if (rows && own != null) { var F = ffStats(rows, own), l5 = F.form.ms; // 4.109 : la forme = formOf (FORM_N), comme l'anneau Forme
         if (l5.length) fm = enc(me ? "Ta forme" : "Sa forme", F.form.v + " V sur " + F.form.n, '<div class="kp-jf"><small class="small">' + (me ? "Tes " : "Ses ") + plural(l5.length, "dernier match", "derniers matchs") + " en simple, tournois compris, du plus récent au plus ancien</small><span>" + l5.map(function (m) { return '<span class="vd ' + m.result + '">' + m.result + "</span>"; }).join("") + "</span></div>"); }
     } catch (e) {}
     var body = enc("Classement", "", top + brl) +
@@ -6974,7 +6994,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var w12 = p.matches || [];
     var nv = w12.filter(function (m) { return m.result === "V"; }).length, nd = w12.filter(function (m) { return m.result === "D"; }).length;
     B.tiles = '<div class="grid2"><a class="tile" href="#/courbes"><span class="k">Forme · ' + FORM_N + ' derniers</span><span class="form-dots">' +
-      last.slice(0, FORM_N).map(function (m) { return '<span class="vd ' + m.result + '" aria-label="' + (m.result === "V" ? "Victoire" : "Défaite") + '">' + m.result + "</span>"; }).join("") +
+      formOf(last).ms.map(function (m) { return '<span class="vd ' + m.result + '" aria-label="' + (m.result === "V" ? "Victoire" : "Défaite") + '">' + m.result + "</span>"; }).join("") +
       "</span><span>" + nv + " V · " + nd + " D sur 12 mois</span></a>";
     var rk = bag().filter(function (r) { return r.main; })[0] || bag()[0];
     if (rk) {
@@ -7423,7 +7443,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       i = j;
     }
     var best = ms.filter(function (m) { return m.result === "V" && E.idx(m.oppRank) != null; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank) || (a.date < b.date ? 1 : -1); })[0];
-    var tight = L.filter(function (m) { return setsOf(m.score).some(function (st, i2) { return st[0] < st[1] && (isTb(st) || isSuperTb(st, i2) || st[1] - st[0] <= 2); }); }).length;
+    var tight = L.filter(function (m) { return setsOf(m.score).some(function (st, i2) { return st[0] < st[1] && isTightSet(st, i2); }); }).length; // 4.109 : set serré = isTightSet
     return { k: k, L: L, good: good, proof: proof, best: best, tight: tight, cur: cur };
   }
   function rebondHtml(c) {
@@ -7439,7 +7459,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var easy = Math.max(0, D.cur - 1), pe = trP(lab(easy)); // 4.2.3 : la chance commune (ton vrai niveau), comme dans « Ce qui arrive »
     var steps = [
       ["Un match à ta portée", "Contre un " + lab(easy) + ", tu as " + pe + " % de chances. Un tournoi où tu es parmi les mieux classés, ou un match de poule à jouer maintenant."],
-      D.tight >= 2 ? ["Une seule mission : les fins de set", plural(D.tight, "défaite") + " sur " + D.k + " avec un set perdu de 2 jeux ou au tie-break. Joue ces points comme les autres : même routine, première balle avec de la marge."]
+      D.tight >= 2 ? ["Une seule mission : les fins de set", plural(D.tight, "défaite") + " sur " + D.k + " avec un set perdu 7-5 ou au tie-break. Joue ces points comme les autres : même routine, première balle avec de la marge."]
         : ["Une seule mission : les 3 premiers jeux", "Rentre dans le match tout de suite : échauffement complet, première balle avec de la marge, et fais-le jouer."],
       ["Une séance « " + (D.tight >= 2 ? "points serrés" : "début de match") + " »", "Note-la dans tes entraînements : Montée te dira si elle change tes prochains matchs."]
     ];
@@ -7453,7 +7473,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="ls-foot"><button class="linkbtn" data-a="rebondHide" data-v="' + esc(D.L[0].id) + '">Masquer</button>' + (open ? '<a class="go-pill" href="#/entrainement/new">Noter une séance ' + I.next + "</a>" : '<button class="go-pill" data-a="rebondOpen">Ton plan pour repartir ' + I.next + "</button>") + "</div></div>";
   }
   // Résultat « nuancé » d'un match : une défaite accrochée compte un peu, un set pris davantage
-  function tightSets(m) { return setsOf(m.score).filter(function (st, i) { return isTb(st) || isSuperTb(st, i) || Math.abs(st[0] - st[1]) <= 2; }).length; }
+  function tightSets(m) { return setsOf(m.score).filter(isTightSet).length; } // 4.109 : la définition commune (avant : 6-4 comptait comme serré ici)
   function softY(m) {
     if (m.result === "V") return 1;
     var sets = setsOf(m.score), won = sets.filter(function (st) { return st[0] > st[1]; }).length;
@@ -8173,8 +8193,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (st.tb.n >= 3 && pc(st.tb) >= 0.6) strong.push({ t: "Les fins de set", s: st.tb.v + " tie-breaks gagnés sur " + st.tb.n + "." });
     if (st.f1l.n >= 3 && pc(st.f1l) >= 0.4) strong.push({ t: "Tu ne lâches jamais", s: st.f1l.v + " matchs renversés après un premier set perdu." });
     if (A.perfs >= 2) strong.push({ t: "Tes perfs", s: plural(A.perfs, "victoire") + " contre mieux classé que toi sur 12 mois." });
-    var sk = streakOf(S.matches); if (sk && sk.r === "V" && sk.n >= 2) strong.push({ t: "Ta forme", s: sk.n + " victoires de suite : tu es le joueur qu'on n'a pas envie de croiser ce mois-ci." });
-    if (A.n && A.v / A.n >= 0.6) strong.push({ t: "Ton bilan", s: pct(A.v, A.n) + " % de victoires sur 12 mois." });
+    var sk = streakNow(); if (sk && sk.r === "V" && sk.n >= 2) strong.push({ t: "Ta forme", s: sk.n + " victoires de suite : tu es le joueur qu'on n'a pas envie de croiser ce mois-ci." });
+    var WR0 = winRate(); if (WR0.n && WR0.p >= 0.6) strong.push({ t: "Ton bilan", s: pct(WR0.v, WR0.n) + " % de victoires sur 12 mois." }); // 4.109 : winRate, comme l'anneau Victoires
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--terre)">Leur plan pour te battre</span>' + (weak.length ? weak.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-w"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-w"></span><span><b>« Euh… »</b><span>Ils cherchent encore : pas de point faible net sur tes 12 derniers mois.</span></span></div>') + "</div>";
     s += '<div class="card moi-c"><span class="eyebrow" style="color:var(--gazon)">Ce qu\'ils redoutent chez toi</span>' + (strong.length ? strong.slice(0, 3).map(function (x) { return '<div class="moi-r"><span class="dot-s"></span><span><b>' + esc(x.t) + "</b><span>" + esc(x.s) + "</span></span></div>"; }).join("") : '<div class="moi-r"><span class="dot-s"></span><span><b>Ta marge de progression</b><span>Pas encore d\'arme qui ressort nettement : c\'est le moment d\'en construire une.</span></span></div>') + "</div>";
     var w0 = weak[0];
@@ -8188,13 +8208,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var byDay = {};
     ms.forEach(function (m) { (byDay[m.date] = byDay[m.date] || []).push(m); });
     ms.forEach(function (m) {
-      var won = m.result === "V", sets = setsOf(m.score); if (won) st.v++;
-      if (sets.length === 3) { st.three.n++; if (won) st.three.v++; }
-      if (sets.length) { st.f1.n++; if (sets[0][0] < sets[0][1]) { st.f1.lost++; st.f1l.n++; if (won) st.f1l.v++; } }
-      sets.forEach(function (x, i) { if (isTb(x) || isSuperTb(x, i)) { st.tb.n++; if (x[0] > x[1]) st.tb.v++; } if (isTb(x) && !isSuperTb(x, i)) { st.tb7.n++; if (x[0] > x[1]) st.tb7.v++; } });
+      var won = m.result === "V";
       var dw = m.date ? E.parseDate(m.date).getDay() : -1, g = dw === 0 ? st.sun : st.oth; g.n++; if (won) g.v++;
       if (m.date) { var prev = E.parseDate(m.date); prev.setDate(prev.getDate() - 1); if (byDay[E.iso(prev)] && m.comp && byDay[E.iso(prev)].some(function (x) { return x.comp === m.comp; })) { st.second.n++; if (won) st.second.v++; } }
     });
+    // 4.109 : les comptes des scores = scoreTally (tie-break = set 7-6, super tie-break à part), comme Courbes et la fiche Face-à-face
+    var T = scoreTally(ms); st.v = T.v; st.three = T.three; st.f1l = T.f1l; st.f1 = { lost: T.f1.lost, n: T.f1.n }; st.tb = T.tb; st.tb7 = T.tb; st.stb = T.stb;
     return st;
   }
   function gamePlan(st, rank) {
@@ -8630,23 +8649,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var o0 = E.idx(T.normRank(m.oppRank0 || m.oppRank));
       if (won && (!r.best || o0 > E.idx(T.normRank(r.best.oppRank0 || r.best.oppRank)))) r.best = m;
       if (!won && (!r.worst || o0 < E.idx(T.normRank(r.worst.oppRank0 || r.worst.oppRank)))) r.worst = m;
-      if (!sets.length) return;
-      r.scored++;
-      sets.forEach(function (x, i) {
-        if (isSuperTb(x, i)) { r.tb.n++; if (x[0] > x[1]) r.tb.v++; return; }
-        r.gw += x[0]; r.gl += x[1]; r.sets++;
-        if (isTb(x)) { r.tb.n++; if (x[0] > x[1]) r.tb.v++; }
-        if ((x[0] === 7 || x[1] === 7) && Math.abs(x[0] - x[1]) <= 2) { r.close.n++; if (x[0] > x[1]) r.close.v++; }
-        if (x[0] >= 6 && x[1] <= 2) r.bag++;
-      });
-      if (sets.length === 3) { r.three.n++; if (won) r.three.v++; }
-      if (won) { r.two.n++; if (sets.length === 2) r.two.v++; }
-      r.f1.n++;
-      if (sets[0][0] > sets[0][1]) { r.f1.w++; r.f1w.n++; if (!won) { r.f1w.l++; if (o < own) r.weakAfterSet++; } }
-      else { r.f1l.n++; if (won) r.f1l.v++; }
+      if (sets.length && sets[0][0] > sets[0][1] && !won && o < own) r.weakAfterSet++;
     });
+    // 4.109 : les comptes des scores = scoreTally (avant : un super tie-break comptait comme un tie-break ici, pas dans Courbes)
+    var T = scoreTally(p); r.scored = T.scored; r.gw = T.gw; r.gl = T.gl; r.sets = T.sets; r.tb = T.tb; r.stb = T.stb; r.close = T.tight; r.bag = T.bag; r.three = T.three; r.two = T.two; r.f1 = { w: T.f1.w, n: T.f1.n }; r.f1w = { l: T.f1w.l, n: T.f1w.n }; r.f1l = T.f1l;
     r.weak = r.dn.n - r.dn.v;
-    var l5 = p.slice(0, 5); r.form = { v: l5.filter(function (m) { return m.result === "V"; }).length, n: l5.length };
+    r.form = formOf(p); // 4.109 : la forme = tes FORM_N derniers matchs, comme l'anneau Forme (avant : 5 ici, 6 partout ailleurs)
     return r;
   }
   function ffRate(x) { return x && x.n ? x.v / x.n : null; }
@@ -9199,23 +9207,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function sitStats(ms, ref) {
     var o = { n: 0, f1: { lost: 0, n: 0 }, back: { v: 0, n: 0 }, hold: { v: 0, n: 0 }, three: { v: 0, n: 0 }, tight: { v: 0, n: 0 }, tb: { v: 0, n: 0 }, perf: { v: 0, n: 0 }, upset: { v: 0, n: 0 }, last: "" };
     playedOf(ms || []).forEach(function (m) {
-      var won = m.result === "V", sets = setsOf(m.score), x = E.idx(m.oppRank); o.n++;
+      var won = m.result === "V", x = E.idx(m.oppRank); o.n++;
       if (m.date && m.date > o.last) o.last = m.date;
-      if (sets.length) {
-        o.f1.n++;
-        if (sets[0][0] < sets[0][1]) { o.f1.lost++; o.back.n++; if (won) o.back.v++; } else { o.hold.n++; if (won) o.hold.v++; }
-      }
-      if (sets.length === 3) { o.three.n++; if (won) o.three.v++; }
-      sets.forEach(function (st, i) {
-        var a = st[0], b = st[1];
-        if (isTb(st) || isSuperTb(st, i)) { o.tb.n++; if (a > b) o.tb.v++; }
-        if ((a === 7 && (b === 5 || b === 6)) || (b === 7 && (a === 5 || a === 6))) { o.tight.n++; if (a > b) o.tight.v++; }
-      });
       if (x != null && ref != null) {
         if (x > ref) { o.perf.n++; if (won) o.perf.v++; }
         else if (x < ref) { o.upset.n++; if (!won) o.upset.v++; }
       }
     });
+    // 4.109 : les comptes des scores = scoreTally, le même calcul que Courbes, la fiche Face-à-face et le scouting
+    var T = scoreTally(playedOf(ms || [])); o.f1 = { lost: T.f1.lost, n: T.f1.n }; o.back = T.f1l; o.hold = T.f1w; o.three = T.three; o.tb = T.tb; o.stb = T.stb; o.tight = T.tight;
     return o;
   }
   function sitEst(q, k, norm) { return (q.v + 4 * norm) / (q.n + 4); }
@@ -9901,20 +9901,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, ms = playedOf(c.proj.matches).filter(function (m) { return !m.dbl; });
     var E1 = function (m) { return oppExp(m, cur); };
     var grp = function (list, ef) { return { n: list.length, v: list.filter(function (m) { return m.result === "V"; }).length, e: list.reduce(function (s, m) { return s + (ef ? ef(E1(m)) : E1(m)); }, 0), ms: list }; };
-    // chance de gagner un set (s) déduite de la chance de gagner le match en 2 sets gagnants : p = s²(3 − 2s)
-    var setP = function (p) { var lo = 0, hi = 1; for (var k = 0; k < 30; k++) { var md = (lo + hi) / 2; if (md * md * (3 - 2 * md) < p) lo = md; else hi = md; } return (lo + hi) / 2; };
-    var afterLost1 = function (p) { var x = setP(p); return x * x; }, afterWon1 = function (p) { var x = setP(p); return x * (2 - x); };
     var all = S.matches.concat(S.trainings || []).filter(function (x) { return x.date && !x.wo; });
     var F = [];
     var add = function (o) { if (o.g.n || o.wait) F.push(o); };
     // Ton service (montre) : 1res balles à 65 % ou plus
-    var sv = ms.filter(function (m) { return m.serve && m.serve.me && m.serve.me.pts >= 20 && !(m.serve.me.firstIn === m.serve.me.pts && !m.serve.me.df); });
-    var hi = sv.filter(function (m) { return m.serve.me.firstIn / m.serve.me.pts >= 0.65; }), lo = sv.filter(function (m) { return m.serve.me.firstIn / m.serve.me.pts < 0.65; });
+    var FS = tpFirst(), hi = FS.hi, lo = FS.lo; // 4.109 : les mêmes matchs que « Ta 1re balle » (avant : 2 populations différentes)
     add({ id: "first", ic: "service", tag: "Ton service · montre", short: "ta 1re balle", pl: 0, lab: "65 % de 1res balles ou plus", g: grp(hi), alt: ["Moins de 65 %", grp(lo)], verb: ["gagné", "gagnés"], soon: "1re balle à la montre", wait: 1 });
     // Début de match : après un 1er set perdu (combien tu en renverses)
-    var s1 = function (m) { var st = setsOf(m.score); return st.length ? st[0][0] > st[0][1] : null; };
-    var lost1 = ms.filter(function (m) { return s1(m) === false; }), won1 = ms.filter(function (m) { return s1(m) === true; });
-    add({ id: "lost1", ic: "set", tag: "Le début de match", short: "les débuts de match", pl: 1, lab: "Perdre le 1er set", g: grp(lost1, afterLost1), alt: ["1er set gagné", grp(won1, afterWon1), ["gagné", "gagnés"]], verb: ["renversé", "renversés"], soon: "1er set perdu" });
+    var SG = E.skillGroups(ms, cur, E1); // 4.109 : les mêmes groupes et le même attendu que le pétale Mental du profil
+    add({ id: "lost1", ic: "set", tag: "Le début de match", short: "les débuts de match", pl: 1, lab: "Perdre le 1er set", g: SG.mental, alt: ["1er set gagné", SG.won1, ["gagné", "gagnés"]], verb: ["renversé", "renversés"], soon: "1er set perdu" });
     // Matchs tendus (ton ressenti)
     // 3.54.2 (Davy) : seulement les matchs où tu as noté « tendu » (les matchs « calme » étaient comptés aussi)
     var tense = ms.filter(function (m) { return (m.felt || []).indexOf("tendu") >= 0; });
@@ -10151,7 +10146,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Ta 1re balle : au-dessus de 65 %, combien de matchs gagnés (ta montre)
   function tpFirst() {
-    var sv = playedOf(S.matches).filter(function (m) { return !m.dbl && m.serve && m.serve.me && m.serve.me.pts >= 20 && !(m.serve.me.firstIn === m.serve.me.pts && !m.serve.me.df); });
+    var sv = playedOf(serveMatches()).filter(function (m) { return m.serve.me.pts >= 20 && !(m.serve.me.firstIn === m.serve.me.pts && !m.serve.me.df); }); // 4.109 : serveMatches, comme « Ton service »
     var hi = sv.filter(function (m) { return m.serve.me.firstIn / m.serve.me.pts >= 0.65; }), lo = sv.filter(function (m) { return m.serve.me.firstIn / m.serve.me.pts < 0.65; });
     var v = function (l) { return l.filter(function (m) { return m.result === "V"; }).length; };
     return { n: sv.length, hi: hi, lo: lo, vh: v(hi), vl: v(lo) };
@@ -12248,14 +12243,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var tr = 0; for (var j = 0; j < tbs.length && tbs[j] === tbs[0]; j++) tr++;
     if (tr >= 3) out.push({ id: "tb-" + tbs[0] + tr, score: 15 + tr * 4, go: "courbes", text: tbs[0] ? tr + " jeux décisifs gagnés d'affilée : dans les fins serrées, tu es là." : tr + " jeux décisifs perdus d'affilée : les fins de set se jouent aussi à la tête." });
     // forme
-    var lim30 = E.iso(new Date(today().getTime() - 30 * 864e5)), rec = win.filter(function (m) { return m.date >= lim30; });
-    if (rec.length >= 3 && win.length >= 8) {
-      var pc = function (ms) { return Math.round(ms.filter(function (m) { return m.result === "V"; }).length * 100 / ms.length); }, dd = pc(rec) - pc(win);
+    // 4.109 : la forme = formeData (tes FORM_N derniers matchs contre ta saison), comme l'anneau Forme et la fiche « Ta forme ».
+    // Avant : « ce mois-ci » (30 jours) ici, 6 derniers matchs ailleurs : Ace pouvait dire « En forme » quand l'anneau baissait.
+    var FD = null; try { FD = formeData(); } catch (e) {}
+    if (FD && win.length >= 8) {
+      var fv = FD.last.filter(function (m) { return m.result === "V"; }).length, pr = Math.round(fv * 100 / FD.last.length), ps = Math.round(FD.season * 100), dd = pr - ps;
       if (Math.abs(dd) >= 20) out.push({ id: "forme-" + (dd > 0 ? "up" : "down"), score: Math.abs(dd), go: "courbes",
-        text: dd > 0 ? "En forme : " + pc(rec) + " % de victoires ce mois-ci, contre " + pc(win) + " % sur l'année." : "Petit creux : " + pc(rec) + " % de victoires ce mois-ci, contre " + pc(win) + " % sur l'année." });
+        text: (dd > 0 ? "En forme : " : "Petit creux : ") + plural(fv, "victoire") + " sur tes " + FD.last.length + " derniers matchs, contre " + ps + " % sur l'année." });
     }
     // 1er set perdu
-    var f1 = { v: 0, n: 0 }; win.forEach(function (m) { var x = setsOf(m.score); if (x.length && x[0][0] < x[0][1]) { f1.n++; if (m.result === "V") f1.v++; } });
+    var f1 = scoreTally(win).f1l; // 4.109 : le compte commun (Courbes Mental, fiche Face-à-face)
     if (f1.n >= 4 && f1.v * 2 >= f1.n) out.push({ id: "comeback", score: 22, go: "courbes", text: "Après un premier set perdu, tu as gagné " + f1.v + " matchs sur " + f1.n + " : tu ne lâches rien." });
     // plafond
     var cap = plafondIdx(c);
@@ -15469,7 +15466,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
   }
   function anGames(sets) { var a = 0, b = 0; sets.forEach(function (x, i) { if (!isSuperTb(x, i)) { a += x[0]; b += x[1]; } }); return [a, b]; }
-  function anTight(x, i) { return isTb(x) || isSuperTb(x, i) || (Math.max(x[0], x[1]) === 7 && Math.abs(x[0] - x[1]) === 2); }
+  function anTight(x, i) { return isTightSet(x, i); }
   function anSetLabel(x, i) { return isSuperTb(x, i) ? "super tie-break" : isTb(x) ? "tie-break" : Math.max(x[0], x[1]) === 7 ? "au finish" : Math.abs(x[0] - x[1]) <= 2 ? "serré" : Math.min(x[0], x[1]) <= 1 ? "sec" : ""; }
   function analyse(m) {
     if (m.wo) return { wo: true };
@@ -15584,8 +15581,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!counts(m)) imp.push({ b: "0 pt", t: "Match d'entraînement : il n'est pas homologué, il ne compte pas pour le classement" });
     else if (c.proj.status !== "top" && c.proj.next) {
       try {
-        var withM = E.project(allMatches(), c.cur, c.sex, c.opts), without = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), c.cur, c.sex, c.opts);
-        var d = (withM.next && without.next) ? withM.next.total - without.next.total : null;
+        var withM = E.project(allMatches(), c.cur, c.sex, c.opts), d = matchNet(m, c); // 4.109 : l'effet d'un match = matchNet, partout
         var mv = won && withM.next ? countedMap(withM.next)[m.id] : null;
         // 4.100.8 : la victoire vaut ses points + son bonus championnat (champBonusMap, comme l'Activité et Ace) ; d = l'effet net sur le bilan
         var bM = 0; if (won) { try { bM = champBonusMap(c, allMatches())[m.id] || 0; } catch (e) {} } if (mv != null || bM) mv = (mv || 0) + bM;
@@ -15776,10 +15772,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return "";
   }
   // 3.82.1 (B5) : ce que la victoire ajoute vraiment au bilan (elle peut prendre la place d'une victoire déjà comptée)
-  function matchNet(m, c) {
-    try { var a = E.project(allMatches(), c.cur, c.sex, c.opts), b = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), c.cur, c.sex, c.opts);
-      return a.next && b.next ? a.next.total - b.next.total : null; } catch (e) { return null; }
+  // 4.109 (un seul calcul) : ce qu'un match fait à ton bilan = le moteur avec et sans lui. La fiche du match, « Ce qui t'a coûté »,
+  // Ace et le coût d'une défaite lisent tous cette fonction (avant : 4 copies, dont une qui ne retirait pas le même match).
+  function matchSwing(m, c) {
+    c = c || ctx(); if (!m || !c.proj || c.proj.status === "top" || !c.proj.next) return null;
+    var all = allMatches(), k = [m.id, all.length, c.cur, E.iso(today()), all.map(function (x) { return x.id + x.result + (x.oppRank || "") + (x.date || ""); }).join(",")].join("|");
+    UI.swC = UI.swC || {}; if (UI.swC[m.id] && UI.swC[m.id].k === k) return UI.swC[m.id].v;
+    var v = null;
+    try { var wi = E.project(all, c.cur, c.sex, c.opts), wo = E.project(all.filter(function (x) { return x !== m && x.id !== m.id; }), c.cur, c.sex, c.opts);
+      if (wi.next && wo.next) v = { net: wi.next.total - wo.next.total, wi: wi, wo: wo }; } catch (e) { v = null; }
+    UI.swC[m.id] = { k: k, v: v }; return v;
   }
+  function matchNet(m, c) { var x = matchSwing(m, c); return x ? x.net : null; }
   // 3.82.1 (Yann, maquette M2 du 23/11) : après ta dernière victoire (60 j), Ace dit ce que ça change et la suite
   function winAceHtml(m) {
     if (m.result !== "V" || m.wo || !counts(m)) return "";
@@ -16114,15 +16118,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var all = S.matches.concat(S.trainings || []).filter(function (x) { return x.date && !x.wo && (!atI || x.date <= atI); });
     var R = {};
     var add = function (k, g, verb, what) { R[k] = { k: k, g: g, st: st(g), verb: verb, what: what, gap: Math.round(g.v - g.e) }; };
-    add("perf", grp(ms.filter(function (m) { return E.idx(m.oppRank) > cur; })), "gagne", "contre les mieux classés");
-    add("solid", grp(ms.filter(function (m) { return E.idx(m.oppRank) < cur; })), "gagne", "contre les moins bien classés");
-    add("mental", grp(ms.filter(function (m) { return s1(m) === false; }), function (p) { var x = cpSetP(p); return x * x; }), "renverse", "après un 1er set perdu");
-    add("endu", grp(ms.filter(function (m) { return setsOf(m.score).length >= 3; }), function (p) { return cpSetP(p); }), "gagne", "dans les matchs en 3 sets");
+    var G = E.skillGroups(ms, cur, E1); // 4.109 : le calcul commun (engine.js), le même que « Ce qui fait la différence » et les notifications
+    add("perf", G.perf, "gagne", "contre les mieux classés");
+    add("solid", G.solid, "gagne", "contre les moins bien classés");
+    add("mental", G.mental, "renverse", "après un 1er set perdu");
+    add("endu", G.endu, "gagne", "dans les matchs en 3 sets");
     add("rythme", grp(ms.filter(function (m) { var d0 = m.date; return !all.some(function (x) { return x !== m && x.date < d0 && dayDiff(x.date, d0) <= 21; }) && all.some(function (x) { return x.date < d0; }); })), "gagne", "en reprise après 3 semaines sans jouer");
     // Montre : toi contre tes adversaires, sur les mêmes matchs
-    var w = ms.filter(function (m) { return m.serve && m.serve.me && m.serve.him && (m.serve.me.games || 0) > 0; });
-    var sm = { n: w.length, g: 0, h: 0, og: 0, oh: 0, pts: 0, fin: 0, df: 0, bf: 0, bw: 0, obf: 0, obw: 0, ms: w };
-    w.forEach(function (m) { var a = m.serve.me, b = m.serve.him; sm.g += a.games || 0; sm.h += a.held || 0; sm.og += b.games || 0; sm.oh += b.held || 0; sm.pts += a.pts || 0; sm.fin += a.firstIn || 0; sm.df += a.df || 0; sm.bf += b.bpFaced || 0; sm.bw += (b.bpFaced || 0) - (b.bpSaved || 0); sm.obf += a.bpFaced || 0; sm.obw += (a.bpFaced || 0) - (a.bpSaved || 0); });
+    // 4.109 : les mêmes matchs (serveMatches) et la même somme (serveAgg) que Courbes « Ton service » ; ici, ceux où la montre a aussi compté ses jeux
+    var w = serveMatches(at).filter(function (m) { return m.serve.him && (m.serve.me.games || 0) > 0; }), SA = serveAgg(w);
+    var sm = { n: w.length, g: SA.games, h: SA.held, og: SA.hGames, oh: SA.hHeld, pts: SA.pts, fin: SA.firstIn, df: SA.df, bf: SA.bpC, bw: SA.bpW, obf: SA.bpF, obw: SA.bpF - SA.bpS, ms: w };
     var pc = function (a, b) { return b ? Math.round(a * 100 / b) : null; };
     var svMe = pc(sm.h, sm.g), svHim = pc(sm.oh, sm.og), d1 = svMe != null && svHim != null ? svMe - svHim : 0;
     R.service = { k: "service", w: sm, st: sm.n < 3 || sm.g < 15 ? "lock" : d1 >= 8 ? "fort" : d1 <= -8 ? "faible" : "norme", me: svMe, him: svHim, first: pc(sm.fin, sm.pts) };
@@ -16202,7 +16207,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Les défaites qui coûtent : on rejoue ton bilan sans chacune
     var base = nx.total || 0, lossCost = [];
     ms.filter(function (m) { return m.result === "D"; }).slice(-14).forEach(function (m) {
-      try { var p2 = E.project(all.filter(function (x) { return x !== m && x.id !== m.id; }), c.cur, c.sex, c.opts); var d = (p2.next ? p2.next.total : 0) - base; if (d > 0) lossCost.push({ m: m, pts: d }); } catch (e) {}
+      var d = -(matchNet(m, c) || 0); if (d > 0) lossCost.push({ m: m, pts: d }); // 4.109 : matchNet, le même calcul que la fiche du match
     });
     lossCost.sort(function (a, b) { return b.pts - a.pts; });
     var why = function (m) {
@@ -16650,12 +16655,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="num-h">Les ' + plural(g.n, "match") + " · chance d'un " + esc(P.curL) + "</span>" +
       rows.map(function (r) { var m = r.m; return '<a class="num-r" href="#/match/' + esc(m.id) + '"><span class="vd ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(nameCase(m.opp || "") || "Adversaire") + "</b> <small>· " + esc(m.oppRank || "") + (oppRealLab(m) ? " → " + esc(oppRealLab(m)) : "") + "</small><small class=\"d\">" + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</small></span><em>" + Math.round(r.e * 100) + " %</em></a>"; }).join("") +
       '<div class="num-rel"><span class="num-chip ' + rl.k + '">' + rl.t + "</span><small>" + esc(rl.s) + "</small></div></div>" +
-      '<span class="small">Touche un match pour ouvrir sa fiche.</span>';
+      '<span class="small">Touche un match pour ouvrir sa fiche.</span>' +
+      // 4.109 : le même mot, la même source : le Mental de Courbes (fins serrées) se lit ici aussi, avec le même calcul (mentalData)
+      (mental ? (function () { var MD = mentalData(playedWin()); return MD.close ? '<a class="num-r" href="#/courbes"><span class="grow"><b>Dans les fins serrées</b> <small>· 3es sets et tie-breaks</small></span><b>' + MD.closeV + " sur " + MD.close + "</b>" + I.next + "</a>" : ""; })() : "");
     return { title: CP_LAB[k] + " · " + x.what, body: body };
   }
   function compLine(P, k) {
     var x = P.R[k];
-    if (k === "service") return x.st === "lock" ? "Suis " + Math.max(1, 3 - x.w.n) + " match" + (3 - x.w.n > 1 ? "s" : "") + " de plus à la montre pour le mesurer." : x.me + " % de jeux de service tenus, tes adversaires " + x.him + " %" + (x.first != null ? " · " + x.first + " % de 1res balles" : "") + ".";
+    if (k === "service") return x.st === "lock" ? (x.w.n ? "Déjà " + plural(x.w.n, "match suivi", "matchs suivis") + " à la montre (Ton service). " : "") + "Suis " + Math.max(1, 3 - x.w.n) + " match" + (Math.max(1, 3 - x.w.n) > 1 ? "s" : "") + " de plus pour te comparer à tes adversaires." : x.me + " % de jeux de service tenus, tes adversaires " + x.him + " %" + (x.first != null ? " · " + x.first + " % de 1res balles" : "") + ".";
     if (k === "retour") return x.st === "lock" ? "Suis quelques matchs de plus à la montre pour le mesurer." : x.me + " % de balles de break converties, tes adversaires " + x.him + " %.";
     var g = x.g;
     if (x.st === "lock") return "Encore " + plural(4 - g.n, "match") + " " + { perf: "contre des mieux classés", solid: "contre des moins bien classés", mental: "après un 1er set perdu", endu: "en 3 sets", rythme: "de reprise après 3 semaines sans jouer" }[k] + " pour le mesurer.";
@@ -17095,6 +17102,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 3.31 : la forme (6 derniers matchs), sa courbe glissante sur 12 mois, tes séries
   var FORM_N = 6; // la forme = tes 6 derniers matchs, partout
+  // 4.109 (un seul calcul) : tes matchs joués du plus récent au plus ancien, ta série en cours, ta forme. L'anneau Forme, la fiche
+  // « Ta forme », les records, la fiche Face-à-face, Ace, les widgets et la montre lisent ces trois fonctions.
+  function recentPlayed() { return sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }); }
+  function streakNow() { var p = recentPlayed(), n = 0; for (var i = 0; i < p.length && p[i].result === p[0].result; i++) n++; return { r: p.length ? p[0].result : null, n: n }; }
+  function formOf(list) { var l = (list || []).slice(0, FORM_N); return { v: l.filter(function (m) { return m.result === "V"; }).length, n: l.length, ms: l }; }
+  // 4.109 : ton bilan sur la période du classement (simples joués, sans W.O.), le même partout (anneau Victoires, Activité, widgets, Ace)
+  function winRate() { var w = playedWin(), v = w.filter(function (m) { return m.result === "V"; }).length; return { v: v, n: w.length, d: w.length - v, p: w.length ? v / w.length : null }; }
   // 3.55 (audit, validé) : la forme en vraie courbe (lissée), plus en marches d'escalier
   function smoothD(P) {
     if (P.length < 3) return "M" + P.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" L");
@@ -17104,23 +17118,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return d;
   }
   function formeData() {
-    var c = ctx(), all = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); });
+    var all = recentPlayed();
     if (all.length < 3) return null;
-    var w12 = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); }), season = w12.length ? w12.filter(function (m) { return m.result === "V"; }).length / w12.length : .5;
-    var last = all.slice(0, FORM_N), nv = last.filter(function (m) { return m.result === "V"; }).length, pf = nv / last.length;
+    var w12 = playedWin(), WR = winRate(), season = WR.n ? WR.p : .5;
+    var FO = formOf(all), last = FO.ms, nv = FO.v, pf = nv / last.length;
     var asc = all.slice(0, 40).reverse(), roll = [];
-    for (var i = 5; i < asc.length; i++) roll.push(asc.slice(i - 5, i + 1).filter(function (m) { return m.result === "V"; }).length / 6);
-    var st = { r: all[0].result, n: 0 }; for (var j = 0; j < all.length && all[j].result === st.r; j++) st.n++;
+    for (var i = FORM_N - 1; i < asc.length; i++) roll.push(formOf(asc.slice(i - FORM_N + 1, i + 1)).v / FORM_N);
+    var st = streakNow();
     var best = 0, run = 0; (w12.length ? w12 : all).slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; }).forEach(function (m) { run = m.result === "V" ? run + 1 : 0; best = Math.max(best, run); });
     var top = roll.length >= 4 && roll[roll.length - 1] >= Math.max.apply(null, roll.slice(0, -1));
     var say = plural(nv, "victoire") + " sur tes " + last.length + " derniers matchs" + (pf > season + .1 ? (top ? ", ton meilleur moment sur 12 mois." : ", au-dessus de ta saison (" + Math.round(season * 100) + " %).") : pf < season - .1 ? ", en dessous de ta saison (" + Math.round(season * 100) + " %)." : ", dans la ligne de ta saison.");
-    return { last: last, roll: roll, rollFrom: asc[5] ? asc[5].date : null, season: season, streak: st, best: best, say: say };
+    return { last: last, roll: roll, rollFrom: asc[FORM_N - 1] ? asc[FORM_N - 1].date : null, season: season, streak: st, best: best, say: say };
   }
   function ringsData(c) {
-    var w12 = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
-    if (w12.length < 3) return null;
-    var nv = w12.filter(function (m) { return m.result === "V"; }).length, pv = nv / w12.length;
-    var rec = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).slice(0, FORM_N), pf = rec.length ? rec.filter(function (m) { return m.result === "V"; }).length / rec.length : 0;
+    var w12 = playedWin(), WR = winRate();
+    if (WR.n < 3) return null;
+    var nv = WR.v, pv = WR.p;
+    var FO = formOf(recentPlayed()), rec = FO.ms, pf = FO.n ? FO.v / FO.n : 0; // 4.109 : winRate / formOf, comme la fiche « Ta forme »
     var f = null; try { f = levelNow(c); } catch (e) {}
     var lvl = f && f.ms ? f.best : null, cur = c.cur < 0 ? 0 : c.cur;
     var up = pf > pv + .1, dn = pf < pv - .1, say;
@@ -17200,10 +17214,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return { ic: ic, col: col, title: title, head: head, mood: mood, text: text, secs: secs, short: sh.join(" ") };
   }
   function courbesRings(c) {
-    var w12 = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
+    var w12 = playedWin();
     if (w12.length < 3) return w12.length ? ringsWait(w12.length) : ""; // 3.57 (audit parcours P1) : les anneaux attendent en pointillé au lieu de disparaître
-    var nv = w12.filter(function (m) { return m.result === "V"; }).length, pv = nv / w12.length;
-    var rec = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).slice(0, FORM_N), pf = rec.length ? rec.filter(function (m) { return m.result === "V"; }).length / rec.length : 0;
+    var WR = winRate(), nv = WR.v, pv = WR.p;
+    var FO = formOf(recentPlayed()), rec = FO.ms, pf = FO.n ? FO.v / FO.n : 0; // 4.109 : winRate / formOf, comme l'accueil
     var f = null; try { f = levelNow(c); } catch (e) {}
     var lvl = f && f.ms ? f.best : null, cur = c.cur < 0 ? 0 : c.cur;
     var acc = "var(--forme3)"; // 3.36 : la forme a sa propre couleur dans tous les thèmes
@@ -17326,7 +17340,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   // 3.47 (Yann) : ta courbe, match après match : ce qui monte (vert), ce qui baisse (orange), ce qui tient (gris)
   function serveTrendHtml() {
-    var ms = sortedMatches().filter(function (m) { return m.serve && m.serve.me && m.serve.me.pts; }).slice(0, 10).reverse();
+    var ms = serveMatches().slice(0, 10).reverse(); // 4.109 : les matchs de « Ton service » (serveMatches)
     if (ms.length < 3) return "";
     var pc = function (a, b) { return b ? Math.round(a * 100 / b) : null; };
     var K = [["1res passées", function (x) { return pc(x.firstIn, x.pts); }], ["Pts sur 1re", function (x) { return pc(x.firstWon, x.firstIn); }], ["Pts sur 2e", function (x) { return pc(x.secWon, x.secPts); }], ["Breaks sauvés", function (x) { return x.bpFaced ? pc(x.bpSaved, x.bpFaced) : null; }]];
@@ -17439,8 +17453,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (k === "up") return o > me; if (k === "eq") return o === me; if (k === "dn") return o < me;
       if (k === "team") return m.kind === "equipes"; if (k === "tour") return m.kind !== "equipes";
       if (!st.length) return false;
-      if (k === "tb") return st.some(function (x, i) { return isTb(x) || isSuperTb(x, i); });
-      if (k === "close") return st.some(function (x) { return (x[0] === 7 || x[1] === 7) && Math.abs(x[0] - x[1]) <= 2; });
+      if (k === "tb") return st.some(function (x, i) { return isTb(x) && !isSuperTb(x, i); }); // 4.109 : les mêmes matchs que le compte (scoreTally)
+      if (k === "close") return st.some(function (x, i) { return !isSuperTb(x, i) && isTightSet(x, i); });
       if (k === "three") return st.length === 3;
       if (k === "f1w") return st[0][0] > st[0][1];
       if (k === "f1l") return st[0][0] < st[0][1];
@@ -19759,8 +19773,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!L.length) return null;
     var his = L.filter(function (x) { return x.s === 1; }), mine = L.filter(function (x) { return x.s === 0; });
     // un jeu « donné » : il a fait une double faute dans un jeu qu'il a perdu ET elle tombait sur une balle de break ou à 30-40 / égalité décisive
-    var gifts = his.filter(function (x) { return x.bp && x.gw === 0; }).length, cost = mine.filter(function (x) { return x.bp && x.gw === 1; }).length;
-    var W = wpOf(m); if (W && W.P.key) cost = W.P.key.cost.df; // 4.109.0 : un seul calcul des jeux coûtés par tes doubles fautes (le même que le débrief d'Ace)
+    // 4.109 (un seul calcul) : « jeux coûtés / donnés » = MonteePlay.read (key.cost.df / key.gift.df), la même règle que la ligne
+    // « doubles fautes sur des points clés » et le bilan d'Ace. Avant : un 2e calcul ici (balles de break seulement, compté par point),
+    // d'où « 2 doubles fautes sur des points clés » et « tes 6 doubles fautes ne t'ont pas coûté de jeu » sur la même fiche.
+    var W = null; try { W = wpOf(m); } catch (e) {} var K = W && W.P && W.P.key, P2 = null;
+    if (!K) { try { P2 = MonteePlay.read(m.wev, m.wsrv, m.wfmt || "full", null, m.whow, m.wbase); } catch (e) {} K = P2 && P2.key; }
+    var gifts = K && K.gift ? K.gift.df : 0, cost = K && K.cost ? K.cost.df : 0;
     return { all: R.pts, n: R.pts.length, his: his, mine: mine, gifts: gifts, cost: cost, sets: R.sets };
   }
   // =====================================================================
@@ -21659,12 +21677,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Forme du moment : 30 derniers jours (ou 5 derniers matchs) contre la moyenne sur 12 mois
   function formeHtml(win) {
     // 3.33 : carte + lueur, pastilles dans l'ordre, courbe glissante comme la fiche « Ta forme »
-    var played = win.filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var played = recentPlayed(); // 4.109 : les mêmes matchs que l'anneau Forme (avant : seulement ceux de la période du classement)
     if (played.length < 4) return "";
     // 3.36 : même définition partout (anneau Forme, fiche « Ta forme », courbe, montre) : tes 6 derniers matchs
-    var recent = played.slice(0, FORM_N), lbl = plural(recent.length, "dernier match", "derniers matchs");
+    var recent = formOf(played).ms, lbl = plural(recent.length, "dernier match", "derniers matchs");
     var pc = function (ms) { return Math.round(ms.filter(function (m) { return m.result === "V"; }).length * 100 / ms.length); };
-    var a = pc(recent), b = pc(played), d = a - b;
+    var WR = winRate(), a = pc(recent), b = WR.n ? Math.round(WR.p * 100) : pc(played), d = a - b; // 4.109 : ta saison = winRate, comme la fiche « Ta forme »
     var tone = d >= 10 ? ["↗ en forme", "var(--gazon)"] : d <= -10 ? ["↘ petit creux", "var(--terre)"] : ["→ dans ta moyenne", "var(--bleu3)"];
     var pills = recent.slice(0, 8).reverse().map(function (m) { return '<a class="fo-p ' + m.result + '" href="#/match/' + m.id + '">' + m.result + "</a>"; }).join("");
     var F = null; try { F = formeData(); } catch (e) {}
@@ -21837,17 +21855,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Mental : sets décisifs, premier set, jeux décisifs
   // 4.4.3 : les comptes du mental, lus aussi par le bilan PDF (un seul calcul)
   function mentalData(win) {
-    var played = win.filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
-    var f1w = { v: 0, n: 0 }, f1l = { v: 0, n: 0 }, three = { v: 0, n: 0 }, tb = { v: 0, n: 0 }, stb = { v: 0, n: 0 }, setsW = { v: 0, n: 0 }, games = { v: 0, n: 0 };
-    played.forEach(function (m) {
-      var sets = setsOf(m.score); if (!sets.length) return;
-      var won = m.result === "V";
-      sets.forEach(function (st, i) { setsW.n++; if (st[0] > st[1]) setsW.v++; if (!isSuperTb(st, i)) { games.n += st[0] + st[1]; games.v += st[0]; } });
-      if (sets[0][0] > sets[0][1]) { f1w.n++; if (won) f1w.v++; } else if (sets[0][0] < sets[0][1]) { f1l.n++; if (won) f1l.v++; }
-      if (sets.length === 3) { three.n++; if (won) three.v++; }
-      sets.forEach(function (st, i) { if (isSuperTb(st, i)) { stb.n++; if (st[0] > st[1]) stb.v++; } else if (isTb(st)) { tb.n++; if (st[0] > st[1]) tb.v++; } });
-    });
-    return { f1w: f1w, f1l: f1l, three: three, tb: tb, stb: stb, setsW: setsW, games: games, close: three.n + tb.n + stb.n, closeV: three.v + tb.v + stb.v };
+    // 4.109 : les comptes viennent de scoreTally ; « moments serrés » = 3es sets + tie-breaks (un super tie-break n'est plus compté deux fois)
+    var T = scoreTally(win);
+    return { f1w: T.f1w, f1l: T.f1l, three: T.three, tb: T.tb, stb: T.stb, setsW: T.setsW, games: T.games, close: T.three.n + T.tb.n, closeV: T.three.v + T.tb.v };
   }
   function mentalHtml(win) {
     var MD = mentalData(win), f1w = MD.f1w, f1l = MD.f1l, three = MD.three, tb = MD.tb, stb = MD.stb, setsW = MD.setsW, games = MD.games;
@@ -21860,14 +21870,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<button class="mrow m2' + (few ? " few" : "") + '" data-a="sheet" data-k="mental" data-v="' + r[3] + '"><span class="m2-h"><b>' + r[0] + ' <span class="chev">›</span></b><span class="small">' + x.v + " sur " + x.n + " " + r[2] + " · <b>" + pc + " %</b></span></span>" +
         '<span class="m2-bar"><i style="width:' + pc + "%;background:" + (ok ? "var(--gazon)" : "var(--terre)") + '"></i><u style="left:' + nm + '%"></u></span>' + (few ? '<span class="small">peu de matchs : à confirmer</span>' : "") + "</button>";
     };
-    var close = three.n + tb.n + stb.n, closeV = three.v + tb.v + stb.v, head = "Mental", sub = "";
+    var close = MD.close, closeV = MD.closeV, head = "Mental", sub = "";
     // 4.99.4 (Yann, maquette validée 4/12) : la ligne de Courbes montre « 7 sur 13 », le verdict et ta série sur tes 6 derniers matchs serrés
     if (close >= 4) {
-      var cms = win.filter(function (m) { var x = mentalData([m]); return x.three.n + x.tb.n + x.stb.n > 0; }).sort(function (p, q) { return (p.date || "") < (q.date || "") ? -1 : 1; }), mroll = [];
-      for (var ci = 0; ci < cms.length; ci++) { var w6 = mentalData(cms.slice(Math.max(0, ci - 5), ci + 1)), n6 = w6.three.n + w6.tb.n + w6.stb.n; if (ci >= 2 && n6) mroll.push((w6.three.v + w6.tb.v + w6.stb.v) / n6); }
+      var cms = win.filter(function (m) { return mentalData([m]).close > 0; }).sort(function (p, q) { return (p.date || "") < (q.date || "") ? -1 : 1; }), mroll = [];
+      for (var ci = 0; ci < cms.length; ci++) { var w6 = mentalData(cms.slice(Math.max(0, ci - 5), ci + 1)), n6 = w6.close; if (ci >= 2 && n6) mroll.push(w6.closeV / n6); }
       UI.cbK = UI.cbK || {}; UI.cbK.mental = { big: closeV, unit: "sur " + close, d: closeV * 2 >= close ? 1 : -1, roll: mroll.length >= 3 ? mroll : null, lo: .45, hi: .55 };
     } else if (UI.cbK) delete UI.cbK.mental;
-    if (close >= 4) { var holds = closeV * 2 >= close; head = holds ? "Tu tiens dans les moments serrés" : "Les fins serrées t'échappent"; sub = closeV + " sur " + close + " gagnés (3es sets et jeux décisifs)."; }
+    if (close >= 4) { var holds = closeV * 2 >= close; head = holds ? "Tu tiens dans les moments serrés" : "Les fins serrées t'échappent"; sub = closeV + " sur " + close + " gagnés (3es sets et tie-breaks).";
+      // 4.109 (un seul verdict) : le pétale Mental du profil juge « après un 1er set perdu » (comparé à un joueur de ton classement).
+      // Avant, le profil disait « à travailler » quand cette carte disait « tu tiens » : le titre dit maintenant les deux quand ils divergent.
+      var PM = null; try { PM = compSkills().R.mental; } catch (e) {}
+      if (PM && holds && PM.g && (PM.st === "faible" || (PM.g.n >= 4 && PM.g.v + 0.5 < PM.g.e))) { head = "Solide dans les fins serrées, moins après un 1er set perdu"; sub += " Après un 1er set perdu : " + PM.g.v + " renversé" + (PM.g.v > 1 ? "s" : "") + " sur " + PM.g.n + "."; }
+      else if (PM && PM.st === "fort" && !holds) { head = "Tu renverses les matchs, les fins serrées t'échappent"; sub += " Après un 1er set perdu : " + PM.g.v + " renversé" + (PM.g.v > 1 ? "s" : "") + " sur " + PM.g.n + "."; }
+    }
     var keyR = rows.filter(function (r) { return r[3] !== "sets" && r[3] !== "games"; }), scoreR = rows.filter(function (r) { return r[3] === "sets" || r[3] === "games"; });
     // 4.1 (Yann, audit densité) : les 2 premières jauges, les autres derrière une ligne
     var mAll = moreOn("m2") || keyR.length + scoreR.length <= 3, hid = mAll ? [] : keyR.slice(2).concat(scoreR);
@@ -22011,26 +22027,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function recData(win, cur) {
     var played = win.filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
     if (!played.length) return null;
-    var best = null, perfs = 0, tb = { v: 0, n: 0 }, three = { v: 0, n: 0 }, back = 0, bagels = 0, bagelAt = "", months = {};
+    var best = null, perfs = 0, months = {};
     played.forEach(function (m) {
-      var o = E.idx(m.oppRank), sets = setsOf(m.score);
+      var o = E.idx(m.oppRank);
       if (m.date) { var k = m.date.slice(0, 7); months[k] = (months[k] || 0) + 1; }
       if (m.result === "V") {
         if (o != null && (!best || o > E.idx(best.oppRank))) best = m;
         if (isPerf(m, cur)) perfs++;
-        if (sets.length && sets[0][0] < sets[0][1]) back++;
       }
-      if (sets.length === 3) { three.n++; if (m.result === "V") three.v++; }
-      sets.forEach(function (st, i) {
-        if (isTb(st) || isSuperTb(st, i)) { tb.n++; if (st[0] > st[1]) tb.v++; }
-        if (st[0] === 6 && st[1] === 0) { bagels++; if ((m.date || "") > bagelAt) bagelAt = m.date || ""; }
-      });
     });
+    var ST = scoreTally(played), tb = ST.tb, three = ST.three, back = ST.f1l.v, bagels = ST.bagels, bagelAt = ST.bagelAt; // 4.109 : comptes des scores communs
     var mk = Object.keys(months).sort(function (a, b) { return months[b] - months[a]; })[0];
     var bestRun = 0, run = 0;
     played.slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? -1 : 1; }).forEach(function (m) { run = m.result === "V" ? run + 1 : 0; if (run > bestRun) bestRun = run; });
-    var streak = 0, sm = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); });
-    for (var i = 0; i < sm.length && sm[i].result === sm[0].result; i++) streak++;
+    var sm = recentPlayed(), streak = streakNow().n;
     var wm = {}; played.forEach(function (m) { if (m.result === "V" && m.date) { var k = m.date.slice(0, 7); wm[k] = (wm[k] || 0) + 1; } });
     var bm = Object.keys(wm).sort(function (a, b) { return wm[b] - wm[a] || (a < b ? 1 : -1); })[0];
     return { played: played, best: best, perfs: perfs, tb: tb, three: three, back: back, bagels: bagels, bagelAt: bagelAt, months: months, mk: mk, bestRun: bestRun, run: run, streak: streak, sm: sm, wm: wm, bm: bm };
@@ -23818,8 +23828,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ce qu'une défaite a coûté au bilan : le moteur, avec et sans ce match (un seul calcul)
   function lossCost(m) {
     if (!m || m.result !== "D") return null; var c = ctx(); if (c.proj.status === "top" || !c.proj.next) return null;
-    var all = allMatches(), wo = E.project(all.filter(function (x) { return x !== m && x.id !== m.id; }), c.cur, c.sex, c.opts), wi = E.project(all, c.cur, c.sex, c.opts);
-    return { lo: wi.next.total - wo.next.total, down: wo.status === "montee" && wi.status !== "montee" };
+    var x = matchSwing(m, c); if (!x) return null; // 4.109 : matchSwing, le calcul commun
+    return { lo: x.net, down: x.wo.status === "montee" && x.wi.status !== "montee" };
   }
   function lossLine(m) {
     var k = null; try { k = lossCost(m); } catch (e) {}
@@ -24044,12 +24054,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (p.next && p.status !== "top") { d.total = p.next.total; d.norme = p.next.norme; d.pct = p.next.norme ? Math.min(100, Math.round(p.next.total * 100 / p.next.norme)) : 100; d.label = p.next.label; }
     // forme
-    var played = sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); });
-    d.form = played.slice(0, FORM_N).map(function (m) { return m.result; }).reverse();
-    var st = 0; for (var i = 0; i < played.length && played[i].result === played[0].result; i++) st++;
-    d.streak = played.length ? plural(st, played[0].result === "V" ? "victoire" : "défaite") + " d'affilée" : "Pas encore de match";
-    var w12 = p.matches || [];
-    d.record = w12.filter(function (m) { return m.result === "V" && !m.wo; }).length + " V · " + w12.filter(function (m) { return m.result === "D" && !m.wo; }).length + " D sur 12 mois";
+    // 4.109 : formOf / streakNow / winRate, les mêmes que l'accueil et Courbes
+    var played = recentPlayed();
+    d.form = formOf(played).ms.map(function (m) { return m.result; }).reverse();
+    var SN = streakNow();
+    d.streak = SN.n ? plural(SN.n, SN.r === "V" ? "victoire" : "défaite") + " d'affilée" : "Pas encore de match";
+    var WR = winRate();
+    d.record = WR.v + " V · " + WR.d + " D sur 12 mois";
     d.recordShort = d.record.replace(" sur 12 mois", "");
     // Textes courts pour les widgets
     d.rankNow = effRank();
@@ -24404,15 +24415,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Mental pour la montre : mêmes calculs que la carte Mental des Courbes
   function watchMental() {
     try {
-      var c = ctx(), win = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); });
-      var f1w = { v: 0, n: 0 }, f1l = { v: 0, n: 0 }, three = { v: 0, n: 0 }, tb = { v: 0, n: 0 }, sw = { v: 0, n: 0 };
-      win.forEach(function (m) {
-        var sets = setsOf(m.score); if (!sets.length) return; var won = m.result === "V";
-        sets.forEach(function (st, i) { sw.n++; if (st[0] > st[1]) sw.v++; if (isSuperTb(st, i) || isTb(st)) { tb.n++; if (st[0] > st[1]) tb.v++; } });
-        if (sets[0][0] > sets[0][1]) { f1w.n++; if (won) f1w.v++; } else if (sets[0][0] < sets[0][1]) { f1l.n++; if (won) f1l.v++; }
-        if (sets.length === 3) { three.n++; if (won) three.v++; }
-      });
-      var out = [["1er set gagné → match", f1w], ["Après avoir perdu le 1er", f1l], ["Au 3e set", three], ["Tie-breaks", tb], ["Sets gagnés", sw]].filter(function (r) { return r[1].n; })
+      var T = mentalData(playedWin()); // 4.109 : le même calcul que la carte Mental des Courbes (avant : une copie, tie-breaks et super tie-breaks mélangés)
+      var out = [["1er set gagné → match", T.f1w], ["Après avoir perdu le 1er", T.f1l], ["Au 3e set", T.three], ["Tie-breaks", T.tb], ["Super tie-breaks", T.stb], ["Sets gagnés", T.setsW]].filter(function (r) { return r[1].n; })
         .map(function (r) { return { k: r[0], v: r[1].v, n: r[1].n }; });
       return out.length ? out : null;
     } catch (e) { return null; }
@@ -24447,15 +24451,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.103.0 (Yann, 5/12) : les aces parmi les services gagnants d'un match montre ({ me, him }), null si la montre ne les a pas demandés
   function wAces(m) { if (!m || !m.wev || m.wsrv == null) return null; try { return MonteePlay.acesOf(m.wev, m.wsrv, m.wfmt || "full", m.whow, m.wbase); } catch (e) { return null; } }
   // Ton service sur la saison : moyennes des matchs comptés à la montre (12 mois), et la tendance des 1res balles
-  function watchServe() {
-    var ms = sortedMatches().filter(function (m) { return m.serve && m.serve.me && m.serve.me.pts; });
-    if (!ms.length) return null;
-    var sum = function (list) { return list.reduce(function (a, m) { var x = m.serve.me, y = m.serve.him || {}; a.pts += x.pts || 0; a.firstIn += x.firstIn || 0; a.firstWon += x.firstWon || 0; a.secPts += x.secPts || 0; a.secWon += x.secWon || 0; a.df += x.df || 0; a.games += x.games || 0; a.held += x.held || 0;
+  // 4.109 (Yann, 7/12 : un seul calcul) : les matchs suivis à la montre qui comptent pour TON service, partout (Courbes « Ton service »,
+  // pétales Service et Retour du profil, Ace, widgets, montre) : tes simples des 12 derniers mois, homologués ou non.
+  // Avant : Courbes lisait tous tes matchs à la montre depuis toujours, le profil seulement les matchs homologués de la période du
+  // classement : le service était « mesuré » dans Courbes et « à débloquer » au profil.
+  function serveMatches(at) {
+    var t = at ? new Date(at) : today(), a0 = new Date(t); a0.setFullYear(a0.getFullYear() - 1); var tI = E.iso(t), aI = E.iso(a0);
+    return sortedMatches().filter(function (m) { return !m.dbl && !m.wo && m.date && m.date <= tI && m.date > aI && m.serve && m.serve.me && m.serve.me.pts; });
+  }
+  // la somme des chiffres de service de ces matchs (toi et tes adversaires)
+  function serveAgg(list) { return list.reduce(function (a, m) { var x = m.serve.me, y = m.serve.him || {}; a.pts += x.pts || 0; a.firstIn += x.firstIn || 0; a.firstWon += x.firstWon || 0; a.secPts += x.secPts || 0; a.secWon += x.secWon || 0; a.df += x.df || 0; a.games += x.games || 0; a.held += x.held || 0;
       a.bpF += x.bpFaced || 0; a.bpS += x.bpSaved || 0; a.bpC += y.bpFaced || 0; a.bpW += (y.bpFaced || 0) - (y.bpSaved || 0);
       a.ac1 += x.aces1 || 0; a.ac2 += x.aces2 || 0; a.acN += x.aces1 != null || x.aces2 != null ? 1 : 0;
       var AC = wAces(m); if (AC) { a.acT += AC.me; a.acTN++; a.acTS += (x.aces1 || 0) + (x.aces2 || 0); } // 4.103.0 : vrais aces, sur les matchs où la montre les a demandés
       a.hPts += y.pts || 0; a.hFirstIn += y.firstIn || 0; a.hFirstWon += y.firstWon || 0; a.hSecPts += y.secPts || 0; a.hSecWon += y.secWon || 0; a.hDf += y.df || 0; a.hGames += y.games || 0; a.hHeld += y.held || 0; return a; },
-      { pts: 0, firstIn: 0, firstWon: 0, secPts: 0, secWon: 0, df: 0, games: 0, held: 0, bpF: 0, bpS: 0, bpC: 0, bpW: 0, ac1: 0, ac2: 0, acN: 0, acT: 0, acTN: 0, acTS: 0, hPts: 0, hFirstIn: 0, hFirstWon: 0, hSecPts: 0, hSecWon: 0, hDf: 0, hGames: 0, hHeld: 0 }); };
+      { pts: 0, firstIn: 0, firstWon: 0, secPts: 0, secWon: 0, df: 0, games: 0, held: 0, bpF: 0, bpS: 0, bpC: 0, bpW: 0, ac1: 0, ac2: 0, acN: 0, acT: 0, acTN: 0, acTS: 0, hPts: 0, hFirstIn: 0, hFirstWon: 0, hSecPts: 0, hSecWon: 0, hDf: 0, hGames: 0, hHeld: 0 }); }
+  function watchServe() {
+    var ms = serveMatches();
+    if (!ms.length) return null;
+    var sum = serveAgg;
     var A = sum(ms), pc = function (a, b) { return b ? Math.round(a * 100 / b) : null; };
     var withHim = ms.filter(function (m) { return m.serve.him && m.serve.him.pts; }).length;
     var trend = null;

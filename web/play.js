@@ -105,9 +105,12 @@
     var isKey = function (p) { return p.tb || hot(p); }, K = P.filter(isKey), O = P.filter(function (p) { return !isKey(p); });
     var firstOf = function (A) { var L = A.filter(function (p) { return p.s === 0; }); return { n: L.length, inn: L.filter(function (p) { return !p.sec; }).length }; };
     var kS = K.filter(function (p) { return p.s === 0; }), kIn = kS.filter(function (p) { return !p.sec; }), kSec = kS.filter(function (p) { return p.sec; });
-    var cost = { df: 0, first: 0 };
+    var cost = { df: 0, first: 0 }, gift = { df: 0 };
     games.forEach(function (g) {
-      if (g.s !== 0 || g.tb || g.w !== 1) return;
+      if (g.tb) return;
+      // 4.109 : la même règle dans l'autre sens : ses jeux de service perdus où un point clé est parti sur sa double faute (« jeux donnés »)
+      if (g.s === 1 && g.w === 0) { if (g.pts.some(function (p) { return isKey(p) && p.w === 0 && p.df; })) gift.df++; return; }
+      if (g.s !== 0 || g.w !== 1) return;
       var lk = g.pts.filter(function (p) { return isKey(p) && p.w === 1; });
       if (lk.some(function (p) { return p.df; })) cost.df++; else if (lk.some(function (p) { return p.sec; })) cost.first++;
     });
@@ -122,7 +125,7 @@
       all: tally(K), ord: tally(O),
       first: { key: firstOf(K), ord: firstOf(O) }, kIn: tally(kIn), kSec: tally(kSec),
       df: { key: K.filter(function (p) { return p.df && p.s === 0; }).length, all: P.filter(function (p) { return p.df && p.s === 0; }).length },
-      cost: cost,
+      cost: cost, gift: gift,
       // 4.68.0 (Yann, 1/12, « Comment ? » sur la montre) : « 12w » = le point 12 (indice dans ev) sur un coup gagnant de celui qui le gagne,
       // « 12f » = sur une faute directe de celui qui le perd ; non noté = faute provoquée. null si rien n'a jamais été noté.
       how: (function () { if (!how || !how.length) return null; var H = {}; how.forEach(function (x) { var m = /^(\d+)([wf])$/.exec(String(x)); if (m) H[+m[1]] = m[2]; });
