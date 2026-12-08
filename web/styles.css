@@ -6405,6 +6405,9 @@ span.wk-r > svg { display: none; }
 .wk-v { font-size: 17px; font-weight: 800; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .wk-v small { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .wk-enc .mp-cap { padding: 8px 0 12px; }
+/* 4.114.3 (Yann, 8/12 : réutiliser les composants, sans encart dans l encart) : la ligne de match d'Activité (mItemHtml) posée à plat dans un encart */
+:root .sheet .kp-enc > .row.m-it, .kp-enc > .row.m-it { background: none; padding: 10px 0 12px; border-radius: 0; }
+.sheet .row.m-it .s b { font-size: inherit; } /* « .sheet b » (20 px) ne grossit pas la balle + classement */
 .wk-0 { display: block; padding: 10px 0 12px; }
 .mp-cap-nx { font-size: 14.5px; font-weight: 700; color: var(--ink); line-height: 1.4; }
 .cap-row.mp-cap-d small { white-space: normal; flex-basis: 100%; }

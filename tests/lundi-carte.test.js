@@ -3,7 +3,7 @@
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const fn = n => (app.match(new RegExp("  function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n")) || [""])[0];
-const wk = fn("weekHtml"), wd = fn("wkData"), det = (app.match(/  DET\.wkPlan = function \(\) \{[\s\S]*?\n  \};\n/) || [""])[0];
+const src = app; const wk = fn("weekHtml"), wd = fn("wkData"), det = (app.match(/  DET\.wkPlan = function \(\) \{[\s\S]*?\n  \};\n/) || [""])[0];
 test("la carte et sa feuille partagent les mêmes données (wkData)", () => {
   assert.ok(/wkData\(c\)/.test(wk) && /wkData\(c\)/.test(det));
   assert.ok(det.length > 0, "feuille DET.wkPlan absente");
@@ -22,4 +22,9 @@ test("le cap passe par capGives et le chantier par chOf, comme ailleurs", () => 
 });
 test("Préparer le match qui compte et le plan de la semaine", () => {
   assert.ok(/Préparer /.test(wk) && /data-k="wkPlan"/.test(wk));
+});
+test("la case « Repos » s'ouvre aussi (Yann, 8/12)", () => {
+  assert.ok(/data-k="wkRest"><b>Repos/.test(wk), "Repos = bouton, pas une case morte");
+  const r = src.slice(src.indexOf("DET.wkRest = function"), src.indexOf("DET.sjAlt = function"));
+  assert.ok(/Une semaine de repos/.test(r) && /fmtDur/.test(r) && /dayLab\(/.test(r) && /mItemHtml\(lm\)/.test(r), "titre + composants communs (ligne de match habituelle)");
 });
