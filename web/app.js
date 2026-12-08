@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.3",
+    VERSION: "4.117.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -16984,16 +16984,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var B = {};
     if (c.proj.status !== "top") {
       // 3.40 : la courbe utilise aussi les matchs des saisons passées ; un point dont les 12 mois ne sont pas tous connus est marqué
-      var h = bilanHist(c, target, cur);
+      // 4.117 (Yann, 8/12 : « si on risque de descendre, pas la peine de viser la montée ») : en risque de descente, le bilan pour RESTER, comme l'accueil et Points à défendre
+      var keepB = c.proj.status === "descente" && !c.proj.kept && cur > 0, bT = keepB ? cur : target;
+      var h = bilanHist(c, bT, cur);
       var partN = h.filter(function (p) { return p.partial; }).length;
       // 3.39 : chiffre en grand, barre vers la norme, courbe compacte, une seule ligne pour la sortie ; les explications dans ⓘ
       var hl = h[h.length - 1], miss = Math.max(0, hl.norme - hl.total), pc = Math.min(100, Math.round(hl.total * 100 / Math.max(1, hl.norme)));
-      B.bilan = '<div class="card chart bl2"><span class="bl2-h"><span class="eyebrow">Ton bilan pour ' + esc(lab(target)) + '</span><button class="bl2-i" data-a="bilanInfo" aria-label="Comment lire cette courbe">ⓘ</button></span>' +
+      B.bilan = '<div class="card chart bl2"><span class="bl2-h"><span class="eyebrow">Ton bilan pour ' + (keepB ? "rester " : "") + esc(lab(bT)) + '</span><button class="bl2-i" data-a="bilanInfo" aria-label="Comment lire cette courbe">ⓘ</button></span>' +
         '<span class="bl2-v"><b>' + hl.total + "</b><span>/ " + hl.norme + " pts</span><em>" + (miss ? "il manque " + miss : "norme atteinte") + "</em></span>" +
         '<span class="bl2-bar"><i style="width:' + pc + '%"></i></span>' + lineChart(h) +
         (partN ? '<span class="small bl2-note">En gris : Montée n\'a pas tous tes matchs des 12 mois avant ' + (partN > 1 ? "ces sorties" : "cette sortie") + " (avant " + esc(fdate(h.first)) + ") : le bilan y est sous-estimé.</span>" : "") +
-        (UI.bilanInfo ? '<span class="small bl2-note">Chaque point : ton bilan à cette sortie, sur les 12 mois glissants avant elle. Pointillés : la norme pour être ' + lab(target) + " (" + h[0].norme + " pts). Dernier point : projection pour la prochaine sortie. Touche un point pour voir une autre sortie.</span>" : "") + "</div>";
-      UI._hist = { h: h, target: target, cur: cur };
+        (UI.bilanInfo ? '<span class="small bl2-note">Chaque point : ton bilan à cette sortie, sur les 12 mois glissants avant elle. Pointillés : la norme pour ' + (keepB ? "rester " : "être ") + lab(bT) + " (" + h[0].norme + " pts). Dernier point : projection pour la prochaine sortie. Touche un point pour voir une autre sortie.</span>" : "") + "</div>";
+      UI._hist = { h: h, target: bT, cur: cur };
     }
     // contre qui
     var win = c.proj.matches || [], byRank = {};
