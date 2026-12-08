@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.114.3",
+    VERSION: "4.116.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -9197,7 +9197,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var lower = D.hp.filter(function (m) { return E.idx(m.oppRank) < me - 1; }), lv = lower.filter(function (m) { return m.result === "V"; }).length;
     var txt = br <= 0.35 && setTaken >= 2 && setTaken * 2 >= l ? "Il accroche un set, puis il cède. Ne te décourage pas s'il mène." : br <= 0.35 ? "Ton niveau lui pose problème cette saison." : br >= 0.6 ? "Il est à l'aise contre ton niveau : prépare un vrai match." : "Bilan partagé contre ton niveau : rien n'est écrit.";
     return '<div class="card ff-band"><span class="eyebrow">Contre des joueurs comme toi</span><div class="hd"><span class="big">' + v + " V – " + l + ' D</span><span class="small">contre des ' + esc(lab(Math.max(0, me - 1))) + " à " + esc(lab(Math.min(E.MAX_CALC, me + 1))) + "</span></div>" +
-      '<div class="res">' + band.slice(0, 8).map(function (m) { return '<span class="r"><span class="vd ' + m.result + '">' + m.result + "</span>" + esc(m.oppRank + (m.score ? " · " + m.score : "")) + "</span>"; }).join("") + "</div>" +
+      '<div class="res">' + band.slice(0, 8).map(function (m) { return '<span class="r"><span class="vd ' + m.result + '">' + m.result + "</span>" + rkTagOf(m) + esc(m.score ? " · " + m.score : "") + "</span>"; }).join("") + "</div>" +
       '<span class="p">' + txt + "</span>" + (lower.length >= 3 ? '<span class="small">Contre les ' + esc(lab(Math.max(0, me - 2))) + " et moins bien : " + lv + " V – " + (lower.length - lv) + " D.</span>" : "") + "</div>";
   }
   // ---------- Repères : ce qui le distingue d'un joueur classique de son niveau, et ce que ça change pour toi ----------
@@ -10549,7 +10549,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var mv = mine.filter(function (m) { return m.result === "V"; }).length, lui = her ? "elle" : "lui";
       var h2c = '<div class="card opp-head h2h-c"><span class="grow"><span class="eyebrow id-pill c-dur">Toi contre ' + lui + "</span>" + fcCourt(mv, mine.length - mv, String(name || "").split(" ")[0] || cap1(lui)) +
         '<span class="small fc-sub">' + plural(mine.length, "match", "matchs") + " contre " + lui + (mine.length > 1 ? " · le dernier le " + esc(fdate(mine[0].date)) : "") + "</span>" +
-        '<details class="ff-bdd h2h-d"><summary>' + (mine.length > 1 ? "Voir les " + mine.length + " rencontres" : "Voir la rencontre") + '</summary><div class="h2h-rows">' + mine.map(function (m) { return '<a class="row" href="#/match/' + m.id + '"><span class="vd lg ' + m.result + '">' + m.result + '</span><span class="grow"><span class="t">' + esc(fdate(m.date)) + (m.score && !msbHtml(m) ? " · " + esc(m.score) : "") + '</span><span class="s">' + esc(m.comp || "") + "</span></span>" + msbHtml(m) + I.next + "</a>"; }).join("") + "</div></details></span></div>";
+        '<details class="ff-bdd h2h-d"><summary>' + (mine.length > 1 ? "Voir les " + mine.length + " rencontres" : "Voir la rencontre") + '</summary><div class="h2h-rows">' + mine.map(function (m) { return mItemHtml(m, { cls: "flat", extra: esc(m.comp || "") }); }).join("") + "</div></details></span></div>";
       s = s.slice(0, s0) + h2c + s.slice(s0);
     }
     if (!mine.length && !D) s += '<div class="card"><span style="font-size:15px"><b>Jamais joué.</b> ' + (common0.length ? "Vos adversaires communs sont plus haut." : "Pas encore d\'adversaire commun cette saison.") + "</span></div>";
@@ -14857,7 +14857,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     // Doubles mêlés aux simples, par date
     var gotD = {}; ((c.proj.next || {}).doubles || []).forEach(function (x) { gotD[x.m.id] = x; });
-    var dRow = function (m) { var g = gotD[m.id]; return '<a class="row" href="#/double/' + esc(m.id) + '" style="background:var(--card);border-radius:20px;text-decoration:none;color:inherit"><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + esc(pairNm(nameCase(m.opp)) || "Adversaires") + '</span><span class="s">' + rkTagOf(m) + (m.oppRank ? " · " : "") + esc([fdate(m.date), msbHtml(m) ? "" : m.score].filter(Boolean).join(" · ")) + (g ? ' · <b class="pts-in">+' + g.pts + " pts</b>" : "") + "</span></span>" + msbHtml(m) + "</a>"; };
+    var dRow = function (m) { var g = gotD[m.id]; return mItemHtml(m, { st: "background:var(--card);border-radius:20px;text-decoration:none;color:inherit", extra: g ? '<b class="pts-in">+' + g.pts + " pts</b>" : "" }); }; // 4.116 : la ligne de match commune
     list = list.concat(dbl.map(function (m) { return Object.assign({}, m, { _dbl: true }); })).sort(function (a2, b2) { return (b2.date || "9") < (a2.date || "9") ? -1 : (b2.date || "9") > (a2.date || "9") ? 1 : 0; });
     var curMonth = "", old = false, oneRk = (S.rackets || []).length <= 1;
     // 3.43.2 : les matchs d'un même tournoi (même épreuve Ten'Up, au plus 31 jours entre deux matchs : une édition par an) réunis en timeline ; ton 1er match = ton 1er tour
@@ -14921,7 +14921,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var tag = m.wo ? '<span class="tag">Forfait · non joué</span>' : "";
       if (isManual(m)) { /* rien dans la liste */ }
       else if (m.manualOrigin && m.confirmedAt && dayDiff(m.confirmedAt, E.iso(today())) <= 14) tag = '<span class="tags"><span class="tag ok">' + I.check + " Confirmé par Ten'Up</span>" + tag + "</span>";
-      s += '<a class="row' + (isManual(m) ? " manual" : "") + '" href="#/match/' + m.id + '" style="background:var(--card);border-radius:20px' + (old ? ";opacity:.65" : "") + '"><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + esc(nameCase(m.opp) || "Adversaire") + tdot + '</span><span class="s">' + rkTagOf(m) + (m.date ? (m.oppRank ? " · " : "") + esc(fdate(m.date)) : "") + (m.score && !msbHtml(m) ? (m.date ? " · " : "") + esc(m.score) : "") + (!m.date && !m.score ? "Ajoute date et score si tu veux" : "") + (ptsHtml ? (m.date || m.score ? " · " : "") + ptsHtml : "") + "</span>" + tag + "</span>" + msbHtml(m) + "</a>";
+      s += mItemHtml(m, { st: "background:var(--card);border-radius:20px" + (old ? ";opacity:.65" : ""), cls: isManual(m) ? "manual" : "", dot: tdot, tag: tag, extra: [!m.date && !m.score ? "Ajoute date et score si tu veux" : "", ptsHtml || ""].filter(Boolean).join(" · ") }); // 4.116 : la ligne de match commune
       if (!old && !chips.length && m.date) (palAll[m.id] || []).forEach(function (x) { s += palCard(x, m, s.indexOf("pal-c id-dock") < 0); if (moSt[curMonth]) moSt[curMonth].pal++; }); // 4.2 : Ace fête le 1er palier de la liste // 3.55 (Yann, maquette F)
     });
     s += "</div>";
@@ -15076,7 +15076,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       };
       var det = "", gO = UI.teOpen === "a" ? gA : UI.teOpen === "b" ? gB : null;
       if (gO && gO.ms.length) det = '<div class="te2-d"><span class="eyebrow">' + esc(gO.l) + " · " + plural(gO.ms.length, "match", "matchs") + '</span><span class="small">Prévu : <b>' + String(Math.round(gO.ex * 10) / 10).replace(".", ",") + " victoire" + (gO.ex >= 2 ? "s" : "") + "</b> (la somme de tes chances avant chaque match). Réel : <b>" + gO.v + "</b>. Écart : <b>" + f1(gO.dl) + "</b>.</span>" +
-        gO.ms.map(function (x) { var m = x.m; return '<a class="te2-r" href="#/match/' + esc(m.id) + '"><span class="vd ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(nameCase(m.opp) || "Adversaire") + ' <span class="muted">· ' + esc(m.oppRank || "") + "</span></b><small>" + esc(fdate(m.date)) + " · " + (x.h ? fmtDur(x.h) + " d'entraînement avant" : "pas d'entraînement avant") + '</small></span><span class="te2-p">' + Math.round(x.p * 100) + " % de chances</span></a>"; }).join("") +
+        gO.ms.map(function (x) { var m = x.m; return mItemHtml(m, { cls: "flat", extra: (x.h ? fmtDur(x.h) + " d'entraînement avant" : "pas d'entraînement avant") + " · " + Math.round(x.p * 100) + " % de chances" }); }).join("") +
         '<span class="small">Chances : calculées sur l\'écart entre ton classement et celui de l\'adversaire le jour du match, comme ailleurs dans Montée.</span></div>';
       var nOld = ms12.length - msT.length, few = [gA, gB].filter(function (g) { return g.ms.length < 5; });
       var dT = E.parseDate(t1), t1L = dN(dT) + " " + MOIS[dT.getMonth()].replace(/\.$/, "") + (dT.getFullYear() !== t.getFullYear() ? " " + dT.getFullYear() : "");
@@ -15216,8 +15216,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (nx.bonusDbl ? '<span class="pos" style="font-size:15px">+' + nx.bonusDbl + " pts au bilan " + esc(nx.label) + "</span>" : "") + "</div>";
     s += '<div class="stack" style="gap:8px">' + list.map(function (m) {
       var g = got[m.id];
-      return '<div class="row" style="background:var(--card);border-radius:20px"><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t">' + esc(nameCase(m.opp) || "Adversaires") + ' <span class="muted" style="font-weight:400">· ' + esc((m.oppRanks || [m.oppRank]).join(" et ")) + '</span></span><span class="s">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + (m.partner ? " · avec " + esc(m.partner) + (m.partnerRank ? " (" + esc(m.partnerRank) + ")" : "") : "") + "</span>" +
-        (g ? '<span class="tag">' + kinds[g.kind] + "</span>" : "") + "</span>" + (g ? '<span class="pts pos">+' + g.pts + "</span>" : m.result === "V" && !m.wo ? '<span class="pts muted" style="font-weight:500;font-size:13px">hors quota</span>' : "") + "</div>";
+      return mItemHtml(m, { st: "background:var(--card);border-radius:20px", tag: g ? '<span class="tag">' + kinds[g.kind] + "</span>" : "", // 4.116 : la ligne de match commune
+        extra: [m.partner ? "avec " + esc(m.partner) + (m.partnerRank ? " (" + esc(m.partnerRank) + ")" : "") : "", g ? '<b class="pts-in">+' + g.pts + " pts</b>" : m.result === "V" && !m.wo ? "hors quota" : ""].filter(Boolean).join(" · ") });
     }).join("") + "</div>";
     return s;
   }
@@ -15654,10 +15654,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var m = S.matches.filter(function (x) { return x.id === id; })[0], a = analyse(m), v = m.result === "V";
       // 4.68.0 (Yann, 1/12, lot 5) : Ace devance. Match compté à la montre : il te dit d'abord où ça s'est joué, et la carte ouvre sa réponse
       var W = null; try { W = wpOf(m); } catch (e) {} var key = W ? anAceKey(m, W) : "";
-      if (key) return '<div class="card an-home"><span class="eyebrow">Nouveau match · Ace l\'a regardé</span><a class="an-hrow" href="#/match/' + m.id + '"><span class="vd lg ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(isAnon(m.opp) ? "Joueur anonyme" : m.opp) + " · " + esc(m.oppRank || "") + '</b><span class="small">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</span></span>" + I.next + "</a>" +
+      if (key) return '<div class="card an-home"><span class="eyebrow">Nouveau match · Ace l\'a regardé</span>' + mItemHtml(m, { cls: "flat" }) +
         '<div class="kw-say">' + coBall("anh:" + m.id, v ? "joie" : "reflexion", "sm") + "<p>" + key + "</p></div>" +
         '<button class="kw-go" data-a="ace" data-v="mx:pourquoi:' + esc(m.id) + '">' + (v ? "Pourquoi j'ai gagné ?" : "Pourquoi j'ai perdu ?") + "</button></div>";
-      return '<a class="card an-home" href="#/match/' + m.id + '"><span class="eyebrow">Nouveau match · l\'analyse</span><span class="an-hrow"><span class="vd lg ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(isAnon(m.opp) ? "Joueur anonyme" : m.opp) + " · " + esc(m.oppRank || "") + '</b><span class="small">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</span></span>" + I.next + '</span><span class="an-hh">' + esc(a.anon ? "Adversaire anonyme : analyse limitée au score et à ton classement." : a.head) + "</span></a>";
+      return '<a class="card an-home" href="#/match/' + m.id + '"><span class="eyebrow">Nouveau match · l\'analyse</span>' + mItemHtml(m, { cls: "flat", href: false, chev: true }) + '<span class="an-hh">' + esc(a.anon ? "Adversaire anonyme : analyse limitée au score et à ton classement." : a.head) + "</span></a>";
     }).join("");
   }
   // 3.55 (Yann, maquette C) : après une défaite, la prochaine occasion de rejouer (match prévu, sinon ton épreuve en cours)
@@ -16653,7 +16653,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var body = '<div class="num-c"><div class="num-hd"><span><b class="num-big">' + g.v + " sur " + g.n + "</b><small>toi" + (mental ? ", renversés" : ", gagnés") + '</small></span><span class="r"><b>≈ ' + Math.round(g.e) + " sur " + g.n + "</b><small>un joueur classé " + esc(P.curL) + ", mêmes adversaires</small></span></div>" +
       '<div class="num-calc"><b>Le calcul.</b> ' + esc(CP_CALC[k] || "Tes matchs") + " (W.O. et doubles exclus). Pour chacun, la chance qu'un joueur classé " + esc(P.curL) + (mental ? ", mené d'un set," : "") + " gagne contre ce même adversaire (à son vrai niveau s'il joue au-dessus de son classement). On additionne" + (g.n <= 8 ? " : " + rows.map(function (r) { return String(Math.round(r.e * 100) / 100).replace(".", ","); }).join(" + ") + " = <b>" + ex + "</b>." : " : <b>" + ex + "</b>.") + "</div>" +
       '<span class="num-h">Les ' + plural(g.n, "match") + " · chance d'un " + esc(P.curL) + "</span>" +
-      rows.map(function (r) { var m = r.m; return '<a class="num-r" href="#/match/' + esc(m.id) + '"><span class="vd ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(nameCase(m.opp || "") || "Adversaire") + "</b> <small>· " + esc(m.oppRank || "") + (oppRealLab(m) ? " → " + esc(oppRealLab(m)) : "") + "</small><small class=\"d\">" + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</small></span><em>" + Math.round(r.e * 100) + " %</em></a>"; }).join("") +
+      rows.map(function (r) { var m = r.m; return mItemHtml(m, { cls: "flat", extra: (oppRealLab(m) ? "joue " + esc(oppRealLab(m)) + " · " : "") + "<b>" + Math.round(r.e * 100) + " %</b>" }); }).join("") +
       '<div class="num-rel"><span class="num-chip ' + rl.k + '">' + rl.t + "</span><small>" + esc(rl.s) + "</small></div></div>" +
       '<span class="small">Touche un match pour ouvrir sa fiche.</span>' +
       // 4.109 : le même mot, la même source : le Mental de Courbes (fins serrées) se lit ici aussi, avec le même calcul (mentalData)
@@ -17401,7 +17401,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<h3 class="sv-sec">Balles de break</h3><div class="sv-rcs">' + rc(ws.bpSaved, "bpSaved", "Sauvées", ws.bpF ? ws.bpS + " sur " + ws.bpF : "pas encore assez") + rc(ws.bpWon, "bpWon", "Converties", ws.bpC ? ws.bpW + " sur " + ws.bpC : "pas encore assez") + "</div>";
     // Match par match
     s += '<h3 class="sv-sec">Match par match <span class="small">1res · DF</span></h3><div class="card list sv-ml">' + ws.list.map(function (x) {
-      return '<a class="row" href="#/match/' + x.id + '"><span class="vd ' + x.r + '">' + x.r + '</span><span class="grow"><span class="t">' + esc(nameCase(x.opp)) + '</span><span class="s">' + esc(fdate(x.date)) + (x.score ? " · " + esc(x.score) : "") + '</span></span><b style="color:' + svCol("first", x.first) + '">' + pctS(x.first) + '</b><b style="color:' + (x.df > SV_GAUGE.df[0] ? "var(--terre)" : "var(--muted)") + ';min-width:44px;text-align:right">' + x.df + " DF</b></a>";
+      var m = mById(x.id) || { id: x.id, result: x.r, opp: x.opp, date: x.date, score: x.score }; // 4.116 : la ligne de match commune, les 2 chiffres passent en 2e ligne
+      return mItemHtml(m, { cls: "flat", extra: '<b style="color:' + svCol("first", x.first) + '">' + pctS(x.first) + '</b> · <b style="white-space:nowrap;color:' + (x.df > SV_GAUGE.df[0] ? "var(--terre)" : "var(--muted)") + '">' + x.df + " DF</b>" });
     }).join("") + "</div>";
     s += '<p class="small">Couleurs : <b class="sv-lg"><i style="background:var(--gazon)"></i>vert</b> au-dessus de la moyenne d\'un bon joueur de club, <b class="sv-lg"><i style="background:var(--bleu3)"></i>bleu</b> dans la norme, <b class="sv-lg"><i style="background:var(--terre)"></i>orange</b> à travailler.</p>';
     return s + "</div>";
@@ -17439,11 +17440,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.114.3 (Yann, 8/12 : « réutilise les composants ») : LA ligne de match d'Activité (pastille V/D, nom, balle + classement · date, score en grille).
   // Une seule écriture : Activité (matchs plus anciens) et la feuille « Une semaine de repos ». Sans style = à plat (dans un encart).
-  function mItemHtml(m, st) {
-    return '<a class="row m-it" href="#/match/' + esc(m.id) + '"' + (st ? ' style="' + st + '"' : "") + '><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + esc(nameCase(m.opp) || "Adversaire") + '</span><span class="s">' + rkTagOf(m) + (m.oppRank ? " · " : "") + esc([fdate(m.date), msbHtml(m) ? "" : m.score].filter(Boolean).join(" · ")) + "</span>" + (m.note ? '<span class="tag">Raconté</span>' : "") + "</span>" + msbHtml(m) + (st ? "" : I.next) + "</a>";
+  // 4.116 (Yann, 8/12 : « fais A partout ») : LA ligne de match, partout. o = style (ancien appel) ou options :
+  // st (style), extra (fin de 2e ligne : points, chance…), tag (remplace « Raconté »), dot (après le nom), cls, name,
+  // href (false = pas de lien), chev (chevron, par défaut sans style), after (sous la ligne). Dans un encart : à plat (CSS commun).
+  function mItemHtml(m, o) {
+    if (typeof o === "string") o = { st: o }; o = o || {};
+    var dbl = m.dbl || m._dbl, sb = m.wo ? "" : msbHtml(m), href = o.href === false ? "" : o.href || "#/" + (dbl ? "double/" : "match/") + m.id;
+    var nm = o.name != null ? o.name : esc((dbl ? pairNm(nameCase(m.opp)) : m.opp && isAnon(m.opp) ? "Joueur anonyme" : nameCase(m.opp)) || (dbl ? "Adversaires" : "Adversaire"));
+    var sub = [rkTagOf(m), esc([fdate(m.date), sb ? "" : m.score].filter(Boolean).join(" · ")), o.extra || ""].filter(Boolean).join(" · ");
+    var tag = "tag" in o ? o.tag || "" : m.note ? '<span class="tag">Raconté</span>' : "", chev = "chev" in o ? o.chev : !o.st && !!href;
+    var tg = href ? "a" : "div";
+    return "<" + tg + ' class="row m-it' + (o.cls ? " " + o.cls : "") + '"' + (href ? ' href="' + esc(href) + '"' : "") + (o.st ? ' style="' + o.st + '"' : "") + '><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t t2">' + nm + (o.dot || "") + '</span><span class="s">' + sub + "</span>" + tag + "</span>" + sb + (chev ? I.next : "") + (o.after || "") + "</" + tg + ">";
   }
-  function mrowHtml(m, right, note) {
-    return '<a class="row dl" href="#/' + (m.dbl ? "double/" : "match/") + m.id + '"><span class="vd ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t">' + esc(nameCase(m.opp) || "Adversaire") + ' <span class="muted" style="font-weight:400">· ' + esc(m.oppRank || "") + '</span></span><span class="s">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + (note ? " · " + note : "") + "</span></span>" + (right != null ? '<span class="pts">' + right + "</span>" : "") + "</a>";
+  // Chiffre propre à une feuille (points, durée…) : il passe dans la 2e ligne, en couleur pour les points, comme dans Activité
+  function mPts(v) {
+    v = String(v == null ? "" : v);
+    if (/^\+\d+$/.test(v)) return '<b class="pts-in">' + v + " pts</b>";
+    if (/^[−-]\d+$/.test(v)) return '<b class="pts-out">' + v + " pts</b>";
+    if (v === "0") return "0 pt";
+    return v;
+  }
+  function mrowHtml(m, right, note) { // 4.116 : la liste des feuilles reprend la ligne de match d'Activité
+    return mItemHtml(m, { extra: [note || "", right != null ? mPts(right) : ""].filter(Boolean).join(" · ") });
   }
   function listHtml(ms, rightFn, noteFn) {
     if (!ms.length) return '<span class="small">Aucun match.</span>';
@@ -17672,7 +17690,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     num: function (v) { return numSheet(v); },
     capm: function () {
       var cp = null; try { cp = capData(ctx()); } catch (e) {} if (!cp) return null;
-      var rows = cp.ym.slice().sort(byDateDesc).map(function (m) { var nw = m.date >= cp.at; return '<a class="num-r" href="#/match/' + esc(m.id) + '"><span class="vd ' + m.result + '">' + m.result + '</span><span class="grow"><b>' + esc(nameCase(m.opp || "") || "Adversaire") + "</b> <small>· " + esc(m.oppRank || "") + '</small><small class="d">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + "</small></span><em>" + (nw ? "pour ton cap" : "") + "</em></a>"; }).join("");
+      var rows = cp.ym.slice().sort(byDateDesc).map(function (m) { var nw = m.date >= cp.at; return mItemHtml(m, { cls: "flat", extra: nw ? "<b>pour ton cap</b>" : "" }); }).join("");
       return { title: "Ton cap · les matchs", body: '<div class="card num-c"><div class="num-calc"><b>Le calcul.</b> Il te manque ' + cp.gap + " pts pour " + esc(lab(cp.tgt)) + ". Montée rejoue ton bilan avec des victoires en plus : il en faut " + cp.n + " contre des " + esc(lab(cp.lvl)) + " ou mieux. Le rythme : 1 victoire par mois, d'où l'échéance (" + esc(fdate(cp.by)) + ", veille de la sortie). Cette saison, tu en as battu " + cp.yv + " sur " + cp.yn + ". Le compteur part du " + esc(fdate(cp.at)) + " ; chaque victoire en simple contre ce classement ou mieux, homologuée ou saisie, coche une case.</div>" +
         '<span class="num-h">Tes matchs contre des ' + esc(lab(cp.lvl)) + " ou mieux" + " · 12 mois</span>" + (rows || '<span class="small">Aucun pour l\'instant.</span>') + "</div>" };
     },
@@ -21555,7 +21573,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   DET.dblP = function (k) {
     var x = dblData().P.filter(function (p) { return p.k === k; })[0]; if (!x) return null;
     return { title: "Avec " + x.n, sub: plural(x.ms.length, "double") + " sur 12 mois · " + plural(x.v, "victoire"), body: '<div class="ob-list">' + x.ms.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (m) {
-      return '<a class="ob-r" href="#/double/' + esc(m.id) + '"><span class="vd ' + m.result + '">' + m.result + '</span><span class="grow"><small>' + esc(fdate(m.date)) + "</small><b>" + esc((m.opp || "Adversaires").split(" / ").map(nameCase).join(" / ")) + "</b>" + (m.score ? "<small>" + esc(m.score) + "</small>" : "") + "</span>" + OB_NX + "</a>"; }).join("") + "</div>" };
+      return mItemHtml(Object.assign({}, m, { dbl: true }), { cls: "flat" }); }).join("") + "</div>" };
   };
 
   // ---------- 9 · Ta saison en euros (Activité) ----------
@@ -21971,7 +21989,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!sjE || (on.text || "").trim() || UI.onOpen === key) s += sjC;
     s += "<h2>Vos matchs et tes retours</h2><div class=\"list\">" + ms.map(function (m) {
       var hist = !m.id; // 3.55 : un match d'une saison passée s'ouvre aussi (histPromote)
-      return (hist ? '<div class="row"' : '<a class="row" href="#/match/' + m.id + '"') + '><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t">' + esc(fdate(m.date)) + (m.score ? " · " + esc(m.score) : "") + '</span><span class="s">' + esc(m.oppRank || "") + (m.comp ? " · " + esc(m.comp) : "") + "</span>" + "</span>" + (hist ? '<span class="tag">saison passée</span>' : I.next) + noteHtml(m.note) + (hist ? "</div>" : "</a>");
+      return mItemHtml(m, { href: hist ? false : null, extra: esc(m.comp || ""), tag: hist ? '<span class="tag">saison passée</span>' : "", after: noteHtml(m.note) }); // 4.116 : la ligne de match commune
     }).join("") + "</div>";
     return s + "</div>";
   };
@@ -22003,7 +22021,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (facts.length ? '<div class="h2s-f">' + facts.map(function (f) { return "<span><small>" + esc(f[0]) + "</small><b>" + esc(f[1]) + "</b></span>"; }).join("") + "</div>" : "") +
       '<div class="list h2s-l">' + ms.map(function (m) {
         var hist = !m.id, sub = esc([m.comp ? insName(m.comp) : "", m.wo ? "forfait" : ""].filter(Boolean).join(" · ")), rk = m.oppRank ? ' <span class="h2s-k">·</span> <span class="rk-tag" title="Son classement ce jour-là">' + esc(m.oppRank) + "</span>" : ""; // 3.61.3 (Yann) : classement en pastille comme dans l'Activité, nom d'épreuve lisible sur une ligne
-        return (hist ? '<div class="row"' : '<a class="row" href="#/match/' + m.id + '"') + '><span class="vd lg ' + m.result + '">' + (m.wo ? "WO" : m.result) + '</span><span class="grow"><span class="t">' + esc(fdate(m.date)) + rk + (m.score && !msbHtml(m) ? " · " + esc(m.score) : "") + "</span>" + (sub ? '<span class="s h2s-s">' + sub + "</span>" : "") + "</span>" + msbHtml(m) + (hist ? "" : I.next) + noteHtml(m.note) + (hist ? "</div>" : "</a>");
+        return mItemHtml(m, { href: hist ? false : null, extra: sub, tag: "", after: noteHtml(m.note) }); // 4.116 : la ligne de match commune
       }).join("") + "</div>" +
       '<div class="h2s-acts"><a class="btn soft h2s-go" href="#/' + advPath(key) + '">Sa fiche et ton plan contre lui ' + I.next + '</a><button class="iconbtn h2s-sh" data-a="h2hShare" data-v="' + esc(key) + '" aria-label="Partager ce face-à-face en image">' + svg('<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/>', 2.2) + "</button></div>";
     return { title: name, sub: plural(pl.length, "match", "matchs") + " l'un contre l'autre, toutes saisons confondues.", body: body };
