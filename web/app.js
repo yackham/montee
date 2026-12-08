@@ -16632,7 +16632,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cx = size / 2, r1 = size * 0.46, r0 = size * 0.07, n = CP_KEYS.length, s = '<svg class="cp-fl' + (an ? (focus ? " fl-j" : " fl-f") : "") + '" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + " " + size + '" aria-hidden="true"' + (blur ? ' style="filter:blur(5px);opacity:.75"' : "") + ">";
     var f = function (x) { return x.toFixed(1); }, L = function (p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
     CP_KEYS.forEach(function (k, i) {
-      var x = P.R[k], stt = x.st, col = cpCol(k), rr = focus || stt === "fort" || stt === "lock" ? r1 : stt === "norme" ? r1 * 0.86 : r1 * 0.74, gap = 0.035;
+      var x = P.R[k], stt = x.st, col = cpCol(k), rr = stt === "fort" || stt === "lock" ? r1 : stt === "norme" ? r1 * 0.86 : r1 * 0.74, gap = 0.035;
       var a0 = -Math.PI / 2 + 2 * Math.PI * i / n - Math.PI / n + gap, a1 = a0 + 2 * Math.PI / n - 2 * gap, am = (a0 + a1) / 2, pts = [[cx + r0 * Math.cos(am), cx + r0 * Math.sin(am)]];
       for (var q = 0; q < 9; q++) { var a = a0 + (a1 - a0) * q / 8; pts.push([cx + rr * Math.cos(a), cx + rr * Math.sin(a)]); }
       var v0 = pts[0], v1 = pts[1], v2 = pts[pts.length - 1], A = L(v0, v1, 0.22), B2 = L(v1, v0, 0.12), C = L(v1, pts[2], 0.6), D = L(v2, pts[pts.length - 2], 0.6), E2 = L(v2, v0, 0.12), F2 = L(v0, v2, 0.22);
@@ -16642,12 +16642,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var icc;
       if (links) s += '<a href="#/competiteur/' + k + '" class="cp-pt" aria-label="' + CP_LAB[k] + '">';
       if (an) s += '<g class="pt' + (top === k ? " top" : "") + (focus && focus.k === k ? " on" : "") + '" style="--i:' + i + '">';
-      if (focus && focus.k !== k) { s += '<path d="' + d + '" fill="var(--ink)" fill-opacity=".07"/>'; icc = "color-mix(in srgb, var(--ink) 30%, transparent)"; }
+      // 4.135 (Yann, 8/12 : « pas en phase avec le vrai truc ») : dans le détail, chaque pétale garde la longueur et la forme de la fleur du profil
+      if (focus && focus.k !== k) { s += stt === "lock" ? '<path d="' + d + '" fill="transparent" stroke="var(--ink)" stroke-opacity=".22" stroke-width="2" stroke-dasharray="5 5"/>' : '<path d="' + d + '" fill="var(--ink)" fill-opacity=".07"/>'; icc = "color-mix(in srgb, var(--ink) 30%, transparent)"; }
       else if (focus) {
-        var rl = r0 + (r1 - r0) * focus.level, cid = "cpc" + k;
+        var rl = r0 + (rr - r0) * focus.level, cid = "cpc" + k;
         s += '<clipPath id="' + cid + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="' + col + '" fill-opacity=".18" stroke="' + col + '" stroke-width="2.5"' + (an ? ' stroke-opacity=".25"' : "") + "/>" +
           '<g clip-path="url(#' + cid + ')"><circle' + (an ? ' class="gz" style="--s0:' + (r0 / rl).toFixed(3) + '"' : "") + ' cx="' + f(cx) + '" cy="' + f(cx) + '" r="' + f(rl) + '" fill="' + col + '"/>' + [0.4, 0.7].map(function (t) {
-            var rt = r0 + (r1 - r0) * t, tk = an && rt < rl ? ' class="tk" style="--d:' + (0.35 + 1.05 * Math.pow((rt - r0) / (rl - r0), 1.6)).toFixed(2) + 's"' : "";
+            var rt = r0 + (rr - r0) * t, tk = an && rt < rl ? ' class="tk" style="--d:' + (0.35 + 1.05 * Math.pow((rt - r0) / (rl - r0), 1.6)).toFixed(2) + 's"' : "";
             return '<circle' + tk + ' cx="' + f(cx) + '" cy="' + f(cx) + '" r="' + f(rt) + '" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.5" stroke-dasharray="3 4"/>';
           }).join("") + "</g>" + (an ? '<path class="edge" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" pathLength="1"/>' : "");
         icc = focus.level >= 0.62 ? cpOnFill(col) : col;
