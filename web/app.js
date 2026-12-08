@@ -8706,7 +8706,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     A = oA; B = oB;
     add("up", "Contre mieux classé", ffRate(A.up), ffRate(B.up), A.up.n >= 2, B.up.n >= 2, 0.1, false, A.up.v + "-" + (A.up.n - A.up.v), B.up.v + "-" + (B.up.n - B.up.v), "fiable", "les perfs");
     add("dn", "Contre moins bien classé", ffRate(A.dn), ffRate(B.dn), A.dn.n >= 3, B.dn.n >= 3, 0.08, false, A.dn.v + "-" + (A.dn.n - A.dn.v), B.dn.v + "-" + (B.dn.n - B.dn.v), "fiable", "les pièges");
-    add("form", "Forme · 5 derniers matchs", ffRate(A.form), ffRate(B.form), A.form.n >= 3, B.form.n >= 3, 0.2, false, A.form.v + "/" + A.form.n, B.form.v + "/" + B.form.n, "");
+    add("form", "Forme · " + FORM_N + " derniers matchs", ffRate(A.form), ffRate(B.form), A.form.n >= 3, B.form.n >= 3, 0.2, false, A.form.v + "/" + A.form.n, B.form.v + "/" + B.form.n, "");
     return out;
   }
 
@@ -8961,7 +8961,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card"><span class="eyebrow">À adversité égale</span><span class="p">Dès qu\'il aura joué 3 matchs cette saison, tu verras ici vos bilans contre les mêmes adversaires et ce qui joue pour qui.</span></div>';
     } else {
       s += ffSameTable(D);
-      var A = D.A, B = D.B, first = D.first;
+      // 4.116 (K2, un seul calcul) : toi et lui sur la MÊME période. Ses matchs viennent de son palmarès Ten'Up (millésime en cours),
+      // les tiens de tes 12 mois : on coupe les deux à la plus courte des deux périodes, et on la dit une seule fois.
+      var y12 = E.iso(new Date(today().getTime() - 365 * 864e5)), hd = (D.rows || []).map(function (m) { return m.date || ""; }).filter(Boolean).sort()[0] || y12, since = hd > y12 ? hd : y12;
+      var inW = function (m) { return (m.date || "") >= since; }, perL = since === y12 ? "12 mois" : "depuis " + fdate(since);
+      var A = ffStats(D.myMs.filter(inW), D.me), B = ffStats((D.rows || []).filter(inW), D.hi), first = D.first;
       // 4. Vos repères, en miroir : toi à gauche, lui à droite, le meilleur en couleur
       var sub = function (m) { return m ? [m.score, ffMonth(m.date)].filter(Boolean).join(" · ") : "aucune"; };
       var rowM = function (lab0, lv, ls, rv, rs, l, r, better) {
@@ -8982,8 +8986,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         rowM("Meilleure victoire", A.best ? esc(A.best.oppRank0 || A.best.oppRank) : "–", sub(A.best), B.best ? esc(B.best.oppRank0 || B.best.oppRank) : "–", sub(B.best), bA != null ? bA + 2 : 0, bB != null ? bB + 2 : 0, "hi") +
         rowM("Pire défaite", wLab(A.worst, true), sub(A.worst), wLab(B.worst, false), sub(B.worst), wA != null ? wA + 2 : 0, wB != null ? wB + 2 : 0, A.worst && B.worst ? "hi" : null) +
         rowM("Victoires", Math.round(pA * 100) + " %", A.v + " V · " + (A.n - A.v) + " D", Math.round(pB * 100) + " %", B.v + " V · " + (B.n - B.v) + " D", pA, pB, A.n >= 3 && B.n >= 3 && Math.abs(pA - pB) >= 0.05 ? "hi" : null) +
-        rowM("Matchs joués", String(A.n), "12 mois", String(B.n), "cette saison", A.n, B.n, null) + "</div>" +
-        (function () { var dots = function (L) { return (L || []).slice(0, 5).reverse().map(function (m) { return '<span class="vd ' + m.result + '">' + m.result + "</span>"; }).join(""); }, a = dots(A.last), b = dots(B.last);
+        rowM("Matchs joués", String(A.n), perL, String(B.n), perL, A.n, B.n, null) + "</div>" +
+        (function () { var dots = function (L) { return formOf(L).ms.slice().reverse().map(function (m) { return '<span class="vd ' + m.result + '">' + m.result + "</span>"; }).join(""); }, a = dots(A.last), b = dots(B.last);
           return a || b ? '<div class="ff-fm"><span class="form-dots">' + a + '</span><span class="lab2">Forme</span><span class="form-dots">' + b + "</span></div>" : ""; })() + "</div>";
     }
     if (D.common.length) s += ffCrossCard(D);
@@ -10536,7 +10540,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     played.forEach(function (m) { var k = nameKey(m.opp); if (mineBy0[k] && !common0.some(function (c2) { return c2.k === k; })) common0.push({ k: k, name: m.opp, rank: m.oppRank, his: m, mine: mineBy0[k][0] }); });
     if (D) { D.common = common0; s += ffStatsTab(D); }
     else s += compareHtml({ rank: pr.classement, rows: rows, first: pr.prenom ? pr.prenom.charAt(0) + pr.prenom.slice(1).toLowerCase() : "", name: name, sp: sp, common: common0, od: od, best: best, past: p.past });
-    var forme = played.slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; }).slice(0, 5).reverse();
+    var forme = formOf(played.slice().sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; })).ms.slice().reverse(); // 4.116 (K1) : la forme = formOf (FORM_N), comme l'anneau Forme
     var myR = effRank(), vsMe = played.filter(function (m) { return m.oppRank === myR; }), vsV = vsMe.filter(function (m) { return m.result === "V"; }).length;
     var best = played.filter(function (m) { return m.result === "V"; }).sort(function (a, b) { return E.idx(b.oppRank) - E.idx(a.oppRank); })[0];
     var sim = p.sim || {}, simTxt = (sim.res && sim.res[0] && sim.res[0].c) ? sim.res[0].c : (sim.message || "").slice(0, 40);

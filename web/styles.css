@@ -4379,6 +4379,8 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .ff-fm { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
 .ff-fm .lab2 { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--sub); }
 .ff-fm .vd { width: 20px; height: 20px; font-size: 10px; }
+.ff-fm { flex-wrap: wrap; row-gap: 8px; } .ff-fm .lab2 { order: -1; width: 100%; max-width: none; text-align: center; } .ff-fm .form-dots { flex-wrap: nowrap; } /* 4.116 (K1) : 6 matchs de forme de chaque côté, le titre au-dessus */
+@media (max-width: 374px) { .ff-fm .form-dots { gap: 3px; } .ff-fm .vd { width: 17px; height: 17px; font-size: 9px; } }
 
 /* 3.55 · Feuille « d'où vient ce chiffre » + cap du coach + « À surveiller » */
 .num-l { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: inherit; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); cursor: pointer; }
