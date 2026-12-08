@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.116.0",
+    VERSION: "4.117.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -12629,7 +12629,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function jkY(fam, seed) { var t = jkYTxt(fam, seed); return t ? '<span class="jk jk-y">' + esc(t) + "</span>" : ""; }
   function jkYTxt(fam, seed) {
-    var L = JK_Y[fam]; if (!L) return ""; var h = 0; String(seed || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; });
+    var L = JK_Y[fam]; if (!L) return ""; var h = 0;
+    // 4.116 (4.117, audit G4, Yann OK 8/12) : dans les 48 h qui suivent une défaite, pas d'humour léger (« Impossible n'est pas français »), seulement les phrases de rebond
+    if (fam !== "rebond" && fam !== "serre" && fam !== "serieD") { var lpD = null; try { lpD = recentPlayed()[0]; } catch (e) {} if (lpD && lpD.result === "D" && lpD.date && dGap(lpD.date) >= -2) return ""; } String(seed || "").split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; });
     // « Parole de balle » (Yann, 2/12 23 h 34 : drôle, mais pas à toutes les sauces) : 15 jours au moins entre deux, toutes familles confondues
     var o = S.jk || {}, pb = o["y-pdb"], d = E.iso(today()), pbOk = !pb || pb === d || dGap(pb) <= -15;
     for (var k = 0; k < L.length; k++) { var i = (h + k) % L.length, isPb = /^Parole de balle/.test(L[i]); if (isPb && !pbOk) continue;
@@ -15547,7 +15549,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       } else if (!won && tl.length) {
         items.push({ ic: "eq", t: "Ça s'est joué à quelques points", s: (tl.length > 1 ? "Sets perdus " : "Set perdu ") + tl.map(function (x, i) { return x[0] + "-" + x[1] + (isTb(x) ? " au tie-break" : ""); }).join(", ") + " : " + g[0] + " jeux à " + g[1] + " au total.", sets: sets });
         if (stA.tb7.n >= 3 && stA.tb7.v / stA.tb7.n <= 0.4 && tl.some(function (x, i) { return isTb(x) || isSuperTb(x, i); })) items.push({ ic: "target", t: "Les fins de set, ton chantier", s: "Sur 12 mois, tu gagnes " + stA.tb7.v + " tie-break" + (stA.tb7.v > 1 ? "s" : "") + " sur " + stA.tb7.n + ". Un exercice à caler à l'entraînement : jouer des fins de set à 5-5." });
-      } else if (!won && g[0] <= 4 && sets.length === 2) items.push({ ic: "eq", t: "Il a été plus fort ce jour-là", s: g[0] + " jeux à " + g[1] + ". " + (hi != null && hi > me ? "Contre mieux classé, ça arrive : retiens ce qui n'a pas marché, pas le score." : "Note dans ton retour ce qui n'a pas marché : ça servira pour la revanche.") });
+      } else if (isMyAb(m)) { items.push({ ic: "eq", t: "Je ne le compte pas dans ton jeu", s: "Ni dans ta forme, ni dans tes séries. Au classement, il compte comme une défaite." }); if (!head) head = "Match arrêté avant la fin."; }
+      else if (!won && g[0] <= 4 && sets.length === 2) items.push({ ic: "eq", t: "Il a été plus fort ce jour-là", s: plural(g[0], "jeu", "jeux") + " à " + g[1] + ". " + (hi != null && hi > me ? "Contre mieux classé, ça arrive : retiens ce qui n'a pas marché, pas le score." : "Note dans ton retour ce qui n'a pas marché : ça servira pour la revanche.") });
     }
     var scoreItems = items; items = [];
     // 3. Revanche / face-à-face
@@ -15562,12 +15565,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.55 (audit R10) : seulement quand ça raconte ce match (victoire + raquette qui gagne, défaite + raquette qui perd)
       if (rk && wr.length >= 5 && (won ? wv / wr.length >= 0.7 : wv / wr.length <= 0.3)) items.push({ ic: "racket", t: "Avec ta " + rk.name + (m.tension ? " cordée à " + m.tension + " kg" : ""), s: wv + " victoire" + (wv > 1 ? "s" : "") + " sur tes " + wr.length + " derniers matchs avec elle." });
     }
+    if (!head && isMyAb(m)) head = "Match arrêté avant la fin."; // 4.116 (4.117, audit G2)
     // Titre par défaut
     if (!head) head = won ? (hi != null && hi > me ? "Belle perf : victoire contre mieux classé que toi." : "Victoire maîtrisée.") :
       // 4.27.7 : « au-dessus » = son classement OFFICIEL au-dessus du tien ; son niveau estimé ne dit que « plus fort que son classement »
       hi != null && hi > me ? (tight.length ? "Défaite serrée contre un joueur au-dessus." : "Défaite logique contre un joueur au-dessus.") :
       hisL != null && Math.round(hisL) > me ? (tight.length ? "Défaite serrée contre un joueur plus fort que son classement." : "Défaite contre un joueur plus fort que son classement.") :
-        tight.length ? "Défaite serrée : ça s'est joué à quelques points." : hi != null && hi < me ? "Défaite à digérer : c'était jouable." : "Défaite : le match à retenir pour la revanche.";
+        tight.length ? "Défaite serrée : ça s'est joué à quelques points." : hi != null && hi < me ? (g[1] - g[0] <= 4 ? "Défaite à digérer : c'était jouable." : "Défaite à digérer : il avait sa journée.") : "Défaite : le match à retenir pour la revanche."; // 4.116 (4.117, audit G4) : plus de « c'était jouable » sur un score sec
     // 5. Pour ton classement
     var imp = [];
     if (!counts(m)) imp.push({ b: "0 pt", t: "Match d'entraînement : il n'est pas homologué, il ne compte pas pour le classement" });
@@ -15809,12 +15813,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function lossAceHtml(m) {
     if (m.result !== "D" || m.wo) return "";
     var W0 = wpOf(m); if (W0 && W0.why) return ""; // 4.44.0 : « Pourquoi tu as perdu » en tête de la fiche
+    if (isMyAb(m)) { // 4.116 (4.117, audit G2) : Ace demande si ça va, sans tirer de conclusion sur ton jeu
+      if ((S.abOk || []).indexOf(m.id) >= 0 || dGap(m.date) < -14) return "";
+      var sc = String(m.score).replace(/\s*(ab\.?|abandon)\s*$/i, "");
+      return '<div class="card cbl mt-ace" role="note" aria-label="Le conseil de la Balle">' + coBall("mt:ab:" + m.id, "decue") + '<div class="cbl-t"><span><b>Tu as dû t\'arrêter à ' + esc(sc) + ".</b> Rien de grave, j'espère ? Ce match ne compte pas dans ta forme." +
+        '</span><div class="cbl-ac ab-ac"><button class="cbl-go" data-a="abOk" data-v="' + esc(m.id) + '">Rien de grave</button><button class="cbl-go" data-a="sheet" data-k="pause" data-v="blessure">Je me suis blessé</button></div></div></div>';
+    }
     var last = null; try { last = coLastPlayed("D", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var tight = tightScore(m.score), W = wpOf(m);
     var o = E.idx(T.normRank(m.oppRank || "")), cur = null; try { cur = ctx().cur; } catch (e) {}
     // 4.28.0 : compté à la montre, Ace dit où le match s'est joué (même lecture que « Ton match, point par point »)
     var t = W ? "<b>" + esc(W.say) + "</b> " + esc(W.facts) + " On regarde pourquoi ?" : "<b>" + (tight ? "Ça s'est joué à rien." : "Pas ton jour, ça arrive.") + "</b>" + (o != null && cur != null && o > cur ? " En face, il était mieux classé : ce n'est pas une contre-perf." : "") + " On regarde ce qui vient ensuite ?";
-    t += jkY(jkStreak(m) >= 3 ? "serieD" : tight ? "serre" : "rebond", m.id);
+    if (W || tight || jkStreak(m) >= 3) t += jkY(jkStreak(m) >= 3 ? "serieD" : tight ? "serre" : "rebond", m.id); // 4.116 (4.117, audit G4) : après « Pas ton jour », pas de 2e phrase de réconfort
     return coachBubble("mt", [{ id: "mt:loss:" + m.id, mood: "decue", t: t, act: { l: "On en parle", a: "ace", v: "loss" } }]).replace('class="card cbl"', 'class="card cbl mt-ace"');
   }
 
@@ -16369,6 +16379,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function capData(c) {
     var cur = c.cur < 0 ? 0 : c.cur, p = c.proj, t = today(), MO = 30.4 * 864e5;
     if (p.status === "top" || p.status === "montee" || cur >= E.MAX_CALC || !p.next || !p.next.norme) return null;
+    if (p.margin != null && p.margin < 0 && !p.kept && cur > 0) return null; // 4.116 (4.117, audit B4) : maintien menacé = pas de cap vers le haut, la carte du maintien parle
     var sg = function (m) { return m.date && !m.dbl && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; };
     var tgt = Math.min(cur + 1, E.MAX_CALC), cp = S.cap;
     if (!cp || cp.v !== 3 || cp.tgt !== tgt || E.parseDate(cp.by) < t) {
@@ -17095,7 +17106,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var FORM_N = 6; // la forme = tes 6 derniers matchs, partout
   // 4.109 (un seul calcul) : tes matchs joués du plus récent au plus ancien, ta série en cours, ta forme. L'anneau Forme, la fiche
   // « Ta forme », les records, la fiche Face-à-face, Ace, les widgets et la montre lisent ces trois fonctions.
-  function recentPlayed() { return sortedMatches().filter(function (m) { return m.date && !m.wo && (m.result === "V" || m.result === "D"); }); }
+  // 4.116 (4.117, audit G2, Yann OK 8/12) : un match que tu as dû arrêter (« 3-6 1-2 ab. », défaite) ne dit rien de ton jeu : hors de ta forme et de tes séries
+  function isMyAb(m) { return !!m && m.result === "D" && /(^|\s)ab\.?$|abandon/i.test(String(m.score || "").trim()); }
+  function recentPlayed() { return sortedMatches().filter(function (m) { return m.date && !m.wo && !isMyAb(m) && (m.result === "V" || m.result === "D"); }); }
   function streakNow() { var p = recentPlayed(), n = 0; for (var i = 0; i < p.length && p[i].result === p[0].result; i++) n++; return { r: p.length ? p[0].result : null, n: n }; }
   function formOf(list) { var l = (list || []).slice(0, FORM_N); return { v: l.filter(function (m) { return m.result === "V"; }).length, n: l.length, ms: l }; }
   // 4.109 : ton bilan sur la période du classement (simples joués, sans W.O.), le même partout (anneau Victoires, Activité, widgets, Ace)
@@ -17129,15 +17142,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var f = null; try { f = levelNow(c); } catch (e) {}
     var lvl = f && f.ms ? f.best : null, cur = c.cur < 0 ? 0 : c.cur;
     var up = pf > pv + .1, dn = pf < pv - .1, say;
-    if (lvl != null && lvl > cur) say = up ? "Tu joues au niveau " + lab(lvl) + " et ta forme monte : la montée approche." : dn ? "Tu joues au niveau " + lab(lvl) + ", mais ta forme baisse en ce moment." : "Tu joues au niveau " + lab(lvl) + " : ton classement devrait suivre.";
-    else if (lvl != null && lvl < cur) say = up ? "Tes résultats sont un cran sous ton " + lab(cur) + ", mais ta forme remonte." : "Tes résultats sont un cran sous ton " + lab(cur) + " : attention au maintien.";
-    else if (lvl != null) say = up ? "Ton niveau colle à ton classement, et ta forme monte." : dn ? "Ton niveau colle à ton classement, mais ta forme baisse." : "Tes résultats collent à ton classement.";
-    else say = "Tu gagnes " + Math.round(pv * 100) + " % de tes matchs sur 12 mois.";
+    say = ringSay(c, lvl, cur, up, dn) || "Tu gagnes " + Math.round(pv * 100) + " % de tes matchs sur 12 mois.";
     var groups = [["Mieux classé", function (o) { return o > cur; }], ["Même classement", function (o) { return o === cur; }], ["Moins bien classé", function (o) { return o < cur; }]].map(function (g) {
       var ms = w12.filter(function (m) { var o = E.idx(m.oppRank); return o != null && g[1](o); }); return { k: g[0], v: ms.filter(function (m) { return m.result === "V"; }).length, n: ms.length };
     }).filter(function (g) { return g.n; });
     return { win: Math.round(pv * 100), form: Math.round(pf * 100), lvl: lvl != null ? lab(lvl) : null, lvlPct: lvl != null ? Math.max(.08, Math.min(1, .5 + (lvl - cur) * .25)) : nv / w12.length, n: w12.length,
       v: nv, d: w12.length - nv, groups: groups, say: say, cur: lab(cur), lvlN: f && f.n ? f.n : w12.length };
+  }
+  // 4.116 (4.117, audit B4, Yann OK 8/12) : la phrase des anneaux, une seule fonction pour l'accueil et Courbes.
+  // Sans match depuis 30 jours, elle ne parle plus d'une forme d'il y a deux mois : elle dit la pause, et le maintien s'il est menacé
+  // (le même chiffre que la carte du classement : p.margin).
+  function ringSay(c, lvl, cur, up, dn) {
+    var lp = recentPlayed()[0], idle = lp && lp.date ? Math.round((today() - E.parseDate(lp.date)) / 864e5) : 0, p = c.proj;
+    var thr = p && p.margin != null && p.margin < 0 && !p.kept && cur > 0;
+    // 4.116 (4.117, audit G3, Yann OK 8/12) : 3 défaites de suite ou plus, Ace le dit, cherche le point commun et propose un seul geste
+    var stk = streakNow();
+    if (idle < 30 && stk.r === "D" && stk.n >= 3) {
+      var Ls = recentPlayed().slice(0, stk.n), nT = Ls.filter(function (m) { return tightScore(m.score); }).length, nLow = Ls.filter(function (m) { var o = E.idx(m.oppRank); return o != null && o < cur; }).length;
+      return stk.n + " défaites de suite" + (nT >= 2 ? ", dont " + nT + " au tie-break ou au 3e set : on coupe la série sur les fins de set." : nLow >= 2 ? ", dont " + nLow + " contre moins bien classé : on coupe la série en jouant simple." : " : on coupe la série, un match à la fois.");
+    }
+    if (idle >= 30) { var wk = Math.round(idle / 7); return plural(wk, "semaine") + " sans match : " + (thr ? "il te manque " + plural(-p.margin, "point") + " pour rester " + lab(cur) + "." : "ton niveau se lit sur des matchs anciens, on reprend en douceur."); }
+    if (lvl != null && lvl > cur) return up ? (thr ? "Tu joues au niveau " + lab(lvl) + ", mais il te manque " + plural(-p.margin, "point") + " pour rester " + lab(cur) + "." : "Tu joues au niveau " + lab(lvl) + " et ta forme monte : la montée approche.") : dn ? "Tu joues au niveau " + lab(lvl) + ", mais ta forme baisse en ce moment." : "Tu joues au niveau " + lab(lvl) + " : ton classement devrait suivre.";
+    if (lvl != null && lvl < cur) return up ? "Tes résultats sont un cran sous ton " + lab(cur) + ", mais ta forme remonte." : "Tes résultats sont un cran sous ton " + lab(cur) + " : attention au maintien.";
+    if (lvl != null) return up ? "Ton niveau colle à ton classement, et ta forme monte." : dn ? "Ton niveau colle à ton classement, mais ta forme baisse." : "Tes résultats collent à ton classement.";
+    return "";
   }
   // 3.33 : le point du jour : un titre, 3 lignes, et le point complet en fiche (niveau, montée, maintien, forme)
   function pointDuJour(c) {
@@ -17215,10 +17243,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cell = function (svg, k, a) { return a.charAt(0) === "!" ? '<button class="cr3-c" data-a="sheet" data-k="' + a.slice(1) + '">' + svg + "<b>" + k + "</b></button>" : '<a class="cr3-c" href="#/' + a + '">' + svg + "<b>" + k + "</b></a>"; };
     // Une phrase tirée des 3 anneaux : niveau joué vs classement, puis forme vs saison
     var up = pf > pv + .1, dn = pf < pv - .1, say;
-    if (lvl != null && lvl > cur) say = up ? "Tu joues au niveau " + lab(lvl) + " et ta forme monte : la montée approche." : dn ? "Tu joues au niveau " + lab(lvl) + ", mais ta forme baisse en ce moment." : "Tu joues au niveau " + lab(lvl) + " : ton classement devrait suivre.";
-    else if (lvl != null && lvl < cur) say = up ? "Tes résultats sont un cran sous ton " + lab(cur) + ", mais ta forme remonte." : "Tes résultats sont un cran sous ton " + lab(cur) + " : attention au maintien.";
-    else if (lvl != null) say = up ? "Ton niveau colle à ton classement, et ta forme monte." : dn ? "Ton niveau colle à ton classement, mais ta forme baisse." : "Tes résultats collent à ton classement.";
-    else say = "Tu gagnes " + Math.round(pv * 100) + " % de tes matchs sur 12 mois" + (up ? ", et plus encore en ce moment." : dn ? ", un peu moins en ce moment." : ".");
+    say = ringSay(c, lvl, cur, up, dn) || "Tu gagnes " + Math.round(pv * 100) + " % de tes matchs sur 12 mois" + (up ? ", et plus encore en ce moment." : dn ? ", un peu moins en ce moment." : ".");
     // 4.19.0 (Yann, 26/11) : anneaux un peu plus petits (92 → 84) et sans séparateurs, pour plus d'air entre eux
     var go = !UI.cr3Go; UI.cr3Go = 1; // 3.57 (Yann) : les anneaux se remplissent, une fois par ouverture de l'appli
     // 4.3 : le projecteur de l'arrivée se pose sur l'anneau qui porte la bonne nouvelle (même calcul que la phrase)
@@ -21124,8 +21149,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var B = pauseBack(); if (B && B.wk === 0 && -dGap(B.b.d) < 3) return obAce("joie", "<b>Content de te revoir !</b> On y va en douceur : cette semaine, deux séances et pas de match.");
     return "";
   }
-  DET.pause = function () {
-    var p = UI.pzDraft || (UI.pzDraft = { why: (S.pause && S.pause.why) || "", len: "0", until: "" }); // 4.28.1 (Yann) : aucun motif choisi d'avance
+  DET.pause = function (v) {
+    var p = UI.pzDraft || (UI.pzDraft = { why: (S.pause && S.pause.why) || v || "", len: "0", until: "" }); // 4.28.1 (Yann) : aucun motif choisi d'avance (4.117 : « Je me suis blessé » après un abandon le choisit)
     var chip = function (k, v, l, on) { return '<button class="' + (on ? "on" : "") + '" data-a="pzSet" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + !!on + '">' + l + "</button>"; };
     var c = ctx(), pr = c.proj, mt = "";
     try { if (pr && pr.status !== "top" && c.cur > 0) mt = pr.kept ? "Ton maintien à " + obRk(effRank()) + " est protégé : ta pause n'y change rien." : pr.margin >= 0 ? "Ton maintien à " + obRk(effRank()) + " est déjà assuré pour la sortie du " + esc(fdate(pr.release).replace(/\.$/, "")) + ". Ta pause n'y change rien." : "Attention : ton maintien à " + obRk(effRank()) + " n'est pas encore assuré pour la sortie du " + esc(fdate(pr.release).replace(/\.$/, "")) + "."; } catch (e) {}
@@ -26874,6 +26899,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     scoreClear: function () { if ((UI.draft.sets || []).length && !askOk("Effacer tout le score de ce match ?")) return; UI.draft.sets = []; UI.draft.score = ""; UI.scoreEdit = null; UI.stb = false; render(); },
     scoreOpen: function () { UI.scoreOpen = true; render(); },
     fcAn: function () { UI.fcAn = !UI.fcAn; render(); },
+    abOk: function (el) { S.abOk = (S.abOk || []).concat([el.dataset.v]).slice(-20); save(); render(); },
     annEdit: function () { UI.annEdit = true; render(); setTimeout(function () { var h = [].filter.call(document.querySelectorAll(".screen h2"), function (x) { return /annotations/.test(x.textContent); })[0]; if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); },
     mEdit: function () { UI.mEdit = true; render(); setTimeout(function () { var h = document.querySelector(".screen h2"); if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); },
     scoreStb: function (el) { UI.stb = el.dataset.v === "1"; render(); },
