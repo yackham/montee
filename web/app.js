@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.133.0",
+    VERSION: "4.134.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2087,7 +2087,7 @@
     return '<a class="ob-ev evr evl-w" href="' + z.href + '"><span class="ob-d wt" aria-hidden="true">' + WT_IC + '</span><span class="grow"><b>' + esc(nm || z.title) + "</b><small>" + esc(ar ? "Poule pas encore reçue" : nm ? z.title : "") + "</small></span>" + OB_NX + "</a>"; }
   var FR_LIST = true; // 4.36
   var FR_TICKETS = true; // 3.57 : « Ce qui arrive » en billets de convocation, prêt mais en attente de l'avis de Yann (true pour l'activer)
-  function friseHtml() {
+  function friseHtml(back) {
     var L = friseItems(); if (!L.length) return "";
     // 4.4.3 (Yann, A6) : la frise commence par un vrai rendez-vous ; un badge presque obtenu passe en fin de frise (« Presque »)
     var bdL = L.filter(function (z) { return z.bd; }); if (bdL.length && bdL.length < L.length) L = L.filter(function (z) { return !z.bd; }).concat(bdL.map(function (z) { return Object.assign({}, z, { late: 1 }); }));
@@ -2123,6 +2123,12 @@
         (bot ? '<span class="ft-perf"></span><span class="ft-bot">' + bot + "</span>" : "") + "</span></a>";
     };
     // 4.41 (Yann, 28/11) : les 3 prochains rendez-vous en lignes (comme Ta saison) et « Tout voir » qui ouvre Ta saison
+    // 4.134.0 (Yann, 8/12, flux « Ton accueil, à ta façon » validé) : « Ce qui arrive » retirée revient seule, en bref, la veille et le jour d'un rendez-vous (homeBack)
+    if (back) {
+      var B1 = L.filter(function (z) { return !z.bd && !z.todo && !z.rel && z.d && dGap(z.d) >= 0 && dGap(z.d) <= 1; })[0]; if (!B1) return "";
+      var tg = '<span class="fr-back">' + (dGap(B1.d) ? "revenu pour demain" : "revenu pour aujourd'hui") + "</span>";
+      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b>' + tg + '</div><div class="card ob-cl evl">' + (function () { evMo = 1; try { return evFromFrise(B1); } finally { evMo = 0; } })() + "</div></div>";
+    }
     if (FR_LIST) {
       var R = evRelItem(), W = L.filter(function (z) { return z.todo; }), D = L.filter(function (z) { return !z.bd && !z.todo; }).slice(0, 3);
       var wtA = W.length ? '<div class="evl-wt">En attente</div>' + W.map(wtRowHtml).join("") : ""; // sans nombre à droite (Yann, 6/12)
@@ -6830,7 +6836,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (cp) L.push({ k: "cap", f: "fo", ic: '<path d="M4 19h5v-5h5V9h6"/><path d="M17 6l3 3-3 3"/>', big: String(cp.n), u: cp.n > 1 ? "victoires" : "victoire", t: "Ton plan pour " + lab(cp.tgt),
       s: !isSup() && cp.n >= 2 ? "la 1re étape est offerte" : "qui viser, et quand" });
     if (!rtOf() && freshStart()) L.push({ k: "rt", f: "bl", ic: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>', big: "15", u: "s", t: "Ta routine", s: "entre les points, avec Ace" });
+    // 4.134.0 (Yann, 8/12, flux « Ton accueil, à ta façon » validé) : ranger son accueil dès le 1er jour (retour forum : « une vue sommaire, puis on choisit ce qu'on ajoute »)
+    L.push({ k: "acc", f: "fo", ic: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', big: "2", u: "gestes", t: "Ton accueil, à ta façon", s: "retirer ou déplacer une carte" });
     return L;
+  }
+  // 4.134.0 (Yann, 8/12, flux « Ton accueil, à ta façon » validé) : une section retirée de l'accueil revient seule quand elle compte, sans rien remettre dans tes réglages :
+  // « Ce qui arrive » la veille et le jour d'un rendez-vous (1 seul, en bref), « Ton classement » dans les 7 jours avant une sortie
+  function homeBack(c, hero0) {
+    if (UI.edm || SK) return ""; var hid = prefsOf("home").hidden, out = "";
+    if (hid.indexOf("u:arrive") >= 0) try { out += friseHtml(1); } catch (e) {}
+    var rl = c && c.proj && c.proj.release, g = rl ? dGap(E.iso(rl instanceof Date ? rl : E.parseDate(rl))) : null;
+    if (hid.indexOf("u:classement") >= 0 && hero0 && g != null && g >= 0 && g <= 7) out += '<div class="fr"><div class="fr-t"><b>Ton classement</b><span class="fr-back">revenu pour la sortie</span></div></div>' + hero0;
+    return out;
   }
   function fpasOn() { return !!(S.arrSeen && !S.demo && dGap(S.arrSeen) > -7 && S.matches.length); }
   function fpasHtml(c) {
@@ -6992,7 +7009,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hero0 = heroHtml(c), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
-      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
+      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
@@ -7146,9 +7163,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (SK) { // 4.17 (Yann) : sur son profil, seulement le suivi des points (son classement, son temps de match, ses points à défendre)
       var kB = { tiles: 1, week: 1, defendAl: 1, drops: 1 }; Object.keys(B).forEach(function (k) { if (!kB[k]) B[k] = ""; }); X = {};
       s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
-    } else if (fr1) s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3"[^>]*>[^<]*<\/a>/, "");
+    } else if (fr1) s += homeLayout(B, X); // 4.134.0 (Yann, 8/12, flux « Ton accueil, à ta façon » validé) : « Modifier l'accueil » dès le 1er jour
     else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd ? "<!--U:semaine-->" + B.weekEnd + "<!--/U-->" : "") + '<a class="linkbtn perso-btn3"');
-    if (!SK && !fr1) s = homeUnits(s);
+    if (!SK) s = homeUnits(s);
     if (UI.edm === "home") return s + "</div>";
     s += '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>';
     return s + "</div>" + tabbar("home");
@@ -12530,15 +12547,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function edmUnit(pg, k, h, auto) {
     var nm = edmName(pg, k), sub = pg === "home" && EDM_SEC[k] ? EDM_SEC[k][1] : "";
     return '<div class="edm-u" data-u="' + esc(k) + '"><button class="edm-min" data-a="edmHide" data-p="' + pg + '" data-v="' + esc(k) + '" aria-label="Retirer ' + esc(nm) + '">−</button>' +
-      '<div class="edm-hd"><span><b>' + esc(nm) + "</b>" + (auto ? '<span class="edm-auto">quand il y a du neuf</span>' : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + '</span><span class="edm-h" role="button" aria-label="Glisser pour déplacer ' + esc(nm) + '">' + EDM_H + "</span></div>" +
+      '<div class="edm-hd"><span><b>' + esc(nm) + "</b>" + (auto ? '<span class="edm-auto">quand il y a du neuf</span>' : "") + (sub ? "<small>" + esc(sub) + "</small>" : "") + (EDM_BACK[k] && pg === "home" ? '<span class="edm-back">' + EDM_BACK[k] + "</span>" : "") + '</span><span class="edm-h" role="button" aria-label="Glisser pour déplacer ' + esc(nm) + '">' + EDM_H + "</span></div>" +
       '<div class="edm-in" inert>' + h + "</div></div>";
   }
+  // 4.134.0 (Yann, 8/12) : ce qui revient seul quand on retire une section essentielle (homeBack)
+  var EDM_BACK = { arrive: "Retirée, elle revient seule la veille d'un match ou d'un tournoi.", classement: "Retirée, elle revient seule la semaine d'une sortie." };
   function edmAdd(pg) {
     var pr = prefsOf(pg), hid = pr.hidden.filter(function (k) { return k.indexOf("u:") === 0 ? !!EDM_SEC[k.slice(2)] : EDM_ALERTS.indexOf(k) < 0 && k !== "tiles" && k !== "plan" && BLOCKS[pg].some(function (x) { return x[0] === k; }); });
     var rows = hid.map(function (k) { var kk = k.replace(/^u:/, ""), nm = k.indexOf("u:") === 0 ? EDM_SEC[kk][0] : edmName(pg, k), d = k.indexOf("u:") === 0 ? EDM_SEC[kk][1] : EDM_DESC[k] || "";
       return '<button class="edm-add" data-a="edmShow" data-p="' + pg + '" data-v="' + esc(k) + '"><span class="edm-min edm-plus" aria-hidden="true">+</span><span><b>' + esc(nm) + "</b>" + (d ? "<small>" + esc(d) + "</small>" : "") + "</span></button>"; }).join("");
     var al = pg === "home" ? '<div class="card edm-al"><span><b>Alertes du moment</b><small>Cordage, synchro Ten\'Up, victoires qui sortent : seulement quand il y a quelque chose à te dire</small></span><input type="checkbox" role="switch" data-a="edmAlerts"' + (EDM_ALERTS.every(function (k) { return pr.hidden.indexOf(k) < 0; }) ? " checked" : "") + ' aria-label="Alertes du moment"></div>' : "";
-    return '<div class="edm-div">À ajouter</div>' + (rows ? '<div class="card edm-adds">' + rows + "</div>" : '<p class="small edm-none">Tout est déjà affiché. Touche « − » sur une carte pour la retirer.</p>') + al +
+    // 4.134.0 (Yann, 8/12) (« si tu retires quelque chose, faut que ça aille dans une liste de trucs retirés ») : la liste dit ce qu'elle est
+    return '<div class="edm-div">Tes cartes retirées</div>' + (rows ? '<div class="card edm-adds">' + rows + '</div><p class="small edm-none">Touche + pour la remettre.' + (pg === "home" ? " Aussi dans Réglages, Personnaliser l'accueil." : "") + "</p>" : '<p class="small edm-none">Aucune pour l\'instant. Touche « − » sur une carte pour la retirer.</p>') + al +
       '<p class="edm-reset"><button class="linkbtn" data-a="persoReset" data-p="' + pg + '">Revenir à l\'affichage d\'origine</button></p>';
   }
   // L'accueil : chaque section (<!--U:k-->…<!--/U-->) se range dans l'ordre choisi ; en mode édition, elle devient une carte à retirer ou glisser
@@ -12555,7 +12575,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     L.sort(function (p, q) { return ord.indexOf(p.k) - ord.indexOf(q.k); });
     if (UI.edm !== "home") return s.slice(0, a) + pre + L.map(function (u) { return u.h + u.x; }).join("") + tail + s.slice(b);
     var head = s.slice(0, a).replace('<div class="screen has-tabs">', '<div class="screen edm-scr">');
-    return head + '<div class="edm-pill">' + svg('<path d="M7 11V8a5 5 0 0110 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/>', 2.2) + "Tes anneaux et Ace restent en haut</div>" +
+    return head + '<div class="card edm-intro"><b>Ton accueil, à ta façon</b><span class="small">Touche − pour retirer une carte, glisse ≡ pour changer l\'ordre. Rien n\'est perdu : ce que tu retires se remet d\'un geste, en bas.</span></div>' + '<div class="edm-pill">' + svg('<path d="M7 11V8a5 5 0 0110 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/>', 2.2) + "Tes anneaux et Ace restent en haut</div>" +
       '<div class="edm-div">Glisse ≡ pour déplacer · − pour retirer</div><div class="edm-list" data-edm="home">' + L.map(function (u) { return edmUnit("home", u.k, u.h, !EDM_SEC[u.k]); }).join("") + "</div>" + edmAdd("home") + edmBar("home");
   }
   // Glisser une carte (≡) : la carte suit le doigt, les autres s'écartent ; l'ordre est gardé au lâcher
@@ -28276,7 +28296,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // « Voir ce qui sort à chaque sortie » : droit sur la courbe Points à défendre (dépliée si besoin)
     defTgt: function (el) { UI.defTgt = el.dataset.v === "1"; UI.d3Gen = (UI.d3Gen || 0) + 1; render(); }, // l'animation des barres en cours s'arrête : la mise à jour sur place pose les nouvelles hauteurs
     fpasGo: function (el) { var k = el.dataset.k; S.fpas = S.fpas || {}; S.fpas[k] = 1; save(); haptic("light");
-      if (k === "def") { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); } else if (k === "sai") go("palmares"); else if (k === "cap") { if (isSup()) go("objectif"); else { UI.sheet = { k: "plusPrev", v: "cap" }; render(); } } else if (k === "rt") askGo(CX_EX.routine); },
+      if (k === "def") { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); } else if (k === "sai") go("palmares"); else if (k === "cap") { if (isSup()) go("objectif"); else { UI.sheet = { k: "plusPrev", v: "cap" }; render(); } } else if (k === "rt") askGo(CX_EX.routine); else if (k === "acc") go("perso/home"); },
     goDefend: function () { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); },
     sheetGo: function (el) { UI.sheet = null; go(el.dataset.v); },
     sheetDefend: function (el) { UI.sheet = { k: "defend", v: el.dataset.v, back: "defendH" }; render(); },
