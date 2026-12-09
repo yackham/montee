@@ -23,7 +23,7 @@ test("4.146.4 : « Ton mois avec Montée+ » = points + bonus championnat (winWe
   assert.match(src, /function winWeight\(c, id, cm, chB\)/);
   assert.match(src, /var wW = winWeight\(c, bw\.id\); if \(wW\) cm\[bw\.id\] = wW;/);
 });
-test("4.146.4 : la bulle d'Ace « on le prépare ? » ouvre la préparation du match (plOpen), et dit « demain »", () => {
-  assert.match(src, /a: plN && !plU\.length && plN\.tid \? "plOpen"/);
+test("4.146.4 : la bulle d'Ace « on le prépare ? » ouvre la préparation du match avec Ace (vs:), et dit « demain »", () => {
+  assert.match(src, /v: plQ \|\| "poule:" \+ t\.id/);
   assert.match(src, /var dayW = function \(d\) \{ return d === t0 \? "aujourd'hui" : dGap\(d\) === 1 \? "demain"/);
 });
