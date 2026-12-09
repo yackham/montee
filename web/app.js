@@ -22445,8 +22445,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
     if (d.lock) return '<div class="sheet-bg"></div><div class="sheet big sh-lock" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + "</div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>";
-    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head' + (d.ic ? " sh-hic" : "") + '">' + (d.ic || "") + "<b>" + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
-      (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head' + (d.ic ? " sh-hic" : "") + '">' + (d.ic ? d.ic + '<span class="sh-tt"><b>' + esc(d.title) + "</b>" + (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + "</span>" : "<b>" + esc(d.title) + "</b>") + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
+      (d.sub && !d.ic ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
   }
   // Plafond : jusqu'où tu bats régulièrement
   // 3.37 : ton plafond lu en constats courts (titre, point faible, contre-perfs, ton classement, mieux classés, point fort)
