@@ -13804,7 +13804,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.142 (Yann, 9/12 : « ça peut aussi être intégré dans des questions auxquelles Ace peut répondre ») : Ace répond sur le cordage,
   // avec les mêmes repères que le check-up (cordCheck, CC_FAM, MONO_T). Avant, « ma balle sort trop » partait sur les points qui sortent.
-  var CORD_ASK = / (tension|tendre|tends|tendu|retendre|kg|mono|monofilament|multi|multifilament|hybride|boyau|polyester|poly|cordage|corder|tamis|coude|elbow)( |$)| balles? (sort|sortent|part|partent)/;
+  var CORD_ASK = / (tension|tendre|tends|tendu|retendre|mono|monofilament|multi|multifilament|hybride|boyau|polyester|poly|cordage|corder|tamis|coude|elbow)( |$)| balles? (sort|sortent|part|partent)/;
   function cordAsk(n) {
     var R = bag(), r = R[0] || null, st = r ? racketStatus(r) : null, mono = st && st.type === "mono", t = r && r.tension, c = r && r.cc ? cordCheck(r, r.cc.a) : null, A = [], XH = "", F = [], rows = [];
     var dead = mono && st.known && st.min >= MONO_MAX;
@@ -13817,7 +13817,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push("<b>Ton bras d'abord : une douleur qui dure, c'est un médecin.</b> Côté matos, on enlève de la raideur : " + (mono ? "un mono souple ou un hybride (mono en montants, multi en travers), 1 à 2 kg plus bas." : "1 à 2 kg de moins au prochain cordage.") + (dead ? " Et ton mono, mort depuis " + fmtHours(st.min - MONO_MAX) + ", tape plus fort qu'un neuf." : ""));
     } else if (/ (tamis|raquette) /.test(n) && !/ (tension|cordage|mono|multi) /.test(n)) {
       A.push("<b>Plus le tamis est petit et la raquette lourde, plus il faut centrer.</b> Un 98 de plus de 300 g est pensé pour les joueurs confirmés ; un 100 autour de 300 g pardonne plus. Pas besoin d'en changer demain : garde l'idée pour ton prochain achat, et si tu hésites, demande à Yann.");
-    } else if (/ (mono|monofilament|multi|multifilament|hybride|boyau|polyester|poly) /.test(n) && !/ (tension|tendre|tends|tendu|retendre|kg) /.test(n)) {
+    } else if (/ (mono|monofilament|multi|multifilament|hybride|boyau|polyester|poly) /.test(n) && !/ (tension|tendre|tends|tendu|retendre) /.test(n)) {
       A.push("<b>Ça dépend de ton jeu et de ton bras.</b> Mono d'effet : pour les gros lifteurs qui recordent souvent. Mono souple : le contrôle en moins raide, idéal à plat. Hybride : l'accroche du mono, le confort du multi. Multi : le plus doux, pour les jeunes, les bras fragiles et les raquettes de moins de 300 g.");
     } else {
       A.push("<b>Un mono se pose entre 20 et 22 kg</b>, 3 à 5 kg sous un multi parce qu'il est bien plus raide. Tendre plus ne donne pas plus de contrôle avec un mono : ça durcit le cordage et charge le coude." + (mono && t > MONO_T[1] ? " Toi, à " + fmtT(t) + " kg, tu es au-dessus." : "") + " En full mono très lifté, des travers 1 à 2 kg plus bas aident l'effet.");
@@ -23390,7 +23390,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function ccBreaks12(r) { var lim = E.iso(new Date(today().getTime() - 365 * 864e5)); return (r.breaks || []).filter(function (b) { return b.date >= lim; }).length; }
   // mono souple ou raide, deviné d'après le nom (sinon il répond)
   function monoKind(name) { var n = String(name || "").toLowerCase(); if (!n) return null; if (/soft|element|poly ?tour ?pro|razor/.test(n)) return 1; if (/a5|confidential|hyper|rpm|ghost|tour ?bite|lynx|4g|black ?code|cyclone|sonic|alu|hurricane|ice ?code|signum|outlast/.test(n)) return 0; return null; }
-  function ccJeune() { var k = kidCur && kidCur(), age = (k && k.age) || tuMe().age; return !!k || (age && age < 16) ? (age || null) || true : false; }
+  function ccJeune() { var k = kidCur && kidCur(), age = (k && k.age) || tuMe().age; return age ? (age <= 13 ? age : false) : !!k; } // 13 ans et moins : repère des fabricants (DET.cordWhy)
   function ccRank() { return S.profile.rank || effRank() || ""; }
   function ccRk() { var i = E.idx(ccRank()); return i == null ? -1 : i; }
   // les réponses d'avant la v2 (faute : filet / long / ni l'un ni l'autre) restent lisibles
@@ -23507,10 +23507,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ccYannCard(id) { return '<div class="card as-c cc-ya"><b class="mt-h">Une question sur ton cordage ?</b><p>Yann, qui a créé Montée, est un passionné de matos : raquettes, cordages, il en connaît un rayon. Il a à cœur d\'aider chacun à trouver son graal, et il te répond lui-même.</p><a class="btn balle cc-mail" href="#/cordcheck/' + esc(id) + '/mail">' + I.mail + " Écrire à Yann</a></div>"; }
   // Ce que Montée joint au message : tout ce qu'elle sait, pour qu'il n'ait rien à retaper
-  function ccFacts(r) {
-    var st = racketStatus(r), rate = racketRate(r), nb = ccBreaks12(r), a = r.cc ? ccAns(r.cc.a) : {}, F = [], me = tuMe(), jeune = ccJeune();
+  function ccFacts(r, known) { // known : seulement ce que Montée sait déjà (l'écran des questions), sans les réponses
+    var st = racketStatus(r), rate = racketRate(r), nb = ccBreaks12(r), a = r.cc && !known ? ccAns(r.cc.a) : {}, F = [], me = tuMe(), jeune = ccJeune();
     var mk = a.mt != null && a.mt < 2 ? a.mt : st.type === "mono" ? monoKind(r.string) : null, ba = (r.breaks || []).filter(function (b) { return b.min > 0; });
-    F.push(["Toi", [ccRank() || "", me.age ? me.age + " ans" : jeune && jeune !== true ? jeune + " ans" : ""].filter(Boolean).join(" · ") || "—"]);
+    if (known) { if (ccRank()) F.push(["Ton classement", ccRank()]); }
+    else F.push(["Toi", [ccRank() || "", me.age ? me.age + " ans" : jeune && jeune !== true ? jeune + " ans" : ""].filter(Boolean).join(" · ") || "—"]);
     if (a.tamis != null || a.poids != null) F.push(["Raquette", [a.tamis != null ? "Tamis " + ["95 à 97", "98", "100", "102 et plus"][a.tamis] : "", a.poids != null ? ["moins de 285 g", "285 à 300 g", "plus de 300 g"][a.poids] : ""].filter(Boolean).join(" · ")]);
     F.push(["Cordage", [(mk === 0 ? "Mono raide" : mk === 1 ? "Mono souple" : "") + (mk != null && r.string ? " · " : "") + (r.string || (mk == null ? typeLabel(st.type) : "")), fmtTension(r)].filter(Boolean).join(" · ") || "à renseigner"]);
     if (st.known) F.push(["Depuis le cordage", fmtHours(st.min) + " de jeu"]);
@@ -23538,10 +23539,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var A = UI.cc.a, st = racketStatus(r), rate = racketRate(r), nb = ccBreaks12(r), ba = (r.breaks || []).filter(function (b) { return b.min > 0; }), Qs = CC_Q.filter(function (x) { return !x[5] || x[5] === st.type; });
       var s = '<div class="screen">' + topbar("Check-up matériel", r.name);
       s += '<div class="ff-ace cc-ace">' + coBall("cc:" + id, "repos", "sm") + "<span>Je connais ta raquette et ton classement. Il me manque " + Qs.length + " réponses, une minute.</span></div>";
-      s += '<div class="card cc-k"><b class="mt-h">Ce que je sais déjà</b>' + [["Ton classement", ccRank() ? rkTag(ccRank()) : "", 1], ["Cordage", [r.string || typeLabel(st.type), fmtTension(r)].filter(Boolean).join(" · ") || "à renseigner"],
-        ["Depuis le cordage", st.known ? fmtHours(st.min) + " de jeu" : ""],
-        ["Ton rythme", rate >= 20 ? "≈ " + fmtDur(Math.round(rate / 15) * 15) + " par semaine" : "peu jouée ces 2 derniers mois"],
-        ["Casses", nb ? plural(nb, "casse") + " en 12 mois" + (ba.length ? ", vers " + fmtHours(ba.reduce(function (x, b) { return x + b.min; }, 0) / ba.length) : "") : "aucune en 12 mois"]].filter(function (x) { return x[1]; }).map(function (x) { return '<span class="rf-kv"><span>' + x[0] + "</span><b>" + (x[2] ? x[1] : esc(x[1])) + "</b></span>"; }).join("") + "</div>";
+      s += '<div class="card cc-k"><b class="mt-h">Ce que je sais déjà</b>' + ccFacts(r, true).map(function (x) { return '<span class="rf-kv"><span>' + esc(x[0]) + "</span><b>" + (x[0] === "Ton classement" ? rkTag(x[1]) : esc(x[1])) + "</b></span>"; }).join("") + "</div>";
       var qn = 0, blk = function (g, h) { return '<div class="card cc-q"><b class="mt-h">' + h + "</b>" + Qs.filter(function (x) { return x[4] === g; }).map(function (x) {
         return '<div class="cc-qi"><b>' + (++qn) + ". " + x[1] + (x[3] ? "<small>" + x[3] + "</small>" : "") + '</b><div class="chips">' + x[2].map(function (o, j) { var on = A[x[0]] === j; return '<button class="chip' + (on ? " on" : "") + '" data-a="ccA" data-k="' + x[0] + '" data-v="' + j + '" aria-pressed="' + on + '">' + esc(o) + "</button>"; }).join("") + "</div></div>";
       }).join("") + "</div>"; };
@@ -23561,7 +23559,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var recL = (recF ? CC_FAM[recF].n : curL.split(" · ")[0]) + (c.m != null ? " · " + (c.x !== c.m ? fmtT(c.m) + " / " + fmtT(c.x) : fmtT(c.m)) + " kg" : "");
       s2 += '<div class="cc-tw"><div><small>Aujourd\'hui</small><b>' + esc(curL) + "</b>" + (c.dead ? '<span class="cc-pill" style="--c:var(--terre)">mort depuis ' + fmtHours(racketStatus(r).min - MONO_MAX) + "</span>" : "") + '</div><span aria-hidden="true">→</span><div><small>Pour toi</small><b>' + esc(recL) + '</b><span class="cc-pill" style="--c:var(--gazon)">' + (c.fam && c.fam !== c.curFam ? "au prochain cordage" : "neuf") + "</span></div></div></div>";
     }
-    if (c.plan.length) s2 += '<div class="card cc-pl"><span class="rf-h"><b class="mt-h">Ton plan, une chose à la fois</b><span class="small">' + esc([ccRank(), racketRate(r) >= 20 ? fmtDur(Math.round(racketRate(r) / 15) * 15) + " par semaine" : ""].filter(Boolean).join(" · ")) + "</span></span>" +
+    if (c.plan.length) s2 += '<div class="card cc-pl"><b class="mt-h">Ton plan, une chose à la fois</b>' +
       c.plan.map(function (p, i) { return '<div class="cc-st' + (i ? "" : " on") + '"><span>' + (i + 1) + "</span><span><small>" + esc(p.w) + "</small><b>" + esc(p.t) + "</b><em>" + esc(p.d) + "</em></span></div>"; }).join("") +
       (c.plan.length > 1 ? '<p class="cc-pw"><b>Pourquoi une à la fois :</b> si tu changes tout d\'un coup, tu ne sauras jamais ce qui a marché. Après chaque étape, dis-moi ton ressenti.</p>' : "") + "</div>";
     var fams = ["souple", "effet", "hybride", "multi"], rec = c.fam, alt = rec === "souple" ? "hybride" : null;
