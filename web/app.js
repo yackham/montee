@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.146.3",
+    VERSION: "4.147.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6321,36 +6321,45 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.106.2 (Yann, 6/12 : « c'est con de devoir scroller pour avoir accès au bouton voir la poule ») : actions fixées en bas de la feuille,
   // le score en grand, puis Préparer le match et Voir la poule côte à côte (maquette A)
   // Icônes (Yann, 6/12) : crayon pour le score, cible pour préparer, œil pour la poule
-  function pmDock(x, scB) { var pr = x.tid ? '<button class="btn soft" data-a="plOpen" data-v="' + esc(x.tid) + '">' + P_TARGET + "Préparer le match</button>" : "";
-    return '<div class="sh-dock">' + scB.replace(/(<button[^>]*>)/, "$1" + PEN_IC) + '<div class="pm-two">' + pr + '<button class="btn soft" data-a="pmPool">' + svg(TZ_IC.eye, 2.2) + "Voir la poule</button></div></div>"; }
+  // 4.147.0 (Yann, 9/12) : une seule action principale, qui dépend du moment. Avant le match : « Préparer le match » (accent),
+  // « Voir la poule » neutre, « Déjà joué ? » en lien. Heure passée : « Saisir le score » remonte en principal, « Préparer » disparaît.
+  // L'heure du match est passée (le jour même : à partir de l'heure prévue, ou toute la journée si l'heure n'est pas fixée)
+  function pmPast(x) { if (!x || !x.day) return false; var g = dGap(x.day); if (g < 0) return true; if (g > 0) return false;
+    var m = /^(\d{1,2})[:h](\d{2})?/.exec(x.time || ""), n = new Date(); return !m || n.getHours() * 60 + n.getMinutes() >= +m[1] * 60 + +(m[2] || 0); }
+  function pmDock(x, sc, past) {
+    var pool = '<button class="btn soft" data-a="pmPool">' + svg(TZ_IC.eye, 2.2) + "Voir la poule</button>";
+    if (past) return '<div class="sh-dock">' + sc("btn primary", "Saisir le score") + pool + "</div>";
+    var pr = x.tid ? '<button class="btn primary" data-a="plOpen" data-v="' + esc(x.tid) + '">' + P_TARGET + "Préparer le match</button>" : "";
+    return '<div class="sh-dock">' + pr + pool + sc("linkbtn lk-ic", "Déjà joué ? Saisir le score") + "</div>";
+  }
   function hostLab(x) { return x && x.host === "me" ? "chez toi" : x && x.host === "him" ? "chez lui" : ""; }
   var HOME_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>';
   function plSchedSheet(t) {
     var x = t.pool[UI.plSched];
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="plSchedClose"></div><div class="sheet tq-sheet" role="dialog" aria-modal="true" aria-label="Programmer le match"><span class="sheet-grab"></span>' +
       tqHead("Programmer le match", trNm(x.name), "plSchedClose") +
-      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqWhenRow(t, x.day, x.time, 'id="ps-day"', 'id="ps-time"') + "</div>" +
+      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqWhenRow(t, x.day, x.time, 'id="ps-day"', 'id="ps-time"').replace(/<\/div>$/, x.day ? '<button class="tq-clr" data-a="plSchedClear" aria-label="Retirer la date">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.6) + "</button></div>" : "</div>") + "</div>" +
       '<span class="small">Montée te le rappelle la veille au soir' + (x.tid ? ", avec ton plan de jeu" : "") + ".</span>" +
-      '<button class="btn primary" data-a="plSchedSave">Enregistrer</button>' +
-      (x.day ? '<button class="linkbtn" data-a="plSchedClear" style="align-self:center">Retirer la date</button>' : "") +
-      '<button class="linkbtn" data-a="trSc" data-k="pool" data-i="' + UI.plSched + '" style="align-self:center">Déjà joué ? Saisir le résultat</button>' + "</div>"; // 4.105.0
+      // 4.147.0 (Yann : « deux liens l'un sous l'autre, ça prend de la place ») : « Retirer la date » devient la croix de la ligne Date et heure, un seul lien sous le bouton
+      '<button class="btn primary" data-a="plSchedSave">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4) + "Enregistrer</button>" +
+      '<button class="linkbtn lk-ic" data-a="trSc" data-k="pool" data-i="' + UI.plSched + '" style="align-self:center;margin-top:-6px">' + PEN_IC + "Déjà joué ? Saisir le résultat</button>" + "</div>"; // 4.105.0
   }
   // 4.105.0 (Yann : « cette entrée dans l'agenda devrait mener à une feuille de match ») : la feuille d'un match de poule.
   // Rien de neuf dedans : le gabarit des feuilles de saisie (tq-enc / tqRow), les chances et les points de la poule (trP, trGain),
   // le plan d'Ace de l'avant-match (mdPlan), « Ton résultat » (trSc) et sa fiche face-à-face (plOpen). La poule est juste derrière.
   function pmSheet(t) {
     var i = -1; (t.pool || []).forEach(function (y, j) { if (i < 0 && String(y.id) === String(UI.pmS.pid)) i = j; }); var x = (t.pool || [])[i]; if (!x) return "";
-    var nm = trNm(x.name), rk = rkShow(x, x.day), past = x.day && dGap(x.day) <= 0, wt = oppWait(x.tid), p = x.res || wt ? null : trP(x.rankNow || x.rank, x.tid, x.name), g = x.res ? 0 : trGain(x.rankNow || x.rank);
+    var nm = trNm(x.name), rk = rkShow(x, x.day), past = pmPast(x), wt = oppWait(x.tid), p = x.res || wt ? null : trP(x.rankNow || x.rank, x.tid, x.name), g = x.res ? 0 : trGain(x.rankNow || x.rank);
     var plan = x.res ? [] : mdPlan({ opp: nm, rank: x.rankNow || x.rank, oid: x.tid || null });
     var rows = tqRow("Quand", "<b>" + esc(trWhen(x)) + "</b>") + (hostLab(x) ? tqRow("Où", "<b>" + esc(cap1(hostLab(x))) + "</b>") : "") +
       (p != null ? tqRow("Tes chances", '<span class="obq-i">' + oddsBall(p / 100, 26) + "</span>") : "") + (g > 0 ? tqRow("Si tu gagnes", "<b>+" + g + " pts</b>") : "");
-    var scB = '<button class="btn ' + (past ? "primary" : "soft") + '" data-a="trSc" data-t="' + esc(t.id) + '" data-k="pool" data-i="' + i + '">' + (past ? "Saisir le score" : "Déjà joué ? Saisir le score") + "</button>";
+    var scB = function (cls, lab) { return '<button class="' + cls + '" data-a="trSc" data-t="' + esc(t.id) + '" data-k="pool" data-i="' + i + '">' + PEN_IC + lab + "</button>"; };
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="pmClose"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Ton match de poule"><span class="sheet-grab"></span>' +
       '<div class="sh-head tq-hd"><b>Contre ' + esc(nm) + '</b><button class="linkbtn tq-hm" data-a="plSched" data-t="' + esc(t.id) + '" data-i="' + i + '" aria-label="Changer le jour, l\'heure ou qui reçoit">' + PEN_IC + "Modifier</button></div>" +
       '<span class="tq-rs-who">' + (rk ? '<span class="rk-tag">' + esc(rk) + "</span> · " : "") + esc(t.name || "Ta poule") + "</span>" +
       '<div class="tq-enc">' + rows + "</div>" +
       (plan.length ? '<div class="tq-enc pm-plan"><span class="eyebrow">Ton plan en ' + plural(plan.length, "point", "points") + "</span>" + plan.map(function (z, j) { return '<div class="dx-pl' + (j ? "" : " f") + '"><i>' + (j + 1) + "</i><span><b>" + esc(z.t) + "</b>" + (z.s ? "<small>" + esc(z.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
-      pmDock(x, scB) + "</div>";
+      pmDock(x, scB, past) + "</div>";
   }
   // 4.22.0 (Yann) : « Ton résultat » : Victoire / Défaite puis le score set par set (facultatif), le même sélecteur que la saisie d'un match
   // 4.22.0 (Yann : « pas joli la restitution ») : le score fini se lit comme sur Ton chemin (tableau d'arbitre), un seul « Modifier »
@@ -23573,7 +23582,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="cc-fam"><div class="cc-fh"><b>' + f.n + "</b>" + (tag ? '<span class="cc-pill" style="--c:' + tc + '">' + tag + "</span>" : "") + "</div><p>" + esc(f.tx) + '</p><div class="cc-crs">' + crit("Bras", f.d[0]) + crit("Effet", f.d[1]) + crit("Tient sa tension", f.d[2]) + "</div>" +
       '<small class="cc-try">À essayer</small><div class="cc-refs">' + f.refs.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div></div>";
   }
-  function ccYannCard(id) { return '<div class="card as-c cc-ya"><b class="mt-h">Une question sur ton cordage ?</b><p>Yann, qui a créé Montée, est un passionné de matos : raquettes, cordages, il en connaît un rayon. Il a à cœur d\'aider chacun à trouver son graal, et il te répond lui-même.</p><a class="btn balle cc-mail" href="#/cordcheck/' + esc(id) + '/mail">' + I.mail + " Écrire à Yann</a></div>"; }
+  function ccYannCard(id) { return '<div class="card as-c cc-ya"><b class="mt-h">Une question sur ton cordage ?</b><p>Yann, qui a créé Montée, est un passionné de matos : raquettes, cordages, il en connaît un rayon. Il a à cœur d\'aider chacun à trouver son graal, et il te répond lui-même.</p><a class="btn soft cc-mail" href="#/cordcheck/' + esc(id) + '/mail">' + I.mail + " Écrire à Yann</a></div>"; }
   // Ce que Montée joint au message : tout ce qu'elle sait, pour qu'il n'ait rien à retaper
   function ccFacts(r, known) { // known : seulement ce que Montée sait déjà (l'écran des questions), sans les réponses
     var st = racketStatus(r), rate = racketRate(r), nb = ccBreaks12(r), a = r.cc && !known ? ccAns(r.cc.a) : {}, F = [], me = tuMe(), jeune = ccJeune();
@@ -24170,7 +24179,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="card pf-card">' + profIll(!!sent) + '<div class="ch-hd"><span class="eyebrow">Pour ton prof · ' + esc(P.mo) + "</span>" + chPlusTag() + "</div>" +
       '<b class="m2-t pf-t">' + esc(t) + '</b><span class="small">' + esc(sub) + "</span>" +
       (lock ? mpPill("prof") :
-        '<div class="pf-foot"><button class="linkbtn pf-lnk" data-a="sheet" data-k="prof" data-v="1">Aperçu</button><button class="btn primary small" data-a="profSend">' + (sent ? "Renvoyer " : "Envoyer ") + I.next + "</button></div>") + "</div>";
+        '<div class="pf-foot"><button class="linkbtn pf-lnk" data-a="sheet" data-k="prof" data-v="1">Aperçu</button><button class="btn soft small" data-a="profSend">' + (sent ? "Renvoyer " : "Envoyer ") + I.next + "</button></div>") + "</div>";
   }
   // texte seul, sans liens vers l'app (message pour le prof)
   function sharePlain(txt) {
@@ -26148,9 +26157,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var THEMES = [["auto", "Auto", "Lin le jour, Nuit le soir"], ["lin", "Lin", "Clair, le classique"], ["nuit", "Nuit", "Sombre"], ["terre", "Terre battue", "Fond d'argile ocre, vert profond", 1], ["dur", "Dur", "Bleu court sous les projecteurs", 1], ["gazon", "Gazon", "Blanc et gazon tondu", 1],
     ["indoor", "Indoor", "Bleu court couvert, lignes blanches", 1], ["moquette", "Moquette", "Moquette rouge brique de salle couverte", 1], ["nocturne", "Nocturne", "Ciel étoilé, lumière de projecteur", 1], ["retro", "Rétro", "Crème, bordeaux et vert sapin", 1],
     ["vert", "Vert Montée", "Vert sapin, cartes vert profond", 1], ["crep", "Crépuscule", "Violet et orange du soir", 1]];
-  var THEME_SW = { lin: ["#F2ECE1", "#FFFDF9", "#1F5C3F", "#D4E64A"], nuit: ["#17181C", "#2A2C34", "#6FC28F", "#D4E64A"], terre: ["#A44B25", "#F0D9C4", "#0B4D35", "#FFF4E8"], dur: ["#163C77", "#1F4785", "#D4E64A", "#1C4A8C"], gazon: ["#EFF4E8", "#FFFFFF", "#006633", "#0F4A28"],
-    indoor: ["#0A1736", "#1B3874", "#D4E64A", "#1A3576"], nocturne: ["#070A1C", "#151B44", "#E9F06A", "#1A1F48"], retro: ["#F1E7D2", "#FBF5E7", "#7B1E2C", "#7B1E2C"],
-    vert: ["#0D2218", "#1C4532", "#D4E64A", "#1F5C3F"], crep: ["#14182E", "#2A3056", "#D4E64A", "#232A52"], moquette: ["#5A1D19", "#7A3F3A", "#D4E64A", "#7A2620"] };
+  // 4.147.0 (Yann) : 3e couleur = l'accent des boutons principaux (--act), cartes de Terre en blanc cassé
+  var THEME_SW = { lin: ["#F2ECE1", "#FFFDF9", "#1F5C3F", "#D4E64A"], nuit: ["#17181C", "#2A2C34", "#86CFA0", "#D4E64A"], terre: ["#A44B25", "#FFFDFA", "#0B4D35", "#FFF4E8"], dur: ["#163C77", "#1F4785", "#9CCBFF", "#1C4A8C"], gazon: ["#EFF4E8", "#FFFFFF", "#54287F", "#0F4A28"],
+    indoor: ["#0A1736", "#1B3874", "#5FD3A8", "#1A3576"], nocturne: ["#070A1C", "#151B44", "#FFD27A", "#1A1F48"], retro: ["#F1E7D2", "#FBF5E7", "#7B1E2C", "#7B1E2C"],
+    vert: ["#0D2218", "#1C4532", "#C6E553", "#1F5C3F"], crep: ["#14182E", "#2A3056", "#FFB45C", "#232A52"], moquette: ["#5A1D19", "#7A3F3A", "#E9C46A", "#7A2620"] };
   // Thèmes Supporter : bâtis sur Nuit ou Lin, avec leurs propres couleurs (attribut data-skin)
   // 4.3 : Dur, Vert Montée et Crépuscule sont bâtis sur Nuit (cartes de la même teinte que le fond, jamais blanches)
   var SKIN_BASE = { indoor: "nuit", nocturne: "nuit", retro: "lin", dur: "nuit", vert: "nuit", crep: "nuit", moquette: "nuit" };
@@ -26787,6 +26797,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
       // 4.135 (8/12/2026, coordinateur) : 4.130 à 4.135 : Courbes compactes, carte du mois en carrousel, niveau plus juste, accueil à ta façon, audit par personas
       // 4.145 (9/12/2026, coordinateur, avant la prod) : 4.137 à 4.145 : partages nouvelle tenue + Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel avant la clôture
+      // 4.147 (Yann, 9/12/2026, maquettes et couleurs validées thème par thème) : la hiérarchie des boutons, un accent par thème
+      { hero: true, title: "Montée 4.147", head: "Un bouton, une action", bub: "Tu sais où toucher\u00a0!", text: "Sur chaque écran, l'action qui compte ressort à la couleur de ton thème. Le reste se fait discret." },
+      { tag: "Amélioré", tone: "bleu", title: "La bonne action au bon moment", text: "Avant ton match de poule, « Préparer le match » passe devant. L'heure passée, c'est « Saisir le score ». Les actions plus rares deviennent un simple lien, avec son icône." },
+      { tag: "Amélioré", tone: "bleu", title: "Une couleur par thème", text: "Chaque thème a son accent, choisi pour lui et bien lisible : vert sapin en Lin, vert sauge en Nuit, bleu ciel sur le Dur, ambre en Nocturne… Tu les vois dans Réglages › Apparence." },
       { hero: true, title: "Montée 4.145", head: "Tes plus belles images", bub: "On le fait savoir\u00a0?", text: "Des partages aux couleurs du court, que tu personnalises, Ace qui te souffle le bon moment pour partager, une mise à jour Ten'Up que tu suis étape par étape, et un check-up cordage bien plus fin." },
       { tag: "Nouveau", tone: "rose", title: "Tes partages, nouvelle tenue", vis: "sh145", text: "Badge, week-end du club, face-à-face, saison par équipes : chaque image prend la surface de ton court, avec Ace et les matchs qui comptent. « Personnaliser » : choisis le fond, garde ou retire Ace, les matchs, les chiffres." },
       { tag: "Nouveau", tone: "rose", title: "Ace te souffle le bon moment", vis: "pp145", text: "Nouveau badge ? Belle journée pour le club ? Ace te propose d'en faire une image, une fois, au bon moment. Une proposition par jour au plus, jamais par-dessus ce que tu fais." },
