@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.146.4",
+    VERSION: "4.147.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13199,6 +13199,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!window.Balle) return;
     UI.coPlayed = UI.coPlayed || {};
     try { aceOnce(root); } catch (e) {}
+    try { cxbAce(); } catch (e) {}
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
       var sz = +el.getAttribute("data-s") || (el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50), b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
@@ -13446,17 +13447,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (nx && g ? acRow({ l: "Une victoire rapporte", s: "dans ton bilan " + esc(nx.label), v: "+" + g, cl: "g", sheet: ["mmBilan", "up"] }) : "") +
       (!o.name ? "" : acRow(h ? { l: "Face-à-face", s: plural(h.ms.length, "match", "matchs") + ", " + (h.ms[0].result === "V" ? "gagné" : "perdu") + " le dernier" + (last ? " en " + last.getFullYear() : ""), v: h.v + "-" + h.d, cl: h.v > h.d ? "g" : h.v < h.d ? "r" : "", sheet: ["h2hm", o.key] } : { l: "Face-à-face", s: "première fois contre lui" })) +
       (pc != null ? '<span class="acd-f">La balle : tes chances, d\'après tes résultats contre les ' + esc(o.rank) + " et les siens</span>" : ""));
+    var XH0 = XH, B = null; // 4.147.0 : le brief d'avant-match (terrains, une chose à retenir), quand le match arrive et qu'on connaît le gars
+    if (o.d && o.name && dGap(o.d) >= 0) try { B = cxBrief(o, pc); o.one = B.one.t; o.oneB = 1; } catch (e) { B = null; }
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
     if (o.d && dGap(o.d) >= 0) try { o.e3 = cxEntryOf(o); } catch (e) {}
+    if (B && o.e3) try { // 4.147.0 : l'entrée de match, le plan B, la montre et les rappels reprennent les terrains du brief (une seule consigne partout)
+      var E3 = o.e3, t1 = B.tiles[0], t3 = B.tiles[2];
+      E3.w1 = { t: t1.t, s: t1.s }; E3.w2 = { t: "Même cible, même rythme.", s: "Tu changeras quand il t'aura montré qu'il l'a lue." }; E3.pb = { t: t3.t, s: t3.s };
+      E3.it[0] = cxIt("g", "Jeu 1", E3.w1.t, E3.w1.s); E3.it[1] = cxIt("g", "Jeu 2", E3.w2.t, E3.w2.s); E3.bad[0] = cxIt("r", "Mené de 3 jeux", E3.pb.t, E3.pb.s); E3.one = lc1(B.one.t); E3.brief = 1;
+    } catch (e) {}
     try { XH += cxMatchPlan(o, pc, h, f, wk, d, c); } catch (e) {} // 4.64.0 : un plan pour CE match (lui, l'heure, l'enjeu, ta tête), plus la même consigne pour tous
     if (o.e3) try { XH += cxEntry(o.e3); // 4.89.0 : match à venir, l'entrée écrite et les si-alors
       // 4.92.0 : une seule chose à retenir, le rappel au bon moment, et tout le plan replié (ce qui était dit avant passe dedans)
       var op = UI.cxFold === o.id, said = A.length ? '<div class="acd"><p class="acd-p">' + A.join(" ") + "</p></div>" : "";
-      XH = cxRemind(o, o.e3) + cxFoldCard(o, op) + (op ? said + XH : "");
-      A = ["<b>Retiens une seule chose : " + (o.one ? esc(lc1(o.one)) : o.e3.one) + ".</b>", "Le reste, pas la peine de l'apprendre : je te le ressors au bon moment" + (cxWatchOn() ? ", sur ta montre." : ", au changement de côté si tu comptes ton match sur ton téléphone.")]; } catch (e) {}
+      if (B) { var rest = XH.slice(XH0.length), RL = B.R ? B.R.list : [], w1 = RL[0] && RL[0].t, w2 = RL[1] && RL[1].t;
+        XH = XH0 + cxBriefHtml(o, B) + cxDebrief(o, op) + (op ? rest : "") + cxRemind(o, o.e3); // le débrief = ce que les terrains ne disent pas (pas de redite)
+        var verd = pc == null ? "je te le prépare" : pc >= 60 ? "tu pars favori" : pc >= 40 ? "match jouable" : "il part favori, rien d'impossible";
+        var lu = w1 ? w1 + (w2 ? (/^…/.test(w2) ? " " + lc1(w2.replace(/^…/, "")) : ". " + w2) : "") + "." : B.his && (B.his.style || B.his.hand) ? "Je connais son jeu, je connais le tien." : "Je n'ai pas encore lu sa fiche Ten'Up : je pars de ton jeu et de tes matchs.";
+        A = ["<b>" + nm + ", " + esc(coWhen(o, true)) + " : " + verd + ".</b>", esc(lu) + " Voilà comment on le joue."]; }
+      else { XH = cxRemind(o, o.e3) + cxFoldCard(o, op) + (op ? said + XH : "");
+      A = ["<b>Retiens une seule chose : " + (o.one ? esc(lc1(o.one)) : o.e3.one) + ".</b>", "Le reste, pas la peine de l'apprendre : je te le ressors au bon moment" + (cxWatchOn() ? ", sur ta montre." : ", au changement de côté si tu comptes ton match sur ton téléphone.")]; } } catch (e) {}
     var acts = fiche ? '<a class="btn soft small acd-btn" href="' + fiche + '">Voir sa fiche</a>' : "";
-    if (o.d && NATIVE && LN) {
+    if (o.d && NATIVE && LN && !B) {
       var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), planOk = o.pl && S.notif && np("avant");
       acts += planOk ? '<span class="acd-f">Je te le rappelle le matin du match.</span>' : rem ? '<span class="acd-f">' + I.check + "Rappel prévu le jour J</span>" : '<button class="btn soft small acd-btn" data-a="aceRemind" data-v="' + esc([o.d, o.time || "", o.name || "", o.rank || ""].join("|")) + '">Le jour J, rappelle-moi</button>';
     }
@@ -13488,7 +13501,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.146.4 (Yann : « le Retiens une seule chose, c'est toujours pareil ») : la chose à retenir = la consigne contre LUI (1re ligne du plan) ;
     // quand cette ligne est un constat (dernier match, sa forme), on prend la consigne qui suit
     try { var m1 = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(it[0]), fact = !(tac && tac.t) && !lib[0] && (lm || fl >= 2), s1 = htmlTxt(m1[2]).split(/[.!?](?:\s|$)/)[0];
-      o.one = (fact && s1 ? s1 : htmlTxt(m1[1])).replace(/[.\s]+$/, ""); } catch (e) {}
+      if (!o.oneB) o.one = (fact && s1 ? s1 : htmlTxt(m1[1])).replace(/[.\s]+$/, ""); } catch (e) {}
     var up = pc != null && pc < 40, fav = pc != null && pc >= 60, rev = lm && lm.result === "D";
     var hm = /^(\d{1,2})[:h]/.exec(o.time || ""), hr = hm ? +hm[1] : null, ht = coHour(o.time);
     var hi0 = it.length;
@@ -13513,7 +13526,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hf = hr == null ? "" : hr < 10 ? "matin" : hr >= 19 ? "soir" : hr >= 12 && hr < 15 ? "midi" : "", hy = hf ? jkY(hf, seed) : "";
     if (hy) it[hi0] = it[hi0].replace(/<\/p><\/div>$/, hy + "</p></div>");
     else { var jy = jkY(rev ? "rev" : fav ? "fav" : up ? "planUp" : "planOuvert", seed); if (jy) it[it.length - 1] = it[it.length - 1].replace(/<\/p><\/div>$/, jy + "</p></div>"); }
-    return cxPlan(hd, it);
+    return cxPlan(hd, o.oneB ? it.slice(1) : it); // 4.147.0 : « Contre lui » est déjà le terrain « Échange » du brief
   }
   // ===== 4.89.0 (Yann, maquettes validées le 3/12, lot 3) : l'entrée de match écrite et « Si ça part mal ».
   // Règles de coach : un plan pour les 2 premiers jeux de service (tu n'as rien à décider), une seule chose à regarder chez lui,
@@ -13533,7 +13546,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function cxEntry(E3) {
     // en gratuit : le 1er conseil de chaque carte, sans 2e encart Montée+ (celui du plan juste au-dessus suffit)
-    if (!acDeep()) { var one = function (h, L) { return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + L[0] + "</div></div>"; }; return one("Ton entrée de match", E3.it) + one("Si ça part mal", E3.bad); }
+    if (!acDeep()) { var one = function (h, L) { return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + L[E3.brief ? 1 : 0] + "</div></div>"; }; return one("Ton entrée de match", E3.it) + one("Si ça part mal", E3.bad); }
+    if (E3.brief) return cxPlan("Ton entrée de match", E3.it.slice(1)) + cxPlan("Si ça part mal", E3.bad.slice(1)); // 4.147.0 : Jeu 1 et le plan B sont des terrains du brief
     return cxPlan("Ton entrée de match", E3.it) + cxPlan("Si ça part mal", E3.bad);
   }
   // ===== 4.92.0 (Yann, 4/12 : « on en retient quoi à la fin ? Que dalle… » ; maquette validée) : Ace retient le plan pour toi.
@@ -13552,9 +13566,113 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="pfd-r"><span class="acd-h">Ton plan de match</span><b>Jeu 1, Jeu 2, plan B, dans la tête</b><span class="pfd-k"><i class="t"></i>au corps<i class="o"></i>à 30-30</span></span>' +
       '<span class="pfd-go">' + (op ? "Replier le plan" : "Déplier tout le plan") + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (op ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg></span></button>';
   }
+  // ===== 4.147.0 (Yann, 9/12 : « qu'Ace analyse mes chances, nos jeux, en sorte des tendances et des solutions, comme un coach qui me briefe sur un gars
+  // et qui me connaît » ; maquette validée le 9/12 23 h 38) : le brief d'avant-match. Trois terrains (service, échange, si ça part mal) : chaque consigne
+  // vient de LUI (sa fiche Ten'Up lue, ta note, son jeu noté), de TOI (ton profil de jeu) et de TES MATCHS ; sans donnée, un réflexe de coach raisonné,
+  // dit comme tel. Puis une seule chose à retenir, déduite de ses repères (le même calcul que sa fiche, reperesOf).
+  var CXB_PL = { fond: "attaquants de fond", contre: "contreurs", defense: "défenseurs", filet: "joueurs de filet", service: "gros serveurs", poly: "joueurs complets" };
+  var CXB_ARM = { cd: "ton coup droit", service: "ton service", volee: "ta volée", defense: "ta défense", physique: "ton physique", mental: "ton mental", revers: "ton revers" };
+  var CXB_ONE = { slow: ["Sois prêt dès le 1er jeu", "Le 1er set est plus prenable que d'habitude."], fast: ["Les 3 premiers jeux comptent double", "Il démarre fort : ne le laisse pas partir."],
+    back: ["Un set d'avance ne suffit pas", "Le début du 2e set est le moment clé."], lets: ["Mené, reste au contact", "Il se relâche quand il mène."],
+    long: ["Conclus dans le 2e set", "Il aime quand ça dure : évite le 3e."], tired: ["Fais durer", "Il s'use au 3e set : reste dedans."],
+    clutch: ["Fais la différence avant 5-5", "Dans les fins de set serrées, c'est lui."], shaky: ["Emmène-le à 5-5", "Dans les fins de set serrées, c'est lui qui tremble."],
+    cale: ["C'est à lui de prendre les risques", "Il cale contre les mieux classés."], big: ["Ne compte pas sur ton classement", "Il se transcende contre mieux classé."],
+    upset: ["Joue ta chance à fond", "Il se fait surprendre plus souvent que la normale."], rust: ["De l'intensité dès le début", "Il manque peut-être de rythme."],
+    mine: ["Si c'est accroché, ne change rien", "Les fins de set serrées, c'est ton terrain."], mine3: ["Si ça se prolonge, c'est pour toi", "Le 3e set, c'est ton terrain."], df2: ["Avance sur sa 2e balle", "Il a fait beaucoup de doubles fautes la dernière fois."] };
+  function cxbRep(o) {
+    var sc = o.tid && (S.scout || {})[String(o.tid)], hi = E.idx(T.normRank(o.rank || "")), c = ctx();
+    if (!sc || !sc.rows || !sc.rows.length || hi == null) return null;
+    var h = coH2h(o.key), D = { rows: sc.rows, hi: hi, me: c.cur < 0 ? 0 : c.cur, myMs: playedOf(effMs(c.proj.matches)), mine: h ? h.ms : [], first: "Lui" };
+    try { return reperesOf(D); } catch (e) { return null; }
+  }
+  // ton bilan contre son classement, et contre son style (les adversaires dont tu as noté le jeu)
+  function cxbMine(o, his) {
+    var ms = playedOf(effMs(ctx().proj.matches)), rk = T.normRank(o.rank || ""), out = {};
+    var a = rk ? ms.filter(function (m) { return T.normRank(m.oppRank) === rk; }) : [];
+    if (a.length >= 2) out.rk = { v: a.filter(function (m) { return m.result === "V"; }).length, n: a.length, l: rk };
+    if (his.style) { var og = S.oppGame || {}, b = ms.filter(function (m) { var g = m.opp && og[nameKey(m.opp)]; return g && g.style === his.style && nameKey(m.opp) !== o.key; });
+      if (b.length >= 2) out.st = { v: b.filter(function (m) { return m.result === "V"; }).length, n: b.length }; }
+    return out;
+  }
+  function cxBrief(o, pc) {
+    var his = o.key ? hisTraits([o.key], null) : { f: [], w: [], hand: "", backhand: "", style: "", note: "" }, my = myGame(), R = cxbRep(o), Mi = cxbMine(o, his);
+    var arm = function (a) { return my.arms.indexOf(a) >= 0; }, hv = function (k) { return traitVal(his, k); }, myArm = my.arms.filter(function (a) { return CXB_ARM[a]; })[0];
+    var gau = his.hand === "G", meG = my.hand === "G", hisG = [his.hand ? (gau ? "gaucher" : "droitier") : "", his.backhand ? "revers à " + (his.backhand === "1" ? "une main" : "deux mains") : "", his.style ? lc1(STY_HIS[his.style]) : ""].filter(Boolean).join(", ");
+    var src = his.note ? "ta note" : "son jeu noté", toiArm = myArm ? CXB_ARM[myArm] + ", ton arme · ton profil de jeu" : "", fav = pc != null && pc >= 60, dog = pc != null && pc < 40;
+    var T3 = [];
+    // 1. Service
+    var s = null;
+    if (gau && !meG) s = { lab: "Slice extérieur", t: "Côté avantage, slice extérieur.", s: "Gaucher : la balle fuit vers son revers. Côté égalité, vise le T.", z: "srvW", why: [["Lui", "gaucher · " + src]] };
+    else if (hv("retour") < 0) s = { lab: "Sur son revers", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
+    else if (hv("retour") > 0) s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Il retourne bien : le corps lui enlève les angles et le temps.", z: "srvB", why: [["Lui", "bon retour · " + src]] };
+    else if (his.style === "filet") s = { lab: "Au corps", t: "Au corps, puis passing.", s: "Il veut monter sur ton service : au corps, il ne peut pas attaquer son retour.", z: "srvB", why: [["Lui", lc1(STY_HIS.filet) + " · " + src]] };
+    else if (arm("service")) s = { lab: "Au T", t: "Ta 1re au T.", s: "Ton service est ton arme : le T, c'est la cible la plus rapide et l'angle le plus court pour lui.", z: "srvT", why: [["Réflexe de coach", "je ne connais pas son retour : je pars de ta force"]] };
+    else s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Pendant 2 jeux, tu n'as rien à décider. Le corps enlève les angles à un retour qu'on ne connaît pas.", z: "srvB", why: [["Réflexe de coach", "son retour est inconnu : le corps est la cible la plus sûre"]] };
+    if (arm("service") && s.why[0][0] === "Lui") s.why.push(["Toi", "ton service, ton arme · ton profil de jeu"]);
+    T3.push(Object.assign({ k: "Service" }, s));
+    // 2. Échange
+    var lib = []; if (his.hand || his.style || his.backhand) try { lib = coachLib({ hand: his.hand, backhand: his.backhand, style: his.style }, my).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
+    var bh = gau ? "bhG" : "bhD", e = null, L0 = lib[0];
+    if (L0) { var zt = { rev: bh, rythme: "ctr", mur: "short", net: "feet", srv: "ctr" }[L0.tg] || (his.backhand ? bh : "ctr");
+      e = { lab: L0.fais ? L0.fais.t : L0.plan.t, t: L0.plan.t + ".", s: L0.plan.s, z: zt, why: [["Lui", hisG + " · " + src]] }; if (toiArm) e.why.push(["Toi", toiArm]); }
+    else if (dog) e = { lab: "Prends la balle tôt", t: "Prends la balle tôt, raccourcis.", s: "Dans les longs échanges, c'est son classement qui parle. Avance sur chaque balle courte.", z: bh, why: [["Réflexe de coach", "il part favori : on lui vole le temps"]] };
+    else if (fav) e = { lab: "Long au centre", t: "Long et au centre, la courte pour toi.", s: "C'est à lui de prendre les risques : de la marge, pas de coup gagnant avant d'avoir la balle pour.", z: "ctr", why: [["Réflexe de coach", "tu pars favori : la marge d'abord"]] };
+    else e = { lab: "Sur son revers", t: "Sur son revers, et lis-le.", s: "Le revers tient moins que le coup droit chez la plupart des joueurs de club. Les 3 premiers jeux te diront s'il est l'exception.", z: bh, why: [["Réflexe de coach", "je ne connais pas son jeu : on teste son revers"]] };
+    if (!L0 && toiArm) e.why.push(["Toi", toiArm]);
+    if (Mi.st) e.why.push(["Tes matchs", "contre les " + CXB_PL[his.style] + " : " + plural(Mi.st.v, "victoire") + " sur " + Mi.st.n]);
+    else if (Mi.rk) e.why.push(["Tes matchs", "contre les " + Mi.rk.l + " : " + Mi.rk.v + " V – " + (Mi.rk.n - Mi.rk.v) + " D"]);
+    T3.push(Object.assign({ k: "Échange" }, e));
+    // 3. Si ça part mal
+    var H = R && R.H, M = R && R.M, p = null, ids = R ? R.list.map(function (x) { return x.id; }) : [];
+    if (ids.indexOf("lets") >= 0) p = { lab: "Reste au contact", t: "Mené, reste au contact.", s: "Il se relâche quand il mène : un jeu à la fois, il t'a déjà ouvert la porte à d'autres.", z: "pb", why: [["Lui", "après un 1er set gagné, il a perdu " + (H.hold.n - H.hold.v) + " matchs sur " + H.hold.n + " · sa fiche Ten'Up"]] };
+    else if (ids.indexOf("tired") >= 0) p = { lab: "Fais durer", t: "Mené, fais durer.", s: "Il s'use au 3e set : une balle de plus dans chaque échange, et emmène-le au bout.", z: "pb", why: [["Lui", "en 3 sets : " + H.three.v + " sur " + H.three.n + " · sa fiche Ten'Up"]] };
+    else if (his.style === "contre" || his.style === "defense" || hv("regul") > 0) p = { lab: "Change de rythme", t: "Change de rythme.", s: "Slice bas et lent au centre, puis une balle haute : il ne fabrique rien seul, ne lui donne plus ta vitesse.", z: "pb", why: [["Lui", (his.style ? lc1(STY_HIS[his.style]) : "régulier") + " · " + src]] };
+    else if (M && M.back.n >= 3 && M.back.v / M.back.n >= 0.3) p = { lab: "Tu sais revenir", t: "Mené de 3 jeux : un nouveau set.", s: "Long au centre, une balle de plus. On revient jeu par jeu, comme tu sais le faire.", z: "pb", why: [["Tes matchs", "matchs renversés après un 1er set perdu : " + M.back.v + " sur " + M.back.n]] };
+    else p = { lab: "Long au centre", t: "Mené de 3 jeux : un nouveau set.", s: "Long au centre, une balle de plus dans l'échange. On revient jeu par jeu, pas en un coup.", z: "pb", why: [["Réflexe de coach", "quand ça part mal, d'abord réduire tes fautes"]] };
+    T3.push(Object.assign({ k: "Si ça part mal" }, p));
+    // La chose à retenir : son repère le plus marquant, sinon la consigne de l'échange
+    var top = R && R.list[0], one = null;
+    if (top && CXB_ONE[top.id]) { var sp = String(top.st || "").split(" · "), nb = sp.length === 3 ? sp[0] + " : " + sp[2] + ", " + sp[1] + "." : sp.length === 2 ? sp[0] + " : " + sp[1] + "." : top.st ? top.st + "." : "";
+      one = { t: CXB_ONE[top.id][0], s: CXB_ONE[top.id][1] + (nb ? " " + nb : "") }; }
+    if (!one) one = { t: e.t.replace(/\.$/, ""), s: e.s };
+    return { tiles: T3, one: one, R: R, his: his };
+  }
+  // un mini terrain vu de ta place : la cible (zone), le trajet, toi en bas, lui en haut
+  var CXB_Z = { srvB: [[36, 50, 16, 20], [70, 138, 60, 100, 44, 60], [42, 38]], srvT: [[50, 50, 10, 22], [70, 138, 64, 104, 56, 60], [42, 38]], srvW: [[78, 50, 12, 22], [50, 138, 62, 104, 85, 60], [80, 38]],
+    bhD: [[60, 16, 30, 28], [52, 122, 62, 80, 76, 28], [60, 24]], bhG: [[30, 16, 30, 28], [68, 122, 58, 80, 44, 28], [60, 24]], ctr: [[42, 16, 36, 22], [60, 124, 56, 80, 60, 26], [60, 22]],
+    short: [[38, 46, 44, 20], [60, 124, 56, 96, 60, 56], [60, 24]], feet: [[44, 54, 32, 14], [60, 124, 58, 96, 60, 62], [60, 50]], pb: [[42, 16, 36, 20], [60, 124, 56, 80, 60, 24], [60, 22]] };
+  function cxbCourt(zk) {
+    var Z = CXB_Z[zk] || CXB_Z.ctr, r = Z[0], a = Z[1], hp = Z[2], pb = zk === "pb", col = pb ? "var(--terre)" : "var(--balle)", me = zk.indexOf("srv") === 0 ? [a[0], a[1]] : [a[0], a[1] + 4];
+    return '<svg class="cxb-c" viewBox="0 0 120 150" aria-hidden="true"><rect x="4" y="4" width="112" height="142" rx="10" class="cxb-bg"/><path class="cxb-l" d="M16 14H104V136H16ZM30 14V136M90 14V136M30 44H90M30 106H90M60 44V106"/><path class="cxb-n" d="M10 75H110"/>' +
+      '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" rx="4" fill="' + col + '" opacity="' + (pb ? .45 : .55) + '"/>' +
+      '<path d="M' + a[0] + " " + a[1] + " Q " + a[2] + " " + a[3] + " " + a[4] + " " + a[5] + '" stroke="' + col + '" class="cxb-a"/><circle cx="' + a[4] + '" cy="' + a[5] + '" r="4.5" fill="' + col + '"/>' +
+      '<circle cx="' + hp[0] + '" cy="' + hp[1] + '" r="6" class="cxb-h"/><circle cx="' + me[0] + '" cy="' + me[1] + '" r="6.5" class="cxb-m"/></svg>';
+  }
+  function cxBriefHtml(o, B) {
+    var i = Math.max(0, Math.min(2, (UI.cxTile || {})[o.id] || 1)), x = B.tiles[i];
+    var tiles = '<div class="cxb-r" role="tablist">' + B.tiles.map(function (t, j) { return '<button class="cxb-t' + (j === i ? " on" : "") + '" role="tab" aria-selected="' + (j === i) + '" data-a="cxTile" data-v="' + esc(o.id + "|" + j) + '"><span class="cxb-k">' + esc(t.k) + "</span>" + cxbCourt(t.z) + "<b>" + esc(t.lab) + "</b></button>"; }).join("") + "</div>";
+    var det = '<div class="acd cxb-d"><p><b>' + esc(x.t) + "</b> " + esc(x.s) + '</p><div class="cxb-w"><span class="cxb-wh">Pourquoi</span>' + x.why.map(function (w) { var k = w[1].lastIndexOf(" · "), fa = k > 0 ? w[1].slice(0, k) : w[1], so = k > 0 ? w[1].slice(k + 3) : ""; // 4.147.0 (Yann : « on distingue pas le texte de la source ») : le fait en clair, la source à part
+      return '<div class="cxb-wl"><em class="cxb-p' + (w[0] === "Réflexe de coach" ? " co" : "") + '">' + esc(w[0]) + "</em><span>" + esc(cap1(fa)) + (so ? "<small>D'après " + esc(so) + "</small>" : "") + "</span></div>"; }).join("") + '</div></div>';
+    var one = '<div class="acd cxb-one"><span class="cxb-ace" data-ace="lunettes" aria-hidden="true"></span><div><span class="acd-h">Retiens une seule chose</span><p>' + esc(B.one.t) + ".</p><small>" + esc(B.one.s) + "</small></div></div>";
+    return tiles + det + one;
+  }
+  function cxDebrief(o, op) { return '<button class="acd cxb-all" data-a="cxFold" data-v="' + esc(o.id) + '" aria-expanded="' + op + '"><span><b>Tout le débrief</b><small>Ton entrée de match, ta tête, tes plans B, en texte</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (op ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg></button>'; }
+  // Ace à lunettes de prof dans « Retiens une seule chose » (Yann, 9/12 : « un truc marrant avec Ace qui a des lunettes »)
+  function cxbAce() {
+    document.querySelectorAll('.cxb-ace[data-ace="lunettes"]').forEach(function (el) {
+      if (el._w || !window.Balle) return; var w = Balle.make(84); el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6 }); } catch (e) {}
+      el.insertAdjacentHTML("beforeend", '<svg class="cxb-gl" viewBox="0 0 200 220"><g class="cxb-gv"><circle cx="76" cy="112" r="20"/><circle cx="124" cy="112" r="20"/></g><path class="cxb-gb" d="M96 110q4-6 8 0M56 108l-18-8M144 108l18-8"/></svg>');
+    });
+  }
   function cxRemind(o, E3) {
     var R = rtOf(), hw = cxWatchOn(), dev = hw ? "Montre" : "Téléphone", tel = IOS ? "iPhone" : "Téléphone", rows = [], tete = o.tete;
     if (NATIVE && S.notif && np("avant") && dGap(o.d) >= 1) rows.push({ l: "La veille, 19 h", s: "Ta chose à retenir, dans la notification", v: tel });
+    // 4.147.0 : « Le jour J, rappelle-moi » devient la 1re ligne de cette carte (un interrupteur), plus un bouton à part
+    var mRow = "";
+    if (NATIVE && LN && o.d && dGap(o.d) >= 0 && !(o.pl && S.notif && np("avant"))) {
+      var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), hm = coHour(o.time), mt = hm ? "2 h avant ton match" : "8 h 30";
+      mRow = acRow({ l: "Le matin du match", s: rem ? "Prévu à " + mt + " : ton brief en notification" : "Ton brief en notification, à " + mt, v: rem ? '<small class="rm-w">' + tel + "</small>" : '<small class="rm-w">Activer</small>', tog: ["aceRemind", [o.d, o.time || "", o.name || "", o.rank || ""].join("|"), rem] });
+    }
     rows.push({ l: hw ? "Avant le 1er point" : "Au 1er changement de côté", s: "Jeu 1 et Jeu 2 : où tu sers", v: dev });
     rows.push({ l: "Mené de 3 jeux", s: "Ton plan B : " + lc1(E3.pb.t.replace(/\.$/, "")), v: dev });
     if (R) rows.push({ l: hw ? "3 points perdus de suite" : "3 jeux perdus de suite", s: "Ta routine : " + esc(lc1(RT_G[R.g][0])) + ", " + esc(RT_R[R.r][1]) + ", « " + esc(R.m) + " »", v: dev });
@@ -13562,13 +13680,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!E3.look.note && o.name) rows.push({ l: "Après le match", s: "Où il sert à 30-30 ? Tu me le dis, je le garde dans sa fiche", v: tel });
     // pas de montre prête : on le dit, et on aide à l'installer (Yann, 4/12 : « adapter le discours »)
     var ws = S.watchSt || {}, wRow = !IOS || hw ? "" : acRow({ l: ws.paired ? "Tu as une Apple Watch" : "Une Apple Watch ?", s: ws.paired ? "Installe Montée dessus : je te le souffle au poignet, sans sortir ton iPhone" : "Montée s'installe dessus : tes rappels au poignet, sans sortir ton iPhone", sheet: ["watchSetup", ""] });
-    return acCard("Je te le rappelle", rows.map(function (r) { return acRow({ l: r.l, s: r.s, v: '<small class="rm-w">' + r.v + "</small>" }); }).join("") + wRow + '<span class="acd-f">' + (hw ? "Tu ne lis rien pendant les points : seulement au changement de côté." : "Au changement de côté, si tu comptes ton match sur ton téléphone (Match en direct).") + "</span>");
+    return acCard("Je te le rappelle", mRow + rows.map(function (r) { return acRow({ l: r.l, s: r.s, v: '<small class="rm-w">' + r.v + "</small>" }); }).join("") + wRow + '<span class="acd-f">' + (hw ? "Tu ne lis rien pendant les points : seulement au changement de côté." : "Au changement de côté, si tu comptes ton match sur ton téléphone (Match en direct).") + "</span>");
   }
   // 4.68.0 (Yann, 1/12) : le plan d'Ace part sur la montre avec ce match : « Contre lui » au début, « Dans la tête » quand ça se serre
   function cxPlanWatch(key, lui, tete, o) {
     if (!key) return; try {
       var pt = function (h) { var mm = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(h || ""); if (!mm) return null; var un = function (x) { return htmlTxt(x).trim(); }; return { t: un(mm[1]), s: un(mm[2]) }; };
-      var a = pt(lui), b = pt(tete), P = [], E3 = o && o.e3; if (E3) P.push({ id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
+      var a = pt(lui), b = pt(tete), P = [], E3 = o && o.e3; if (E3) P.push(E3.brief ? { id: "a-jeu1", t: E3.w1.t.replace(/\.$/, ""), s: "Jeu 2 : " + lc1(E3.w2.t), k: "att", th: "start" } : { id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
       if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
       if (E3) { P.push({ id: "a-planb", t: "Plan B", s: E3.pb.t + " " + E3.pb.s, k: "att", th: "planb" }); // 4.92.0 : ce qu'Ace te rappelle (veille, téléphone en direct, après le match)
         var am0 = S.aceMemo && S.aceMemo[key] && S.aceMemo[key].am, amOk = am0 && (S.aceMemo[key].od || "") === (o.d || ""); // 4.99.0 : l'avant-match garde sa chose à retenir
@@ -28620,6 +28738,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     aceRt: function (el) { var k = el.dataset.k, v = el.dataset.v, R = rtDraft(); if (k === "m" && v === "*") { UI.rtMine = !UI.rtMine; return aceRtRender(); }
       if (k === "m") { R.m = v; UI.rtMine = false; } else { var n = parseInt(v, 10); if (isNaN(n)) return; R[k] = n; }
       S.aceRt = R; haptic("light"); save(); if (R.ok) { try { watchSync(); } catch (e) {} } aceRtRender(); },
+    cxTile: function (el) { var p = String(el.dataset.v || "").split("|"), j = +p.pop(); UI.cxTile = UI.cxTile || {}; UI.cxTile[p.join("|")] = j; haptic("light"); aceRtRender(); }, // 4.147.0 : un terrain du brief
     cxFold: function (el) { var v = el.dataset.v || ""; UI.cxFold = UI.cxFold === v ? null : v; aceRtRender(); },
     // 4.89.0 : ton attitude sur 5 (toucher la même note l'enlève)
     aceAtt: function (el) { var p = String(el.dataset.v || "").split(":"), n = parseInt(p.pop(), 10), id = p.join(":"), m = S.matches.filter(function (x) { return x.id === id; })[0];
@@ -28639,7 +28758,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     aceRemind: function (el) {
       if (!NATIVE || !LN) return;
       var v = (el.dataset.v || "").split("|"), r = { d: v[0], time: v[1] || "", name: v[2] || "", rank: v[3] || "" };
-      var ok = function () { var td = E.iso(today()); S.aceRem = (S.aceRem || []).filter(function (x) { return x.d >= td && !(x.d === r.d && x.name === r.name); }).concat([r]).slice(-4); save(); aceRemSync(); toast("C'est noté : je te le rappelle le jour J."); render(); };
+      var had = (S.aceRem || []).some(function (x) { return x.d === r.d && x.name === r.name; });
+      if (had) { S.aceRem = S.aceRem.filter(function (x) { return !(x.d === r.d && x.name === r.name); }); save(); aceRemSync(); toast("Rappel du matin retiré."); aceRtRender(); return; } // 4.147.0 : interrupteur
+      var ok = function () { var td = E.iso(today()); S.aceRem = (S.aceRem || []).filter(function (x) { return x.d >= td && !(x.d === r.d && x.name === r.name); }).concat([r]).slice(-4); save(); aceRemSync(); toast("C'est noté : je te le rappelle le jour J."); aceRtRender(); };
       if (S.notif) return ok();
       if (LN.requestPermissions) LN.requestPermissions().then(function (p) { S.notif = p && p.display === "granted"; save(); if (S.notif) ok(); else toast("Active les notifications de Montée dans les réglages du téléphone."); }).catch(function () {});
     },
