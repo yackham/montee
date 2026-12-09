@@ -46,3 +46,7 @@ test("le bouton secondaire d'Ace (« Préparer le match ») n'a plus de trait", 
 });
 
 module.exports = { offenders };
+// 4.144.0 (Yann, 9/12) : un seul niveau de fond dans les feuilles (pas de ligne teintée dans un encart)
+test("feuilles : ce qui est posé dans un encart prend le fond de l'encart", () => {
+  assert.ok(CSS.includes(":root .sheet :is(.blk, .card, .kvs, .tq-enc) :is(.row, .card, .kvs, .te2-note):not(.on):not(.sel):not(.btn) { background: transparent; }"));
+});
