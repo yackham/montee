@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.145.1",
+    VERSION: "4.146.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -927,6 +927,7 @@
     aceKeep();
     // 4.115.0 : revenir sur un écran relance Ten'Up après un échec (promesse d'Ace sur l'écran de pause)
     UI.tzErrAt = 0; UI.dzErrAt = 0; if (UI.hb) UI.hb.errAt = 0;
+    var shLeft = UI.sheet && !UI.sheetNx && !UI.tzOpenNx && UI.sheet.k !== "folKeep" ? { s: UI.sheet, L: (UI.shStack || []).slice(), top: UI.sheet === UI.shTop } : null;
     var r = route(); UI.sheet = UI.sheetNx ? UI.sheetNx : UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; UI.sheetNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = UI.plSchedNx != null ? UI.plSchedNx : null; UI.plSchedNx = null; UI.plHost = null;
@@ -941,6 +942,12 @@
     UI.scrollPos = UI.scrollPos || {};
     if (prev != null && !navBack) UI.scrollPos[prev] = window.scrollY || document.documentElement.scrollTop || 0;
     var at = stack.lastIndexOf(r), dir = navBack || at >= 0 ? "back" : TAB_ROOTS[r] != null ? "tab" : "fwd"; // 4.4.3 (B2) : sens de la transition
+    // 4.146.0 : une feuille quittée par un lien (fiche d'un joueur, d'un tournoi…) se rouvre quand on revient en arrière
+    UI.shRet = UI.shRet || {};
+    if (dir === "fwd" && prev != null && shLeft) UI.shRet[prev] = shLeft;
+    else if (dir === "back" && UI.shRet[r] && !UI.sheet) { var sr = UI.shRet[r]; UI.sheet = sr.s; UI.shStack = sr.L; UI.shTop = sr.top ? sr.s : null; }
+    if (dir === "back") Object.keys(UI.shRet).forEach(function (k) { if (stack.indexOf(k) < 0 || k === r) delete UI.shRet[k]; });
+    if (dir === "tab") UI.shRet = {};
     if (navBack) { navBack = false; y = UI.scrollPos[r] || 0; }
     else if (TAB_ROOTS[r] != null) { stack = [r]; delete UI.scrollPos[r]; } // un onglet : sa pile repart de zéro
     else if (at >= 0) { stack = stack.slice(0, at + 1); y = UI.scrollPos[r] || 0; } // page déjà ouverte : on y revient, sans boucle
@@ -992,6 +999,19 @@
   // pendant 16 s, deux redessins à moins de 400 ms d'écart sont regroupés en un seul, sauf juste après un toucher.
   var WAKE_AT = 0, RN_LAST = 0, RN_T = 0, USR_AT = 0;
   ["click", "input", "change", "keydown", "touchstart"].forEach(function (ev) { document.addEventListener(ev, function () { USR_AT = Date.now(); }, true); });
+  // 4.146.0 (Yann, 9/12 : « on navigue de modale en modale et on perd le fil d'Ariane ») : une pile de feuilles.
+  // Ouvrir une feuille depuis une feuille (data-a="sheet") empile celle d'où l'on vient ; la fermer (✕, voile, glisser, retour Android) y revient.
+  // Revenir sur une feuille déjà dans la pile la reprend (pas de boucle). La pile ne sert que si la feuille fermée est bien celle qu'on a ouverte
+  // par ce chemin (UI.shTop) : une feuille ouverte autrement se ferme comme avant.
+  function shKey(x) { return x ? x.k + "|" + (x.v == null ? "" : x.v) : ""; }
+  function shPush(nx) {
+    var cur = UI.sheet, L = UI.shStack = cur && cur === UI.shTop ? UI.shStack || [] : [];
+    if (!cur || cur.lock || shKey(cur) === shKey(nx)) { if (!cur) UI.shStack = []; UI.shTop = nx; return; }
+    var i = -1; L.forEach(function (x, j) { if (shKey(x) === shKey(nx)) i = j; });
+    if (i >= 0) UI.shStack = L.slice(0, i); else L.push(cur);
+    UI.shTop = nx;
+  }
+  function shPop() { var L = UI.shStack || [], ok = UI.sheet && UI.sheet === UI.shTop && L.length; var p = ok ? L.pop() : null; UI.shTop = p; if (!p) UI.shStack = []; return p; }
   function render() {
     var now = Date.now();
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
@@ -26712,7 +26732,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.135.0", // 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.145.0", // 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -26723,6 +26743,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.116 (Yann, 8/12/2026, maquettes validées) : tes tendances, la fiche d'une tendance, modifier en direct
       // 4.121 (Yann, 8/12/2026, maquettes validées) : le Quoi de neuf devient un seul écran qui défile, avec Ace (head = titre accrocheur, bub = sa bulle)
       // 4.135 (8/12/2026, coordinateur) : 4.130 à 4.135 : Courbes compactes, carte du mois en carrousel, niveau plus juste, accueil à ta façon, audit par personas
+      // 4.145 (9/12/2026, coordinateur, avant la prod) : 4.137 à 4.145 : partages nouvelle tenue + Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel avant la clôture
+      { hero: true, title: "Montée 4.145", head: "Tes plus belles images", bub: "On le fait savoir\u00a0?", text: "Des partages aux couleurs du court, que tu personnalises, Ace qui te souffle le bon moment pour partager, une mise à jour Ten'Up que tu suis étape par étape, et un check-up cordage bien plus fin." },
+      { tag: "Nouveau", tone: "rose", title: "Tes partages, nouvelle tenue", vis: "sh145", text: "Badge, week-end du club, face-à-face, saison par équipes : chaque image prend la surface de ton court, avec Ace et les matchs qui comptent. « Personnaliser » : choisis le fond, garde ou retire Ace, les matchs, les chiffres." },
+      { tag: "Nouveau", tone: "rose", title: "Ace te souffle le bon moment", vis: "pp145", text: "Nouveau badge ? Belle journée pour le club ? Ace te propose d'en faire une image, une fois, au bon moment. Une proposition par jour au plus, jamais par-dessus ce que tu fais." },
+      { tag: "Nouveau", tone: "rose", title: "Ten'Up, étape par étape", vis: "tu145", text: "« Actualiser » sur Le club et Mes équipes, ou la pastille de l'accueil : Ace suit chaque lecture à la loupe. Ferme, ça continue ; un toast te dit quand c'est fini, et « Relancer » reprend seulement ce qui a raté." },
+      { tag: "Amélioré", tone: "bleu", title: "Le check-up cordage, en vrai", vis: "cc145", text: "Ta raquette, ton mono et tes frappes en plus : un mono se pose entre 20 et 22 kg, une balle qui part long sans raison, c'est souvent un mono mort. Un plan en étapes, une chose à la fois, les cordages à essayer, et tes questions directement à Yann." },
+      { tag: "Amélioré", tone: "bleu", title: "Rien ne t'échappe sur un tournoi", vis: "cl145", text: "Un favori où tu n'es pas inscrit ? Montée te le rappelle la veille de la clôture, à 19 h, avec la date de ta série. Et le tarif jeune s'affiche si tu as moins de 18 ans." },
       { hero: true, title: "Montée 4.135", head: "Ton accueil, à ta façon", bub: "On range ensemble\u00a0?", text: "Tes premiers pas dès le 1er jour, un accueil que tu ranges, ton profil en tête de Courbes, un niveau joué plus juste, et Montée qui suit ton moment : montée acquise, passage à vide, tournois jeunes." },
       { tag: "Nouveau", tone: "rose", title: "Ton accueil, à ta façon", vis: "acc134", text: "Dès le premier jour, retire ce qui ne te sert pas. Rien n'est perdu : tes cartes retirées se remettent d'un geste, et l'essentiel revient seul, la veille d'un match ou la semaine d'une sortie." },
       { tag: "Amélioré", tone: "bleu", title: "Ton profil d'abord", vis: "cpx130", text: "Dans Courbes, ton profil de compétiteur ouvre l'écran, plus compact, puis tes médailles d'un coup d'œil. Et dans Entraînements, ta carte du mois rejoint le carrousel." },
@@ -27052,7 +27079,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["acc134", "cpx130", "lvl133", "ahd135", "rb135"]; // 4.135 (8/12/2026) ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["sh145", "pp145", "tu145", "cc145", "cl145"]; // 4.145 (9/12/2026) ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -27928,7 +27955,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); },
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
@@ -28023,7 +28050,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     hideWatchCard: function () { S.prefs = S.prefs || {}; S.prefs.hideWatchCard = 1; UI.sheet = null; save(); render(); toast("Carte masquée. Tu la retrouves dans Réglages."); },
     showWatchCard: function () { S.prefs = S.prefs || {}; delete S.prefs.hideWatchCard; save(); render(); },
     openWatchApp: function () { try { window.open("itms-watchs://", "_system"); } catch (e) {} },
-    sheetClose: function () { UI.pzDraft = null; UI.calSel = null; UI.offDraft = null; if (UI.sheet && UI.sheet.k === "recap") { delete S.syncRecap; save(); } if (UI.sheet && UI.sheet.k === "sjSet") UI.sjSet = null; UI.sheet = UI.sheet && UI.sheet.back ? { k: UI.sheet.back } : null; render(); },
+    sheetClose: function () { UI.pzDraft = null; UI.calSel = null; UI.offDraft = null; if (UI.sheet && UI.sheet.k === "recap") { delete S.syncRecap; save(); } if (UI.sheet && UI.sheet.k === "sjSet") UI.sjSet = null; UI.sheet = UI.sheet && UI.sheet.back ? { k: UI.sheet.back } : shPop(); render(); },
     menu: function () { UI.menu = true; render(); var b = app.querySelector(".sheet .menu-item"); if (b) b.focus(); },
     closeMenu: function () { UI.menu = false; render(); },
     newMatch: function () { UI.menu = false; UI.draft = null; go("match/new"); },

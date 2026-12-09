@@ -1,7 +1,6 @@
-version: 4.136
-Ton jour de match en une carte : ton plan avec Ace, l'échauffement, puis le match.
-• Ton accueil à ta façon : retire ce qui ne te sert pas, l'essentiel revient seul.
-• Montée acquise ? Plus de maintien à surveiller. Trois défaites de suite ? Un plan pour repartir.
-• Un niveau joué plus juste, et ton profil en tête des Courbes.
-• Le check-up de ton cordage.
-• Ta poule se partage en image, et ton score se saisit d'où tu veux.
+version: 4.145
+Des partages aux couleurs du court, que tu personnalises comme tu veux.
+• Ace te propose de partager au bon moment : nouveau badge, belle journée du club.
+• Ta mise à jour Ten'Up, étape par étape, avec Ace à la loupe.
+• Le check-up cordage, bien plus fin : tension d'un mono, plan en étapes, cordages à essayer.
+• Rappel la veille de la clôture d'un tournoi favori, tarif jeune affiché.
