@@ -547,3 +547,47 @@ func feelFollow(_ k: String, won: Int, n: Int, u: String = "points") -> FeelCue?
     else { end = ok ? ". Tu restes dedans." : ". On resserre : même routine." }
     return FeelCue(k: k, ey: "Depuis ton « " + w + " »", t: "\(won) " + feelUnit(won, u) + " sur \(n)" + end, s: "", m: ok ? "joie" : "concentree", ok: ok)
 }
+
+/// 4.148 (Yann, 10/12, maquette « Les têtes d'Ace » validée) : Ace surgit 3 s, avec une vibration, après l'écran du point
+struct AcePop: Equatable { var k: String; var t: String; var s: String }
+
+/// Le moment d'Ace après ce point, ou rien. Jamais pendant un changement de côté (Ace parle déjà sur cet écran),
+/// jamais deux fois de suite le même, au moins 3 points entre deux (sauf une balle de set ou de match qui arrive).
+func acePopFor(_ M: MatchState, plan: [WStep], her: Bool, rt: [String]?, lastN: Int?, lastK: String?, lastGi: Int? = nil, setCount: Int = 0, fightSet: Int?) -> AcePop? {
+    guard M.winner == nil, !(M.change && M.rest > 0) else { return nil }
+    let Il = her ? "Elle" : "Il"
+    func step(_ id: String) -> WStep? { plan.first { $0.id == id } }
+    var c: AcePop? = nil
+    if let imp = M.importance {
+        if imp.mine && imp.level >= 2 { c = AcePop(k: "finish", t: "Finis-le", s: (imp.level == 3 ? "Balle de match." : "Balle de set.") + " Même cible, geste complet.") }
+        else if !imp.mine { c = AcePop(k: "respire", t: "Respire", s: (imp.level == 3 ? "Balle de match à sauver. " : imp.level == 2 ? "Balle de set à sauver. " : "") + "Une balle de plus. \(Il) doit la gagner.") }
+        else { c = AcePop(k: "now", t: "Maintenant", s: "Balle de break. Sur sa 2e, avance d'un pas.") }
+    } else if M.tbReset {
+        c = AcePop(k: "reset", t: "Reset", s: "3 partout. 15 secondes : tes cordes, une cible.")
+    } else if lostRun(M) == 3 {
+        if let r = rt, r.count >= 2 { c = AcePop(k: "reset", t: "Reset", s: "\(r[0]). « \(r[1]) ».") }
+        else { c = AcePop(k: "reset", t: "Reset", s: "15 secondes. Tes cordes. Une cible.") }
+    } else if !M.inTB && M.pts == [2, 2] {
+        if M.server == 0 {
+            let t = step("a-jeu1")?.t.replacingOccurrences(of: ", 2 premiers jeux", with: "")
+            c = AcePop(k: "focus", t: "Focus", s: t.map { $0 + ". Ta cible du brief." } ?? "1re balle, une cible. Pas d'ace à chercher.")
+        } else {
+            c = AcePop(k: "focus", t: "Focus", s: "Retour long, au centre. Fais-\(her ? "la" : "le") jouer.")
+        }
+    } else if !M.inTB && M.pts == [0, 0] && M.games[1] - M.games[0] >= 3 && fightSet != M.sets.count {
+        c = AcePop(k: "fight", t: "Bats-toi", s: step("a-planb")?.s ?? "Change une seule chose : plus haut, plus long.")
+    } else if M.pts == [0, 0] && (M.inTB || (M.games[0] == M.games[1] && M.games[0] >= 4)) {
+        c = AcePop(k: "one", t: "Un à la fois", s: M.inTB ? "Tie-break. Un point, puis le suivant." : "\(M.games[0])-\(M.games[1]). Rien n'est joué. Un point, puis le suivant.")
+    }
+    guard let p = c else { return nil }
+    // Yann (10/12 : « pas toutes les 17 secondes, sinon ça perd de son intérêt ») : 2 fois par set au plus (une 3e pour une
+    // balle de set ou de match), jamais deux fois dans le même jeu, au moins 8 points entre deux. Une balle de set ou de match qui arrive passe plus vite (3 points), jamais deux fois la même.
+    let urgent = M.importance.map { $0.level >= 2 } ?? false
+    if setCount >= (urgent ? 3 : 2) { return nil }
+    if let ln = lastN {
+        let gap = M.plog.count - ln
+        if urgent { if gap < 3 || p.k == lastK { return nil } }
+        else if gap < 8 || lastGi == M.gi { return nil }
+    }
+    return p
+}

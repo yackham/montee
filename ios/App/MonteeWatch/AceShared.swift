@@ -21,6 +21,13 @@ struct AcePose {
     var dots: Double = 0
     var spark: Double = 0
     var tilt: Double = 0
+    /// 4.148 (Yann, 10/12, maquette validée) : Ace guerrier pendant les points : bandeau rouge noué et peintures de guerre (cmd),
+    /// joues roses (cheek), grands yeux (wide), clin d'œil de l'œil droit (wink) ; mêmes valeurs que web/balle.js (commando)
+    var cmd: Double = 0
+    var paint: Double = 1
+    var cheek: Double = 0
+    var wide: Double = 0
+    var wink: Double = 0
 }
 
 /// Les humeurs d'Ace : pose à l'instant u (0 → 1)
@@ -216,6 +223,16 @@ enum AceDraw {
         b.scaleBy(x: p.sx, y: p.sy)
         b.translateBy(x: -100, y: -200)
         ball(b, p)
+        if p.cmd > 0.01 && p.band > 0.01 {
+            // Le nœud du bandeau, qui dépasse de la balle (hors du dessin découpé)
+            var k = b
+            k.translateBy(x: 0, y: (1 - p.band) * -110)
+            var k1 = Path(); k1.move(to: CGPoint(x: 170, y: 76)); k1.addQuadCurve(to: CGPoint(x: 216, y: 80), control: CGPoint(x: 196, y: 66)); k1.addQuadCurve(to: CGPoint(x: 186, y: 92), control: CGPoint(x: 200, y: 82)); k1.closeSubpath()
+            var k2 = Path(); k2.move(to: CGPoint(x: 170, y: 84)); k2.addQuadCurve(to: CGPoint(x: 200, y: 118), control: CGPoint(x: 192, y: 94)); k2.addQuadCurve(to: CGPoint(x: 172, y: 96), control: CGPoint(x: 184, y: 104)); k2.closeSubpath()
+            k.fill(k1, with: .color(rgb(200, 16, 46).opacity(p.cmd)))
+            k.fill(k2, with: .color(rgb(165, 13, 38).opacity(p.cmd)))
+            k.fill(Path(ellipseIn: CGRect(x: 163, y: 74, width: 16, height: 16)), with: .color(rgb(165, 13, 38).opacity(p.cmd)))
+        }
     }
 
     static func dots(_ c: GraphicsContext, _ p: AcePose) {
@@ -281,6 +298,11 @@ enum AceDraw {
         sc.translateBy(x: 0, y: 2.5)
         sc.stroke(seam, with: .color(rgb(111, 132, 16).opacity(0.35)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
         c.stroke(seam, with: .color(rgb(250, 252, 235)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+        if p.cheek > 0.01 {
+            let ck = rgb(255, 143, 163).opacity(0.55 * p.cheek)
+            c.fill(Path(ellipseIn: CGRect(x: 49, y: 121.5, width: 22, height: 13)), with: .color(ck))
+            c.fill(Path(ellipseIn: CGRect(x: 129, y: 121.5, width: 22, height: 13)), with: .color(ck))
+        }
         eyes(c, p)
         // Sourcils (concentrée : intérieur bas ; déçue : intérieur haut)
         if p.browA > 0.01 {
@@ -289,20 +311,31 @@ enum AceDraw {
             br.move(to: CGPoint(x: 136, y: 84)); br.addLine(to: CGPoint(x: 110, y: 84 + p.brow * 7))
             c.stroke(br, with: .color(rgb(69, 84, 14).opacity(p.browA)), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
         }
+        // 4.148 : les peintures de guerre, sur les côtés (sous les yeux, ça ferait des rides)
+        if p.cmd > 0.01 && p.paint > 0.01 {
+            var w = Path()
+            w.move(to: CGPoint(x: 42, y: 110)); w.addLine(to: CGPoint(x: 54, y: 134))
+            w.move(to: CGPoint(x: 54, y: 106)); w.addLine(to: CGPoint(x: 64, y: 128))
+            w.move(to: CGPoint(x: 158, y: 110)); w.addLine(to: CGPoint(x: 146, y: 134))
+            w.move(to: CGPoint(x: 146, y: 106)); w.addLine(to: CGPoint(x: 136, y: 128))
+            c.stroke(w, with: .color(rgb(27, 31, 18).opacity(0.9 * p.cmd * p.paint)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+        }
     }
 
     static func eyes(_ c: GraphicsContext, _ p: AcePose) {
         let ink = rgb(20, 24, 16)
         let eo = 1 - p.happy
         if eo > 0.01 {
-            let ry = 13 * max(0.08, p.open)
-            let cy = 105 + (13 - ry) * 0.6
+            let ry0 = 13 * (1 + 0.25 * p.wide) * max(0.08, p.open)
+            let rx = 9.5 * (1 + 0.15 * p.wide)
             let xs: [Double] = [78 + p.lx * 0.6, 122 + p.lx * 0.6]
-            for x in xs {
-                c.fill(Path(ellipseIn: CGRect(x: x - 9.5, y: cy - ry, width: 19, height: ry * 2)), with: .color(ink.opacity(eo)))
+            for (i, x) in xs.enumerated() {
+                let ry = i == 1 && p.wink > 0.01 ? max(1.6, ry0 * (1 - p.wink)) : ry0
+                let cy = 105 + (13 - ry) * 0.6
+                c.fill(Path(ellipseIn: CGRect(x: x - rx, y: cy - ry, width: rx * 2, height: ry * 2)), with: .color(ink.opacity(eo)))
             }
             if p.open > 0.5 {
-                let hx: [Double] = [81 + p.lx, 125 + p.lx]
+                let hx: [Double] = p.wink > 0.5 ? [81 + p.lx] : [81 + p.lx, 125 + p.lx]
                 for x in hx {
                     c.fill(Path(ellipseIn: CGRect(x: x - 3.4, y: 100 + p.ly - 3.4, width: 6.8, height: 6.8)), with: .color(Color.white.opacity(eo)))
                 }
@@ -327,11 +360,12 @@ enum AceDraw {
         bd.addLine(to: CGPoint(x: 190, y: 88))
         bd.addQuadCurve(to: CGPoint(x: 10, y: 88), control: CGPoint(x: 100, y: 64))
         bd.closeSubpath()
-        c.fill(bd, with: .color(rgb(31, 92, 63)))
+        // 4.148 : en guerrier, le bandeau est rouge
+        c.fill(bd, with: .color(p.cmd > 0.5 ? rgb(200, 16, 46) : rgb(31, 92, 63)))
         var ln = Path()
         ln.move(to: CGPoint(x: 10, y: 79))
         ln.addQuadCurve(to: CGPoint(x: 190, y: 79), control: CGPoint(x: 100, y: 55))
-        c.stroke(ln, with: .color(rgb(46, 122, 85)), style: StrokeStyle(lineWidth: 2))
+        c.stroke(ln, with: .color(p.cmd > 0.5 ? rgb(142, 11, 32) : rgb(46, 122, 85)), style: StrokeStyle(lineWidth: 2))
     }
 }
 

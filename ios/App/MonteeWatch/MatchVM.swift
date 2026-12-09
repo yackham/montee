@@ -11,6 +11,14 @@ final class Draft: ObservableObject {
     @Published var adv: Bool { didSet { UserDefaults.standard.set(adv, forKey: "montee.adv") } }
     /// 4.68 : « Comment ? » après chaque point (coup gagnant, faute directe) ; s'éteint dans ••• pendant le match
     @Published var howOn: Bool { didSet { UserDefaults.standard.set(howOn, forKey: "montee.how") } }
+    /// 4.148 (Yann, 10/12, maquette validée) : Ace surgit 3 s aux moments clés des points (30-30, balles de break, de set, de match…).
+    /// Activé, il remplace les rappels discrets du score (« Respire », « Reset · 15 s ») ; coupé, la montre fait comme avant
+    @Published var aceOn: Bool { didSet { UserDefaults.standard.set(aceOn, forKey: "montee.acePts") } }
+    /// L'iPhone a changé le réglage : il s'applique (un changement fait sur la montre tient jusqu'au prochain changement sur l'iPhone)
+    func syncAce(_ v: Bool) {
+        let u = UserDefaults.standard
+        if (u.object(forKey: "montee.acePtsPh") as? Bool) != v { u.set(v, forKey: "montee.acePtsPh"); aceOn = v }
+    }
     /// Ouvert depuis la complication « Lancer un match »
     @Published var openSetup = false
     init() {
@@ -19,6 +27,7 @@ final class Draft: ObservableObject {
         fmt = u.string(forKey: "montee.fmt") ?? "full"
         adv = u.bool(forKey: "montee.adv")
         howOn = (u.object(forKey: "montee.how") as? Bool) ?? true
+        aceOn = (u.object(forKey: "montee.acePts") as? Bool) ?? true
     }
 }
 
@@ -65,7 +74,15 @@ struct Live: Codable {
     /// 4.83 (lot 2) : match lancé sur l'iPhone puis repris ici : les jeux saisis sur l'iPhone (les points repartent de ce score), et l'identifiant du suivi de l'iPhone
     var base: GBase? = nil
     var from: Double? = nil
+    /// 4.148 : la dernière apparition d'Ace pendant les points : après combien de points joués, laquelle, et le set de « Bats-toi »
+    var popN: Int? = nil
+    var popK: String? = nil
+    var popSet: Int? = nil
+    var popGi: Int? = nil
+    /// « set|nombre » : combien de fois Ace est apparu dans ce set
+    var popCnt: String? = nil
 }
+
 
 /// 4.76 : l'adversaire est une joueuse
 func isHer(_ sx: String?) -> Bool { (sx ?? "").uppercased().hasPrefix("F") }
@@ -139,6 +156,8 @@ final class MatchVM: ObservableObject {
     @Published var warmup: WarmUp?
     /// 4.77 (Yann, maquette validée le 2/12) : un match reporté (pluie, nuit) attend sur l'accueil, rien n'est enregistré
     @Published var parked: Live?
+    /// 4.148 : Ace qui surgit pendant les points (3 s)
+    @Published var pop: AcePop? = nil
     private let pkey = "montee.parked"
     private let key = "montee.live"
     private let wkey = "montee.warmup"
@@ -360,6 +379,7 @@ final class MatchVM: ObservableObject {
 
     func tap(_ e: Ev) {
         guard var l = live, l.t1 == nil, l.forced == nil else { return }
+        pop = nil   // 4.148 : un nouveau point efface Ace tout de suite
         // 3.53 : anciens matchs en cours sans horodatage : on aligne avec des -1 (inconnus)
         var tt = l.evT ?? Array(repeating: -1, count: l.ev.count)
         while tt.count < l.ev.count { tt.append(-1) }
@@ -393,11 +413,37 @@ final class MatchVM: ObservableObject {
         else if e == .fault { buzz(M.second ? .retry : .directionDown) }   // 1re faute : « retry » ; double faute = son point
         else if e == .him { buzz(.directionDown) }
         else { buzz(.success) }                                           // ton point (ou ace)
+        // 4.148 (Yann, 10/12) : Ace activé, il prend le dessus : il surgit après l'écran du point, avec sa vibration à lui
+        var popOn = false
+        if Draft.shared.aceOn, e != .fault || !M.second {
+            let sk = "\(M.sets.count)|", cnt = (l.popCnt ?? "").hasPrefix(sk) ? Int((l.popCnt ?? "").dropFirst(sk.count)) ?? 0 : 0
+            if let p = acePopFor(M, plan: l.plan ?? [], her: isHer(l.sx), rt: PhoneLink.shared.ctx.rt, lastN: l.popN, lastK: l.popK, lastGi: l.popGi, setCount: cnt, fightSet: l.popSet) {
+                popOn = true
+                schedulePop(p, n: l.ev.count, after: l.howAsk != nil ? MatchVM.howWindow + 0.4 : 1.2)
+            }
+        }
         // Point important qui arrive : une vibration à part, juste après celle du point
-        if e != .fault, M.winner == nil, let imp = M.importance { buzzImportant(imp) }
+        if !popOn, e != .fault, M.winner == nil, let imp = M.importance { buzzImportant(imp) }
         // 4.68 (Yann, 1/12) : 3-3 au tie-break (5-5 au super tie-break) : trois tapes longues, le reset de 15 s
         if e != .fault, M.winner == nil, M.tbReset {
             for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9 + Double(k) * 0.4) { WKInterfaceDevice.current().play(.notification) } }
+        }
+    }
+
+    /// 4.148 : Ace surgit quand l'écran du point est parti (et si aucun point n'a été compté entre-temps), 3 s, puis s'efface
+    private func schedulePop(_ p: AcePop, n: Int, after: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + after) { [weak self] in
+            guard let self = self, var l = self.live, l.ev.count == n, l.howAsk == nil, l.howDone == nil, l.t1 == nil, l.pausedAt == nil else { return }
+            let M = self.state, sk = "\(M.sets.count)|"
+            let cnt = (l.popCnt ?? "").hasPrefix(sk) ? Int((l.popCnt ?? "").dropFirst(sk.count)) ?? 0 : 0
+            l.popN = M.plog.count; l.popK = p.k; l.popGi = M.gi; l.popCnt = sk + "\(cnt + 1)"
+            if p.k == "fight" { l.popSet = M.sets.count }
+            self.live = l; self.save()
+            self.pop = p
+            let t: WKHapticType = p.k == "respire" ? .directionDown : p.k == "now" ? .directionUp : p.k == "finish" || p.k == "fight" ? .notification : .start
+            self.buzz(t)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { WKInterfaceDevice.current().play(t) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in if self?.pop == p { self?.pop = nil } }
         }
     }
 
@@ -468,6 +514,7 @@ final class MatchVM: ObservableObject {
 
     func undo() {
         guard var l = live, !l.sent else { return }
+        pop = nil
         // 4.76 (Yann, 2/12) : après « Terminer », ↶ annule seulement l'arrêt : on revient au score, aucun point n'est effacé
         if l.forced != nil {
             l.forced = nil; l.ab = nil; l.t1 = nil
