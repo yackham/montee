@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.139.0",
+    VERSION: "4.140.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -997,7 +997,28 @@
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
     if (RN_T) { clearTimeout(RN_T); RN_T = 0; }
     RN_LAST = now;
-    return render1();
+    var out = render1(); if (!UI.sheet) shPropSoon(); return out;
+  }
+  // 4.140.0 (Yann, 9/12 : « faut être proactif, sinon les gens n'y penseront pas ») : Ace propose le partage au bon moment, une fois par moment,
+  // une proposition par jour au plus (S.shAsk[clé] = jour), jamais par-dessus une feuille ni un autre toast. La perf garde son toast (storyToast).
+  function shPropPick() {
+    var td = E.iso(today()), A0 = S.shAsk || {};
+    if (Object.keys(A0).some(function (k) { return A0[k] === td; })) return null;
+    var r = route();
+    if (r === "") { try { var bf = badgesData().fresh; if (bf) { var k1 = "badge-" + bf.fam + ":" + bf.k + "-" + ((bf.m && bf.m.date) || td); if (!A0[k1]) {
+      var ser = bf.k === "serie" && ((bf.hist || [])[0] || {}).ids; return { k: k1, msg: (ser && ser.length > 1 ? "Série de " + ser.length + ", nouveau badge !" : "Nouveau badge : " + bf.t + " !") + " Je t'en fais une image ?", a: "badgeShare", v: bf.fam + ":" + bf.k }; } } } catch (e) {} }
+    if (r === "tournoi" && (S.prefs || {}).epTab === "club") { try {
+      var bt = document.querySelector('[data-a="lcShare"][data-k="we"]'), V = bt && lcShareV("we", bt.dataset.v);
+      if (V && V.big && V.big[0][0] > 0 && !A0[V.key] && dGap(String(V.key).slice(8)) >= -3) return { k: V.key, msg: plural(V.big[0][0], "victoire", "victoires") + " pour le club ce week-end ! On le fait savoir ?", a: "lcShare", k2: "we", v: bt.dataset.v };
+    } catch (e) {} }
+    return null;
+  }
+  function shPropSoon() {
+    clearTimeout(UI.shPT); UI.shPT = setTimeout(function () {
+      if (UI.sheet || document.querySelector(".toast")) return; var P = shPropPick(); if (!P) return;
+      S.shAsk = S.shAsk || {}; S.shAsk[P.k] = E.iso(today()); var lim = E.iso(new Date(today() - 400 * 864e5)); Object.keys(S.shAsk).forEach(function (k) { if (S.shAsk[k] < lim) delete S.shAsk[k]; }); save();
+      UI.shP = P; toastAct(P.msg, "shPropGo", "Voir", P.k, true);
+    }, 1800);
   }
   function render1() { CTX_ON = true; CTX_M = null; SAVE_PEND = false; try { return render0(); } finally { CTX_ON = false; CTX_M = null; if (SAVE_PEND) { SAVE_PEND = false; save(); } } }
   function render0() {
@@ -24114,7 +24135,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function shvDrawDA(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 80, MW = W - 2 * X, ink = "#FFFFFF", mut = "rgba(255,255,255,.72)", YB = "#D4E64A";
-    shvCourt(g, W, H, shvSurfOf(V)); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    // 4.140.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (série, une surface, sombre, transparent) et éléments à montrer, choisis dans la feuille
+    var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, UI.shvO || {}), bg = O.bg || shvSurfOf(V);
+    if (bg === "transparent") { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(22,24,29,.94)"; shvRR(g, 24, 24, W - 48, H - 48, 56); g.fill(); }
+    else if (bg === "sombre") { g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H); var hs = g.createRadialGradient(W * .8, 0, 0, W * .8, 0, W * .75); hs.addColorStop(0, "rgba(212,230,74,.16)"); hs.addColorStop(1, "rgba(212,230,74,0)"); g.fillStyle = hs; g.fillRect(0, 0, W, H); }
+    else shvCourt(g, W, H, bg);
+    g.textBaseline = "alphabetic"; g.textAlign = "left";
     var top = fmt === "916" ? 200 : 72; shvLogo(g, X, top);
     var y = top + 136; g.fillStyle = YB; shvSp(g, "4px"); g.font = "800 28px " + F; g.fillText(shvFit(g, String(V.eb || "").toUpperCase(), MW), X, y); shvSp(g, "0px");
     // titre : 3 lignes au plus, un mot en jaune
@@ -24128,9 +24154,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       g.fillStyle = "#3A2A08"; g.font = "800 " + (String(V.medal).length > 2 ? 40 : 64) + "px " + F; g.textAlign = "center"; g.fillText(String(V.medal), mx, my + (String(V.medal).length > 2 ? 14 : 22)); g.textAlign = "left"; }
     if (V.line) { y += 22; g.fillStyle = "rgba(255,255,255,.8)"; g.font = "600 32px " + F; shvWrap(g, V.line, MW).slice(0, 2).forEach(function (l) { y += 44; g.fillText(l, X, y); }); }
     // bas de l'image : pied (stores), puis Ace et sa bulle
-    var fy = H - (fmt === "916" ? 150 : 56), say = V.say || "", aceY = fy - 150, lim = say ? aceY - 80 : fy - 120;
+    var fy = H - (fmt === "916" ? 150 : 56), say = O.ace ? V.say || "" : "", aceY = fy - 150, lim = say ? aceY - 80 : fy - 120;
     var tiles = function (T) { // [[valeur, libellé, couleur]…] en cases douces
-      if (!T.length || y + 210 > lim) return; y += 44; var gap = 22, cw = (MW - gap * (T.length - 1)) / T.length;
+      if (!O.tiles || !T.length || y + 210 > lim) return; y += 44; var gap = 22, cw = (MW - gap * (T.length - 1)) / T.length;
       T.forEach(function (t, i) { var tx = X + i * (cw + gap); g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, tx, y, cw, 166, 30); g.fill();
         g.fillStyle = t[2] || ink; g.font = "800 " + (String(t[0]).length > 5 ? 58 : 80) + "px " + F; g.fillText(shvFit(g, t[0], cw - 48), tx + 28, y + 92);
         if (t[1]) { g.fillStyle = mut; g.font = "600 28px " + F; g.fillText(shvFit(g, t[1], cw - 48), tx + 28, y + 136); } });
@@ -24149,7 +24175,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       V.sq.slice(-per).forEach(function (r, i) { g.fillStyle = r === "V" ? "rgba(111,194,143,.85)" : "rgba(232,138,94,.85)"; shvRR(g, X + i * (sz + gp), y, sz, sz, sz * .26); g.fill(); g.fillStyle = "#14161A"; g.font = "800 " + Math.round(sz * .45) + "px " + F; g.textAlign = "center"; g.fillText(r, X + i * (sz + gp) + sz / 2, y + sz * .64); g.textAlign = "left"; });
       y += sz;
     }
-    if (V.rows && V.rows.length) { // un seul encart, lignes à plat séparées d'un trait fin
+    if (O.rows && V.rows && V.rows.length) { // un seul encart, lignes à plat séparées d'un trait fin
       var sub = V.rows.some(function (r) { return r[3]; }), rh = sub ? 118 : 96, room = Math.floor((lim - y - 40 - 28) / rh), R = V.rows.slice(0, Math.max(0, Math.min(room, V.noNum ? 6 : 5)));
       if (R.length) {
         y += 34; g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, X, y, MW, R.length * rh + 28, 34); g.fill(); var ry = y + 14;
@@ -28490,6 +28516,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     arrEnd: function () { UI.arrStep = 0; if (!S.notifAsked) askNotif(); }, // 4.87.0 : « Passer » demande les notifications comme avant
     arrNotif: function () { UI.arrStep = 0; askNotif(); },
     arrLater: function () { UI.arrStep = 0; },
+    shPropGo: function () { var P = UI.shP, tk = document.querySelector(".toast"); if (tk) tk.remove(); if (!P) return; A[P.a]({ dataset: { v: P.v, k: P.k2 } }); },
     shareWinM: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.v; })[0]; var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (m && m.result === "V") shareVisual(winShareV(m)); },
     plShare: function (el) { var t = tourOf(el.dataset.v), V = t && poolShareV(t); if (V) shareVisual(V); },
     trShare: function (el) { var t = toursAll().filter(function (x) { return x.id === (el.dataset.v || (UI.tour || {}).id); })[0], V = t && tourShareV(t); if (V) shareVisual(V); },
