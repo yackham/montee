@@ -50,3 +50,5 @@ module.exports = { offenders };
 test("feuilles : ce qui est posé dans un encart prend le fond de l'encart", () => {
   assert.ok(CSS.includes(":root .sheet :is(.blk, .card, .kvs, .tq-enc) :is(.row, .card, .kvs, .te2-note):not(.on):not(.sel):not(.btn) { background: transparent; }"));
 });
+// 4.146.1 (Yann, 9/12) : le classement reste sur la ligne du nom, même quand une règle coupe le nom (overflow: hidden)
+test("le classement ne coupe jamais et reste aligné", () => { assert.ok(CSS.includes("html:root .rk-tag { overflow: visible; text-overflow: clip; vertical-align: baseline; }")); });
