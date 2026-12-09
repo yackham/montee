@@ -1451,6 +1451,8 @@ struct ServerView: View {
                 FmtChoice(fmt: $fmt, fromPlan: knownFmt(opp.fmt) != nil)
                 // 4.76 (audit montre, maquette validée) : même ordre que le téléphone : Ace, format, routine, qui sert, lancer
                 RoutineSteps()
+                // 4.148 (maquette validée) : le réglage se change aussi ici, avant le match
+                SettingRow(k: "Ace aux moments clés", v: d.aceOn ? "Oui" : "Non") { d.aceOn.toggle() }
                 Text("Qui sert ?").font(.fig(size: 11.5, weight: .heavy)).foregroundColor(.secondary)
                 ServeChoice(srv: $srv, her: isHer(opp.sx))
                 // 4.76 (audit montre) : tant que personne ne sert, le bouton dit quoi faire au lieu d'être grisé (2,7:1)
@@ -1640,6 +1642,8 @@ struct MatchView: View {
             ThirdSetView(M: M)
         } else if vm.live?.howAsk != nil || vm.live?.howDone != nil {
             HowView(M: M).id(vm.live?.howAsk ?? -1)   // 4.68 : « Comment ? » d'abord, puis le changement de côté
+        } else if let p = vm.pop {
+            AcePopView(p: p).id(p.k + "\(vm.live?.popN ?? 0)")   // 4.148 : Ace surgit 3 s aux moments clés
         } else if vm.showChange {
             ChangeView(M: M)
         } else {
@@ -1769,20 +1773,20 @@ struct ScoreHeader: View {
             }
             .frame(width: 58, alignment: .leading)
             Spacer(minLength: 0)
-            if M.tbReset {
+            if M.tbReset && !Draft.shared.aceOn {
                 // 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super : 15 s, souffle, cible
                 Text("RESET · 15 S").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
                     .fixedSize()
-            } else if let imp = M.importance, !imp.mine, !(M.inTB && M.superTB) {
+            } else if let imp = M.importance, !imp.mine, !(M.inTB && M.superTB), !Draft.shared.aceOn {
                 // 3.56 (maquette 9) : point important à sauver : le rappel tête et corps
                 Text("RESPIRE").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(goalColor("tet"))
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(goalColor("tet").opacity(0.16)))
                     .fixedSize()
             }
-            if M.inTB && M.superTB && !M.tbReset {
+            if M.inTB && M.superTB && !(M.tbReset && !Draft.shared.aceOn) {
                 Text("SUPER TB").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
                     .padding(.horizontal, 8).padding(.vertical, 3)
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
@@ -1973,6 +1977,8 @@ struct MatchMenu: View {
                 SettingRow(k: "Comptage", v: d.adv ? "Avancé" : "Simple") { showMode = true }
                 // 4.68 : « Comment ? » après chaque point (coup gagnant, faute directe), un toucher pour l'éteindre ou le rallumer
                 SettingRow(k: "Comment le point", v: d.howOn ? "Oui" : "Non") { d.howOn.toggle() }
+                // 4.148 (Yann, 10/12) : Ace aux moments clés ; coupé, les rappels discrets reviennent
+                SettingRow(k: "Ace aux moments clés", v: d.aceOn ? "Oui" : "Non") { d.aceOn.toggle() }
                 if vm.thirdReached {
                     SettingRow(k: "3e set", v: vm.live?.fmt == "stb" ? "Super TB" : "Classique") { showThird = true }
                 }
@@ -3414,5 +3420,162 @@ struct AfterCard: View {
             k = 0.6
             withAnimation(.easeOut(duration: 1.1).delay(0.5)) { k = 1 }
         }
+    }
+}
+
+
+// MARK: - 4.148 (Yann, 10/12, maquettes validées : Focus A « le viseur », Respire A « gonfle et souffle ») : Ace guerrier pendant les points
+// Une tête, une lumière et un petit geste par moment, 3 secondes. Toucher l'écran le fait partir tout de suite.
+
+enum AcePopLook {
+    static let teal = Color(red: 0.435, green: 0.827, blue: 0.871)
+    static let red = Color(red: 1, green: 0.431, blue: 0.333)
+    static let redT = Color(red: 1, green: 0.541, blue: 0.439)
+    static let white = Color(red: 0.91, green: 0.918, blue: 0.933)
+    /// Couleur du titre, de la barre et des rayons
+    static func color(_ k: String) -> Color { k == "respire" ? teal : k == "fight" ? redT : k == "reset" ? white : .balle }
+    static func glow(_ k: String) -> Color { k == "respire" ? teal.opacity(0.30) : k == "fight" ? red.opacity(0.32) : k == "reset" ? Color.white.opacity(0.14) : Color.balle.opacity(0.28) }
+
+    /// La pose d'Ace à l'instant u (0 → 1 sur les 3 s)
+    static func pose(_ k: String, _ u: Double) -> AcePose {
+        typealias A = AceMoves
+        var p = AcePose(); p.cmd = 1; p.band = 1; p.brow = 1; p.browA = 1
+        switch k {
+        case "focus":   // yeux qui se plissent, bouche serrée
+            let f = A.eo(A.seg(u, 0.1, 0.3)); p.open = 1 - 0.5 * f; p.smile = 22 - 18 * f
+        case "respire": // il gonfle, puis souffle longuement, yeux fermés
+            let inh = A.eio(A.seg(u, 0.05, 0.35)) * (1 - A.eio(A.seg(u, 0.42, 0.85)))
+            p.sx = 1 + 0.1 * inh; p.sy = 1 + 0.06 * inh; p.cheek = 0.9 * inh + 0.2; p.open = 0.08; p.smile = 8 + 8 * (1 - inh)
+            p.brow = -0.3; p.browA = 0.5; p.paint = 0.35
+        case "now":     // il s'écrase puis bondit vers l'avant, grands yeux
+            let sq = A.bump(A.seg(u, 0, 0.18)), lean = A.eo(A.seg(u, 0.15, 0.35))
+            p.sy = 1 - 0.12 * sq; p.sx = 1 + 0.08 * sq; p.y = -16 * A.bump(A.seg(u, 0.15, 0.42)); p.tilt = -9 * lean; p.wide = 0.8 * lean; p.smile = 22 + 12 * lean
+        case "reset":   // il regarde ses cordes, puis relève la tête
+            let dn = A.eio(A.seg(u, 0.05, 0.2)) * (1 - A.eio(A.seg(u, 0.62, 0.8)))
+            p.ly = 7 * dn; p.fy = 5 * dn; p.open = 1 - 0.3 * dn; p.smile = 12; p.brow = -0.2; p.browA = 0.6
+        case "fight":   // dents serrées, il tremble
+            let sh = sin(u * Double.pi * 18) * (u < 0.5 ? 1 : 0.3)
+            p.tilt = 3 * sh; p.smile = -8; p.open = 0.6; p.sx = 1.03
+        case "one":     // calme, petit hochement
+            let nod = u > 0.2 && u < 0.5 ? sin(A.seg(u, 0.2, 0.5) * Double.pi) : 0
+            p.fy = 5 * nod; p.smile = 16; p.open = 0.85; p.browA = 0.6
+        default:        // finish : sourire de tueur, clin d'œil
+            p.smile = 40; p.cheek = 0.6; p.open = 0.6; p.tilt = 5; p.wink = A.bump(A.seg(u, 0.3, 0.62))
+        }
+        return p
+    }
+
+    /// Le décor autour d'Ace (repère -95…95, centre = Ace)
+    static func deco(_ g: GraphicsContext, _ sz: CGSize, _ k: String, _ u: Double) {
+        typealias A = AceMoves
+        var c = g
+        let s = min(sz.width, sz.height) / 190
+        c.translateBy(x: sz.width / 2, y: sz.height / 2); c.scaleBy(x: s, y: s)
+        let col = color(k)
+        func rays(_ cl: Color, _ n: Int, _ r0: Double, _ r1: Double, _ op: Double) {
+            var p = Path()
+            for i in 0..<n {
+                let a = Double(i) / Double(n) * Double.pi * 2, a1 = r0 + Double(i % 2) * 6, a2 = r1 + Double(i % 3) * 5
+                p.move(to: CGPoint(x: cos(a) * a1, y: sin(a) * a1)); p.addLine(to: CGPoint(x: cos(a) * a2, y: sin(a) * a2))
+            }
+            c.stroke(p, with: .color(cl.opacity(op)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        }
+        let inn = A.eo(A.seg(u, 0, 0.2))
+        switch k {
+        case "focus":   // le viseur se resserre sur lui
+            let r = 56 + 30 * (1 - A.eo(A.seg(u, 0, 0.28)))
+            c.stroke(Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)), with: .color(col.opacity(0.9)), lineWidth: 3)
+            c.stroke(Path(ellipseIn: CGRect(x: -70, y: -70, width: 140, height: 140)), with: .color(col.opacity(0.35 * inn)), style: StrokeStyle(lineWidth: 3, dash: [4, 8]))
+            var t = Path()
+            for (x0, y0, x1, y1) in [(0.0, -82.0, 0.0, -62.0), (0, 62, 0, 82), (-82, 0, -62, 0), (62, 0, 82, 0)] {
+                t.move(to: CGPoint(x: x0 * (r / 56), y: y0 * (r / 56))); t.addLine(to: CGPoint(x: x1 * (r / 56), y: y1 * (r / 56)))
+            }
+            c.stroke(t, with: .color(col.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        case "respire": // le souffle part quand il expire
+            let ex = A.seg(u, 0.42, 0.9), op = A.bump(ex)
+            var b = Path()
+            for (i, y) in [24.0, 34.0, 14.0].enumerated() {
+                let dx = 30 + 14 * ex + Double(i) * 2
+                b.move(to: CGPoint(x: dx, y: y)); b.addQuadCurve(to: CGPoint(x: dx + 28, y: y + 2), control: CGPoint(x: dx + 14, y: y - 8))
+                b.addQuadCurve(to: CGPoint(x: dx + 46, y: y), control: CGPoint(x: dx + 38, y: y + 10))
+            }
+            c.stroke(b, with: .color(Color.white.opacity(0.85 * op)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
+        case "now":     // l'élan
+            let l = A.eo(A.seg(u, 0.15, 0.35))
+            var p = Path()
+            for y in [-18.0, 0, 18] { p.move(to: CGPoint(x: -92 + 10 * (1 - l), y: y)); p.addLine(to: CGPoint(x: -58, y: y)) }
+            c.stroke(p, with: .color(col.opacity(0.8 * l)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            rays(col, 10, 66, 84, 0.45 * inn)
+        case "reset":   // la flèche fait le tour
+            let f = A.eio(A.seg(u, 0.1, 0.6))
+            var a = Path(); a.addArc(center: .zero, radius: 64, startAngle: .degrees(-140), endAngle: .degrees(-140 + 320 * f), clockwise: false)
+            c.stroke(a, with: .color(col.opacity(0.8)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+        case "fight":   // il fume
+            rays(col, 14, 66, 88, 0.85 * inn)
+            let r = (u * 2).truncatingRemainder(dividingBy: 1)
+            for (x, rr) in [(-28.0, 9.0), (28, 9)] {
+                c.fill(Path(ellipseIn: CGRect(x: x - rr, y: -60 - 16 * r - rr, width: rr * 2, height: rr * 2)), with: .color(redT.opacity(0.75 * (1 - r))))
+            }
+            var d = Path(); d.move(to: CGPoint(x: 44, y: -14)); d.addQuadCurve(to: CGPoint(x: 44, y: 4), control: CGPoint(x: 52, y: -2)); d.addQuadCurve(to: CGPoint(x: 44, y: -14), control: CGPoint(x: 36, y: -2))
+            c.fill(d, with: .color(Color(red: 0.5, green: 0.816, blue: 1).opacity(A.seg(u, 0.2, 0.3))))
+        case "one":     // le « 1 » apparaît
+            let b = A.eo(A.seg(u, 0.3, 0.45))
+            if b > 0.01 {
+                c.fill(Path(ellipseIn: CGRect(x: 52 - 17 * b, y: -48 - 17 * b, width: 34 * b, height: 34 * b)), with: .color(.balle))
+                c.draw(Text("1").font(.fig(size: 22 * b, weight: .heavy)).foregroundColor(Color(red: 0.106, green: 0.118, blue: 0.078)), at: CGPoint(x: 52, y: -48))
+            }
+        default:        // finish : les rayons et l'éclat
+            rays(col, 14, 64, 90, 0.85 * inn)
+            let e = A.bump(A.seg(u, 0.45, 0.8))
+            if e > 0.01 {
+                var st = Path()
+                let o = CGPoint(x: -24, y: -14), r1 = 9 * e, r2 = 3 * e
+                for i in 0..<8 { let a = Double(i) * Double.pi / 4, r = i % 2 == 0 ? r1 : r2; let pt = CGPoint(x: o.x + cos(a) * r, y: o.y + sin(a) * r); if i == 0 { st.move(to: pt) } else { st.addLine(to: pt) } }
+                st.closeSubpath(); c.fill(st, with: .color(.white))
+            }
+        }
+    }
+}
+
+struct AcePopView: View {
+    let p: AcePop
+    @ObservedObject var vm = MatchVM.shared
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var t0 = Date()
+    var body: some View {
+        let col = AcePopLook.color(p.k)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce)) { tl in
+            let u = reduce ? 0.7 : min(1, tl.date.timeIntervalSince(t0) / 3)
+            let inn = AceMoves.eo(AceMoves.seg(u, 0, 0.12))
+            VStack(spacing: 2) {
+                ZStack {
+                    Canvas { g, sz in AcePopLook.deco(g, sz, p.k, u) }.frame(width: 146, height: 146)
+                    Canvas { g, sz in AceDraw.draw(g, sz, AcePopLook.pose(p.k, u)) }.frame(width: 88, height: 97)
+                }
+                .frame(height: 112)
+                .scaleEffect(0.6 + 0.4 * inn)
+                Text(p.t.uppercased()).font(.fig(size: 24, weight: .heavy)).foregroundColor(col)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(p.s).font(.fig(size: 13, weight: .semibold)).foregroundColor(Color(white: 0.82))
+                    .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6)
+                Spacer(minLength: 2)
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.14))
+                        Capsule().fill(col).frame(width: g.size.width * (1 - u))
+                    }
+                }
+                .frame(height: 4).padding(.horizontal, 22)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RadialGradient(colors: [AcePopLook.glow(p.k), .clear], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 140).ignoresSafeArea())
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { vm.pop = nil }
+        .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ace : " + p.t + ". " + p.s)
+        .onAppear { t0 = Date() }
     }
 }

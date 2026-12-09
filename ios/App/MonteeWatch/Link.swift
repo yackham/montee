@@ -34,6 +34,8 @@ struct WStep: Codable, Hashable { var id: String; var t: String; var s: String? 
 
 /// Ce que l'iPhone envoie : ton classement, ta progression, tes adversaires, Montée+
 struct WCtx: Codable {
+    /// 4.148 (Yann, 10/12) : « Ace sur ta montre, pendant les points », réglé sur l'iPhone (Réglages › Affichage)
+    var acePts: Bool? = nil
     /// 4.87.0 (Yann, 3/12) : ta routine choisie sur l'iPhone : [ton geste, ton mot], affichée après une série de points perdus
     var rt: [String]? = nil
     /// 4.86 (Yann, 3/12) : le thème choisi sur l'iPhone (nuit, lin, terre…) : il colore la lueur du fond, le fond reste sombre
@@ -176,6 +178,7 @@ extension WCtx {
         sub = try? c.decodeIfPresent(String.self, forKey: .sub)
         // 4.97 : ta routine [geste, mot] (sans cette ligne, la montre ne la recevait jamais)
         rt = try? c.decodeIfPresent([String].self, forKey: .rt)
+        acePts = try? c.decodeIfPresent(Bool.self, forKey: .acePts)
     }
 }
 
@@ -336,7 +339,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
         UserDefaults.standard.set(d, forKey: "montee.ctx")
         sharedDefaults?.set(d, forKey: "montee.ctx")
         WidgetCenter.shared.reloadAllTimelines()
-        DispatchQueue.main.async { self.ctx = c }
+        DispatchQueue.main.async { self.ctx = c; if let a = c.acePts { Draft.shared.syncAce(a) } }
     }
 
     /// Envoie un match terminé à l'iPhone (livré même si l'iPhone est loin : file d'attente du système)

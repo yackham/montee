@@ -9491,6 +9491,40 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
    s'aligne par son bas, d'où « • 30 » remonté au-dessus du nom. Règle commune : le classement ne coupe jamais et reste sur la ligne du texte. */
 html:root .rk-tag { overflow: visible; text-overflow: clip; vertical-align: baseline; }
 
+/* 4.147.0 (Yann, 9/12 : « les couleurs de boutons ») : HIÉRARCHIE DES BOUTONS, un seul composant.
+   1 action principale par écran au plus = bouton plein à l'accent du thème (--act / --on-act, AA ≥ 7,9:1) ;
+   secondaires = neutres (.btn.soft) ; actions rares = lien (.linkbtn, vert). --balle reste la balle (classement, anneaux, +).
+   Couleurs choisies par Yann thème par thème (nuanciers du 9/12). Toute nouvelle action principale passe par .btn.primary. */
+:root { --act: #1F5C3F; --on-act: #FFFFFF; }
+:root[data-theme="nuit"] { --act: #86CFA0; --on-act: #0D2016; }
+:root[data-theme="terre"] { --act: #0B4D35; --on-act: #FFFFFF; }
+:root[data-theme="gazon"] { --act: #54287F; --on-act: #FFFFFF; }
+:root[data-skin="dur"] { --act: #9CCBFF; --on-act: #0B1F45; }
+:root[data-skin="indoor"] { --act: #5FD3A8; --on-act: #062018; }
+:root[data-skin="moquette"] { --act: #E9C46A; --on-act: #2A1A00; }
+:root[data-skin="nocturne"] { --act: #FFD27A; --on-act: #1A1206; }
+:root[data-skin="retro"] { --act: #7B1E2C; --on-act: #FFFFFF; }
+:root[data-skin="vert"] { --act: #C6E553; --on-act: #151F00; }
+:root[data-skin="crep"] { --act: #FFB45C; --on-act: #2A1400; }
+html:root :is(.btn.primary, .btn.balle, .sup-cta, .md-btn, .ff-jjb, .kw-go, .btn.mx-share, .dx-go:not(.soft):not(.dx-wait):not(.md-stop):not(.md-stop-y):not(.md-ab-y), .qn-next, .sjb-go, .kp-cta, .kp-share, .kp-go, .kd-pick, .tq-rb, .hd-dep-b, .ti-q, .ff-jj, .edm-rb.ok, .sbar .sb-go, .ace-qb button):not([disabled]) {
+  background: var(--act) !important; color: var(--on-act) !important; }
+html:root .dx-go:not(.soft):not(.dx-wait) { box-shadow: 0 6px 18px color-mix(in srgb, var(--act) 30%, transparent); }
+html:root :is(.btn.primary, .btn.balle) { font-weight: 700; }
+/* Principal pas encore disponible (ex. Enregistrer avant d'avoir choisi) : neutre, il prend l'accent dès qu'on peut toucher */
+html:root .btn.primary[disabled] { background: var(--chip) !important; color: var(--muted) !important; opacity: 1; }
+/* Écrans à palette fixe sombre (premier lancement, mode match) : l'accent de Nuit */
+html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: #0D2016 !important; }
+/* Bouton secondaire : Terre en blanc cassé dans les feuilles (cartes comprises), Nocturne un cran plus clair que le fond */
+:root[data-theme="terre"] .sheet { --card: #FFFDFA; }
+:root[data-theme="terre"] .btn.soft { background: #FFFDFA; }
+:root[data-skin="nocturne"] .btn.soft { background: #222A5E; }
+/* Le bas fixe des feuilles prend la teinte de la feuille dans les thèmes Montée+ sombres (il restait gris) */
+:root[data-theme="nuit"][data-skin] .sh-dock { background: var(--bg); }
+/* Lien d'action rare : vert, avec son icône */
+.tq-clr { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--muted); cursor: pointer; } .tq-clr svg { width: 14px; height: 14px; }
+.btn.primary svg { width: 18px; height: 18px; flex: none; }
+.linkbtn.lk-ic { display: inline-flex; align-items: center; gap: 6px; } .linkbtn.lk-ic svg { width: 16px; height: 16px; flex: none; }
+
 /* 4.147.0 (Yann, 9/12, maquette validée) : le brief d'Ace avant un match : trois terrains, la consigne choisie dessous, Ace à lunettes */
 .cxb-r { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .cxb-t { border: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 11px; border-radius: 18px; background: var(--card); color: var(--ink); text-align: center; width: auto; min-height: 0; font: inherit; box-shadow: none; }
