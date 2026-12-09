@@ -9318,6 +9318,62 @@ body.glow:has(.edm-scr)::before { display: none; }
 .cc-li p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .cc-pr { margin-top: 8px; padding: 4px 10px; min-height: 28px; border: 0; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 700; background: var(--chip); color: var(--muted); cursor: pointer; }
 .cc-foot { text-align: center; line-height: 1.45; }
+/* 4.142 (Yann, 9/12, maquettes validées) : check-up v2. Pourquoi (« Tu m'as dit »), Aujourd'hui → Pour toi, plan en étapes, familles + références, Écrire à Yann */
+.cc-qi > b small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.cc-ask { display: flex; gap: 8px; }
+.cc-ask .btn { flex: 1; text-align: center; text-decoration: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.cc-ask .btn.soft { background: var(--chip); }
+.cc-lk { text-align: center; }
+.cc-ya { gap: 10px; }
+.cc-ya p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.cc-mail { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.cc-mail svg { width: 20px; height: 20px; }
+.cc-wy { gap: 0; }
+.cc-wy > .cc-ace { background: var(--chip); margin-bottom: 6px; }
+.cc-w { border-top: 1px solid var(--line); }
+.cc-w summary { display: grid; grid-template-columns: 40px 1fr 14px; gap: 12px; align-items: center; padding: 10px 0; list-style: none; cursor: pointer; }
+.cc-w summary::-webkit-details-marker { display: none; }
+.cc-wi { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; color: var(--gazon); background: color-mix(in srgb, var(--gazon) 16%, transparent); }
+.cc-w summary small { display: block; color: var(--muted); font-size: 12.5px; }
+.cc-w summary b { font-size: 15px; line-height: 1.3; }
+.cc-wc { color: var(--muted); transition: transform .2s; }
+.cc-w[open] .cc-wc { transform: rotate(90deg); }
+.cc-w p { margin: 0 0 12px 52px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.cc-tw { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center; margin-top: 10px; }
+.cc-tw > div { background: var(--chip); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.cc-tw small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.cc-tw b { font-size: 16px; line-height: 1.25; }
+.cc-tw > span { color: var(--muted); font-size: 20px; }
+.cc-tw .cc-pill { white-space: normal; }
+.cc-pl { gap: 0; }
+.cc-st { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.cc-st:first-of-type { margin-top: 8px; }
+.cc-st > span:first-child { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: color-mix(in srgb, var(--gazon) 10%, transparent); }
+.cc-st.on > span:first-child { background: color-mix(in srgb, var(--gazon) 24%, transparent); }
+.cc-st small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.cc-st b { display: block; font-size: 15px; margin: 2px 0; }
+.cc-st em { font-style: normal; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.cc-pw { margin: 10px 0 2px; font-size: 14px; line-height: 1.45; }
+.cc-fm { gap: 0; }
+.cc-rl { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.cc-fam { padding: 16px 0; border-top: 1px solid var(--line); }
+.cc-fam:first-of-type { margin-top: 8px; }
+.cc-fh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cc-fh b { font-size: 17px; }
+.cc-fam p { margin: 6px 0 12px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.cc-crs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cc-cr { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.cc-cr small, .cc-try { color: var(--muted); font-size: 12.5px; }
+.cc-dots { display: inline-flex; gap: 4px; }
+.cc-dots i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 15%, transparent); }
+.cc-dots i.on { background: var(--gazon); }
+.cc-try { display: block; margin: 14px 0 6px; }
+.cc-refs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-refs span { display: inline-flex; align-items: center; padding: 7px 12px; border-radius: 99px; background: var(--chip); font-size: 13.5px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.cc-gn { margin-top: 8px !important; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gazon) 12%, transparent); font-size: 13.5px !important; }
+.cc-gn b { display: block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.cc-my { font-size: 15px; }
+.cc-ta { width: 100%; box-sizing: border-box; min-height: 110px; margin-top: 8px; padding: 12px; border: 0; border-radius: 14px; background: var(--field, var(--chip)); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.45; resize: vertical; }
 /* 4.125.0 (Yann, maquette du 8/12) : « Tes premiers pas », 7 jours après l'arrivée : tuiles en carrousel, icône au trait dans sa pastille teintée, grand chiffre */
 .fpas-w { display: flex; flex-direction: column; gap: 10px; }
 .fpas-hd { display: flex; justify-content: space-between; align-items: baseline; }
