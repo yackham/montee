@@ -6,3 +6,16 @@ test("pas de toast quand la feuille est ouverte", () => { const f = src.slice(sr
 test("le toast rouvre la feuille et Relancer ne relit que l'étape ratée", () => { assert.match(src, /"tusShow", "Voir"/); assert.match(src, /data-a="tusRetry"/); assert.match(src, /tusStart\(UI\.tus\.sc, true\)|tusStart\([^)]*, true\)/); });
 test("chaque étape suit la lecture qui existe déjà", () => { ["insRefresh(true)", "teamsRefresh(true)", "clubRefresh(true)", "nativeRefresh(false, true)", "oppWarm()"].forEach(function (k) { assert.ok(src.slice(src.indexOf("var TUS_ST"), src.indexOf("var TUS_SC")).includes(k), k); }); });
 test("couleurs par état, sans contour", () => { const c = css.slice(css.indexOf("4.143.0 : feuille")); assert.match(c, /\.ok \.tus-ic/); assert.match(c, /\.ko \.tus-ic/); assert.match(c, /\.run \.tus-ic svg/); assert.ok(!/border:/.test(c.slice(0, c.indexOf("@media (prefers-reduced-motion: reduce) { .run")))); });
+test("4.146.3 : la même feuille partout (Actualiser = tout, pastilles, tirer vers le bas)", () => {
+  assert.match(src, /insSync: function \(\) \{ if \(route\(\) === "tournoi"\) return tusGo\("ep"/);
+  assert.match(src, /function tusKeys\(sc\) \{/);
+  ["tusGo(\"home\"", "tusGo(\"pool:\" + t.id", "tusGo(\"jo:\" + v", "tusGo(\"fol\"", "tusGo(\"eq\""].forEach(k => assert.ok(src.includes(k), k));
+  assert.match(src, /hide\(\); tusGo\("home"\); \}/);
+});
+test("4.146.3 : pas de relecture d'une étape lue il y a peu, pas de 2e mise à jour à moins de 30 min sauf erreur", () => {
+  assert.match(src, /var TUS_FRESH = \{ me: /);
+  assert.match(src, /if \(!only && tusFresh\(x\.k\)\)/);
+  assert.match(src, /var TUS_GAP = 30 \* 60e3;/);
+  assert.match(src, /function tusCalm\(sc\) \{ var Y = \(UI\.tusLast \|\| \{\}\)\[sc\]; return !!\(Y && Y\.end && Date\.now\(\) - Y\.end < TUS_GAP && !Y\.steps\.some/);
+  assert.match(src, /class="tus-ft">/);
+});

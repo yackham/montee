@@ -6194,9 +6194,10 @@ button.acr, a.acr { cursor: pointer; }
 @keyframes lcDrop { from { transform: translateY(-34px) rotate(-12deg); opacity: 0; } }
 @keyframes lcSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 @keyframes lcBounce { 0% { transform: translate(0, 0); } 25% { transform: translate(11px, -7px); } 50% { transform: translate(22px, 0); } 75% { transform: translate(33px, -7px); } 100% { transform: translate(44px, 0); opacity: 0; } }
-@keyframes lcBounce1 { 0% { transform: translate(0, 0); } 25% { transform: translate(11px, -7px); } 50% { transform: translate(22px, 0); } 75% { transform: translate(33px, -7px); } 100% { transform: translate(44px, 0); } }
+@keyframes lcBounce1 { 0% { transform: translate(0, 0); opacity: 1; } 25% { transform: translate(11px, -7px); } 50% { transform: translate(22px, 0); } 75% { transform: translate(33px, -7px); opacity: 1; } 100% { transform: translate(44px, 0); opacity: 0; } } /* 4.146.3 (Yann) : la balle s'efface en fin de rebond, sinon elle traînait seule dans le titre */
 @keyframes lcRise { from { transform: scaleY(0); } }
 @keyframes lcFall { 0% { transform: translate(0, -30px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--x), 110px) rotate(200deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lc-wb { display: none; } } /* 4.146.3 : sans animation, pas de balle seule dans le titre */
 @media (prefers-reduced-motion: no-preference) {
   .lc-fan .p { transform-box: fill-box; transform-origin: 50% 0; animation: lcDrop .7s cubic-bezier(.3,1.4,.5,1) both, lcSway 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 110ms), calc(var(--i) * 110ms + .8s); }
   .lc-fan path.str { stroke-dasharray: 180; stroke-dashoffset: 180; animation: mxDraw .6s ease-out forwards; }
@@ -9450,6 +9451,7 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 /* 4.143.0 : feuille « Mise à jour Ten'Up » en étapes (Ace à la loupe, en cours / à jour / ratée / à venir) */
 .sh-head.sh-hic { display: flex; align-items: center; }
 .sh-head.sh-hic .sh-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.tus-ft { margin: 14px 6px 0; font-size: 13px; line-height: 1.45; color: var(--muted); text-align: center; } /* 4.146.3 */
 .tus-ace { position: relative; width: 58px; height: 58px; flex: 0 0 58px; margin-right: 12px; display: inline-block; }
 .tus-ace .tus-b { position: absolute; left: 0; top: 0; }
 .tus-lp { position: absolute; left: 30px; top: 26px; pointer-events: none; transition: none; }
