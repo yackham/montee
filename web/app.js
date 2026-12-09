@@ -13448,7 +13448,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (!o.name ? "" : acRow(h ? { l: "Face-à-face", s: plural(h.ms.length, "match", "matchs") + ", " + (h.ms[0].result === "V" ? "gagné" : "perdu") + " le dernier" + (last ? " en " + last.getFullYear() : ""), v: h.v + "-" + h.d, cl: h.v > h.d ? "g" : h.v < h.d ? "r" : "", sheet: ["h2hm", o.key] } : { l: "Face-à-face", s: "première fois contre lui" })) +
       (pc != null ? '<span class="acd-f">La balle : tes chances, d\'après tes résultats contre les ' + esc(o.rank) + " et les siens</span>" : ""));
     var XH0 = XH, B = null; // 4.147.0 : le brief d'avant-match (terrains, une chose à retenir), quand le match arrive et qu'on connaît le gars
-    if (o.d && o.name && dGap(o.d) >= 0) try { B = cxBrief(o, pc); o.one = B.one.t; o.oneB = 1; } catch (e) { B = null; }
+    if (o.d && o.name && dGap(o.d) >= 0) try { B = cxBrief(o, pc); o.one = B.one.t; o.oneB = 1; o.bE = B.tiles[1]; } catch (e) { B = null; }
     var f = coForm(o.tid);
     if (f) XH += acCard("Lui, en ce moment", f.rows.map(function (r) { return acRow({ sq: r.result, l: "Contre un " + esc(r.oppRank || "joueur non classé"), s: esc(coAgo(r.date)) + (r.score ? " · " + esc(r.score) : "") }); }).join("") + '<span class="acd-f">Tiré de sa fiche Ten\'Up' + (f.at ? ", lue " + esc(agoLab(f.at)) : "") + "</span>");
     if (o.d && dGap(o.d) >= 0) try { o.e3 = cxEntryOf(o); } catch (e) {}
@@ -13716,7 +13716,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxPlanWatch(key, lui, tete, o) {
     if (!key) return; try {
       var pt = function (h) { var mm = /<p><b>([\s\S]*?)<\/b> ([\s\S]*?)<\/p>/.exec(h || ""); if (!mm) return null; var un = function (x) { return htmlTxt(x).trim(); }; return { t: un(mm[1]), s: un(mm[2]) }; };
-      var a = pt(lui), b = pt(tete), P = [], E3 = o && o.e3; if (E3) P.push(E3.brief ? { id: "a-jeu1", t: E3.w1.t.replace(/\.$/, ""), s: "Jeu 2 : " + lc1(E3.w2.t), k: "att", th: "start" } : { id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
+      var a = o && o.bE ? { t: o.bE.t.replace(/\.$/, ""), s: o.bE.s } : pt(lui), b = pt(tete), P = [], E3 = o && o.e3; // 4.147.0 : la montre dit la consigne du terrain « Échange » du brief if (E3) P.push(E3.brief ? { id: "a-jeu1", t: E3.w1.t.replace(/\.$/, ""), s: "Jeu 2 : " + lc1(E3.w2.t), k: "att", th: "start" } : { id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
       if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
       if (E3) { P.push({ id: "a-planb", t: "Plan B", s: E3.pb.t + " " + E3.pb.s, k: "att", th: "planb" }); // 4.92.0 : ce qu'Ace te rappelle (veille, téléphone en direct, après le match)
         var am0 = S.aceMemo && S.aceMemo[key] && S.aceMemo[key].am, amOk = am0 && (S.aceMemo[key].od || "") === (o.d || ""); // 4.99.0 : l'avant-match garde sa chose à retenir
