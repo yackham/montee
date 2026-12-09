@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.145.0",
+    VERSION: "4.145.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4068,6 +4068,11 @@
           var rt = route(); if (rt.indexOf("equipe") === 0) render();
           return go(r.job);
         }
+        // 4.145.1 : un championnat à toi déjà trouvé n'est jamais perdu par une lecture incomplète (lecture coupée après 8 passes,
+        // réponse partielle de Ten'Up) : ceux de la saison en cours ou précédente que la nouvelle lecture n'a pas rendus sont gardés.
+        var got = {}; r.champs.forEach(function (c) { got[String(c.cid || c.id)] = 1; });
+        var y1 = today().getMonth() >= 8 ? today().getFullYear() - 1 : today().getFullYear() - 2, keep = ((t && t.champs) || []).filter(function (c) { return c.me && c.me.mine && !got[String(c.cid || c.id)] && (c.last || "") >= y1 + "-09-01"; });
+        if (keep.length) r.champs = r.champs.concat(keep);
         delete r.job; delete r.trace; delete r.partial; r.qv = 9; S.teams = r; UI.tmErr = null; save(); try { scheduleTeamsNotif(); } catch (e) {} done();
       });
     };

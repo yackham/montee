@@ -365,7 +365,9 @@
       };
       var pal = function (id) {
         var now = new Date(), y0 = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear();
-        var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }); };
+        // 4.145.1 (testeur : « je ne retrouve plus mes épreuves par équipe ») : une lecture du palmarès ratée (session Ten'Up expirée, 401)
+        // donnait un palmarès vide, donc « aucune équipe » enregistré à la place des tiennes. Maintenant, un palmarès illisible est une erreur.
+        var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("palmarès illisible (" + r.status + ")"); return r.json(); }).then(function (j) { if (!j || typeof j !== "object") throw new Error("palmarès illisible"); return j; }); };
         return Promise.all([one(0), one(y0 - 1)]).then(function (L) { var ms = []; L.forEach(function (p) { ms = ms.concat((p && (p.matchs || p.matches)) || []); }); return ms; });
       };
       var slim = function (det, id, me) {
