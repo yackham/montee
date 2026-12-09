@@ -9349,13 +9349,17 @@ body.glow:has(.edm-scr)::before { display: none; }
 .cc-wc { color: var(--muted); transition: transform .2s; }
 .cc-w[open] .cc-wc { transform: rotate(90deg); }
 .cc-w p { margin: 0 0 12px 52px; font-size: 14px; line-height: 1.45; color: var(--muted); }
-.cc-tw { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 4px; border-top: 1px solid var(--line); }
-.cc-tw > div { padding: 12px 0 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.cc-tw small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.cc-tw b { font-size: 16px; line-height: 1.25; }
-.cc-tw > span { color: var(--muted); font-size: 20px; }
-.cc-tw .cc-pill { white-space: nowrap; font-size: 12px; }
+@media (max-width: 359px) { .cc-w summary { grid-template-columns: 32px 1fr 8px; gap: 8px; } .cc-wi { width: 32px; height: 32px; border-radius: 11px; } .cc-w p { margin-left: 40px; } .cc-w summary b, .cc-st b { font-size: 14px; } .cc-w summary small { font-size: 12px; } }
+.cc-tw { margin-top: 4px; }
+.cc-twr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.cc-twr small { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.cc-twr small { grid-column: 1 / -1; }
+.cc-twr > span:not(.cc-pill) { display: flex; flex-direction: column; min-width: 0; }
+.cc-twr b { font-size: 15px; line-height: 1.25; }
+.cc-twr em { font-style: normal; font-size: 13px; color: var(--muted); }
+.cc-twr .cc-pill { white-space: nowrap; font-size: 12px; }
 .cc-pl { gap: 0; }
+.cc-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .cc-st { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
 .cc-st:first-of-type { margin-top: 8px; }
 .cc-st > span:first-child { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: color-mix(in srgb, var(--gazon) 10%, transparent); }

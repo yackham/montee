@@ -7,7 +7,7 @@ test("un mono ne se tend plus jamais au-delà de sa plage (20 à 22 kg)", () => 
   assert.doesNotMatch(mod, /nt = t \+ 1/); // la v1 ajoutait 1 kg sur les balles longues, mono compris
   assert.match(mod, /if \(!mono && t && !coude\) \{ if \(a\.balle === 0\) m = t - 1; else if \(a\.balle === 1\) m = t \+ 1; \}/); // +1 kg : multi seulement
 });
-test("balle longue sur un mono mort : le recorder, pas le tendre", () => { assert.match(mod, /Ton mono est mort, pas trop peu tendu/); });
+test("balle longue sur un mono mort : le recorder, pas le tendre", () => { assert.match(mod, /C.est ton mono qui est mort/); });
 test("pas de mono sous 300 g ni pour un jeune", () => { assert.match(mod, /leger = a\.poids != null && a\.poids < 2, light = jeune \|\| leger/); assert.match(mod, /if \(mono && light\) fam = /); });
 test("full mono très lifté : travers 1,5 kg plus bas, à plat même tension", () => { assert.match(mod, /a\.jeu === 2 && m\) x = m - 1\.5/); });
 test("proposé une seule fois, mono au-delà de 20 h", () => { assert.match(mod, /var CC_ASK = 20 \* 60;/); assert.match(mod, /!r\.cc && !r\.ccNo && st\.type === "mono"/); assert.match(src, /ccNo: function \(el\) \{ var r = racket\(el\.dataset\.id\); if \(!r\) return; r\.ccNo = /); });

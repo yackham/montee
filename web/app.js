@@ -23431,8 +23431,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Cadre (on ne pousse pas à changer de raquette : c'est pour le prochain achat)
     if (a.tamis != null) {
       var tl = ["95 à 97", "98", "100", "102 et plus"][a.tamis], pl = a.poids == null ? "" : ", " + ["moins de 285 g", "285 à 300 g", "plus de 300 g"][a.poids], exig = rk >= 0 && (a.tamis === 0 && rk < 11 || a.tamis === 1 && a.poids === 2 && rk < 7);
-      if (exig) L.push({ k: "Cadre", v: "Tamis de " + tl + pl, lv: "revoir", tx: (a.tamis === 0 ? "Un tamis de 95 à 97 est un cadre de très bon joueur" : "Un 98 de plus de 300 g est un cadre pensé pour les joueurs confirmés") + " : il demande de centrer presque chaque balle. À " + ccRank() + ", un 100 autour de 300 g est plus tolérant. Pas question d'en changer demain : garde l'idée pour ton prochain achat, et si tu hésites, demande à Yann.", gain: "plus de balles dans le court sur tes frappes décentrées, et moins de chocs.", pr: "fed" });
-      else L.push({ k: "Cadre", v: "Tamis de " + tl + pl, lv: "ok", tx: a.tamis >= 2 ? "Un tamis qui pardonne tes balles décentrées : il te va." : "Un cadre exigeant, mais ton niveau suit.", pr: "fed" });
+      if (exig) L.push({ k: "Cadre", v: "Tamis " + tl + pl, lv: "revoir", tx: (a.tamis === 0 ? "Un tamis de 95 à 97 est un cadre de très bon joueur" : "Un 98 de plus de 300 g est un cadre pensé pour les joueurs confirmés") + " : il demande de centrer presque chaque balle. À " + ccRank() + ", un 100 autour de 300 g est plus tolérant. Pas question d'en changer demain : garde l'idée pour ton prochain achat, et si tu hésites, demande à Yann.", gain: "plus de balles dans le court sur tes frappes décentrées, et moins de chocs.", pr: "fed" });
+      else L.push({ k: "Cadre", v: "Tamis " + tl + pl, lv: "ok", tx: a.tamis >= 2 ? "Un tamis qui pardonne tes balles décentrées : il te va." : "Un cadre exigeant, mais ton niveau suit.", pr: "fed" });
     }
     // Matière
     var lab = typeLabel(ty).replace(/ \(.*\)$/, "");
@@ -23450,7 +23450,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       tx: (mono ? "Mono raide, tendu, mort, cadre exigeant : tout charge le même coude. Les points du dessus règlent aussi celui-là." : "Une tension plus basse charge moins le coude.") + (a.bras === 2 ? " Une douleur qui dure, c'est un médecin, pas un cordage." : " Si la gêne dure, c'est un médecin."), pr: "lab2" });
     // Pourquoi je te propose ça : ce qu'il a répondu → la conclusion (3 au plus)
     var Lk = function (k) { return L.filter(function (y) { return y.k === k; })[0] || {}; };
-    if (long && mono && dead) why.push({ ic: "long", s: "tes balles partent long", t: "Ton mono est mort, pas trop peu tendu", d: Lk("Fraîcheur").tx });
+    if (long && mono && dead) why.push({ ic: "long", s: "tes balles partent long", t: "C'est ton mono qui est mort", d: Lk("Fraîcheur").tx });
     else if (long && mono && !light) why.push({ ic: "long", s: "tes balles partent long", t: t > MONO_T[1] ? "Tendre plus ne la ramènera pas" : "C'est le lift qui la ramène, pas la tension", d: Lk("Tension").tx });
     if (mono && light) why.push({ ic: "bras", s: leger ? "ta raquette pèse moins de 300 g" : "tu es encore jeune", t: "Pas de mono : le choc remonte dans le bras", d: Lk("Matière").tx });
     if (fam === "souple" && a.jeu === 0) why.push({ ic: "plat", s: "à plat, " + (a.envie === 1 ? "tu veux du contrôle" : "peu de lift"), t: "Un mono d'effet ne te sert pas", d: Lk("Matière").tx });
@@ -23462,9 +23462,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = [], pair = m != null ? (x !== m ? fmtT(m) + " / " + fmtT(x) + " kg" : fmtT(m) + " kg") : "", famN = fam ? CC_FAM[fam].n.toLowerCase() : "";
     var change = fam && (light || a.bras === 2), recNow = dead || (t && m != null && m !== t) || (mono && x !== m && x !== r.tensionCross);
     if (change) P.push({ w: dead ? "Ce mois-ci" : "Au prochain cordage", t: "Passer en " + famN + (pair ? " à " + pair : ""), d: light ? "Sous 300 g ou en pleine croissance, le mono charge trop le bras. Et une seule chose change : le cordage." : "Ton bras d'abord : le reste attendra." });
-    else if (recNow && st.known) P.push({ w: dead ? "Ce mois-ci" : "Au prochain cordage", t: "Recorder ton " + (mono ? "mono" : "cordage") + (pair ? " à " + pair : "") + (x === m && mono ? ", montants et travers" : ""), d: (x === m && mono && a.jeu === 0 ? "Même tension partout : tu joues à plat, pas besoin d'écart. " : x !== m ? "Travers 1 à 2 kg plus bas : les montants bougent mieux, la balle mord. " : "") + (dead && long ? "Et tu sauras si ta balle qui sort venait juste d'un mono mort." : dead ? "Ton mono a fait son temps." : "Rien d'autre ne change.") });
-    if (fam === "souple" && !change) P.push({ w: P.length ? "Au cordage suivant" : "Au prochain cordage", t: (P.length ? "Si ça reste raide ou que le coude tire : " : "") + "un mono souple", d: "Ou un hybride, mono en montants, multi en travers. Tu gardes le contrôle" + (a.jeu === 0 ? " à plat" : "") + ", ton bras souffle." });
-    if (cad.lv === "revoir") P.push({ w: "Au prochain achat", t: "Un tamis de 100, autour de 300 g", d: "Pas d'urgence. Il pardonnera tes balles décentrées." });
+    else if (recNow && st.known) P.push({ w: dead ? "Ce mois-ci" : "Au prochain cordage", t: "Recorder ton " + (mono ? "mono" : "cordage") + (pair ? " à " + pair : ""), d: (x === m && mono && a.jeu === 0 ? "Même tension partout : tu joues à plat, pas besoin d'écart. " : x === m && mono ? "Montants et travers à la même tension. " : x !== m ? "Travers 1 à 2 kg plus bas : les montants bougent mieux, la balle mord. " : "") + (dead && long ? "Et tu sauras si ta balle qui sort venait juste d'un mono mort." : dead ? "Ton mono a fait son temps." : "Rien d'autre ne change.") });
+    if (fam === "souple" && !change) P.push({ w: P.length ? "Au cordage suivant" : "Au prochain cordage", t: (P.length ? "Si besoin, un" : "Un") + " mono souple", d: (P.length ? "Si ça reste raide ou que le coude tire. " : "") + "Ou un hybride, mono en montants, multi en travers. Tu gardes le contrôle" + (a.jeu === 0 ? " à plat" : "") + ", ton bras souffle." });
+    if (cad.lv === "revoir") P.push({ w: "Au prochain achat", t: "Un tamis de 100, vers 300 g", d: "Pas d'urgence. Il pardonnera tes balles décentrées." });
     // Ace : un seul conseil
     var ace;
     if (a.bras === 2) ace = "Ton bras d'abord : si la douleur dure, vois un médecin. Au prochain cordage, " + (fam ? famN : "une tension plus basse") + (pair ? " à " + pair : "") + ".";
@@ -23493,7 +23493,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!r.cc) return r.ccNo ? '<p class="small cc-lk"><a class="cw-lnk" href="#/cordcheck/' + esc(r.id) + '/q">Check-up cordage en 1 min ›</a></p>' :
       '<div class="card cc-c"><b class="mt-h">Ton cordage colle à ton jeu ?</b><a class="ff-ace" href="#/cordcheck/' + esc(r.id) + '/q">' + coBall("cc:" + r.id, "repos", "sm") + "<span>7 questions, 1 minute. Je croise avec ce que je sais déjà de " + (bag().length > 1 ? esc(r.name) : "ta raquette") + ".</span>" + I.next + '</a><a class="btn soft" href="#/cordcheck/' + esc(r.id) + '/q">Faire le check-up</a></div>';
     var c = cordCheck(r, r.cc.a);
-    return '<div class="card cc-c"><span class="rf-h"><b class="mt-h">Le check-up ' + (bag().length > 1 ? "de " + esc(r.name) : "de ton cordage") + '</b><span class="small">fait le ' + esc(fdate(r.cc.at)) + "</span></span>" + ccPills(c.L) +
+    return '<div class="card cc-c"><span class="rf-h"><b class="mt-h">Le check-up ' + (bag().length > 1 ? "de " + esc(r.name) : "de ton cordage") + '</b></span><span class="cc-sub">Fait le ' + esc(fdate(r.cc.at)) + "</span>" + ccPills(c.L) +
       '<span class="cc-s">' + esc(ccSum(c)) + '</span><a class="btn soft" href="#/cordcheck/' + esc(r.id) + '">Voir le détail</a></div>';
   }
   var CC_IC = { long: '<path d="M4 18c5-12 11-12 16 0"/><circle cx="20" cy="18" r="1.6" fill="currentColor"/>', plat: '<path d="M3 12h15"/><path d="M14 7l5 5-5 5"/>', lift: '<path d="M4 17c4-10 10-12 16-4"/><path d="M17 9l3 4-4 1"/>',
@@ -23557,17 +23557,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         c.why.map(function (w) { return '<details class="cc-w"><summary><span class="cc-wi">' + ccIc(w.ic) + "</span><span><small>Tu m'as dit : " + esc(w.s) + "</small><b>" + esc(w.t) + '</b></span><span class="cc-wc" aria-hidden="true">›</span></summary><p>' + esc(w.d) + "</p></details>"; }).join("");
       var curL = (c.curFam ? CC_FAM[c.curFam].n : typeLabel(racketStatus(r).type).replace(/ \(.*\)$/, "") || "Ton cordage") + (t ? " · " + fmtTension(r) : ""), recF = c.fam || c.curFam;
       var recL = (recF ? CC_FAM[recF].n : curL.split(" · ")[0]) + (c.m != null ? " · " + (c.x !== c.m ? fmtT(c.m) + " / " + fmtT(c.x) : fmtT(c.m)) + " kg" : "");
-      s2 += '<div class="cc-tw"><div><small>Aujourd\'hui</small><b>' + esc(curL) + "</b>" + (c.dead ? '<span class="cc-pill" style="--c:var(--terre)">mort depuis ' + fmtHours(racketStatus(r).min - MONO_MAX) + "</span>" : "") + '</div><span aria-hidden="true">→</span><div><small>Pour toi</small><b>' + esc(recL) + '</b><span class="cc-pill" style="--c:var(--gazon)">' + (c.fam && c.fam !== c.curFam ? "au prochain cordage" : "neuf") + "</span></div></div></div>";
+      var twr = function (k, v, pill) { var i = v.indexOf(" · "); return '<div class="cc-twr"><small>' + k + "</small><span><b>" + esc(i > 0 ? v.slice(0, i) : v) + "</b>" + (i > 0 ? "<em>" + esc(v.slice(i + 3)) + "</em>" : "") + "</span>" + (pill || "") + "</div>"; };
+      s2 += '<div class="cc-tw">' + twr("Aujourd'hui", curL, c.dead ? '<span class="cc-pill" style="--c:var(--terre)">mort depuis ' + fmtHours(racketStatus(r).min - MONO_MAX) + "</span>" : "") +
+        twr("Pour toi", recL, '<span class="cc-pill" style="--c:var(--gazon)">' + (c.fam && c.fam !== c.curFam ? "au prochain cordage" : "neuf") + "</span>") + "</div></div>";
     }
-    if (c.plan.length) s2 += '<div class="card cc-pl"><b class="mt-h">Ton plan, une chose à la fois</b>' +
+    var plSub = [ccRank(), racketRate(r) >= 20 ? fmtDur(Math.round(racketRate(r) / 15) * 15) + " de jeu par semaine" : ""].filter(Boolean).join(" · ");
+    if (c.plan.length) s2 += '<div class="card cc-pl"><b class="mt-h">Ton plan, une chose à la fois</b>' + (plSub ? '<span class="cc-sub">' + esc(plSub) + "</span>" : "") +
       c.plan.map(function (p, i) { return '<div class="cc-st' + (i ? "" : " on") + '"><span>' + (i + 1) + "</span><span><small>" + esc(p.w) + "</small><b>" + esc(p.t) + "</b><em>" + esc(p.d) + "</em></span></div>"; }).join("") +
       (c.plan.length > 1 ? '<p class="cc-pw"><b>Pourquoi une à la fois :</b> si tu changes tout d\'un coup, tu ne sauras jamais ce qui a marché. Après chaque étape, dis-moi ton ressenti.</p>' : "") + "</div>";
     var fams = ["souple", "effet", "hybride", "multi"], rec = c.fam, alt = rec === "souple" ? "hybride" : null;
     var ord = [rec, c.curFam, alt].concat(fams).filter(function (k, i, arr) { return k && arr.indexOf(k) === i; });
-    s2 += '<div class="card cc-fm"><span class="rf-h"><b class="mt-h">Mono, hybride ou multi ?</b><button class="cc-rl" data-a="sheet" data-k="cordWhy">Repère de cordeurs ›</button></span>' + ord.map(function (k) {
+    s2 += '<div class="card cc-fm"><span class="rf-h"><b class="mt-h">Mono, hybride ou multi ?</b><button class="cc-rl" data-a="sheet" data-k="cordWhy">Sources ›</button></span>' + ord.map(function (k) {
       return ccFamHtml(k, k === rec ? "Pour toi" : k === c.curFam ? "Ton cordage" : k === alt ? "Si le coude tire encore" : "", k === rec ? "var(--gazon)" : k === c.curFam ? (c.keep ? "var(--gazon)" : "var(--terre)") : "var(--forme3)");
     }).join("") + "</div>";
-    s2 += '<div class="card cc-l"><span class="rf-h"><b class="mt-h">Point par point</b><span class="small">touche une étiquette pour la source</span></span>' + c.L.map(function (x) {
+    s2 += '<div class="card cc-l"><b class="mt-h">Point par point</b>' + c.L.map(function (x) {
       return '<div class="cc-li"><div class="cc-lh"><span><small>' + esc(x.k) + "</small><b>" + esc(x.v) + '</b></span><span class="cc-pill" style="--c:' + CC_LV[x.lv][0] + '">' + CC_LV[x.lv][1] + "</span></div><p>" + esc(x.tx) + "</p>" +
         (x.gain ? '<p class="cc-gn"><b>Ce que tu y gagnes</b>' + esc(x.gain) + "</p>" : "") + '<button class="cc-pr" data-a="sheet" data-k="cordWhy">' + CC_PR[x.pr] + " ›</button></div>";
     }).join("") + "</div>";
