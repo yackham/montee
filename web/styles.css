@@ -9510,6 +9510,8 @@ html:root :is(.btn.primary, .btn.balle, .sup-cta, .md-btn, .ff-jjb, .kw-go, .btn
   background: var(--act) !important; color: var(--on-act) !important; }
 html:root .dx-go:not(.soft):not(.dx-wait) { box-shadow: 0 6px 18px color-mix(in srgb, var(--act) 30%, transparent); }
 html:root :is(.btn.primary, .btn.balle) { font-weight: 700; }
+/* Principal pas encore disponible (ex. Enregistrer avant d'avoir choisi) : neutre, il prend l'accent dès qu'on peut toucher */
+html:root .btn.primary[disabled] { background: var(--chip) !important; color: var(--muted) !important; opacity: 1; }
 /* Écrans à palette fixe sombre (premier lancement, mode match) : l'accent de Nuit */
 html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: #0D2016 !important; }
 /* Bouton secondaire : Terre en blanc cassé dans les feuilles (cartes comprises), Nocturne un cran plus clair que le fond */
