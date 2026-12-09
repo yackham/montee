@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.141.0",
+    VERSION: "4.142.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -18164,11 +18164,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
     shv: function () {
-      var V = UI.shv; if (!V) return null; var f = UI.shvF || "45";
-      var seg = [["45", "Carré 4:5"], ["916", "Story 9:16"], ["txt", "Texte"]].map(function (x) { return '<button class="' + (f === x[0] ? "on" : "") + '" data-a="shvFmt" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + "</button>"; }).join("");
+      var V = UI.shv; if (!V) return null; if (UI.shvF === "txt") UI.shvF = "45"; var f = UI.shvF || "45";
+      var seg = [["45", "Carré 4:5"], ["916", "Story 9:16"]].map(function (x) { return '<button class="' + (f === x[0] ? "on" : "") + '" data-a="shvFmt" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + "</button>"; }).join("");
       var prev = f === "txt" ? '<p class="shv-txt">' + esc(V.text || V.title) + "</p>" : '<img class="shv-img' + (f === "916" ? " st" : "") + '" alt="Aperçu de l\'image partagée" src="' + shvDraw(V, f).toDataURL("image/png") + '">';
       var sSeg = V.stys && f !== "txt" ? '<div class="seg shv-seg" role="group" aria-label="Style">' + V.stys.map(function (x, i) { var on = (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) === x; return '<button class="' + (on ? "on" : "") + '" data-a="shvSty" data-v="' + x + '" aria-pressed="' + on + '">' + ({ ace: "Ace", balle: "Balle", affiche: "Affiche", tableau: "Tableau", classement: "Le classement", matchs: "Mes matchs" })[x] + "</button>"; }).join("") + "</div>" : "";
-      return { title: "Partager", sub: f === "txt" ? "Le texte seul, pour ton prof ou un groupe d'équipe." : "Une image prête pour Instagram, WhatsApp ou Messages.", body: '<div class="shv">' + prev + '<div class="seg shv-seg" role="group" aria-label="Format">' + seg + '</div>' + sSeg + '<button class="btn primary" data-a="shvGo">Partager ' + I.next + "</button></div>" };
+      return { title: "Partager", sub: f === "txt" ? "Le texte seul, pour ton prof ou un groupe d'équipe." : "Une image prête pour Instagram, WhatsApp ou Messages.", body: '<div class="shv">' + prev + '<div class="seg shv-seg" role="group" aria-label="Format">' + seg + '</div>' + sSeg + (shvIsDA(V) ? '<button class="go-pill shp-go" data-a="sheet" data-k="shvPerso">' + SHP_IC + "Personnaliser</button>" : "") + '<button class="btn primary" data-a="shvGo">Partager ' + I.next + "</button></div>" };
+    },
+    // 4.142.0 (Yann, 9/12, maquette « Personnaliser » à la Bevel validée, sans « Photo » ni « Sombre ») : le fond (la série ou une surface de court)
+    // et ce qu'on garde sur l'image ; l'aperçu change en direct, le choix est retenu (S.shvO) pour les partages suivants. Les logos des stores restent toujours.
+    shvPerso: function () {
+      var V = UI.shv; if (!V || !shvIsDA(V)) return null; var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), cur = SHV_SURF[O.bg] ? O.bg : "", f = UI.shvF === "916" ? "916" : "45";
+      var NM = { "": "Série", gazon: "Gazon", terre: "Terre", dur: "Dur", indoor: "Indoor" }, CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+      var sw = function (k) { var sf = SHV_SURF[k || shvSurfOf(V)], on = k === cur; return '<button class="shp-sw' + (on ? " on" : "") + '" data-a="shvBg" data-v="' + k + '" aria-pressed="' + on + '"><span class="shp-dot" style="background:linear-gradient(170deg,' + sf[0] + "," + sf[2] + ')">' + (on ? CK : "") + "</span>" + NM[k] + "</button>"; };
+      var tg = function (k, l, sub) { return '<label class="row shp-row"><span class="grow"><span class="t">' + l + "</span>" + (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + '</span><input type="checkbox" role="switch" data-a="shvOpt" data-v="' + k + '"' + (O[k] ? " checked" : "") + ' aria-label="' + l + '"></label>'; };
+      var hasT = !!((V.big && V.big.length && (V.bigLab || V.big.length > 1)) || (V.stats && V.stats.length)), opts = (V.say ? tg("ace", "Ace et sa phrase") : "") + (V.rows && V.rows.length ? tg("rows", "Les matchs", plural(V.rows.length, "ligne", "lignes")) : "") + (hasT ? tg("tiles", "Les chiffres", V.big ? V.big.map(function (b, i) { return b[0] + ((V.bigLab || [])[i] ? " " + V.bigLab[i] : ""); }).join(" · ") : "") : "");
+      return { title: "Personnaliser", hd: '<button class="go-pill shp-ok" data-a="sheet" data-k="shv">OK</button>',
+        body: '<img class="shv-img shp-img' + (f === "916" ? " st" : "") + '" alt="Aperçu de l\'image partagée" src="' + shvDraw(V, f).toDataURL("image/png") + '">' +
+          '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow">Fond</span><span class="small">' + (cur ? NM[cur] : "Celui de la série") + '</span></div><div class="shp-sws">' + ["", "gazon", "terre", "dur", "indoor"].map(sw).join("") + "</div></div>" +
+          (opts ? '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow">Sur l\'image</span><span class="small">les logos des stores restent</span></div>' + opts + "</div>" : "") };
     },
     badge: function (v) { return badgeSheet(v); }, // 3.59 : un badge, ouvert // 3.59 (Yann) : tous les matchs d'un face-à-face
     // 3.59 (Yann, maquette L5) : qui court avec toi. Sortir de la course ne retire pas des suivis.
@@ -24100,6 +24113,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     indoor: ["#4B3A8C", "#352870", "#21184A", "190,140,255", .30, "10,5,30"],
     dur: ["#2C5A9E", "#1F4683", "#12305C", "130,190,255", .30, "5,15,40"]
   };
+  var SHP_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l6-6M13 4l7 7-6 6-7-7z"/></svg>';
+  function shvIsDA(V) { var sty = V.stys ? (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) : V.sty; return !/^(balle|tableau|parcours|matchs|classement|win|ace)$/.test(sty || ""); }
   function shvSurfOf(V) {
     var k = String(V.key || "");
     if (V.surf) return V.surf;
@@ -24136,11 +24151,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function shvDrawDA(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 80, MW = W - 2 * X, ink = "#FFFFFF", mut = "rgba(255,255,255,.72)", YB = "#D4E64A";
-    // 4.140.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (série, une surface, sombre, transparent) et éléments à montrer, choisis dans la feuille
-    var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, UI.shvO || {}), bg = O.bg || shvSurfOf(V);
-    if (bg === "transparent") { g.clearRect(0, 0, W, H); g.fillStyle = "rgba(22,24,29,.94)"; shvRR(g, 24, 24, W - 48, H - 48, 56); g.fill(); }
-    else if (bg === "sombre") { g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H); var hs = g.createRadialGradient(W * .8, 0, 0, W * .8, 0, W * .75); hs.addColorStop(0, "rgba(212,230,74,.16)"); hs.addColorStop(1, "rgba(212,230,74,0)"); g.fillStyle = hs; g.fillRect(0, 0, W, H); }
-    else shvCourt(g, W, H, bg);
+    // 4.142.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (la série ou une surface de court) et éléments à montrer, choisis dans la feuille
+    var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), bg = SHV_SURF[O.bg] ? O.bg : shvSurfOf(V);
+    shvCourt(g, W, H, bg);
     g.textBaseline = "alphabetic"; g.textAlign = "left";
     var top = fmt === "916" ? 200 : 72; shvLogo(g, X, top);
     var y = top + 136; g.fillStyle = YB; shvSp(g, "4px"); g.font = "800 28px " + F; g.fillText(shvFit(g, String(V.eb || "").toUpperCase(), MW), X, y); shvSp(g, "0px");
@@ -27705,6 +27718,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         rows: MS.map(shvMRow), say: ser ? "Je ne lâche plus rien." : "Un badge de plus dans la vitrine.",
         text: "Badge Montée : « " + (ser ? "Série de " + MS.length : b.t) + " »" + (b.x > 1 ? ", obtenu " + b.x + " fois" : "") + ". " + plural(G.got, "badge") + " à mon actif." }); },
     shvFmt: function (el) { UI.shvF = el.dataset.v; render(); },
+    shvBg: function (el) { S.shvO = Object.assign({}, S.shvO || {}, { bg: el.dataset.v }); save(); haptic("light"); render(); },
     shvSty: function (el) { UI.shvS = el.dataset.v; render(); },
     shvGo: function () { shvSend(); },
     avShare: function (el) {
@@ -29323,6 +29337,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var r = UI.importRows[+el.dataset.ir], k = el.dataset.k;
       r[k] = el.type === "checkbox" ? el.checked : el.value;
       if (k !== "keep") { r.ok = !!(r.oppRank && r.result && r.date); if (r.ok && !r.dup) r.keep = true; render(); }
+    } else if (el.dataset.a === "shvOpt") { // 4.142.0 : ce qu'on garde sur l'image partagée
+      var so = Object.assign({}, S.shvO || {}); so[el.dataset.v] = !!el.checked; S.shvO = so; save(); render();
     } else if (el.dataset.a === "folKeepTog") { // 4.17.0
       var kk = (UI.folKeep || folActive()).filter(function (x) { return x !== el.dataset.v; }); if (el.checked && kk.length < folMax()) kk.push(el.dataset.v);
       UI.folKeep = Object.keys(S.follow || {}).filter(function (x) { return kk.indexOf(x) >= 0; }); render();
