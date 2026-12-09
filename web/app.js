@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.146.3",
+    VERSION: "4.146.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -23439,7 +23439,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Demandé, proposé une seule fois (mono au-delà de 20 h, « Pas cette fois » = plus jamais). Un seul calcul : cordCheck(r, a).
   var CC_Q = [["tamis", "Taille du tamis", ["95 à 97", "98", "100", "102 et plus"], "Écrit sur le cadre ou dans la fiche du modèle", "r"],
     ["poids", "Son poids, sans cordage", ["Moins de 285 g", "285 à 300 g", "Plus de 300 g"], "", "r"],
-    ["mt", "Ton mono, plutôt", ["Raide, profilé pour l'effet", "Souple, pour le confort", "Je ne sais pas"], "Tous les monos ne se valent pas", "r", "mono"],
+    ["mt", "Ton mono, plutôt", ["Raide, pour l'effet", "Souple, pour le confort", "Je ne sais pas"], "Tous les monos ne se valent pas", "r", "mono"],
     ["jeu", "Tes frappes", ["Plutôt à plat", "Un peu liftées", "Très liftées"], "", "j"],
     ["balle", "Tes balles partent", ["Dans le filet", "Trop long", "Trop long depuis peu", "Ça va"], "", "j"],
     ["bras", "Ton bras (coude, épaule, poignet)", ["Rien", "Une gêne parfois", "Mal en ce moment"], "", "j"],
@@ -23450,7 +23450,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Les familles et les références conseillées par Yann (9/12/2026). Bras / Effet / Tient sa tension : repères de cordeurs, sur 3.
   var CC_FAM = {
     souple: { n: "Mono souple", tx: "Le contrôle du mono, en moins raide. Idéal à plat, et plus doux pour le coude.", d: [2, 2, 1], refs: ["Tecnifibre Razor Soft", "Yonex Poly Tour Pro", "Luxilon Element"] },
-    effet: { n: "Mono d'effet", tx: "Raide et profilé. Fait pour les gros lifteurs qui recordent souvent.", d: [1, 3, 1], refs: ["Toroline A5", "Solinco Confidential", "Solinco Hyper-G"] },
+    effet: { n: "Mono d'effet", tx: "Raide, il accroche la balle : profilé, ou lisse avec un gros snapback. Fait pour les gros lifteurs qui recordent souvent.", d: [1, 3, 1], refs: ["Toroline A5", "Solinco Confidential", "Solinco Hyper-G"] },
     hybride: { n: "Hybride", tx: "Mono en montants et multi en travers pour l'accroche du mono. Ou l'inverse, multi ou boyau en montants et mono en travers, pour encore plus de confort.", d: [2, 2, 2], refs: ["Razor Soft + X-One Biphase", "Poly Tour Pro + X-One Biphase", "Boyau + mono souple"] },
     multi: { n: "Multi", tx: "Le plus doux pour le bras, il garde sa tension. Pour les jeunes, les bras fragiles, les raquettes de moins de 300 g.", d: [3, 1, 3], refs: ["Tecnifibre X-One Biphase", "Tecnifibre TGV"] }
   };
@@ -23507,7 +23507,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!ty) L.push({ k: "Matière", v: "Type de cordage ?", lv: "piste", tx: "Mono, multi ou hybride : c'est ce qui me dit quand recorder. Indique-le dans Son cordage.", pr: "rep" });
     else if (mono && light) L.push({ k: "Matière", v: "Mono" + (leger ? ", raquette " + (a.poids === 0 ? "de moins de 285 g" : "de moins de 300 g") : "") + (jeune && jeune !== true ? ", " + jeune + " ans" : ""), lv: "revoir", tx: "Sous 300 g, la raquette absorbe moins le choc : il remonte dans le bras. Un mono, raide par nature, l'aggrave." + (jeune ? " Et un bras en pleine croissance, on ne le charge pas." : "") + " Multi" + (fam === "hybride" ? ", ou hybride puisque tu frappes fort." : ", ou hybride quand tu frapperas fort."), gain: "un bras qui tient toute la saison, et l'envie de jouer qui va avec.", pr: "fab" });
     else if (mono && a.bras === 2) L.push({ k: "Matière", v: "Mono et bras douloureux", lv: "revoir", tx: "Le polyester est le cordage le plus raide. Le temps que ça passe, un hybride (mono en montants, multi en travers) ou un multi est plus doux.", gain: "moins de chocs, tout de suite.", pr: "rep" });
-    else if (fam === "souple") L.push({ k: "Matière", v: (mk === 0 ? "Mono raide" : "Mono") + (a.jeu === 0 ? ", jeu à plat" : ", bras qui tire"), lv: "piste", tx: "Les monos ne se valent pas : un mono profilé pour l'effet est parmi les plus raides, et perd vite son accroche en vieillissant." + (a.jeu === 0 ? " Toi tu joues à plat et tu cherches le contrôle : un mono souple, ou un hybride, te le donne sans taper dans le coude." : " Un mono souple garde le contrôle en chargeant moins ton bras."), gain: a.jeu === 0 ? "le même contrôle à plat, avec moins de chocs." : "moins de chocs, sans perdre le contrôle.", pr: "rep" });
+    else if (fam === "souple") L.push({ k: "Matière", v: (mk === 0 ? "Mono raide" : "Mono") + (a.jeu === 0 ? ", jeu à plat" : ", bras qui tire"), lv: "piste", tx: "Les monos ne se valent pas : un mono d'effet (profilé ou à gros snapback) est parmi les plus raides, et perd vite son accroche en vieillissant." + (a.jeu === 0 ? " Toi tu joues à plat et tu cherches le contrôle : un mono souple, ou un hybride, te le donne sans taper dans le coude." : " Un mono souple garde le contrôle en chargeant moins ton bras."), gain: a.jeu === 0 ? "le même contrôle à plat, avec moins de chocs." : "moins de chocs, sans perdre le contrôle.", pr: "rep" });
     else if (mono) L.push({ k: "Matière", v: "Mono et jeu " + (a.jeu === 0 ? "à plat" : "lifté"), lv: "ok", tx: a.jeu === 0 ? (nb ? "Tu casses : le mono tient plus longtemps qu'un multi. Il te va." : "Ton mono te va, à condition de le changer à temps.") : "Le polyester glisse mieux entre les cordes : elles reviennent en place et donnent un peu plus d'effet quand tu brosses la balle.", pr: a.jeu === 0 ? "rep" : "labm" });
     else if (ty === "hybride") L.push({ k: "Matière", v: "Hybride", lv: "ok", tx: "Le contrôle et la durée du mono, le confort du multi : il vieillit plus doucement qu'un full polyester.", pr: "rep" });
     else if (a.jeu === 2 && nb >= 2 && !light) L.push({ k: "Matière", v: lab + " et " + plural(nb, "casse") + " en 12 mois", lv: "piste", tx: "Tu liftes beaucoup et tu casses : un hybride (mono en montants) durera plus longtemps sans trop perdre en confort.", pr: "rep" });
