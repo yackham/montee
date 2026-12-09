@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.138.0",
+    VERSION: "4.139.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -296,7 +296,7 @@
       var o = E.idx(T.normRank(m.oppRank)), won = m.result === "V";
       if (won && !perf && o > cur) { perf = true; var d = o - cur; add(m, { k: "perf", t: "Ta 1re perf de la saison", s: "Victoire contre un " + lab(o) + ", " + (d > 1 ? d + " crans" : "un cran") + " au-dessus de toi." }); }
       run = won ? run.concat([m]) : [];
-      if (run.length > best) { best = run.length; add(m, { k: "serie", t: best + " victoires d'affilée", s: (best === 3 ? run.map(function (x) { return nameCase(x.opp) || "un " + x.oppRank; }).join(", ") + " : t" : "T") + "a plus longue série cette saison." }); }
+      if (run.length > best) { best = run.length; add(m, { k: "serie", t: best + " victoires d'affilée", s: (best === 3 ? run.map(function (x) { return nameCase(x.opp) || "un " + x.oppRank; }).join(", ") + " : t" : "T") + "a plus longue série cette saison.", ids: run.map(function (x) { return x.id; }) }); }
       if (won) { var prev = acts.filter(function (x) { return x < m.date; }).pop(); var gap = prev ? Math.round(dayDiff(prev, m.date)) : 0;
         if (gap >= 21 && gap >= 2 * med && (!ret || gap >= ret.g)) ret = { m: m, g: gap }; }
     });
@@ -4389,12 +4389,13 @@
   }
   function lcShort(x) { var t = champNm(x.c); t = t.length > 20 ? t.slice(0, 19).trim() + "…" : t; return t + (x.num ? " · éq. " + x.num : ""); }
   function lcShareV(k, v) {
+    var wl = function (n, w) { return n > 1 ? w + "s" : w; }, wSay = function (v2, d2) { return !d2 && v2 ? "Carton plein, bravo à tous !" : v2 > d2 ? "Beau résultat pour le club." : v2 === d2 ? "Partage des points, on repart." : "On se relève à la prochaine journée."; };
     var club = tmNm(((S.teams || {}).club || {}).nom || "Mon club"), cnt = function (x, r) { return x.res.filter(function (z) { return z === r; }).length; };
     if (k === "sea") {
       var T = lcAll().filter(clubDone).filter(function (c) { return (clubSeason(c) || "0") === String(v); }).map(lcT); if (!T.length) return null;
       var F = T.filter(function (x) { return x.pos === 1; }), nV = T.reduce(function (a, x) { return a + cnt(x, "v"); }, 0), se = "saison " + (v - 1) + "-" + String(v).slice(2);
       return { key: "club-saison-" + v, eb: club + " · " + se, col: "#D4E64A", title: F.length ? plural(F.length, "équipe première de poule", "équipes premières de poule") : plural(T.length, "équipe engagée", "équipes engagées"), big: F.length ? [[F.length, "#D4E64A"]] : null,
-        rows: F.map(function (x) { return [lcShort(x), "1" + lcOrd(1, x.fem), true]; }), line: plural(T.length, "équipe", "équipes") + " engagées, " + plural(nV, "victoire", "victoires") + " sur la saison.", foot: "bilan de la " + se,
+        rows: F.map(function (x) { return [lcShort(x), "1" + lcOrd(1, x.fem), true, [tmDiv(x.c.div), tmDiv(x.c.poule)].filter(Boolean).join(" · ")]; }), say: F.length ? "Une saison qui fait plaisir au club." : "Merci à tous les joueurs du club.", line: plural(T.length, "équipe", "équipes") + " engagées, " + plural(nV, "victoire", "victoires") + " sur la saison.", foot: "bilan de la " + se,
         text: club + ", " + se + " : " + plural(F.length, "première de poule", "premières de poule") + " sur " + plural(T.length, "équipe", "équipes") + ", " + plural(nV, "victoire", "victoires") + ".\n" + F.map(function (x) { return "• " + champNm(x.c) + (x.num ? " équipe " + x.num : "") + " : 1" + lcOrd(1, x.fem) + " de poule"; }).join("\n") };
     }
     if (k === "we") {
@@ -4403,7 +4404,8 @@
       var from = E.iso(new Date(E.parseDate(last).getTime() - 2 * 864e5)), WE = all.filter(function (o) { return String(o.r.d).slice(0, 10) >= from; });
       var sc = function (o) { var me = o.x.c.me.mine, a = o.r.a === me ? o.r.s1 : o.r.s2, b = o.r.a === me ? o.r.s2 : o.r.s1; return a + "–" + b; }, c3 = { v: 0, n: 0, d: 0 }; WE.forEach(function (o) { c3[o.res]++; });
       return { key: "club-we-" + last, eb: club + " · " + lcDay(last), col: c3.v >= c3.d ? "#6FC28F" : "#E88A5E", title: "Le week-end du club", big: [[c3.v, "#6FC28F"], [c3.n, "#C9C7C1"], [c3.d, "#E88A5E"]], sep: "·",
-        rows: WE.map(function (o) { return [lcShort(o.x), o.res.toUpperCase() + " " + sc(o), o.res === "v"]; }), line: plural(c3.v, "victoire", "victoires") + ", " + plural(c3.n, "nul", "nuls") + ", " + plural(c3.d, "défaite", "défaites") + ".", foot: "scores du week-end",
+        bigLab: [wl(c3.v, "victoire"), wl(c3.n, "nul"), wl(c3.d, "défaite")], say: wSay(c3.v, c3.d), em: "club",
+        rows: WE.map(function (o) { return [lcShort(o.x), o.res.toUpperCase() + " " + sc(o), o.res === "v", (o.r.dom === o.x.c.me.mine ? "contre " : "chez ") + tmNm(o.r.a === o.x.c.me.mine ? o.r.bn : o.r.an)]; }), line: plural(c3.v, "victoire", "victoires") + ", " + plural(c3.n, "nul", "nuls") + ", " + plural(c3.d, "défaite", "défaites") + ".", foot: "scores du week-end",
         text: club + ", week-end du " + lcDay(last) + " :\n" + WE.map(function (o) { return "• " + champNm(o.x.c) + (o.x.num ? " équipe " + o.x.num : "") + " : " + o.res.toUpperCase() + " " + sc(o) + " " + (o.r.dom === o.x.c.me.mine ? "contre " : "chez ") + tmNm(o.r.a === o.x.c.me.mine ? o.r.bn : o.r.an); }).join("\n") };
     }
     // 4.89.0 : une rencontre de ton équipe (écran de la rencontre) : score, puis chaque match vu de ton équipe, comme sur l'écran
@@ -4415,12 +4417,13 @@
       var res = sa > sb ? "Victoire" : sa < sb ? "Défaite" : "Match nul", rcol = sa > sb ? "#6FC28F" : sa < sb ? "#E88A5E" : "#C9C7C1";
       return { key: "rencontre-" + q[1], eb: mn + " · " + (rj ? "J" + rj + " · " : "") + kpDay(rr.d), col: rcol, title: res + (rr.dom === mi ? " contre " : " chez ") + on, big: [[sa, rcol], [sb, "#C9C7C1"]], sep: "–",
         rows: ms.map(function (m) { var lb = m.dbl ? "D" + (nDb > 1 ? ++nD : "") : "S" + (++nS); return [lb + " · " + (m[side] || []).map(kpNmMsg).join(" / "), m.wo ? "WO" : scM(m) || (m.w === wn ? "V" : m.w ? "D" : "–"), m.w === wn]; }),
-        line: champNm(rc), foot: "feuille de match Ten'Up", noNum: true,
+        line: champNm(rc), foot: "feuille de match Ten'Up", noNum: true, bigLab: [mn, on], em: on, say: wSay(sa > sb ? 1 : 0, sa < sb ? 1 : 0),
         text: mn + " " + sa + "–" + sb + " " + (rr.dom === mi ? "contre " : "chez ") + on + (rj ? " (J" + rj + ")" : "") + ".\n" + ms.map(function (m) { nS = 0; return "• " + (m.dbl ? "Double" : "Simple") + " : " + (m[side] || []).map(kpNmMsg).join(" / ") + " " + (m.wo ? "WO" : scM(m)) + (m.w === wn ? " ✅" : ""); }).join("\n") };
     }
     if (k === "team") {
       var c = tmFind(v); if (!c || !c.teams) return null; var x = lcT(c), tv = x.t.v || 0, tn = x.t.n || 0, td = x.t.d || 0, T2 = c.teams.slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), me = c.me.mine;
       return { key: "club-equipe-" + c.id, eb: club + " · " + champNm(c), col: x.pos === 1 ? "#D4E64A" : "#6FC28F", title: (x.num ? "Équipe " + x.num : tmNm(x.t.nom)) + (x.pos ? " : " + x.pos + lcOrd(x.pos, x.fem) + " sur " + x.n : ""), big: tv + tn + td ? [[tv, "#6FC28F"], [tn, "#C9C7C1"], [td, "#E88A5E"]] : null, sep: "·",
+        bigLab: [wl(tv, "victoire"), wl(tn, "nul"), wl(td, "défaite")], say: x.pos === 1 ? "En tête de la poule, bravo !" : wSay(tv, td),
         rows: T2.map(function (t) { return [tmNm(t.nom).slice(0, 22), (t.pts != null ? t.pts : 0) + " pts", t.id === me]; }), line: [tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (tv + tn + td ? " · " + tv + " V, " + tn + " N, " + td + " D" : "") + ".", foot: c.cloture ? "championnat terminé" : "classement en cours",
         text: tmNm(x.t.nom) + " (" + champNm(c) + ", " + [tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(", ") + ") : " + (x.pos ? x.pos + lcOrd(x.pos, x.fem) + " sur " + x.n + ", " : "") + tv + " V, " + tn + " N, " + td + " D." };
     }
@@ -7423,7 +7426,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var REC = [["perf", "perf", "1re perf de la saison", "Ta 1re victoire de la saison contre un mieux classé."], ["serie", "serie", "Série record", "Ta plus longue série de victoires de la saison (3 et plus)."], ["retour", "retour", "Retour gagnant", "Une victoire pour ton 1er match après une pause inhabituelle pour toi (3 semaines et plus)."], ["record", "record", "Record de points", "Le jour d'une sortie de classement, ton bilan pour le classement visé dépasse celui de toutes tes sorties d'avant (il en faut au moins 3). Compté une fois par saison, sur sa meilleure sortie."]];
     var rec = REC.map(function (q) {
       var h = []; if (q[0] === "record") { try { recordSorties().forEach(function (r) { h.push({ m: r.m || { date: E.iso(r.R) }, t: r.pts + " pts à la sortie du " + dN(r.R) + " " + MOIS[r.R.getMonth()], s: "Avant : " + r.prev + " pts au mieux", y: r.y }); }); } catch (e) {} }
-      else S.matches.forEach(function (m) { (pal[m.id] || []).forEach(function (x) { if (x.k === q[0]) h.push({ m: m, t: x.t, s: x.s }); }); });
+      else S.matches.forEach(function (m) { (pal[m.id] || []).forEach(function (x) { if (x.k === q[0]) h.push({ m: m, t: x.t, s: x.s, ids: x.ids }); }); });
       h.sort(function (a, b) { return a.m.date < b.m.date ? 1 : -1; });
       return { fam: "rec", k: q[0], ic: q[1], t: q[2], how: q[3], p: h.length ? 1 : 0, s: !h.length ? "" : q[0] === "record" ? h[0].t.replace(/ à la sortie.*$/, "") : q[0] === "serie" ? h[0].t.replace(/ d'affilée$/, "") : "le " + fdate(h[0].m.date), x: h.length, hist: h, m: h[0] ? h[0].m : null };
     });
@@ -24064,86 +24067,114 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (sty === "parcours" || sty === "matchs") return shvDrawParcours(V, fmt);
     if (sty === "classement") return shvDrawParcours(Object.assign({}, V, { rounds: V.stand }), fmt);
     if (sty === "win" || sty === "ace") return shvDrawWin(V, fmt);
+    return shvDrawDA(V, fmt);
+  }
+  // 4.139.0 (Yann, 9/12 : « pas à jour avec la nouvelle DA », maquettes partages-da validées : « parfait ») : les partages « affiche » prennent la DA
+  // d'Instagram : fond « court » d'une surface par série (ÉQUIPES = gazon foncé, LE MATCH = terre, BADGES = indoor, TA SAISON = dur), logo en haut,
+  // étiquette jaune, un mot du titre en jaune, chiffres en tuiles, lignes à plat dans un seul encart, Ace et sa bulle, logos des stores en bas.
+  var SHV_SURF = {
+    gazon: ["#1F3B2A", "#13261B", "#0B1610", "212,230,74", .20, "0,0,0"],
+    terre: ["#B4532D", "#8F3E1F", "#5E2711", "255,200,150", .30, "50,15,5"],
+    indoor: ["#4B3A8C", "#352870", "#21184A", "190,140,255", .30, "10,5,30"],
+    dur: ["#2C5A9E", "#1F4683", "#12305C", "130,190,255", .30, "5,15,40"]
+  };
+  function shvSurfOf(V) {
+    var k = String(V.key || "");
+    if (V.surf) return V.surf;
+    if (/^(club-|rencontre-)/.test(k)) return "gazon";
+    if (/^(face-a-face-|avant-match-|defi-)/.test(k)) return "terre";
+    if (/^(badge-|chantier)/.test(k)) return "indoor";
+    return "dur";
+  }
+  function shvCourt(g, W, H, sf) {
+    var s = SHV_SURF[sf] || SHV_SURF.dur, lg = g.createLinearGradient(W * .1, 0, W * .9, H);
+    lg.addColorStop(0, s[0]); lg.addColorStop(.55, s[1]); lg.addColorStop(1, s[2]); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    var h1 = g.createRadialGradient(W * .8, 0, 0, W * .8, 0, W * .75); h1.addColorStop(0, "rgba(" + s[3] + "," + s[4] + ")"); h1.addColorStop(1, "rgba(" + s[3] + ",0)"); g.fillStyle = h1; g.fillRect(0, 0, W, H);
+    var h2 = g.createRadialGradient(0, H, 0, 0, H, W * .85); h2.addColorStop(0, "rgba(" + s[5] + ",.6)"); h2.addColorStop(1, "rgba(" + s[5] + ",0)"); g.fillStyle = h2; g.fillRect(0, 0, W, H);
+    g.save(); g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 8;
+    g.translate(W / 2, H / 2); g.rotate(-10 * Math.PI / 180);
+    g.beginPath(); g.moveTo(-W, H * .2); g.lineTo(W, H * .2); g.moveTo(W * .36, -H); g.lineTo(W * .36, H); g.stroke(); g.restore();
+  }
+  function shvLogo(g, x, y) { // la pastille jaune et son chevron (icon.svg), puis « Montée »
+    g.fillStyle = "#D4E64A"; g.beginPath(); g.arc(x + 25, y + 25, 25, 0, 6.3); g.fill();
+    g.strokeStyle = "#1B1E14"; g.lineWidth = 4.5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(x + 13, y + 31); g.lineTo(x + 25, y + 18); g.lineTo(x + 37, y + 31); g.stroke(); g.lineCap = "butt"; g.lineJoin = "miter";
+    g.fillStyle = "#fff"; g.font = "800 36px " + SHV_F; g.textBaseline = "middle"; g.fillText("Montée", x + 64, y + 27); g.textBaseline = "alphabetic";
+  }
+  // Le mot en jaune : V.em s'il est dans le titre, sinon le chiffre du titre, sinon son dernier mot
+  function shvEmIdx(words, em) {
+    if (em) { var e = String(em).split(/\s+/), n = e.length; for (var i = words.length - n; i >= 0; i--) if (words.slice(i, i + n).join(" ") === e.join(" ")) return [i, i + n]; }
+    for (var j = 0; j < words.length; j++) if (/\d/.test(words[j])) return [j, j + 1];
+    for (var k = words.length - 1; k >= 0; k--) if (/[A-Za-zÀ-ÿ]/.test(words[k])) return [k, k + 1];
+    return [-1, -1];
+  }
+  function shvTone(t, hi) { var s = String(t || ""); return /^V\b/.test(s) ? "#6FC28F" : /^D\b/.test(s) ? "#E88A5E" : hi ? "#D4E64A" : "#F4F2EE"; }
+  function shvFit(g, t, w) { t = t == null ? "" : String(t); while (g.measureText(t).width > w && t.length > 4) t = t.slice(0, -2).replace(/\s+$/, "") + "…"; return t; }
+  // Un match en ligne de partage : adversaire · classement, date en dessous, « V 6-3 6-4 » (pastille V / D + score)
+  function shvMRow(m) { var on = isAnon(m.opp) ? "Un " + (m.oppRank || "joueur") : nameCase(m.opp || "").replace(/^(\S+)\s+(\S)\S*$/, "$1 $2."); return [on + (m.oppRank && !isAnon(m.opp) ? " · " + m.oppRank : ""), (m.result || "") + " " + (m.score || ""), m.result === "V", m.date ? fdate(m.date).replace(/\.$/, "") : ""]; }
+  function shvDrawDA(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var g = cv.getContext("2d"), F = SHV_F, X = 84, MW = W - 2 * X, col = V.col || "#D4E64A", ink = "#F4F2EE", mut = "#B9B7B0";
-    g.fillStyle = "#14161A"; g.fillRect(0, 0, W, H);
-    // terrain en perspective, très discret
-    g.strokeStyle = "rgba(255,255,255,.09)"; g.lineWidth = 6; var ty = H * .4;
-    g.beginPath(); g.moveTo(180, H); g.lineTo(390, ty); g.lineTo(690, ty); g.lineTo(900, H);
-    g.moveTo(285, H); g.lineTo(435, ty); g.moveTo(795, H); g.lineTo(645, ty);
-    var sy = ty + (H - ty) * .52, sx = function (x0, x1) { return x0 + (x1 - x0) * .52; };
-    g.moveTo(sx(435, 285), sy); g.lineTo(sx(645, 795), sy); g.moveTo(540, sy); g.lineTo(540, H); g.stroke();
-    var gr = g.createRadialGradient(W / 2, H * .17, 0, W / 2, H * .17, W * .85); gr.addColorStop(0, shvHex(col, .32)); gr.addColorStop(1, shvHex(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    var y = fmt === "916" ? 230 : 140;
-    g.textBaseline = "alphabetic";
-    g.fillStyle = col; shvSp(g, "5px"); g.font = "800 39px " + F; g.fillText(String(V.eb || "").toUpperCase(), X, y); shvSp(g, "0px");
-    g.fillStyle = ink; var tf = V.title && V.title.length > 26 ? 80 : 96; g.font = "800 " + tf + "px " + F;
-    shvWrap(g, V.title, MW).slice(0, 3).forEach(function (l, i) { y += i ? tf * 1.05 : tf * 1.15; g.fillText(l, X, y); });
+    var g = cv.getContext("2d"), F = SHV_F, X = 80, MW = W - 2 * X, ink = "#FFFFFF", mut = "rgba(255,255,255,.72)", YB = "#D4E64A";
+    shvCourt(g, W, H, shvSurfOf(V)); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    var top = fmt === "916" ? 200 : 72; shvLogo(g, X, top);
+    var y = top + 136; g.fillStyle = YB; shvSp(g, "4px"); g.font = "800 28px " + F; g.fillText(shvFit(g, String(V.eb || "").toUpperCase(), MW), X, y); shvSp(g, "0px");
+    // titre : 3 lignes au plus, un mot en jaune
+    var tf = String(V.title || "").length > 24 ? 92 : 108; g.font = "800 " + tf + "px " + F; shvSp(g, "-3px");
+    var words = String(V.title || "").split(/\s+/).filter(Boolean), em = shvEmIdx(words, V.em), lines = [], cur = [];
+    words.forEach(function (w, i) { var t = cur.map(function (q) { return words[q]; }).concat([w]).join(" "); if (cur.length && g.measureText(t).width > (V.medal ? MW - 230 : MW)) { lines.push(cur); cur = [i]; } else cur.push(i); });
+    if (cur.length) lines.push(cur);
+    y += 22; lines.slice(0, 3).forEach(function (L) { y += tf; var x = X; L.forEach(function (i, n) { var w = (n ? " " : "") + words[i]; g.fillStyle = i >= em[0] && i < em[1] ? YB : ink; g.fillText(w, x, y); x += g.measureText(w).width; }); });
+    shvSp(g, "0px");
+    if (V.medal) { var mx = W - X - 95, my = top + 150; g.fillStyle = "rgba(232,182,74,.18)"; g.beginPath(); g.arc(mx, my, 95, 0, 6.3); g.fill(); var mg = g.createRadialGradient(mx - 22, my - 28, 6, mx, my, 66); mg.addColorStop(0, "#F6D27A"); mg.addColorStop(.55, "#E8B64A"); mg.addColorStop(1, "#B9852A"); g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 65, 0, 6.3); g.fill();
+      g.fillStyle = "#3A2A08"; g.font = "800 " + (String(V.medal).length > 2 ? 40 : 64) + "px " + F; g.textAlign = "center"; g.fillText(String(V.medal), mx, my + (String(V.medal).length > 2 ? 14 : 22)); g.textAlign = "left"; }
+    if (V.line) { y += 22; g.fillStyle = "rgba(255,255,255,.8)"; g.font = "600 32px " + F; shvWrap(g, V.line, MW).slice(0, 2).forEach(function (l) { y += 44; g.fillText(l, X, y); }); }
+    // bas de l'image : pied (stores), puis Ace et sa bulle
+    var fy = H - (fmt === "916" ? 150 : 56), say = V.say || "", aceY = fy - 150, lim = say ? aceY - 80 : fy - 120;
+    var tiles = function (T) { // [[valeur, libellé, couleur]…] en cases douces
+      if (!T.length || y + 210 > lim) return; y += 44; var gap = 22, cw = (MW - gap * (T.length - 1)) / T.length;
+      T.forEach(function (t, i) { var tx = X + i * (cw + gap); g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, tx, y, cw, 166, 30); g.fill();
+        g.fillStyle = t[2] || ink; g.font = "800 " + (String(t[0]).length > 5 ? 58 : 80) + "px " + F; g.fillText(shvFit(g, t[0], cw - 48), tx + 28, y + 92);
+        if (t[1]) { g.fillStyle = mut; g.font = "600 28px " + F; g.fillText(shvFit(g, t[1], cw - 48), tx + 28, y + 136); } });
+      y += 166;
+    };
     if (V.big && V.big.length) {
-      y += 40; var bs = V.big.length > 1 ? 260 : (fmt === "916" ? 340 : 280); g.font = "800 " + bs + "px " + F; shvSp(g, "-12px");
-      var tw = 0; V.big.forEach(function (b) { tw += g.measureText(String(b[0])).width + 30; }); if (V.ball) tw += bs * .5;
-      if (tw > MW) { bs = Math.floor(bs * MW / tw); g.font = "800 " + bs + "px " + F; }
-      var x = X - 6; y += bs * .78;
-      V.big.forEach(function (b, i) {
-        if (i && V.sep) { shvSp(g, "0px"); g.fillStyle = "#77756F"; g.font = "700 " + Math.round(bs * .55) + "px " + F; g.fillText(V.sep, x + 10, y - bs * .18); x += g.measureText(V.sep).width + 30; g.font = "800 " + bs + "px " + F; shvSp(g, "-12px"); }
-        g.fillStyle = b[1] || ink; g.fillText(String(b[0]), x, y); x += g.measureText(String(b[0])).width + 30;
-      });
-      shvSp(g, "0px");
-      if (V.ball) shvBall(g, Math.min(W - X - bs * .2, x + bs * .2), y - bs * .62, bs * .2, "#D4E64A", "#14161A");
+      if (V.bigLab || V.big.length > 1) tiles(V.big.map(function (b, i) { return [b[0], (V.bigLab || [])[i] || "", b[1]]; }));
+      else if (y + 230 < lim) { y += 40; var bs = 190; g.font = "800 " + bs + "px " + F; shvSp(g, "-8px"); y += bs * .8; g.fillStyle = V.big[0][1] || YB; g.fillText(String(V.big[0][0]), X - 4, y); shvSp(g, "0px"); }
     }
-    if (V.sets && V.sets.length) {
-      var sk = fmt === "916" ? 1 : .72; y += 50 * sk; var tw2 = Math.round(210 * sk), th = Math.round(300 * sk);
-      V.sets.forEach(function (st, i) {
-        var tx = X + i * (tw2 + 30); g.fillStyle = "#22252B"; shvRR(g, tx, y, tw2, th, 40); g.fill();
-        g.textAlign = "center"; g.fillStyle = ink; g.font = "800 " + Math.round(130 * sk) + "px " + F; g.fillText(String(st[0]), tx + tw2 / 2, y + 150 * sk);
-        g.fillStyle = "#8C8A84"; g.font = "800 " + Math.round(84 * sk) + "px " + F; g.fillText(String(st[1]), tx + tw2 / 2, y + 255 * sk); g.textAlign = "left";
-      });
-      y += th;
+    if (V.stats && V.stats.length) tiles(V.stats.map(function (s) { return [s[0], s[1], ink]; }));
+    if (V.path && y + 90 < lim) { y += 76; g.font = "800 50px " + F; var px = X; g.fillStyle = mut; g.fillText(V.path[0], px, y); px += g.measureText(V.path[0]).width + 24; g.fillStyle = ink; g.fillText("→", px, y); px += g.measureText("→").width + 24; g.fillStyle = YB; g.fillText(V.path[1], px, y); px += g.measureText(V.path[1]).width + 26; if (V.path[2]) { g.fillStyle = mut; g.font = "700 34px " + F; g.fillText(shvFit(g, V.path[2], W - X - px), px, y); } }
+    if (V.opp && y + 100 < lim) { y += 80; g.fillStyle = ink; g.font = "800 60px " + F; var on = shvFit(g, "contre " + V.opp.n, MW - 220); g.fillText(on, X, y); if (V.opp.rk) { var ox = X + g.measureText(on).width + 34; shvBall(g, ox + 18, y - 20, 18, YB, "#1B1E14"); g.font = "800 52px " + F; g.fillText(V.opp.rk, ox + 48, y); } }
+    if (V.badge && y + 100 < lim) { y += 34; g.font = "800 36px " + F; var bw = g.measureText(V.badge).width + 64; g.fillStyle = "rgba(212,230,74,.18)"; shvRR(g, X, y, bw, 72, 36); g.fill(); g.fillStyle = YB; g.fillText(V.badge, X + 32, y + 49); y += 72; }
+    if (V.sq && V.sq.length && y + 110 < lim) {
+      y += 40; var per = Math.min(V.sq.length, 10), gp = 16, sz = Math.min(64, Math.floor((MW - gp * (per - 1)) / per));
+      V.sq.slice(-per).forEach(function (r, i) { g.fillStyle = r === "V" ? "rgba(111,194,143,.85)" : "rgba(232,138,94,.85)"; shvRR(g, X + i * (sz + gp), y, sz, sz, sz * .26); g.fill(); g.fillStyle = "#14161A"; g.font = "800 " + Math.round(sz * .45) + "px " + F; g.textAlign = "center"; g.fillText(r, X + i * (sz + gp) + sz / 2, y + sz * .64); g.textAlign = "left"; });
+      y += sz;
     }
-    if (V.path) {
-      y += 110; g.font = "800 54px " + F; var px = X;
-      g.fillStyle = "rgba(244,242,238,.5)"; g.fillText(V.path[0], px, y); px += g.measureText(V.path[0]).width + 26;
-      g.fillStyle = ink; g.fillText("→", px, y); px += g.measureText("→").width + 26;
-      g.fillStyle = col; g.fillText(V.path[1], px, y); px += g.measureText(V.path[1]).width + 30;
-      if (V.path[2]) { g.fillStyle = mut; g.font = "700 39px " + F; g.fillText(V.path[2], px, y); }
+    if (V.rows && V.rows.length) { // un seul encart, lignes à plat séparées d'un trait fin
+      var sub = V.rows.some(function (r) { return r[3]; }), rh = sub ? 118 : 96, room = Math.floor((lim - y - 40 - 28) / rh), R = V.rows.slice(0, Math.max(0, Math.min(room, V.noNum ? 6 : 5)));
+      if (R.length) {
+        y += 34; g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, X, y, MW, R.length * rh + 28, 34); g.fill(); var ry = y + 14;
+        R.forEach(function (r, i) {
+          if (i) { g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(X + 36, ry, MW - 72, 2); }
+          // 4.139.0 (Yann : « le V ressemble trop au score ») : V / D en pastille ronde à gauche, comme la ligne de match de l'app ; le score seul à droite
+          var vd = /^([VDN])\s+(.+)$/.exec(String(r[1] || "")), rt = vd ? vd[2] : r[1], tone = vd ? (vd[1] === "V" ? "#6FC28F" : vd[1] === "D" ? "#E88A5E" : "#C9C7C1") : shvTone(r[1], r[2]), lx = X + 36;
+          if (vd) { g.fillStyle = shvHex(tone, .22); g.beginPath(); g.arc(lx + 26, ry + rh / 2, 26, 0, 6.3); g.fill(); g.fillStyle = tone; g.font = "800 26px " + F; g.textAlign = "center"; g.fillText(vd[1], lx + 26, ry + rh / 2 + 9); g.textAlign = "left"; lx += 72; }
+          g.font = "800 28px " + F; var pw = rt ? g.measureText(String(rt)).width + (vd ? 0 : 40) : 0;
+          if (pw && vd) { g.fillStyle = ink; g.font = "700 34px " + F; g.textAlign = "right"; g.fillText(String(rt), W - X - 36, ry + rh / 2 + 11); g.textAlign = "left"; pw = g.measureText(String(rt)).width; }
+          else if (pw) { g.fillStyle = tone === ink ? "rgba(255,255,255,.12)" : shvHex(tone, .2); shvRR(g, W - X - 36 - pw, ry + rh / 2 - 26, pw, 52, 26); g.fill(); g.fillStyle = tone; g.textAlign = "center"; g.fillText(String(rt), W - X - 36 - pw / 2, ry + rh / 2 + 10); g.textAlign = "left"; }
+          var tw = W - X - 36 - pw - 24 - lx; g.fillStyle = r[2] && !pw ? YB : ink; g.font = "700 38px " + F; g.fillText(shvFit(g, (V.noNum || !V.num ? "" : (i + 1) + ". ") + r[0], tw), lx, ry + (r[3] ? rh / 2 - 4 : rh / 2 + 12));
+          if (r[3]) { g.fillStyle = mut; g.font = "600 27px " + F; g.fillText(shvFit(g, r[3], tw), lx, ry + rh / 2 + 36); }
+          ry += rh;
+        });
+        y = ry + 14;
+      }
     }
-    if (V.opp) {
-      y += 110; g.fillStyle = mut; shvSp(g, "4px"); g.font = "700 40px " + F; g.fillText("CONTRE", X, y); shvSp(g, "0px");
-      y += 90; g.fillStyle = ink; g.font = "800 76px " + F; var on = V.opp.n; while (g.measureText(on).width > MW - 280 && on.length > 4) on = on.slice(0, -2) + "…"; g.fillText(on, X, y);
-      if (V.opp.rk) { var ox = X + g.measureText(on).width + 40; shvBall(g, ox + 22, y - 24, 22, "#D4E64A", "#14161A"); g.font = "800 66px " + F; g.fillText(V.opp.rk, ox + 58, y); }
+    if (say) {
+      shvAce(g, X + 62, aceY + 6, 56); g.font = "700 30px " + F; var sl = shvWrap(g, say, MW - 220).slice(0, 2), bw2 = Math.max.apply(null, sl.map(function (l) { return g.measureText(l).width; })) + 60, bh = 42 * sl.length + 38, bx = X + 150, by = aceY - bh / 2;
+      g.fillStyle = "#fff"; g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw2, bh, [34, 34, 34, 10]); else g.rect(bx, by, bw2, bh); g.fill();
+      g.fillStyle = "#14161A"; sl.forEach(function (l, i) { g.fillText(l, bx + 30, by + 52 + i * 42); });
     }
-    if (V.badge) {
-      y += 70; g.font = "800 42px " + F; var bw = g.measureText(V.badge).width + 84; g.strokeStyle = col; g.lineWidth = 6; shvRR(g, X + 3, y, bw, 96, 48); g.stroke();
-      g.fillStyle = col; g.fillText(V.badge, X + 45, y + 63); y += 96;
-    }
-    if (V.stats && V.stats.length) {
-      y += 70; var cw = MW / V.stats.length; g.fillStyle = "rgba(255,255,255,.15)"; g.fillRect(X, y, MW, 3); g.fillRect(X, y + 210, MW, 3);
-      V.stats.forEach(function (st, i) {
-        g.fillStyle = ink; g.font = "800 92px " + F; g.fillText(String(st[0]), X + i * cw, y + 115);
-        g.fillStyle = mut; shvSp(g, "3px"); g.font = "700 33px " + F; g.fillText(String(st[1]).toUpperCase(), X + i * cw, y + 170); shvSp(g, "0px");
-      });
-      y += 213;
-    }
-    if (V.sq && V.sq.length) {
-      y += 70; var n = V.sq.length, per = Math.min(n, 8), gap = 22, sz = Math.min(80, Math.floor((MW - gap * (per - 1)) / per));
-      V.sq.forEach(function (r, i) {
-        var cx = X + (i % per) * (sz + gap), cy = y + Math.floor(i / per) * (sz + gap);
-        g.fillStyle = r === "V" ? "#5DB582" : "#9E5F48"; shvRR(g, cx, cy, sz, sz, sz * .24); g.fill();
-        if (i === n - 1) { g.strokeStyle = "#D4E64A"; g.lineWidth = 8; shvRR(g, cx - 11, cy - 11, sz + 22, sz + 22, sz * .32); g.stroke(); }
-      });
-      y += Math.ceil(n / per) * (sz + gap);
-    }
-    if (V.rows && V.rows.length) {
-      // 4.89.0 : une rencontre à 4 simples + 2 doubles a 6 lignes : plus serrées, aucune coupée ; V.noNum quand la ligne porte déjà son repère (S1, D)
-      var many = !!V.noNum && V.rows.length > 5; y += 30; g.font = (many ? "700 44px " : "700 50px ") + F;
-      V.rows.slice(0, many ? 6 : 5).forEach(function (r, i) {
-        y += many ? 70 : 84; g.fillStyle = r[2] ? "#D4E64A" : ink; g.textAlign = "left"; g.fillText((V.noNum ? "" : (i + 1) + ". ") + r[0], X, y);
-        g.textAlign = "right"; g.fillStyle = r[2] ? "#D4E64A" : "#C9C7C1"; g.fillText(r[1], W - X, y); g.textAlign = "left";
-      });
-    }
-    var fTop = H - (fmt === "916" ? 150 : 90) - 110;
-    if (V.line) { y += 50; g.fillStyle = mut; g.font = "500 42px " + F; shvWrap(g, V.line, MW).slice(0, 4).forEach(function (l) { if (y + 58 > fTop) return; y += 58; g.fillText(l, X, y); }); }
-    shvFoot(g, W, H, fmt, V, ink, mut, "#D4E64A");
+    g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.85)"; g.font = "700 26px " + F; g.fillText(V.cta || "Calcule ta montée", W - X, fy - (badgesOk() ? 82 : 40));
+    if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - X, fy, 64); } else { g.fillStyle = mut; g.font = "700 26px " + F; g.fillText("App Store · Google Play · " + SITE_URL, W - X, fy); g.textAlign = "left"; }
     return cv;
   }
   // 4.59 : l'image d'une victoire (bouton de la fiche du match, et toast d'Ace après une perf)
@@ -27638,8 +27669,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       save(); haptic("light"); UI.sheet = { k: "ciDone", v: 1 }; render();
     },
     badgeShare: function (el) { var p = el.dataset.v.split(":"), G = badgesData(), b = (G[p[0]] || []).filter(function (x) { return x.k === p[1]; })[0]; if (!b) return;
-      shareVisual({ key: "badge-" + b.k, eb: "Badge Montée", col: "#E8B64A", title: b.t, big: b.x > 1 ? [["×" + b.x, "#E8B64A"]] : null, line: (b.x > 1 ? "Obtenu " + b.x + " fois. " : "") + plural(G.got, "badge") + " à mon actif.", foot: "saison " + seasonY(),
-        text: "Badge Montée : « " + b.t + " »" + (b.x > 1 ? ", obtenu " + b.x + " fois" : "") + ". " + plural(G.got, "badge") + " à mon actif." }); },
+      // 4.139.0 (Yann : « voir les matchs qui contribuent à cette série ») : les matchs du badge, ceux que le calcul du badge a retenus (série = ses victoires d'affilée, sinon le match qui l'a fait gagner)
+      var h0 = (b.hist || [])[0] || {}, MS = (h0.ids || []).map(function (id) { return S.matches.filter(function (m) { return m.id === id; })[0]; }).filter(Boolean);
+      if (!MS.length && b.m && b.m.id) MS = [b.m];
+      MS = MS.slice().sort(byDateDesc); var ser = b.k === "serie" && MS.length > 1;
+      shareVisual({ key: "badge-" + b.k, eb: "Badge Montée", col: "#E8B64A", title: ser ? "Série de " + MS.length : b.t, medal: ser ? MS.length : b.x > 1 ? "×" + b.x : "", big: b.x > 1 && !MS.length ? [["×" + b.x, "#E8B64A"]] : null,
+        line: (ser ? MS.length + " victoires de suite. " : b.x > 1 ? "Obtenu " + b.x + " fois. " : "") + plural(G.got, "badge") + " à mon actif.", foot: "saison " + seasonY(),
+        rows: MS.map(shvMRow), say: ser ? "Je ne lâche plus rien." : "Un badge de plus dans la vitrine.",
+        text: "Badge Montée : « " + (ser ? "Série de " + MS.length : b.t) + " »" + (b.x > 1 ? ", obtenu " + b.x + " fois" : "") + ". " + plural(G.got, "badge") + " à mon actif." }); },
     shvFmt: function (el) { UI.shvF = el.dataset.v; render(); },
     shvSty: function (el) { UI.shvS = el.dataset.v; render(); },
     shvGo: function () { shvSend(); },
@@ -27650,14 +27687,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var name = nameCase(pl.name), rows = [["Moi · " + (effRank() || ""), name + (pl.rank ? " · " + pl.rank : ""), true]];
       if (ms.length) rows.push(["Nos matchs", v + " – " + d]); if (g) rows.push(["Si je gagne", "+" + g + " pts"]);
       shareVisual({ key: "avant-match-" + key, eb: "Avant-match · " + dayLab(pl.day), col: "#D4E64A", title: "Qui l'emporte ?", big: p != null ? [[Math.round(p) + " %", "#D4E64A"]] : null, rows: rows,
-        line: "Mes chances selon Montée, d'après nos 12 derniers mois.", cta: "Calcule tes chances",
+        line: "Mes chances selon Montée, d'après nos 12 derniers mois.", cta: "Calcule tes chances", say: "À toi de jouer.",
         text: "Avant-match contre " + name + (p != null ? " : " + Math.round(p) + " % de chances selon Montée" : "") + (ms.length ? ". Nos matchs : " + v + " – " + d : "") + "." });
     },
     h2hShare: function (el) {
       var key = el.dataset.v, ms = knownMatches(false).filter(function (m) { return m.opp && !isAnon(m.opp) && nameKey(m.opp) === key && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
       if (!ms.length) return; var v = ms.filter(function (m) { return m.result === "V"; }).length, d = ms.length - v, name = nameCase(ms[0].opp), L = ms[0];
       var line = plural(ms.length, "match", "matchs") + ", " + plural(v, "victoire") + ". Le dernier : " + (L.result === "V" ? "victoire" : "défaite") + (L.score ? " " + L.score : "") + (L.date ? ", le " + fdate(L.date).replace(/\.$/, "") : "") + ".";
-      shareVisual({ key: "face-a-face-" + key, eb: "Face-à-face", col: v >= d ? "#6FC28F" : "#E88A5E", title: "Moi contre " + name, big: [[v, "#6FC28F"], [d, "#E88A5E"]], sep: "–", sq: ms.slice().reverse().map(function (m) { return m.result; }), line: line, foot: (effRank() || "") + " · saison " + seasonY(),
+      shareVisual({ key: "face-a-face-" + key, eb: "Face-à-face", col: v >= d ? "#6FC28F" : "#E88A5E", title: "Moi contre " + name, em: name, big: [[v, "#6FC28F"], [d, "#E88A5E"]], bigLab: [v > 1 ? "victoires" : "victoire", d > 1 ? "défaites" : "défaite"], sep: "–", rows: ms.slice(0, 4).map(function (m) { var dl = m.date ? MOIS[E.parseDate(m.date).getMonth()] + " " + E.parseDate(m.date).getFullYear() : ""; return [m.comp ? String(m.comp).slice(0, 30) + (dl ? " · " + dl : "") : dl.charAt(0).toUpperCase() + dl.slice(1), m.result + " " + (m.score || ""), m.result === "V"]; }),
+        say: L.result === "V" ? (d ? "La revanche est prise." : "Toujours devant.") : "La prochaine sera la bonne.", line: plural(ms.length, "match", "matchs") + " depuis " + E.parseDate(ms[ms.length - 1].date).getFullYear(), foot: (effRank() || "") + " · saison " + seasonY(),
         text: "Face-à-face contre " + name + " : " + v + " – " + d + ". " + line });
     },
     leagueToggle: function () { UI.lgOpen = !UI.lgOpen; render(); },
