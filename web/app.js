@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.137.0",
+    VERSION: "4.138.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3305,7 +3305,8 @@
   function syMini() {
     if (!NATIVE || !S.tenup.linked) return "";
     var at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0), run = !!UI.loading, err = (S.tenup.fails || 0) > 0, old = !at || Date.now() - at > 864e5;
-    var txt = run ? "échange avec Ten'Up…" : err ? "échec · réessayer" : !at ? "pas encore lu" : (old ? "lu " : "à jour ") + syWhen(at);
+    var nw = S.tenup.lastNew, nN = !run && !err && !old && nw && nw.n > 0 && nw.at >= at - 6e4 && Date.now() - nw.at < 432e5 ? nw.n : 0; // 4.138 (Yann, 9/12) : ce que la dernière lecture a apporté, 12 h au plus
+    var txt = run ? "échange avec Ten'Up…" : err ? "échec · réessayer" : !at ? "pas encore lu" : (nN ? "à jour · " + plural(nN, "nouveau match", "nouveaux matchs") : (old ? "lu " : "à jour ") + syWhen(at)); // Yann (9/12) : l'un ou l'autre, la ligne ne tient pas les deux
     return '<span class="hd-sy' + (run ? " run" : err ? " err" : old ? " old" : "") + '" data-a="syTap" data-k="me" data-v="" role="button" aria-label="Actualiser tes matchs Ten\'Up">' + (run ? RALLY : "<i></i>") + txt + "</span>";
   }
   function syPill(k, v) {
@@ -4286,8 +4287,7 @@
     var L = lcCur().sort(function (a, b) { return clubCat(a.c) < clubCat(b.c) ? -1 : clubCat(a.c) > clubCat(b.c) ? 1 : champNm(a.c) < champNm(b.c) ? -1 : champNm(a.c) > champNm(b.c) ? 1 : (+a.num || 0) - (+b.num || 0); });
     var W = { v: 0, n: 0, d: 0 }, nR = 0; L.forEach(function (x) { x.res.forEach(function (r) { W[r]++; nR++; }); });
     var nG = L.filter(function (x) { return x.pos === 1; }).length, n2 = L.filter(function (x) { return x.pos === 2; }).length, nL = L.filter(function (x) { return lcPosC(x) === "r"; }).length, F = UI.lcF || "";
-    if (UI.clubBusy) s += '<span class="small ce-ld">' + RALLY + 'Mise à jour des équipes du club…</span>';
-    else if (ct.err) s += '<span class="small ce-ld">Dernière mise à jour impossible. <button class="lnk" data-a="clubRetry">Réessayer</button></span>';
+    if (ct.err && !UI.clubBusy) s += '<span class="small ce-ld">Dernière mise à jour impossible. <button class="lnk" data-a="clubRetry">Réessayer</button></span>';
     // la saison en un coup d'œil
     var chip = function (k, n, lab, dot) { return n ? '<button class="' + (F === k ? "on" : "") + '" data-a="lcF" data-v="' + k + '" aria-pressed="' + (F === k) + '" style="--i:' + "g2r".indexOf(k) + '"><i class="' + dot + '"></i>' + lab + "</button>" : ""; };
     var vnd = function (k, n, lab) { return '<button data-a="sheet" data-k="lcRes" data-v="' + k + '"><b class="' + k + '">' + n + "</b><small>" + lab + "</small></button>"; };
@@ -4866,6 +4866,7 @@
   }
   // Redessine seulement la carte (pas tout l'écran) pendant la lecture
   function lmPaint() {
+    clubBarPaint();
     var el = document.querySelector(".lm-wrap"); if (!el) return;
     if (route() === "montees") { var L = lmList(), c = el.querySelector(".lm-card"); if (!L.loading) { render(); return; } if (c) c.innerHTML = lmLoadHtml(L); return; }
     var t = document.createElement("div"); t.innerHTML = lmCard(true); var n = t.firstElementChild;
@@ -4876,7 +4877,7 @@
     var tot = Math.max(UI.lmTot || 0, L.left), done = Math.max(0, tot - L.left), pc = tot ? Math.max(6, Math.round(100 * done / tot)) : 6;
     var step = L.sh ? "Feuilles de match des équipes · " + (UI.lmShTot - L.sh) + "/" + UI.lmShTot : "Classements des joueurs · " + (L.n - L.need.length) + "/" + L.n;
     var sk = [0, 1, 2].map(function (i) { return '<div class="lm-sk" style="--i:' + i + '"><i class="a"></i><span><i class="b"></i><i class="c"></i></span></div>'; }).join("");
-    return '<div class="lm-ld"><span class="lm-tu">' + RALLY + 'Montée va chercher les infos sur Ten\'Up</span>' +
+    return '<div class="lm-ld"><span class="lm-tu">' + (route() === "montees" ? RALLY : "") + 'Montée va chercher les infos sur Ten\'Up</span>' + // 4.138 : sur Le club, la balle est dans la barre du haut
       '<span class="ti-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + tot + '" aria-valuenow="' + done + '"><i style="width:' + pc + '%"></i></span>' +
       '<span class="lm-step">' + esc(step) + "</span></div>" + sk +
       '<p class="lm-note">La première fois prend une minute ou deux. Ensuite, tout reste sur ton téléphone et seuls les changements sont relus.</p>';
@@ -4895,7 +4896,7 @@
   function lmCardIn(L) {
     if (L.loading) return lmHead(L.soon ? "Ils devraient monter" : "Ils montent", L.soon ? lmDayLab(L.nx) : "classement du " + dN(L.rel) + " " + MOIS[L.rel.getMonth()]) + '<div class="blk lc-list lm-card">' + lmLoadHtml(L) + "</div>";
     if (!L.n) return "";
-    var busy = (UI.lmBusy || UI.kpBusy) && L.left > 0, prog = busy ? '<p class="lm-note lm-upd">' + RALLY + 'Mise à jour sur Ten\'Up · ' + (L.n - L.need.length) + "/" + L.n + " joueurs</p>" : "";
+    var busy = (UI.lmBusy || UI.kpBusy) && L.left > 0, prog = busy && route() === "montees" ? '<p class="lm-note lm-upd">' + RALLY + 'Mise à jour sur Ten\'Up · ' + (L.n - L.need.length) + "/" + L.n + " joueurs</p>" : ""; // 4.138 : sur Le club, la barre du haut le dit
     if (L.pre) return lmHead("Ils devraient monter", lmDayLab(L.nx)) + '<div class="blk lc-list lm-card">' + L.eu.slice(0, 3).map(function (o, i) { return lmRow(o, true, i); }).join("") +
       '<p class="lm-note">Estimation d\'après leur simulation Ten\'Up. Le classement officiel tranche ' + JOURS[L.nx.getDay()] + ".</p>" + (busy ? prog : "") +
       '<a class="lc-more" href="#/montees">' + (L.eu.length > 1 ? "Les " + L.eu.length + " montées probables" : "Le détail") + " ›</a></div>";
@@ -5674,6 +5675,18 @@
   // 4.3 : tes épreuves « En cours » (même règle pour Mes épreuves, la ligne de l'accueil et le menu +)
   function toursOn() { var td = E.iso(today()); return toursAll().filter(function (t) { return !tourOver(t) && !t.wait && !(t.from && t.from > td); }); }
   function tkLab(t) { return t.kind === "champ" ? "Indivs" : "Tournoi"; }
+  // 4.138 (Yann, 9/12 : « plusieurs animations d'échange avec Ten'Up en même temps, visuellement ça fait bizarre ») : sur Le club, la barre du haut
+  // est la seule à dire que Montée lit Ten'Up (inscriptions, équipes du club, feuilles de match, classements des joueurs) ; les cartes en cours de 1re lecture gardent leur squelette
+  function clubBusyNow() { return !!(UI.insBusy || UI.clubBusy || UI.lmBusy || UI.kpBusy); }
+  function insBarIn(club) {
+    var busy = club ? clubBusyNow() : UI.insBusy;
+    return (busy ? RALLY + (club ? "Mise à jour sur Ten'Up…" : "Lecture de Ten'Up…") : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up");
+  }
+  function insBarHtml(club) {
+    if (!(NATIVE && S.tenup && S.tenup.linked)) return "";
+    return '<div class="ins-bar' + (club ? " ins-club" : "") + '"><span>' + insBarIn(club) + '</span><button class="ins-go' + ((club ? clubBusyNow() : UI.insBusy) ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>";
+  }
+  function clubBarPaint() { var b = document.querySelector(".ins-bar.ins-club"); if (!b) return; var sp = b.firstElementChild, g = b.querySelector(".ins-go"), h = insBarIn(true); if (sp && sp.innerHTML !== h) sp.innerHTML = h; if (g) g.classList.toggle("busy", clubBusyNow()); }
   function tourListHtml() {
     var all = toursAll().slice().sort(function (a, b) { return (b.from || "") < (a.from || "") ? -1 : 1; });
     var td = E.iso(today()), off = all.filter(function (t) { return tourOver(t); });
@@ -5692,13 +5705,13 @@
     };
     if (!UI.insTried) { UI.insTried = true; setTimeout(function () { insRefresh(); }, 50); }
     teamsRefresh(); setTimeout(function () { try { clubRefresh(); } catch (e) {} }, 0); var tb = teamsBlk();
-    var syncH = NATIVE && S.tenup && S.tenup.linked ? '<div class="ins-bar"><span>' + (UI.insBusy ? RALLY + "Lecture de Ten'Up…" : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up") + '</span><button class="ins-go' + (UI.insBusy ? " busy" : "") + '" data-a="insSync">' + REFRESH_IC + "Actualiser</button></div>" : "";
+    var syncH = insBarHtml(false);
     // 3.50.3 (maquette validée) : deux onglets, « Toi » (tournois, indivs) et « Mes équipes »
     // 3.50.4 (Yann) : les onglets toujours là (sauf si tu as caché tes équipes dans Réglages), avec un « viduel » quand c'est vide
     // 3.81 (Yann, maquette validée) : un 3e onglet « Le club » dès que le club est connu
     var showEq = !(S.prefs || {}).teamsOff, hasCl = showEq && !!((S.teams && S.teams.club && S.teams.club.code) || S.tenup.clubCode || S.club), tab = showEq && (S.prefs || {}).epTab === "eq" ? "eq" : hasCl && (S.prefs || {}).epTab === "club" ? "club" : "toi";
     var tabs = showEq ? '<div class="seg ep-tabs"><button data-a="epTab" data-v="toi" class="' + (tab === "toi" ? "on" : "") + '">Toi</button><button data-a="epTab" data-v="eq" class="' + (tab === "eq" ? "on" : "") + '">Mes équipes</button>' + (hasCl ? '<button data-a="epTab" data-v="club" class="' + (tab === "club" ? "on" : "") + '">Le club</button>' : "") + "</div>" : "";
-    if (tab === "club") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + clubTabHtml() + "</div>";
+    if (tab === "club") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + insBarHtml(true) + tabs + clubTabHtml() + "</div>"; // 4.138 : une seule ligne de lecture pour tout le club
     var seas = (function () { var y = today().getMonth() >= 8 ? today().getFullYear() : today().getFullYear() - 1; return "saison " + y + "-" + String(y + 1).slice(2); })();
     if (tab === "eq") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + saisonRowHtml() + (myTeams(true).length ? teamsTabHtml() :
       viduel("eq", "Pas encore de rencontre par équipes", "Montée suit ton palmarès Ten'Up : dès ta première rencontre avec ton club, ton équipe s'affiche ici avec son classement et ses résultats.", [S.teams && S.teams.club && S.teams.club.nom ? tmNm(S.teams.club.nom) : "", seas].filter(Boolean).join(" · ")) +
@@ -23517,7 +23530,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var addq = rows.filter(function (r) { return r.keep; });
       var b4q = idSet(); addq.forEach(addImported); coNewsMark(b4q, aceBef); hcMergeToast(hcMergeNew(b4q)); try { watchAttach(); } catch (e) {}
       calibrateFromTenup(); setTimeout(anAfterSync, 400); setTimeout(folRefresh, 3000);
-      S.tenup.lastAuto = Date.now(); save(); syncNative();
+      S.tenup.lastAuto = Date.now(); S.tenup.lastNew = { at: S.tenup.lastAuto, n: addq.length }; save(); syncNative();
       var parts = [];
       if (addq.length) parts.push(plural(addq.length, "nouveau match", "nouveaux matchs") + " importé" + (addq.length > 1 ? "s" : ""));
       if (confirmedN) parts.push(plural(confirmedN, "match saisi à la main confirmé", "matchs saisis à la main confirmés") + " par Ten'Up");
@@ -23531,7 +23544,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var add = rows.filter(function (r) { return r.keep; });
       var b4 = idSet(); add.forEach(addImported); coNewsMark(b4, aceBef); hcMergeToast(hcMergeNew(b4)); try { watchAttach(); } catch (e) {}
       calibrateFromTenup(); setTimeout(anAfterSync, 400); setTimeout(folRefresh, 3000);
-      save(); syncNative();
+      S.tenup.lastNew = { at: Date.now(), n: add.length }; save(); syncNative();
       toast((add.length ? plural(add.length, "nouveau match", "nouveaux matchs") + " depuis Ten'Up" : "Ton palmarès est à jour") +
         (doubles ? " · " + plural(doubles, "double", "doubles") + " (bonus)" : "") + (removed ? " · " + plural(removed, "match retiré", "matchs retirés") : "") + (confirmedN ? " · " + plural(confirmedN, "match saisi à la main confirmé", "matchs saisis à la main confirmés") : "") + (msg.length ? " · " + msg.join(", ") : "") + ".");
       // 3.83 : 1re connexion : « Je t'ai reconnu » (une fois), puis l'accueil

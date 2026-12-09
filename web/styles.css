@@ -6183,6 +6183,7 @@ button.acr, a.acr { cursor: pointer; }
 @keyframes lcDrop { from { transform: translateY(-34px) rotate(-12deg); opacity: 0; } }
 @keyframes lcSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 @keyframes lcBounce { 0% { transform: translate(0, 0); } 25% { transform: translate(11px, -7px); } 50% { transform: translate(22px, 0); } 75% { transform: translate(33px, -7px); } 100% { transform: translate(44px, 0); opacity: 0; } }
+@keyframes lcBounce1 { 0% { transform: translate(0, 0); } 25% { transform: translate(11px, -7px); } 50% { transform: translate(22px, 0); } 75% { transform: translate(33px, -7px); } 100% { transform: translate(44px, 0); } }
 @keyframes lcRise { from { transform: scaleY(0); } }
 @keyframes lcFall { 0% { transform: translate(0, -30px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--x), 110px) rotate(200deg); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -6190,7 +6191,7 @@ button.acr, a.acr { cursor: pointer; }
   .lc-fan path.str { stroke-dasharray: 180; stroke-dashoffset: 180; animation: mxDraw .6s ease-out forwards; }
   .lc-chips button { animation: mxIn .45s ease-out both; animation-delay: calc(1s + var(--i, 0) * 90ms); }
   .lc-ace { animation: mxIn .5s ease-out .9s both; }
-  .lc-wb circle { animation: lcBounce 1.6s ease-in-out infinite; }
+  .lc-wb circle { animation: lcBounce1 1.6s ease-in-out .4s 1 both; } /* 4.138 (Yann, 9/12) : un seul passage ; en boucle, on croyait à un chargement */
   .lc-tab .lc-list .lc-sc, .lc-tab .lc-list .lc-dots i, .lc-tab .lc-list .lc-pos, .lc-tab .lc-tro .lc-cup { opacity: 0; }
   .lc-list.mx-on { perspective: 400px; }
   .lc-list.mx-on .lc-sc { opacity: 1; animation: mxFlip .5s cubic-bezier(.3,1.3,.5,1) both; animation-delay: calc(var(--i, 0) * 160ms + .15s); }
