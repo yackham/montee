@@ -9390,7 +9390,7 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 .wf2-sh .wf2-p:first-of-type { margin-top: 8px; }
 /* 4.143.0 : feuille « Mise à jour Ten'Up » en étapes (Ace à la loupe, en cours / à jour / ratée / à venir) */
 .sh-head.sh-hic { display: flex; align-items: center; }
-.sh-head.sh-hic > b { flex: 1; text-align: left; }
+.sh-head.sh-hic .sh-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .tus-ace { position: relative; width: 58px; height: 58px; flex: 0 0 58px; margin-right: 12px; display: inline-block; }
 .tus-ace .tus-b { position: absolute; left: 0; top: 0; }
 .tus-lp { position: absolute; left: 30px; top: 26px; pointer-events: none; transition: none; }
@@ -9419,6 +9419,11 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 @keyframes tusPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
 @keyframes tusPulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .run .tus-ic svg, .pop .tus-ic, .run .tus-res { animation: none; } }
+
+/* 4.144.0 (Yann, 9/12 : « ça fait encore encart dans encart… corrige-le définitivement ») : UN SEUL niveau de fond.
+   Dans une feuille, ce qui est posé dans un encart (lignes, cartes, notes) prend le fond de l'encart : séparation par trait fin ou espace, jamais par une autre teinte.
+   Seuls gardent leur fond : un choix sélectionné (.on, .sel), les boutons, pastilles et champs. Règle commune : ne pas la contourner écran par écran. */
+:root .sheet :is(.blk, .card, .kvs, .tq-enc) :is(.row, .card, .kvs, .te2-note):not(.on):not(.sel):not(.btn) { background: transparent; }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
