@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.136.0",
+    VERSION: "4.137.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2573,7 +2573,7 @@
     var km = t.km != null ? t.km : tzKm(P, t), clash = tzClash(t), rel = E.nextRelease(today()), thr = null;
     try { thr = defendThreat(c); } catch (e) {}
     var forRel = end && end < E.iso(rel) ? rel : null, forThr = thr && end && end < E.iso(thr.rel) ? thr : null;
-    var cl = (ep && ep.close) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
+    var cl = tzClose(ep) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
     var close = cl && cl >= E.iso(today()) ? dGap(cl) : null, ins = tzInsSt(t, ep, cl, close);
     var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0) - (tzIn(t) ? 150 : 0); // 4.43.1 : déjà inscrit ou en attente : en bas des conseillés
     return { t: t, ep: ep, km: km, clash: clash, rel: forRel, thr: forThr, close: close, cl: cl, ins: ins, score: score };
@@ -2596,7 +2596,7 @@
   }
   function tzWhy(v) { // la phrase d'Ace, tirée du même calcul : des faits (agenda, distance, sorties du classement), jamais un pronostic
     if (!v.ep) return "Pas d'épreuve de simple pour toi.";
-    if (v.clash.length) return "Ça tombe en même temps que " + v.clash[0].t.toLowerCase().replace(/^indispo : /, "ton indispo : ") + ".";
+    if (v.clash.length) return "Ça tombe en même temps que " + tzClashTxt(v.clash[0].t).replace(/^[A-Z]/, function (c) { return c.toLowerCase(); }) + ".";
     var a = [];
     if (v.thr) a.push("fini avant la sortie du " + fdate(E.iso(v.thr.rel)) + ", où des points sortent" + (v.thr.need != null ? " : une victoire contre un " + lab(v.thr.need) + " les remplace" : ""));
     else if (v.rel) a.push("compte pour la sortie du " + fdate(E.iso(v.rel)));
@@ -2728,13 +2728,19 @@
   // 4.99.2 (audit inscription) : inscrit ou en liste d'attente d'après la page Ten'Up connectée (epStFrom), même si Mes épreuves ne l'a pas encore
   // (inscription faite dans l'app Ten'Up). Un seul calcul pour la liste, la fiche, le conseil d'Ace et « Ton prochain combat ».
   function tzTuIns(t) { var x = ((t && t.eps) || []).filter(function (e) { return e.st === "INSCRIPTION_VALIDEE" || e.st === "INSCRIPTION_LISTE_ATTENTE"; })[0]; return x ? { wait: x.st === "INSCRIPTION_LISTE_ATTENTE", tu: 1 } : null; }
+  // 4.137 (audit 9/12) : une indispo sans nom donnait « en même temps que Indispo. »
+  function tzClashTxt(t) { t = String(t || ""); return t === "Indispo" ? "ton indispo" : t.replace(/^Indispo : /, "ton indispo : "); }
+  // 4.137 (relevé public du 9/12 : dateClotureInscriptionParSerie) : la clôture de TA série quand le tournoi en fixe une par série
+  function tzClose(e) { if (!e) return ""; var i = curIdx(), sr = i == null ? 0 : i <= 5 ? 4 : i <= 11 ? 3 : 2; return (e.closeS && e.closeS[sr]) || e.close || ""; }
   function tzIn(t) { return tzMine(t.id) || tzTuIns(t); }
+  // 4.137 (audit 9/12) : le prix de l'épreuve pour toi : tarif jeune si tu as moins de 18 ans (Ten'Up le publie à part), sinon le tarif adulte
+  function tzFee(e) { var a = +tuMe().age; return e && a > 0 && a < 18 && e.feeJ > 0 ? e.feeJ : e && e.fee; }
   function tzMine(id) { var n = tuNum(id); return toursAll().filter(function (x) { return x.tuid && tuNum(x.tuid) === n; })[0] || null; }
   function tzRange(e) { return e && (e.min || e.max) ? (e.min || "NC") + " à " + (e.max || "…") : ""; }
   function tzHeart(id) { var on = !!tzFavOf(id); return '<span class="tz-fav' + (on ? " on" : "") + '" role="button" tabindex="0" data-a="tzFav" data-v="' + esc(id) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Retirer de tes favoris" : "Mettre en favori") + '">' + TZ_HEART + "</span>"; }
   function tzLine(v, open) {
     var t = v.t, e = v.ep || {}, k = tzKindOf(v), tot = (t.cash || 0) + (t.lots || 0), rg = tzRange(e);
-    var sub = [t.city ? insCase(t.city) : "", v.km != null ? v.km + " km" : "", tzSen(e), e.fee ? e.fee + " €" + (t.payOnline ? " en ligne" : "") : ""].filter(Boolean).join(" · ");
+    var sub = [t.city ? insCase(t.city) : "", v.km != null ? v.km + " km" : "", tzSen(e), tzFee(e) ? tzFee(e) + " €" + (t.payOnline ? " en ligne" : "") : ""].filter(Boolean).join(" · ");
     var ln = (rg ? '<b class="rk-tag">' + esc(rg) + "</b>" : "") + (k !== "tournoi" ? '<span class="tz-tag">' + (k === "tmc" ? "TMC" : "Indivs") + "</span>" : "") +
       ((t.surf || []).length ? '<span class="tz-sf" aria-label="' + esc(t.surf.join(", ")) + '">' + t.surf.map(surfPic).join("") + "</span>" : "") + (tot ? '<span class="tz-cup">' + TZ_CUP + tot + " €</span>" : "");
     var mine = tzIn(t); // 4.11.2 (Yann) : un favori où tu es déjà : on le dit, au lieu de pousser à l'inscription
@@ -3154,7 +3160,7 @@
     var cell = function (l, v1, s1, cls) { return '<div class="tzv-c"><span class="tzv-l">' + l + '</span><span class="tzv-v' + (cls ? " " + cls : "") + '">' + v1 + '</span><span class="tzv-s">' + s1 + "</span></div>"; };
     var rg = e && !e.wait ? tzRange(e) : "", g = "", tot = (t.cash || 0) + (t.lots || 0), sf = t.surf || [];
     g += cell("Ton épreuve", e === null ? "Aucune" : rg ? '<b class="rk-tag">' + esc(rg) + "</b>" : e && e.wait && e.min ? '<b class="rk-tag">' + esc(tzRange(e)) + "</b>" : "…",
-      esc(e === null ? "Pas de simple pour toi" : e && !e.wait ? [e.fmt === "tmc" ? "TMC" : t.kind === "indiv" ? "Indivs" : cap1(e.name.replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), e.fee ? e.fee + " €" : ""].filter(Boolean).join(" · ") : "Lue sur Ten'Up…"));
+      esc(e === null ? "Pas de simple pour toi" : e && !e.wait ? [e.fmt === "tmc" ? "TMC" : t.kind === "indiv" ? "Indivs" : cap1(e.name.replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), tzFee(e) ? tzFee(e) + " €" : ""].filter(Boolean).join(" · ") : "Lue sur Ten'Up…"));
     g += cell("Courts", sf.length ? surfPic(sf[0]) + esc(sf[0]) : "—", esc(sf.length > 1 ? "et " + sf.slice(1).join(", ").toLowerCase() : t.cov === "in" ? "Couverts" : t.cov === "out" ? "Extérieurs" : t.cov === "mix" ? "Couverts et extérieurs" : sf.length ? "" : "Pas indiqué"));
     g += cell("Dotation", tot ? TZ_CUP + esc(tot.toLocaleString("fr-FR") + " €") : "—", esc(tot ? (t.cash && t.lots ? t.cash + " € en espèces, " + t.lots + " € en lots" : t.cash ? "En espèces" : "En lots") : "Pas indiquée"));
     var iv = v.ins && v.ins.k === "off" ? ["Pas en ligne", "Auprès du juge-arbitre", "tzv-w"] : v.ins && v.ins.k === "soon" ? ["Bientôt", v.ins.txt.replace(/^Inscriptions /, ""), "tzv-w"] : v.ins && v.ins.k === "wait" ? ["Liste d'attente", "L'épreuve est pleine", "tzv-w"] : v.cl && v.close == null ? ["Closes", (/complet/i.test(t.closeWhy || "") ? "Complet, depuis le " : "Depuis le ") + fdate(v.cl).replace(/ \d{4}$/, ""), "tzv-w"]
@@ -3163,13 +3169,16 @@
     b += '<div class="tzv-g">' + g + "</div>";
     var dS = function (d) { return fdate(E.iso(d)).replace(/ \d{4}$/, ""); }, when = v.thr ? "fini avant la sortie du " + dS(v.thr.rel) + ", où des points sortent" + (v.thr.need != null ? " : une victoire contre un " + lab(v.thr.need) + " les remplace" : "")
       : "tes victoires compteront à la sortie du " + dS(E.nextRelease(E.parseDate(t.to || t.from)));
-    var say = v.clash.length ? "Attention, ça tombe en même temps que " + v.clash.map(function (x) { return x.t.replace(/^Indispo : /, "ton indispo : "); }).join(" et ") + "."
+    var say = v.clash.length ? "Attention, ça tombe en même temps que " + v.clash.map(function (x) { return tzClashTxt(x.t); }).join(" et ") + "."
       : "Rien d'autre ces jours-là" + (open ? ", et " + esc(when) : "") + "."; // 4.54.0 : plus de phrase floutée
     if (/\.\.$/.test(say)) say = say.slice(0, -1); // « 6 avr.. » : la date abrégée porte déjà son point
     b += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(t.id) + '">' + coBall("tzv" + t.id, v.clash.length ? "concentree" : "repos", "sm") + '<span class="tzv-bub">' + (v.clash.length ? esc(say) : say) + "</span></div>";
     var soon = v.ins && v.ins.k === "soon" && e && e.open ? fdate(e.open).replace(/ \d{4}$/, "") : "", ouv = soon && tzOuvOn(t.id);
     // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : le rappel de l'ouverture des inscriptions, pour les favoris
-    var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "") : soon && NATIVE && S.tenup.linked && !tzFavOf(t.id) ? tzRow("Rappel", "Mets-le en favori pour être prévenu de l'ouverture", "") : "") +
+    var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "")
+      // 4.137 : favori ouvert où tu n'es pas inscrit : rappel la veille de la clôture
+      : !soon && !mine && tzClose(e) && tzClose(e) > E.iso(today()) && tzOuvOn(t.id) && !(v.ins && (v.ins.k === "closed" || v.ins.k === "off")) ? tzRow("Rappel", esc("La veille de la clôture, le " + fdate(E.parseDate(tzClose(e))).replace(/ \d{4}$/, "") + " à 19 h, si tu n'es pas inscrit"), "")
+      : soon && NATIVE && S.tenup.linked && !tzFavOf(t.id) ? tzRow("Rappel", "Mets-le en favori pour être prévenu de l'ouverture", "") : "") +
       tzLieu(t, [t.club, t.city].filter(Boolean).map(insCase).join(", ")) + tzJa(t, num) + tzMoreRows(t, tzRow, true); // la surface est déjà dans la case « Courts »
     if (t.payReq) pr += tzRow("Paiement", "En ligne, obligatoire pour être inscrit", ""); else if (t.payOnline) pr += tzRow("Paiement", "En ligne ou sur place", ""); else if (t.online) pr += tzRow("Paiement", "Pas en ligne : auprès du club", ""); // 4.99.2 (audit) : Ten'Up « paiement auprès du correspondant »
     if (e && !e.wait && e.fmt === "tmc") pr += tzRow("Format", "TMC : plusieurs matchs, même si tu perds le premier", ""); else if (t.kind === "indiv") pr += tzRow("Format", "Indivs : une poule, puis un tableau", "");
@@ -24299,7 +24308,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if ((id >= 2400 && id <= 2412) || (id >= 2100 && id <= 2103) || (id >= 1100 && id <= 1113) || (id >= 1800 && id <= 1803)) return 1; // ton match
     if ((id >= 1200 && id <= 1219) || (id >= 1900 && id <= 1905)) return 2; // ta poule, ton tableau
     if ((id >= 1001 && id <= 1004) || id === 2300) return 3; // la sortie du classement
-    if (id >= 2500 && id <= 2519) return 4; // les inscriptions
+    if (id >= 2500 && id <= 2529) return 4; // les inscriptions (4.137 : 2520-2529 = la veille de la clôture)
     if (id >= 1600 && id <= 1607) return 6; // la séance
     return 5; // Ace : le lundi, le lendemain d'une défaite, l'arrivée…
   }
@@ -24489,19 +24498,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (S.tzFav) { tzFavs(false); tzFavFiches(favs.map(function (f) { return { t: tzFind(f.id) || tzFavT(f) }; })); }
     favs.forEach(function (f) {
       var k = String(tuNum(f.id)), t = tzFind(f.id) || tzFavT(f), ep = t.eps != null ? tzEp(t) : undefined;
-      if (ep && t.online !== false) O[k] = { o: ep.open || "", h: ep.openH || "", n: t.name || f.name || "Tournoi", e: ep.name || "", r: tzRange(ep) };
+      if (ep && t.online !== false) O[k] = { o: ep.open || "", h: ep.openH || "", c: tzClose(ep) || "", n: t.name || f.name || "Tournoi", e: ep.name || "", r: tzRange(ep), i: tzIn(t) ? 1 : 0 }; // 4.137 : c = clôture de ton épreuve, i = déjà inscrit
       else if (ep === null || t.online === false) delete O[k]; // fiche lue : pas d'épreuve pour toi ; 4.99.2 : pas d'inscription en ligne, pas de rappel
       if (O[k]) keep[k] = 1;
     });
-    if (S.tzFav) Object.keys(O).forEach(function (k) { if (!keep[k] || !O[k].o || O[k].o < td) delete O[k]; });
+    if (S.tzFav) Object.keys(O).forEach(function (k) { if (!keep[k] || (!(O[k].o >= td) && !(O[k].c >= td))) delete O[k]; }); // 4.137 : gardé jusqu'à la clôture
     var now = new Date(), list = [], cancel = [];
-    for (var i = 2500; i < 2520; i++) cancel.push({ id: i });
+    for (var i = 2500; i < 2530; i++) cancel.push({ id: i });
     if (S.notif && np("ouv")) Object.keys(O).filter(function (k) { return O[k].o > td; }).sort(function (a, b) { return O[a].o < O[b].o ? -1 : 1; }).slice(0, 10).forEach(function (k, i) {
       var x = O[k], d = E.parseDate(x.o), hm = (x.h || "08:00").split(":"), eve = new Date(d.getTime()), jj = new Date(d.getTime());
       eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0); jj.setHours(+hm[0], +hm[1] || 0, 0, 0);
       var ep = [((x.e || "").replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), x.r].filter(Boolean).join(", "), url = { url: "montee://open/tournoi?tz=" + k };
       if (eve > now) list.push({ id: 2500 + 2 * i, title: "Inscriptions demain : " + x.n, body: (ep ? "Ton épreuve (" + ep + ")" : "Ton épreuve") + " ouvre demain" + (x.h ? " à " + coHour(x.h) : "") + " sur Ten'Up. Inscris-toi tôt pour éviter la liste d'attente.", schedule: { at: eve }, extra: url });
       if (jj > now) list.push({ id: 2501 + 2 * i, title: "C'est ouvert : " + x.n, body: "Les inscriptions sont ouvertes. Touche pour t'inscrire depuis Montée.", schedule: { at: jj }, extra: url });
+    });
+    // 4.137 (audit du 9/12 : rappel des dates limites, comme dans Vitre 0.20) : la veille de la clôture de ton épreuve à 19 h, pour un favori où tu n'es pas encore inscrit
+    if (S.notif && np("ouv")) Object.keys(O).filter(function (k) { return O[k].c > td && !O[k].i; }).sort(function (a, b) { return O[a].c < O[b].c ? -1 : 1; }).slice(0, 10).forEach(function (k, i) {
+      var x = O[k], eve = E.parseDate(x.c); if (!eve) return; eve = new Date(eve.getTime()); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0); if (eve <= now) return;
+      var ep = [((x.e || "").replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), x.r].filter(Boolean).join(", ");
+      list.push({ id: 2520 + i, title: "Clôture demain : " + x.n, body: (ep ? "Ton épreuve (" + ep + ")" : "Ton épreuve") + " ferme ses inscriptions demain sur Ten'Up et tu n'es pas encore inscrit. Touche pour t'inscrire depuis Montée.", schedule: { at: eve }, extra: { url: "montee://open/tournoi?tz=" + k } });
     });
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, +n.schedule.at]; })); if (key === UI.ouvKey) return; UI.ouvKey = key; save();
     nqSet(cancel, list); // 4.99.1 : la file commune (3 par jour au plus)
@@ -26337,7 +26352,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var grp = function (h, rows) { return '<h2 class="nf-gh">' + h + '</h2><div class="nf-grp' + (S.notif ? "" : " off") + '">' + rows.join("") + "</div>"; };
     s += grp("Tes matchs", [row("hom", "Match homologué", "Résultat, points gagnés, ce qu'il te manque"), row("poule", "Ta poule et ton tableau", "Un match joué dans ta poule, ton prochain adversaire connu"), row("avant", "Avant tes matchs", "La veille de tes matchs, et le jour J l'heure de partir" + (lock ? " · ta revanche et tes adversaires qui bougent avec Montée+" : ", avec ta revanche s'il t'a battu, et tes adversaires qui bougent")), row("apres", "Après tes matchs", "Le lendemain, 9 h : note le score et ton ressenti"), row("eq", "Tes rencontres par équipes", "La veille : contre qui, domicile ou extérieur, ta place au classement")]);
     s += grp("Ton classement", [row("sortie", "Sortie du classement", "La veille et le jour J, les points à défendre"), row("coach", "Ace", "Le lundi : ta semaine et le match qui compte. Après une défaite, un creux ou une pause : un mot pour repartir. Avec Montée+ : tes chances qui bougent et tes consignes remplies"), row("rdv", "Le rendez-vous d'Ace", "Un par jour au plus : ton débrief après un match à la montre, le coup du jour à l'heure où tu ouvres Montée, ta donnée de la semaine le vendredi, le tie-break du dimanche"), row("jalons", "Jalons de saison", "Records, paliers de victoires, une fois par mois au plus")]);
-    var oth = [row("fol", "Joueurs suivis", "Chacun de leurs résultats sur Ten'Up, et quand ils montent"), row("insc", "Inscriptions", "Liste d'attente : tu passes au tableau"), row("ouv", "Ouverture des inscriptions", "Tes tournois favoris : la veille au soir et le jour où les inscriptions ouvrent"), row("club", "Les montées du club", "Le matin de la sortie, les joueurs du club qui devraient monter"), row("seance", "Séance du jour", "Le jour de ton créneau, 1 h 30 avant. En « Tout », aussi les jours sans match, à 9 h")];
+    var oth = [row("fol", "Joueurs suivis", "Chacun de leurs résultats sur Ten'Up, et quand ils montent"), row("insc", "Inscriptions", "Liste d'attente : tu passes au tableau"), row("ouv", "Ouverture et clôture des inscriptions", "Tes tournois favoris : la veille au soir et le jour où les inscriptions ouvrent, puis la veille de la clôture si tu n'es pas inscrit"), row("club", "Les montées du club", "Le matin de la sortie, les joueurs du club qui devraient monter"), row("seance", "Séance du jour", "Le jour de ton créneau, 1 h 30 avant. En « Tout », aussi les jours sans match, à 9 h")];
     if (HC_OK && hcOn()) oth.push('<label class="nf-row"><span class="nf-r"><b>Séances de la montre</b><small>Une nouvelle séance à enregistrer</small></span><input type="checkbox" role="switch" data-a="hcNotify"' + (S.health.notify !== false ? " checked" : "") + (S.notif ? "" : " disabled") + "></label>");
     s += grp("Les autres", oth);
     var lv = np("lvl"), LV = { ess: "Tes matchs, ta poule et ton classement, rien d'autre.", norm: "En plus, 3 autres par semaine au plus (copains, jalons…) : on garde les plus importantes.", tout: "Tout ce que tu as activé, sans limite." };
