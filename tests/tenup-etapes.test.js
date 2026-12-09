@@ -19,3 +19,11 @@ test("4.146.3 : pas de relecture d'une étape lue il y a peu, pas de 2e mise à 
   assert.match(src, /function tusCalm\(sc\) \{ var Y = \(UI\.tusLast \|\| \{\}\)\[sc\]; return !!\(Y && Y\.end && Date\.now\(\) - Y\.end < TUS_GAP && !Y\.steps\.some/);
   assert.match(src, /class="tus-ft">/);
 });
+test("4.146.4 : « Ton mois avec Montée+ » = points + bonus championnat (winWeight, comme la fiche du match)", () => {
+  assert.match(src, /function winWeight\(c, id, cm, chB\)/);
+  assert.match(src, /var wW = winWeight\(c, bw\.id\); if \(wW\) cm\[bw\.id\] = wW;/);
+});
+test("4.146.4 : la bulle d'Ace « on le prépare ? » ouvre la préparation du match avec Ace (vs:), et dit « demain »", () => {
+  assert.match(src, /v: plQ \|\| "poule:" \+ t\.id/);
+  assert.match(src, /var dayW = function \(d\) \{ return d === t0 \? "aujourd'hui" : dGap\(d\) === 1 \? "demain"/);
+});
