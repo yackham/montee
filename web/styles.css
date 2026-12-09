@@ -9325,7 +9325,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .fpas-n { font-size: 13px; font-weight: 700; color: var(--muted); }
 .fpas-car { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--s4)); padding: 2px var(--s4) 4px; scroll-padding: 0 var(--s4); scrollbar-width: none; }
 .fpas-car::-webkit-scrollbar { display: none; }
-.fpas-t { --fc: var(--bleu3); flex: none; width: 150px; min-height: 172px; scroll-snap-align: start; background: var(--card); border: 0; border-radius: 22px; padding: 14px 14px 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.fpas-t { --fc: var(--bleu3); flex: none; width: 150px; min-height: 160px; scroll-snap-align: start; background: var(--card); border: 0; border-radius: 22px; padding: 14px 14px 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .fpas-t.f-ok { --fc: var(--n-ok, var(--gazon)); } .fpas-t.f-ko { --fc: var(--n-ko, var(--terre)); } .fpas-t.f-fo { --fc: var(--hacc3); } .fpas-t.f-bl { --fc: var(--bleu3); }
 .fpas-ico { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--fc) 20%, transparent); color: var(--fc); }
 .fpas-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

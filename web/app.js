@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.140.0",
+    VERSION: "4.141.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6916,13 +6916,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (hid.indexOf("u:classement") >= 0 && hero0 && g != null && g >= 0 && g <= 7) out += '<div class="fr"><div class="fr-t"><b>Ton classement</b><span class="fr-back">revenu pour la sortie</span></div></div>' + hero0;
     return out;
   }
-  function fpasOn() { return !!(S.arrSeen && !S.demo && dGap(S.arrSeen) > -7 && S.matches.length); }
+  function fpasOn() { return !!(S.arrSeen && !S.demo && !S.fpasDone && dGap(S.arrSeen) > -7 && S.matches.length); }
   function fpasHtml(c) {
     if (!fpasOn()) return "";
     var L = [], V0 = S.fpas || {}; try { L = fpasList(c); } catch (e) { L = []; }
     var n = L.filter(function (x) { return V0[x.k]; }).length;
     if (!L.length || n >= L.length) return "";
     var CK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+    L.sort(function (a, b) { return (V0[a.k] ? 1 : 0) - (V0[b.k] ? 1 : 0); }); // 4.141.0 (Yann, 9/12, comme Vitre 0.24) : une tuile vue passe en fin de rangée
     return '<div class="fpas-w"><div class="fpas-hd"><h2 class="h3sec">Tes premiers pas</h2><span class="fpas-n">' + n + " sur " + L.length + '</span></div><div class="fpas-car">' +
       L.map(function (x) { var v = !!V0[x.k]; return '<button class="fpas-t f-' + x.f + (v ? " vu" : "") + '" data-a="fpasGo" data-k="' + x.k + '"><span class="fpas-ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (v ? CK : x.ic) + "</svg></span>" +
         '<span class="fpas-big">' + esc(x.big) + (x.u ? "<small>" + esc(x.u) + "</small>" : "") + '</span><span class="fpas-tt">' + esc(x.t) + '</span><span class="fpas-s">' + esc(x.s) + "</span></button>"; }).join("") + "</div></div>";
@@ -28459,7 +28460,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     scoutReload: function (el) { var p = (S.scout || {})[el.dataset.v]; if (p && p.hit) openScout(p.hit, true); },
     // « Voir ce qui sort à chaque sortie » : droit sur la courbe Points à défendre (dépliée si besoin)
     defTgt: function (el) { UI.defTgt = el.dataset.v === "1"; UI.d3Gen = (UI.d3Gen || 0) + 1; render(); }, // l'animation des barres en cours s'arrête : la mise à jour sur place pose les nouvelles hauteurs
-    fpasGo: function (el) { var k = el.dataset.k; S.fpas = S.fpas || {}; S.fpas[k] = 1; save(); haptic("light");
+    fpasGo: function (el) { var k = el.dataset.k; S.fpas = S.fpas || {}; S.fpas[k] = 1;
+      // 4.141.0 (Yann, 9/12, validé sur Vitre) : tout vu = bravo d'Ace, puis l'accueil habituel sans la rangée
+      var L0 = []; try { L0 = fpasList(ctx()); } catch (e) {} if (L0.length && L0.every(function (x) { return S.fpas[x.k]; })) { S.fpasDone = E.iso(today()); setTimeout(function () { toast("Bravo, tu as fait le tour ! Ton accueil reprend sa forme habituelle.", true); }, 400); }
+      save(); haptic("light");
       if (k === "def") { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); } else if (k === "sai") go("palmares"); else if (k === "cap") { if (isSup()) go("objectif"); else { UI.sheet = { k: "plusPrev", v: "cap" }; render(); } } else if (k === "rt") askGo(CX_EX.routine); else if (k === "acc") go("perso/home"); },
     goDefend: function () { UI.sheet = null; UI.cbTo = "defend"; go("courbes"); },
     sheetGo: function (el) { UI.sheet = null; go(el.dataset.v); },
