@@ -13461,10 +13461,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (o.e3) try { XH += cxEntry(o.e3); // 4.89.0 : match à venir, l'entrée écrite et les si-alors
       // 4.92.0 : une seule chose à retenir, le rappel au bon moment, et tout le plan replié (ce qui était dit avant passe dedans)
       var op = UI.cxFold === o.id, said = A.length ? '<div class="acd"><p class="acd-p">' + A.join(" ") + "</p></div>" : "";
-      if (B) { var rest = XH.slice(XH0.length), RL = B.R ? B.R.list : [], w1 = RL[0] && RL[0].t, w2 = RL[1] && RL[1].t;
+      if (B) { var rest = XH.slice(XH0.length);
         XH = XH0 + cxBriefHtml(o, B) + cxDebrief(o, op) + (op ? rest : "") + cxRemind(o, o.e3); // le débrief = ce que les terrains ne disent pas (pas de redite)
         var verd = pc == null ? "je te le prépare" : pc >= 60 ? "tu pars favori" : pc >= 40 ? "match jouable" : "il part favori, rien d'impossible";
-        var lu = w1 ? w1 + (w2 ? (/^…/.test(w2) ? " " + lc1(w2.replace(/^…/, "")) : ". " + w2) : "") + "." : B.his && (B.his.style || B.his.hand) ? "Je connais son jeu, je connais le tien." : "Je n'ai pas encore lu sa fiche Ten'Up : je pars de ton jeu et de tes matchs.";
+        // la bulle dit qui il est (son jeu, sa forme) ; sa tendance la plus marquée est dite une seule fois, dans « Retiens une seule chose »
+        var lu = B.hisG ? cap1(B.hisG) + (B.fl >= 2 ? ", et il sort de " + B.fl + " défaites sur 3." : ".") : B.fl >= 2 ? "Il sort de " + B.fl + " défaites sur ses 3 derniers matchs." : B.rl && B.rl.gap >= 1 ? "Il joue mieux que son classement." : B.R ? "J'ai lu sa fiche Ten'Up et tes matchs." : "Je n'ai pas encore lu sa fiche Ten'Up : je pars de ton jeu et de tes matchs.";
         A = ["<b>" + nm + ", " + esc(coWhen(o, true)) + " : " + verd + ".</b>", esc(lu) + " Voilà comment on le joue."]; }
       else { XH = cxRemind(o, o.e3) + cxFoldCard(o, op) + (op ? said + XH : "");
       A = ["<b>Retiens une seule chose : " + (o.one ? esc(lc1(o.one)) : o.e3.one) + ".</b>", "Le reste, pas la peine de l'apprendre : je te le ressors au bon moment" + (cxWatchOn() ? ", sur ta montre." : ", au changement de côté si tu comptes ton match sur ton téléphone.")]; } } catch (e) {}
@@ -13595,7 +13596,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   function cxBrief(o, pc) {
-    var his = o.key ? hisTraits([o.key], null) : { f: [], w: [], hand: "", backhand: "", style: "", note: "" }, my = myGame(), R = cxbRep(o), Mi = cxbMine(o, his);
+    var his = o.key ? hisTraits([o.key], null) : { f: [], w: [], hand: "", backhand: "", style: "", note: "" }, my = myGame(), R = cxbRep(o), Mi = cxbMine(o, his), c0 = ctx();
+    var Mx = R ? R.M : sitStats(playedOf(effMs(c0.proj.matches)), c0.cur < 0 ? 0 : c0.cur), Hx = R ? R.H : null, fo = coForm(o.tid), fl = fo ? fo.rows.filter(function (r) { return r.result === "D"; }).length : 0;
+    // ses tendances brutes (fiche Ten'Up lue) quand reperesOf n'a rien d'assez net : 4 matchs au moins, 15 points d'écart à la norme d'un joueur de club
+    var rate = function (q) { return q && q.n >= 4 ? q.v / q.n : null; }, hxs = [];
+    if (Hx) { var f1 = rate({ v: Hx.f1.lost, n: Hx.f1.n }), bk = rate(Hx.back), hd = rate(Hx.hold), th = rate(Hx.three), tg = rate(Hx.tight);
+      if (f1 != null && f1 - SIT_NORM.slow >= .15) hxs.push({ id: "slow", st: "1er set perdu : " + Hx.f1.lost + " matchs sur " + Hx.f1.n });
+      if (bk != null && bk - SIT_NORM.back >= .15) hxs.push({ id: "back", st: "matchs renversés après un 1er set perdu : " + Hx.back.v + " sur " + Hx.back.n });
+      if (hd != null && SIT_NORM.hold - hd >= .15) hxs.push({ id: "lets", st: "après un 1er set gagné, il a perdu " + (Hx.hold.n - Hx.hold.v) + " matchs sur " + Hx.hold.n });
+      if (th != null && th - SIT_NORM.three >= .15) hxs.push({ id: "long", st: "en 3 sets : " + Hx.three.v + " victoires sur " + Hx.three.n });
+      if (th != null && SIT_NORM.three - th >= .15) hxs.push({ id: "tired", st: "en 3 sets : " + Hx.three.v + " sur " + Hx.three.n });
+      if (tg != null && SIT_NORM.tight - tg >= .15) hxs.push({ id: "shaky", st: "sets serrés gagnés : " + Hx.tight.v + " sur " + Hx.tight.n });
+      if (tg != null && tg - SIT_NORM.tight >= .15) hxs.push({ id: "clutch", st: "sets serrés gagnés : " + Hx.tight.v + " sur " + Hx.tight.n }); }
+    var rl = o.rl || (function () { try { var oi = E.idx(T.normRank(o.rank || "")), v = o.tid ? oppRealOf(o.tid) : null; return v != null && oi != null && Math.round(v) - oi ? { i: Math.round(v), gap: Math.round(v) - oi } : null; } catch (e) { return null; } })();
     var arm = function (a) { return my.arms.indexOf(a) >= 0; }, hv = function (k) { return traitVal(his, k); }, myArm = my.arms.filter(function (a) { return CXB_ARM[a]; })[0];
     var gau = his.hand === "G", meG = my.hand === "G", hisG = [his.hand ? (gau ? "gaucher" : "droitier") : "", his.backhand ? "revers à " + (his.backhand === "1" ? "une main" : "deux mains") : "", his.style ? lc1(STY_HIS[his.style]) : ""].filter(Boolean).join(", ");
     var src = his.note ? "ta note" : "son jeu noté", toiArm = myArm ? CXB_ARM[myArm] + ", ton arme · ton profil de jeu" : "", fav = pc != null && pc >= 60, dog = pc != null && pc < 40;
@@ -13603,7 +13616,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 1. Service
     var s = null;
     if (gau && !meG) s = { lab: "Slice extérieur", t: "Côté avantage, slice extérieur.", s: "Gaucher : la balle fuit vers son revers. Côté égalité, vise le T.", z: "srvW", why: [["Lui", "gaucher · " + src]] };
-    else if (hv("retour") < 0) s = { lab: "Sur son revers", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
+    else if (hv("retour") < 0) s = { lab: "Sur son retour", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
     else if (hv("retour") > 0) s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Il retourne bien : le corps lui enlève les angles et le temps.", z: "srvB", why: [["Lui", "bon retour · " + src]] };
     else if (his.style === "filet") s = { lab: "Au corps", t: "Au corps, puis passing.", s: "Il veut monter sur ton service : au corps, il ne peut pas attaquer son retour.", z: "srvB", why: [["Lui", lc1(STY_HIS.filet) + " · " + src]] };
     else if (arm("service")) s = { lab: "Au T", t: "Ta 1re au T.", s: "Ton service est ton arme : le T, c'est la cible la plus rapide et l'angle le plus court pour lui.", z: "srvT", why: [["Réflexe de coach", "je ne connais pas son retour : je pars de ta force"]] };
@@ -13612,9 +13625,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     T3.push(Object.assign({ k: "Service" }, s));
     // 2. Échange
     var lib = []; if (his.hand || his.style || his.backhand) try { lib = coachLib({ hand: his.hand, backhand: his.backhand, style: his.style }, my).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
-    var bh = gau ? "bhG" : "bhD", e = null, L0 = lib[0];
+    lib = lib.filter(function (x) { return !/^(slice extérieur|service au corps)/i.test(x.fais && x.fais.t || ""); }); // le service a sa tuile
+    var bh = gau ? "bhG" : "bhD", e = null, L0 = lib[0], tsrc = "sa fiche Ten'Up";
     if (L0) { var zt = { rev: bh, rythme: "ctr", mur: "short", net: "feet", srv: "ctr" }[L0.tg] || (his.backhand ? bh : "ctr");
       e = { lab: L0.fais ? L0.fais.t : L0.plan.t, t: L0.plan.t + ".", s: L0.plan.s, z: zt, why: [["Lui", hisG + " · " + src]] }; if (toiArm) e.why.push(["Toi", toiArm]); }
+    else if (rl && rl.gap >= 1) e = { lab: "Prends la balle tôt", t: "Joue-le comme un " + lab(rl.i) + ".", s: "Ses résultats valent mieux que son classement : prends la balle tôt et raccourcis les points, ne lui laisse pas le temps de s'installer.", z: bh, why: [["Lui", "classé " + T.normRank(o.rank) + ", il joue " + lab(rl.i) + " · ses 12 mois, le même calcul que sa fiche"]] };
+    else if (fl >= 2) e = { lab: "Une balle de plus", t: "Fais-le jouer une balle de plus.", s: "Un joueur qui doute veut des points faciles : retour long au centre, pas de cadeau, c'est lui qui finira par forcer.", z: "ctr", why: [["Lui", fl + " défaites sur ses 3 derniers matchs · " + tsrc]] };
+    else if (rl && rl.gap <= -1 && pc != null && pc >= 50) e = { lab: "Impose ton jeu", t: "Impose ton jeu dès le début.", s: "Il joue en dessous de son classement ces derniers mois : prends l'initiative, c'est le moment.", z: bh, why: [["Lui", "classé " + T.normRank(o.rank) + ", il joue plutôt " + lab(rl.i) + " · ses 12 mois"]] };
     else if (dog) e = { lab: "Prends la balle tôt", t: "Prends la balle tôt, raccourcis.", s: "Dans les longs échanges, c'est son classement qui parle. Avance sur chaque balle courte.", z: bh, why: [["Réflexe de coach", "il part favori : on lui vole le temps"]] };
     else if (fav) e = { lab: "Long au centre", t: "Long et au centre, la courte pour toi.", s: "C'est à lui de prendre les risques : de la marge, pas de coup gagnant avant d'avoir la balle pour.", z: "ctr", why: [["Réflexe de coach", "tu pars favori : la marge d'abord"]] };
     else e = { lab: "Sur son revers", t: "Sur son revers, et lis-le.", s: "Le revers tient moins que le coup droit chez la plupart des joueurs de club. Les 3 premiers jeux te diront s'il est l'exception.", z: bh, why: [["Réflexe de coach", "je ne connais pas son jeu : on teste son revers"]] };
@@ -13626,16 +13643,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var H = R && R.H, M = R && R.M, p = null, ids = R ? R.list.map(function (x) { return x.id; }) : [];
     if (ids.indexOf("lets") >= 0) p = { lab: "Reste au contact", t: "Mené, reste au contact.", s: "Il se relâche quand il mène : un jeu à la fois, il t'a déjà ouvert la porte à d'autres.", z: "pb", why: [["Lui", "après un 1er set gagné, il a perdu " + (H.hold.n - H.hold.v) + " matchs sur " + H.hold.n + " · sa fiche Ten'Up"]] };
     else if (ids.indexOf("tired") >= 0) p = { lab: "Fais durer", t: "Mené, fais durer.", s: "Il s'use au 3e set : une balle de plus dans chaque échange, et emmène-le au bout.", z: "pb", why: [["Lui", "en 3 sets : " + H.three.v + " sur " + H.three.n + " · sa fiche Ten'Up"]] };
+    else if (his.style === "service") p = { lab: "Tiens ton service", t: "Mené : tiens d'abord tes jeux de service.", s: "Ses jeux passeront souvent : le break viendra sur sa 2e balle, pas en forçant le retour.", z: "pb", why: [["Lui", lc1(STY_HIS.service) + " · " + src]] };
+    else if (his.style === "filet") p = { lab: "Lobe-le", t: "Mené : lobe lifté sur son revers.", s: "Quand il colle au filet, un lob le fait reculer : il n'osera plus venir aussi près, et tes passings passeront.", z: "ctr", why: [["Lui", lc1(STY_HIS.filet) + " · " + src]] };
     else if (his.style === "contre" || his.style === "defense" || hv("regul") > 0) p = { lab: "Change de rythme", t: "Change de rythme.", s: "Slice bas et lent au centre, puis une balle haute : il ne fabrique rien seul, ne lui donne plus ta vitesse.", z: "pb", why: [["Lui", (his.style ? lc1(STY_HIS[his.style]) : "régulier") + " · " + src]] };
     else if (M && M.back.n >= 3 && M.back.v / M.back.n >= 0.3) p = { lab: "Tu sais revenir", t: "Mené de 3 jeux : un nouveau set.", s: "Long au centre, une balle de plus. On revient jeu par jeu, comme tu sais le faire.", z: "pb", why: [["Tes matchs", "matchs renversés après un 1er set perdu : " + M.back.v + " sur " + M.back.n]] };
+    else if (hxs.some(function (x) { return x.id === "lets"; })) { var xl = hxs.filter(function (x) { return x.id === "lets"; })[0]; p = { lab: "Reste au contact", t: "Mené, reste au contact.", s: "Il a déjà lâché des matchs qu'il menait : un jeu à la fois, la porte peut s'ouvrir.", z: "pb", why: [["Lui", xl.st + " · " + tsrc]] }; }
+    else if (dog) p = { lab: "Attaque sa 2e balle", t: "Mené : attaque sa 2e balle et avance.", s: "Contre mieux classé, attendre ne suffit pas : prends des risques sur SA 2e balle, pas sur la tienne.", z: "feet", why: [["Réflexe de coach", "il part favori : tu dois créer, mais au bon moment"]] };
+    else if (Mx && Mx.f1.n >= 5 && Mx.f1.lost / Mx.f1.n >= .55) p = { lab: "Tu démarres lentement", t: "Mené de 3 jeux : c'est ton scénario habituel.", s: "Tu perds souvent le 1er set : pas de panique, long au centre, une balle de plus, et tu montes en régime.", z: "pb", why: [["Tes matchs", "1er set perdu : " + Mx.f1.lost + " matchs sur " + Mx.f1.n]] };
     else p = { lab: "Long au centre", t: "Mené de 3 jeux : un nouveau set.", s: "Long au centre, une balle de plus dans l'échange. On revient jeu par jeu, pas en un coup.", z: "pb", why: [["Réflexe de coach", "quand ça part mal, d'abord réduire tes fautes"]] };
     T3.push(Object.assign({ k: "Si ça part mal" }, p));
     // La chose à retenir : son repère le plus marquant, sinon la consigne de l'échange
     var top = R && R.list[0], one = null;
     if (top && CXB_ONE[top.id]) { var sp = String(top.st || "").split(" · "), nb = sp.length === 3 ? sp[0] + " : " + sp[2] + ", " + sp[1] + "." : sp.length === 2 ? sp[0] + " : " + sp[1] + "." : top.st ? top.st + "." : "";
       one = { t: CXB_ONE[top.id][0], s: CXB_ONE[top.id][1] + (nb ? " " + nb : "") }; }
-    if (!one) one = { t: e.t.replace(/\.$/, ""), s: e.s };
-    return { tiles: T3, one: one, R: R, his: his };
+    if (!one && hxs[0] && CXB_ONE[hxs[0].id]) one = { t: CXB_ONE[hxs[0].id][0], s: CXB_ONE[hxs[0].id][1] + " " + cap1(hxs[0].st) + "." };
+    // sinon : ce qu'Ace sait de TOI (tes situations sur 12 mois), puis la tête selon l'enjeu ; jamais la redite d'un terrain
+    var mr = function (q, min) { return q && q.n >= (min || 5) ? q.v / q.n : null; };
+    if (!one && Mx) { var m3 = mr(Mx.three, 4), mt = mr(Mx.tight), mh = mr(Mx.hold), m1 = Mx.f1.n >= 5 ? Mx.f1.lost / Mx.f1.n : null;
+      if (m3 != null && SIT_NORM.three - m3 >= .12) one = { t: "Conclus dans le 2e set", s: "Le 3e set ne te réussit pas : tes matchs en 3 sets, " + Mx.three.v + " gagnés sur " + Mx.three.n + "." };
+      else if (mt != null && SIT_NORM.tight - mt >= .12) one = { t: "À 5-5, ta routine complète", s: "Les fins de set serrées te coûtent : " + Mx.tight.v + " sets serrés gagnés sur " + Mx.tight.n + ". 15 secondes, une cible." };
+      else if (mh != null && SIT_NORM.hold - mh >= .12) one = { t: "Set gagné, rien n'est fait", s: "Après un 1er set gagné, tu as perdu " + (Mx.hold.n - Mx.hold.v) + " matchs sur " + Mx.hold.n + ". Le début du 2e set compte double." };
+      else if (m1 != null && m1 - SIT_NORM.slow >= .12) one = { t: "Entre dans le match dès le 1er jeu", s: "Tu perds le 1er set dans " + Mx.f1.lost + " matchs sur " + Mx.f1.n + ". Échauffe-toi comme si tu étais déjà à 2-2." }; }
+    if (!one) one = fav ? { t: "Joue pour gagner, pas pour ne pas perdre", s: "Tu pars favori : à 4-2, continue d'avancer. C'est quand on attend la faute que l'autre prend confiance." } : dog ? { t: "La pression est de son côté", s: "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout." } : { t: "Un match ouvert se joue sur 5 ou 6 points", s: "À 30-30 et sur les balles de break : ta routine complète, une cible." };
+    return { tiles: T3, one: one, R: R, his: his, hisG: hisG, fl: fl, rl: rl };
   }
   // un mini terrain vu de ta place : la cible (zone), le trajet, toi en bas, lui en haut
   var CXB_Z = { srvB: [[36, 50, 16, 20], [70, 138, 60, 100, 44, 60], [42, 38]], srvT: [[50, 50, 10, 22], [70, 138, 64, 104, 56, 60], [42, 38]], srvW: [[78, 50, 12, 22], [50, 138, 62, 104, 85, 60], [80, 38]],
@@ -13651,8 +13681,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxBriefHtml(o, B) {
     var i = Math.max(0, Math.min(2, (UI.cxTile || {})[o.id] || 1)), x = B.tiles[i];
     var tiles = '<div class="cxb-r" role="tablist">' + B.tiles.map(function (t, j) { return '<button class="cxb-t' + (j === i ? " on" : "") + '" role="tab" aria-selected="' + (j === i) + '" data-a="cxTile" data-v="' + esc(o.id + "|" + j) + '"><span class="cxb-k">' + esc(t.k) + "</span>" + cxbCourt(t.z) + "<b>" + esc(t.lab) + "</b></button>"; }).join("") + "</div>";
-    var det = '<div class="acd cxb-d"><p><b>' + esc(x.t) + "</b> " + esc(x.s) + '</p><div class="cxb-w"><span class="cxb-wh">Pourquoi</span>' + x.why.map(function (w) { var k = w[1].lastIndexOf(" · "), fa = k > 0 ? w[1].slice(0, k) : w[1], so = k > 0 ? w[1].slice(k + 3) : ""; // 4.147.0 (Yann : « on distingue pas le texte de la source ») : le fait en clair, la source à part
-      return '<div class="cxb-wl"><em class="cxb-p' + (w[0] === "Réflexe de coach" ? " co" : "") + '">' + esc(w[0]) + "</em><span>" + esc(cap1(fa)) + (so ? "<small>D'après " + esc(so) + "</small>" : "") + "</span></div>"; }).join("") + '</div></div>';
+    var det = '<div class="acd cxb-d" style="--cxb-x:' + ["calc(16.66% - 5px)", "50%", "calc(83.33% + 5px)"][i] + '"><p><b>' + esc(x.t) + "</b> " + esc(x.s) + '</p><div class="cxb-w"><span class="cxb-wh">Pourquoi</span>' + x.why.map(function (w) { var k = w[1].lastIndexOf(" · "), fa = k > 0 ? w[1].slice(0, k) : w[1], so = k > 0 ? w[1].slice(k + 3) : ""; // 4.147.0 (Yann : « on distingue pas le texte de la source ») : le fait en clair, la source à part
+      return '<div class="cxb-wl"><em class="cxb-p ' + ({ "Lui": "lui", "Toi": "toi", "Tes matchs": "ms" }[w[0]] || "co") + '">' + esc(w[0]) + "</em><span>" + esc(cap1(fa)) + (so ? "<small>D'après " + esc(so) + "</small>" : "") + "</span></div>"; }).join("") + '</div></div>';
     var one = '<div class="acd cxb-one"><span class="cxb-ace" data-ace="lunettes" aria-hidden="true"></span><div><span class="acd-h">Retiens une seule chose</span><p>' + esc(B.one.t) + ".</p><small>" + esc(B.one.s) + "</small></div></div>";
     return tiles + det + one;
   }
