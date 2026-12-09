@@ -13670,6 +13670,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.26.1 (Yann, 27/11 : « Ace me parle de mon match d'indiv alors que j'ai match aujourd'hui ») : le jour du match, sa bulle reste dessus même déjà ouverte,
     // et aucune bulle ne parle d'un match plus lointain que le prochain (nextMatch, le même que la carte, le widget et la montre)
     var nxD = null; try { var nxM = nextMatch(); nxD = nxM ? nxM.day : null; } catch (e) {}
+    var dayW = function (d) { return d === t0 ? "aujourd'hui" : dGap(d) === 1 ? "demain" : "le " + fdate(d); }; // 4.146.4 (Yann) : « demain », comme la feuille du match
     var later = function (d) { return !!nxD && (d ? d > nxD : dGap(nxD) <= 1); }; // un match à caler attend le lendemain du match
     if (nm) tips.push({ id: nm.id, hot: dGap(nm.d) > 0 ? 1 : 0, t: coWhen(nm) + " contre " + (nm.name || "un " + nm.rank) + " : ton match est prêt", v: "next" });
     // 4.26.2 (Yann, 27/11) : un match des 3 derniers jours pas encore annoté : Ace le demande (après le match qui arrive), sa bulle ouvre l'annotation
@@ -13685,8 +13686,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (oW && oW.days <= 21) tips.push({ id: "when:" + oW.iso, hot: 1, t: "Ta victoire contre un " + oW.rank + " sort de ton bilan le " + oW.dt + " : une victoire d'ici là la compense.", v: "when" });
     toursAll().filter(function (t) { return !tourOver(t) && (!t.to || t.to >= t0); }).forEach(function (t) {
       if (t.fmt === "poule") { var left = (t.pool || []).filter(function (x) { return !x.res && x.name; }); if (left.length) { var plU = left.filter(function (x) { return !x.day; }), plN = left.filter(function (x) { return x.day && x.day >= t0; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; })[0]; if (later(plN ? plN.day : null)) return; // 4.11.2 (Yann : « ils sont calés ») : une date posée = un match calé
-        tips.push({ id: "home:pl:" + t.id + ":" + left.length + ":" + plU.length, t: plU.length ? (plU.length > 1 ? plU.length + " matchs de poule à caler" : "Un match de poule à caler") + ", on regarde ?" : plN ? "Poule : " + (nameCase(plN.name).split(" ")[0] || "ton prochain match") + " " + (plN.day === t0 ? "aujourd'hui" : "le " + fdate(plN.day)) + ", on le prépare ?" : "Des scores de poule à entrer ?", v: "poule:" + t.id }); } }
-      else { var r = (t.rounds || []).filter(function (x) { return !x.res; })[0]; if (r && r.day && r.day >= t0 && !(nm && nm.t === t) && !later(r.day)) tips.push({ id: "home:tb:" + t.id + ":" + r.day, t: "Ton prochain tour " + (r.day === t0 ? "aujourd'hui" : "le " + fdate(r.day)) + " : on le prépare ?", v: "tour:" + t.id }); }
+        tips.push({ id: "home:pl:" + t.id + ":" + left.length + ":" + plU.length, t: plU.length ? (plU.length > 1 ? plU.length + " matchs de poule à caler" : "Un match de poule à caler") + ", on regarde ?" : plN ? "Poule : " + (function (f) { var w = f.split(" "); return /^.\.?$/.test(w[0]) ? f : w[0]; })(nameCase(plN.name) || "ton prochain match") + " " + dayW(plN.day) + (plN.tid ? ", on le prépare ?" : ", on regarde ta poule ?") : "Des scores de poule à entrer ? On fait le point.",
+          // 4.146.4 (Yann : « on le prépare ? » ouvrait « Je joue qui en premier ») : la bulle ouvre ce qu'elle promet, la préparation de CE match
+          a: plN && !plU.length && plN.tid ? "plOpen" : "", v: plN && !plU.length && plN.tid ? String(plN.tid) : "poule:" + t.id }); } }
+      else { var r = (t.rounds || []).filter(function (x) { return !x.res; })[0]; if (r && r.day && r.day >= t0 && !(nm && nm.t === t) && !later(r.day)) tips.push({ id: "home:tb:" + t.id + ":" + r.day, t: "Ton prochain tour " + dayW(r.day) + (r.opp && r.opp.tid ? " : on le prépare ?" : " : on regarde ce qu'il vaut ?"), a: r.opp && r.opp.tid ? "plOpen" : "", v: r.opp && r.opp.tid ? String(r.opp.tid) : "tour:" + t.id }); }
     });
     if (c.proj.status !== "top" && c.proj.next) { var gap = Math.max(0, c.proj.next.norme - c.proj.next.total); tips.push({ id: "home:up:" + gap, t: c.proj.status === "montee" ? "Tu montes " + lab(c.proj.projected) + " à la sortie. On en parle ?" : gap ? upTipT(c, gap) : "Il te manque une victoire pour " + c.proj.next.label + ", on voit laquelle ?", v: "up" }); }
     if (!tips.length && (!hier || hier.result !== "D")) {
@@ -28259,6 +28262,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       else if (k === "team") tusGo("eq", function () { UI.tmErr = null; teamsRefresh(true); render(); });
     },
     plOpen: function (el) {
+      try { if (UI.coHomeId && /^home:(pl|tb):/.test(UI.coHomeId) && el.closest && el.closest(".ace-hd, .hd-bub, .hd-id")) coMem().op[UI.coHomeId] = Date.now(); } catch (e) {} // 4.146.4 : la bulle d'Ace ouverte s'éteint
       var id = String(el.dataset.v || ""); if (!id) return;
       var x = null; toursAll().forEach(function (t) { (t.pool || []).concat((t.rounds || []).map(function (r) { return r.opp || {}; }), [].concat.apply([], (t.rounds || []).map(function (r) { return r.alt || []; }))).forEach(function (y) { if (!x && y && String(y.tid) === id) x = y; }); });
       if (!x && UI.trR) { var R = UI.trR; [R].concat(R.alt || []).forEach(function (y) { if (!x && y && String(y.tid) === id) x = y; }); }
