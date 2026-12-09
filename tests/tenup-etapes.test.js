@@ -1,0 +1,8 @@
+// 4.143.0 (Yann, 9/12) : la mise à jour Ten'Up en étapes (Le club, Mes équipes, Accueil), pas de toast si la feuille est ouverte
+const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "web", "app.js"), "utf8"), css = fs.readFileSync(path.join(__dirname, "..", "web", "styles.css"), "utf8");
+test("trois parcours d'étapes", () => { assert.match(src, /var TUS_SC = \{ club: \["ins", "club", "fdm", "lm"\], eq: \["team", "fdm", "ins"\], home: \["me", "ins", "opp"\] \};/); });
+test("pas de toast quand la feuille est ouverte", () => { const f = src.slice(src.indexOf("function tusDone("), src.indexOf("function tusDone(") + 200); assert.match(f, /if \(tusOpen\(\)\) return;/); });
+test("le toast rouvre la feuille et Relancer ne relit que l'étape ratée", () => { assert.match(src, /"tusShow", "Voir"/); assert.match(src, /data-a="tusRetry"/); assert.match(src, /tusStart\(UI\.tus\.sc, true\)|tusStart\([^)]*, true\)/); });
+test("chaque étape suit la lecture qui existe déjà", () => { ["insRefresh(true)", "teamsRefresh(true)", "clubRefresh(true)", "nativeRefresh(false, true)", "oppWarm()"].forEach(function (k) { assert.ok(src.slice(src.indexOf("var TUS_ST"), src.indexOf("var TUS_SC")).includes(k), k); }); });
+test("couleurs par état, sans contour", () => { const c = css.slice(css.indexOf("4.143.0 : feuille")); assert.match(c, /\.ok \.tus-ic/); assert.match(c, /\.ko \.tus-ic/); assert.match(c, /\.run \.tus-ic svg/); assert.ok(!/border:/.test(c.slice(0, c.indexOf("@media (prefers-reduced-motion: reduce) { .run")))); });

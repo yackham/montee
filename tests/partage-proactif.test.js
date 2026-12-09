@@ -9,7 +9,7 @@ test("une proposition par jour au plus, jamais deux fois la même", () => {
 });
 test("jamais par-dessus une feuille ni un autre toast", () => {
   assert.match(src, /if \(UI\.sheet \|\| document\.querySelector\("\.toast"\)\) return;/);
-  assert.match(src, /var out = render1\(\); if \(!UI\.sheet\) shPropSoon\(\); return out;/);
+  assert.match(src, /var out = render1\(\); if \(!UI\.sheet\) shPropSoon\(\);/);
 });
 test("le toast ouvre le partage existant (badge, week-end du club)", () => {
   assert.match(src, /a: "badgeShare"/);

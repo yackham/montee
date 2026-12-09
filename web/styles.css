@@ -5223,6 +5223,17 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .shv-img.st { width: 46%; max-width: 200px; }
 .shv-txt { margin: 0; background: var(--card); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45; white-space: pre-line; max-height: 220px; overflow: auto; }
 .shv-seg { align-self: center; }
+/* 4.142.0 : Personnaliser un partage (fond, éléments) */
+.shp-go { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
+.shp-ok { margin-left: auto; margin-right: 8px; }
+.shp-img { margin-bottom: 18px; }
+.shp-blk + .shp-blk { margin-top: 14px; }
+.shp-sws { display: flex; justify-content: space-between; gap: 6px; padding: 6px 2px 12px; }
+.shp-sw { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: var(--ink); font: 600 13px var(--font, inherit); opacity: .75; padding: 0; }
+.shp-sw.on { opacity: 1; font-weight: 800; }
+.shp-dot { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.shp-dot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.shp-row { background: transparent; }
 
 /* ===== 3.64 : séances mieux expliquées (G1-G3) ===== */
 .sq-b.rich .sq-c { gap: 8px; padding: 15px 16px; }
@@ -9433,6 +9444,38 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
 .wf2-y.w { background: color-mix(in srgb, var(--terre) 18%, transparent); color: var(--n-ko, var(--terre)); }
 .wf2-sh { display: flex; flex-direction: column; padding-top: 14px; }
 .wf2-sh .wf2-p:first-of-type { margin-top: 8px; }
+/* 4.143.0 : feuille « Mise à jour Ten'Up » en étapes (Ace à la loupe, en cours / à jour / ratée / à venir) */
+.sh-head.sh-hic { display: flex; align-items: center; }
+.sh-head.sh-hic > b { flex: 1; text-align: left; }
+.tus-ace { position: relative; width: 58px; height: 58px; flex: 0 0 58px; margin-right: 12px; display: inline-block; }
+.tus-ace .tus-b { position: absolute; left: 0; top: 0; }
+.tus-lp { position: absolute; left: 30px; top: 26px; pointer-events: none; transition: none; }
+.tus-blk > .row { background: transparent; }
+.tus-r { gap: 12px; transition: opacity .3s; }
+.tus-r.wait { opacity: .55; }
+.tus-ic { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; display: grid; place-items: center; }
+.tus-ic svg { width: 18px; height: 18px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tus-blk { --tok: #1F7A45; --tko: #B54C12; }
+:root[data-theme="nuit"] .tus-blk { --tok: var(--n-ok, #6FCF97); --tko: var(--n-ko2, #F0915F); }
+.ok .tus-ic { background: color-mix(in srgb, var(--tok) 20%, transparent); color: var(--tok); }
+.ok .tus-ic svg { stroke: currentColor; stroke-width: 3; }
+.ko .tus-ic { background: color-mix(in srgb, var(--tko) 20%, transparent); color: var(--tko); }
+.ko .tus-ic b { font-weight: 800; font-size: 16px; line-height: 1; }
+.run .tus-ic svg { width: 24px; height: 24px; animation: tusSpin .9s linear infinite; }
+.run .tus-ic svg circle { stroke: var(--line); stroke-width: 3; }
+.run .tus-ic svg path { stroke: var(--accent, #D4E64A); stroke-width: 3; }
+.wait .tus-ic i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .6; }
+.pop .tus-ic { animation: tusPop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.tus-res { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.run .tus-res { animation: tusPulse 1.2s ease-in-out infinite; }
+.tus-res.nw { color: var(--tok); font-weight: 700; }
+.ko .tus-res { color: var(--tko); font-weight: 700; }
+.tus-go { margin-top: 18px; }
+@keyframes tusSpin { to { transform: rotate(360deg); } }
+@keyframes tusPop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+@keyframes tusPulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .run .tus-ic svg, .pop .tus-ic, .run .tus-res { animation: none; } }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
