@@ -40,3 +40,11 @@ test("Forme : toute l'histoire pour « Tout », et pas deux périodes identiques
   assert.match(t, /n0 >= 2 && n0 !== prevN/);
   assert.match(t, /var seg = PERS\.length < 2 \? ""/);
 });
+test("4.148.1 : partage de poule en « 4 V – 0 D », vert et rouge", () => {
+  const f = fn("poolShareV"); assert.match(f, /tt = vd \? \[me\.v \+ " V – " \+ me\.d \+ " D"\]/); assert.match(f, /pSeg: vd \? \[\[me\.v \+ " V", "v"\]/);
+  assert.match(fn("shvDrawParcours"), /if \(V\.pSeg\)/);
+});
+test("4.148.1 : saison face à l'an dernier en points, un seul calcul (E.bilanAt au barème du classement actuel)", () => {
+  const f = fn("ssPts"); assert.match(f, /E\.bilanAt\(ms, cur, c\.sex, cur, 0\)/); assert.match(f, /seasonMatches\(y\)/);
+  assert.match(src, /DET\.ssPts = function/); assert.match(src, /data-k="ssPts"/);
+});

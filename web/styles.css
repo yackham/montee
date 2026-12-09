@@ -2374,6 +2374,8 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 .ss2-now em { font-style: normal; } .ss2-now em.up { color: var(--gazon); } .ss2-now em.dn { color: var(--terre); }
 .ss2-cmp { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
 .ss2-cmp > b:first-child { width: 78px; flex: none; }
+.ss2-pts { display: flex; flex-direction: column; gap: 0; width: 100%; padding: 0; margin: 0; background: transparent; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.ss2-pts .rf-kv:first-of-type { margin-top: 2px; } .ss2-pts > .small { margin-top: 6px; }
 .ss2-cmp > b:last-child { width: 66px; flex: none; text-align: right; }
 .ss2-cmp.dim > b { color: var(--muted); }
 .ss2-sq { flex: 1; display: flex; gap: 3px; height: 22px; }

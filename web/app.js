@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.147.2",
+    VERSION: "4.148.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11037,19 +11037,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var prev = seasonPlayed(y0 - 1, lastTo), pv = prev.filter(function (m) { return m.result === "V"; }).length, pd = prev.length - pv;
     var hasLast = seasonPlayed(y0 - 1).length > 0;
     if (hasLast && nowR.v + nowR.d + pv + pd > 0) {
-      var dv = nowR.v - pv, mx2 = Math.max(nowR.v + nowR.d, pv + pd, 1), dd2 = fdate(E.iso(t));
-      var verdict = dv > 0 ? '<em class="up">↗ ' + plural(dv, "victoire") + " d'avance</em> sur l'an dernier" : dv < 0 ? '<em class="dn">↘ ' + plural(-dv, "victoire") + " de retard</em> sur l'an dernier" : "Autant de victoires que l'an dernier";
+      var dv = nowR.v - pv, mx2 = Math.max(nowR.v + nowR.d, pv + pd, 1), dd2 = fdate(E.iso(t)), SP = null; try { SP = ssPts(); } catch (e) {}
+      var verdict = SP ? (SP.d > 0 ? '<em class="up">↗ ' + SP.d + " pts d'avance</em> sur l'an dernier" : SP.d < 0 ? '<em class="dn">↘ ' + (-SP.d) + " pts de retard</em> sur l'an dernier" : "Autant de points que l'an dernier") : dv > 0 ? '<em class="up">↗ ' + plural(dv, "victoire") + " d'avance</em> sur l'an dernier" : dv < 0 ? '<em class="dn">↘ ' + plural(-dv, "victoire") + " de retard</em> sur l'an dernier" : "Autant de victoires que l'an dernier";
       var sq = function (v, d, dim) { var o = ""; for (var i = 0; i < v; i++) o += '<i class="v"></i>'; for (var j = 0; j < d; j++) o += '<i class="d"></i>'; return '<span class="ss2-sq' + (dim ? " dim" : "") + '" style="--n:' + mx2 + '">' + o + "</span>"; };
-      s += '<div class="card ss2-now"><span class="eyebrow" style="color:var(--acc-ink, var(--gazon))">' + lbl(nowR) + " · en cours</span><b>" + verdict + '</b><span class="small" style="margin-top:-6px">au ' + esc(dd2) + ", à date égale</span>" +
+      s += '<div class="card ss2-now"><span class="eyebrow" style="color:var(--acc-ink, var(--gazon))">' + lbl(nowR) + " · en cours</span><b>" + verdict + '</b><span class="small" style="margin-top:-6px">au ' + esc(dd2) + ", à date égale" + (SP ? " · " + (dv > 0 ? plural(dv, "victoire") + " de plus" : dv < 0 ? plural(-dv, "victoire") + " de moins" : "autant de victoires") : "") + "</span>" +
         '<span class="ss2-cmp"><b>Cette saison</b>' + sq(nowR.v, nowR.d) + "<b>" + nowR.v + " V – " + nowR.d + " D</b></span>" +
         '<span class="ss2-cmp dim"><b>L\'an dernier</b>' + sq(pv, pd, true) + "<b>" + pv + " V – " + pd + " D</b></span>" +
-        '<span class="ss2-leg"><span><i style="background:var(--gazon)"></i>1 carré = 1 victoire</span><span><i style="background:var(--terre)"></i>1 défaite</span></span></div>';
+        '<span class="ss2-leg"><span><i style="background:var(--gazon)"></i>1 carré = 1 victoire</span><span><i style="background:var(--terre)"></i>1 défaite</span></span>' +
+        (SP ? '<button class="ss2-pts" data-a="sheet" data-k="ssPts"><span class="rf-kv"><span>Tes points cette saison</span><b>' + SP.now.total + ' pts</b></span><span class="rf-kv"><span>L\'an dernier à la même date</span><b>' + SP.prev.total + ' pts</b></span>' +
+          '<span class="small">Tes victoires depuis septembre, comptées au barème de ton ' + esc(lab(SP.cur)) + ", comme pour ton bilan. Touche pour le détail ›</span></button>" : "") + "</div>";
     }
     // Les saisons en lignes compactes : bilan, meilleure perf, %
     s += '<div class="card ss2-list">' + rows.slice().reverse().map(function (r) {
       return '<div class="ss2-r"><span class="y">' + lbl(r) + (r.now ? "<small>en cours</small>" : "") + '</span><span class="b"><b>' + r.v + " V</b> – " + r.d + " D" + (r.best != null ? ' <span class="ss2-best">★ ' + esc(lab(r.best)) + "</span>" : r.tu && r.v ? ' <span class="ss2-best na">sans détail</span>' : "") + '</span><span class="ss2-pc' + (r === rec ? " is-rec" : "") + '">' + pcOf(r) + "<small> %</small></span></div>";
     }).join("") + '</div><span class="small">Saison sportive de septembre à août, d\'après tes palmarès Ten\'Up.</span>';
     return s;
+  }
+  // 4.148.1 (retour testeur « et en points, je suis en avance ? », maquette A validée par Yann le 10/12) : ta saison face à l'an dernier
+  // à date égale, en points. Un seul calcul (E.bilanAt) : tes matchs depuis le 1er septembre, au barème de ton classement d'aujourd'hui
+  // pour les deux saisons, sinon les deux chiffres ne se comparent pas. Les mêmes matchs que les carrés (seasonMatches).
+  function ssPts() {
+    var c = ctx(), cur = c.cur < 0 ? 0 : c.cur; if (c.proj.status === "top" || cur > E.MAX_CALC) return null;
+    var t = today(), y0 = t.getMonth() >= 8 ? t.getFullYear() + 1 : t.getFullYear(), td = E.iso(t), lastTo = E.iso(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate()));
+    var of = function (y, upTo) { var ms = seasonMatches(y).filter(function (m) { return m.date <= upTo && (m.result === "V" || m.result === "D"); }); return { ms: ms, b: E.bilanAt(ms, cur, c.sex, cur, 0) }; };
+    var A = of(y0, td), B = of(y0 - 1, lastTo); if (!A.ms.length && !B.ms.length) return null;
+    return { cur: cur, y0: y0, now: A.b, prev: B.b, d: A.b.total - B.b.total, to: td, lastTo: lastTo };
   }
   // ---------- Tes forces : ce sur quoi tu peux compter dans les moments clés ----------
   // oppIdx (facultatif) : le classement de ton adversaire du jour, pour mettre en avant ton bilan contre ce classement
@@ -22494,6 +22506,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function euEye(k, ic, lab) { return '<span class="evr-et ' + k + '">' + ic + "<span>" + esc(lab) + "</span></span>"; } // 4.41 : même étiquette que Ce qui arrive et l'Agenda (.evr-et)
   // 4.108.4 (Yann, 7/12 : « d'où il sort ce 27 ? ») : le décompte des matchs de « Tes 12 derniers mois », même base que actStatsHtml
   // (playedWin, sans doubles) : ta liste − doubles − W.O. − hors période du classement = comptés.
+  DET.ssPts = function () {
+    var P = ssPts(); if (!P) return null;
+    var lb = function (y) { return String(y - 1).slice(2) + "-" + String(y).slice(2); };
+    var sec = function (h, b) {
+      var rows = b.counted.map(function (w) { return mrowHtml(w.m, "+" + w.pts); }).join("");
+      var bon = [["bonusSD", "Bonus sans défaite significative"], ["bonusCh", "Bonus championnat"], ["bonusDbl", "Bonus doubles"]].filter(function (k) { return b[k[0]]; })
+        .map(function (k) { return '<div class="kp-r"><span class="grow"><b>' + k[1] + '</b></span><b class="nb-v">+' + b[k[0]] + "</b></div>"; }).join("");
+      return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span><b>" + b.total + " pts</b></div>" + (rows ? rows : '<span class="small">Aucune victoire comptée.</span>') + bon + "</div>";
+    };
+    return { title: P.d > 0 ? P.d + " pts d'avance" : P.d < 0 ? -P.d + " pts de retard" : "Autant de points", sub: "Du 1er septembre au " + fdate(P.to) + ", face à la même période l'an dernier, au barème de ton " + lab(P.cur) + ".",
+      body: sec(lb(P.y0) + " · cette saison", P.now) + sec(lb(P.y0 - 1) + " · au " + fdate(P.lastTo), P.prev) +
+        '<span class="ob-foot">Comme pour ton bilan : tes meilleures victoires comptent (leur nombre dépend de tes défaites), plus les bonus. Ce n\'est pas ton classement : c\'est ton rythme, à date égale.</span>' };
+  };
   DET.nbM = function () {
     var rel = ctx().opts.release || E.nextRelease(today()), from = new Date(rel); from.setFullYear(from.getFullYear() - 1);
     var fromIso = E.iso(from), fromTxt = fdate(fromIso) + " " + from.getFullYear();
@@ -24337,9 +24362,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { lab: "MATCH " + (k + 1), n: nameCase(trNm(g.b)), rk: x.rank || "", sc: g.sc, v: v, pf: pf }; });
     var stand = P.st.map(function (x, i) { return { k: i + 1, me: !!x.m.me, cup: !!x.m.me && i === 0, lab: "", n: x.m.me ? "Moi" : nameCase(trNm(x.m.name)), rk: x.m.rank || "", sc: x.v + "-" + x.d, v: true }; });
     var d = E.parseDate(mine.length ? mine[mine.length - 1].date : t.to), first = pos === 1;
-    var tt = !me.d ? [shvNw(me.v) + " victoire" + s(me.v) + ",", "zéro défaite."] : first ? ["Premier", "de ma poule."] : pos === 2 ? ["Deuxième", "de ma poule."] : [shvNw(me.v) + " victoire" + s(me.v), "en poule."];
+    // 4.148.1 (retour testeur « la sobriété », maquette A validée par Yann le 10/12) : le bilan en « 4 V – 0 D », victoires en vert, défaites en rouge
+    var vd = !me.d || (!first && pos !== 2), tt = vd ? [me.v + " V – " + me.d + " D"] : first ? ["Premier", "de ma poule."] : ["Deuxième", "de ma poule."];
     var tiles = [[pos + (pos === 1 ? "er" : "e"), "sur " + P.n + " joueurs"], [me.v + "-" + me.d, "mes matchs"]]; if (np) tiles.push([String(np), "perf" + s(np)]);
-    return { key: "poule-" + t.id, sty: "parcours", stys: ["classement", "matchs"], eb: "Ma poule", cup: first ? "1er de ma poule" : "", pTitle: tt, sub: String(t.name || "Poule") + (d ? " · " + MOIS[d.getMonth()] + " " + d.getFullYear() : ""), rounds: rows, stand: stand, tiles: tiles,
+    return { key: "poule-" + t.id, sty: "parcours", stys: ["classement", "matchs"], eb: "Ma poule", cup: first ? "1er de ma poule" : "", pTitle: tt, pSeg: vd ? [[me.v + " V", "v"], ["  –  ", "m"], [me.d + " D", "d"]] : null, sub: String(t.name || "Poule") + (d ? " · " + MOIS[d.getMonth()] + " " + d.getFullYear() : ""), rounds: rows, stand: stand, tiles: tiles,
       text: (first ? "1er de ma poule" : pos + "e de ma poule") + " « " + String(t.name || "") + " » : " + plural(me.v, "victoire") + ", " + plural(me.d, "défaite") + ". Suivi avec Montée." };
   }
   var SHV_CUP = ["M8 4h8v5a4 4 0 0 1-8 0z", "M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4"];
@@ -24365,6 +24391,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     shvAce(g, W - X - 62, y + (st ? 20 : 10), st ? 62 : 48);
     g.fillStyle = ba; g.font = "800 " + (st ? 38 : 32) + "px " + F; shvSp(g, "6px"); g.fillText(String(V.eb || "").toUpperCase(), X, y); shvSp(g, "0px");
     g.fillStyle = ink; g.font = "800 " + ts + "px " + SF; shvSp(g, "-3px"); y += st ? 40 : 30;
+    if (V.pSeg) { y += ts * .95; var xs = X - 4; V.pSeg.forEach(function (sg) { g.fillStyle = sg[1] === "v" ? ok : sg[1] === "d" ? ko : mut; g.fillText(sg[0], xs, y); xs += g.measureText(sg[0]).width; }); g.fillStyle = ink; } else
     V.pTitle.forEach(function (l) { var fs = ts; g.font = "800 " + fs + "px " + SF; while (g.measureText(l).width > MW && fs > 60) { fs -= 6; g.font = "800 " + fs + "px " + SF; } y += ts * .95; g.fillText(l, X - 4, y); }); shvSp(g, "0px");
     g.fillStyle = mut; g.font = "600 " + (st ? 42 : 36) + "px " + F; y += st ? 66 : 54; var sb = V.sub; while (g.measureText(sb).width > MW && sb.length > 10) sb = sb.slice(0, -2); if (sb !== V.sub) sb = sb.replace(/\s+\S*$/, "") + "…"; g.fillText(sb, X, y);
     if (V.cup) { y += st ? 40 : 28; var cs = st ? 40 : 34, ch = st ? 84 : 72; g.font = "800 " + cs + "px " + F; var cw = g.measureText(V.cup).width + ch + 40; g.fillStyle = "rgba(212,230,74,.16)"; shvRR(g, X, y, cw, ch, ch / 2); g.fill(); shvCup(g, X + 22, y + (ch - cs * 1.1) / 2, cs * 1.1, ba); g.fillStyle = ba; g.fillText(V.cup, X + ch, y + ch / 2 + cs * .36); y += ch - (st ? 10 : 20); }
