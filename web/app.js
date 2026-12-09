@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.145.1",
+    VERSION: "4.146.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -927,6 +927,7 @@
     aceKeep();
     // 4.115.0 : revenir sur un écran relance Ten'Up après un échec (promesse d'Ace sur l'écran de pause)
     UI.tzErrAt = 0; UI.dzErrAt = 0; if (UI.hb) UI.hb.errAt = 0;
+    var shLeft = UI.sheet && !UI.sheetNx && !UI.tzOpenNx && UI.sheet.k !== "folKeep" ? { s: UI.sheet, L: (UI.shStack || []).slice(), top: UI.sheet === UI.shTop } : null;
     var r = route(); UI.sheet = UI.sheetNx ? UI.sheetNx : UI.tzOpenNx ? { k: "tz", v: UI.tzOpenNx } : UI.sheet && UI.sheet.k === "folKeep" ? UI.sheet : null; UI.tzOpenNx = null; UI.sheetNx = null; if (r !== "soutenir") setTimeout(folKeepCheck, 400); // 4.82 : sans choix, « Qui gardes-tu ? » revient (même après Montée+ sans achat) UI.ace = null; UI.flAnim = true; // 3.66 : la fleur s'anime à chaque arrivée sur une page
     // 3.57.3 (testeur) : la feuille « Programmer le match » restait ouverte en quittant la poule et se rouvrait au retour
     UI.plSched = UI.plSchedNx != null ? UI.plSchedNx : null; UI.plSchedNx = null; UI.plHost = null;
@@ -941,6 +942,12 @@
     UI.scrollPos = UI.scrollPos || {};
     if (prev != null && !navBack) UI.scrollPos[prev] = window.scrollY || document.documentElement.scrollTop || 0;
     var at = stack.lastIndexOf(r), dir = navBack || at >= 0 ? "back" : TAB_ROOTS[r] != null ? "tab" : "fwd"; // 4.4.3 (B2) : sens de la transition
+    // 4.146.0 : une feuille quittée par un lien (fiche d'un joueur, d'un tournoi…) se rouvre quand on revient en arrière
+    UI.shRet = UI.shRet || {};
+    if (dir === "fwd" && prev != null && shLeft) UI.shRet[prev] = shLeft;
+    else if (dir === "back" && UI.shRet[r] && !UI.sheet) { var sr = UI.shRet[r]; UI.sheet = sr.s; UI.shStack = sr.L; UI.shTop = sr.top ? sr.s : null; }
+    if (dir === "back") Object.keys(UI.shRet).forEach(function (k) { if (stack.indexOf(k) < 0 || k === r) delete UI.shRet[k]; });
+    if (dir === "tab") UI.shRet = {};
     if (navBack) { navBack = false; y = UI.scrollPos[r] || 0; }
     else if (TAB_ROOTS[r] != null) { stack = [r]; delete UI.scrollPos[r]; } // un onglet : sa pile repart de zéro
     else if (at >= 0) { stack = stack.slice(0, at + 1); y = UI.scrollPos[r] || 0; } // page déjà ouverte : on y revient, sans boucle
@@ -992,6 +999,19 @@
   // pendant 16 s, deux redessins à moins de 400 ms d'écart sont regroupés en un seul, sauf juste après un toucher.
   var WAKE_AT = 0, RN_LAST = 0, RN_T = 0, USR_AT = 0;
   ["click", "input", "change", "keydown", "touchstart"].forEach(function (ev) { document.addEventListener(ev, function () { USR_AT = Date.now(); }, true); });
+  // 4.146.0 (Yann, 9/12 : « on navigue de modale en modale et on perd le fil d'Ariane ») : une pile de feuilles.
+  // Ouvrir une feuille depuis une feuille (data-a="sheet") empile celle d'où l'on vient ; la fermer (✕, voile, glisser, retour Android) y revient.
+  // Revenir sur une feuille déjà dans la pile la reprend (pas de boucle). La pile ne sert que si la feuille fermée est bien celle qu'on a ouverte
+  // par ce chemin (UI.shTop) : une feuille ouverte autrement se ferme comme avant.
+  function shKey(x) { return x ? x.k + "|" + (x.v == null ? "" : x.v) : ""; }
+  function shPush(nx) {
+    var cur = UI.sheet, L = UI.shStack = cur && cur === UI.shTop ? UI.shStack || [] : [];
+    if (!cur || cur.lock || shKey(cur) === shKey(nx)) { if (!cur) UI.shStack = []; UI.shTop = nx; return; }
+    var i = -1; L.forEach(function (x, j) { if (shKey(x) === shKey(nx)) i = j; });
+    if (i >= 0) UI.shStack = L.slice(0, i); else L.push(cur);
+    UI.shTop = nx;
+  }
+  function shPop() { var L = UI.shStack || [], ok = UI.sheet && UI.sheet === UI.shTop && L.length; var p = ok ? L.pop() : null; UI.shTop = p; if (!p) UI.shStack = []; return p; }
   function render() {
     var now = Date.now();
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
@@ -27930,7 +27950,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } UI.sheet = { k: el.dataset.k, v: el.dataset.v }; render(); },
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); },
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
@@ -28025,7 +28045,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     hideWatchCard: function () { S.prefs = S.prefs || {}; S.prefs.hideWatchCard = 1; UI.sheet = null; save(); render(); toast("Carte masquée. Tu la retrouves dans Réglages."); },
     showWatchCard: function () { S.prefs = S.prefs || {}; delete S.prefs.hideWatchCard; save(); render(); },
     openWatchApp: function () { try { window.open("itms-watchs://", "_system"); } catch (e) {} },
-    sheetClose: function () { UI.pzDraft = null; UI.calSel = null; UI.offDraft = null; if (UI.sheet && UI.sheet.k === "recap") { delete S.syncRecap; save(); } if (UI.sheet && UI.sheet.k === "sjSet") UI.sjSet = null; UI.sheet = UI.sheet && UI.sheet.back ? { k: UI.sheet.back } : null; render(); },
+    sheetClose: function () { UI.pzDraft = null; UI.calSel = null; UI.offDraft = null; if (UI.sheet && UI.sheet.k === "recap") { delete S.syncRecap; save(); } if (UI.sheet && UI.sheet.k === "sjSet") UI.sjSet = null; UI.sheet = UI.sheet && UI.sheet.back ? { k: UI.sheet.back } : shPop(); render(); },
     menu: function () { UI.menu = true; render(); var b = app.querySelector(".sheet .menu-item"); if (b) b.focus(); },
     closeMenu: function () { UI.menu = false; render(); },
     newMatch: function () { UI.menu = false; UI.draft = null; go("match/new"); },
