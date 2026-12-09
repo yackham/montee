@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.146.1",
+    VERSION: "4.146.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3730,7 +3730,8 @@
       poolBonusNote(t) + (say.length ? '<div class="fq-say">' + say.join("") + "</div>" : "");
     var nTodo = (t.pool || []).filter(function (x) { return !x.res; }).length;
     head = '<span class="eyebrow">Ta poule · ' + nTodo + " à jouer" + (played.length ? ", " + played.length + (played.length > 1 ? " joués" : " joué") : "") + "</span>";
-    var sub = '<span class="aj-sub">Quand jouer chacun, du ' + esc(dm(E.parseDate(stI))) + " à la fin de la poule (" + esc(dm(E.parseDate(endI))) + ")</span>";
+    // 4.146.2 (Yann) : sans date de fin saisie, la frise va jusqu'à la dernière sortie de classement + 30 j : ne pas l'appeler « fin de la poule »
+    var sub = '<span class="aj-sub">Quand jouer chacun, du ' + esc(dm(E.parseDate(stI))) + (String(t.dl || t.to || "") ? " à la fin de la poule (" + esc(dm(E.parseDate(endI))) + ")" : " au " + esc(dm(E.parseDate(endI))) + " (pas de date de fin)") + "</span>";
     var body = "";
     var HOW = '<details class="bz-how"><summary>' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 2.2) + "Comment Montée calcule</summary><ul>" +
       "<li><b>+35</b> : ce que vaut ta victoire contre lui, seule, à ton classement d'aujourd'hui (sans le bonus championnat, le même quel que soit le jour). <b>−8</b> : ce que tu perdrais en le jouant à ce moment-là plutôt qu'au meilleur.</li>" +
