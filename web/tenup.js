@@ -1140,7 +1140,7 @@
       if (x.dateHeureClotureInscription) e.close = String(x.dateHeureClotureInscription).slice(0, 10); if (x.dateHeureOuvertureInscription) { e.open = String(x.dateHeureOuvertureInscription).slice(0, 10); var oh = /T(\d\d):(\d\d)/.exec(String(x.dateHeureOuvertureInscription)); if (oh && oh[1] + oh[2] !== "0000") e.openH = oh[1] + ":" + oh[2]; } // 4.43.0 : l'heure d'ouverture, quand Ten'Up la donne
       // places publiques : quotaInscrit / quotaAttente par échelon de classement (le nombre d'inscrits, lui, n'est pas public)
       var qs = function (L) { var n = 0; (L || []).forEach(function (q) { n += +(q && q.nombre) || 0; }); return n; }; if (qs(x.quotaInscrit)) e.quota = qs(x.quotaInscrit); if (qs(x.quotaAttente)) e.qWait = qs(x.quotaAttente);
-      if (+x.tarifAdulte > 0 && !e.fee) e.fee = +x.tarifAdulte; if (+x.prixEspece > 0) { e.cash = +x.prixEspece; cash += e.cash; } if (+x.prixLots > 0) { e.lots = +x.prixLots; lots += e.lots; } });
+      if (+x.tarifAdulte > 0 && !e.fee) e.fee = +x.tarifAdulte; if (+x.tarifJeune > 0) e.feeJ = +x.tarifJeune; /* 4.137 (audit 9/12) : le prix affiché était toujours le tarif adulte */ if (+x.prixEspece > 0) { e.cash = +x.prixEspece; cash += e.cash; } if (+x.prixLots > 0) { e.lots = +x.prixLots; lots += e.lots; } });
     if (tmc) f.tmc = true; if (!f.cash && cash) f.cash = cash; if (!f.lots && lots) f.lots = lots;
     return f;
   }
@@ -1356,7 +1356,7 @@
       var nat = e.nature && (e.nature.libelle || e.nature) || "", sx = String(e.sexe && (e.sexe.libelle || e.sexe) || e.typeEpreuve || nat || e.libelle || "");
       return { id: String(e.id || e.idEpreuve || ""), name: String(e.libelle || e.nom || nat || "Épreuve"), sex: /dame|femin|^f$|simple d/i.test(sx) ? "F" : /mess|mascul|^h$|^m$|simple m/i.test(sx) ? "H" : "",
         dbl: /double|mixte/i.test(String(e.libelle || "") + " " + sx), cat: String(e.categorieAge && (e.categorieAge.libelle || e.categorieAge) || ""), min: mn, max: mx,
-        fee: +(e.tarif || e.prix || e.tarifAdulte || 0) || 0, n: +(e.nbInscrits || e.nombreInscrits || e.nbJoueursInscrits || 0) || 0 };
+        fee: +(e.tarif || e.prix || e.tarifAdulte || 0) || 0, feeJ: +(e.tarifJeune || 0) || 0 /* 4.137 : tarif jeune (moins de 18 ans) */, n: +(e.nbInscrits || e.nombreInscrits || e.nbJoueursInscrits || 0) || 0 };
     });
     var lim = tuPick(o, /date.?limite|fin.?inscription|cloture.?inscription/i, 2);
     var r = { id: String(o.id || o.idTournoi || o.numero || ""), name: String(o.libelle || o.nom || o.nomTournoi || "Tournoi"), from: String(o.dateDebut || o.debut || "").slice(0, 10), to: String(o.dateFin || o.fin || "").slice(0, 10),
