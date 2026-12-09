@@ -2573,7 +2573,7 @@
     var km = t.km != null ? t.km : tzKm(P, t), clash = tzClash(t), rel = E.nextRelease(today()), thr = null;
     try { thr = defendThreat(c); } catch (e) {}
     var forRel = end && end < E.iso(rel) ? rel : null, forThr = thr && end && end < E.iso(thr.rel) ? thr : null;
-    var cl = (ep && ep.close) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
+    var cl = tzClose(ep) || t.closing; // 4.11.1 : la clôture de TON épreuve, sinon celle du tournoi
     var close = cl && cl >= E.iso(today()) ? dGap(cl) : null, ins = tzInsSt(t, ep, cl, close);
     var score = (km == null ? 10 : 30 * 50 / (50 + km)) /* 4.11.1 (Yann) : la proximité ne dépend plus de la distance choisie : élargir n'ajoute que des tournois, sans changer l'ordre des autres */ + (forThr ? 30 : 0) + (forRel ? 10 : 0) - (clash.length ? 60 : 0) - (ep ? 0 : 200) - (cl && close == null ? 100 : 0) - (tzIn(t) ? 150 : 0); // 4.43.1 : déjà inscrit ou en attente : en bas des conseillés
     return { t: t, ep: ep, km: km, clash: clash, rel: forRel, thr: forThr, close: close, cl: cl, ins: ins, score: score };
@@ -2730,6 +2730,8 @@
   function tzTuIns(t) { var x = ((t && t.eps) || []).filter(function (e) { return e.st === "INSCRIPTION_VALIDEE" || e.st === "INSCRIPTION_LISTE_ATTENTE"; })[0]; return x ? { wait: x.st === "INSCRIPTION_LISTE_ATTENTE", tu: 1 } : null; }
   // 4.137 (audit 9/12) : une indispo sans nom donnait « en même temps que Indispo. »
   function tzClashTxt(t) { t = String(t || ""); return t === "Indispo" ? "ton indispo" : t.replace(/^Indispo : /, "ton indispo : "); }
+  // 4.137 (relevé public du 9/12 : dateClotureInscriptionParSerie) : la clôture de TA série quand le tournoi en fixe une par série
+  function tzClose(e) { if (!e) return ""; var i = curIdx(), sr = i == null ? 0 : i <= 5 ? 4 : i <= 11 ? 3 : 2; return (e.closeS && e.closeS[sr]) || e.close || ""; }
   function tzIn(t) { return tzMine(t.id) || tzTuIns(t); }
   // 4.137 (audit 9/12) : le prix de l'épreuve pour toi : tarif jeune si tu as moins de 18 ans (Ten'Up le publie à part), sinon le tarif adulte
   function tzFee(e) { var a = +tuMe().age; return e && a > 0 && a < 18 && e.feeJ > 0 ? e.feeJ : e && e.fee; }
@@ -3175,7 +3177,7 @@
     // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : le rappel de l'ouverture des inscriptions, pour les favoris
     var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "")
       // 4.137 : favori ouvert où tu n'es pas inscrit : rappel la veille de la clôture
-      : !soon && !mine && e && e.close && e.close > E.iso(today()) && tzOuvOn(t.id) && !(v.ins && (v.ins.k === "closed" || v.ins.k === "off")) ? tzRow("Rappel", esc("La veille de la clôture, le " + fdate(E.parseDate(e.close)).replace(/ \d{4}$/, "") + " à 19 h, si tu n'es pas inscrit"), "")
+      : !soon && !mine && tzClose(e) && tzClose(e) > E.iso(today()) && tzOuvOn(t.id) && !(v.ins && (v.ins.k === "closed" || v.ins.k === "off")) ? tzRow("Rappel", esc("La veille de la clôture, le " + fdate(E.parseDate(tzClose(e))).replace(/ \d{4}$/, "") + " à 19 h, si tu n'es pas inscrit"), "")
       : soon && NATIVE && S.tenup.linked && !tzFavOf(t.id) ? tzRow("Rappel", "Mets-le en favori pour être prévenu de l'ouverture", "") : "") +
       tzLieu(t, [t.club, t.city].filter(Boolean).map(insCase).join(", ")) + tzJa(t, num) + tzMoreRows(t, tzRow, true); // la surface est déjà dans la case « Courts »
     if (t.payReq) pr += tzRow("Paiement", "En ligne, obligatoire pour être inscrit", ""); else if (t.payOnline) pr += tzRow("Paiement", "En ligne ou sur place", ""); else if (t.online) pr += tzRow("Paiement", "Pas en ligne : auprès du club", ""); // 4.99.2 (audit) : Ten'Up « paiement auprès du correspondant »
@@ -24496,7 +24498,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (S.tzFav) { tzFavs(false); tzFavFiches(favs.map(function (f) { return { t: tzFind(f.id) || tzFavT(f) }; })); }
     favs.forEach(function (f) {
       var k = String(tuNum(f.id)), t = tzFind(f.id) || tzFavT(f), ep = t.eps != null ? tzEp(t) : undefined;
-      if (ep && t.online !== false) O[k] = { o: ep.open || "", h: ep.openH || "", c: ep.close || "", n: t.name || f.name || "Tournoi", e: ep.name || "", r: tzRange(ep), i: tzIn(t) ? 1 : 0 }; // 4.137 : c = clôture de ton épreuve, i = déjà inscrit
+      if (ep && t.online !== false) O[k] = { o: ep.open || "", h: ep.openH || "", c: tzClose(ep) || "", n: t.name || f.name || "Tournoi", e: ep.name || "", r: tzRange(ep), i: tzIn(t) ? 1 : 0 }; // 4.137 : c = clôture de ton épreuve, i = déjà inscrit
       else if (ep === null || t.online === false) delete O[k]; // fiche lue : pas d'épreuve pour toi ; 4.99.2 : pas d'inscription en ligne, pas de rappel
       if (O[k]) keep[k] = 1;
     });

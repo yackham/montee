@@ -27,3 +27,12 @@ test("rappel de clôture : seulement si pas inscrit, ids annulés avec ceux de l
   assert.match(app, /La veille de la clôture, le /);
   assert.match(app, /Ouverture et clôture des inscriptions/);
 });
+
+test("clôture par série gardée (relevé public du 9/12)", () => {
+  const f = T.epMerge({ eps: [{ id: "7" }] }, [{ eprId: 7, dateClotureInscriptionParSerie: { dateClotureS1: null, dateClotureS2: null, dateClotureS3: "2027-02-01T00:00:00", dateClotureS4: "2027-02-08T00:00:00" } }]);
+  assert.deepEqual(f.eps[0].closeS, { 3: "2027-02-01", 4: "2027-02-08" });
+  const g = T.epMerge({ eps: [{ id: "7" }] }, [{ eprId: 7, dateClotureInscriptionParSerie: { dateClotureS1: null } }]);
+  assert.equal(g.eps[0].closeS, undefined);
+  assert.match(app, /function tzClose\(e\)/);
+  assert.match(app, /c: tzClose\(ep\) \|\| ""/);
+});
