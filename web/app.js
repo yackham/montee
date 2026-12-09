@@ -15110,9 +15110,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var d = coD(), od = d ? coOrders(d) : [], o = od[0] && (od[0].dots || od[0].n) ? od[0] : null; // une consigne qui se coche (mêmes règles que la carte « Ta consigne du mois »)
     var ok = o ? (o.dots ? o.dots.some(function (x) { return x === "on"; }) : (o.k || 0) >= o.n) : false;
     if (!ms.length && !ok) return "";
-    var v = ms.filter(function (m) { return m.result === "V"; }).length, nx = c.proj.status !== "top" ? c.proj.next : null, cm = nx ? countedMap(nx) : {};
+    var v = ms.filter(function (m) { return m.result === "V"; }).length, nx = c.proj.status !== "top" ? c.proj.next : null, cm = {};
     var bw = ms.filter(function (m) { return m.result === "V" && E.idx(T.normRank(m.oppRank || "")) != null; }).sort(function (a, b) { return E.idx(T.normRank(b.oppRank)) - E.idx(T.normRank(a.oppRank)); })[0];
-    var M = cap1(MOIS_L[today().getMonth()]);
+    var M = cap1(MOIS_L[today().getMonth()]); if (nx && bw) { var wW = winWeight(c, bw.id); if (wW) cm[bw.id] = wW; }
     var t = "<b>" + M + (ms.length ? " : " + v + " V – " + (ms.length - v) + " D" : "") + (ok ? ", ta consigne est tenue." : ".") + "</b>" + (bw && cm[bw.id] ? " Ta victoire contre " + esc(nameCase(bw.opp || "") || "un " + bw.oppRank) + " pèse " + cm[bw.id] + " pts dans ton bilan " + esc(nx.label) + "." : "");
     return acCard("", '<p class="acd-p">' + t + "</p>" + (ok ? acRow({ l: "Consigne du mois", s: esc(o.t), v: "Tenue", cl: "g" }) : "") +
       (bw ? acRow({ sq: "V", l: esc(nameCase(bw.opp || "") || "Un adversaire") + acRk(bw.oppRank), s: "ta plus belle victoire du mois", v: cm[bw.id] ? "+" + cm[bw.id] : "", cl: "g", href: "#/match/" + bw.id }) : "") +
@@ -15386,6 +15386,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.44.2 : le bonus championnat individuel, rattaché à tes victoires d'indivs (les plus anciennes d'abord, comme le bilan).
   // 3.62 (Davy : « comment l'appli gère la fin des points bonus et leur transfert ») : seulement les victoires encore dans les
   // 12 mois du bilan. Quand une victoire en sort, son bonus passe à la victoire d'indivs suivante (s'il y en a une), comme le calcul.
+  // 4.146.4 (Yann : « Ton mois » +20, fiche du match +40) : ce qu'une victoire pèse dans ton bilan = ses points comptés + son bonus championnat.
+  // Une seule fonction pour la fiche du match, Ace et « Ton mois avec Montée+ ». null = elle ne compte pas.
+  function winWeight(c, id, cm, chB) {
+    cm = cm || countedMap(c.proj.next); if (!chB) { try { chB = champBonusMap(c, allMatches()); } catch (e) { chB = {}; } }
+    var p = cm[id], b = chB[id] || 0; return p == null && !b ? null : (p || 0) + b;
+  }
   function champBonusMap(c, list) {
     var chB = {};
     try {
