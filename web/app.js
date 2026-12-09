@@ -3464,7 +3464,7 @@
   // 3.70.8 (Yann) : pendant la lecture des fiches de la poule, une barre qui avance et qui est lu
   function poolProgHtml(t) {
     var pg = UI.psProg && UI.psProg[t.id]; if (!NATIVE || !pg || !pg.n || !(UI.psBusy && UI.psBusy[t.id])) return "";
-    return '<div class="ps-prog"><span class="small">' + 'Lecture des fiches Ten\'Up · ' /* 4.138 : la balle reste dans la pastille du haut */ + Math.min(pg.d + 1, pg.n) + "/" + pg.n + (pg.nm ? " · " + esc(pg.nm) : "") + "</span>" +
+    return '<div class="ps-prog"><span class="small">' + RALLY + 'Lecture des fiches Ten\'Up · ' + Math.min(pg.d + 1, pg.n) + "/" + pg.n + (pg.nm ? " · " + esc(pg.nm) : "") + "</span>" +
       '<span class="ti-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + pg.n + '" aria-valuenow="' + pg.d + '"><i style="width:' + Math.max(6, Math.round(100 * pg.d / pg.n)) + '%"></i></span></div>';
   }
   // 3.44.2 (Montée+) : le bon moment pour jouer chaque adversaire de poule : sa projection Ten'Up à la prochaine sortie,

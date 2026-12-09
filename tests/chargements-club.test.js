@@ -14,8 +14,8 @@ test("Le club : plus de ligne de lecture par section, la barre du haut dit tout"
 test("la balle des titres du club ne tourne pas en boucle", () => {
   assert.ok(!/\.lc-wb circle \{ animation: [^}]*infinite/.test(css));
 });
-test("équipe et poule : une seule balle, dans la pastille du haut", () => {
+test("équipe : une seule balle, dans la pastille du haut ; la barre de la poule reste telle quelle (Yann, 9/12)", () => {
   assert.match(app, /run = !!\(UI\.tmBusy \|\| UI\.kpBusy\);/);
   assert.ok(!/RALLY \+ 'Lecture des feuilles de match…/.test(app));
-  assert.ok(!/RALLY \+ 'Lecture des fiches Ten\\'Up · '/.test(app));
+  assert.ok(/RALLY \+ 'Lecture des fiches Ten\\'Up · '/.test(app));
 });
