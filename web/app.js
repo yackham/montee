@@ -5707,7 +5707,7 @@
   // Chaque étape appelle la lecture qui existe déjà et suit son drapeau (UI.*Busy) : aucune lecture en double.
   function tusCount(L) { var n = 0; (L || []).forEach(function (c) { n += (c.renc || []).filter(function (r) { try { return tmDone(r); } catch (e) { return false; } }).length; }); return n; }
   var TUS_ST = {
-    ins: { t: "Tes inscriptions", s: "Tournois et indivs", go: function () { insRefresh(true); }, busy: function () { return UI.insBusy; }, err: function () { return UI.insErr; },
+    ins: { t: "Tes inscriptions", s: "Tournois et indivs", go: function () { if (!UI.insBusy) UI.insErr = null; insRefresh(true); }, busy: function () { return UI.insBusy; }, err: function () { return UI.insErr; },
       snap: function () { return (S.tours || []).filter(function (t) { return t.tuid; }).length; }, u: ["nouvelle inscription", "nouvelles inscriptions"] },
     team: { t: "Tes équipes", s: "Poules et classements", go: function () { UI.tmErr = null; teamsRefresh(true); }, busy: function () { return UI.tmBusy; }, err: function () { return UI.tmErr; },
       snap: function () { return tusCount(myTeams()); }, u: ["nouveau résultat", "nouveaux résultats"] },
@@ -5725,7 +5725,8 @@
   var TUS_SC = { club: ["ins", "club", "fdm", "lm"], eq: ["team", "fdm", "ins"], home: ["me", "ins", "opp"] };
   function tusStart(sc, only) {
     var Y = UI.tus && UI.tus.sc === sc && (only || UI.tus.run) ? UI.tus : { sc: sc, steps: TUS_SC[sc].map(function (k) { return { k: k, st: "wait" }; }) };
-    UI.tus = Y; if (Y.run) return; Y.run = true; Y.end = 0;
+    if (UI.tus && UI.tus.run) return; // audit 4.143 : une seule mise à jour à la fois (la feuille montre celle en cours)
+    UI.tus = Y; Y.run = true; Y.end = 0;
     Y.steps.forEach(function (x) { if (!only || x.st === "ko") { x.st = "wait"; x.res = ""; x.at = 0; x.nw = false; x.err = ""; } });
     var next = function () {
       var x = Y.steps.filter(function (z) { return z.st === "wait"; })[0];
@@ -5738,6 +5739,7 @@
         calm = busy ? 0 : calm + 1; if (calm < 3 && Date.now() - t0 < 90e3) return; // les lectures qui s'enchaînent (feuilles puis fiches) relèvent leur drapeau : on attend qu'il reste baissé
         clearInterval(iv); var er = null; try { er = D.err(t0); } catch (e) {}
         if (busy) er = er || "Ten'Up met trop de temps";
+        try { if (offline()) er = "Pas de réseau"; else if (S.tenup && S.tenup.expired) er = "Connexion Ten'Up à refaire"; } catch (e) {} // sinon une lecture qui n'a pas pu partir dirait « À jour »
         var d = 0; try { d = D.snap() - b0; } catch (e) {}
         x.st = er ? "ko" : "ok"; x.at = Date.now(); x.err = er ? String(er) : ""; x.nw = !er && d > 0; x.res = er ? "" : d > 0 ? plural(d, D.u[0], D.u[1]) : "À jour";
         next();
@@ -5777,7 +5779,7 @@
     var IC = { ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>', ko: "<b>!</b>", run: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>', wait: "<i></i>" };
     var row = function (x) { var D = TUS_ST[x.k], pop = x.at && Date.now() - x.at < 700 && (x.st === "ok" || x.st === "ko");
       return '<div class="row tus-r ' + x.st + (pop ? " pop" : "") + '"><span class="tus-ic">' + IC[x.st] + '</span><span class="grow"><span class="t">' + esc(D.t) + '</span><span class="s">' + esc(D.s) + "</span></span>" +
-        '<span class="tus-res' + (x.nw ? " nw" : "") + '">' + esc(x.st === "run" ? "Lecture…" : x.st === "ko" ? "Pas de réponse" : x.res || "") + "</span></div>"; };
+        '<span class="tus-res' + (x.nw ? " nw" : "") + '">' + esc(x.st === "run" ? "Lecture…" : x.st === "ko" ? (/réseau|refaire/.test(x.err) ? x.err : "Pas de réponse") : x.res || "") + "</span></div>"; };
     var e0 = new Date(Y.end || Date.now()), sub = Y.run ? "En cours, tu peux fermer, ça continue" : "Terminée à " + kpHm(hbHM(e0.getHours() * 60 + e0.getMinutes())) + (ko.length ? (ko.length > 1 ? ", des étapes n'ont pas abouti" : ", une étape n'a pas abouti") : "");
     var rl = ko.length === 1 ? tusLow(TUS_ST[ko[0].k].t) : "ce qui a raté";
     return { title: "Mise à jour Ten'Up", sub: sub, ic: '<span class="tus-ace" aria-hidden="true">' + (Y.run ? TUS_LOUPE : "") + "</span>",
