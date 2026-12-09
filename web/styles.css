@@ -9484,6 +9484,11 @@ details.as-more[open] > .as-bs { margin: 12px 0 8px; }
    Seuls gardent leur fond : un choix sélectionné (.on, .sel), les boutons, pastilles et champs. Règle commune : ne pas la contourner écran par écran. */
 :root .sheet :is(.blk, .card, .kvs, .tq-enc) :is(.row, .card, .kvs, .te2-note):not(.on):not(.sel):not(.btn) { background: transparent; }
 
+/* 4.146.1 (Yann, 9/12 : « les classements ne sont plus alignés ») : le classement (.rk-tag) est un <b> posé dans le nom.
+   Une règle « coupe le nom avec … » (overflow: hidden sur « X b ») le touchait aussi : un inline-block qui coupe son contenu
+   s'aligne par son bas, d'où « • 30 » remonté au-dessus du nom. Règle commune : le classement ne coupe jamais et reste sur la ligne du texte. */
+html:root .rk-tag { overflow: visible; text-overflow: clip; vertical-align: baseline; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
