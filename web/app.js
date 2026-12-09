@@ -3305,8 +3305,7 @@
   function syMini() {
     if (!NATIVE || !S.tenup.linked) return "";
     var at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0), run = !!UI.loading, err = (S.tenup.fails || 0) > 0, old = !at || Date.now() - at > 864e5;
-    var nw = S.tenup.lastNew, nN = !run && !err && !old && nw && nw.n > 0 && nw.at >= at - 6e4 && Date.now() - nw.at < 432e5 ? nw.n : 0; // 4.138 (Yann, 9/12) : ce que la dernière lecture a apporté, 12 h au plus
-    var txt = run ? "échange avec Ten'Up…" : err ? "échec · réessayer" : !at ? "pas encore lu" : (nN ? "à jour · " + plural(nN, "nouveau match", "nouveaux matchs") : (old ? "lu " : "à jour ") + syWhen(at)); // Yann (9/12) : l'un ou l'autre, la ligne ne tient pas les deux
+    var txt = run ? "échange avec Ten'Up…" : err ? "échec · réessayer" : !at ? "pas encore lu" : (old ? "lu " : "à jour ") + syWhen(at);
     return '<span class="hd-sy' + (run ? " run" : err ? " err" : old ? " old" : "") + '" data-a="syTap" data-k="me" data-v="" role="button" aria-label="Actualiser tes matchs Ten\'Up">' + (run ? RALLY : "<i></i>") + txt + "</span>";
   }
   function syPill(k, v) {
@@ -3318,7 +3317,7 @@
       at = syMin(L.map(function (x) { var sc = x.tid && (S.scout || {})[String(x.tid)]; return sc && sc.got ? sc.got : x.psAt; })); run = !!(UI.psBusy && UI.psBusy[t.id]); lab = "Poule"; what = "les fiches de tes adversaires de poule";
     } else if (k === "scout") { var sc = (S.scout || {})[v]; if (!sc || !sc.hit) return ""; at = sc.got || sc.ts || 0; run = UI.scRef === v; err = UI.scErr === v; lab = ""; /* 3.67 : l'heure seule, « Face-à-face » tient à côté */ what = "sa fiche Ten'Up"; }
     else if (k === "fol") { var ids = Object.keys(S.follow || {}); if (!ids.length) return ""; at = syMin(ids.map(function (id) { return S.follow[id].at; })); run = !!UI.folBusy; lab = "Suivis"; what = "les fiches des joueurs suivis"; }
-    else if (k === "team") { if (!S.teams || !S.teams.at) return ""; at = S.teams.at; run = !!UI.tmBusy; err = !!UI.tmErr; lab = "Équipes"; what = "tes équipes"; }
+    else if (k === "team") { if (!S.teams || !S.teams.at) return ""; at = S.teams.at; run = !!(UI.tmBusy || UI.kpBusy); /* 4.138 : les feuilles de match aussi, une seule balle sur l'écran */ err = !!UI.tmErr; lab = "Équipes"; what = "tes équipes"; }
     if (typeof at !== "number" || isNaN(at)) at = at ? new Date(at).getTime() || 0 : 0; // 4.116.0 : plus de « il y a NaN j » quand la date de lecture n'est pas un nombre
     var old = !at || Date.now() - at > 864e5;
     var txt = run ? "Lecture…" : err ? "Échec · <b>réessayer</b>" : !at ? "Pas encore lu · <b>lire</b>" : (old ? "Synchro · " : lab ? lab + " · " : "") + "<b>" + syWhen(at) + "</b>";
@@ -3465,7 +3464,7 @@
   // 3.70.8 (Yann) : pendant la lecture des fiches de la poule, une barre qui avance et qui est lu
   function poolProgHtml(t) {
     var pg = UI.psProg && UI.psProg[t.id]; if (!NATIVE || !pg || !pg.n || !(UI.psBusy && UI.psBusy[t.id])) return "";
-    return '<div class="ps-prog"><span class="small">' + RALLY + 'Lecture des fiches Ten\'Up · ' + Math.min(pg.d + 1, pg.n) + "/" + pg.n + (pg.nm ? " · " + esc(pg.nm) : "") + "</span>" +
+    return '<div class="ps-prog"><span class="small">' + 'Lecture des fiches Ten\'Up · ' /* 4.138 : la balle reste dans la pastille du haut */ + Math.min(pg.d + 1, pg.n) + "/" + pg.n + (pg.nm ? " · " + esc(pg.nm) : "") + "</span>" +
       '<span class="ti-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + pg.n + '" aria-valuenow="' + pg.d + '"><i style="width:' + Math.max(6, Math.round(100 * pg.d / pg.n)) + '%"></i></span></div>';
   }
   // 3.44.2 (Montée+) : le bon moment pour jouer chaque adversaire de poule : sa projection Ten'Up à la prochaine sortie,
@@ -5271,7 +5270,7 @@
       return '<button data-a="sheet" data-k="kpJo" data-v="' + esc(c.id + "|" + p.id) + '" class="kp-r">' + kpRkTag(p) + '<span class="grow"><b>' + esc(kpNm(p)) + (x.b ? '<span class="kp-fl">brûlé</span>' : "") + kpMvi(mv) + "</b></span>" + kpRes(x.rs, "s") + kpRes(x.rsd, "d") + '<span class="pa-ch" aria-hidden="true">›</span></button>';
     }).join("");
     return '<h2 class="tm-gh">L\'effectif</h2><div class="card kp-eff"><span class="eyebrow">' + (P.length ? plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small>" : "Aucun joueur pour l'instant") + "</span>" +
-      (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match…</span>' : "") + (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
+      (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
       (U.length ? '<button class="kp-more" data-a="sheet" data-k="kpDz" data-v="' + esc(c.id) + '"><span>Les dispos, rencontre par rencontre</span><span aria-hidden="true">›</span></button>' : "") +
       '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
       '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button></div>' +
@@ -23530,7 +23529,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var addq = rows.filter(function (r) { return r.keep; });
       var b4q = idSet(); addq.forEach(addImported); coNewsMark(b4q, aceBef); hcMergeToast(hcMergeNew(b4q)); try { watchAttach(); } catch (e) {}
       calibrateFromTenup(); setTimeout(anAfterSync, 400); setTimeout(folRefresh, 3000);
-      S.tenup.lastAuto = Date.now(); S.tenup.lastNew = { at: S.tenup.lastAuto, n: addq.length }; save(); syncNative();
+      S.tenup.lastAuto = Date.now(); save(); syncNative();
       var parts = [];
       if (addq.length) parts.push(plural(addq.length, "nouveau match", "nouveaux matchs") + " importé" + (addq.length > 1 ? "s" : ""));
       if (confirmedN) parts.push(plural(confirmedN, "match saisi à la main confirmé", "matchs saisis à la main confirmés") + " par Ten'Up");
@@ -23544,7 +23543,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var add = rows.filter(function (r) { return r.keep; });
       var b4 = idSet(); add.forEach(addImported); coNewsMark(b4, aceBef); hcMergeToast(hcMergeNew(b4)); try { watchAttach(); } catch (e) {}
       calibrateFromTenup(); setTimeout(anAfterSync, 400); setTimeout(folRefresh, 3000);
-      S.tenup.lastNew = { at: Date.now(), n: add.length }; save(); syncNative();
+      save(); syncNative();
       toast((add.length ? plural(add.length, "nouveau match", "nouveaux matchs") + " depuis Ten'Up" : "Ton palmarès est à jour") +
         (doubles ? " · " + plural(doubles, "double", "doubles") + " (bonus)" : "") + (removed ? " · " + plural(removed, "match retiré", "matchs retirés") : "") + (confirmedN ? " · " + plural(confirmedN, "match saisi à la main confirmé", "matchs saisis à la main confirmés") : "") + (msg.length ? " · " + msg.join(", ") : "") + ".");
       // 3.83 : 1re connexion : « Je t'ai reconnu » (une fois), puis l'accueil
