@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.142.0",
+    VERSION: "4.143.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -997,7 +997,7 @@
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
     if (RN_T) { clearTimeout(RN_T); RN_T = 0; }
     RN_LAST = now;
-    var out = render1(); if (!UI.sheet) shPropSoon(); return out;
+    var out = render1(); if (!UI.sheet) shPropSoon(); else if (UI.sheet.k === "tuSync") setTimeout(tusAce, 0); return out;
   }
   // 4.140.0 (Yann, 9/12 : « faut être proactif, sinon les gens n'y penseront pas ») : Ace propose le partage au bon moment, une fois par moment,
   // une proposition par jour au plus (S.shAsk[clé] = jour), jamais par-dessus une feuille ni un autre toast. La perf garde son toast (storyToast).
@@ -5700,6 +5700,90 @@
   function tkLab(t) { return t.kind === "champ" ? "Indivs" : "Tournoi"; }
   // 4.138 (Yann, 9/12 : « plusieurs animations d'échange avec Ten'Up en même temps, visuellement ça fait bizarre ») : sur Le club, la barre du haut
   // est la seule à dire que Montée lit Ten'Up (inscriptions, équipes du club, feuilles de match, classements des joueurs) ; les cartes en cours de 1re lecture gardent leur squelette
+  // 4.143.0 (Yann, 9/12, maquettes vidéo validées : « parfait, pas de toast si le mec reste sur la modale ») : la mise à jour Ten'Up en étapes.
+  // Actualiser (Le club, Mes équipes) ou la pastille de l'accueil lance les lectures une à une et ouvre la feuille « Mise à jour Ten'Up » :
+  // Ace à la loupe, étape en cours (cercle jaune), à jour (coche verte), ratée (« ! » orange), à venir (point gris). On peut la fermer, ça continue ;
+  // à la fin, un toast (jamais si la feuille est ouverte) qui la rouvre ; « Relancer » ne relit que l'étape ratée.
+  // Chaque étape appelle la lecture qui existe déjà et suit son drapeau (UI.*Busy) : aucune lecture en double.
+  function tusCount(L) { var n = 0; (L || []).forEach(function (c) { n += (c.renc || []).filter(function (r) { try { return tmDone(r); } catch (e) { return false; } }).length; }); return n; }
+  var TUS_ST = {
+    ins: { t: "Tes inscriptions", s: "Tournois et indivs", go: function () { insRefresh(true); }, busy: function () { return UI.insBusy; }, err: function () { return UI.insErr; },
+      snap: function () { return (S.tours || []).filter(function (t) { return t.tuid; }).length; }, u: ["nouvelle inscription", "nouvelles inscriptions"] },
+    team: { t: "Tes équipes", s: "Poules et classements", go: function () { UI.tmErr = null; teamsRefresh(true); }, busy: function () { return UI.tmBusy; }, err: function () { return UI.tmErr; },
+      snap: function () { return tusCount(myTeams()); }, u: ["nouveau résultat", "nouveaux résultats"] },
+    club: { t: "Les équipes du club", s: "Poules et classements", go: function () { clubRefresh(true); }, busy: function () { return UI.clubBusy || UI.tmBusy; }, err: function (t0) { var c = S.clubTrace; return c && c.err && c.at >= t0 ? c.err : null; },
+      snap: function () { return tusCount((S.club || {}).champs); }, u: ["nouveau résultat", "nouveaux résultats"] },
+    fdm: { t: "Les feuilles de match", s: "Détail des matchs", go: function (sc) { UI.kpTried = {}; kpLoad((sc === "club" ? lmTeams() : myTeams()).filter(function (c) { return c.me && c.me.mine; }).map(function (c) { return [c, [c.me.mine]]; })); }, busy: function () { return UI.kpBusy; }, err: function () { return null; },
+      snap: function () { return Object.keys(S.kpF || {}).length; }, u: ["nouvelle feuille", "nouvelles feuilles"] },
+    lm: { t: "Ils montent", s: "Classements du club", go: function () { UI.lmTried = {}; lmLoad(lmList()); }, busy: function () { return UI.lmBusy || UI.kpBusy; }, err: function () { return null; },
+      snap: function () { return lmList().up.length; }, u: ["joueur qui monte", "joueurs qui montent"] },
+    me: { t: "Ton palmarès", s: "Classement et matchs", go: function () { UI.importError = null; nativeRefresh(false, true); }, busy: function () { return UI.loading; }, err: function () { return UI.importError || null; },
+      snap: function () { return S.matches.length; }, u: ["nouveau match", "nouveaux matchs"] },
+    opp: { t: "Tes prochains adversaires", s: "Leurs fiches Ten'Up", go: function () { UI.owRan = 0; oppWarm(); }, busy: function () { return UI.owBusy; }, err: function () { return null; },
+      snap: function () { return (UI.owProg || {}).d || 0; }, u: ["fiche lue", "fiches lues"] }
+  };
+  var TUS_SC = { club: ["ins", "club", "fdm", "lm"], eq: ["team", "fdm", "ins"], home: ["me", "ins", "opp"] };
+  function tusStart(sc, only) {
+    var Y = UI.tus && UI.tus.sc === sc && (only || UI.tus.run) ? UI.tus : { sc: sc, steps: TUS_SC[sc].map(function (k) { return { k: k, st: "wait" }; }) };
+    UI.tus = Y; if (Y.run) return; Y.run = true; Y.end = 0;
+    Y.steps.forEach(function (x) { if (!only || x.st === "ko") { x.st = "wait"; x.res = ""; x.at = 0; x.nw = false; x.err = ""; } });
+    var next = function () {
+      var x = Y.steps.filter(function (z) { return z.st === "wait"; })[0];
+      if (!x) { Y.run = false; Y.end = Date.now(); tusPaint(); tusDone(Y); return; }
+      var D = TUS_ST[x.k], t0 = Date.now(), b0 = 0; try { b0 = D.snap(); } catch (e) {}
+      x.st = "run"; x.at = t0; tusPaint();
+      try { D.go(sc); } catch (e) {}
+      var calm = 0, iv = setInterval(function () {
+        var busy = false; try { busy = !!D.busy(); } catch (e) {}
+        calm = busy ? 0 : calm + 1; if (calm < 3 && Date.now() - t0 < 90e3) return; // les lectures qui s'enchaînent (feuilles puis fiches) relèvent leur drapeau : on attend qu'il reste baissé
+        clearInterval(iv); var er = null; try { er = D.err(t0); } catch (e) {}
+        if (busy) er = er || "Ten'Up met trop de temps";
+        var d = 0; try { d = D.snap() - b0; } catch (e) {}
+        x.st = er ? "ko" : "ok"; x.at = Date.now(); x.err = er ? String(er) : ""; x.nw = !er && d > 0; x.res = er ? "" : d > 0 ? plural(d, D.u[0], D.u[1]) : "À jour";
+        next();
+      }, 300);
+    };
+    next();
+  }
+  function tusLow(t) { return t.replace(/^(Tes|Ton|Les|L')/, function (m) { return m.toLowerCase(); }); }
+  function tusOpen() { return !!(UI.sheet && UI.sheet.k === "tuSync"); }
+  function tusPaint() { if (tusOpen()) render(); else { try { clubBarPaint(); } catch (e) {} } }
+  function tusDone(Y) {
+    if (tusOpen()) return; // Yann : pas de toast si la feuille est ouverte
+    var ko = Y.steps.filter(function (x) { return x.st === "ko"; }), nw = Y.steps.filter(function (x) { return x.nw; });
+    if (ko.length) toastAct("Ten'Up n'a pas répondu" + (ko.length > 1 ? " pour " + ko.length + " étapes" : " : " + tusLow(TUS_ST[ko[0].k].t)), "tusShow", "Voir", Y.sc, false);
+    else toastAct("Tout est à jour" + (nw.length ? " · " + nw.map(function (x) { return x.res; }).join(", ") : ""), "tusShow", "Voir", Y.sc, true);
+  }
+  // Ace à la loupe : il suit la ligne en cours, de petits chiffres montent ; content à la fin, pensif si une étape a raté
+  var TUS_LOUPE = '<svg class="tus-lp" width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="13" r="9.5" fill="rgba(190,225,255,.35)" stroke="#E9E6DE" stroke-width="3.5"/><path d="M8 10a6 6 0 0 1 5-4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/><path d="M20 20l9 9" stroke="#8A5A2B" stroke-width="5" stroke-linecap="round"/></svg>';
+  function tusAce() {
+    var el = document.querySelector(".tus-ace"); if (!el || !window.Balle) return; var Y = UI.tus || {};
+    if (!el._w || el._w.parentNode !== el) { var w = Balle.make(58); w.classList.add("tus-b"); el.insertBefore(w, el.firstChild); el._w = w; }
+    var w2 = el._w, red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ko = (Y.steps || []).some(function (x) { return x.st === "ko"; });
+    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, bulb: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
+    if (red) { try { w2.pose({ ly: 4, smile: 24, open: 1 }); } catch (e) {} return; }
+    if (el._raf) return;
+    var t0 = performance.now(), loop = function (now) {
+      if (!el.isConnected || !(UI.tus && UI.tus.run)) { el._raf = 0; return; }
+      var t = (now - t0) / 1000, sw = Math.sin(t * Math.PI * 1.6), i = -1; UI.tus.steps.forEach(function (x, j) { if (x.st === "run") i = j; });
+      try { w2.pose({ lx: 6 * sw, ly: 4 + Math.max(0, i) * 1.2, fx: 3 * sw, fy: 2, tilt: 2 * sw, smile: 24, open: 1, nums: (t * .9) % 1 }); } catch (e) {}
+      var lp = el.querySelector(".tus-lp"); if (lp) lp.style.transform = "translate(" + (10 * sw).toFixed(1) + "px," + (4 + Math.max(0, i) * 2) + "px) rotate(" + (-8 * sw).toFixed(1) + "deg)";
+      el._raf = requestAnimationFrame(loop);
+    };
+    el._raf = requestAnimationFrame(loop);
+  }
+  function tusSheet() {
+    var Y = UI.tus; if (!Y) return null; var L = Y.steps, n = L.filter(function (x) { return x.st === "ok"; }).length, ko = L.filter(function (x) { return x.st === "ko"; });
+    var IC = { ok: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>', ko: "<b>!</b>", run: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>', wait: "<i></i>" };
+    var row = function (x) { var D = TUS_ST[x.k], pop = x.at && Date.now() - x.at < 700 && (x.st === "ok" || x.st === "ko");
+      return '<div class="row tus-r ' + x.st + (pop ? " pop" : "") + '"><span class="tus-ic">' + IC[x.st] + '</span><span class="grow"><span class="t">' + esc(D.t) + '</span><span class="s">' + esc(D.s) + "</span></span>" +
+        '<span class="tus-res' + (x.nw ? " nw" : "") + '">' + esc(x.st === "run" ? "Lecture…" : x.st === "ko" ? "Pas de réponse" : x.res || "") + "</span></div>"; };
+    var e0 = new Date(Y.end || Date.now()), sub = Y.run ? "En cours, tu peux fermer, ça continue" : "Terminée à " + kpHm(hbHM(e0.getHours() * 60 + e0.getMinutes())) + (ko.length ? (ko.length > 1 ? ", des étapes n'ont pas abouti" : ", une étape n'a pas abouti") : "");
+    var rl = ko.length === 1 ? tusLow(TUS_ST[ko[0].k].t) : "ce qui a raté";
+    return { title: "Mise à jour Ten'Up", sub: sub, ic: '<span class="tus-ace" aria-hidden="true">' + (Y.run ? TUS_LOUPE : "") + "</span>",
+      body: '<div class="blk tus-blk"><div class="blk-h"><span class="eyebrow">Étapes</span><span class="small">' + n + " / " + L.length + "</span></div>" + L.map(row).join("") + "</div>" +
+        (!Y.run && ko.length ? '<button class="btn primary block tus-go" data-a="tusRetry">Relancer ' + esc(rl) + "</button>" : "") };
+  }
   function clubBusyNow() { return !!(UI.insBusy || UI.clubBusy || UI.lmBusy || UI.kpBusy); }
   function insBarIn(club) {
     var busy = club ? clubBusyNow() : UI.insBusy;
@@ -18170,8 +18254,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var sSeg = V.stys && f !== "txt" ? '<div class="seg shv-seg" role="group" aria-label="Style">' + V.stys.map(function (x, i) { var on = (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) === x; return '<button class="' + (on ? "on" : "") + '" data-a="shvSty" data-v="' + x + '" aria-pressed="' + on + '">' + ({ ace: "Ace", balle: "Balle", affiche: "Affiche", tableau: "Tableau", classement: "Le classement", matchs: "Mes matchs" })[x] + "</button>"; }).join("") + "</div>" : "";
       return { title: "Partager", sub: f === "txt" ? "Le texte seul, pour ton prof ou un groupe d'équipe." : "Une image prête pour Instagram, WhatsApp ou Messages.", body: '<div class="shv">' + prev + '<div class="seg shv-seg" role="group" aria-label="Format">' + seg + '</div>' + sSeg + (shvIsDA(V) ? '<button class="go-pill shp-go" data-a="sheet" data-k="shvPerso">' + SHP_IC + "Personnaliser</button>" : "") + '<button class="btn primary" data-a="shvGo">Partager ' + I.next + "</button></div>" };
     },
-    // 4.142.0 (Yann, 9/12, maquette « Personnaliser » à la Bevel validée, sans « Photo » ni « Sombre ») : le fond (la série ou une surface de court)
+    // 4.143.0 (Yann, 9/12, maquette « Personnaliser » à la Bevel validée, sans « Photo » ni « Sombre ») : le fond (la série ou une surface de court)
     // et ce qu'on garde sur l'image ; l'aperçu change en direct, le choix est retenu (S.shvO) pour les partages suivants. Les logos des stores restent toujours.
+    tuSync: function () { return tusSheet(); },
     shvPerso: function () {
       var V = UI.shv; if (!V || !shvIsDA(V)) return null; var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), cur = SHV_SURF[O.bg] ? O.bg : "", f = UI.shvF === "916" ? "916" : "45";
       var NM = { "": "Série", gazon: "Gazon", terre: "Terre", dur: "Dur", indoor: "Indoor" }, CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -22326,7 +22411,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
     if (d.lock) return '<div class="sheet-bg"></div><div class="sheet big sh-lock" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + "</div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>";
-    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head' + (d.ic ? " sh-hic" : "") + '">' + (d.ic || "") + "<b>" + esc(d.title) + "</b>" + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
   }
   // Plafond : jusqu'où tu bats régulièrement
@@ -24151,7 +24236,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function shvDrawDA(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 80, MW = W - 2 * X, ink = "#FFFFFF", mut = "rgba(255,255,255,.72)", YB = "#D4E64A";
-    // 4.142.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (la série ou une surface de court) et éléments à montrer, choisis dans la feuille
+    // 4.143.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (la série ou une surface de court) et éléments à montrer, choisis dans la feuille
     var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), bg = SHV_SURF[O.bg] ? O.bg : shvSurfOf(V);
     shvCourt(g, W, H, bg);
     g.textBaseline = "alphabetic"; g.textAlign = "left";
@@ -27910,7 +27995,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     resSave: function () { var t = tourOf(route().split("/")[1]), i = document.getElementById("rl-in"); if (!t || !i) return; var v = i.value.trim(); var m = v.match(/https?:\/\/\S+/i); t.resUrl = m ? m[0] : v ? "https://" + v.replace(/^\/+/, "") : ""; UI.resEdit = false; save(); toast(t.resUrl ? "Lien enregistré." : "Lien retiré."); render(); },
     syTap: function (el) { // 3.67 : la pastille « dernière synchro » : on relit tout de suite
       var k = el.dataset.k, v = el.dataset.v || ""; haptic("light");
-      if (k === "me") { nativeRefresh(false, true).then(function () { render(); }); render(); }
+      if (k === "me") { if (route() === "" && NATIVE && S.tenup && S.tenup.linked && !S.tenup.expired) { tusStart("home"); UI.sheet = { k: "tuSync" }; render(); return; } nativeRefresh(false, true).then(function () { render(); }); render(); }
       else if (k === "pool") { var t = tourOf(v); if (!t) return; t.poolAt = 0; UI.psTry = {}; poolSync(t); render(); }
       else if (k === "scout") scoutRefresh(v, true);
       else if (k === "fol") folRefresh(true);
@@ -27923,7 +28008,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var nm = String(x && x.name || "").split(" "), hit = x && x.hit && x.hit.id ? x.hit : { id: id, prenom: nm.slice(0, -1).join(" "), nom: nm.slice(-1)[0] || "", rank: x && x.rank || "" };
       UI.trR = null; UI.plSched = null; UI.pmS = null; openScout(hit);
     },
-    insSync: function () { insRefresh(true); render(); }, // 4.18.1 (Yann, build) : Actualiser garde l'onglet en cours (Le club reste Le club)
+    insSync: function () { var tb = (S.prefs || {}).epTab; if (NATIVE && (tb === "club" || tb === "eq")) { haptic("light"); tusStart(tb); UI.sheet = { k: "tuSync" }; render(); return; } insRefresh(true); render(); },
+    tusShow: function () { var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (UI.tus) { UI.sheet = { k: "tuSync" }; render(); } },
+    tusRetry: function () { if (!UI.tus) return; haptic("light"); tusStart(UI.tus.sc, true); render(); }, // 4.18.1 (Yann, build) : Actualiser garde l'onglet en cours (Le club reste Le club)
     insOpen: function () { window.open("https://tenup.fft.fr/user/mes-inscriptions", "_system"); },
     tlOff: function () { UI.tlOff = !UI.tlOff; render(); },
     actPlus: function () { UI.actPlus = true; render(); },
@@ -29337,7 +29424,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var r = UI.importRows[+el.dataset.ir], k = el.dataset.k;
       r[k] = el.type === "checkbox" ? el.checked : el.value;
       if (k !== "keep") { r.ok = !!(r.oppRank && r.result && r.date); if (r.ok && !r.dup) r.keep = true; render(); }
-    } else if (el.dataset.a === "shvOpt") { // 4.142.0 : ce qu'on garde sur l'image partagée
+    } else if (el.dataset.a === "shvOpt") { // 4.143.0 : ce qu'on garde sur l'image partagée
       var so = Object.assign({}, S.shvO || {}); so[el.dataset.v] = !!el.checked; S.shvO = so; save(); render();
     } else if (el.dataset.a === "folKeepTog") { // 4.17.0
       var kk = (UI.folKeep || folActive()).filter(function (x) { return x !== el.dataset.v; }); if (el.checked && kk.length < folMax()) kk.push(el.dataset.v);
