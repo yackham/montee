@@ -5739,7 +5739,7 @@
       snap: function () { return tusCount(myTeams()); }, u: ["nouveau résultat", "nouveaux résultats"] },
     club: { t: "Les équipes du club", s: "Poules et classements", go: function () { clubRefresh(true); }, busy: function () { return UI.clubBusy || UI.tmBusy; }, err: function (t0) { var c = S.clubTrace; return c && c.err && c.at >= t0 ? c.err : null; },
       snap: function () { return tusCount((S.club || {}).champs); }, u: ["nouveau résultat", "nouveaux résultats"] },
-    fdm: { t: "Les feuilles de match", s: "Détail des matchs", go: function (sc) { UI.kpTried = {}; kpLoad((sc === "club" ? lmTeams() : myTeams()).filter(function (c) { return c.me && c.me.mine; }).map(function (c) { return [c, [c.me.mine]]; })); }, busy: function () { return UI.kpBusy; }, err: function () { return null; },
+    fdm: { t: "Les feuilles de match", s: "Détail des matchs", go: function (sc) { UI.kpTried = {}; kpLoad((sc === "club" ? lmTeams() : sc === "ep" ? myTeams().concat(tusHasClub() ? lmTeams() : []).filter(function (c, i, a) { return a.indexOf(c) === i; }) : myTeams()).filter(function (c) { return c.me && c.me.mine; }).map(function (c) { return [c, [c.me.mine]]; })); }, busy: function () { return UI.kpBusy; }, err: function () { return null; },
       snap: function () { return Object.keys(S.kpF || {}).length; }, u: ["nouvelle feuille", "nouvelles feuilles"] },
     lm: { t: "Ils montent", s: "Classements du club", go: function () { UI.lmTried = {}; lmLoad(lmList()); }, busy: function () { return UI.lmBusy || UI.kpBusy; }, err: function () { return null; },
       snap: function () { return lmList().up.length; }, u: ["joueur qui monte", "joueurs qui montent"] },
@@ -5749,14 +5749,24 @@
       snap: function () { return (UI.owProg || {}).d || 0; }, u: ["fiche lue", "fiches lues"] }
   };
   var TUS_SC = { club: ["ins", "club", "fdm", "lm"], eq: ["team", "fdm", "ins"], home: ["me", "ins", "opp"] };
+  // 4.146.3 (Yann, 9/12) : « Actualiser » de Mes épreuves fait TOUT, quel que soit l'onglet (inscriptions, tes équipes, le club, feuilles, Ils montent)
+  function tusHasClub() { return !(S.prefs || {}).teamsOff && !!((S.teams && S.teams.club && S.teams.club.code) || (S.tenup && S.tenup.clubCode) || S.club); }
+  function tusKeys(sc) { if (sc !== "ep") return TUS_SC[sc]; var eq = !(S.prefs || {}).teamsOff, cl = tusHasClub(); return ["ins"].concat(eq ? ["team"] : [], cl ? ["club"] : [], eq ? ["fdm"] : [], cl ? ["lm"] : []); }
+  // 4.146.3 (Yann : « je veux pas saturer Ten'Up ») : depuis Mes épreuves, une lecture faite il y a peu n'est pas refaite
+  var TUS_FRESH = { ins: [function () { return S.insAt; }, 5], team: [function () { return S.teams && S.teams.at; }, 10], club: [function () { return S.club && S.club.at; }, 30] };
+  function tusFresh(k) { var F = TUS_FRESH[k], at = 0; if (!F) return false; try { at = +F[0]() || 0; } catch (e) {} return at > 0 && Date.now() - at < F[1] * 60e3; }
+  function tusCalm() { var Y = UI.tus; return !!(Y && Y.sc === "ep" && Y.end && Date.now() - Y.end < 30 * 60e3 && !Y.steps.some(function (x) { return x.st === "ko"; })); }
   function tusStart(sc, only) {
-    var Y = UI.tus && UI.tus.sc === sc && (only || UI.tus.run) ? UI.tus : { sc: sc, steps: TUS_SC[sc].map(function (k) { return { k: k, st: "wait" }; }) };
+    // Yann (9/12) : pendant une mise à jour, « Actualiser » rouvre celle en cours ; finie, pas de nouvelle avant 30 min (sauf si une étape a raté)
+    if (sc === "ep" && !only && tusCalm() && !UI.tus.steps.some(function (x) { return x.st === "ko"; })) return;
+    var Y = UI.tus && UI.tus.sc === sc && (only || UI.tus.run) ? UI.tus : { sc: sc, steps: tusKeys(sc).map(function (k) { return { k: k, st: "wait" }; }) };
     if (UI.tus && UI.tus.run) return; // audit 4.143 : une seule mise à jour à la fois (la feuille montre celle en cours)
     UI.tus = Y; Y.run = true; Y.end = 0;
     Y.steps.forEach(function (x) { if (!only || x.st === "ko") { x.st = "wait"; x.res = ""; x.at = 0; x.nw = false; x.err = ""; } });
     var next = function () {
       var x = Y.steps.filter(function (z) { return z.st === "wait"; })[0];
       if (!x) { Y.run = false; Y.end = Date.now(); tusPaint(); tusDone(Y); return; }
+      if (sc === "ep" && !only && tusFresh(x.k)) { x.st = "ok"; x.at = Date.now(); x.res = "À jour"; x.nw = false; next(); return; }
       var D = TUS_ST[x.k], t0 = Date.now(), b0 = 0; try { b0 = D.snap(); } catch (e) {}
       x.st = "run"; x.at = t0; tusPaint();
       try { D.go(sc); } catch (e) {}
@@ -5806,7 +5816,7 @@
     var row = function (x) { var D = TUS_ST[x.k], pop = x.at && Date.now() - x.at < 700 && (x.st === "ok" || x.st === "ko");
       return '<div class="row tus-r ' + x.st + (pop ? " pop" : "") + '"><span class="tus-ic">' + IC[x.st] + '</span><span class="grow"><span class="t">' + esc(D.t) + '</span><span class="s">' + esc(D.s) + "</span></span>" +
         '<span class="tus-res' + (x.nw ? " nw" : "") + '">' + esc(x.st === "run" ? "Lecture…" : x.st === "ko" ? (/réseau|refaire/.test(x.err) ? x.err : "Pas de réponse") : x.res || "") + "</span></div>"; };
-    var e0 = new Date(Y.end || Date.now()), sub = Y.run ? "En cours, tu peux fermer, ça continue" : "Terminée à " + kpHm(hbHM(e0.getHours() * 60 + e0.getMinutes())) + (ko.length ? (ko.length > 1 ? ", des étapes n'ont pas abouti" : ", une étape n'a pas abouti") : "");
+    var e0 = new Date(Y.end || Date.now()), hm0 = function (d) { return kpHm(hbHM(d.getHours() * 60 + d.getMinutes())); }, sub = Y.run ? "En cours, tu peux fermer, ça continue" : tusCalm() ? "À jour depuis " + hm0(e0) : "Terminée à " + hm0(e0) + (ko.length ? (ko.length > 1 ? ", des étapes n'ont pas abouti" : ", une étape n'a pas abouti") : "");
     var rl = ko.length === 1 ? tusLow(TUS_ST[ko[0].k].t) : "ce qui a raté";
     return { title: "Mise à jour Ten'Up", sub: sub, ic: '<span class="tus-ace" aria-hidden="true">' + (Y.run ? TUS_LOUPE : "") + "</span>",
       body: '<div class="blk tus-blk"><div class="blk-h"><span class="eyebrow">Étapes</span><span class="small">' + n + " / " + L.length + "</span></div>" + L.map(row).join("") + "</div>" +
@@ -26748,7 +26758,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { hero: true, title: "Montée 4.145", head: "Tes plus belles images", bub: "On le fait savoir\u00a0?", text: "Des partages aux couleurs du court, que tu personnalises, Ace qui te souffle le bon moment pour partager, une mise à jour Ten'Up que tu suis étape par étape, et un check-up cordage bien plus fin." },
       { tag: "Nouveau", tone: "rose", title: "Tes partages, nouvelle tenue", vis: "sh145", text: "Badge, week-end du club, face-à-face, saison par équipes : chaque image prend la surface de ton court, avec Ace et les matchs qui comptent. « Personnaliser » : choisis le fond, garde ou retire Ace, les matchs, les chiffres." },
       { tag: "Nouveau", tone: "rose", title: "Ace te souffle le bon moment", vis: "pp145", text: "Nouveau badge ? Belle journée pour le club ? Ace te propose d'en faire une image, une fois, au bon moment. Une proposition par jour au plus, jamais par-dessus ce que tu fais." },
-      { tag: "Nouveau", tone: "rose", title: "Ten'Up, étape par étape", vis: "tu145", text: "« Actualiser » sur Le club et Mes équipes, ou la pastille de l'accueil : Ace suit chaque lecture à la loupe. Ferme, ça continue ; un toast te dit quand c'est fini, et « Relancer » reprend seulement ce qui a raté." },
+      { tag: "Nouveau", tone: "rose", title: "Ten'Up, étape par étape", vis: "tu145", text: "« Actualiser » de Mes épreuves (tout est relu, quel que soit l'onglet) ou la pastille de l'accueil : Ace suit chaque lecture à la loupe. Ferme, ça continue ; un toast te dit quand c'est fini, et « Relancer » reprend seulement ce qui a raté." },
       { tag: "Amélioré", tone: "bleu", title: "Le check-up cordage, en vrai", vis: "cc145", text: "Ta raquette, ton mono et tes frappes en plus : un mono se pose entre 20 et 22 kg, une balle qui part long sans raison, c'est souvent un mono mort. Un plan en étapes, une chose à la fois, les cordages à essayer, et tes questions directement à Yann." },
       { tag: "Amélioré", tone: "bleu", title: "Rien ne t'échappe sur un tournoi", vis: "cl145", text: "Un favori où tu n'es pas inscrit ? Montée te le rappelle la veille de la clôture, à 19 h, avec la date de ta série. Et le tarif jeune s'affiche si tu as moins de 18 ans." },
       { hero: true, title: "Montée 4.135", head: "Ton accueil, à ta façon", bub: "On range ensemble\u00a0?", text: "Tes premiers pas dès le 1er jour, un accueil que tu ranges, ton profil en tête de Courbes, un niveau joué plus juste, et Montée qui suit ton moment : montée acquise, passage à vide, tournois jeunes." },
@@ -28216,7 +28226,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var nm = String(x && x.name || "").split(" "), hit = x && x.hit && x.hit.id ? x.hit : { id: id, prenom: nm.slice(0, -1).join(" "), nom: nm.slice(-1)[0] || "", rank: x && x.rank || "" };
       UI.trR = null; UI.plSched = null; UI.pmS = null; openScout(hit);
     },
-    insSync: function () { var tb = (S.prefs || {}).epTab; if (NATIVE && (tb === "club" || tb === "eq")) { haptic("light"); tusStart(tb); UI.sheet = { k: "tuSync" }; render(); return; } insRefresh(true); render(); },
+    insSync: function () { if (NATIVE && route() === "tournoi") { haptic("light"); tusStart("ep"); UI.sheet = { k: "tuSync" }; render(); return; } insRefresh(true); render(); },
     tusShow: function () { var tk = document.querySelector(".toast"); if (tk) tk.remove(); if (UI.tus) { UI.sheet = { k: "tuSync" }; render(); } },
     tusRetry: function () { if (!UI.tus) return; haptic("light"); tusStart(UI.tus.sc, true); render(); }, // 4.18.1 (Yann, build) : Actualiser garde l'onglet en cours (Le club reste Le club)
     insOpen: function () { window.open("https://tenup.fft.fr/user/mes-inscriptions", "_system"); },
