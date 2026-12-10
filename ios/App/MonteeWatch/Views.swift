@@ -432,7 +432,8 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 11) {
                 // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure ; 4.151 : 12 → 18 pt, le + touchait encore l'heure sur 41 mm
-                Color.clear.frame(height: 18)
+                // 4.151.1 (Yann, 10/12, photo) : l'espace seulement quand la rangée classement + est en tête ; une carte (jour de match, après-match…) remonte sous l'heure comme avant
+                if vm.parked == nil && c.md == nil && c.day == nil && c.lastM == nil { Color.clear.frame(height: 18) }
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
@@ -462,7 +463,7 @@ struct HomeView: View {
                             // 3.32 : comme sur l'iPhone : Victoires et Niveau = une page, Forme = une fiche par le bas
                             NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: WTheme.rings(c.th).v, num: r.win) }.buttonStyle(.plain)
                             Button { forme = true } label: { RingPill(value: Double(r.form) / 100, text: "\(r.form)%", label: "Forme", color: WTheme.forme(c.th), num: r.form, delay: 0.09) }.buttonStyle(.plain)
-                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: WTheme.rings(c.th).n, delay: 0.18) }.buttonStyle(.plain)
+                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.hasLvl == false ? r.lvl : (r.cur ?? r.lvl), label: r.lvlLabel, color: WTheme.rings(c.th).n, delay: 0.18) }.buttonStyle(.plain)
                         } else {
                             NavigationLink { MonteeDetail() } label: { RingPill(value: Double(c.pct ?? 0) / 100, text: "\(c.pct ?? 0)%", label: "Montée", color: .balle, num: c.pct ?? 0) }.buttonStyle(.plain)
                             NavigationLink { FormeDetail() } label: {

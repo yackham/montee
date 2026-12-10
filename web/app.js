@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.151.0",
+    VERSION: "4.151.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -18086,7 +18086,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var groups = [["Mieux classé", function (o) { return o > cur; }], ["Même classement", function (o) { return o === cur; }], ["Moins bien classé", function (o) { return o < cur; }]].map(function (g) {
       var ms = w12.filter(function (m) { var o = E.idx(m.oppRank); return o != null && g[1](o); }); return { k: g[0], v: ms.filter(function (m) { return m.result === "V"; }).length, n: ms.length };
     }).filter(function (g) { return g.n; });
-    return { win: Math.round(pv * 100), form: Math.round(pf * 100), lvl: lvl != null ? lab(lvl) : null, lvlPct: lvl != null ? Math.max(.08, Math.min(1, .5 + (lvl - cur) * .25)) : nv / w12.length, n: w12.length,
+    return { win: Math.round(pv * 100), form: Math.round(pf * 100), lvl: lvl != null ? lab(lvl) : null, lvlPct: lvl != null ? (f.mean != null ? Math.max(.04, Math.min(1, f.mean - cur)) : .04) : nv / w12.length, /* 4.151.1 (Yann, 10/12) : même remplissage que l'anneau Niveau de l'accueil (courbesRings), la montre affichait un autre calcul */ n: w12.length,
       v: nv, d: w12.length - nv, groups: groups, say: say, cur: lab(cur), lvlN: f && f.n ? f.n : w12.length };
   }
   // 4.116 (4.117, audit B4, Yann OK 8/12) : la phrase des anneaux, une seule fonction pour l'accueil et Courbes.
