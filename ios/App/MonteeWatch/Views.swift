@@ -2132,9 +2132,9 @@ struct Segmented: View {
     }
     func seg(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Text(t).font(.fig(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary)
+            Text(t).font(.fig(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary) // 4.151 (Yann, 10/12) : le choix à l'accent du thème, plus en blanc
                 .frame(maxWidth: .infinity, minHeight: 32)
-                .background(Capsule().fill(on ? Color.white : .clear))
+                .background(Capsule().fill(on ? Color.balle : .clear))
         }.buttonStyle(.plain)
     }
 }
