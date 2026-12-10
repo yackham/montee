@@ -9657,6 +9657,14 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 @keyframes wuBo { 0%, 40% { opacity: 0; transform: translateX(-8px); } 60% { opacity: .6; } 100% { opacity: 0; transform: translateX(10px); } }
 @media (prefers-reduced-motion: reduce) { .wu-ace *, .wu-ace svg { animation: none !important; } }
 
+/* 4.152.1 (Yann, 10/12) : la sortie du classement disparaissait dans la frise de la poule : le pointillé passait SOUS les cases
+   (un adversaire qui ne change pas de classement = une seule case sur toute la frise) et le trait en bordure pointillée sortait à peine sur iPhone.
+   Pointillé dessiné en dégradé (même rendu partout), au-dessus des cases, un ton plus marqué. */
+.fq-rel { border-left: 0; width: 2px; margin-left: -1px; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 45%, transparent) 0 4px, transparent 4px 8px); }
+.fq-s > * { position: relative; z-index: 2; }   /* le texte de la case reste au-dessus du pointillé */
+.fq-rel2 { border-left: 0; width: 2px; height: 12px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent) 0 3px, transparent 3px 6px); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
