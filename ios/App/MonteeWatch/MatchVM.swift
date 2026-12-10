@@ -101,9 +101,10 @@ struct WarmUp: Codable {
 
 /// 3.55 : les 4 étapes de l'échauffement guidé (mêmes durées que l'iPhone), en secondes
 let WARM_STEPS: [(t: String, s: String, d: Int)] = [
-    ("Corps", "Footing, pas chassés, montées de genoux.", 180),
-    ("Mini-tennis", "Au filet : toucher, sans forcer.", 120),
-    ("Services", "5 en 1re, 5 en 2de. Vise 70 % de 1res.", 120),
+    // 4.151.3 (Yann, 10/12) : seul, avant l'échauffement avec l'adversaire (mêmes étapes que l'iPhone, WARM)
+    ("Cardio", "Footing léger, pas chassés, genoux.", 120),
+    ("Mobilité", "Épaules, hanches, chevilles, buste.", 120),
+    ("Shadow", "Sans balle, petits pas. Puis 3 sprints.", 180),
     ("Ta phrase", "Puis 3 respirations lentes.", 60)
 ]
 /// Étape en cours (WARM_STEPS.count = terminé) et secondes restantes dans l'étape

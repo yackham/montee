@@ -18512,7 +18512,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   var DET = {
     // 3.55 : échauffement guidé (les étapes, l'envoi à la montre, la version iPhone)
-    warm: function (id) { var pl = planOf(id); if (!pl) return null; return { title: "Échauffement guidé", sub: "8 minutes, une vibration à chaque étape. Rien à regarder pendant l'effort.", body: warmSheetBody(pl, false) + '<span class="small">La phrase vient de ton plan de jeu contre ' + esc(pl.name || "cet adversaire") + ".</span>" }; },
+    warm: function (id) { var pl = planOf(id); if (!pl) return null; return { title: "Échauffement guidé", sub: "8 minutes seul, avant l'échauffement avec ton adversaire. Une vibration à chaque étape.", body: warmSheetBody(pl, false) + '<span class="small">La phrase vient de ton plan de jeu contre ' + esc(pl.name || "cet adversaire") + ".</span>" }; },
     warmFree: function (id) {
       var pl = planOf(id); if (!pl) return null; var w = S.watchSt || {};
       return { title: "Échauffement guidé · Montée+", sub: w.installed ? "Ton match montre offert du mois comprend l'échauffement. Avec Montée+, à chaque match." : "Avec Montée+, à chaque match, sur ta montre ou ton iPhone.", body: warmSheetBody(pl, false) +
@@ -19019,7 +19019,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
   }
   // 3.55 (Yann, nouveautés 19/11) : échauffement guidé, 8 min en 4 étapes, sur la montre (ou l'iPhone)
-  var WARM = [["Corps", 180, "Footing, pas chassés, montées de genoux. Le cardio monte doucement."], ["Mini-tennis", 120, "Au filet avec l'adversaire : toucher, sans forcer."], ["Services", 120, "5 en 1re, 5 en 2de. Vise 70 % de 1res."], ["Ta phrase", 60, ""]];
+  // 4.151.3 (Yann, 10/12) : un échauffement SEUL, pour se mettre en route avant l'échauffement réglementaire avec l'adversaire (plus de mini-tennis ni de services ici)
+  var WARM = [["Cardio", 120, "Footing léger, pas chassés, montées de genoux. Le cœur monte doucement."], ["Mobilité", 120, "Épaules, hanches, chevilles : grands cercles, fentes, rotations du buste."], ["Shadow", 180, "Sans balle : coups droits, revers, services, avec les petits pas. Puis 3 sprints courts."], ["Ta phrase", 60, ""]];
   function warmPhrase(pl) { var c = {}; try { c = watchCoach(pl && pl.name); } catch (e) {} return c.plan && c.plan[0] ? c.plan[0].t : "Premier jeu, première balle avec de la marge, et fais-le jouer."; }
   function warmRow(pl) {
     var w = S.watchSt || {};
