@@ -77,6 +77,13 @@ struct WTheme {
         default:         return hex("#86CFA0") // Nuit
         }
     }
+    /// 4.150.2 (Yann, 10/12) : l'anneau Forme à l'accent du thème, sauf quand l'accent se confond avec Victoires (vert) ou Niveau (bleu) : alors le jaune
+    static func forme(_ k: String?) -> Color {
+        switch k ?? "nuit" {
+        case "nuit", "lin", "terre", "indoor", "dur": return .jaune
+        default: return accent(k)
+        }
+    }
     static func of(_ k: String?) -> WTheme {
         switch k ?? "nuit" {
         case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .jaune, a2: 0.10)
@@ -444,7 +451,7 @@ struct HomeView: View {
                         if let r = c.rings {
                             // 3.32 : comme sur l'iPhone : Victoires et Niveau = une page, Forme = une fiche par le bas
                             NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: .gazon, num: r.win) }.buttonStyle(.plain)
-                            Button { forme = true } label: { RingPill(value: Double(r.form) / 100, text: "\(r.form)%", label: "Forme", color: .jaune, num: r.form, delay: 0.09) }.buttonStyle(.plain)
+                            Button { forme = true } label: { RingPill(value: Double(r.form) / 100, text: "\(r.form)%", label: "Forme", color: WTheme.forme(c.th), num: r.form, delay: 0.09) }.buttonStyle(.plain)
                             NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: Color.bleuDur, delay: 0.18) }.buttonStyle(.plain)
                         } else {
                             NavigationLink { MonteeDetail() } label: { RingPill(value: Double(c.pct ?? 0) / 100, text: "\(c.pct ?? 0)%", label: "Montée", color: .balle, num: c.pct ?? 0) }.buttonStyle(.plain)
