@@ -80,7 +80,9 @@ struct WTheme {
     /// 4.150.2 (Yann, 10/12) : l'anneau Forme à l'accent du thème, sauf quand l'accent se confond avec Victoires (vert) ou Niveau (bleu) : alors le jaune
     static func forme(_ k: String?) -> Color {
         switch k ?? "nuit" {
-        case "nuit", "lin", "terre", "indoor", "dur": return .jaune
+        case "lin":   return hex("#D99A12") // 4.151 (Yann, 10/12, planche) : l'or de l'iPhone, pas le jaune
+        case "terre": return hex("#C98A0E")
+        case "nuit", "indoor", "dur": return .jaune
         default: return accent(k)
         }
     }
@@ -421,8 +423,8 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 11) {
-                // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure
-                Color.clear.frame(height: 12)
+                // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure ; 4.151 : 12 → 18 pt, le + touchait encore l'heure sur 41 mm
+                Color.clear.frame(height: 18)
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }

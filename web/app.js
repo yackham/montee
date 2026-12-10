@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.150.2",
+    VERSION: "4.151.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7946,7 +7946,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (function () { var dx = po[0] - cx, dy = po[1] - cy, nn = Math.hypot(dx, dy); return '<line x1="' + (po[0] - dx / nn * 13).toFixed(1) + '" y1="' + (po[1] - dy / nn * 13).toFixed(1) + '" x2="' + (po[0] + dx / nn * 13).toFixed(1) + '" y2="' + (po[1] + dy / nn * 13).toFixed(1) + '" class="rr-off"/>'; })() +
       '<g class="rr-ball"><circle cx="' + pr[0].toFixed(1) + '" cy="' + pr[1].toFixed(1) + '" r="12" fill="#D4E64A" filter="url(#rrgl)" opacity=".7"/><circle cx="' + pr[0].toFixed(1) + '" cy="' + pr[1].toFixed(1) + '" r="9" fill="#D4E64A" stroke="rgba(0,0,0,.28)" stroke-width="1"/>' +
       '<path d="M' + (pr[0] - 8).toFixed(1) + " " + (pr[1] - 3).toFixed(1) + " q8 2 6 11 M" + (pr[0] + 3).toFixed(1) + " " + (pr[1] - 8).toFixed(1) + ' q-1 8 6 7" stroke="#F4F7E1" stroke-width="1.4" fill="none"/></g>' + lb + "</svg>";
-    return '<button class="rr ' + (up ? "up" : "dn") + '" data-a="sheet" data-k="rrWhy" data-lv="' + (mag >= 0.8 ? tgt : cur) + '" aria-label="Classement réel : ' + esc(lab(cur)) + " " + fx(d) + '"><span class="rr-i">ⓘ</span><span class="rr-k">Classement réel</span>' +
+    return '<button class="rr ' + (up ? "up" : "dn") + '" data-a="sheet" data-k="rrWhy" data-lv="' + (mag >= 0.8 ? tgt : cur) + '" aria-label="Classement réel : ' + esc(lab(cur)) + " " + fx(d) + '"><span class="rr-k">Classement réel</span>' +
       '<span class="rr-box"><span class="rr-top"><b class="rr-v">' + esc(lab(cur)) + (mag >= 0.05 ? '<span class="rr-d"><em>' + fx(d) + "</em><small>" + (mag >= 2 ? "échelons" : "échelon") + "</small></span>" : "") + '</b><span class="rr-s">' + esc(say) + "</span>" +
       (dm != null && Math.abs(dm) >= 0.05 ? '<span class="rr-p">' + (dm > 0 ? "▲ " : "▼ ") + fx(dm) + " ce mois ›</span>" : '<span class="rr-p">Stable ce mois ›</span>') + "</span>" + svgS + "</span>" +
       '<span class="rr-f">Fiable à <b>' + rel + " %</b> · " + plural(f.n, "match", "matchs") + " ›</span></button>";
@@ -18188,7 +18188,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var FO = formOf(recentPlayed()), rec = FO.ms, pf = FO.n ? FO.v / FO.n : 0; // 4.109 : winRate / formOf, comme l'accueil
     var f = null; try { f = levelNow(c); } catch (e) {}
     var lvl = f && f.ms ? f.best : null, cur = c.cur < 0 ? 0 : c.cur;
-    var acc = "var(--forme3)"; // 3.36 : la forme a sa propre couleur dans tous les thèmes
+    var acc = "var(--rg-f)"; // 4.151 : couleurs de la montre (avant : --forme3) ; 3.36 : la forme a sa propre couleur dans tous les thèmes
     var cell = function (svg, k, a) { return a.charAt(0) === "!" ? '<button class="cr3-c" data-a="sheet" data-k="' + a.slice(1) + '">' + svg + "<b>" + k + "</b></button>" : '<a class="cr3-c" href="#/' + a + '">' + svg + "<b>" + k + "</b></a>"; };
     // Une phrase tirée des 3 anneaux : niveau joué vs classement, puis forme vs saison
     var up = pf > pv + .1, dn = pf < pv - .1, say;
@@ -18198,10 +18198,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.3 : le projecteur de l'arrivée se pose sur l'anneau qui porte la bonne nouvelle (même calcul que la phrase)
     var spot = lvl != null && lvl > cur ? 2 : up ? 1 : -1;
     return '<div class="card cr3' + (go ? " cr3-go" : "") + '"' + (spot >= 0 ? ' data-spot="' + spot + '" data-say="' + esc(spot === 2 && /^Tu joues au niveau/.test(say) ? "Regarde ton anneau Niveau : tu joues " + lab(lvl) + " !" : say) + '"' : "") + '><div class="cr3-row">' +
-      cell(ring3(pv, "var(--gazon)", 84, 9, Math.round(pv * 100) + "%"), "Victoires", "victoires") +
+      cell(ring3(pv, "var(--rg-v)", 84, 9, Math.round(pv * 100) + "%"), "Victoires", "victoires") +
       cell(ring3(pf, acc, 84, 9, Math.round(pf * 100) + "%"), "Forme", "!forme") +
-      (f && f.wait ? cell(ring3(.04, "var(--bleu3)", 84, 9, lab(cur)), '<span class="op-wait"><span class="rally-l" aria-hidden="true"><i></i></span>Niveau</span>', "!rrWhy") /* 4.2.3 : 1re lecture des niveaux de tes adversaires en cours */
-      : lvl != null ? cell(ring3(f.mean != null ? Math.max(.04, Math.min(1, f.mean - cur)) : .04, "var(--bleu3)", 84, 9, lab(cur)), "Niveau", "!rrWhy") /* 3.84 (Yann) : ton classement au centre, l'anneau se remplit à mesure que ton niveau joué approche l'échelon du dessus */ /* 3.84 (Yann) : « Niveau » comme sur la montre ; « Classement réel » = l'officiel, dans Courbes */ : cell(ring3(nv / Math.max(1, w12.length), "var(--bleu3)", 84, 9, String(w12.length)), "Matchs", "victoires")) +
+      (f && f.wait ? cell(ring3(.04, "var(--rg-n)", 84, 9, lab(cur)), '<span class="op-wait"><span class="rally-l" aria-hidden="true"><i></i></span>Niveau</span>', "!rrWhy") /* 4.2.3 : 1re lecture des niveaux de tes adversaires en cours */
+      : lvl != null ? cell(ring3(f.mean != null ? Math.max(.04, Math.min(1, f.mean - cur)) : .04, "var(--rg-n)", 84, 9, lab(cur)), "Niveau", "!rrWhy") /* 3.84 (Yann) : ton classement au centre, l'anneau se remplit à mesure que ton niveau joué approche l'échelon du dessus */ /* 3.84 (Yann) : « Niveau » comme sur la montre ; « Classement réel » = l'officiel, dans Courbes */ : cell(ring3(nv / Math.max(1, w12.length), "var(--rg-n)", 84, 9, String(w12.length)), "Matchs", "victoires")) +
       "</div>" + (function () {
         var P = null; try { P = pointDuJour(c); } catch (e) {}
         if (!P) return '<div class="cr3-say' + (say.length <= 46 ? " c" : "") + '">' + esc(say) + "</div>";

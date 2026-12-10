@@ -9585,6 +9585,15 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 :root:root:root:root { --balle: var(--act); --on-balle: var(--on-act); --balle-soft: color-mix(in srgb, var(--act) 16%, var(--card)); }
 .rk-tag::before { background: var(--jaune); }
 
+/* 4.151.0 (Yann, 10/12, planche validée) : les 3 anneaux de l'accueil = les couleurs de la montre. Victoires vert, Niveau bleu,
+   Forme à l'accent du thème sauf quand il se confond avec le vert ou le bleu (jaune). Cartes claires : même teinte, un ton plus foncé. */
+:root { --rg-v: #2E9A5E; --rg-f: #D99A12; --rg-n: #3F66D6; }
+:root[data-theme="terre"] { --rg-v: #1E8A55; --rg-f: #C98A0E; }
+:root[data-theme="gazon"] { --rg-f: #7B4FC0; }
+:root[data-skin="retro"] { --rg-v: #2E8A5E; --rg-f: #C2475C; }
+:root[data-theme="nuit"] { --rg-v: #6FC28F; --rg-f: #D4E64A; --rg-n: #8DB4FF; }
+:root[data-skin="moquette"] { --rg-f: #E9C46A; } :root[data-skin="nocturne"] { --rg-f: #FFD27A; }
+:root[data-skin="vert"] { --rg-f: #C6E553; } :root[data-skin="crep"] { --rg-f: #FFB45C; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
