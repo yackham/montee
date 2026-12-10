@@ -21,7 +21,11 @@ extension Font {
 }
 
 extension Color {
-    static let balle = Color(red: 0.831, green: 0.902, blue: 0.290)
+    /// 4.150 : la vraie balle (classement, lueur du fond) garde son jaune
+    static let jaune = Color(red: 0.831, green: 0.902, blue: 0.290)
+    /// 4.150 (Yann, 10/12 : l'accent du thème partout, montre comprise) : « balle » = l'accent du thème de l'iPhone,
+    /// version lisible sur le fond toujours sombre de la montre (texte noir dessus)
+    static var balle: Color { WTheme.accent(PhoneLink.shared.ctx.th) }
     static let gazon = Color(red: 0.435, green: 0.761, blue: 0.561)
     static let terre = Color(red: 0.910, green: 0.541, blue: 0.369)
     /// 4.2.6 : bleu « dur » du code couleur (niveau, dates, chances), comme l'iPhone en Nuit
@@ -57,19 +61,35 @@ struct PrimaryStyle: ButtonStyle {
 struct WTheme {
     let top: Color, bottom: Color, g1: Color, a1: Double, g2: Color, a2: Double
     static func hex(_ h: String) -> Color { Color(hexStr: h) ?? .black }
+    /// Accent par thème (même famille que --act sur l'iPhone) ; les thèmes clairs prennent une teinte claire, lisible sur fond sombre
+    static func accent(_ k: String?) -> Color {
+        switch k ?? "nuit" {
+        case "lin":      return hex("#86CFA0")
+        case "terre":    return hex("#7FD1A4")
+        case "gazon":    return hex("#C3A6EE")
+        case "retro":    return hex("#F0A3AE")
+        case "dur":      return hex("#9CCBFF")
+        case "indoor":   return hex("#5FD3A8")
+        case "moquette": return hex("#E9C46A")
+        case "nocturne": return hex("#FFD27A")
+        case "vert":     return hex("#C6E553")
+        case "crep":     return hex("#FFB45C")
+        default:         return hex("#86CFA0") // Nuit
+        }
+    }
     static func of(_ k: String?) -> WTheme {
         switch k ?? "nuit" {
-        case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .balle, a2: 0.10)
+        case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .jaune, a2: 0.10)
         case "terre":    return WTheme(top: hex("#2B1710"), bottom: hex("#0C0705"), g1: hex("#D6683A"), a1: 0.62, g2: hex("#963E1E"), a2: 0.46)
         case "gazon":    return WTheme(top: hex("#0F2318"), bottom: hex("#040A06"), g1: hex("#2F8F57"), a1: 0.60, g2: hex("#145A34"), a2: 0.50)
         case "dur":      return WTheme(top: hex("#0E1A2C"), bottom: hex("#04070C"), g1: hex("#3D63C9"), a1: 0.60, g2: hex("#187080"), a2: 0.45)
-        case "indoor":   return WTheme(top: hex("#0A1736"), bottom: hex("#03060F"), g1: hex("#2B56B0"), a1: 0.60, g2: .balle, a2: 0.12)
+        case "indoor":   return WTheme(top: hex("#0A1736"), bottom: hex("#03060F"), g1: hex("#2B56B0"), a1: 0.60, g2: .jaune, a2: 0.12)
         case "nocturne": return WTheme(top: hex("#0A0E26"), bottom: hex("#020309"), g1: hex("#2A3380"), a1: 0.62, g2: hex("#E9F06A"), a2: 0.12)
         case "retro":    return WTheme(top: hex("#1E1214"), bottom: hex("#090506"), g1: hex("#7B1E2C"), a1: 0.62, g2: hex("#F1E7D2"), a2: 0.12)
-        case "vert":     return WTheme(top: hex("#0D2218"), bottom: hex("#030A06"), g1: hex("#1F5C3F"), a1: 0.65, g2: .balle, a2: 0.14)
+        case "vert":     return WTheme(top: hex("#0D2218"), bottom: hex("#030A06"), g1: hex("#1F5C3F"), a1: 0.65, g2: .jaune, a2: 0.14)
         case "crep":     return WTheme(top: hex("#14182E"), bottom: hex("#05060D"), g1: hex("#3A4380"), a1: 0.60, g2: .terre, a2: 0.22)
-        case "moquette": return WTheme(top: hex("#2A0E0C"), bottom: hex("#0A0303"), g1: hex("#7A2620"), a1: 0.62, g2: .balle, a2: 0.12)
-        default:         return WTheme(top: hex("#1C1E24"), bottom: hex("#08090B"), g1: .balle, a1: 0.22, g2: .gazon, a2: 0.16) // Nuit
+        case "moquette": return WTheme(top: hex("#2A0E0C"), bottom: hex("#0A0303"), g1: hex("#7A2620"), a1: 0.62, g2: .jaune, a2: 0.12)
+        default:         return WTheme(top: hex("#1C1E24"), bottom: hex("#08090B"), g1: .jaune, a1: 0.22, g2: .gazon, a2: 0.16) // Nuit
         }
     }
 }
@@ -404,7 +424,7 @@ struct HomeView: View {
                 // 3.30 : classement visé, et en face le + pour lancer un match ou un entraînement
                 HStack(spacing: 6) {
                     HStack(spacing: 5) {
-                        if !c.rank.isEmpty { Circle().fill(Color.balle).frame(width: 10, height: 10) }
+                        if !c.rank.isEmpty { Circle().fill(Color.jaune).frame(width: 10, height: 10) }
                         Text(c.rank.isEmpty ? "montée" : (c.next.isEmpty ? c.rank : "\(c.rank) → \(c.next)"))
                             .font(.fig(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
                     }
