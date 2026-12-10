@@ -77,13 +77,23 @@ struct WTheme {
         default:         return hex("#86CFA0") // Nuit
         }
     }
-    /// 4.150.2 (Yann, 10/12) : l'anneau Forme à l'accent du thème, sauf quand l'accent se confond avec Victoires (vert) ou Niveau (bleu) : alors le jaune
-    static func forme(_ k: String?) -> Color {
+    /// 4.151.0 (Yann, 10/12, planche « logique Vitre » validée) : Victoires, Forme, Niveau accordés à l'accent du thème, mêmes teintes que l'iPhone (--rg-v/f/n)
+    static func rings(_ k: String?) -> (v: Color, f: Color, n: Color) {
         switch k ?? "nuit" {
-        case "nuit", "lin", "terre", "indoor", "dur": return .jaune
-        default: return accent(k)
+        case "lin": return (hex("#8BCE9B"), hex("#E6CB34"), hex("#7BC5F4"))
+        case "terre": return (hex("#88D09B"), hex("#E5CB34"), hex("#79C6F7"))
+        case "gazon": return (hex("#5ECCB9"), hex("#FEBB77"), hex("#98B4FA"))
+        case "retro": return (hex("#B1C67D"), hex("#F0A3AE"), hex("#AFB5FB"))
+        case "dur": return (hex("#7FDCBD"), hex("#CDD547"), hex("#A3C9FE"))
+        case "indoor": return (hex("#77D194"), hex("#E4CC35"), hex("#6CC4FE"))
+        case "moquette": return (hex("#A4DB8F"), hex("#E9C46A"), hex("#6DD8FE"))
+        case "nocturne": return (hex("#B5EB9D"), hex("#FFD27A"), hex("#9FE5FF"))
+        case "vert": return (hex("#94EE94"), hex("#F9D140"), hex("#A2DFFD"))
+        case "crep": return (hex("#A1D97C"), hex("#FFB45C"), hex("#C6BBFF"))
+        default: return (hex("#8BCE9B"), hex("#E6CB34"), hex("#7BC5F4")) // Nuit
         }
     }
+    static func forme(_ k: String?) -> Color { rings(k).f }
     static func of(_ k: String?) -> WTheme {
         switch k ?? "nuit" {
         case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .jaune, a2: 0.10)
@@ -421,8 +431,8 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 11) {
-                // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure
-                Color.clear.frame(height: 12)
+                // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure ; 4.151 : 12 → 18 pt, le + touchait encore l'heure sur 41 mm
+                Color.clear.frame(height: 18)
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
@@ -450,9 +460,9 @@ struct HomeView: View {
                     HStack(spacing: 2) {
                         if let r = c.rings {
                             // 3.32 : comme sur l'iPhone : Victoires et Niveau = une page, Forme = une fiche par le bas
-                            NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: .gazon, num: r.win) }.buttonStyle(.plain)
+                            NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: WTheme.rings(c.th).v, num: r.win) }.buttonStyle(.plain)
                             Button { forme = true } label: { RingPill(value: Double(r.form) / 100, text: "\(r.form)%", label: "Forme", color: WTheme.forme(c.th), num: r.form, delay: 0.09) }.buttonStyle(.plain)
-                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: Color.bleuDur, delay: 0.18) }.buttonStyle(.plain)
+                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: WTheme.rings(c.th).n, delay: 0.18) }.buttonStyle(.plain)
                         } else {
                             NavigationLink { MonteeDetail() } label: { RingPill(value: Double(c.pct ?? 0) / 100, text: "\(c.pct ?? 0)%", label: "Montée", color: .balle, num: c.pct ?? 0) }.buttonStyle(.plain)
                             NavigationLink { FormeDetail() } label: {
@@ -2128,9 +2138,9 @@ struct Segmented: View {
     }
     func seg(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Text(t).font(.fig(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary)
+            Text(t).font(.fig(size: 13, weight: .heavy)).foregroundColor(on ? .black : .secondary) // 4.151 (Yann, 10/12) : le choix à l'accent du thème, plus en blanc
                 .frame(maxWidth: .infinity, minHeight: 32)
-                .background(Capsule().fill(on ? Color.white : .clear))
+                .background(Capsule().fill(on ? Color.balle : .clear))
         }.buttonStyle(.plain)
     }
 }
