@@ -432,7 +432,8 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 11) {
                 // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure ; 4.151 : 12 → 18 pt, le + touchait encore l'heure sur 41 mm
-                Color.clear.frame(height: 18)
+                // 4.151.1 (Yann, 10/12, photo) : l'espace seulement quand la rangée classement + est en tête ; une carte (jour de match, après-match…) remonte sous l'heure comme avant
+                if vm.parked == nil && c.md == nil && c.day == nil && c.lastM == nil { Color.clear.frame(height: 18) }
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
