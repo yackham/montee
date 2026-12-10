@@ -1624,7 +1624,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 :root[data-skin="nocturne"] body.glow::before { background: none; }
 :root[data-skin="nocturne"] .card.hero { background-image: linear-gradient(160deg, rgba(233,240,106,.14), rgba(255,255,255,.03) 55%); }
 :root[data-skin="nocturne"] .gauge > span { box-shadow: 0 0 12px rgba(244,247,168,.55); }
-:root[data-skin="nocturne"] .tabbar .plus { box-shadow: 0 0 0 4px var(--card), 0 0 22px rgba(233,240,106,.5); }
+:root[data-skin="nocturne"] .tabbar .plus { box-shadow: 0 0 0 4px var(--card), 0 0 22px color-mix(in srgb, var(--act) 50%, transparent); }
 :root[data-skin="nocturne"] .card:not(.hero) { box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
 /* Rétro : titres à empattements, rayures de poignet éponge */
 :root[data-skin="retro"] :is(.topbar .title > span:last-child, .card.hero .big, h1, .sup-hero b, .cm-title) { font-family: "MonteeSerif", Georgia, serif; font-weight: 800; letter-spacing: -.01em; }
@@ -9581,9 +9581,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 :root:not([data-theme]) .acd-btn, :root[data-theme="lin"] .acd-btn { background: color-mix(in srgb, var(--acc-ink) 26%, var(--card)) !important; color: color-mix(in srgb, var(--acc-ink) 80%, #000) !important; }
 /* 4.149.0 (Yann, 10/12 : « pk la couleur d'accentuation se fout pas partout, même dans la conversation ? ») :
    l'accent du thème (--act) partout où l'app mettait sa couleur « balle » : bulles de la conversation, puces choisies, rails, barres, liens…
-   La vraie balle (--jaune, la couleur balle d'avant de chaque thème) reste sur ce qui EST une balle : le classement, le bouton +, le match en direct. */
+   La vraie balle (--jaune, la couleur balle d'avant de chaque thème) reste sur ce qui EST une balle : le classement, le match en direct. Le + suit l'accent (Yann, 10/12 13 h 38). */
 :root:root:root:root { --balle: var(--act); --on-balle: var(--on-act); --balle-soft: color-mix(in srgb, var(--act) 16%, var(--card)); }
-.plus { background: var(--jaune); color: var(--on-jaune); }
 .rk-tag::before { background: var(--jaune); }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
