@@ -9585,15 +9585,21 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 :root:root:root:root { --balle: var(--act); --on-balle: var(--on-act); --balle-soft: color-mix(in srgb, var(--act) 16%, var(--card)); }
 .rk-tag::before { background: var(--jaune); }
 
-/* 4.151.0 (Yann, 10/12, planche validée) : les 3 anneaux de l'accueil = les couleurs de la montre. Victoires vert, Niveau bleu,
-   Forme à l'accent du thème sauf quand il se confond avec le vert ou le bleu (jaune). Cartes claires : même teinte, un ton plus foncé. */
-:root { --rg-v: #2E9A5E; --rg-f: #D99A12; --rg-n: #3F66D6; }
-:root[data-theme="terre"] { --rg-v: #1E8A55; --rg-f: #C98A0E; }
-:root[data-theme="gazon"] { --rg-v: #006633; --rg-f: #E09A1A; --rg-n: #4C6FD9; } /* Yann : Gazon garde ses couleurs d'avant, montre comprise */
-:root[data-skin="retro"] { --rg-v: #2E8A5E; --rg-f: #A83A55; } /* Yann : lie-de-vin, pas rose */
-:root[data-theme="nuit"] { --rg-v: #6FC28F; --rg-f: #D4E64A; --rg-n: #8DB4FF; }
-:root[data-skin="moquette"] { --rg-f: #E9C46A; } :root[data-skin="nocturne"] { --rg-f: #FFD27A; }
-:root[data-skin="vert"] { --rg-f: #C6E553; } :root[data-skin="crep"] { --rg-f: #FFB45C; }
+/* 4.151.0 (Yann, 10/12, planche « logique Vitre » validée) : les 3 anneaux de l'accueil, mêmes teintes que la montre (WTheme.rings).
+   L'accent mène : Victoires (vert) et Niveau (bleu) prennent sa clarté et son intensité, teinte tirée vers la sienne ; Forme = l'accent
+   s'il ne ressemble ni au vert ni au bleu, sinon un or accordé. Cartes claires (Lin, Terre, Gazon, Rétro) : même trio en ton foncé.
+   Générateur : /mnt/project-files/anneaux-harmonises/vitre/pal.js */
+:root { --rg-v: #418253; --rg-f: #C4AB12; --rg-n: #2D79A5; }
+:root[data-theme="terre"] { --rg-v: #3C8352; --rg-f: #C3AB12; --rg-n: #2979A7; }
+:root[data-theme="gazon"] { --rg-v: #008474; --rg-f: #DC9B57; --rg-n: #566FAF; }
+:root[data-skin="retro"] { --rg-v: #687A33; --rg-f: #9F5A65; --rg-n: #676AAA; }
+:root[data-theme="nuit"] { --rg-v: #8BCE9B; --rg-f: #E6CB34; --rg-n: #7BC5F4; }
+:root[data-skin="dur"] { --rg-v: #7FDCBD; --rg-f: #CDD547; --rg-n: #A3C9FE; }
+:root[data-skin="indoor"] { --rg-v: #77D194; --rg-f: #E4CC35; --rg-n: #6CC4FE; }
+:root[data-skin="moquette"] { --rg-v: #A4DB8F; --rg-f: #E9C46A; --rg-n: #6DD8FE; }
+:root[data-skin="nocturne"] { --rg-v: #B5EB9D; --rg-f: #FFD27A; --rg-n: #9FE5FF; }
+:root[data-skin="vert"] { --rg-v: #94EE94; --rg-f: #F9D140; --rg-n: #A2DFFD; }
+:root[data-skin="crep"] { --rg-v: #A1D97C; --rg-f: #FFB45C; --rg-n: #C6BBFF; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

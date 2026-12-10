@@ -77,17 +77,23 @@ struct WTheme {
         default:         return hex("#86CFA0") // Nuit
         }
     }
-    /// 4.150.2 (Yann, 10/12) : l'anneau Forme à l'accent du thème, sauf quand l'accent se confond avec Victoires (vert) ou Niveau (bleu) : alors le jaune
-    static func forme(_ k: String?) -> Color {
+    /// 4.151.0 (Yann, 10/12, planche « logique Vitre » validée) : Victoires, Forme, Niveau accordés à l'accent du thème, mêmes teintes que l'iPhone (--rg-v/f/n)
+    static func rings(_ k: String?) -> (v: Color, f: Color, n: Color) {
         switch k ?? "nuit" {
-        case "lin":   return hex("#D99A12") // 4.151 (Yann, 10/12, planche) : l'or de l'iPhone, pas le jaune
-        case "terre": return hex("#C98A0E")
-        case "gazon": return hex("#E09A1A") // Yann : l'orange de l'iPhone Gazon
-        case "retro": return hex("#A83A55") // Yann : lie-de-vin, pas rose
-        case "nuit", "indoor", "dur": return .jaune
-        default: return accent(k)
+        case "lin": return (hex("#8BCE9B"), hex("#E6CB34"), hex("#7BC5F4"))
+        case "terre": return (hex("#88D09B"), hex("#E5CB34"), hex("#79C6F7"))
+        case "gazon": return (hex("#5ECCB9"), hex("#FEBB77"), hex("#98B4FA"))
+        case "retro": return (hex("#B1C67D"), hex("#F0A3AE"), hex("#AFB5FB"))
+        case "dur": return (hex("#7FDCBD"), hex("#CDD547"), hex("#A3C9FE"))
+        case "indoor": return (hex("#77D194"), hex("#E4CC35"), hex("#6CC4FE"))
+        case "moquette": return (hex("#A4DB8F"), hex("#E9C46A"), hex("#6DD8FE"))
+        case "nocturne": return (hex("#B5EB9D"), hex("#FFD27A"), hex("#9FE5FF"))
+        case "vert": return (hex("#94EE94"), hex("#F9D140"), hex("#A2DFFD"))
+        case "crep": return (hex("#A1D97C"), hex("#FFB45C"), hex("#C6BBFF"))
+        default: return (hex("#8BCE9B"), hex("#E6CB34"), hex("#7BC5F4")) // Nuit
         }
     }
+    static func forme(_ k: String?) -> Color { rings(k).f }
     static func of(_ k: String?) -> WTheme {
         switch k ?? "nuit" {
         case "lin":      return WTheme(top: hex("#22201C"), bottom: hex("#0A0908"), g1: hex("#E9DCC4"), a1: 0.20, g2: .jaune, a2: 0.10)
@@ -454,9 +460,9 @@ struct HomeView: View {
                     HStack(spacing: 2) {
                         if let r = c.rings {
                             // 3.32 : comme sur l'iPhone : Victoires et Niveau = une page, Forme = une fiche par le bas
-                            NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: .gazon, num: r.win) }.buttonStyle(.plain)
+                            NavigationLink { VictoiresDetail() } label: { RingPill(value: Double(r.win) / 100, text: "\(r.win)%", label: "Victoires", color: WTheme.rings(c.th).v, num: r.win) }.buttonStyle(.plain)
                             Button { forme = true } label: { RingPill(value: Double(r.form) / 100, text: "\(r.form)%", label: "Forme", color: WTheme.forme(c.th), num: r.form, delay: 0.09) }.buttonStyle(.plain)
-                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: Color.bleuDur, delay: 0.18) }.buttonStyle(.plain)
+                            NavigationLink { if r.hasLvl == false { VictoiresDetail() } else { NiveauDetail() } } label: { RingPill(value: Double(r.lvlPct) / 100, text: r.lvl, label: r.lvlLabel, color: WTheme.rings(c.th).n, delay: 0.18) }.buttonStyle(.plain)
                         } else {
                             NavigationLink { MonteeDetail() } label: { RingPill(value: Double(c.pct ?? 0) / 100, text: "\(c.pct ?? 0)%", label: "Montée", color: .balle, num: c.pct ?? 0) }.buttonStyle(.plain)
                             NavigationLink { FormeDetail() } label: {
