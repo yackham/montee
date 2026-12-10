@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.151.3",
+    VERSION: "4.152.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13242,6 +13242,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI.coPlayed = UI.coPlayed || {};
     try { aceOnce(root); } catch (e) {}
     try { cxbAce(); } catch (e) {}
+    try { warmAce(); } catch (e) {}
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
       var sz = +el.getAttribute("data-s") || (el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50), b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
@@ -19034,13 +19035,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = Math.floor((Date.now() - W.t0) / 1000), acc = 0, k = 0;
     while (k < WARM.length && s >= acc + WARM[k][1]) { acc += WARM[k][1]; k++; }
     if (k !== W.k) { W.k = k; haptic(k >= WARM.length ? "success" : "medium"); if (navigator.vibrate) try { navigator.vibrate(200); } catch (e) {} render(); return; }
-    var el = document.getElementById("wu-clock"); if (el && k < WARM.length) { var r = acc + WARM[k][1] - s; el.textContent = Math.floor(r / 60) + ":" + ("0" + (r % 60)).slice(-2); }
+    var el = document.getElementById("wu-clock"); if (el && k < WARM.length) { var r = acc + WARM[k][1] - s; el.textContent = Math.floor(r / 60) + ":" + ("0" + (r % 60)).slice(-2); var br = document.getElementById("wu-bar"); if (br) br.style.width = Math.round(100 - r / WARM[k][1] * 100) + "%"; }
+  }
+  // 4.152.0 (Yann, 10/12, vidéo validée) : Ace montre l'exo de l'étape en cours (trottine, moulinets, frappe dans le vide, respire les yeux fermés)
+  var WARM_K = ["cardio", "mob", "shadow", "phrase"];
+  var WARM_ACC = {
+    cardio: '<g class="lg"><g class="l1"><path d="M84 192 L76 214" class="wu-lb"/><ellipse cx="70" cy="216" rx="15" ry="8" class="wu-sh"/></g><g class="l2"><path d="M116 192 L124 214" class="wu-lb"/><ellipse cx="130" cy="216" rx="15" ry="8" class="wu-sh"/></g></g>' +
+      '<g class="spd wu-fx"><line x1="-10" y1="96" x2="8" y2="96"/><line x1="-22" y1="122" x2="6" y2="122"/><line x1="-10" y1="148" x2="8" y2="148"/></g><path d="M176 66 q9 15 0 22 q-9 -7 0 -22z" fill="#8FD3FF"/>',
+    mob: '<g class="a1"><path d="M24 118 L-6 96" class="wu-lb"/><circle cx="-8" cy="94" r="8" class="wu-hd"/></g><g class="a2"><path d="M176 118 L206 96" class="wu-lb"/><circle cx="208" cy="94" r="8" class="wu-hd"/></g>' +
+      '<g class="wu-fx"><path d="M-30 112 a26 26 0 1 1 18 -40"/><path d="M230 112 a26 26 0 1 0 -18 -40"/></g>',
+    shadow: '<g class="rq"><path d="M170 132 L206 96" class="wu-lb"/><g transform="rotate(-40 222 72)"><rect x="216" y="86" width="12" height="36" rx="5" class="wu-hd"/><ellipse cx="222" cy="58" rx="24" ry="32" fill="#fff" fill-opacity=".1" stroke="#2D6CDF" stroke-width="8"/><g stroke="#9DB7E8" stroke-width="2"><line x1="204" y1="48" x2="240" y2="48"/><line x1="200" y1="62" x2="244" y2="62"/><line x1="204" y1="76" x2="240" y2="76"/><line x1="212" y1="32" x2="212" y2="86"/><line x1="222" y1="28" x2="222" y2="90"/><line x1="232" y1="32" x2="232" y2="86"/></g></g></g>' +
+      '<path class="wu-fx" d="M150 14 Q240 -6 256 120" stroke-dasharray="2 14"/>',
+    phrase: '<g class="br wu-fx"><path d="M150 150 q14 -8 26 0 q12 8 24 0"/><path d="M156 172 q12 -6 22 0 q10 6 20 0"/></g>'
+  };
+  function warmAce() {
+    document.querySelectorAll(".wu-ace[data-k]").forEach(function (el) {
+      if ((el._w && el._w.parentNode === el) || !window.Balle) return; el.textContent = "";
+      var k = el.getAttribute("data-k"), w = Balle.make(96), s = w.querySelector("svg"); if (!s) return;
+      s.setAttribute("viewBox", "-36 -24 280 260");
+      var g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.innerHTML = WARM_ACC[k] || ""; s.appendChild(g);
+      if (k === "phrase") { // yeux fermés, il respire
+        s.querySelectorAll(".e1,.e2,.h1,.h2,.k1,.k2").forEach(function (e) { e.style.opacity = 0; });
+        var c = document.createElementNS("http://www.w3.org/2000/svg", "path"); c.setAttribute("d", "M68 108 Q78 116 88 108 M112 108 Q122 116 132 108"); c.setAttribute("class", "wu-eye");
+        (s.querySelector(".face") || s).appendChild(c);
+      }
+      el.appendChild(w); el._w = w;
+    });
   }
   function warmSheetBody(pl, live) {
     var W = UI.warm, k = live && W ? W.k : -1, ph = warmPhrase(pl);
-    return '<div class="wu-steps">' + WARM.map(function (x, i) {
+    // 4.152.0 (Yann, 10/12, vidéo validée) : en direct = une timeline (fil, étapes cochées), barre en 4 morceaux, Ace qui montre l'exo + grand chrono
+    var top = k < 0 ? "" : '<div class="wu-top" aria-hidden="true">' + WARM.map(function (x, i) { return "<i" + (i < k ? ' class="ok"' : i === k ? ' class="on"' : "") + "></i>"; }).join("") + "</div>";
+    return top + '<div class="wu-steps' + (k < 0 ? "" : " wu-tl") + '">' + WARM.map(function (x, i) {
       var st = k < 0 ? "" : i < k ? " ok" : i === k ? " on" : " off";
-      return '<div class="wu-st' + st + '"><i></i><span class="grow"><b>' + esc(x[0]) + " · " + (x[1] / 60) + " min</b><span class=\"small\">" + esc(i === 3 ? (ciToday() && ciToday().st >= 50 ? "3 respirations lentes, puis « " + ph + " »" : "« " + ph + " » Puis 3 respirations lentes.") : x[2]) + "</span></span>" + (i === k ? '<em id="wu-clock"></em>' : "") + "</div>";
+      var lv = i === k ? '<div class="wu-live"><span class="wu-ace k-' + WARM_K[i] + '" data-k="' + WARM_K[i] + '" aria-hidden="true"></span><span class="wu-tm"><b id="wu-clock" class="wu-c"></b><span>reste sur l\'étape</span><span class="wu-bar"><i id="wu-bar"></i></span></span></div>' : "";
+      return '<div class="wu-st' + st + '"><i></i><span class="grow"><b>' + esc(x[0]) + " · " + (x[1] / 60) + " min</b><span class=\"small\">" + esc(i === 3 ? (ciToday() && ciToday().st >= 50 ? "3 respirations lentes, puis « " + ph + " »" : "« " + ph + " » Puis 3 respirations lentes.") : x[2]) + "</span></span>" + lv + "</div>";
     }).join("") + "</div>";
   }
   function planHomeHtml() {
