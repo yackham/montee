@@ -1635,6 +1635,89 @@ struct WarmupView: View {
     }
 }
 
+/// 4.152.0 (Yann, 10/12, vidéo validée) : Ace qui montre l'exo de l'étape, même dessin que l'iPhone (web/app.js WARM_ACC) :
+/// 0 trottine (jambes, traits de vitesse), 1 moulinets des bras, 2 frappe dans le vide avec sa raquette, 3 respire les yeux fermés
+struct WarmAce: View {
+    let k: Int
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce)) { tl in
+            let t = reduce ? 0.3 : tl.date.timeIntervalSinceReferenceDate
+            Canvas { g, sz in WarmAce.paint(g, sz, k, t) }
+        }
+        .accessibilityHidden(true)
+    }
+
+    static func rot(_ o: CGPoint, _ e: CGPoint, _ deg: Double) -> CGPoint {
+        let a = deg * Double.pi / 180, dx = Double(e.x - o.x), dy = Double(e.y - o.y)
+        return CGPoint(x: Double(o.x) + dx * cos(a) - dy * sin(a), y: Double(o.y) + dx * sin(a) + dy * cos(a))
+    }
+    static func line(_ c: GraphicsContext, _ a: CGPoint, _ b: CGPoint, _ col: Color, _ w: CGFloat) {
+        var p = Path(); p.move(to: a); p.addLine(to: b)
+        c.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: w, lineCap: .round))
+    }
+
+    static func paint(_ g: GraphicsContext, _ sz: CGSize, _ k: Int, _ t: Double) {
+        let s = min(sz.width / 280, sz.height / 260)
+        var c = g
+        c.translateBy(x: (sz.width - 280 * s) / 2, y: (sz.height - 260 * s) / 2)
+        c.scaleBy(x: s, y: s)
+        c.translateBy(x: 36, y: 24)   // repère 200 × 220 du dessin d'Ace (viewBox -36 -24 280 260 sur l'iPhone)
+        let limb = Color.white, fx = Color.white.opacity(0.45)
+        var p = AcePose()
+        switch k {
+        case 0:   // Cardio : il trottine
+            let ph = sin(t * Double.pi / 0.36)
+            p.y = -6 * abs(ph)
+            for (i, o) in [CGPoint(x: 84, y: 192), CGPoint(x: 116, y: 192)].enumerated() {
+                let e = rot(o, CGPoint(x: o.x + (i == 0 ? -8 : 8), y: 214), (i == 0 ? 22 : -22) * ph)
+                var cc = c; cc.translateBy(x: 0, y: CGFloat(p.y))
+                line(cc, o, e, limb, 10)
+                let r = CGRect(x: e.x - 15, y: e.y - 6, width: 30, height: 16)
+                cc.fill(Path(ellipseIn: r), with: .color(.white))
+                cc.stroke(Path(ellipseIn: r), with: .color(Color(white: 0.2)), lineWidth: 3)
+            }
+            let sp = (t / 0.5).truncatingRemainder(dividingBy: 1)
+            for (x0, y0, x1) in [(-10.0, 96.0, 8.0), (-22.0, 122.0, 6.0), (-10.0, 148.0, 8.0)] {
+                let d = 6 - 16 * sp
+                var cs = c; cs.opacity = 1 - sp
+                line(cs, CGPoint(x: x0 + d, y: y0), CGPoint(x: x1 + d, y: y0), fx, 7)
+            }
+        case 1:   // Mobilité : moulinets des bras, le buste tourne
+            let ph = (1 - cos(t * 2 * Double.pi / 1.1)) / 2
+            p.tilt = 7 * sin(t * 2 * Double.pi / 2.2)
+            let a1 = rot(CGPoint(x: 24, y: 118), CGPoint(x: -6, y: 96), 30 - 90 * ph)
+            let a2 = rot(CGPoint(x: 176, y: 118), CGPoint(x: 206, y: 96), -30 + 90 * ph)
+            line(c, CGPoint(x: 24, y: 118), a1, limb, 10)
+            line(c, CGPoint(x: 176, y: 118), a2, limb, 10)
+            c.fill(Path(ellipseIn: CGRect(x: a1.x - 8, y: a1.y - 8, width: 16, height: 16)), with: .color(limb))
+            c.fill(Path(ellipseIn: CGRect(x: a2.x - 8, y: a2.y - 8, width: 16, height: 16)), with: .color(limb))
+        case 2:   // Shadow : il frappe dans le vide
+            let u = (t / 0.9).truncatingRemainder(dividingBy: 1)
+            let sw = u < 0.45 ? AceMoves.eio(u / 0.45) : 1 - AceMoves.eio((u - 0.45) / 0.55)
+            let ang = 30 - 125 * sw
+            p.fx = -5 * sw; p.tilt = -4 * sw
+            let o = CGPoint(x: 170, y: 132), hand = rot(o, CGPoint(x: 206, y: 96), ang)
+            line(c, o, hand, limb, 10)
+            let head = rot(o, CGPoint(x: 226, y: 52), ang)
+            line(c, hand, head, limb, 8)
+            var r = c; r.translateBy(x: head.x, y: head.y); r.rotate(by: .degrees(ang - 40))
+            let hr = CGRect(x: -22, y: -30, width: 44, height: 60)
+            r.fill(Path(ellipseIn: hr), with: .color(Color.white.opacity(0.1)))
+            r.stroke(Path(ellipseIn: hr), with: .color(Color(red: 0.18, green: 0.42, blue: 0.87)), lineWidth: 8)
+        default:  // Ta phrase : il respire, yeux fermés
+            let b = (1 - cos(t * 2 * Double.pi / 4)) / 2
+            p.sx = 1 + 0.09 * b; p.sy = 1 + 0.09 * b; p.open = 0.06; p.smile = 10
+            let w = (t / 4).truncatingRemainder(dividingBy: 1)
+            let op = w < 0.4 ? 0 : w < 0.6 ? (w - 0.4) / 0.2 * 0.6 : 0.6 * (1 - (w - 0.6) / 0.4)
+            var br = c; br.opacity = op; br.translateBy(x: CGFloat(-8 + 18 * w), y: 0)
+            var l1 = Path(); l1.move(to: CGPoint(x: 150, y: 150)); l1.addQuadCurve(to: CGPoint(x: 176, y: 150), control: CGPoint(x: 163, y: 142)); l1.addQuadCurve(to: CGPoint(x: 200, y: 150), control: CGPoint(x: 188, y: 158))
+            br.stroke(l1, with: .color(.white), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        }
+        AceDraw.draw(c, CGSize(width: 200, height: 220), p)
+    }
+}
+
 /// 3.55 : échauffement guidé : l'étape, le temps qui reste, puis ta phrase du plan de jeu
 struct GuidedWarm: View {
     let wu: WarmUp?
@@ -1647,7 +1730,8 @@ struct GuidedWarm: View {
                 if st.k < WARM_STEPS.count {
                     let x = WARM_STEPS[st.k]
                     Text("Étape \(st.k + 1) sur \(WARM_STEPS.count) · " + x.t).font(.fig(size: 13, weight: .heavy)).foregroundColor(.balle).lineLimit(1)
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .center, spacing: 6) {
+                        WarmAce(k: st.k).frame(width: 58, height: 54)   // 4.152.0 (Yann, 10/12) : Ace montre l'exo, comme sur l'iPhone
                         Text(String(format: "%d:%02d", st.left / 60, st.left % 60)).font(.fig(size: 30, weight: .heavy)).monospacedDigit()
                         Spacer()
                         if bpm > 0 { Text("♥ \(Int(bpm))").font(.fig(size: 14, weight: .bold)).foregroundColor(.red) }
