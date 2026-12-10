@@ -444,7 +444,7 @@ final class MatchVM: ObservableObject {
             let t: WKHapticType = p.k == "respire" ? .directionDown : p.k == "now" ? .directionUp : p.k == "finish" || p.k == "fight" ? .notification : .start
             self.buzz(t)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { WKInterfaceDevice.current().play(t) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in if self?.pop == p { self?.pop = nil } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in if self?.pop == p { self?.pop = nil } }   // 4.152.2 (Yann, 10/12) : 5 s, le temps de lire la consigne
         }
     }
 

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.152.1",
+    VERSION: "4.152.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -26951,7 +26951,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<button class="row" data-a="sheet" data-k="whyPick" data-v="1"><span class="grow"><span class="t">Tu joues surtout pour…</span><span class="s">' + (WHY[S.why] ? WHY[S.why].t : S.why === "mix" ? "Un peu de tout" : "Pas encore répondu") + "</span></span>" + I.next + "</button>" +
       '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Course du mois</span><span class="s">Un classement du mois entre toi et des joueurs que tu suis, en haut de Suivis</span></span><input type="checkbox" role="switch" data-a="raceToggle"' + (raceOn() ? " checked" : "") + "></label>" +
       (myTeams(true).length ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Mes équipes</span><span class="s">Ton équipe dans Mes épreuves et « Ce qui arrive »</span></span><input type="checkbox" role="switch" data-a="teamsToggle"' + (!(S.prefs || {}).teamsOff ? " checked" : "") + "></label>" : "") +
-      (IOS ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Ace sur ta montre, pendant les points</span><span class="s">Il surgit 3 secondes aux moments clés (30-30, balle de break, balle de match…), avec une vibration. Coupé : les petits rappels discrets du score.</span></span><input type="checkbox" role="switch" data-a="aceWatchToggle"' + (!(S.prefs || {}).aceWatchOff ? " checked" : "") + "></label>" : "") +
+      (IOS ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Ace sur ta montre, pendant les points</span><span class="s">Il surgit 5 secondes aux moments clés (30-30, balle de break, balle de match…), avec une vibration. Coupé : les petits rappels discrets du score.</span></span><input type="checkbox" role="switch" data-a="aceWatchToggle"' + (!(S.prefs || {}).aceWatchOff ? " checked" : "") + "></label>" : "") +
       (IOS && (S.prefs || {}).hideWatchCard ? '<button class="row" data-a="showWatchCard"><span class="grow"><span class="t">Réafficher « Ton service »</span><span class="s">La carte Apple Watch dans les Courbes</span></span>' + I.next + "</button>" : "") + "</div>";
     return s + "</div>";
   };
@@ -27054,7 +27054,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.148 (Yann, nuit du 9 au 10/12/2026, maquettes validées) : le brief d'Ace avant un match, Ace guerrier sur la montre
       { hero: true, title: "Montée 4.148", head: "Ace te briefe", bub: "On le prépare ensemble\u00a0?", text: "Avant un match, Ace te dit où jouer, contre lui et avec ton jeu. Pendant le match, il surgit sur ta montre aux moments qui comptent." },
       { tag: "Nouveau", tone: "rose", title: "Le brief d'avant-match", text: "Touche la bulle d'Ace avant un match : ton service, l'échange et ton plan B sur trois petits terrains, chaque consigne avec sa raison (ses résultats, les tiens, ou un réflexe de coach). Et une seule chose à retenir, par Ace à lunettes." },
-      { tag: "Nouveau", tone: "rose", title: "Ace, en guerrier, sur ta montre", text: "À 30-30, sur une balle de break ou de match, Ace surgit 3 secondes avec une vibration : Focus, Respire, Maintenant, Finis-le… Deux ou trois fois par set au plus. Tu le coupes dans Réglages › Affichage, ou sur ta montre avant le match." },
+      { tag: "Nouveau", tone: "rose", title: "Ace, en guerrier, sur ta montre", text: "À 30-30, sur une balle de break ou de match, Ace surgit 5 secondes avec une vibration : Focus, Respire, Maintenant, Finis-le… Deux ou trois fois par set au plus. Tu le coupes dans Réglages › Affichage, ou sur ta montre avant le match." },
       { hero: true, title: "Montée 4.147", head: "Un bouton, une action", bub: "Tu sais où toucher\u00a0!", text: "Sur chaque écran, l'action qui compte ressort à la couleur de ton thème. Le reste se fait discret." },
       { tag: "Amélioré", tone: "bleu", title: "La bonne action au bon moment", text: "Avant ton match de poule, « Préparer le match » passe devant. L'heure passée, c'est « Saisir le score ». Les actions plus rares deviennent un simple lien, avec son icône." },
       { tag: "Amélioré", tone: "bleu", title: "Une couleur par thème", text: "Chaque thème a son accent, choisi pour lui et bien lisible : vert sapin en Lin, vert sauge en Nuit, bleu ciel sur le Dur, ambre en Nocturne… Tu les vois dans Réglages › Apparence." },

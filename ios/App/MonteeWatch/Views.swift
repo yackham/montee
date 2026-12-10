@@ -1946,7 +1946,7 @@ struct ScoreLine: View {
                 .contentTransition(.numericText())
                 .animation(reduce || dim ? nil : .snappy(duration: 0.22), value: M.pointText(who))
                 .frame(minWidth: 44)
-            Circle().fill(Color.balle).frame(width: 7, height: 7).opacity(M.server == who ? 1 : 0)
+            Circle().fill(Color.jaune).frame(width: 7, height: 7).opacity(M.server == who ? 1 : 0)
         }
         .background(RoundedRectangle(cornerRadius: 12).fill(col.opacity(0.28 * pop)).padding(.horizontal, -6))
         .onChange(of: M.games[who]) { old, new in
@@ -1977,7 +1977,8 @@ struct AdvScore: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // 4.103 (Yann, 5/12) : → = service gagnant (pas d'échange) ; l'ace se précise ensuite dans le rond
         .overlay(alignment: .leading) { SideHint(text: M.second ? "DOUBLE FAUTE" : "FAUTE", color: .terre, left: true) }
-        .overlay(alignment: .trailing) { SideHint(text: "SERVICE GAGNANT", color: .balle, left: false) }
+        // 4.152.2 (Yann, 10/12) : avec l'accent du thème, le service gagnant et le serveur étaient verts comme « point pour toi » : ils reprennent le jaune de la balle
+        .overlay(alignment: .trailing) { SideHint(text: "SERVICE GAGNANT", color: .jaune, left: false) }
         .background(
             RadialGradient(colors: [Color.terre.opacity(M.second ? 0.24 : 0), .clear], center: .leading, startRadius: 0, endRadius: 120)
         )
@@ -2020,7 +2021,7 @@ struct SimpleScore: View {
             HStack(spacing: 7) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(who == 0 ? "Toi" : hw(vm.her, "Lui", "Elle")).font(.fig(size: 14, weight: .bold)).lineLimit(1)
-                    if M.server == who { Text("● sert").font(.fig(size: 10.5, weight: .bold)).foregroundColor(.balle) }
+                    if M.server == who { Text("● sert").font(.fig(size: 10.5, weight: .bold)).foregroundColor(.jaune) }
                 }
                 Spacer(minLength: 2)
                 Text(M.pointText(who)).font(.fig(size: 34, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
@@ -2388,7 +2389,7 @@ struct ChangeView: View {
                 HStack(alignment: .center, spacing: 9) {
                     TimelineView(.periodic(from: .now, by: 1)) { c in
                         let left = max(0, M.rest - Int(c.date.timeIntervalSince(vm.live?.changeAt ?? c.date)))
-                        BigRing(value: M.rest > 0 ? Double(left) / Double(max(1, M.rest)) : 0, color: left > 10 ? .gazon : .balle, size: 84, line: 7) {
+                        BigRing(value: M.rest > 0 ? Double(left) / Double(max(1, M.rest)) : 0, color: left > 10 ? .gazon : .jaune, size: 84, line: 7) {
                             VStack(spacing: 2) {
                                 Text(left > 0 ? String(format: "%d:%02d", left / 60, left % 60) : "Go")
                                     .font(.fig(size: 24, weight: .bold)).monospacedDigit().foregroundColor(left > 0 ? .white : .gazon)
@@ -2483,18 +2484,18 @@ struct HowView: View {
                 TimelineView(.animation(minimumInterval: 0.1)) { _ in
                     ZStack {
                         Circle().stroke(Color.white.opacity(0.12), lineWidth: 6)
-                        Circle().trim(from: 0, to: done ? 1 : left).stroke(Color.balle, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Circle().trim(from: 0, to: done ? 1 : left).stroke(ace ? Color.jaune : col, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
                     }
                 }
                 VStack(spacing: 3) {
                     if done { Image(systemName: "checkmark").font(.fig(size: 18, weight: .heavy)) }
-                    else { Circle().fill(ace ? Color.balle : col).frame(width: 10, height: 10) }
+                    else { Circle().fill(ace ? Color.jaune : col).frame(width: 10, height: 10) }
                     Text(label).font(.fig(size: ace ? 22 : 16, weight: .heavy)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                     if !done { Text("touche l'écran").font(.fig(size: 10.5, weight: .semibold)).opacity(0.75) }
                 }
                 .foregroundColor(done ? .black : .white)
                 .frame(width: 106, height: 106)
-                .background(Circle().fill(done ? (ace ? Color.balle : col) : Color.card))
+                .background(Circle().fill(done ? (ace ? Color.jaune : col) : Color.card))
             }
             .frame(width: 124, height: 124)
             Spacer(minLength: 0)
@@ -3670,6 +3671,7 @@ struct AcePopView: View {
         let col = AcePopLook.color(p.k)
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduce)) { tl in
             let u = reduce ? 0.7 : min(1, tl.date.timeIntervalSince(t0) / 3)
+            let bar = min(1, tl.date.timeIntervalSince(t0) / 5)   // 4.152.2 : Ace reste 5 s (l'animation garde ses 3 s)
             let inn = AceMoves.eo(AceMoves.seg(u, 0, 0.12))
             VStack(spacing: 2) {
                 ZStack {
@@ -3687,7 +3689,7 @@ struct AcePopView: View {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.14))
-                        Capsule().fill(col).frame(width: g.size.width * (1 - u))
+                        Capsule().fill(col).frame(width: g.size.width * (1 - bar))
                     }
                 }
                 .frame(height: 4).padding(.horizontal, 22)
