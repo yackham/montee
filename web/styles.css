@@ -11,7 +11,7 @@
   --muted: #625B55;
   --line: #EFE9E2;
   --chip: #F1EDE6;
-  --balle: #D4E64A;
+  --balle: #D4E64A; --jaune: #D4E64A;
   --balle-soft: #EEF5C8;
   --gazon: #1F5C3F;
   --gazon-dark: #16432E;
@@ -23,7 +23,7 @@
   --chart-d: #D98A4E;
   --solid: #121212; --on-solid: #FFFFFF;   /* boutons, onglets, puces pleines */
   --panel: #121212; --on-panel: #FFFFFF;   /* grandes cartes sombres (sac, annotation…) */
-  --sub: #CFC8BF; --on-balle: #121212; --hl: var(--balle); --hero-bg: #F0F5CF; --hero-ink: #121212; --hero-line: #121212; --hero-bar: #1F5C3F; --on-gazon: #FFFFFF; --on-terre: #FFFFFF;
+  --sub: #CFC8BF; --on-balle: #121212; --on-jaune: #121212; --hl: var(--jaune); --hero-bg: #F0F5CF; --hero-ink: #121212; --hero-line: #121212; --hero-bar: #1F5C3F; --on-gazon: #FFFFFF; --on-terre: #FFFFFF;
   --tag-ink: #4A443F; --seg: #ECE5DD; --knob: #D9D2C8; --field: #F6F2EC;     /* texte secondaire sur cartes sombres · texte sur jaune balle */
   --radius: 24px;
   /* 4.3 : zones système. Android injecte les vraies valeurs (bord à bord), iOS passe par env() */
@@ -499,10 +499,10 @@ button.rec { border: none; font: inherit; color: inherit; text-align: left; curs
 
 /* ---------- Thèmes ---------- */
 :root[data-theme="nuit"] {
-  --hero-bg: #2A2E1F; --hero-ink: #F2F3F5; --hero-line: #D4E64A; --hero-bar: #D4E64A;
+  --hero-bg: #2A2E1F; --hero-ink: #F2F3F5; --hero-line: var(--act); --hero-bar: var(--act);
   /* Gris ardoise façon Bevel : fond sombre, cartes nettement plus claires, liseré discret */
   --bg: #17181C; --card: #272930; --ink: #F2F3F5; --muted: #9DA1AB; --line: #363942; --chip: #33363E;
-  --balle: #D4E64A; --balle-soft: #2E3320; --on-balle: #121212; --gazon: var(--n-ok2, #6FC28F); --gazon-dark: #8ED3A7; --menthe: #1F2D28;
+  --balle: #D4E64A; --jaune: #D4E64A; --balle-soft: #2E3320; --on-balle: #121212; --on-jaune: #121212; --gazon: var(--n-ok2, #6FC28F); --gazon-dark: #8ED3A7; --menthe: #1F2D28;
   --terre: #E88A5E; --terre-dark: #F2A27D; --terre-soft: #3B2A25; --chart-v: #5DB582; --chart-d: #DE9358;
   --solid: #F2F3F5; --on-solid: #17181C; --panel: #30333B; --on-panel: #F2F3F5; --sub: #B6BAC3;
   --on-gazon: #0E2318; --on-terre: #2A1208; --tag-ink: #CDD0D7; --seg: #1D1F24; --knob: #4B4F58; --field: #1D1F24;
@@ -906,7 +906,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .moi-hero b { font-size: 25px; letter-spacing: -.03em; line-height: 1.15; }
 .moi-hero > span:not(.eyebrow) { font-size: 14.5px; line-height: 1.45; color: var(--sub); }
 .mirror { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-.av-me { width: 48px; height: 48px; border-radius: 24px; background: var(--hl) center / cover; color: var(--on-balle); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+.av-me { width: 48px; height: 48px; border-radius: 24px; background: var(--hl) center / cover; color: var(--on-jaune, #121212); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
 .av-me.ghost { background-color: color-mix(in srgb, var(--hl) 16%, transparent); border: 0; color: var(--hl); opacity: .85; transform: scaleX(-1); }
 .av-me.ghost:not([style]) { transform: none; }
 .mirror .vs { font-weight: 800; color: var(--hl); font-size: 14px; }
@@ -941,7 +941,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
   --page-ink: #FFFFFF; --page-muted: #FFF1E4;
   --bg: #FAF3EC; --card: #FFFFFF; --ink: #2A140A; --muted: #7A5644; --line: #F1E3D7; --chip: #F7EDE4;
   --hero-bg: #FFF4E8; --hero-ink: #2A140A; --hero-line: #0B4D35; --hero-bar: #0B4D35;
-  --balle: #0B4D35; --balle-soft: #E3EEE7; --on-balle: #FFFFFF; --hl: #DDE84A;
+  --balle: #0B4D35; --jaune: #0B4D35; --balle-soft: #E3EEE7; --on-balle: #FFFFFF; --on-jaune: #FFFFFF; --hl: #DDE84A;
   --gazon: #0B5B3E; --gazon-dark: #08402C; --menthe: #E2EFE7; --chart-v: #17734E;
   --terre: #B8461F; --terre-dark: #8A3013; --terre-soft: #F8DCCD; --chart-d: #D9733A;
   --solid: #0B4D35; --on-solid: #FFFFFF; --panel: #0B4D35; --on-panel: #FFFFFF; --sub: #B9D3C6;
@@ -955,7 +955,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
   --page-ink: #FFFFFF; --page-muted: #DCE6F4;
   --bg: #F1F5FA; --card: #FFFFFF; --ink: #0E1B30; --muted: #4E5E75; --line: #E2E8F0; --chip: #EDF2F8;
   --hero-bg: #EAF1FB; --hero-ink: #0E1B30; --hero-line: #0E1B30; --hero-bar: #3C638E;
-  --balle: #E3F25B; --balle-soft: #F3F8CF; --on-balle: #0E1B30; --hl: #E3F25B;
+  --balle: #E3F25B; --jaune: #E3F25B; --balle-soft: #F3F8CF; --on-balle: #0E1B30; --on-jaune: #0E1B30; --hl: #E3F25B;
   --gazon: #3F7A4D; --gazon-dark: #2D5A38; --menthe: #E1EEE3; --chart-v: #3C638E;
   --terre: #D9622B; --terre-dark: #A9461A; --terre-soft: #FBE3D6; --chart-d: #E8854F;
   --solid: #17325C; --on-solid: #FFFFFF; --panel: #17325C; --on-panel: #FFFFFF; --sub: #BCC8D9;
@@ -971,7 +971,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 :root[data-theme="gazon"] {
   --bg: #EFF4E8; --card: #FFFFFF; --ink: #10240F; --muted: #4C5B47; --line: #E3EADB; --chip: #EEF3E8;
   --hero-bg: #0F4A28; --hero-ink: #FFFFFF; --hero-line: #CFE3B9; --hero-bar: #CFE3B9;
-  --balle: #54287F; --balle-soft: #EEE6F6; --on-balle: #FFFFFF; --hl: #CFE3B9;
+  --balle: #54287F; --jaune: #54287F; --balle-soft: #EEE6F6; --on-balle: #FFFFFF; --on-jaune: #FFFFFF; --hl: #CFE3B9;
   --gazon: #006633; --gazon-dark: #004D26; --menthe: #E0EEDD; --chart-v: #1E7A43;
   --terre: #B9573A; --terre-dark: #8E3F27; --terre-soft: #F6E0D8; --chart-d: #9B6BC7;
   --solid: #0F3D22; --on-solid: #FFFFFF; --panel: #0F3D22; --on-panel: #FFFFFF; --sub: #C2D3BE;
@@ -1076,7 +1076,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .savebar { z-index: 40; }
 /* « Ton plan de jeu » : un aplat franc par thème, jamais de pastel */
 :root { --plan-bg: #1F5C3F; --plan-ink: #FFFFFF; --plan-k: #D4E64A; }
-:root[data-theme="nuit"] { --plan-bg: #2A2E1F; --plan-ink: #F2F3F5; --plan-k: #D4E64A; }
+:root[data-theme="nuit"] { --plan-bg: #2A2E1F; --plan-ink: #F2F3F5; --plan-k: var(--act); }
 :root[data-theme="terre"] { --plan-bg: #0B4D35; --plan-ink: #FFFFFF; --plan-k: #F3C9A6; }
 :root[data-theme="dur"] { --plan-bg: #E3F25B; --plan-ink: #0E1B30; --plan-k: #17325C; }
 :root[data-theme="gazon"] { --plan-bg: #0F4A28; --plan-ink: #FFFFFF; --plan-k: #CFE3B9; }
@@ -1435,8 +1435,8 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 .pal-big { gap: 24px; } .pal-big .pc { margin-left: auto; text-align: right; align-items: flex-end; } .pal-big .pc b { font-size: 22px; }
 
 /* Accent lisible en premier plan (icônes, cloches) : sur les thèmes clairs à accent jaune balle, on fonce */
-:root { --acc-ink: #5A6900; } /* 3.58.1 : un cran plus foncé (4,2 → 5,5 sur fond jaune pâle) */
-:root[data-theme="nuit"] { --acc-ink: var(--balle); }
+:root { --acc-ink: var(--act); } /* 3.58.1 : un cran plus foncé (4,2 → 5,5 sur fond jaune pâle) */
+:root[data-theme="nuit"] { --acc-ink: color-mix(in srgb, var(--act) 50%, #fff); } /* 4.149 : l'accent en texte, un cran plus clair pour rester lisible */
 :root[data-theme="terre"] { --acc-ink: var(--balle); }
 :root[data-theme="gazon"] { --acc-ink: var(--balle); }
 :root[data-theme="dur"] { --acc-ink: #2F5584; }
@@ -1578,27 +1578,27 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 @font-face { font-family: "MonteeSerif"; font-weight: 700; font-display: swap; src: url(vendor/fonts/fraunces-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: "MonteeSerif"; font-weight: 800; font-display: swap; src: url(vendor/fonts/fraunces-latin-800-normal.woff2) format("woff2"); }
 :root[data-theme="nuit"][data-skin="indoor"] {
-  --hero-bg: #1A3576; --hero-ink: #F2F5FF; --hero-line: #D4E64A; --hero-bar: #D4E64A;
+  --hero-bg: #1A3576; --hero-ink: #F2F5FF; --hero-line: var(--act); --hero-bar: var(--act);
   --bg: #0B1A3F; --card: #13285C; --ink: #F2F5FF; --muted: #9EB0DA; --line: #24407A; --chip: #1D3670;
-  --balle: #D4E64A; --balle-soft: #22314F; --on-balle: #10183A; --gazon: #4FCF94; --gazon-dark: #7FE0B2; --menthe: #123A4A;
+  --balle: #D4E64A; --jaune: #D4E64A; --balle-soft: #22314F; --on-balle: #10183A; --on-jaune: #10183A; --gazon: #4FCF94; --gazon-dark: #7FE0B2; --menthe: #123A4A;
   --terre: #FF8F66; --terre-dark: #FFA585; --terre-soft: #3A2840; --chart-v: #4FCF94; --chart-d: #FF8F66;
   --solid: #F2F5FF; --on-solid: #0B1A3F; --panel: #1A3576; --on-panel: #F2F5FF; --sub: #C3CFF4;
   --on-gazon: #062417; --on-terre: #2A0E05; --tag-ink: #C9D4F5; --seg: #0A1736; --knob: #3A5596; --field: #0A1736;
-  --plan-bg: #1A3576; --plan-ink: #F2F5FF; --plan-k: #D4E64A; --acc-ink: #D4E64A;
+  --plan-bg: #1A3576; --plan-ink: #F2F5FF; --plan-k: var(--act); --acc-ink: var(--act);
 }
 :root[data-theme="nuit"][data-skin="nocturne"] {
-  --hero-bg: #1A1F48; --hero-ink: #EEF0FF; --hero-line: #E9F06A; --hero-bar: #E9F06A;
+  --hero-bg: #1A1F48; --hero-ink: #EEF0FF; --hero-line: var(--act); --hero-bar: var(--act);
   --bg: #070A1C; --card: #12173A; --ink: #EEF0FF; --muted: #9097BE; --line: #252B58; --chip: #1C2250;
-  --balle: #E9F06A; --balle-soft: #23264A; --on-balle: #0B0D1E; --gazon: #7FE0B2; --gazon-dark: #A5ECCB; --menthe: #15304A;
+  --balle: #E9F06A; --jaune: #E9F06A; --balle-soft: #23264A; --on-balle: #0B0D1E; --on-jaune: #0B0D1E; --gazon: #7FE0B2; --gazon-dark: #A5ECCB; --menthe: #15304A;
   --terre: #F59A86; --terre-dark: #F8B3A3; --terre-soft: #3A2238; --chart-v: #7FE0B2; --chart-d: #F59A86;
   --solid: #EEF0FF; --on-solid: #070A1C; --panel: #1A1F48; --on-panel: #EEF0FF; --sub: #B9BEE8;
   --on-gazon: #051A10; --on-terre: #2A0B05; --tag-ink: #CACEF0; --seg: #0B0F26; --knob: #3A4170; --field: #0B0F26;
-  --plan-bg: #1A1F48; --plan-ink: #EEF0FF; --plan-k: #E9F06A; --acc-ink: #E9F06A;
+  --plan-bg: #1A1F48; --plan-ink: #EEF0FF; --plan-k: var(--act); --acc-ink: var(--act);
 }
 :root[data-skin="retro"] {
   --hero-bg: #FBF5E7; --hero-ink: #2A1A10; --hero-line: #7B1E2C; --hero-bar: #1F4D3A;
   --bg: #F1E7D2; --card: #FBF5E7; --ink: #2A1A10; --muted: #7C6450; --line: #E2D5BC; --chip: #EADFC7;
-  --balle: #E2B13C; --balle-soft: #F3E3B8; --on-balle: #2A1A10; --gazon: #1F4D3A; --gazon-dark: #163A2B; --menthe: #E1E6D3;
+  --balle: #E2B13C; --jaune: #E2B13C; --balle-soft: #F3E3B8; --on-balle: #2A1A10; --on-jaune: #2A1A10; --gazon: #1F4D3A; --gazon-dark: #163A2B; --menthe: #E1E6D3;
   --terre: #B5532E; --terre-dark: #7B1E2C; --terre-soft: #F2DCCB; --chart-v: #1F4D3A; --chart-d: #B5532E;
   --solid: #7B1E2C; --on-solid: #FBF5E7; --panel: #1F4D3A; --on-panel: #FBF5E7; --sub: #CDBB9F;
   --on-gazon: #FBF5E7; --on-terre: #FBF5E7; --tag-ink: #5A4636; --seg: #E8DCC3; --knob: #D5C5A6; --field: #F6EEDC;
@@ -2023,7 +2023,7 @@ html:root[data-theme="nuit"] .card.hero.h3.up .eyebrow { color: var(--hacc); }
 .ds-d small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .ds-d b { font-size: 16px; }
 .ds-d.on { background: var(--chip); } .ds-d.on b { color: var(--gazon); }
-:root[data-theme="nuit"] .ds-d.on b { color: #D4E64A; }
+:root[data-theme="nuit"] .ds-d.on b { color: var(--acc-ink); }
 .ds-ic { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
 .ds-ic.v { background: var(--gazon); color: var(--on-gazon); }
 .ds-ic.d { background: var(--terre-soft); color: var(--terre-dark); }
@@ -2035,7 +2035,7 @@ html:root[data-theme="nuit"] .card.hero.h3.up .eyebrow { color: var(--hacc); }
 /* 3.29 : Courbes — anneaux, forces en anneaux, service à la montre */
 :root { --hacc3: var(--gazon); --bleu3: #4C6FD9; }
 :root[data-theme="nuit"] { --hacc3: var(--balle); --bleu3: #8FA8FF; }
-:root { --forme3: #E09A1A; } :root[data-theme="nuit"] { --forme3: var(--balle); } :root[data-skin="retro"] { --forme3: #C9721C; }
+:root { --forme3: #E09A1A; } :root[data-theme="nuit"] { --forme3: var(--jaune); } /* 4.149 : l'anneau Forme garde sa couleur à lui (3 anneaux = 3 couleurs), pas l'accent */ :root[data-skin="retro"] { --forme3: #C9721C; }
 .card.cr3 { padding: 0; gap: 0; overflow: hidden; }
 .cr3-row { display: flex; padding: 16px 4px 12px; }
 .cr3-c { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; color: var(--ink); text-decoration: none; }
@@ -5203,7 +5203,7 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .rev-hint .fx-note, .ann-note .fx-note, .sj2-n .fx-note, .rv-i .fx-note, .lt2 .fx-note, .ff-nd .fx-note { font-size: 14.5px; opacity: 1; }
 :root[data-theme="nuit"] .fx-q i.V { background: #5DB582; } :root[data-theme="nuit"] .fx-q i.D { background: #9E5F48; }
 :root[data-theme="nuit"] .fx-pt.cl, :root[data-theme="nuit"] .fx-s em.V { color: var(--n-ok, #6FCF97); } :root[data-theme="nuit"] .fx-pt.bn, :root[data-theme="nuit"] .fx-s em.D { color: var(--n-ko3, #EE8A5E); }
-:root[data-theme="nuit"] .fx-note svg, :root[data-theme="nuit"] .fx-q i.last { --acc-ink: #D4E64A; }
+:root[data-theme="nuit"] .fx-note svg, :root[data-theme="nuit"] .fx-q i.last { --acc-ink: var(--act); }
 /* 3.63 (Yann, 21/11) : séance du jour sur une ligne */
 .card.sj1 { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
 .sj1 .sj-vig { width: 52px; height: 52px; flex: none; }
@@ -7771,7 +7771,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-skin="dur"] { --gazon: #96E2B3; --n-ok3: #96E2B3; background: radial-gradient(90% 30% at 85% 0%, rgba(140,190,255,.14), transparent 70%), linear-gradient(180deg, #1C4A8C 0, #163C77 420px, #123266 900px), #123266; }
 /* Moquette : verts, bleus et jaune balle relevés sur les cartes brique */
 :root[data-skin="moquette"] { --chart-v: #99D0AF; --n-ok3: #A8E2C0; --bleu3-ink: #C2D5FF; }
-:root[data-skin="moquette"] :is(.ds-d.on b, .cb-plus, .acd-acts .btn.soft, .tj3-pill) { color: #E8F39A; }
+:root[data-skin="moquette"] :is(.ds-d.on b, .cb-plus, .acd-acts .btn.soft, .tj3-pill) { color: var(--acc-ink); }
 :root[data-skin="moquette"] .tj3-pill { color: var(--n-info); }
 :root[data-skin="moquette"] :is(.seg:not(.res) button.on, .ds-d.on) { background: color-mix(in srgb, var(--card) 95%, #fff) !important; }
 /* Vert Montée : textes orangés et gris secondaires */
@@ -7788,7 +7788,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 /* Dernière passe : pastilles teintées des cartes (vert, bleu, jaune balle) et textes du haut d'écran */
 :root[data-skin="moquette"] { --gazon: #B5EDCA; --id-dur: #D3E2FF; --muted: #F6E3DE; }
 :root[data-skin="dur"] { --sub: #CBD6EA; }
-:root[data-skin="dur"] :is(.ds-d.on b, .cb-plus) { color: #E3EF8C; }
+:root[data-skin="dur"] :is(.ds-d.on b, .cb-plus) { color: var(--acc-ink); }
 :root[data-skin="dur"] .tj3-pill { color: var(--n-info); }
 :root[data-skin]:not([data-skin="retro"]) :is(.cp-lt, .cp-lr) small:is(.fort, .faible) { color: color-mix(in srgb, var(--c) 55%, var(--ink)); }
 :is(:root[data-theme="terre"], :root[data-theme="dur"]):not([data-skin="retro"]) :is(.cp-lt, .cp-lr) small:is(.fort, .faible) { color: color-mix(in srgb, var(--c) 40%, var(--ink)); } /* 4.32.0 : « Point fort » à 4.06 sur la carte Terre */
@@ -7805,7 +7805,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-skin="moquette"] .cb-plus { color: #EEF6B0 !important; }
 :root[data-skin="dur"] { --bleu3-ink: #C8DBFF; }
 :root[data-skin="dur"] .tj3-pill { color: #C8DBFF; }
-:root[data-skin="moquette"] .acd-acts .btn.soft { color: #E8F39A !important; }
+:root[data-skin="moquette"] .acd-acts .btn.soft { color: var(--ink) !important; } /* 4.149 : secondaire neutre (#371) */
 :is(:root[data-skin="crep"], :root[data-skin="dur"], :root[data-skin="moquette"]) .rr { background: radial-gradient(ellipse 58% 42% at 50% 50%, rgba(0,0,0,.18), transparent 100%); }
 :root[data-skin="crep"] .rr-p { background: rgba(0,0,0,.22) !important; }
 /* Icônes (WCAG 3:1) : pastilles d'icône des listes, profil compétiteur, bouton lecture de la séance en Rétro, Victoire / Défaite */
@@ -8729,7 +8729,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cq-ch { display: flex; gap: 8px; margin: 0 0 6px; }
 .cq-ch > * { flex: 1; min-width: 0; text-align: center; padding: 12px 4px; border-radius: 14px; border: 0; font: inherit; font-weight: 800; font-size: 14.5px; line-height: 1.2; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .cq-ch > button { cursor: pointer; min-height: 48px; }
-.cq-ch > .ok { background: var(--hl); color: var(--on-balle, #121212); }
+.cq-ch > .ok { background: var(--hl); color: var(--on-jaune, #121212); }
 .cq-ch > .ko { background: color-mix(in srgb, var(--n-ko, #C0392B) 16%, transparent); }
 .cq-ch > .dim { color: var(--muted); background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .cq-hint { font-size: 13px; color: var(--muted); text-align: center; margin: 10px 0 0; }
@@ -9579,6 +9579,13 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
    et « Voir sa fiche » ne ressemble plus à un bouton désactivé */
 :root:not([data-theme]) .ace-f button, :root[data-theme="lin"] .ace-f button { background: var(--card); box-shadow: 0 1px 2px rgba(60, 40, 10, .10), 0 4px 12px -4px rgba(60, 40, 10, .16); }
 :root:not([data-theme]) .acd-btn, :root[data-theme="lin"] .acd-btn { background: color-mix(in srgb, var(--acc-ink) 26%, var(--card)) !important; color: color-mix(in srgb, var(--acc-ink) 80%, #000) !important; }
+/* 4.149.0 (Yann, 10/12 : « pk la couleur d'accentuation se fout pas partout, même dans la conversation ? ») :
+   l'accent du thème (--act) partout où l'app mettait sa couleur « balle » : bulles de la conversation, puces choisies, rails, barres, liens…
+   La vraie balle (--jaune, la couleur balle d'avant de chaque thème) reste sur ce qui EST une balle : le classement, le bouton +, le match en direct. */
+:root:root:root:root { --balle: var(--act); --on-balle: var(--on-act); --balle-soft: color-mix(in srgb, var(--act) 16%, var(--card)); }
+.plus { background: var(--jaune); color: var(--on-jaune); }
+.rk-tag::before { background: var(--jaune); }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -9684,3 +9691,4 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
