@@ -9600,6 +9600,9 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 :root[data-skin="nocturne"] { --rg-v: #B5EB9D; --rg-f: #FFD27A; --rg-n: #9FE5FF; }
 :root[data-skin="vert"] { --rg-v: #94EE94; --rg-f: #F9D140; --rg-n: #A2DFFD; }
 :root[data-skin="crep"] { --rg-v: #A1D97C; --rg-f: #FFB45C; --rg-n: #C6BBFF; }
+/* 4.151.3 (Yann, 10/12) : cartes de conseil d'Ace = 3-4 lignes, une seule taille de texte (un chiffre en gras ne grossit plus) */
+.ahc-p :is(b, em, strong) { font-size: inherit; line-height: inherit; }
+.ahc-p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

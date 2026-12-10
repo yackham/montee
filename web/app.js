@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.151.2",
+    VERSION: "4.151.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -14649,12 +14649,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function cxObjSet(k, ob) { S.aceObj = S.aceObj || {}; var O = S.aceObj[k], t = htmlTxt(ob);
     if (O && O.t === t) return; S.aceObj[k] = { t: t, d: E.iso(today()) }; save(); }
-  function cxMem(k) {
+  function cxMemData(k) { // 4.151.3 : un seul calcul pour la conversation et la carte de conseil
     var O = (S.aceObj || {})[k], sp = CX_OBJ[k]; if (!O || !sp || O.d >= E.iso(today())) return null;
     var a = 0, n = 0, m = 0; wpHist(null, 80).forEach(function (x) { if (x.date <= O.d) return; var w = wpOf(x); if (!w || !w.P.state) return; var r = sp.f(w.P); if (!r[1]) return; a += r[0]; n += r[1]; m++; });
+    return { O: O, sp: sp, a: a, n: n, m: m, ok: n > 0 && a >= sp.ok * n };
+  }
+  function cxMem(k) {
+    var D = cxMemData(k); if (!D) return null; var O = D.O, sp = D.sp, a = D.a, n = D.n, m = D.m;
     var h = "Le " + esc(fdate(O.d)) + ", je t'avais donné un objectif : « " + esc(O.t) + " ». ";
     if (!n) return h + "Pas encore de match à la montre pour le vérifier : il tient toujours.";
-    var ok = a >= sp.ok * n;
+    var ok = D.ok;
     return h + "Depuis, sur " + plural(m, "match") + " à la montre : <b>" + a + " " + sp.u + " " + n + "</b>. " + (ok ? "Tu l'as fait. On le garde jusqu'à ce que ça devienne un réflexe." : n < 3 ? "C'est encore tôt pour juger : on le garde." : "Pas encore. Ce n'est pas grave : c'est le bon chantier, on le garde.");
   }
   function cxR(a, b, f, mood) { return { a: a, x: b, f: f || [], facts: [], mood: mood || "concentree" }; }
@@ -14866,14 +14870,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Le plus marqué l'emporte ; rien d'assez net, rien d'inventé (null).
   function cxMindTop(c) {
     var cur = c && c.cur >= 0 ? c.cur : 0, Cand = [], G = null, Z = null; try { G = cxMindAgg(); Z = cxScAgg(); } catch (e) {}
-    if (G && G.okK && G.op - G.kp >= 6) Cand.push({ k: "intent", s: (G.op - G.kp) / 10, h: "Tes points clés", t: "Sur les points clés, garde ton intention de 15-0.", d: "Tu y prends " + G.kp + " % des points, " + G.op + " % sur les autres : décide où tu joues avant le point, et joue-le en entier." });
-    else if (G && G.okH && G.h.kp - G.h.op >= 10) Cand.push({ k: "intent", s: (G.h.kp - G.h.op) / 12, h: "Tes points clés", t: "Sur les points clés, une balle de plus dans le court.", d: "Tes fautes directes y font " + G.h.kp + " % de tes points perdus, " + G.h.op + " % sur les autres : même intention, plus de marge au-dessus du filet." });
-    else if (G && G.okF && G.ofp - G.kfp >= 10) Cand.push({ k: "intent", s: (G.ofp - G.kfp) / 14, h: "Tes points clés", t: "Sur les points clés, sers comme à 15-0.", d: "Ta 1re y passe " + Math.round(G.kfp / 10) + " fois sur 10, " + Math.round(G.ofp / 10) + " sur les autres : même cible, même geste, la marge au-dessus du filet." });
-    if (G && G.m >= 3 && G.run5 * 2 >= G.m) Cand.push({ k: "concentr", s: G.run5 / G.m, h: "Après 2 points perdus", t: "Deux points perdus de suite : ta routine, en entier.", d: "Dans " + G.run5 + " de tes " + G.m + " derniers matchs à la montre, une série de 5 points perdus ou plus. Ta routine en entier, et une balle de plus dans le court." });
+    if (G && G.okK && G.op - G.kp >= 6) Cand.push({ k: "intent", s: (G.op - G.kp) / 10, h: "Tes points clés", t: "Sur les points clés, garde ton intention de 15-0.", d: "Tu y prends " + G.kp + " % des points, " + G.op + " % ailleurs : décide où tu joues avant le point." });
+    else if (G && G.okH && G.h.kp - G.h.op >= 10) Cand.push({ k: "intent", s: (G.h.kp - G.h.op) / 12, h: "Tes points clés", t: "Sur les points clés, une balle de plus dans le court.", d: "Tes fautes y font " + G.h.kp + " % de tes points perdus, " + G.h.op + " % ailleurs : même intention, plus de marge." });
+    else if (G && G.okF && G.ofp - G.kfp >= 10) Cand.push({ k: "intent", s: (G.ofp - G.kfp) / 14, h: "Tes points clés", t: "Sur les points clés, sers comme à 15-0.", d: "Ta 1re y passe " + Math.round(G.kfp / 10) + " fois sur 10, " + Math.round(G.ofp / 10) + " ailleurs : même cible, même geste, plus de marge." });
+    if (G && G.m >= 3 && G.run5 * 2 >= G.m) Cand.push({ k: "concentr", s: G.run5 / G.m, h: "Après 2 points perdus", t: "Deux points perdus de suite : ta routine, en entier.", d: "Dans " + G.run5 + " de tes " + G.m + " derniers matchs à la montre, 5 points perdus de suite ou plus. Ta routine, en entier." });
     if (Z && Z.conf.n >= 5 && Z.conf.held < 0.7 * Z.conf.n) Cand.push({ k: "devant", s: 0.7 - Z.conf.held / Z.conf.n + 0.4, h: "Confirme ton break", t: "Après ton break, le 1er point comme une balle de break.", d: "Tu confirmes " + Z.conf.held + " fois sur " + Z.conf.n + " : le jeu d'après se joue avec la même tactique, pas plus prudent." });
-    if (Z && Z.st.behind.n >= 20 && Z.st.level.n >= 40 && Z.pc("behind") - Z.pc("level") >= 3) Cand.push({ k: "perdre", s: (Z.pc("behind") - Z.pc("level")) / 8, h: "À 2-2, lâche le bras", t: "À 2-2, joue avec le bras de quand tu es mené.", d: "Mené de 2 jeux, tu prends " + Z.pc("behind") + " % des points, " + Z.pc("level") + " % à égalité : tu joues mieux quand tu n'as plus rien à perdre." });
+    if (Z && Z.st.behind.n >= 20 && Z.st.level.n >= 40 && Z.pc("behind") - Z.pc("level") >= 3) Cand.push({ k: "perdre", s: (Z.pc("behind") - Z.pc("level")) / 8, h: "À 2-2, lâche le bras", t: "À 2-2, joue avec le bras de quand tu es mené.", d: "Mené de 2 jeux, tu prends " + Z.pc("behind") + " % des points, " + Z.pc("level") + " % à égalité : tu joues mieux sans rien à perdre." });
     var S = cxSeason(), W1 = S.filter(function (m) { var st = setsTb(m.score); return st.length >= 2 && st[0][0] > st[0][1]; }), L1 = W1.filter(function (m) { return m.result === "D"; });
-    if (W1.length >= 3 && L1.length >= 2 && L1.length * 4 >= W1.length) Cand.push({ k: "gagner", s: L1.length / W1.length + 0.3, h: "Finis ce que tu mènes", t: "Devant, garde la tactique qui t'a mis devant.", d: L1.length + " matchs t'ont échappé après le 1er set gagné (12 mois). Pour finir, on ne change rien : même cible, même intention, jusqu'au dernier point." });
+    if (W1.length >= 3 && L1.length >= 2 && L1.length * 4 >= W1.length) Cand.push({ k: "gagner", s: L1.length / W1.length + 0.3, h: "Finis ce que tu mènes", t: "Devant, garde la tactique qui t'a mis devant.", d: L1.length + " matchs t'ont échappé après le 1er set gagné (12 mois). Même cible, même intention, jusqu'au dernier point." });
     var D = S.filter(function (m) { var o = cxOi(m); return o != null && o < cur; }), DL = D.filter(function (m) { return m.result === "D"; });
     if (DL.length >= 2 && DL.length * 4 >= D.length) Cand.push({ k: "fav", s: DL.length / D.length + 0.3, h: "Favori : joue pour gagner", t: "Favori : joue pour gagner, pas pour ne pas perdre.", d: DL.length + " défaites contre moins bien classé en 12 mois. Avance sur la balle courte dès le 1er jeu : c'est à lui de s'adapter à toi." });
     Cand.sort(function (a, b) { return b.s - a.s; });
@@ -14991,10 +14995,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var F = filRouge(); if (!F) return null;
     var g = nm ? dGap(nm.d) : -1, j = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : g > 1 ? cap1(JOURS[E.parseDate(nm.d).getDay()]) : "";
     var who = nm && nm.name && !isAnon(nm.name) ? " contre " + esc(nameCase(nm.name)) : "";
-    var d = F.done ? esc(F.done) + " : tenu 3 matchs de suite, chantier réussi. Ton nouveau fil rouge, objectif : " + esc(F.g.l) + "."
-      : F.fresh ? "Ce que ton dernier match demande de travailler. Objectif : " + esc(F.g.l) + "."
-      : "Ton chantier du moment. Objectif : " + esc(F.g.l) + ". Tenu " + plural(F.ok, "match", "matchs") + " sur 3.";
-    return { k: "Ton fil rouge", h: F.t, t: F.t, fil: F.ok, d: d + (j ? " " + j + who + " : tu le gardes en tête dès le 1er jeu." : ""),
+    // 4.151.3 (Yann, 10/12) : 3-4 lignes au plus dans les cartes de conseil
+    var d = F.done ? esc(F.done) + " : tenu 3 matchs de suite. Nouvel objectif : " + esc(F.g.l) + "."
+      : F.fresh ? "Ce que ton dernier match demande. Objectif : " + esc(F.g.l) + "."
+      : "Objectif : " + esc(F.g.l) + ". Tenu " + plural(F.ok, "match", "matchs") + " sur 3.";
+    return { k: "Ton fil rouge", h: F.t, t: F.t, fil: F.ok, d: d + (j ? " " + j + who + " : dès le 1er jeu." : ""),
       j: F.done || F.fresh ? "nouveau" : "depuis le " + fdate(F.from).replace(/ \d{4}$/, "").replace(/\.$/, ""), v: "sheet:chx:" + F.m.id };
   }
   function ahList(c) {
@@ -15002,12 +15007,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (t) { var g = nm ? dGap(nm.d) : -1, j = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : g > 1 ? cap1(JOURS[E.parseDate(nm.d).getDay()]) : "";
       L.push({ k: "Ta tête", h: t.h, j: j, t: t.t.replace(/\.$/, ""), d: ahEm(esc(t.d)), v: "?" + CX_EX[t.k] }); }
     Object.keys(S.aceObj || {}).forEach(function (k) { var m = null; try { m = cxMem(k); } catch (e) {} if (!m || m.indexOf("Depuis") < 0 || !CX_EX[k]) return;
-      var ok = m.indexOf("Tu l'as fait") >= 0; L.push({ k: "Ton objectif", h: ok ? "Objectif tenu" : "Ton objectif continue", t: ok ? "Objectif tenu : on en fait un réflexe" : "Ton objectif n'est pas encore là : on le garde", d: m.replace(/^Le [^,]+, je t'avais donné un objectif : /, ""), v: "?" + CX_EX[k] }); });
+      var D = cxMemData(k), ok = D.ok; L.push({ k: "Ton objectif", h: ok ? "Objectif tenu" : "Ton objectif continue", t: ok ? "Objectif tenu : on en fait un réflexe" : "Ton objectif n'est pas encore là : on le garde",
+        d: "« " + esc(D.O.t) + " » : " + D.a + " " + D.sp.u + " " + D.n + " depuis, à la montre. " + (ok ? "On en fait un réflexe." : "On le garde."), v: "?" + CX_EX[k] }); }); // 4.151.3 (Yann, 10/12) : 3-4 lignes, une seule taille de texte
     var lw = null, W = null; try { lw = cxLastW(); W = lw && dGap(lw.date) >= -10 && (S.anNew || []).indexOf(lw.id) < 0 ? wpOf(lw) : null; } catch (e) {}
     if (W) { var lp = recentPlayed()[0]; if (lp && lp.date > lw.date) W = null; } // 4.116.0 : « Ton dernier match » = vraiment le dernier joué, pas un match montre plus ancien
     if (W) { var key = ""; try { key = anAceKey(lw, W); } catch (e) {} var kt = htmlTxt(key).trim();
       if (kt) L.push({ k: "Ton dernier match", h: (lw.result === "V" ? "Ta victoire " : "Ta défaite ") + cxAgo(lw.date), t: kt.replace(/\.$/, ""), d: "Contre " + esc(isAnon(lw.opp) ? "un joueur anonyme" : nameCase(lw.opp)) + (lw.score ? ", " + esc(lw.score) : "") + ". Je te montre où ça s'est joué, et ce qu'on en garde.", v: "mx:pourquoi:" + lw.id }); }
-    if (!rtOf()) L.push({ k: "Ta routine", h: "Ta routine à toi", t: "Construis ta routine entre les points", d: "15 secondes toujours pareilles, sur chaque point. Je m'en sers ensuite dans tous mes conseils" + (IOS ? ", et ta montre te la rappelle quand ça tourne mal." : "."), v: "?" + CX_EX.routine });
+    if (!rtOf()) L.push({ k: "Ta routine", h: "Ta routine à toi", t: "Construis ta routine entre les points", d: "15 secondes toujours pareilles, sur chaque point. Je m'en sers dans mes conseils" + (IOS ? ", ta montre te la rappelle." : "."), v: "?" + CX_EX.routine });
     return L;
   }
   // 4.106.4 (Yann, 6/12, maquette B « façon Bevel ») : icône teintée de la famille + titre court sur une ligne, la consigne ouvre le texte en gras,
@@ -18506,7 +18512,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   var DET = {
     // 3.55 : échauffement guidé (les étapes, l'envoi à la montre, la version iPhone)
-    warm: function (id) { var pl = planOf(id); if (!pl) return null; return { title: "Échauffement guidé", sub: "8 minutes, une vibration à chaque étape. Rien à regarder pendant l'effort.", body: warmSheetBody(pl, false) + '<span class="small">La phrase vient de ton plan de jeu contre ' + esc(pl.name || "cet adversaire") + ".</span>" }; },
+    warm: function (id) { var pl = planOf(id); if (!pl) return null; return { title: "Échauffement guidé", sub: "8 minutes seul, avant l'échauffement avec ton adversaire. Une vibration à chaque étape.", body: warmSheetBody(pl, false) + '<span class="small">La phrase vient de ton plan de jeu contre ' + esc(pl.name || "cet adversaire") + ".</span>" }; },
     warmFree: function (id) {
       var pl = planOf(id); if (!pl) return null; var w = S.watchSt || {};
       return { title: "Échauffement guidé · Montée+", sub: w.installed ? "Ton match montre offert du mois comprend l'échauffement. Avec Montée+, à chaque match." : "Avec Montée+, à chaque match, sur ta montre ou ton iPhone.", body: warmSheetBody(pl, false) +
@@ -19013,7 +19019,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
   }
   // 3.55 (Yann, nouveautés 19/11) : échauffement guidé, 8 min en 4 étapes, sur la montre (ou l'iPhone)
-  var WARM = [["Corps", 180, "Footing, pas chassés, montées de genoux. Le cardio monte doucement."], ["Mini-tennis", 120, "Au filet avec l'adversaire : toucher, sans forcer."], ["Services", 120, "5 en 1re, 5 en 2de. Vise 70 % de 1res."], ["Ta phrase", 60, ""]];
+  // 4.151.3 (Yann, 10/12) : un échauffement SEUL, pour se mettre en route avant l'échauffement réglementaire avec l'adversaire (plus de mini-tennis ni de services ici)
+  var WARM = [["Cardio", 120, "Footing léger, pas chassés, montées de genoux. Le cœur monte doucement."], ["Mobilité", 120, "Épaules, hanches, chevilles : grands cercles, fentes, rotations du buste."], ["Shadow", 180, "Sans balle : coups droits, revers, services, avec les petits pas. Puis 3 sprints courts."], ["Ta phrase", 60, ""]];
   function warmPhrase(pl) { var c = {}; try { c = watchCoach(pl && pl.name); } catch (e) {} return c.plan && c.plan[0] ? c.plan[0].t : "Premier jeu, première balle avec de la marge, et fais-le jouer."; }
   function warmRow(pl) {
     var w = S.watchSt || {};
