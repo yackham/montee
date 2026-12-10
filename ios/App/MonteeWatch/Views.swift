@@ -82,6 +82,8 @@ struct WTheme {
         switch k ?? "nuit" {
         case "lin":   return hex("#D99A12") // 4.151 (Yann, 10/12, planche) : l'or de l'iPhone, pas le jaune
         case "terre": return hex("#C98A0E")
+        case "gazon": return hex("#E09A1A") // Yann : l'orange de l'iPhone Gazon
+        case "retro": return hex("#A83A55") // Yann : lie-de-vin, pas rose
         case "nuit", "indoor", "dur": return .jaune
         default: return accent(k)
         }

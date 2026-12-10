@@ -9589,8 +9589,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
    Forme à l'accent du thème sauf quand il se confond avec le vert ou le bleu (jaune). Cartes claires : même teinte, un ton plus foncé. */
 :root { --rg-v: #2E9A5E; --rg-f: #D99A12; --rg-n: #3F66D6; }
 :root[data-theme="terre"] { --rg-v: #1E8A55; --rg-f: #C98A0E; }
-:root[data-theme="gazon"] { --rg-f: #7B4FC0; }
-:root[data-skin="retro"] { --rg-v: #2E8A5E; --rg-f: #C2475C; }
+:root[data-theme="gazon"] { --rg-v: #006633; --rg-f: #E09A1A; --rg-n: #4C6FD9; } /* Yann : Gazon garde ses couleurs d'avant, montre comprise */
+:root[data-skin="retro"] { --rg-v: #2E8A5E; --rg-f: #A83A55; } /* Yann : lie-de-vin, pas rose */
 :root[data-theme="nuit"] { --rg-v: #6FC28F; --rg-f: #D4E64A; --rg-n: #8DB4FF; }
 :root[data-skin="moquette"] { --rg-f: #E9C46A; } :root[data-skin="nocturne"] { --rg-f: #FFD27A; }
 :root[data-skin="vert"] { --rg-f: #C6E553; } :root[data-skin="crep"] { --rg-f: #FFB45C; }
