@@ -45,7 +45,7 @@
     // ---------- Retour ----------
     { id: "r1", th: "ret", tg: ["srv+", "service"], ctx: ["Gros 1re balle"], q: "Sa 1re part à 190. Tu retournes comment ?", ch: ["Je recule et je bloque", "J'avance et je frappe", "Je lobe"], ok: 0,
       rule: "Contre un gros 1re balle, recule d'un pas et bloque au centre.", why: "Remettre la balle au milieu, profond, neutralise son service : le point redevient un échange.",
-      cv: { t: "pt", me: [0.45, 1.08], him: [0.6, -0.02], a: [[0.45, 1.02], [0.5, 0.12]], l: "bloqué, au centre" } },
+      cv: { t: "pt", me: [0.74, 1.08], him: [0.36, -0.02], a: [[0.74, 1.02], [0.5, 0.12]], l: "bloqué, au centre" } },
     { id: "r2", th: "ret", tg: ["srv-", "ch:ret"], ctx: ["2e balle lente"], q: "Sa 2e balle est lente et courte. Tu te places où ?", ch: ["J'avance d'un mètre", "Je reste derrière", "Je recule"], ok: 0,
       rule: "2e balle faible : avance avant qu'il serve, puis attaque le revers.", why: "Il voit ta position : ça ajoute de la pression, et tu prends la balle plus haut.",
       cv: { t: "pt", me: [0.3, 0.86], him: [0.6, -0.02], a: [[0.3, 0.84], [0.78, 0.1]], l: "attaque le revers" } },
@@ -188,8 +188,8 @@
     // ---------- Lire le jeu (4.99, Yann : « si je ne le connais pas, il faut aussi des solutions ») ----------
     { id: "l1", th: "lec", tg: ["inc"], ctx: ["Échauffement", "Tu ne le connais pas"], q: "À l'échauffement, il tourne autour de son revers. Tes premiers points, tu joues où ?", ch: ["Sur son coup droit", "Sur son revers", "Au centre"], ok: 1,
       rule: "À l'échauffement, regarde ce qu'il évite : c'est là que tu joues les premiers points.", why: "Un joueur qui contourne son revers à l'échauffement le fera sous pression. Tu le vérifies dans les 3 premiers jeux.", b: "S'il le tient bien, reviens au centre et cherche sa 2e faiblesse.", cv: null },
-    { id: "l2", th: "lec", tg: ["inc"], ctx: ["1er jeu de retour", "Tu ne le connais pas"], q: "1er jeu de retour : tu ne sais pas encore où il sert. Tu te places où, et tu retournes comment ?", ch: ["Décalé, pour prendre tout en coup droit", "Au centre, et retour long au milieu", "Dans le court, pour attaquer le retour"], ok: 1,
-      rule: "Contre un inconnu : retour long au centre, et regarde où il sert à 30-30.", why: "Le 1er jeu sert à lire, pas à gagner. À 30-30, un joueur sert là où il a confiance : c'est ce que tu retiens.", cv: { t: "pt", me: [0.5, 0.96], him: [0.62, 0.02], a: [[0.5, 0.96], [0.5, 0.12]], l: "long, au centre" } },
+    { id: "l2", th: "lec", tg: ["inc"], ctx: ["1er jeu de retour", "Tu ne le connais pas"], q: "1er jeu de retour : tu ne sais pas encore où il sert. Tu te places où, et tu retournes comment ?", ch: ["Décalé, pour prendre tout en coup droit", "Au milieu de ton demi-court, retour long au centre", "Dans le court, pour attaquer le retour"], ok: 1,
+      rule: "Contre un inconnu : retour long au centre, et regarde où il sert à 30-30.", why: "Le 1er jeu sert à lire, pas à gagner. À 30-30, un joueur sert là où il a confiance : c'est ce que tu retiens.", cv: { t: "pt", me: [0.74, 1.0], him: [0.36, -0.02], a: [[0.74, 0.98], [0.5, 0.12]], l: "long, au centre" } },
     { id: "l3", th: "lec", tg: ["G", "inc"], ctx: ["Tu le découvres gaucher", "1er jeu"], q: "Il lance sa balle de la main droite et frappe de la gauche. Ta diagonale coup droit va où ?", ch: ["Sur son revers", "Sur son coup droit", "Au centre"], ok: 0,
       rule: "Contre un gaucher, ta diagonale coup droit tombe sur son revers : c'est ta meilleure diagonale, joue-la.", why: "Ses diagonales sont à l'envers des tiennes. Attention à la sienne : son coup droit croisé tombe sur ton revers.", cv: { t: "pt", me: [0.8, 0.92], him: [0.2, 0.06], a: [[0.8, 0.92], [0.14, 0.1]], l: "croisé : son revers" } },
     { id: "l4", th: "lec", tg: ["bh1", "inc"], ctx: ["Revers à une main"], q: "Tu remarques son revers à une main. Tu lui envoies quoi ?", ch: ["Slice bas", "Balle haute liftée", "À plat, fort"], ok: 1,
