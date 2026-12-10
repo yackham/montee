@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.151.1",
+    VERSION: "4.151.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1197,6 +1197,7 @@
     try { mountBalles(document.body); } catch (e) {} try { qnBind(); } catch (e) {} // 4.120 : Quoi de neuf qui défile ; 3.73 : la Balle (bulles du coach, accueil, discussion)
     // Barre des courbes : recréée par le rendu, on remet tout de suite son fond « collé » et le bon onglet (sinon transparente jusqu'au prochain défilement)
     try { cbSpy(true); } catch (e) {}
+    aceScSync(); // 4.151.2 (Yann, 10/12) : idem pour la barre du haut d'Ace (toucher une tuile du brief la rendait transparente)
     if (UI.cbTo && parts[0] === "courbes") {
       var cbt = document.getElementById("cb-" + UI.cbTo);
       if (!cbt && !UI.cbMore && document.getElementById("cb-more")) { UI.cbMore = true; render(); return; } // courbe repliée sous « Plus de courbes »
@@ -14562,7 +14563,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function rtStep(n, l, s, k, opts, on, cols) {
     return '<div class="rt-st"><div class="rt-sh"><b>' + n + ". " + l + "</b><small>" + s + '</small></div><div class="chips rt-ch" style="grid-template-columns:repeat(' + (cols || opts.length) + ',minmax(0,1fr))">' +
       opts.map(function (x, i) { var v = x[1] != null ? x[1] : i, sel = x[2] != null ? x[2] : v === on; return '<button class="chip' + (sel ? " on" : "") + '" data-a="aceRt" data-k="' + k + '" data-v="' + esc(String(v)) + '"' + (sel ? ' aria-pressed="true"' : "") + ">" + esc(x[0]) + "</button>"; }).join("") + "</div></div>"; }
-  function aceRtRender() { var ae = document.querySelector(".ace"), y = ae ? ae.scrollTop : 0; render(); var a2 = document.querySelector(".ace"); if (a2) a2.scrollTop = y; }
+  function aceRtRender() { var ae = document.querySelector(".ace"), y = ae ? ae.scrollTop : 0; render(); var a2 = document.querySelector(".ace"); if (a2) a2.scrollTop = y; aceScSync(); }
+  function aceScSync() { try { var a = document.querySelector(".ace"); if (a) a.classList.toggle("ace-sc", (a.scrollTop || 0) > 8); } catch (e) {} } // 4.151.2 : fond de la barre du haut après un rendu
   function rtCard() {
     var R = rtDraft(), mine = RT_M.indexOf(R.m) < 0;
     var mo = RT_M.map(function (w) { return [w, w]; }).concat([[mine ? R.m : "Le mien…", "*", mine]]);
