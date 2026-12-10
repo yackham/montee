@@ -36,6 +36,7 @@ const NOTXT='*,*::before,*::after{color:transparent!important;-webkit-text-fill-
    root.querySelectorAll('button,a,[data-a],[role=button]').forEach(e=>{ const r=e.getBoundingClientRect(); if(r.width<60||r.height<28) return; const cs=getComputedStyle(e); if(cs.visibility!=='visible'||cs.display==='none'||+cs.opacity<.1) return; if(e.closest('.tabbar')) return; if(sheet==null&&e.closest('.sheet')) return;
      const bg=cs.backgroundColor, t=(e.innerText||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,40), c=(e.className&&e.className.baseVal===undefined?e.className:'').toString().slice(0,40);
      if(bg===ACT) prim.push(t+' ['+c+']'); else if(bg===BAL||bg===SOL) old.push(t+' ['+c+'] '+(bg===BAL?'balle':'solid'));
+     /* 4.148.2 : une action rare (« Déjà joué ? ») en bouton gris au lieu du lien vert ; un lien vert sans icône */ if(/^Déjà joué|\?\s*\S/.test(t)&&/\bbtn\b/.test(c)&&bg!==ACT) old.push(t+' ['+c+'] rare en bouton'); if(/\blinkbtn\b/.test(c)&&!e.querySelector('svg')) old.push(t+' ['+c+'] lien sans icône');
    }); return {prim,old};});
   const th2=0; await s1.evaluate(e=>e.remove()); await p.setViewportSize({width:390,height:844});
   if(data.prim.length>1||data.old.length) console.log(n+' | P'+data.prim.length+': '+data.prim.join(' / ')+(data.old.length?' | OLD: '+data.old.join(' / '):''));
