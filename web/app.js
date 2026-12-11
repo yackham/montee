@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.153.0",
+    VERSION: "4.153.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -16765,7 +16765,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var L = msOpps(); if (!L.length) return "";
     return '<div class="field"><span class="lbl">Tes derniers adversaires</span><div class="chips">' + L.map(function (o, i) { return '<button class="chip" data-a="mOpp" data-v="' + i + '">' + esc(o.n) + (o.r ? ' <b class="rk-tag">' + esc(o.r) + "</b>" : "") + "</button>"; }).join("") + "</div></div>";
   }
-  function msNext(n) { return '<button class="btn primary ms-next" data-a="mStep" data-v="' + n + '">Suivant</button>'; } // toujours lisible : s'il manque quelque chose, un toast le dit
+  // 4.153.1 (Yann, 11/12 : « le bouton n'est pas en sticky sur l'ajout d'un match ») : « Suivant » collé en bas comme « Enregistrer » (même barre saveBar)
+  function msNext(n) { return '<div class="savebar-space"></div><div class="savebar"><button class="btn primary" data-a="mStep" data-v="' + n + '">Suivant</button></div>'; } // toujours lisible : s'il manque quelque chose, un toast le dit
   // 4.99.4 (Yann, maquette validée 4/12) : la fiche d'un match riche se lit en 3 temps. D'abord l'essentiel (score, ce que ça change,
   // pourquoi, ce que tu gardes, la suite), puis « Le match en détail » et « Pour la suite » en lignes à toucher, et « Tes annotations ».
   // Une ligne touchée déplie sa carte en place, sans rien recalculer : ce sont les mêmes cartes, rangées.
