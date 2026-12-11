@@ -19748,7 +19748,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function cqvMini(s, i, uid) { // le mini-terrain d'un choix : la situation figée, et ce que ce choix fait
     var sc = s.sc, P = cqvPlay(sc), c = (sc.mc || [])[i] || {}, X = CQV_X, Y = CQV_Y, h = "";
-    var hp = c.hi || P.hi, mp = c.bis && sc.an && sc.an.cone ? cqvBis(sc.an) : c.me || P.me;
+    var hp = c.hi || [Math.max(-0.02, P.hi[0]), Math.max(0.0, P.hi[1])], mp = c.bis && sc.an && sc.an.cone ? cqvBis(sc.an) : c.me || P.me;
     if (c.run) h += '<path d="' + cqvL(c.run, mp) + '" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round" marker-end="url(#cqw' + uid + ')"/>';
     if (c.sh) h += '<path d="' + cqvQ(c.sh[0], c.sh[1], c.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="6" stroke-linecap="round" marker-end="url(#cqa' + uid + ')"/><circle cx="' + X(c.sh[1][0]) + '" cy="' + Y(c.sh[1][1]) + '" r="9" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1"/>';
     if (c.op) h += '<path d="' + cqvQ(c.op[0], c.op[1], c.op[2] || 0) + '" fill="none" stroke="#FF9B7A" stroke-width="5" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#cqr' + uid + ')"/>';
@@ -20525,7 +20525,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function sjCourt(z, np, sm) {
     var W = sm ? 64 : 84, H = sm ? 88 : 116, k = W / 84;
     var Y = function (v) { return (v * H / 116).toFixed(1); }, X = function (v) { return (v * k).toFixed(1); };
-    var s = '<svg class="sj-ct" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false"><rect width="' + W + '" height="' + H + '" rx="' + (sm ? 8 : 12) + '" fill="#2B6B4B"/>';
+    var s = '<svg class="sj-ct" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false"><rect width="' + W + '" height="' + H + '" rx="' + (sm ? 8 : 12) + '" fill="' + (CQV_SURF[cqvSurf({ tg: [] })] || CQV_SURF.dur)[1] + '"/>'; // 4.153.0 : à la couleur de ta surface, comme le coup du jour
     var zr = { carre: [16, 31, 26, 27], court: [16, 31, 52, 27], fond: [16, 6, 52, 14], filet: [16, 46, 52, 12] }[z];
     if (zr) s += '<rect x="' + X(zr[0]) + '" y="' + Y(zr[1]) + '" width="' + X(zr[2]) + '" height="' + Y(zr[3]) + '" fill="#D4E64A" opacity=".32"/>';
     s += '<g fill="none" stroke="#E8F1E4" stroke-width="1" opacity=".85"><rect x="' + X(10) + '" y="' + Y(6) + '" width="' + X(64) + '" height="' + Y(104) + '"/><path d="M' + X(16) + " " + Y(6) + "V" + Y(110) + "M" + X(68) + " " + Y(6) + "V" + Y(110) + "M" + X(16) + " " + Y(31) + "H" + X(68) + "M" + X(16) + " " + Y(85) + "H" + X(68) + "M" + X(42) + " " + Y(31) + "V" + Y(85) + '"/></g><path d="M' + X(4) + " " + Y(58) + "H" + X(80) + '" stroke="#F4F2EE" stroke-width="1.8"/>';
