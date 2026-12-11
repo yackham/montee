@@ -9680,7 +9680,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cqx-b.ok .k { background: var(--act); color: var(--on-act); }
 .cqx-b.ko { background: color-mix(in srgb, var(--n-ko, #C0392B) 18%, transparent); }
 .cqx-b.ko .k { background: var(--n-ko, #C0392B); color: #fff; }
-.cqx-b.dim { opacity: .55; }
+.cqx-b.dim .cqx-mc { opacity: .45; }
+.cqx-b.dim .t { color: color-mix(in srgb, var(--ink) 78%, transparent); }
 .cqx-b[style*="--d"] { animation: cqxPop .42s cubic-bezier(.34, 1.56, .64, 1) var(--d) both; }
 .cq-hint[style*="--d"] { animation: cqxFade .4s ease var(--d) both; }
 /* vignette de l'accueil : le court du jour */
