@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.154.2",
+    VERSION: "4.154.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4502,8 +4502,12 @@
     mxIo(L, function (l) { l.classList.add("mx-on"); if (!mRM()) mxQ(".lc-pos.g", l).forEach(function (p, i) { mxSpark(p, 1100 + i * 120, 6); }); }, 0.25);
   }
   // 3.74.0 : terminé = clos par Ten'Up, ou plus aucune date (rencontre ou journée) depuis 45 jours : Ten'Up oublie parfois de clore
+  // 4.154.3 (Davy : son équipe 2 « disparue » dans « Saisons passées » alors que d'autres équipes du même championnat restaient « en cours ») :
+  // la clôture est celle du CHAMPIONNAT. Tes équipes (relues toutes les 6 h) et celles du club (toutes les 12 h) ne sont pas lues au même
+  // moment : dès qu'une lecture a vu le championnat clos, toutes ses équipes le sont.
+  function clubClosed() { var k = (S.teams && S.teams.champs || []).concat(S.club && S.club.champs || []), o = {}; k.forEach(function (c) { if (c && c.cloture) o[String(c.cid || c.id)] = 1; }); return o; }
   function clubDone(c) {
-    if (c.cloture) return true; var d = ""; (c.renc || []).concat(c.cal || []).forEach(function (r) { var x = String(r.d || "").slice(0, 10); if (x > d) d = x; });
+    if (c.cloture || clubClosed()[String(c.cid || c.id)]) return true; var d = ""; (c.renc || []).concat(c.cal || []).forEach(function (r) { var x = String(r.d || "").slice(0, 10); if (x > d) d = x; });
     return !!d && d < E.iso(new Date(today().getTime() - 45 * 864e5));
   }
 
