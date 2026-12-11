@@ -9332,6 +9332,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .cc-li p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .cc-pr { margin-top: 6px; padding: 4px 0; min-height: 28px; border: 0; font: inherit; font-size: 12px; font-weight: 700; background: none; color: var(--muted); cursor: pointer; }
 .cc-foot { text-align: center; line-height: 1.45; }
+.cc-ded span { display: block; margin-top: 6px; font-size: 15px; line-height: 1.5; }
 /* 4.142 (Yann, 9/12, maquettes validées) : check-up v2. Pourquoi (« Tu m'as dit »), Aujourd'hui → Pour toi, plan en étapes, familles + références, Écrire à Yann */
 .cc-qi > b small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .cc-ask { display: flex; gap: 8px; }
@@ -9689,6 +9690,15 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 @keyframes cqxPop { from { opacity: 0; transform: translateY(22px) scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes cqxFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cqx-b[style*="--d"], .cq-hint[style*="--d"] { animation: none; } }
+/* 4.154 (Yann, 11/12) : dédicace à tambouil dans À propos, Ace et un cœur */
+.card.ded-c { display: flex; flex-direction: row; align-items: center; gap: 16px; }
+.ded-ace { position: relative; flex: none; }
+.ded-h { position: absolute; top: -4px; right: -8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--n-ko, #E25563); box-shadow: 0 2px 6px rgba(0,0,0,.18); animation: dedBeat 1.6s ease-in-out infinite; }
+.ded-h svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.ded-t { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ded-t > span { font-size: 15px; line-height: 1.5; }
+@keyframes dedBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ded-h { animation: none; } }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
