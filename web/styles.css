@@ -9332,6 +9332,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .cc-li p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
 .cc-pr { margin-top: 6px; padding: 4px 0; min-height: 28px; border: 0; font: inherit; font-size: 12px; font-weight: 700; background: none; color: var(--muted); cursor: pointer; }
 .cc-foot { text-align: center; line-height: 1.45; }
+.cc-ded span { display: block; margin-top: 6px; font-size: 15px; line-height: 1.5; }
 /* 4.142 (Yann, 9/12, maquettes validées) : check-up v2. Pourquoi (« Tu m'as dit »), Aujourd'hui → Pour toi, plan en étapes, familles + références, Écrire à Yann */
 .cc-qi > b small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .cc-ask { display: flex; gap: 8px; }
