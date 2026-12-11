@@ -9665,6 +9665,30 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .fq-s > * { position: relative; z-index: 2; }   /* le texte de la case reste au-dessus du pointillé */
 .fq-rel2 { border-left: 0; width: 2px; height: 12px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent) 0 3px, transparent 3px 6px); }
 
+/* 4.153.0 (Yann, 11/12/2026) : le point animé du coup du jour et de l'avant-match, réponses en tuiles qui apparaissent une fois le point figé */
+.cq-court.cqv { border-radius: 18px; }
+.cqx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 6px; }
+.cqx-b { all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 7%, transparent); cursor: pointer; min-height: 64px; -webkit-tap-highlight-color: transparent; }
+.cqx-mc3 .cqx-b { padding: 6px 6px 10px; }
+.cqx-b .t { font-weight: 800; font-size: 13.5px; line-height: 1.22; color: var(--ink); padding: 0 4px; }
+.cqx:not(.cqx-mc3) .cqx-b .t { padding: 22px 0 0; }
+.cqx-b .k { position: absolute; top: 10px; left: 10px; width: 22px; height: 22px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); font-weight: 900; font-size: 12px; display: grid; place-items: center; z-index: 1; }
+.cqx-mc3 .cqx-b .k { top: 12px; left: 12px; background: rgba(14, 20, 24, .76); color: #fff; }
+.cqx-mc { width: 100%; height: auto; display: block; border-radius: 13px; }
+.cqx-b:active { transform: scale(.97); }
+.cqx-b.ok { background: color-mix(in srgb, var(--act) 24%, transparent); }
+.cqx-b.ok .k { background: var(--act); color: var(--on-act); }
+.cqx-b.ko { background: color-mix(in srgb, var(--n-ko, #C0392B) 18%, transparent); }
+.cqx-b.ko .k { background: var(--n-ko, #C0392B); color: #fff; }
+.cqx-b.dim .cqx-mc { opacity: .45; }
+.cqx-b.dim .t { color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.cqx-b[style*="--d"] { animation: cqxPop .42s cubic-bezier(.34, 1.56, .64, 1) var(--d) both; }
+.cq-hint[style*="--d"] { animation: cqxFade .4s ease var(--d) both; }
+/* vignette de l'accueil : le court du jour */
+.sj-vig .cqv-vig { border-radius: 12px; overflow: hidden; display: block; }
+@keyframes cqxPop { from { opacity: 0; transform: translateY(22px) scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes cqxFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cqx-b[style*="--d"], .cq-hint[style*="--d"] { animation: none; } }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
