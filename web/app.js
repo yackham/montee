@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.154.1",
+    VERSION: "4.154.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13223,6 +13223,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var k = c.indexOf(">") + 1; return c.slice(0, k) + peek + c.slice(k);
   }
   // Ace n'apparaît qu'une fois par écran (Yann, 23/11/2026) : le premier reste, les suivants s'effacent (texte gardé) // 4.38.0 : exception acceptée par Yann (28/11) pour Ace sur la carte de fin de tournoi (.trf-ace)
+  // 4.154.2 (Yann, 11/12) : Ace et son cœur dans la carte de tambouil (.ded-ace), même si Ace est déjà sur l'écran du check-up
   function aceOnce(root) {
     var sc = root.querySelector ? root.querySelector("#app .screen") || root.querySelector(".screen") : null; if (!sc) return;
     // 4.93.2 (Yann, 3/12 : Ace une seule fois par écran) : l'Ace de l'illustration en tête (fiche d'un match, départ et fin du match en direct)
@@ -13232,7 +13233,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.88.0 (Yann, maquette M6 validée le 3/12) : sur l'accueil, Ace parle en haut (barre) : les cartes de classement (Tu montes, la sortie) n'ont plus sa tête, leur texte reste
     if (sc.querySelector(".ace-hd .cbl-b")) Array.prototype.forEach.call(sc.querySelectorAll(".card.hero .h3-ace, .card.hero .ace-peek"), function (el) { el.classList.add("ace-off"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ded-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }
@@ -23936,7 +23937,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else L.push({ k: "Matière", v: lab + " et ton jeu", lv: "ok", tx: ty === "boyau" ? "Le boyau est le plus confortable et celui qui garde le mieux sa tension." : "Souple et doux pour le bras, il garde mieux sa tension qu'un mono.", pr: ty === "boyau" ? "lab" : "rep" });
     // Diamètre (règle de Yann, 11/12) : casse en moins de 6 h de jeu = diamètre au-dessus ; sinon, le plus fin possible
     var b6 = (r.breaks || []).filter(function (b) { return b.min > 0 && b.min < 360 && b.date >= E.iso(new Date(today().getTime() - 365 * 864e5)); }).length;
-    if (dm != null && (mono || ty === "hybride") && fam !== "multi") { // tambouil : le diamètre se règle sur un mono var dl = ["1,23 ou moins", "1,24 à 1,28", "1,30 et plus"][dm];
+    if (dm != null && (mono || ty === "hybride") && fam !== "multi") { // tambouil : le diamètre se règle sur un mono
+      var dl = ["1,23 ou moins", "1,24 à 1,28", "1,30 et plus"][dm];
       if (b6 && dm < 2) L.push({ k: "Diamètre", v: dl + ", casse rapide", lv: "piste", tx: dm === 0 ? "Tu casses en moins de 6 h de jeu : passe au diamètre au-dessus (1,25). Tu perds un peu d'effet, tu gagnes des heures de jeu." : "Tu casses en moins de 6 h de jeu. Le 1,30 ne s'exploite qu'avec une frappe énorme : un hybride, mono en montants, durera plus.", gain: "un cordage qui tient jusqu'à son repère d'heures.", pr: "rep" });
       else if (b6) L.push({ k: "Diamètre", v: dl + ", casse rapide", lv: "piste", tx: "Déjà épais et tu casses en moins de 6 h : un hybride, mono en montants, durera plus.", pr: "rep" });
       else if (dm > 0) L.push({ k: "Diamètre", v: dl + ", sans casse rapide", lv: "piste", tx: (dm === 2 ? "Le 1,30, il faut une frappe énorme pour l'exploiter. " : "") + "Tu ne casses pas vite : prends le plus fin possible. Pour la plupart des joueurs, 1,18 ou 1,20 suffit ; en 3e et 2e séries, on joue entre 1,10 et 1,23. Plus fin, c'est plus d'effet, plus de puissance et un cordage un peu moins raide.", gain: "plus d'effet et de toucher, sans changer de cordage.", pr: "rep" });
@@ -24080,7 +24082,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (c.nt && (r.cc.nt !== c.nt || (r.cc.nx || null) !== c.nx)) s2 += '<button class="btn balle" data-a="ccKeep" data-id="' + esc(id) + '" data-v="' + c.nt + '"' + (c.nx ? ' data-x="' + c.nx + '"' : "") + ">Garder ce plan pour mon prochain cordage</button>";
     else if (c.nt) s2 += '<p class="small cc-foot">C\'est noté : ' + (c.nx ? fmtT(c.nt) + " / " + fmtT(c.nx) : fmtT(c.nt)) + " kg te seront proposés quand tu diras « Recordée ».</p>";
     s2 += '<a class="btn soft" href="#/cordcheck/' + esc(id) + '/q">Refaire le check-up</a><p class="small cc-foot">Ton ressenti passe avant : si ton réglage te va, garde-le. Une douleur qui dure, c\'est un médecin, pas un cordage.</p>';
-    s2 += '<div class="card cc-ded"><b class="mt-h">D\'où viennent ces conseils ?</b><span>Les repères de ce check-up viennent de <b>tambouil</b>, cordeur du forum Tennis-Classim depuis 20 ans. Il les a relus et validés. Merci à lui\u00a0!</span></div>';
+    s2 += '<div class="card ded-c cc-ded"><span class="ded-ace">' + coBall("ded:cc", "joie", "xl") + '<i class="ded-h">' + I.heart + '</i></span><span class="ded-t"><b>D\'où viennent ces conseils ?</b><span>Les repères de ce check-up viennent de <b>tambouil</b>, cordeur du forum Tennis-Classim depuis 20 ans. Il les a relus et validés. Merci à lui\u00a0!</span></span></div>'; // même carte que À propos (Ace et son cœur)
     return s2 + "</div>";
   };
   var CC_MYTH = [["Plus c'est tendu, plus je contrôle", "Plus tendu, la balle sort un peu plus bas, oui. Mais avec un mono, tu perds la poche, tu prends plus de chocs, et le cordage meurt aussi vite.", "Mesuré + repère de cordeurs"],
