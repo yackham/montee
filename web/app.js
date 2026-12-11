@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.152.2",
+    VERSION: "4.152.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -19689,7 +19689,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<p class="cq-hint">' + (tapC ? "Touche une zone du court ou un bouton" : "Pas de piège : la réponse d'un compétiteur") + "</p>";
   }
   function cqAnswer(s, ai, him) {
-    return cqCtx(s) + cqCourt(s, true, him) + '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === ai ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>";
+    // 4.152.3 (Yann, 11/12 : « j'ai pas compris l'énoncé ») : la question reste affichée avec la réponse
+    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, true, him) + '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === ai ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>";
   }
   function cqSheet() {
     var C = cqToday(); if (!C) return null;
