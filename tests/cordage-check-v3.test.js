@@ -25,3 +25,8 @@ test("diamètre : 1,18 ou 1,20 suffit à la plupart, le 1,30 demande une frappe 
   assert.match(mod, /1,18 ou 1,20 suffit/); assert.match(mod, /frappe énorme/); assert.doesNotMatch(mod, /\(dm === 0 \? "1,25" : "1,30"\)/);
 });
 test("cordage d'usine : de présentation, mal cordé et détendu", () => { assert.match(src, /cordage de présentation, le plus souvent mal cordé et détendu/); });
+// 4.154.2 : « Can't find variable: dl » en TestFlight (la déclaration était passée dans un commentaire)
+test("le diamètre déclare bien son libellé (pas dans un commentaire)", () => { assert.match(mod, /\n\s+var dl = \["1,23 ou moins"/); });
+test("la carte de tambouil du check-up a Ace et son cœur, gardé malgré « Ace une fois par écran »", () => {
+  assert.match(src, /card ded-c cc-ded"><span class="ded-ace">' \+ coBall\("ded:cc"/); assert.match(src, /\.trf-ace, \.ded-ace,/);
+});
