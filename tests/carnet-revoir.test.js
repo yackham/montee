@@ -2,7 +2,7 @@
 const test = require("node:test"), assert = require("node:assert");
 global.window = global; require("../web/coups.js"); const C = global.COUPS;
 test("chaque situation est complète", () => {
-  assert.ok(C.LIST.length >= 104);
+  assert.ok(C.LIST.length >= 95);
   const ids = new Set(); for (const s of C.LIST) { assert.ok(!ids.has(s.id), s.id); ids.add(s.id);
     assert.strictEqual(s.ch.length, 3, s.id); assert.ok(s.ok >= 0 && s.ok < 3, s.id); assert.ok(s.rule && s.q && s.why, s.id); assert.ok(C.TH.some((t) => t[0] === s.th), s.id); }
   for (const t of ["ch:2e", "ch:srvkey", "ch:serie", "ch:long", "ch:ret", "ch:fin"]) assert.ok(C.LIST.filter((s) => s.tg.includes(t)).length >= 3, t);

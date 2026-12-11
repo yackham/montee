@@ -12,7 +12,7 @@
   "use strict";
   var TH = [
     ["srv", "Service"], ["ret", "Retour"], ["fdc", "Fond de court"], ["net", "Filet"],
-    ["pts", "Points clés"], ["men", "Mental"], ["dbl", "Double"], ["cnd", "Conditions"], ["lec", "Lire le jeu"]
+    ["pts", "Points clés"], ["men", "Mental"], ["cnd", "Conditions"], ["lec", "Lire le jeu"]
   ];
   var L = [
     // ---------- Service ----------
@@ -234,6 +234,8 @@
     { id: "d9", th: "dbl", tg: [], ctx: ["Ton partenaire sert sa 2e"], q: "Ton partenaire rate sa 1re. Tu fais quoi au filet ?", ch: ["J'avance encore", "Je ne change rien", "Je recule d'un pas"], ok: 2,
       rule: "Sur la 2e balle de ton partenaire, recule d'un pas au filet.", why: "Sur une 2e, le relanceur attaque : un pas en arrière te laisse le temps de volleyer.", cv: null }
   ];
+  // 4.153.2 (Yann, 11/12 : « on se focus sur le jeu en simple ») : les situations de double sont gardées ici mais plus jamais proposées
+  L = L.filter(function (s) { return s.th !== "dbl"; });
   var BY = {}; L.forEach(function (s) { BY[s.id] = s; });
   // Le coup du jour : un par jour, toujours le même dans la journée. Priorité aux déclencheurs (ton prochain adversaire, ton jeu),
   // jamais un coup vu dans les 45 derniers jours (sauf s'il n'y a plus rien d'autre), et pas deux jours de suite le même thème.
