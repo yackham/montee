@@ -12,7 +12,9 @@ test("scénarios : complets, 8 thèmes, ids uniques, au moins 8 par thème", () 
     assert.strictEqual(s.ch.length, 3, "3 choix " + s.id); assert.ok(s.ok >= 0 && s.ok < 3, "bonne réponse " + s.id);
     assert.ok(s.q && s.rule && Array.isArray(s.ctx) && Array.isArray(s.tg), "texte " + s.id);
     if (s.cv && s.cv.t === "srv") assert.ok(["eg", "av"].includes(s.cv.side) && ["ext", "corps", "t"].includes(s.cv.ok), "court " + s.id);
-    if (s.cv && s.cv.t === "pt") assert.ok(s.cv.me && s.cv.him, "positions " + s.id);
+    assert.ok(!s.cv || s.cv.t === "srv", "ancien terrain fixe " + s.id); // 4.153.0 : les points sont des scènes animées (sc)
+    if (s.sc) { assert.ok(s.sc.me && s.sc.hi && s.sc.k && s.sc.k.length, "scène " + s.id); assert.strictEqual((s.sc.mc || []).length, s.ch.length, "un mini-terrain par choix " + s.id);
+      s.sc.k.forEach(function (k) { assert.ok(/^[mh]$/.test(k[0]) && k[1].length === 2, "coup " + s.id); }); }
   });
   C.TH.forEach((t) => assert.ok(C.LIST.filter((s) => s.th === t[0]).length >= 8, t[1]));
 });

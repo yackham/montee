@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.152.3",
+    VERSION: "4.153.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13243,6 +13243,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { aceOnce(root); } catch (e) {}
     try { cxbAce(); } catch (e) {}
     try { warmAce(); } catch (e) {}
+    try { cqvMount(); } catch (e) {}
     Array.prototype.forEach.call(root.querySelectorAll(".cbl-b"), function (el) {
       if (el.firstChild || el.classList.contains("ace-off") || el.closest(".ace-off")) return;
       var sz = +el.getAttribute("data-s") || (el.classList.contains("xl") ? 72 : el.classList.contains("pd") ? 26 : el.classList.contains("xs") ? 32 : el.classList.contains("sm") ? 40 : 50), b = Balle.make(sz), id = el.getAttribute("data-id") || "", md = el.getAttribute("data-m") || "repos";
@@ -19562,16 +19563,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return true;
   }
   // Vignettes « tableau du coach » (Yann : D1 et D2 en alternance selon la séance)
+  // 4.153.0 (Yann, 11/12 : « un petit coup de frais ») : la vignette de la séance dans le même dessin que le coup du jour :
+  // le court à la couleur de ta surface, les étapes en pastilles numérotées le long du chemin, Ace au départ.
   function sjVig(P) {
-    var bl = '<svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><defs><linearGradient id="sjG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E2B28"/><stop offset="1" stop-color="#1B1A19"/></linearGradient><radialGradient id="sjB" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#EEF7A0"/><stop offset=".6" stop-color="#D4E64A"/><stop offset="1" stop-color="#AFC23A"/></radialGradient></defs><rect width="84" height="84" rx="18" fill="url(#sjG)"/>' +
-      '<g stroke="#E2EEDC" fill="none" stroke-width="1.1" opacity=".75"><path d="M12 76V20H72V76"/><path d="M19 20V76M65 20V76"/><path d="M19 50H65M42 50V20"/></g><path d="M6 76H78" stroke="#F4F2EE" stroke-width="2.6"/>';
-    var ball = function (x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#sjB)"/><path d="M' + (x - r * .75) + " " + (y - r * .35) + "Q" + x + " " + y + " " + (x + r * .75) + " " + (y - r * .35) + "M" + (x - r * .75) + " " + (y + r * .35) + "Q" + x + " " + y + " " + (x + r * .75) + " " + (y + r * .35) + '" stroke="#F4F7E1" stroke-width="' + (r * .14).toFixed(2) + '" fill="none"/>'; };
-    var cone = function (x, y) { return '<g transform="translate(' + x + " " + y + ') scale(.55)"><path d="M-6 0L0-14L6 0Z" fill="#F0A35A"/><path d="M-3.3-6H3.3" stroke="#F4F2EE" stroke-width="1.6"/><ellipse cx="0" cy=".5" rx="8" ry="2.4" fill="#F0A35A" opacity=".85"/></g>'; };
-    if (SJ_D2[P.ax[0]]) return bl + cone(24, 56) + cone(42, 56) + cone(60, 56) + '<path d="M66 12Q50 6 44 44" stroke="#F4F2EE" stroke-width="1.3" stroke-dasharray="2 3.5" fill="none" stroke-linecap="round" opacity=".75"/><ellipse cx="44" cy="48" rx="6" ry="1.8" fill="#000" opacity=".35"/>' + ball(44, 43, 4.8) + "</svg>";
-    var steps = P.blocks.filter(function (b) { return b.k === "ax" || b.k === "game"; }).slice(0, 3), pos = [[24, 66], [56, 40], [38, 28]];
-    var cols = steps.map(function (b) { return gcol(b.cat === "cor" ? "cor" : b.cat); });
-    return bl + '<path d="M24 66C30 40 50 58 56 40S46 22 38 28" stroke="#F4F2EE" stroke-width="1.3" stroke-dasharray="2 3.5" fill="none" stroke-linecap="round" opacity=".7"/>' +
-      steps.map(function (b, i) { var p = pos[i]; return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="6.2" fill="#1B1A19" stroke="' + cols[i] + '" stroke-width="2"/><text x="' + p[0] + '" y="' + (p[1] + 3) + '" text-anchor="middle" font-family="Figtree,system-ui,sans-serif" font-size="8" font-weight="800" fill="' + cols[i] + '">' + (i + 1) + "</text>"; }).join("") + ball(66, 66, 4.6) + "</svg>";
+    var uid = "j" + (++CQV_N), X = CQV_X, Y = CQV_Y, h = "";
+    var pin = function (x, y, n, col) { return '<circle cx="' + X(x) + '" cy="' + Y(y) + '" r="25" fill="#0E1418" fill-opacity=".8"/><circle cx="' + X(x) + '" cy="' + Y(y) + '" r="25" fill="none" stroke="' + col + '" stroke-width="6"/><text x="' + X(x) + '" y="' + (Y(y) + 10) + '" text-anchor="middle" font-family="Figtree,system-ui,sans-serif" font-size="28" font-weight="900" fill="' + col + '">' + n + "</text>"; };
+    var cone = function (x, y) { return '<g transform="translate(' + X(x) + " " + Y(y) + ') scale(2.2)"><ellipse cx="0" cy=".5" rx="8" ry="2.4" fill="#000" opacity=".25"/><path d="M-6 0L0-14L6 0Z" fill="#F0A35A"/><path d="M-3.3-6H3.3" stroke="#fff" stroke-width="1.6"/></g>'; };
+    if (SJ_D2[P.ax[0]]) h += cone(0.22, 0.74) + cone(0.5, 0.74) + cone(0.78, 0.74) + '<path d="' + cqvQ([0.85, 0.05], [0.5, 0.62], 40) + '" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 9" stroke-linecap="round"/><circle cx="' + X(0.5) + '" cy="' + Y(0.62) + '" r="11" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1.5"/>';
+    else {
+      var steps = P.blocks.filter(function (b) { return b.k === "ax" || b.k === "game"; }).slice(0, 3), pos = [[0.2, 0.8], [0.78, 0.5], [0.32, 0.16]];
+      h += '<path d="M' + X(0.62) + " " + Y(1.0) + " C " + X(0.2) + " " + Y(0.95) + " " + X(0.1) + " " + Y(0.86) + " " + X(0.2) + " " + Y(0.8) + " S " + X(0.85) + " " + Y(0.62) + " " + X(0.78) + " " + Y(0.5) + " S " + X(0.3) + " " + Y(0.3) + " " + X(0.32) + " " + Y(0.16) + '" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 9" stroke-linecap="round" opacity=".85"/>';
+      h += steps.map(function (b, i) { return pin(pos[i][0], pos[i][1], i + 1, gcol(b.cat === "cor" ? "cor" : b.cat)); }).join("");
+    }
+    h += '<g transform="translate(' + X(0.62) + " " + Y(1.0) + ')">' + cqvAce(70) + "</g>";
+    return '<svg viewBox="10 4 280 310" preserveAspectRatio="xMidYMid slice" class="cqv-vig" aria-hidden="true" focusable="false">' + cqvDefs(uid) + cqvBase(cqvSurf({ tg: [] }), 1) + h + "</svg>";
   }
   var SJ_WATCH = '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/>';
   function sjWatchOk() { return IOS && Tenup && typeof Tenup.watchSeance === "function" && (S.watchSt || {}).installed; }
@@ -19636,38 +19641,163 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
     var eb = (C.t.rv ? "À revoir · " : "Coup du jour · ") + th + (C.a ? " ✓" : ""); // 4.110 : un coup raté qui revient // court : l'étiquette tient sur une ligne à 390 px
     var t = C.a ? s.rule : s.q, lnk = n ? "Ton carnet : " + n + " coup" + (n > 1 ? "s" : "") : "Ton carnet tactique";
-    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="cq">' + CQ_VIG + '</a>' +
+    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="cq">' + cqvVig(s) + '</a>' +
       '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="cq" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + '</b>' +
       '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + esc(lnk) + "</span></span></a>" +
       '<button class="sj1-go" data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '">' + svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
   }
-  // Le court vu de ta place. Service : zones de son carré (touchables tant que tu n'as pas répondu) ; point : positions, puis la bonne trajectoire.
-  function cqCourt(s, done, him, act) {
-    var cv = s.cv; if (!cv) return "";
-    var X = function (x) { return +(40 + 220 * x).toFixed(1); }, Y = function (y) { return +(18 + 232 * y).toFixed(1); };
-    var h = '<svg viewBox="0 0 300 268" class="cq-court" role="img" aria-label="Le court vu de ta place"><rect width="300" height="268" rx="18" class="cq-bg"/>' +
-      '<g fill="none" class="cq-ln" stroke-width="2.2"><rect x="40" y="18" width="220" height="232"/><line x1="40" y1="66" x2="260" y2="66"/><line x1="40" y1="202" x2="260" y2="202"/><line x1="150" y1="66" x2="150" y2="202"/></g>' +
-      '<line x1="24" y1="134" x2="276" y2="134" stroke-width="4.5" class="cq-net"/><text x="272" y="127" text-anchor="end" font-size="9.5" font-weight="800" letter-spacing=".08em" class="cq-mu">FILET</text>';
-    var who = function (x, y, lab, sub) { var r = x > 150; return '<circle cx="' + x + '" cy="' + y + '" r="6.5" class="cq-him"/><text x="' + (r ? x - 12 : x + 12) + '" y="' + (y + 4) + '" font-size="11.5" font-weight="800" text-anchor="' + (r ? "end" : "start") + '" class="cq-ink">' + esc(lab) + "</text>" + (sub ? '<text x="' + (r ? x - 12 : x + 12) + '" y="' + (y + 17) + '" font-size="10" font-weight="700" text-anchor="' + (r ? "end" : "start") + '" class="cq-mu">' + esc(sub) + "</text>" : ""); };
-    var me = function (x, y) { return '<circle cx="' + x + '" cy="' + y + '" r="7" class="cq-hlf cq-me"/><text x="' + (x + 12) + '" y="' + (y + 12) + '" font-size="10.5" font-weight="700" class="cq-mu">toi</text>'; };
-    var hand = s.tg.indexOf("G") >= 0 ? "gaucher" : s.tg.indexOf("bh1") >= 0 ? "revers à une main" : "";
-    if (cv.t === "srv") {
-      var eg = cv.side === "eg", Z = eg ? [["ext", 46, 32, "Ext."], ["corps", 82, 32, "Corps"], ["t", 118, 28, "T"]] : [["t", 154, 28, "T"], ["corps", 186, 32, "Corps"], ["ext", 222, 32, "Ext."]], zi = {};
-      s.ch.forEach(function (c, i) { var l = c.toLowerCase(), z = /ext/.test(l) ? "ext" : /corps/.test(l) ? "corps" : /(^|\s)t$/.test(l) ? "t" : ""; if (z && zi[z] == null) zi[z] = i; });
-      var tap = !done && Object.keys(zi).length === 3, okZ = Z.filter(function (z) { return z[0] === cv.ok; })[0] || Z[1];
-      h += Z.map(function (z) { var on = done && z[0] === cv.ok;
-        return '<g' + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="' + (act || "cqAns") + '" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + z[1] + '" y="70" width="' + z[2] + '" height="56" rx="10" class="' + (on ? "cq-hlf" : "cq-z") + '"/><text x="' + (z[1] + z[2] / 2) + '" y="103" text-anchor="middle" font-size="11.5" font-weight="800" class="' + (on ? "cq-onb" : "cq-ink") + '">' + z[3] + "</text></g>"; }).join("");
-      h += who(eg ? 56 : 244, 34, him, hand);
-      var mx = eg ? 178 : 122, tx = okZ[1] + okZ[2] / 2;
-      if (done) h += '<path d="M' + mx + " 244 Q " + ((mx + tx) / 2 + (eg ? 18 : -18)) + " 170 " + tx + ' 84" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="' + tx + '" cy="82" r="5.5" class="cq-ball"/>' + (cv.lab ? '<text x="' + tx + '" y="150" text-anchor="middle" font-size="10" font-weight="800" class="cq-ter">' + esc(cv.lab) + "</text>" : "");
-      return h + me(mx, 248) + "</svg>";
+  // 4.153.0 (Yann, 11/12/2026, vidéo validée : « c'est parfait vas-y ») : LE POINT ANIMÉ. Le court prend la couleur de la surface,
+  // l'adversaire est vu de dessus (raquette côté coup droit), Ace est à ta place. Le point se joue (sc.k), se fige au moment de décider (sc.fz),
+  // puis les réponses apparaissent, chacune avec son mini-terrain (sc.mc). Après la réponse, l'action continue (sc.an) : ta course,
+  // ses angles de renvoi tracés depuis l'endroit où il frappe, la bissectrice (théorie des angles, Cochet ; voir coups.js).
+  // Service (cv.t = "srv") : les zones de son carré restent touchables, sur le même court.
+  var CQV_SURF = { dur: ["#24507A", "#2F6AA3"], terre: ["#A9502B", "#C4633A"], gazon: ["#2E6B3A", "#3C8A4A"], moquette: ["#5A3A46", "#7A4D5C"] };
+  function cqvSurf(s) {
+    var tg = s.tg || []; if (tg.indexOf("terre") >= 0) return "terre"; if (tg.indexOf("dur") >= 0) return "dur"; if (tg.indexOf("salle") >= 0) return "moquette";
+    var td = E.iso(today()), nx = (S.matches || []).filter(function (m) { return m.date >= td && SURF_FAM[m.surface]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0]; // ton prochain match (la surface lue sur la fiche Ten'Up du tournoi)
+    if (nx) return SURF_FAM[nx.surface];
+    var n = {}; (S.matches || []).forEach(function (m) { var f = SURF_FAM[m.surface]; if (f) n[f] = (n[f] || 0) + 1; }); // sinon, là où tu joues le plus
+    var best = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0]; return best || "dur";
+  }
+  var CQV_X = function (x) { return +(46 + 208 * x).toFixed(1); }, CQV_Y = function (y) { return +(24 + 256 * y).toFixed(1); }, CQV_D = 0.9;
+  function cqvNrm(v) { var l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }
+  function cqvBase(sf, mini) {
+    var C = CQV_SURF[sf] || CQV_SURF.dur, Y = CQV_Y, ny = Y(0.5), w = mini ? 3.5 : 2;
+    return '<rect width="300" height="318" rx="' + (mini ? 26 : 18) + '" fill="' + C[0] + '"/><rect x="26" y="24" width="248" height="256" fill="' + C[1] + '"/>' +
+      '<g fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="' + w + '"><rect x="26" y="24" width="248" height="256"/><line x1="46" y1="24" x2="46" y2="280"/><line x1="254" y1="24" x2="254" y2="280"/>' +
+      '<line x1="46" y1="' + Y(0.27) + '" x2="254" y2="' + Y(0.27) + '"/><line x1="46" y1="' + Y(0.73) + '" x2="254" y2="' + Y(0.73) + '"/><line x1="150" y1="' + Y(0.27) + '" x2="150" y2="' + Y(0.73) + '"/></g>' +
+      (mini ? "" : '<rect x="14" y="' + (ny + 2) + '" width="272" height="5" fill="#000" opacity=".22"/>') + '<rect x="14" y="' + (ny - 2.5) + '" width="272" height="' + (mini ? 7 : 5) + '" fill="#1d2228"/><rect x="14" y="' + (ny - 3.5) + '" width="272" height="2" fill="#fff"/>' +
+      (mini ? "" : '<circle cx="14" cy="' + ny + '" r="4" fill="#1d2228"/><circle cx="286" cy="' + ny + '" r="4" fill="#1d2228"/>');
+  }
+  function cqvDefs(id) {
+    var mk = function (n, c) { return '<marker id="' + n + id + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + c + '"/></marker>'; };
+    return "<defs>" + mk("cqa", "#E8F25A") + mk("cqw", "#fff") + mk("cqr", "#FF9B7A") + "</defs>";
+  }
+  function cqvPill(x, y, t, anc, at, off) { // étiquette sombre (texte blanc, lisible sur toutes les surfaces), visible de at à off (secondes)
+    var f = 10.5, w = t.length * f * 0.56 + 14, h = 17; y = Math.min(304, Math.max(14, y)); var x0 = anc === "end" ? x - w : anc === "middle" ? x - w / 2 : x; x0 = Math.max(4, Math.min(296 - w, x0));
+    var an = at != null ? '<set attributeName="opacity" to="1" begin="' + at + 's" fill="freeze"/>' + (off != null ? '<set attributeName="opacity" to="0" begin="' + off + 's" fill="freeze"/>' : "") : "";
+    return '<g class="cqv-pl"' + (at != null ? ' opacity="0"' : "") + ">" + an + '<rect x="' + x0.toFixed(1) + '" y="' + (y - h * 0.65).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="8.5" fill="#0E1418" fill-opacity=".76"/><text x="' + (x0 + w / 2).toFixed(1) + '" y="' + (y + 1.6).toFixed(1) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="#fff">' + esc(t) + "</text></g>";
+  }
+  function cqvHim(lefty, k) { // vu de dessus : un droitier face à toi a sa raquette à GAUCHE de l'écran, un gaucher à droite
+    var f = lefty ? 1 : -1;
+    return '<g transform="scale(' + (k || 1) + ')"><ellipse cx="2" cy="9" rx="11" ry="4" fill="#000" opacity=".25"/><line x1="' + 6 * f + '" y1="2" x2="' + 15 * f + '" y2="8" stroke="#2A2A2A" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="' + 19 * f + '" cy="11" rx="5" ry="6.5" fill="none" stroke="#2A2A2A" stroke-width="2.2" transform="rotate(' + (-35 * f) + " " + 19 * f + ' 11)"/><circle r="8.5" fill="#E8915F"/><circle cy="-1" r="4.2" fill="#F5C9A6"/></g>';
+  }
+  function cqvAce(sz) { return '<ellipse cx="2" cy="' + (sz * 0.45).toFixed(1) + '" rx="' + (sz * 0.38).toFixed(1) + '" ry="' + (sz * 0.12).toFixed(1) + '" fill="#000" opacity=".28"/><g class="cqv-ace" data-s="' + sz + '"><circle r="' + (sz * 0.42).toFixed(1) + '" fill="#D8E84A"/></g>'; }
+  function cqvQ(a, b, bend) { var X = CQV_X, Y = CQV_Y, x0 = X(a[0]), y0 = Y(a[1]), x1 = X(b[0]), y1 = Y(b[1]); return "M" + x0 + " " + y0 + " Q " + ((x0 + x1) / 2 + (bend || 0)).toFixed(1) + " " + ((y0 + y1) / 2).toFixed(1) + " " + x1 + " " + y1; }
+  function cqvL(a, b) { return "M" + CQV_X(a[0]) + " " + CQV_Y(a[1]) + " L " + CQV_X(b[0]) + " " + CQV_Y(b[1]); }
+  function cqvLerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  function cqvMot(path, b, d, kp) { return '<animateMotion path="' + path + '" begin="' + b.toFixed(2) + 's" dur="' + d.toFixed(2) + 's" fill="freeze"' + (kp != null ? ' keyPoints="0;' + kp + '" keyTimes="0;1" calcMode="linear"' : "") + "/>"; }
+  // La scène, rejouée : positions des joueurs et de la balle, temps de la décision (tq), positions figées (pour les mini-terrains)
+  function cqvPlay(sc) {
+    var me = sc.me, hi = sc.hi, ball = null, K = sc.k || [], out = { mo: [], hm: [], bl: [], tr: [] }, t = 0;
+    K.forEach(function (k, i) {
+      var last = i === K.length - 1, fz = last ? sc.fz || 0.55 : 1, from = ball || (k[0] === "m" ? me : hi);
+      // au moment de décider, celui qui reçoit vient à peine de réagir : il a fait moins de chemin que la balle
+      var mz = last ? (k[0] === "h" ? fz * 0.75 : fz) : 1, hz = last ? (k[0] === "m" ? fz * 0.4 : fz) : 1;
+      out.bl.push({ p: cqvQ(from, k[1], k[4] || 0), b: t, fz: fz, last: last, h: k[0] });
+      if (k[2]) { out.mo.push({ p: cqvL(me, k[2]), b: t, fz: fz, z: mz, last: last }); me = last ? cqvLerp(me, k[2], mz) : k[2]; }
+      if (k[3]) { out.hm.push({ p: cqvL(hi, k[3]), b: t, fz: fz, z: hz, last: last, k3: k[3], from: hi }); hi = last ? cqvLerp(hi, k[3], hz) : k[3]; }
+      ball = k[1]; t += CQV_D;
+    });
+    out.tq = t - CQV_D * (1 - (sc.fz || 0.55)); out.me = me; out.hi = hi; return out;
+  }
+  function cqvMv(m, done) { // un déplacement : figé à z au moment de décider, puis la fin du chemin après la réponse
+    var D = CQV_D; if (!m.last) return cqvMot(m.p, m.b, D);
+    if (!done) return '<animateMotion path="' + m.p + '" begin="' + m.b.toFixed(2) + 's" dur="' + (D * m.fz).toFixed(2) + 's" fill="freeze" keyPoints="0;' + m.z.toFixed(3) + '" keyTimes="0;1" calcMode="linear"/>';
+    return '<animateMotion path="' + m.p + '" begin="' + m.b.toFixed(2) + 's" dur="' + D.toFixed(2) + 's" fill="freeze" keyPoints="0;' + m.z.toFixed(3) + ';1" keyTimes="0;' + m.fz.toFixed(3) + ';1" calcMode="linear"/>';
+  }
+  function cqvSvg(s, mode, him, uid) {
+    var sc = s.sc, X = CQV_X, Y = CQV_Y, P = cqvPlay(sc), done = mode === "a", h = "", lefty = s.tg.indexOf("G") >= 0, D = CQV_D;
+    var an = sc.an || {}, tq = P.tq, rest = (1 - (sc.fz || 0.55)) * D, t2 = tq + rest; // fin de l'échange figé
+    // traces des coups (les anciennes en léger), puis les balles
+    P.bl.forEach(function (b, i) {
+      var cur = i === P.bl.length - 1, col = b.h === "m" ? "#E8F25A" : "#FF9B7A";
+      h += '<path d="' + b.p + '" fill="none" stroke="' + col + '" stroke-opacity="' + (cur ? 1 : 0.4) + '" stroke-width="' + (cur ? 3 : 2.2) + '" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"' + (cur && done && b.h === "m" ? ' marker-end="url(#cqa' + uid + ')"' : "") + ">" +
+        '<animate attributeName="stroke-dashoffset" from="1" to="' + (cur && !done ? (1 - b.fz).toFixed(2) : 0) + '" begin="' + b.b.toFixed(2) + 's" dur="' + (cur && !done ? D * b.fz : D).toFixed(2) + 's" fill="freeze"/>' +
+        (done && !cur ? '<animate attributeName="stroke-opacity" to="0" begin="' + (t2 + 0.2).toFixed(2) + 's" dur=".4s" fill="freeze"/>' : "") + "</path>";
+      h += '<g opacity="0"><set attributeName="opacity" to="1" begin="' + b.b.toFixed(2) + 's" fill="freeze"/>' + (!cur || !done ? (!cur ? '<set attributeName="opacity" to="0" begin="' + (b.b + D).toFixed(2) + 's" fill="freeze"/>' : "") : "") +
+        '<circle r="5.5" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1">' + cqvMot(b.p, b.b, cur && !done ? D * b.fz : D, cur && !done ? b.fz : null) + "</circle></g>";
+    });
+    var t3 = t2; (an.k || []).forEach(function (k) { h += '<path d="' + cqvQ(k[0], k[1], k[2] || 0) + '" fill="none" stroke="#FF9B7A" stroke-width="2" stroke-dasharray="4 4" opacity="0"><set attributeName="opacity" to="1" begin="' + t3.toFixed(2) + 's" fill="freeze"/></path>'; t3 += 0.5; });
+    // réponse : ses angles depuis l'endroit où il frappe, la bissectrice, ta place
+    var mePos = P.me, run = an.run || null;
+    if (done && an.cone) {
+      var c = an.cone, H = [X(c[0][0]), Y(c[0][1])], A = [X(c[1][0]), Y(c[1][1])], B = [X(c[2][0]), Y(c[2][1])], u = cqvNrm([A[0] - H[0], A[1] - H[1]]), v = cqvNrm([B[0] - H[0], B[1] - H[1]]), bs = cqvNrm([u[0] + v[0], u[1] + v[1]]);
+      var ry = Y(an.ry != null ? an.ry : 0.97), tt = (ry - H[1]) / bs[1], rx = H[0] + bs[0] * tt; run = [(rx - 46) / 208, (ry - 24) / 256];
+      var ey = Y(c[3] != null ? c[3] : 0.72), ea = [H[0] + u[0] * (ey - H[1]) / u[1], ey], eb = [H[0] + v[0] * (ey - H[1]) / v[1], ey], tc = t2 + 0.5;
+      h += '<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="' + tc.toFixed(2) + 's" dur=".5s" fill="freeze"/><path d="M' + H[0] + " " + H[1] + "L" + ea[0].toFixed(1) + " " + ea[1] + "L" + eb[0].toFixed(1) + " " + eb[1] + 'Z" fill="#fff" fill-opacity=".1"/>' +
+        '<line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + ea[0].toFixed(1) + '" y2="' + ea[1] + '" stroke="#FF9B7A" stroke-width="1.8"/><line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + eb[0].toFixed(1) + '" y2="' + eb[1] + '" stroke="#FF9B7A" stroke-width="1.8"/></g>' +
+        '<line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + rx.toFixed(1) + '" y2="' + ry.toFixed(1) + '" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-dasharray="5 4" opacity="0"><animate attributeName="opacity" from="0" to="1" begin="' + (tc + 0.6).toFixed(2) + 's" dur=".4s" fill="freeze"/></line>';
+      (an.cl || []).forEach(function (l) { h += cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle", tc + 0.4); });
     }
-    var a = cv.a || [], p0 = a[0] || cv.me, p1 = a[1] || cv.him;
-    h += who(X(cv.him[0]), Y(cv.him[1]), him, hand);
-    if (done && p0 && p1) { var x0 = X(p0[0]), y0 = Y(p0[1]), x1 = X(p1[0]), y1 = Y(p1[1]);
-      h += '<path d="M' + x0 + " " + y0 + " Q " + ((x0 + x1) / 2 + 22) + " " + ((y0 + y1) / 2) + " " + x1 + " " + y1 + '" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="' + x1 + '" cy="' + y1 + '" r="6" class="cq-ball"/>' +
-        (cv.l ? '<text x="' + Math.min(250, Math.max(50, x1)) + '" y="' + (y1 < 134 ? y1 + 22 : y1 - 12) + '" text-anchor="middle" font-size="10" font-weight="800" class="cq-ter">' + esc(cv.l) + "</text>" : ""); }
-    return h + me(X(cv.me[0]), Y(cv.me[1])) + "</svg>";
+    if (done && an.sh) h += '<path d="' + cqvQ(an.sh[0], an.sh[1], an.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" marker-end="url(#cqa' + uid + ')"><animate attributeName="stroke-dashoffset" from="1" to="0" begin="' + t2.toFixed(2) + 's" dur=".8s" fill="freeze"/></path>' + (an.shl ? cqvPill(X(an.sh[1][0]), Y(an.sh[1][1]) + (an.sh[1][1] < 0.5 ? 24 : -14), an.shl, "middle", t2 + 0.6) : "");
+    // étiquettes de la situation
+    (sc.lab || []).forEach(function (l) { h += cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle", l[4] || 0, l[5] > 1 ? l[5] : done && l[5] ? t2 : null); });
+    // lui
+    var hm = P.hm.map(function (m) { return cqvMv(m, done); }).join("");
+    var h0 = sc.hi; if (done && an.hi) hm += cqvMot(cqvL(P.hm.length ? P.hm[P.hm.length - 1].k3 : h0, an.hi), t2, 0.6);
+    h += "<g>" + (hm ? hm : '<animateMotion path="' + cqvL(h0, h0) + '" dur="0.01s" fill="freeze"/>') + cqvHim(lefty) + "</g>";
+    h += cqvPill(X(h0[0]) + (h0[0] > 0.5 ? -16 : 16), Y(h0[1]) + (h0[1] < 0.06 ? 24 : 4), him, h0[0] > 0.5 ? "end" : "start", 0, P.hm.length ? 0.9 : null);
+    // toi (Ace)
+    var mm = P.mo.map(function (m) { return cqvMv(m, done); }).join("");
+    if (done && run) mm += cqvMot(cqvL(P.mo.length && P.mo[P.mo.length - 1].fz === 1 ? mePos : (sc.k[sc.k.length - 1][2] || mePos), run), t2 - 0.2, 1.2);
+    h += "<g>" + (mm || '<animateMotion path="' + cqvL(sc.me, sc.me) + '" dur="0.01s" fill="freeze"/>') + cqvAce(34) + "</g>";
+    var fin = done && run ? run : mePos;
+    h += cqvPill(X(fin[0]), Y(fin[1]) + 32, done && an.tl ? an.tl : "toi", "middle", done ? t2 + 1.2 : 0.2);
+    return '<svg viewBox="0 0 300 318" class="cq-court cqv" data-tq="' + tq.toFixed(2) + '" data-m="' + mode + '" role="img" aria-label="' + esc(done ? an.alt || "Le point, et la bonne réponse" : "Le point, vu de ta place") + '">' + cqvDefs(uid) + cqvBase(cqvSurf(s)) + h + "</svg>";
+  }
+  function cqvMini(s, i, uid) { // le mini-terrain d'un choix : la situation figée, et ce que ce choix fait
+    var sc = s.sc, P = cqvPlay(sc), c = (sc.mc || [])[i] || {}, X = CQV_X, Y = CQV_Y, h = "";
+    var hp = c.hi || P.hi, mp = c.bis && sc.an && sc.an.cone ? cqvBis(sc.an) : c.me || P.me;
+    if (c.run) h += '<path d="' + cqvL(c.run, mp) + '" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round" marker-end="url(#cqw' + uid + ')"/>';
+    if (c.sh) h += '<path d="' + cqvQ(c.sh[0], c.sh[1], c.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="6" stroke-linecap="round" marker-end="url(#cqa' + uid + ')"/><circle cx="' + X(c.sh[1][0]) + '" cy="' + Y(c.sh[1][1]) + '" r="9" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1"/>';
+    if (c.op) h += '<path d="' + cqvQ(c.op[0], c.op[1], c.op[2] || 0) + '" fill="none" stroke="#FF9B7A" stroke-width="5" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#cqr' + uid + ')"/>';
+    h += '<g transform="translate(' + X(hp[0]) + " " + Y(hp[1]) + ')">' + cqvHim(s.tg.indexOf("G") >= 0, 1.6) + '</g><g transform="translate(' + X(mp[0]) + " " + Y(mp[1]) + ')">' + cqvAce(58) + "</g>";
+    return '<svg viewBox="0 0 300 318" class="cqx-mc" aria-hidden="true">' + cqvDefs(uid) + cqvBase(cqvSurf(s), 1) + h + "</svg>";
+  }
+  function cqvBis(an) { // ta place sur la bissectrice de ses angles (Cochet) : intersection avec la profondeur an.ry
+    var c = an.cone, X = CQV_X, Y = CQV_Y, H = [X(c[0][0]), Y(c[0][1])], u = cqvNrm([X(c[1][0]) - H[0], Y(c[1][1]) - H[1]]), v = cqvNrm([X(c[2][0]) - H[0], Y(c[2][1]) - H[1]]), bs = cqvNrm([u[0] + v[0], u[1] + v[1]]);
+    var ry = Y(an.ry != null ? an.ry : 0.97), rx = H[0] + bs[0] * (ry - H[1]) / bs[1]; return [(rx - 46) / 208, (ry - 24) / 256];
+  }
+  var CQV_N = 0;
+  // 4.153.0 (Yann, 11/12 : « la miniature pourrait être plus visuelle ») : la vignette de l'accueil = le court du jour, figé au moment de décider
+  function cqvVig(s) {
+    var uid = "v" + (++CQV_N), X = CQV_X, Y = CQV_Y, h = "", sf = s ? cqvSurf(s) : cqvSurf({ tg: [] }), hp = [0.4, 0.02], mp = [0.6, 0.98], P = null;
+    if (s && s.sc) { P = cqvPlay(s.sc); hp = P.hi; mp = P.me; var b = P.bl[P.bl.length - 1]; h += '<path d="' + b.p + '" fill="none" stroke="#E8F25A" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="' + b.fz + ' 1"/>'; }
+    else if (s && s.cv && s.cv.t === "srv") { hp = [s.cv.side === "eg" ? 0.12 : 0.88, -0.02]; mp = [s.cv.side === "eg" ? 0.62 : 0.38, 1.02]; }
+    h += '<g transform="translate(' + X(hp[0]) + " " + Y(hp[1]) + ')">' + cqvHim(s && s.tg.indexOf("G") >= 0, 2) + '</g><g transform="translate(' + X(mp[0]) + " " + Y(mp[1]) + ')">' + cqvAce(70) + "</g>";
+    return '<svg viewBox="10 4 280 310" preserveAspectRatio="xMidYMid slice" class="cqv-vig" aria-hidden="true" focusable="false">' + cqvDefs(uid) + cqvBase(sf, 1) + h + "</svg>";
+  }
+  // Service : les zones de son carré, sur le même court (touchables tant que tu n'as pas répondu)
+  function cqvServe(s, done, him, act) {
+    var cv = s.cv, eg = cv.side === "eg", X = CQV_X, Y = CQV_Y, uid = "s" + (++CQV_N), h = "";
+    var Z = eg ? [["ext", 46, 32, "Ext."], ["corps", 82, 32, "Corps"], ["t", 118, 32, "T"]] : [["t", 150, 32, "T"], ["corps", 186, 32, "Corps"], ["ext", 222, 32, "Ext."]], zi = {};
+    s.ch.forEach(function (c, i) { var l = c.toLowerCase(), z = /ext/.test(l) ? "ext" : /corps/.test(l) ? "corps" : /(^|\s)t$/.test(l) ? "t" : ""; if (z && zi[z] == null) zi[z] = i; });
+    var tap = !done && Object.keys(zi).length === 3, okZ = Z.filter(function (z) { return z[0] === cv.ok; })[0] || Z[1], y0 = Y(0.27) + 3, hh = Y(0.5) - y0 - 6;
+    h += Z.map(function (z) { var on = done && z[0] === cv.ok;
+      return "<g" + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="' + (act || "cqAns") + '" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + (z[1] + 2) + '" y="' + y0 + '" width="' + (z[2] - 4) + '" height="' + hh + '" rx="9" fill="' + (on ? "#E8F25A" : "#fff") + '" fill-opacity="' + (on ? 0.9 : 0.16) + '"/><text x="' + (z[1] + z[2] / 2) + '" y="' + (y0 + hh / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? "#1b1f0a" : "#fff") + '">' + z[3] + "</text></g>"; }).join("");
+    var hx = eg ? 0.12 : 0.88, mx = eg ? 0.62 : 0.38, tx = okZ[1] + okZ[2] / 2;
+    h += '<g transform="translate(' + X(hx) + " " + Y(-0.02) + ')">' + cqvHim(s.tg.indexOf("G") >= 0) + "</g>" + cqvPill(X(hx) + (eg ? 16 : -16), Y(-0.02) + 24, him + (cv.lab && done ? " · " + cv.lab : ""), eg ? "start" : "end");
+    if (done) h += '<path d="M' + X(mx) + " " + Y(1.02) + " Q " + ((X(mx) + tx) / 2 + (eg ? 18 : -18)) + " " + Y(0.6) + " " + tx + " " + (y0 + hh * 0.35) + '" fill="none" stroke="#E8F25A" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" marker-end="url(#cqa' + uid + ')"><animate attributeName="stroke-dashoffset" from="1" to="0" dur=".7s" fill="freeze"/></path>';
+    h += '<g transform="translate(' + X(mx) + " " + Y(1.03) + ')">' + cqvAce(34) + "</g>";
+    return '<svg viewBox="0 0 300 318" class="cq-court cqv" role="img" aria-label="Son carré de service, vu de ta place">' + cqvDefs(uid) + cqvBase(cqvSurf(s)) + h + "</svg>";
+  }
+  function cqCourt(s, done, him, act) {
+    if (s.cv && s.cv.t === "srv") return cqvServe(s, done, him, act);
+    if (!s.sc) return "";
+    return cqvSvg(s, done ? "a" : "q", him, "p" + (++CQV_N));
+  }
+  // Ace dans le court (les mini-terrains aussi), le point qui démarre, et la décision qui se fige
+  function cqvMount() {
+    document.querySelectorAll(".cqv-ace[data-s]").forEach(function (el) {
+      if (el._w || !window.Balle) return; el._w = 1; var sz = +el.getAttribute("data-s"), w = Balle.make(sz), s0 = w.querySelector("svg"); if (!s0) return;
+      el.innerHTML = '<svg x="' + (-sz / 2) + '" y="' + (-sz / 2) + '" width="' + sz + '" height="' + sz + '" viewBox="' + (s0.getAttribute("viewBox") || "0 0 200 200") + '">' + s0.innerHTML + "</svg>";
+    });
+    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll("svg.cqv[data-m]").forEach(function (el) {
+      if (el._go) return; el._go = 1; var tq = +el.getAttribute("data-tq") || 0;
+      try { if (el.getAttribute("data-m") === "a") el.setCurrentTime(rm ? 99 : tq); else if (rm) el.setCurrentTime(99); if (rm) el.pauseAnimations(); } catch (e) {}
+    });
   }
   function cqEnc(h, b, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span>" + (b ? "<b>" + b + "</b>" : "") + "</div>" + body + "</div>"; }
   function cqWeek() {
@@ -19682,15 +19812,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<text x="28" y="33" text-anchor="middle" font-size="14" font-weight="800" class="cq-ink">' + Math.min(n, mx) + "/" + mx + "</text></svg><span>" + esc(CQ_TH[th] || th) + "</span></div>";
   }
   function cqCtx(s) { return '<div class="cq-ctx"><span class="t">' + esc(CQ_TH[s.th] || "") + "</span>" + s.ctx.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>"; }
+  // 4.153.0 : les réponses en tuiles (A, B, C). Avec un terrain, chaque tuile a son mini-terrain ; elles apparaissent une fois le point figé.
+  function cqTiles(s, act, done, ai) {
+    var mc = !!(s.sc && s.sc.mc), tq = s.sc ? cqvPlay(s.sc).tq : 0, uid = "m" + (++CQV_N);
+    return '<div class="cqx' + (mc ? " cqx-mc3" : "") + (done ? " done" : "") + '">' + s.ch.map(function (c, i) {
+      var cl = done ? (i === s.ok ? "ok" : i === ai ? "ko" : "dim") : "", k = done ? (i === s.ok ? "✓" : i === ai ? "✗" : "ABC".charAt(i)) : "ABC".charAt(i);
+      var inner = '<span class="k" aria-hidden="true">' + k + "</span>" + (mc ? cqvMini(s, i, uid + i) : "") + '<span class="t">' + esc(c) + "</span>";
+      return done ? '<div class="cqx-b ' + cl + '">' + inner + "</div>" : '<button class="cqx-b" data-a="' + act + '" data-v="' + i + '" style="--d:' + (tq + 0.3 + i * 0.14).toFixed(2) + 's">' + inner + "</button>";
+    }).join("") + "</div>";
+  }
   function cqQuestion(s, him, act) {
     var tapC = s.cv && s.cv.t === "srv";
-    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him, act) +
-      '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<button data-a="' + act + '" data-v="' + i + '">' + esc(c) + "</button>"; }).join("") + "</div>" +
-      '<p class="cq-hint">' + (tapC ? "Touche une zone du court ou un bouton" : "Pas de piège : la réponse d'un compétiteur") + "</p>";
+    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him, act) + cqTiles(s, act, false) +
+      '<p class="cq-hint"' + (s.sc ? ' style="--d:' + (cqvPlay(s.sc).tq + 0.8).toFixed(2) + 's"' : "") + ">" + (tapC ? "Touche une zone du court ou une réponse" : "Touche ta réponse") + "</p>";
   }
   function cqAnswer(s, ai, him) {
     // 4.152.3 (Yann, 11/12 : « j'ai pas compris l'énoncé ») : la question reste affichée avec la réponse
-    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, true, him) + '<div class="cq-ch">' + s.ch.map(function (c, i) { return '<span class="' + (i === s.ok ? "ok" : i === ai ? "ko" : "dim") + '">' + esc(c) + (i === s.ok ? " ✓" : "") + "</span>"; }).join("") + "</div>";
+    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, true, him) + cqTiles(s, "", true, ai);
   }
   function cqSheet() {
     var C = cqToday(); if (!C) return null;
@@ -19762,7 +19900,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function amDayLab(A, cap) { var g = dGap(A.day), t = g === 0 ? "aujourd'hui" : g === 1 ? "demain" : JOURS[E.parseDate(A.day).getDay()]; return cap ? cap1(t) : t; }
   function amHomeHtml(A) {
     var n = A.ids.length, at = A.step > 0 && A.step <= n ? A.step : 0, eb = "Avant-match · " + amDayLab(A), t = "On prépare ton match contre " + (A.name ? nameCase(A.name) : "lui") + " ?"; // 4.135 (audit personas F1) : le même nom que « Ce qui arrive » sur l'accueil
-    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="am">' + CQ_VIG + "</a>" +
+    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="am">' + cqvVig(COUPS.BY[A.ids[at ? at - 1 : 0]] || null) + "</a>" +
       '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="am" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + "</b>" +
       '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + (at ? "Reprendre · situation " + at + " sur " + n : n + " situations, puis ton plan") + "</span></span></a>" +
       '<button class="sj1-go" data-a="sheet" data-k="am" aria-label="Préparer ton match avec Ace">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
