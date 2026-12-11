@@ -1,6 +1,6 @@
-version: 4.145
-Des partages aux couleurs du court, que tu personnalises comme tu veux.
-• Ace te propose de partager au bon moment : nouveau badge, belle journée du club.
-• Ta mise à jour Ten'Up, étape par étape, avec Ace à la loupe.
-• Le check-up cordage, bien plus fin : tension d'un mono, plan en étapes, cordages à essayer.
-• Rappel la veille de la clôture d'un tournoi favori, tarif jeune affiché.
+version: 4.153
+Ace devient ton coach d'avant-match, et le coup du jour se joue sous tes yeux.
+• Le brief d'Ace : touche sa bulle avant un match. Ton service, l'échange, ton plan B et une seule chose à retenir. Puis l'échauffement guidé, étape par étape.
+• Le point, en vrai : le coup du jour s'anime sur un court à ta surface. Choisis ta tuile, Ace te montre les angles et où te replacer.
+• Sur l'Apple Watch, Ace surgit à 30-30 et sur les balles de break.
+• Une couleur par thème, partout dans l'app.
