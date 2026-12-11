@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.154.0",
+    VERSION: "4.154.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -818,13 +818,16 @@
     return r.brokenOpen ? (r.breaks || []).slice(-1)[0] || null : null;
   }
   // level : ok · soon (mono ≥ 10 h, ou proche de tes casses) · change (mono ≥ 12 h) · broken · unknown
+  var MULTI_DAYS = 182; // multi, boyau, synthétique : 2 cordages par an minimum (tambouil, 11/12)
   function racketStatus(r) {
     var l = stringInfo(r.id).last || { min: 0, nm: 0, nt: 0, known: false };
     var type = stringType(r), level = !l.known ? "unknown" : (type === "mono" || type === "hybride") ? (l.min >= MONO_MAX ? "change" : l.min >= MONO_WARN ? "soon" : "ok") : "ok";
-    var ba = breakAvg();
+    var ba = breakAvg(), age = l.known && l.since ? Math.floor((today() - E.parseDate(l.since)) / 864e5) : null;
     if (level === "ok" && ba && l.min >= ba.avg * 0.85) level = "soon";
+    // 4.155 (tambouil, 11/12) : un multi garde ses qualités plus longtemps, mais au bout de 6 mois il a perdu sa tension
+    if (type !== "mono" && type !== "hybride" && age != null) { if (age >= MULTI_DAYS) level = level === "broken" ? level : "change"; else if (level === "ok" && age >= MULTI_DAYS - 30) level = "soon"; }
     if (brokenNow(r)) level = "broken";
-    return { since: l.since, min: l.min, nm: l.nm, nt: l.nt, known: l.known, type: type, level: level, breakAvg: ba };
+    return { since: l.since, age: age, min: l.min, nm: l.nm, nt: l.nt, known: l.known, type: type, level: level, breakAvg: ba };
   }
   function fmtT(v) { return String(v).replace(".", ","); }
   function fmtTension(o) {
@@ -23649,7 +23652,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var ill = IL ? '<span class="mt-ill">' + IL.racket(r.color || "noir", r.accent, r.pattern) + "</span>" : "";
       var gauge = '<span class="mt-g">' + ring3(pct, col, wide ? 66 : 58, 6, hrs) + '<small>de jeu</small></span>';
       var sub = [r.model, [r.string, fmtTension(r)].filter(Boolean).join(" · ")].filter(Boolean).join(" · ") || "Cordage à renseigner";
-      var note = [st.since ? "cordée le " + fdate(st.since) : "", st.type === "mono" ? "un mono se joue 10 à 12 h" : n.mine ? "tient ≈ " + fmtHours(n.mine.avg) : ""].filter(Boolean).join(" · ");
+      var note = [st.since ? "cordée le " + fdate(st.since) : "", st.type === "mono" ? "un mono se joue 10 à 12 h" : st.type !== "hybride" && st.age != null ? "un multi se recorde 2 fois par an" : n.mine ? "tient ≈ " + fmtHours(n.mine.avg) : ""].filter(Boolean).join(" · ");
       var hot = lbl === "À recorder" || lbl === "Cordage cassé";
       return '<a class="mt-c' + (wide ? " wide" : "") + (hot ? " hot" : "") + '" href="#/raquette/' + r.id + '" style="--c:' + col + '">' + ill +
         '<span class="mt-b">' + (r.main && list.length > 1 ? '<span class="mt-star">★ Principale</span>' : "") + "<b>" + esc(r.name || "Raquette") + '</b><span class="mt-s">' + esc(sub) + '</span><span class="mt-st">' + lbl + "</span>" + (wide && note ? '<span class="mt-n">' + esc(note) + "</span>" : "") + "</span>" + gauge + "</a>";
@@ -23663,9 +23666,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card mt-plan"><b class="mt-h">À prévoir</b>' + info.map(function (x) {
         var r = x.r, n = x.n, st = n.st, nm = list.length > 1 ? esc(r.name) + " : " : "", dot, txt;
         if (st.level === "broken") { dot = "var(--terre)"; txt = "<b>" + nm + "cordage cassé.</b> Recorde-la avant ton prochain match."; }
-        else if (n.now) { dot = "var(--terre)"; txt = "<b>" + nm + "maintenant.</b> <span>" + (st.type === "mono" ? fmtHours(st.min) + " de jeu sur un mono : le repère des cordeurs, c'est 10 à 12 h, grand max." : fmtHours(st.min) + (n.mine ? ", au-delà de ta moyenne (" + fmtHours(n.mine.avg) + ")." : ", au-delà des " + fmtHours(n.ref) + " conseillées.")) + "</span>"; }
+        else if (n.now) { dot = "var(--terre)"; txt = "<b>" + nm + "maintenant.</b> <span>" + (st.type === "mono" ? fmtHours(st.min) + " de jeu sur un mono : le repère des cordeurs, c'est 10 à 12 h, grand max." : st.age != null && st.age >= MULTI_DAYS ? "cordée il y a plus de 6 mois : même sans casser, elle a perdu sa tension." : fmtHours(st.min) + (n.mine ? ", au-delà de ta moyenne (" + fmtHours(n.mine.avg) + ")." : ", au-delà des " + fmtHours(n.ref) + " conseillées.")) + "</span>"; }
         else if (!st.known) { dot = "var(--bleu3)"; txt = "<b>" + nm + "</b><span>indique quand elle a été cordée.</span>"; }
-        else if (n.rate >= 20 && (n.ref - st.min) / n.rate <= 26) { var w = (n.ref - st.min) / n.rate, d = new Date(today().getTime() + Math.max(0, w) * 7 * 864e5); dot = st.level === "soon" ? "var(--forme3)" : "var(--gazon)"; txt = "<b>" + nm + "vers le " + fdate(E.iso(d)).replace(/\.$/, "") + ".</b> <span>À ton rythme de " + fmtDur(Math.round(n.rate / 15) * 15) + " par semaine.</span>"; }
+        else if (n.rate >= 20 && (n.ref - st.min) / n.rate <= Math.min(26, st.type !== "mono" && st.type !== "hybride" && st.age != null ? (MULTI_DAYS - st.age) / 7 : 26)) { var w = (n.ref - st.min) / n.rate, d = new Date(today().getTime() + Math.max(0, w) * 7 * 864e5); dot = st.level === "soon" ? "var(--forme3)" : "var(--gazon)"; txt = "<b>" + nm + "vers le " + fdate(E.iso(d)).replace(/\.$/, "") + ".</b> <span>À ton rythme de " + fmtDur(Math.round(n.rate / 15) * 15) + " par semaine.</span>"; }
+        else if (st.age != null && st.type !== "mono" && st.type !== "hybride") { dot = st.level === "soon" ? "var(--forme3)" : "var(--gazon)"; txt = "<b>" + nm + "vers le " + fdate(E.iso(new Date(E.parseDate(st.since).getTime() + MULTI_DAYS * 864e5))).replace(/\.$/, "") + ".</b> <span>Un multi se recorde au moins 2 fois par an : il perd sa tension en 6 mois.</span>"; }
         else { dot = "var(--gazon)"; txt = "<b>" + nm + fmtHours(st.min) + " de jeu.</b> <span>" + (n.rate > 0 ? "Peu jouée ces 2 derniers mois" : "Pas jouée depuis 2 mois") + " : rien à prévoir.</span>"; }
         if (!nm) txt = txt.replace(/<b>(.)/, function (m0, c) { return "<b>" + c.toUpperCase(); });
         if ((n.now || st.level === "broken") && !first) first = r;
@@ -23837,7 +23841,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Demandé, proposé une seule fois (mono au-delà de 20 h, « Pas cette fois » = plus jamais). Un seul calcul : cordCheck(r, a).
   var CC_Q = [["tamis", "Taille du tamis", ["95 à 97", "98", "100", "102 et plus"], "Écrit sur le cadre ou dans la fiche du modèle", "r"],
     ["poids", "Son poids, sans cordage", ["Moins de 285 g", "285 à 299 g", "300 g et plus"], "", "r"],
-    ["diam", "Son diamètre", ["1,20 à 1,23", "1,24 à 1,28", "1,30 et plus", "Je ne sais pas"], "Écrit sur le paquet, en mm", "r"],
+    ["diam", "Son diamètre", ["1,23 ou moins", "1,24 à 1,28", "1,30 et plus", "Je ne sais pas"], "Écrit sur le paquet, en mm", "r"],
     ["mt", "Ton mono, plutôt", ["D'effet (profilé ou à gros snapback)", "Moins raide, pour le confort", "Je ne sais pas"], "Tous les monos ne se valent pas", "r", "mono"],
     ["jeu", "Tes frappes", ["Plutôt à plat", "Un peu liftées", "Très liftées"], "", "j"],
     ["balle", "Tes balles partent", ["Dans le filet", "Trop long", "Trop long depuis peu", "Ça va"], "", "j"],
@@ -23851,7 +23855,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     souple: { n: "Mono moins raide", tx: "Un peu moins raide que les autres monos, mais toujours deux fois plus raide qu'un boyau. Pour passer au mono intégral : toujours le plus souple et le plus fin (Nando 1,18, Heptatwist 1,10).", d: [1, 2, 1], refs: ["Extreme Tennis Nando", "Still in Black Protect", "Gosen Sidewinder", "Polyfibre TCS Rough", "Luxilon Element"] },
     effet: { n: "Mono rigide", tx: "Raide et profilé, ou à gros snapback : il accroche la balle. Fait pour les gros lifteurs qui recordent souvent. Rigide : 22/20 kg au plus.", d: [1, 3, 1], refs: ["Solinco Hyper-G", "Head Lynx Tour", "Luxilon Alu Power", "Babolat RPM Blast"] },
     hybride: { n: "Hybride", tx: "Mono en montants et multi en travers pour l'accroche du mono. Ou l'inverse, multi ou boyau en montants et mono en travers, pour encore plus de confort. Il vit aussi longtemps que son mono : 10 à 12 h.", d: [2, 2, 1], refs: ["Boyau + Alu Power", "RPM Blast + Head PPS", "Nando Spin + Head Velocity"] },
-    multi: { n: "Multi", tx: "Le plus doux pour le bras, il garde sa tension. Pour les jeunes jusqu'à 15 ans, les bras fragiles, les raquettes de moins de 300 g, et tant que tu casses peu.", d: [3, 1, 3], refs: ["Tecnifibre TGV", "Tecnifibre X-One Biphase", "Tecnifibre NRG²", "Tecnifibre Triax"] }
+    multi: { n: "Multi", tx: "Le plus doux pour le bras, il garde ses qualités plus longtemps qu'un mono (recorde-le quand même au moins 2 fois par an). Pour les jeunes jusqu'à 15 ans, les bras fragiles, les raquettes de moins de 300 g, et tant que tu casses peu.", d: [3, 1, 3], refs: ["Tecnifibre TGV", "Tecnifibre X-One Biphase", "Tecnifibre NRG²", "Tecnifibre Triax"] }
   };
   function cordWhyLnk(t) { return '<button class="cw-lnk" data-a="sheet" data-k="cordWhy">' + (t || "Pourquoi ?") + "</button>"; }
   function ccBreaks12(r) { var lim = E.iso(new Date(today().getTime() - 365 * 864e5)); return (r.breaks || []).filter(function (b) { return b.date >= lim; }).length; }
@@ -23899,7 +23903,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (mono) L.push({ k: "Fraîcheur", v: fmtHours(st.min) + " de jeu", lv: dead ? "revoir" : st.min >= MONO_WARN ? "surv" : "ok",
       tx: dead ? "Un mono se joue 10 à 12 h, grand max. Pas cassé ne veut pas dire bon : après, il a perdu une bonne partie de sa tension : la balle part long sans raison, c'est le signe n°1 d'un mono mort." + (t ? " Ton « " + fmtT(t) + " kg » n'existe plus." : "") : st.min >= MONO_WARN ? "Il arrive au bout de sa bonne période : un mono se joue 10 à 12 h. Prévois le prochain cordage." : "Il est dans sa bonne période : un mono se joue 10 à 12 h.",
       gain: dead ? "des balles qui retombent dans le court, sans rien changer d'autre." : "", pr: "rep" });
-    else L.push({ k: "Fraîcheur", v: fmtHours(st.min) + " de jeu", lv: n.now ? "revoir" : "ok", tx: n.now ? "Au-delà de ce que tient d'habitude ce cordage (≈ " + fmtHours(n.ref) + ")." : "Un multi vieillit plus doucement qu'un mono : change-le quand il s'effiloche ou que tu perds en contrôle.", pr: "rep" });
+    else L.push({ k: "Fraîcheur", v: fmtHours(st.min) + " de jeu", lv: n.now ? "revoir" : st.level === "soon" ? "surv" : "ok", tx: st.age != null && st.age >= MULTI_DAYS ? "Cordée il y a plus de 6 mois : même sans casser, un multi a perdu sa tension. Recorde-la : au moins 2 cordages par an, un pour les fortes chaleurs, un pour le froid de l'hiver." : n.now ? "Au-delà de ce que tient d'habitude ce cordage (≈ " + fmtHours(n.ref) + ")." : "Un multi garde ses qualités plus longtemps qu'un mono, mais au bout de 6 mois il a perdu sa tension : au moins 2 cordages par an, un pour les fortes chaleurs, un pour le froid de l'hiver.", pr: "rep" });
     // Tension
     if (!t) L.push({ k: "Tension", v: "Tension ?", lv: "piste", tx: "Indique ta tension dans Son cordage.", pr: "ter" });
     else if (mono && (fam === "multi" || fam === "hybride") && t > MONO_T[1]) L.push({ k: "Tension", v: fmtT(t) + " kg sur un mono", lv: fam === "multi" && t > 25 ? "revoir" : "piste", tx: "Au prochain cordage, en " + CC_FAM[fam].n.toLowerCase() + " : " + fmtT(m) + " / " + fmtT(x) + " kg. " + (fam === "hybride" ? "Le multi en travers adoucit l'ensemble : 1 kg d'écart suffit." : "Un multi se tend plus haut qu'un mono, avec 1 kg d'écart en travers."), pr: "rep" });
@@ -23932,10 +23936,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else L.push({ k: "Matière", v: lab + " et ton jeu", lv: "ok", tx: ty === "boyau" ? "Le boyau est le plus confortable et celui qui garde le mieux sa tension." : "Souple et doux pour le bras, il garde mieux sa tension qu'un mono.", pr: ty === "boyau" ? "lab" : "rep" });
     // Diamètre (règle de Yann, 11/12) : casse en moins de 6 h de jeu = diamètre au-dessus ; sinon, le plus fin possible
     var b6 = (r.breaks || []).filter(function (b) { return b.min > 0 && b.min < 360 && b.date >= E.iso(new Date(today().getTime() - 365 * 864e5)); }).length;
-    if (dm != null && ty && fam !== "multi") { var dl = ["1,20 à 1,23", "1,24 à 1,28", "1,30 et plus"][dm];
-      if (b6 && dm < 2) L.push({ k: "Diamètre", v: dl + ", casse rapide", lv: "piste", tx: "Tu casses en moins de 6 h de jeu : passe au diamètre au-dessus (" + (dm === 0 ? "1,25" : "1,30") + "). Tu perds un peu d'effet, tu gagnes des heures de jeu.", gain: "un cordage qui tient jusqu'à son repère d'heures.", pr: "rep" });
+    if (dm != null && (mono || ty === "hybride") && fam !== "multi") { // tambouil : le diamètre se règle sur un mono var dl = ["1,23 ou moins", "1,24 à 1,28", "1,30 et plus"][dm];
+      if (b6 && dm < 2) L.push({ k: "Diamètre", v: dl + ", casse rapide", lv: "piste", tx: dm === 0 ? "Tu casses en moins de 6 h de jeu : passe au diamètre au-dessus (1,25). Tu perds un peu d'effet, tu gagnes des heures de jeu." : "Tu casses en moins de 6 h de jeu. Le 1,30 ne s'exploite qu'avec une frappe énorme : un hybride, mono en montants, durera plus.", gain: "un cordage qui tient jusqu'à son repère d'heures.", pr: "rep" });
       else if (b6) L.push({ k: "Diamètre", v: dl + ", casse rapide", lv: "piste", tx: "Déjà épais et tu casses en moins de 6 h : un hybride, mono en montants, durera plus.", pr: "rep" });
-      else if (dm > 0) L.push({ k: "Diamètre", v: dl + ", sans casse rapide", lv: "piste", tx: "Tu ne casses pas vite : prends le plus fin possible (1,20 à 1,23). Plus fin, c'est plus d'effet, plus de puissance et un cordage un peu moins raide.", gain: "plus d'effet et de toucher, sans changer de cordage.", pr: "rep" });
+      else if (dm > 0) L.push({ k: "Diamètre", v: dl + ", sans casse rapide", lv: "piste", tx: (dm === 2 ? "Le 1,30, il faut une frappe énorme pour l'exploiter. " : "") + "Tu ne casses pas vite : prends le plus fin possible. Pour la plupart des joueurs, 1,18 ou 1,20 suffit ; en 3e et 2e séries, on joue entre 1,10 et 1,23. Plus fin, c'est plus d'effet, plus de puissance et un cordage un peu moins raide.", gain: "plus d'effet et de toucher, sans changer de cordage.", pr: "rep" });
       else L.push({ k: "Diamètre", v: dl, lv: "ok", tx: "Le plus fin possible, et tu ne casses pas vite : c'est le bon choix." + (mono ? " Plus fin, il se détend un peu plus vite : surveille le bas du repère d'heures." : ""), pr: "rep" }); }
     // Cordage à éviter (liste du cordeur, CC_AVOID)
     var av = ccAvoid(r.string, coude); if (av) L.push({ k: "Ton cordage", v: av[0], lv: "piste", tx: av[1], pr: "rep" });
@@ -24084,7 +24088,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["Les pros jouent en mono, donc moi aussi", "Eux recordent pour chaque match et frappent fort et lifté. À 3 h par semaine, un mono passe l'essentiel de sa vie mort dans ta raquette.", "Repère de cordeurs"],
     ["Un mono pour mon fils, comme les grands", "Raquette légère, bras qui grandit : le mono est la pire combinaison. Pas de mono intégral avant 16 ans, la fin de la croissance. Multi ou synthétique d'abord, tendu doux ; hybride quand il casse souvent.", "Repère de cordeurs"],
     ["Deux raquettes différentes, ça dépanne", "Passer d'un cadre à l'autre est un des meilleurs moyens de se faire mal au coude. Deux raquettes identiques : tu joues la première jusqu'à ce que son cordage soit cuit, tu l'envoies corder, tu prends la seconde.", "Repère de cordeurs"],
-    ["Cordée d'usine, elle est prête", "Le cordage posé en usine est souvent cuit avant d'avoir joué. Une raquette neuve se fait corder.", "Repère de cordeurs"],
+    ["Cordée d'usine, elle est prête", "Le cordage d'usine est un cordage de présentation, le plus souvent mal cordé et détendu. Une raquette neuve se fait corder.", "Repère de cordeurs"],
     ["Un petit tamis, c'est plus de contrôle", "Seulement si tu centres. Sinon il pardonne moins : la balle part de travers et le choc remonte dans le bras.", "Repère des fédérations"]];
   // D'où viennent les repères : mesuré, repère de cordeurs, avis (toutes les étiquettes du check-up et le « Pourquoi ? » ouvrent cette feuille)
   DET.cordWhy = function () {
@@ -24100,7 +24104,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         row("Montée te prévient à 10 h", "Sur l'accueil, puis « À recorder » à 12 h.") +
         row("Un mono se pose entre 20 et 22 kg", "3 à 5 kg sous un multi, parce qu'il est bien plus raide. Les monos rigides, 22/20 au plus. Le boyau se tend 2 à 3 kg plus haut qu'un mono.") +
         row("Une balle qui part long sans raison", "Sur un mono qui a dépassé ses heures, c'est le signe n°1 qu'il est mort : il a perdu sa tension. Le recorder règle ça, pas le tendre plus.") +
-        row("Travers plus bas", "Mono : travers 2 kg sous les montants, quel que soit le jeu, pour la tolérance et l'effet. Hybride mono et multi, ou multi : 1 kg.") + row("Diamètre", "Il casse en moins de 6 h : diamètre au-dessus. Il ne casse pas vite : le plus fin possible. Fin et tendu à 24 kg ou plus : plus de vibrations, prudence.") + row("Le froid", "Les cordages durcissent l'hiver : 1 kg de moins, ou un multi jusqu'au printemps.") +
+        row("Travers plus bas", "Mono : travers 2 kg sous les montants, quel que soit le jeu, pour la tolérance et l'effet. Hybride mono et multi, ou multi : 1 kg.") + row("Diamètre", "Il casse en moins de 6 h : diamètre au-dessus. Il ne casse pas vite : le plus fin possible, 1,18 ou 1,20 suffit à la plupart. Le 1,30 demande une frappe énorme. Fin et tendu à 24 kg ou plus : plus de vibrations, prudence.") + row("Multi", "Il garde ses qualités plus longtemps, mais au bout de 6 mois il a perdu sa tension : au moins 2 cordages par an, un pour les fortes chaleurs, un pour le froid de l'hiver.") + row("Le froid", "Les cordages durcissent l'hiver : 1 kg de moins, ou un multi jusqu'au printemps.") +
         row("Pas de mono intégral sous 300 g, ni avant 16 ans", "Une raquette légère absorbe moins le choc : hybride ou multi. Un bras qui grandit ne doit pas être chargé : multi ou synthétique, tendu doux.") +
         row("Tamis et niveau", "Plus le tamis est petit et la raquette lourde, plus il faut centrer. Les fédérations conseillent un 98 à 105 de 280 à 310 g aux joueurs intermédiaires.") +
         row("Une chose à la fois", "Change le cordage, ou la tension, ou la raquette, jamais tout ensemble : sinon tu ne sais pas ce qui a marché.") +

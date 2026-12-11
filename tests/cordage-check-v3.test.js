@@ -16,3 +16,12 @@ test("plus de « 15 h grand max » nulle part", () => { assert.doesNotMatch(src,
 test("mono intégral : le plus souple et le plus fin (Nando 1,18, Heptatwist 1,10)", () => { assert.match(mod, /le plus souple et le plus fin \(Nando 1,18, Heptatwist 1,10\)/); });
 test("cordages à éviter, lus dans le nom", () => { assert.match(mod, /var CC_AVOID = /); ["rip ?control", "sonic ?pro"].forEach((x) => assert.ok(mod.includes(x), x)); });
 test("la dédicace à tambouil, dans À propos et en bas du check-up", () => { assert.match(src, /<b>Merci à tambouil<\/b>/); assert.match(src, /cc-ded/); });
+// 4.154.1 (tambouil, 11/12) : multi 2 cordages par an, diamètre 1,18-1,20 par défaut, 1,30 rare, cordage d'usine
+test("un multi passe « À recorder » au bout de 6 mois, même sans heures", () => {
+  assert.match(src, /var MULTI_DAYS = 182;/); assert.match(src, /if \(age >= MULTI_DAYS\) level = level === "broken" \? level : "change"/);
+  assert.match(src, /au moins 2 cordages par an, un pour les fortes chaleurs, un pour le froid de l'hiver/);
+});
+test("diamètre : 1,18 ou 1,20 suffit à la plupart, le 1,30 demande une frappe énorme", () => {
+  assert.match(mod, /1,18 ou 1,20 suffit/); assert.match(mod, /frappe énorme/); assert.doesNotMatch(mod, /\(dm === 0 \? "1,25" : "1,30"\)/);
+});
+test("cordage d'usine : de présentation, mal cordé et détendu", () => { assert.match(src, /cordage de présentation, le plus souvent mal cordé et détendu/); });
