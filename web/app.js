@@ -4350,7 +4350,9 @@
     if (!A0.length && UI.clubBusy) return s + skList("Lecture des équipes du club sur Ten'Up…") + "</div>";
     if (!A0.length) return s + '<div class="card"><span class="small">' + (UI.clubBusy ? "" : !(S.tenup || {}).linked ? "Relie ton compte Ten'Up pour lire les équipes du club." : ct.err ? "Ten'Up n'a pas répondu. " : "Aucune équipe trouvée pour l'instant. ") + "</span>" + (!UI.clubBusy && (S.tenup || {}).linked ? '<button class="lnk" data-a="clubRetry">Réessayer</button>' : "") + "</div></div>";
     var L = lcCur().sort(function (a, b) { return clubCat(a.c) < clubCat(b.c) ? -1 : clubCat(a.c) > clubCat(b.c) ? 1 : champNm(a.c) < champNm(b.c) ? -1 : champNm(a.c) > champNm(b.c) ? 1 : (+a.num || 0) - (+b.num || 0); });
-    var W = { v: 0, n: 0, d: 0 }, nR = 0; L.forEach(function (x) { x.res.forEach(function (r) { W[r]++; nR++; }); });
+    // 4.154.3 (Yann 12/12 : « 26/27 c'est pas une saison passée ») : la saison en cours couvre aussi ses championnats déjà clos
+    var curK = String(y + 1), LD = lcAll().filter(function (c) { return clubDone(c) && clubSeason(c) === curK; }).map(lcT).sort(function (a, b) { return clubCat(a.c) < clubCat(b.c) ? -1 : clubCat(a.c) > clubCat(b.c) ? 1 : champNm(a.c) < champNm(b.c) ? -1 : champNm(a.c) > champNm(b.c) ? 1 : (+a.num || 0) - (+b.num || 0); });
+    var W = { v: 0, n: 0, d: 0 }, nR = 0; L.concat(LD).forEach(function (x) { x.res.forEach(function (r) { W[r]++; nR++; }); });
     var nG = L.filter(function (x) { return x.pos === 1; }).length, n2 = L.filter(function (x) { return x.pos === 2; }).length, nL = L.filter(function (x) { return lcPosC(x) === "r"; }).length, F = UI.lcF || "";
     if (ct.err && !UI.clubBusy) s += '<span class="small ce-ld">Dernière mise à jour impossible. <button class="lnk" data-a="clubRetry">Réessayer</button></span>';
     // la saison en un coup d'œil
@@ -4386,10 +4388,12 @@
         (F ? '<button class="lnk lc-fx" data-a="lcF" data-v="">Voir toutes les équipes</button>' : "") +
         G.map(function (g) { return '<h3 class="lc-gh">' + esc(g.t) + "<small>" + plural(g.L.length, "équipe", "équipes") + '</small></h3><div class="blk lc-list">' + g.L.map(function (x, i) { return lcRow(x, gb === "cat", i); }).join("") + "</div>"; }).join("");
     }
-    // les championnats terminés (saison en cours comprise, Yann 12/12), un trophée par première de poule
-    var past = lcAll().filter(clubDone), bySe = {}; past.forEach(function (c) { var k = clubSeason(c) || "0"; (bySe[k] = bySe[k] || []).push(lcT(c)); });
+    if (LD.length) s += (L.length ? "" : '<h2 class="tm-gh lc-h">Les équipes <small>' + plural(LD.length, "terminée", "terminées") + "</small></h2>") +
+      '<h3 class="lc-gh">Championnats terminés<small>' + plural(LD.length, "équipe", "équipes") + '</small></h3><div class="blk lc-list">' + LD.map(function (x, i) { return lcRow(x, false, i); }).join("") + "</div>";
+    // les saisons passées (jamais la saison en cours), un trophée par première de poule
+    var past = lcAll().filter(function (c) { return clubDone(c) && clubSeason(c) !== curK; }), bySe = {}; past.forEach(function (c) { var k = clubSeason(c) || "0"; (bySe[k] = bySe[k] || []).push(lcT(c)); });
     var ks = Object.keys(bySe).sort().reverse();
-    if (ks.length) s += '<h2 class="tm-gh lc-h">Championnats terminés</h2><div class="blk lc-list">' + ks.map(function (k, i) { var T = bySe[k], f = T.filter(function (x) { return x.pos === 1; }).length;
+    if (ks.length) s += '<h2 class="tm-gh lc-h">Saisons passées</h2><div class="blk lc-list">' + ks.map(function (k, i) { var T = bySe[k], f = T.filter(function (x) { return x.pos === 1; }).length;
       return '<button class="lc-r" data-a="sheet" data-k="lcSea" data-v="' + k + '" style="--i:' + i + '"><span class="grow"><b>' + (+k ? "Saison " + (k - 1) + "-" + String(k).slice(2) : "Saison inconnue") + "</b><small>" + plural(T.length, "équipe", "équipes") + " · " + plural(f, "première de poule", "premières de poule") + "</small>" +
         (f ? '<span class="lc-tro" aria-hidden="true">' + Array.apply(null, { length: Math.min(f, 10) }).map(function (_, j) { return LC_CUP.replace('class="lc-cup"', 'class="lc-cup" style="--i:' + j + '"'); }).join("") + "</span>" : "") + "</span>" + I.next + "</button>"; }).join("") + "</div>";
     return s + "</div>";
