@@ -4303,6 +4303,9 @@
     var res = R.map(function (r) { var a = r.a === me ? r.s1 : r.s2, b = r.a === me ? r.s2 : r.s1; return a > b ? "v" : a < b ? "d" : "n"; });
     return { c: c, t: t, n: n, pos: t.cl || 0, R: R, res: res, num: (/(\d+)\s*$/.exec(t.nom || "") || [])[1] || "", mine: !c.cl, fem: /dame|femin|fille/i.test(String(c.nom || "")) };
   }
+  // la période d'une équipe : première et dernière date connues (rencontres et journées), pour le tri « Date » (la plus récente en haut)
+  function lcSpan(c) { var a = "", b = ""; (c.renc || []).concat(c.cal || []).forEach(function (r) { var x = String(r.d || "").slice(0, 10); if (!x) return; if (!a || x < a) a = x; if (x > b) b = x; }); return { a: a, b: b }; }
+  function lcByDate(x, y) { var p = lcSpan(x.c), q = lcSpan(y.c); return p.b !== q.b ? (p.b < q.b ? 1 : -1) : p.a !== q.a ? (p.a < q.a ? 1 : -1) : (+x.num || 0) - (+y.num || 0); }
   function lcOrd(p, fem) { return p === 1 ? (fem ? "re" : "er") : "e"; }
   // 4.5.1 (Davy : « Équipe 1 de TE ? ») : ton équipe de tennis entreprise reste hors du club, sauf si le club joue le même championnat :
   // elle y apparaît alors avec les autres équipes (Équipe 1 à côté de l'Équipe 2)
@@ -4351,8 +4354,10 @@
     if (!A0.length) return s + '<div class="card"><span class="small">' + (UI.clubBusy ? "" : !(S.tenup || {}).linked ? "Relie ton compte Ten'Up pour lire les équipes du club." : ct.err ? "Ten'Up n'a pas répondu. " : "Aucune équipe trouvée pour l'instant. ") + "</span>" + (!UI.clubBusy && (S.tenup || {}).linked ? '<button class="lnk" data-a="clubRetry">Réessayer</button>' : "") + "</div></div>";
     var L = lcCur().sort(function (a, b) { return clubCat(a.c) < clubCat(b.c) ? -1 : clubCat(a.c) > clubCat(b.c) ? 1 : champNm(a.c) < champNm(b.c) ? -1 : champNm(a.c) > champNm(b.c) ? 1 : (+a.num || 0) - (+b.num || 0); });
     // 4.154.3 (Yann 12/12 : « 26/27 c'est pas une saison passée ») : la saison en cours couvre aussi ses championnats déjà clos
-    var curK = String(y + 1), LD = lcAll().filter(function (c) { return clubDone(c) && clubSeason(c) === curK; }).map(lcT).sort(function (a, b) { return clubCat(a.c) < clubCat(b.c) ? -1 : clubCat(a.c) > clubCat(b.c) ? 1 : champNm(a.c) < champNm(b.c) ? -1 : champNm(a.c) > champNm(b.c) ? 1 : (+a.num || 0) - (+b.num || 0); });
-    var W = { v: 0, n: 0, d: 0 }, nR = 0; L.concat(LD).forEach(function (x) { x.res.forEach(function (r) { W[r]++; nR++; }); });
+    // 4.154.3 (Yann 12/12 : « 26/27 c'est pas une saison passée », « tu me ranges la saison en cours en triant par date, le plus récent au-dessus ») :
+    // la saison en cours = ses championnats en cours ET déjà clos ; « Saisons passées » = seulement les autres saisons
+    var curK = String(y + 1), LS = lcAll().filter(function (c) { return !clubDone(c) || clubSeason(c) === curK; }).map(lcT);
+    var W = { v: 0, n: 0, d: 0 }, nR = 0; LS.forEach(function (x) { x.res.forEach(function (r) { W[r]++; nR++; }); });
     var nG = L.filter(function (x) { return x.pos === 1; }).length, n2 = L.filter(function (x) { return x.pos === 2; }).length, nL = L.filter(function (x) { return lcPosC(x) === "r"; }).length, F = UI.lcF || "";
     if (ct.err && !UI.clubBusy) s += '<span class="small ce-ld">Dernière mise à jour impossible. <button class="lnk" data-a="clubRetry">Réessayer</button></span>';
     // la saison en un coup d'œil
@@ -4377,19 +4382,18 @@
         '<button class="lc-shw" data-a="lcShare" data-k="we">' + I.share + "Partager les scores du week-end</button>" + "</div>"; /* 4.21.1 (Yann : « séparer visuellement les deux actions ») : partager = pastille d'action en bas, les liens restent des lignes */
     }
     // les équipes, groupées au choix
-    if (L.length) {
-      var gb = (S.prefs || {}).lcGrp || "rk"; if (gb === "div") gb = "rk"; /* 4.18.1 (Yann : « vire l'onglet Division ») */
-      var X = L.filter(function (x) { return !F || (F === "g" ? x.pos === 1 : F === "2" ? x.pos === 2 : lcPosC(x) === "r"); }), G = [];
+    if (LS.length) {
+      var gb = (S.prefs || {}).lcGrp || "date"; if (gb === "div") gb = "rk"; /* 4.18.1 (Yann : « vire l'onglet Division ») */
+      var X = LS.filter(function (x) { return !F || (F === "g" ? x.pos === 1 : F === "2" ? x.pos === 2 : lcPosC(x) === "r"); }), G = [];
       var put = function (k, x) { var g = G.filter(function (o) { return o.t === k; })[0]; if (!g) G.push(g = { t: k, L: [] }); g.L.push(x); };
       if (gb === "rk") { X.forEach(function (x) { put(!x.pos || !x.n ? "Pas encore classées" : x.pos === 1 ? "En tête" : x.pos * 2 <= x.n ? "Haut de poule" : "Bas de poule", x); }); var o = ["En tête", "Haut de poule", "Bas de poule", "Pas encore classées"]; /* 4.18.1 (Yann : « Dans le coup alors qu'on est 5/6 ») : la moitié de la poule décide */ G.sort(function (a, b) { return o.indexOf(a.t) - o.indexOf(b.t); }); G.forEach(function (g) { g.L.sort(function (a, b) { return a.pos - b.pos; }); }); }
+      else if (gb === "date") X.slice().sort(lcByDate).forEach(function (x) { put("", x); });
       else X.forEach(function (x) { put(champNm(x.c), x); });
-      s += '<h2 class="tm-gh lc-h">Les équipes <small>' + plural(L.length, "en cours", "en cours") + "</small></h2>" +
-        '<div class="seg lc-seg">' + [["rk", "Classement"], ["cat", "Catégorie"]].map(function (o) { return '<button class="' + (gb === o[0] ? "on" : "") + '" data-a="lcGrp" data-v="' + o[0] + '" aria-pressed="' + (gb === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+      s += '<h2 class="tm-gh lc-h">Les équipes <small>' + (L.length ? plural(L.length, "en cours", "en cours") + (LS.length > L.length ? " · " + plural(LS.length - L.length, "terminée", "terminées") : "") : plural(LS.length, "terminée", "terminées")) + "</small></h2>" +
+        '<div class="seg lc-seg">' + [["date", "Date"], ["rk", "Classement"], ["cat", "Catégorie"]].map(function (o) { return '<button class="' + (gb === o[0] ? "on" : "") + '" data-a="lcGrp" data-v="' + o[0] + '" aria-pressed="' + (gb === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
         (F ? '<button class="lnk lc-fx" data-a="lcF" data-v="">Voir toutes les équipes</button>' : "") +
-        G.map(function (g) { return '<h3 class="lc-gh">' + esc(g.t) + "<small>" + plural(g.L.length, "équipe", "équipes") + '</small></h3><div class="blk lc-list">' + g.L.map(function (x, i) { return lcRow(x, gb === "cat", i); }).join("") + "</div>"; }).join("");
+        G.map(function (g) { return (g.t ? '<h3 class="lc-gh">' + esc(g.t) + "<small>" + plural(g.L.length, "équipe", "équipes") + "</small></h3>" : "") + '<div class="blk lc-list">' + g.L.map(function (x, i) { return lcRow(x, gb === "cat", i); }).join("") + "</div>"; }).join("");
     }
-    if (LD.length) s += (L.length ? "" : '<h2 class="tm-gh lc-h">Les équipes <small>' + plural(LD.length, "terminée", "terminées") + "</small></h2>") +
-      '<h3 class="lc-gh">Championnats terminés<small>' + plural(LD.length, "équipe", "équipes") + '</small></h3><div class="blk lc-list">' + LD.map(function (x, i) { return lcRow(x, false, i); }).join("") + "</div>";
     // les saisons passées (jamais la saison en cours), un trophée par première de poule
     var past = lcAll().filter(function (c) { return clubDone(c) && clubSeason(c) !== curK; }), bySe = {}; past.forEach(function (c) { var k = clubSeason(c) || "0"; (bySe[k] = bySe[k] || []).push(lcT(c)); });
     var ks = Object.keys(bySe).sort().reverse();
