@@ -1,6 +1,6 @@
-version: 4.153
-Ace devient ton coach d'avant-match, et le coup du jour se joue sous tes yeux.
-• Le brief d'Ace : touche sa bulle avant un match. Ton service, l'échange, ton plan B et une seule chose à retenir. Puis l'échauffement guidé, étape par étape.
-• Le point, en vrai : le coup du jour s'anime sur un court à ta surface. Choisis ta tuile, Ace te montre les angles et où te replacer.
-• Sur l'Apple Watch, Ace surgit à 30-30 et sur les balles de break.
-• Une couleur par thème, partout dans l'app.
+version: 4.154
+Ton cordage, vu par un cordeur.
+• Le check-up cordage suit les repères d'un cordeur expérimenté, relus et validés : tension, travers, diamètre et rythme de recordage selon ta raquette et ton jeu.
+• Le club : toute la saison de tes équipes en une seule liste, la plus récente en haut, avec les dates de chaque championnat.
+• Un championnat clos l'est pour toutes ses équipes, et la saison en cours ne passe plus dans les saisons passées.
+• Badges des stores en français sur les images partagées.
