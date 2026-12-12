@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.154.3",
+    VERSION: "4.154.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13672,8 +13672,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var T3 = [];
     // 1. Service
     var s = null;
-    if (gau && !meG) s = { lab: "Slice extérieur", t: "Côté avantage, slice extérieur.", s: "Gaucher : la balle fuit vers son revers. Côté égalité, vise le T.", z: "srvW", why: [["Lui", "gaucher · " + src]] };
-    else if (hv("retour") < 0) s = { lab: "Sur son retour", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
+    // gaucher : son revers = l'extérieur du carré d'égalité et le T du carré d'avantage (srvWE = extérieur côté égalité, vu de ta place)
+    if (gau && !meG) s = { lab: "Slice extérieur", t: "Côté égalité, slice extérieur sur son revers.", s: "Gaucher : la balle fuit vers son revers et le sort du court. Côté avantage, vise le T : son revers aussi.", z: "srvWE", why: [["Lui", "gaucher · " + src]] };
+    else if (hv("retour") < 0) s = gau ? { lab: "Sur son retour", t: "1re balle sur son revers.", s: "Son retour est son point faible. Gaucher : son revers, c'est l'extérieur côté égalité et le T côté avantage.", z: "srvWE", why: [["Lui", "retour fragile, gaucher · " + src]] }
+      : { lab: "Sur son retour", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
     else if (hv("retour") > 0) s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Il retourne bien : le corps lui enlève les angles et le temps.", z: "srvB", why: [["Lui", "bon retour · " + src]] };
     else if (his.style === "filet") s = { lab: "Au corps", t: "Au corps, puis passing.", s: "Il veut monter sur ton service : au corps, il ne peut pas attaquer son retour.", z: "srvB", why: [["Lui", lc1(STY_HIS.filet) + " · " + src]] };
     else if (arm("service")) s = { lab: "Au T", t: "Ta 1re au T.", s: "Ton service est ton arme : le T, c'est la cible la plus rapide et l'angle le plus court pour lui.", z: "srvT", why: [["Réflexe de coach", "je ne connais pas son retour : je pars de ta force"]] };
@@ -13725,7 +13727,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return { tiles: T3, one: one, R: R, his: his, hisG: hisG, fl: fl, rl: rl };
   }
   // un mini terrain vu de ta place : la cible (zone), le trajet, toi en bas, lui en haut
-  var CXB_Z = { srvB: [[36, 50, 16, 20], [70, 138, 60, 100, 44, 60], [42, 38]], srvT: [[50, 50, 10, 22], [70, 138, 64, 104, 56, 60], [42, 38]], srvW: [[78, 50, 12, 22], [50, 138, 62, 104, 85, 60], [80, 38]],
+  var CXB_Z = { srvB: [[36, 50, 16, 20], [70, 138, 60, 100, 44, 60], [42, 38]], srvT: [[50, 50, 10, 22], [70, 138, 64, 104, 56, 60], [42, 38]], srvWE: [[30, 50, 12, 22], [70, 138, 58, 104, 35, 60], [40, 38]],
     bhD: [[60, 16, 30, 28], [52, 122, 62, 80, 76, 28], [60, 24]], bhG: [[30, 16, 30, 28], [68, 122, 58, 80, 44, 28], [60, 24]], ctr: [[42, 16, 36, 22], [60, 124, 56, 80, 60, 26], [60, 22]],
     short: [[38, 46, 44, 20], [60, 124, 56, 96, 60, 56], [60, 24]], feet: [[44, 54, 32, 14], [60, 124, 58, 96, 60, 62], [60, 50]], pb: [[42, 16, 36, 20], [60, 124, 56, 80, 60, 24], [60, 22]] };
   function cxbCourt(zk) {
