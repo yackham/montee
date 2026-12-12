@@ -4386,10 +4386,10 @@
         (F ? '<button class="lnk lc-fx" data-a="lcF" data-v="">Voir toutes les équipes</button>' : "") +
         G.map(function (g) { return '<h3 class="lc-gh">' + esc(g.t) + "<small>" + plural(g.L.length, "équipe", "équipes") + '</small></h3><div class="blk lc-list">' + g.L.map(function (x, i) { return lcRow(x, gb === "cat", i); }).join("") + "</div>"; }).join("");
     }
-    // les saisons passées, un trophée par première de poule
+    // les championnats terminés (saison en cours comprise, Yann 12/12), un trophée par première de poule
     var past = lcAll().filter(clubDone), bySe = {}; past.forEach(function (c) { var k = clubSeason(c) || "0"; (bySe[k] = bySe[k] || []).push(lcT(c)); });
     var ks = Object.keys(bySe).sort().reverse();
-    if (ks.length) s += '<h2 class="tm-gh lc-h">Saisons passées</h2><div class="blk lc-list">' + ks.map(function (k, i) { var T = bySe[k], f = T.filter(function (x) { return x.pos === 1; }).length;
+    if (ks.length) s += '<h2 class="tm-gh lc-h">Championnats terminés</h2><div class="blk lc-list">' + ks.map(function (k, i) { var T = bySe[k], f = T.filter(function (x) { return x.pos === 1; }).length;
       return '<button class="lc-r" data-a="sheet" data-k="lcSea" data-v="' + k + '" style="--i:' + i + '"><span class="grow"><b>' + (+k ? "Saison " + (k - 1) + "-" + String(k).slice(2) : "Saison inconnue") + "</b><small>" + plural(T.length, "équipe", "équipes") + " · " + plural(f, "première de poule", "premières de poule") + "</small>" +
         (f ? '<span class="lc-tro" aria-hidden="true">' + Array.apply(null, { length: Math.min(f, 10) }).map(function (_, j) { return LC_CUP.replace('class="lc-cup"', 'class="lc-cup" style="--i:' + j + '"'); }).join("") + "</span>" : "") + "</span>" + I.next + "</button>"; }).join("") + "</div>";
     return s + "</div>";
