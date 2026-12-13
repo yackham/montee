@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.155.2",
+    VERSION: "4.155.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5989,6 +5989,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var MOIS_RX = ["janv", "f[eé]v", "mars", "avr", "mai", "juin", "juil", "ao[uû]", "sept", "oct", "nov", "d[eé]c"];
   // 3.46.4 (Yann) : le tableau du comité, en colonnes (Nom / Prénom / Club / Classt / Tél / eMail) : une valeur par ligne, ou une ligne par joueur avec des tabulations
   var RK_RX = /^(NC|N°\s?\d{1,3}|-?\d{1,2}\/\d|-?15|30|40|0)$/i;
+  // 4.155.3 (Yann, 13/12 : « mon face-à-face contre moi-même ») : est-ce TA fiche Ten'Up ? Ton identifiant, sinon même nom ET même club que ton profil Ten'Up
+  function isMeTU(id, pr) {
+    var tu = S.tenup || {}; if (tu.id && id != null && String(tu.id) === String(id)) return true;
+    var me = tu.me || {}; if (!pr || !me.nom || !pr.nom || !me.club || !pr.club) return false;
+    return nameKey([me.prenom, me.nom].join(" ")) === nameKey([pr.prenom, pr.nom].join(" ")) && nameKey(me.club) === nameKey(pr.club);
+  }
   function samePerson(a, b) { var ta = nameTokens(a), tb = nameTokens(b), n = ta.filter(function (t) { return tb.indexOf(t) >= 0; }).length; return n >= Math.min(2, ta.length, tb.length) && n > 0; }
   // 4.21.2 (Yann) : un numéro de mail de poule, quelle que soit sa ponctuation : « 06.12.34.56.78 », « +33 6 12 34 56 78 »,
   // « +33 (0)6 12… », « +3.36.12.34.56.78 » (points mal placés), ou un autre pays (« +41 79 123 45 67 »). Suivi ou non de « / mail ».
@@ -9152,23 +9158,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function ffData(o) {
     var c = ctx(), me = c.cur < 0 ? 0 : c.cur, hi = E.idx(T.normRank(o.rank));
     if (hi == null || c.proj.status === "top") return null;
-    var myAll = effMs(c.proj.matches), myMs = playedOf(myAll), hp = playedOf(o.rows), ln = levelNow(c);
+    // 4.155.3 (UN SEUL CALCUL) : ses matchs passent par la même fonction que les tiens (effMs = oppEffIdx, classement le plus récent connu ou niveau réel de l'adversaire).
+    // Avant : toi avec effMs, lui avec hisEffRows seul : le même match pouvait tomber dans deux lignes différentes (« 15/5 : 2 V · 0 D » contre « 0 V · 1 D » sur ta propre fiche).
+    var myAll = effMs(c.proj.matches), myMs = playedOf(myAll), hisAll = effMs(o.rows), hp = playedOf(hisAll), ln = levelNow(c);
     var D = { c: c, me: me, hi: hi, myMs: myMs, hp: hp, few: hp.length < 3, first: o.first || "Lui", name: o.name || "", rows: o.rows, sp: o.sp, common: o.common || [], mine: o.mine || [], hisG: o.hisG || {}, od: o.od };
     D.myL = ln.ms ? ln.mean : me; D.hisL = o.od && o.od.hisL != null ? o.od.hisL : oppLevelOf(o.rows, hi, o.best || null, o.past).L; // 3.47.4 : même niveau estimé que la carte (ancien classement compris)
-    D.A = ffStats(myAll, me); D.B = ffStats(o.rows, hi);
+    D.A = ffStats(myAll, me); D.B = ffStats(hisAll, hi);
     // Même adversité : on compare vos jeux sur les matchs contre des adversaires du même niveau
     // (de l'échelon sous le plus faible de vous deux à l'échelon au-dessus du plus fort). Sinon un joueur
     // qui affronte surtout plus faible a l'air de tout écraser.
     var blo = Math.min(me, hi) - 1, bhi = Math.max(me, hi) + 1, inB = function (m) { var x = E.idx(m.oppRank); return x != null && x >= blo && x <= bhi; };
-    var Ab = ffStats(myAll.filter(inB), me), Bb = ffStats(o.rows.filter(inB), hi);
+    var Ab = ffStats(myAll.filter(inB), me), Bb = ffStats(hisAll.filter(inB), hi);
     D.band = Ab.n >= 5 && Bb.n >= 5 ? { lo: blo, hi: bhi } : null;
     D.Ab = D.band ? Ab : D.A; D.Bb = D.band ? Bb : D.B;
     // Le test le plus direct : lui contre ton classement, toi contre le sien
     var cr = function (ms, r) { var q = playedOf(ms).filter(function (m) { return E.idx(m.oppRank) === r; }); return { v: q.filter(function (m) { return m.result === "V"; }).length, n: q.length }; };
-    D.xMe = cr(myAll, hi); D.xHim = cr(o.rows, me);
+    D.xMe = cr(myAll, hi); D.xHim = cr(hisAll, me);
     D.crit = D.few ? [] : ffCriteria(D.A, D.B, D);
     // Son jeu face à ton niveau ou au-dessus : c'est ce qui compte pour le plan, pas ses victoires sur plus faible
-    var relM = (o.rows || []).filter(function (m) { var x = E.idx(m.oppRank); return x != null && x >= me - 1; }), Bh = ffStats(relM, hi);
+    var relM = hisAll.filter(function (m) { var x = E.idx(m.oppRank); return x != null && x >= me - 1; }), Bh = ffStats(relM, hi);
     D.Bh = Bh.n >= 4 ? Bh : null; D.relLab = D.Bh ? "Contre les " + lab(Math.max(0, me - 1)) + " et plus" : "Contre des adversaires de votre niveau";
     D.notes = o.notes || []; D.noteDer = ffNoteDeriv(D.notes); D.best = o.best || null;
     return D;
@@ -10821,7 +10829,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   V.joueur = function (id) {
     tryMark("adv");
-    var p = (S.scout || {})[id], folOn = (S.follow || {})[id], isMe = S.tenup && S.tenup.id && String(S.tenup.id) === String(id);
+    var p = (S.scout || {})[id], folOn = (S.follow || {})[id], isMe = isMeTU(id, p && p.profil);
+    // 4.155.3 : ta propre fiche (ouverte depuis le palmarès d'un autre, un lien, une poule) : pas de face-à-face contre toi-même, direction « Toi contre toi »
+    if (isMe) { setTimeout(function () { location.replace("#/moi"); }, 0); return '<div class="screen">' + topbar("", "Face-à-face") + "</div>"; }
     var star = p && !isMe && !SK ? '<button class="fol-top' + (folOn ? " on" : "") + '" data-a="follow" data-id="' + esc(id) + '" aria-label="' + (folOn ? "Ne plus suivre" : "Suivre ce joueur") + '">' + (folOn ? BELL_ON + "<span>Suivi</span>" : BELL + "<span>Suivre</span>") + "</button>" : "";
     var s = '<div class="screen">' + topbar("", "Face-à-face", (p && !isMe ? syPill("scout", id) : "") + star);
     // 3.67 : sa fiche relue à l'ouverture si elle a plus de 6 h (avant : gardée 3 jours) ; affichée tout de suite, mise à jour après
@@ -11566,6 +11576,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function openScout(hit, force) {
     S.scout = S.scout || {};
     var id = String(hit.id);
+    if (isMeTU(id)) { UI.plNav = false; go("moi"); return; } // ta propre fiche : « Toi contre toi », jamais un face-à-face contre toi-même
     UI.plTab = "plan"; // une fiche s'ouvre toujours sur le plan de jeu
     if (!UI.plNav) UI.plTrail = []; UI.plNav = false;
     // 3.34 : fiche déjà en cache : on y garde au moins le sexe vu dans la recherche
@@ -29305,7 +29316,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       go("faf"); window.scrollTo(0, 0);
     },
     fafOpen: function (el) {
-      var h0 = (UI.fafHits || [])[+el.dataset.v]; if (h0 && S.tenup.id && String(S.tenup.id) === String(h0.id)) { go("moi"); return; } var h = (UI.fafHits || [])[+el.dataset.v]; if (h) openScout(h); },
+      var h0 = (UI.fafHits || [])[+el.dataset.v]; if (h0 && isMeTU(h0.id, h0)) { go("moi"); return; } var h = (UI.fafHits || [])[+el.dataset.v]; if (h) openScout(h); },
     scoutReload: function (el) { var p = (S.scout || {})[el.dataset.v]; if (p && p.hit) openScout(p.hit, true); },
     // « Voir ce qui sort à chaque sortie » : droit sur la courbe Points à défendre (dépliée si besoin)
     defTgt: function (el) { UI.defTgt = el.dataset.v === "1"; UI.d3Gen = (UI.d3Gen || 0) + 1; render(); }, // l'animation des barres en cours s'arrête : la mise à jour sur place pose les nouvelles hauteurs
