@@ -90,3 +90,18 @@ test("avant-match : 5 situations de thèmes différents, tirées de lui ; inconn
   assert.strictEqual(u[0].th, "lec"); assert.notStrictEqual(u[0].id, "l2", "pas le coup du jour");
   u.forEach((s) => assert.ok(!s.tg.length || s.tg.includes("inc"), "situation hors sujet : " + s.id));
 });
+
+// 4.155.1 (Yann, 13/12/2026 : « si je me décale comme sur l'illustration je prends que dalle en coup droit ») :
+// au retour côté égalité, se décaler pour tout prendre en coup droit = vers le T (côté revers) pour un droitier, vers le couloir pour un gaucher
+test("l2 : « tout prendre en coup droit » se décale du côté du revers", () => {
+  const s = C.LIST.find((x) => x.id === "l2"), a = s.sc.mc[0];
+  assert.ok(/coup droit/.test(s.ch[0]));
+  assert.ok(a.me[0] < 0.55, "droitier : décalé vers le T, pas vers le couloir");
+  assert.ok(a.op[1][0] > 1, "droitier : son service extérieur lui échappe");
+  assert.ok(a.G && a.G.me[0] > 1 && a.G.op[1][0] <= 0.55, "gaucher : en miroir, son service au T lui échappe");
+  assert.ok(s.sc.me[0] > 0.5, "retour côté égalité = ton demi-court droit");
+});
+test("mini-terrains : la variante gaucher (mc.G) est appliquée dans app.js", () => {
+  const app = fs.readFileSync(path.join(root, "web/app.js"), "utf8");
+  assert.ok(/if \(c\.G && myGame\(\)\.hand === "G"\) c = Object\.assign\(\{\}, c, c\.G\)/.test(app));
+});
