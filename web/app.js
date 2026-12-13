@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.154.4",
+    VERSION: "4.155.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -19764,6 +19764,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function cqvMini(s, i, uid) { // le mini-terrain d'un choix : la situation figée, et ce que ce choix fait
     var sc = s.sc, P = cqvPlay(sc), c = (sc.mc || [])[i] || {}, X = CQV_X, Y = CQV_Y, h = "";
+    if (c.G && myGame().hand === "G") c = Object.assign({}, c, c.G); // 4.155.1 : tu es gaucher, ton coup droit est à gauche (coups.js, mc.G)
     var hp = c.hi || [Math.max(-0.02, P.hi[0]), Math.max(0.0, P.hi[1])], mp = c.bis && sc.an && sc.an.cone ? cqvBis(sc.an) : c.me || P.me;
     if (c.run) h += '<path d="' + cqvL(c.run, mp) + '" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round" marker-end="url(#cqw' + uid + ')"/>';
     if (c.sh) h += '<path d="' + cqvQ(c.sh[0], c.sh[1], c.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="6" stroke-linecap="round" marker-end="url(#cqa' + uid + ')"/><circle cx="' + X(c.sh[1][0]) + '" cy="' + Y(c.sh[1][1]) + '" r="9" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1"/>';
