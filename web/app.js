@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.155.1",
+    VERSION: "4.155.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -25212,17 +25212,32 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1, rdv: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons" || k === "rdv") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent. 4.123.0 (Yann, 8/12) : les rappels d'un match programmé continuent, même en pause : s'il est prévu, il se joue */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
+  function npApply() { lastAceRemKey = ""; lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
+  // 4.155.0 (Yann, 13/12 : match décalé la veille, rappel parti quand même à l'ancienne heure) : le rappel suit le match.
+  // Il est refait à chaque rendu à partir des matchs à venir (coUpMatches : tableau, poule, matchs prévus) : date ou heure
+  // changées dans Montée ou à la synchro Ten'Up = rappel déplacé ; match retiré, joué ou introuvable = rappel annulé.
+  var lastAceRemKey = "";
+  function aceRemMatch(r, up) {
+    var k = r.name ? nameKey(r.name) : "", c = (up || []).filter(function (o) { return k ? o.key === k : o.d === r.d && o.rank === r.rank; });
+    var t0 = (E.parseDate(r.d) || today()).getTime(), dist = function (o) { return Math.abs(((E.parseDate(o.d) || today()).getTime()) - t0); };
+    return c.filter(function (o) { return o.d === r.d; })[0] || c.sort(function (a, b) { return dist(a) - dist(b); })[0] || null;
+  }
   function aceRemSync() {
     if (!NATIVE || !S.notif || !LN) return;
-    var now = new Date(), list = (S.aceRem || []).map(function (r, i) {
+    var now = new Date(), up = [], ch = false; try { up = coUpMatches(400); } catch (e) {}
+    var list = (S.aceRem || []).map(function (r, i) {
+      var o = aceRemMatch(r, up); if (!o) return null;
+      if (o.d !== r.d || (o.time || "") !== (r.time || "")) { r.d = o.d; r.time = o.time || ""; ch = true; } // l'interrupteur « Le matin du match » reste allumé sur le match déplacé
       var d = E.parseDate(r.d); if (!d) return null; var at = new Date(d.getTime()), hm = /^(\d{1,2})[:h](\d{2})?/.exec(r.time || "");
       if (hm) at.setHours(Math.max(0, +hm[1] - 2), +(hm[2] || 0), 0, 0); else at.setHours(8, 30, 0, 0);
       if (at <= now) return null;
       return { id: 2100 + i, title: "Aujourd'hui" + (coHour(r.time) ? " à " + coHour(r.time) : "") + " contre " + (r.name || "un " + r.rank), body: "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face.", schedule: { at: at }, extra: { url: "montee://open/ace/next" } };
     }).filter(Boolean);
-    nqSet([2100, 2101, 2102, 2103].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus)
+    if (ch) save();
+    var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.schedule.at.getTime()]; }));
+    if (key === lastAceRemKey) return; lastAceRemKey = key;
+    nqSet([2100, 2101, 2102, 2103].map(function (i) { return { id: i }; }), list); // 4.99.1 : la file commune (3 par jour au plus) ; annule aussi un rappel resté programmé d'une ancienne session
   }
   // 3.49 (Montée+) : le lundi du coach, 8 h 30 : tes chances qui bougent et le match qui compte cette semaine
   var lastCoachKey = "";
@@ -25537,6 +25552,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!NATIVE || !S.notif || !LN) return;
     try { scheduleMatchDayNotif(); } catch (e) {}
     try { scheduleAceMomNotif(); } catch (e) {}
+    try { aceRemSync(); } catch (e) {} // 4.155.0 : le rappel « Le matin du match » suit le match décalé
     var pls = plans().filter(function (x) { var t = x.tour ? tourOf(x.tour) : null; return dGap(x.day) >= 0 && !(t && t.fmt !== "poule" && (t.rounds || []).some(function (r) { return r.res === "D"; })); }).slice(0, 4), now = new Date(); // 4.33.2 : épreuve perdue = plus de rappel
     var key = JSON.stringify(pls.map(function (x) { var t = x.tour ? tourOf(x.tour) : null; return [x.id, x.day, x.p, t ? (t.rounds || []).map(function (r) { return r.res || "-"; }).join("") : "", (aceMemoOf(x.name) || {}).one || ""]; })) + E.iso(today()); // 4.33.2 : un résultat de tour saisi refait le rappel
     if (key === lastPlanKey) return; lastPlanKey = key;
