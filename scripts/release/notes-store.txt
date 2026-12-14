@@ -1,6 +1,8 @@
-version: 4.154
+version: 4.157
 Ton cordage, vu par un cordeur.
-• Le check-up cordage suit les repères d'un cordeur expérimenté, relus et validés : tension, travers, diamètre et rythme de recordage selon ta raquette et ton jeu.
-• Le club : toute la saison de tes équipes en une seule liste, la plus récente en haut, avec les dates de chaque championnat.
-• Un championnat clos l'est pour toutes ses équipes, et la saison en cours ne passe plus dans les saisons passées.
-• Badges des stores en français sur les images partagées.
+• Le check-up cordage suit les repères d'un cordeur expérimenté : tension, travers, diamètre et rythme de recordage selon ta raquette et ton jeu.
+• Ace affine son brief contre un gaucher et son quiz de retour.
+• Le rappel du matin suit l'heure de ton match s'il est décalé.
+• Ta fiche : « Toi contre toi », et un niveau réel calculé pareil pour tous.
+• Le club : toute la saison de tes équipes en une seule liste.
+• Montée+ : deux formules simples, Saison et Mensuel.
