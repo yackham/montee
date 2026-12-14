@@ -9000,7 +9000,6 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .spc-t small { font-size: 13px; color: var(--muted); }
 .spc-ck { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; background: var(--line); color: var(--card); }
 .spc-t.on .spc-ck { background: var(--acc-ink); }
-.sup-vie.on { color: var(--acc-ink); font-weight: 700; }
 .spc-tl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative; padding-top: 6px; }
 .spc-tl::before { content: ""; position: absolute; top: 11px; left: 6px; right: 12%; height: 2px; background: var(--line); }
 .spc-tl > div { display: flex; flex-direction: column; gap: 3px; position: relative; }
