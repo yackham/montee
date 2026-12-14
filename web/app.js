@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.155.3",
+    VERSION: "4.156.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -8740,11 +8740,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.0.4 (Davy : 15/3 sur sa fiche, « joue déjà 15/4 » dans l'analyse) : UN seul calcul du niveau réel d'un adversaire, partagé par
   // sa fiche, l'analyse d'un match et les points forts.
+  // 4.156.0 (Yann, 14/12 : « fais au plus juste ») : le niveau réel d'un joueur se calcule comme le tien (levelNow) : ses adversaires
+  // à leur niveau d'aujourd'hui (effMs = oppEffIdx : classement le plus récent connu ou niveau réel). Avant : leur seul classement officiel,
+  // et ta propre fiche te donnait 15/4 quand ton anneau disait 15/3. Un seul étage : les adversaires de ses adversaires restent à leur classement (OPP_D), sinon le calcul tournerait en rond.
+  var OPP_D = 0;
   function oppLevelOf(rows, hi, best, past) {
-    var his = playedOf(rows || []), hisL = his.length >= 6 ? levelFit(his, hi).mean : hi;
+    var his = playedOf(rows || []), fit = his;
+    if (!OPP_D && his.length) { OPP_D++; try { fit = playedOf(effMs(rows || [])); } catch (e) { fit = his; } finally { OPP_D--; } }
+    var hisL = fit.length >= 6 ? levelFit(fit, hi).mean : hi;
     // 3.47 (retour testeur : classé 30, ancien 15/1, 80 % de victoires) : peu de matchs cette saison → ses 2 saisons précédentes comptent aussi
     var pastP = playedOf([].concat.apply([], (past || []).slice().sort(function (a, b) { return b.y - a.y; }).slice(0, 2).map(function (x) { return x.rows || []; })));
-    if (his.length < 12 && pastP.length >= 4) { var allP = his.concat(pastP); if (allP.length >= 6) hisL = levelFit(allP, hi).mean; }
+    if (his.length < 12 && pastP.length >= 4) { var allP = fit.concat(pastP); if (allP.length >= 6) hisL = levelFit(allP, hi).mean; }
     // 3.47 (retour Yann : classé 30, ancien 15/1, il perd contre des 15/4 qui valent 15/2) : son niveau joué est tiré vers son meilleur classement,
     // d'autant plus que c'est récent (inconnu : on le prend en compte quand même) ; jamais au-dessus de son meilleur
     var bestPull = 0;
@@ -8756,7 +8762,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function oppRealOf(id, alt) {
     var p = (id && S.scout && S.scout[id]) || alt; if (!p || !p.rows) return null;
     var pr = p.profil || { classement: p.rank }, hi = E.idx(T.normRank(pr.classement || p.rank)); if (hi == null) return null;
-    var key = (id || "") + "|" + (p.at || "") + "|" + p.rows.length + "|" + (p.past ? p.past.length : 0) + "|" + hi;
+    var key = (OPP_D ? "d1|" : "") + (id || "") + "|" + (p.at || "") + "|" + p.rows.length + "|" + (p.past ? p.past.length : 0) + "|" + hi;
     // 4.2.3 : ses adversaires à leur niveau d'aujourd'hui (hisEffRows), exactement comme sur sa fiche (avant : leur classement du jour du match)
     if (OPP_RL[key] === undefined) { var L = null; try { var rw = p.rows.filter(function (x) { return !x.dbl; }); if (id && p.profil && p.profil.nom) rw = hisEffRows(rw, id, nameCase([p.profil.prenom, p.profil.nom].filter(Boolean).join(" "))); L = oppLevelOf(rw, hi, pastBest(pr, p.past), p.past).L; } catch (e) {} OPP_RL[key] = L; }
     return OPP_RL[key];
