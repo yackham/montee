@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.157.0",
+    VERSION: "4.157.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -21,7 +21,7 @@
     OWNED_ONLY: ["plus_vie"],
     TERMS_URL: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/",
     TERMS_URL_PLAY: "https://play.google.com/intl/fr_fr/about/play-terms/",
-    PRIVACY_URL: "https://yackham.github.io/montee-confidentialite/",
+    PRIVACY_URL: "https://montee-tennis.fr/confidentialite",
     APPSTORE_ID: "6826303003" // identifiant Apple de l'app (10 chiffres), à remplir une fois l'app créée dans App Store Connect
   };
   /* ================================================= */
@@ -23879,7 +23879,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var MONO_T = [20, 22]; // plage d'un mono : 3 à 5 kg sous un multi (repère de cordeurs)
   // Les familles et les références conseillées par Yann (9/12/2026). Bras / Effet / Tient sa tension : repères de cordeurs, sur 3.
   var CC_FAM = {
-    souple: { n: "Mono moins raide", tx: "Un peu moins raide que les autres monos, mais toujours deux fois plus raide qu'un boyau. Pour passer au mono intégral : toujours le plus souple et le plus fin (Nando 1,18, Heptatwist 1,10).", d: [1, 2, 1], refs: ["Extreme Tennis Nando", "Still in Black Protect", "Gosen Sidewinder", "Polyfibre TCS Rough", "Luxilon Element"] },
+    souple: { n: "Mono moins raide", tx: "Un peu moins raide que les autres monos, mais toujours deux fois plus raide qu'un boyau. Pour passer au mono intégral : toujours le plus souple et le plus fin (Nando 1,18, Heptatwist 1,10).", d: [1, 2, 1], refs: ["Extreme Tennis Nando", "Still in Black Impact", "Gosen Sidewinder", "Polyfibre TCS Rough", "Luxilon Element"] },
     effet: { n: "Mono rigide", tx: "Raide et profilé, ou à gros snapback : il accroche la balle. Fait pour les gros lifteurs qui recordent souvent. Rigide : 22/20 kg au plus.", d: [1, 3, 1], refs: ["Solinco Hyper-G", "Head Lynx Tour", "Luxilon Alu Power", "Babolat RPM Blast"] },
     hybride: { n: "Hybride", tx: "Mono en montants et multi en travers pour l'accroche du mono. Ou l'inverse, multi ou boyau en montants et mono en travers, pour encore plus de confort. Il vit aussi longtemps que son mono : 10 à 12 h.", d: [2, 2, 1], refs: ["Boyau + Alu Power", "RPM Blast + Head PPS", "Nando Spin + Head Velocity"] },
     multi: { n: "Multi", tx: "Le plus doux pour le bras, il garde ses qualités plus longtemps qu'un mono (recorde-le quand même au moins 2 fois par an). Pour les jeunes jusqu'à 15 ans, les bras fragiles, les raquettes de moins de 300 g, et tant que tu casses peu.", d: [3, 1, 3], refs: ["Tecnifibre TGV", "Tecnifibre X-One Biphase", "Tecnifibre NRG²", "Tecnifibre Triax"] }
@@ -23890,8 +23890,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function monoKind(name) { var n = String(name || "").toLowerCase(); if (!n) return null; if (/soft|element|poly ?tour ?pro|razor/.test(n)) return 1; if (/a5|confidential|hyper|rpm|ghost|tour ?bite|lynx|4g|black ?code|cyclone|sonic|alu|hurricane|ice ?code|signum|outlast/.test(n)) return 0; return null; }
   // les cordages que le cordeur déconseille (lus dans le nom du cordage)
   var CC_AVOID = [[/rip ?control/, "Rip Control", "Il sèche très vite : à garder seulement si tu le casses très vite. Sinon, un Triax ou un TGV se garde jusqu'à la casse."],
-    [/sonic ?pro/, "Sonic Pro", "Sa tenue de tension est trop faible : il se détend avant d'avoir servi. Un Nando ou un Protect fait mieux, sans taper dans le bras."],
-    [/adr[eé]naline/, "Adrenaline", "Un mono peu vif, et beaucoup ont mal au bras avec. Un Nando ou un Protect est plus doux."],
+    [/sonic ?pro/, "Sonic Pro", "Sa tenue de tension est trop faible : il se détend avant d'avoir servi. Un Nando ou un Still in Black Impact fait mieux, sans taper dans le bras."],
+    [/adr[eé]naline/, "Adrenaline", "Un mono peu vif, et beaucoup ont mal au bras avec. Un Nando ou un Still in Black Impact est plus doux."],
     [/revolve ?spin/, "Revolve Spin", "Il perd vite ses qualités : compte le bas du repère, 10 h."],
     [/xcel/, "Xcel", "Un multi assez fragile : le TGV, même en gros diamètre, tient bien mieux."]];
   function ccAvoid(name, coude) { var n = String(name || "").toLowerCase(); if (!n) return null; if (coude && /lynx ?tour/.test(n)) return ["Lynx Tour et bras qui tire", "Un mono très rigide : avec un bras sensible, mieux vaut l'oublier. Un Nando à 22/20 kg est bien plus doux."];
