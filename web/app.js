@@ -12146,9 +12146,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
   // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
-  function recDraw(pg, P, t) {
-    var W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var g = cv.getContext("2d"), C = { bg: "#121212", card: "#1E2024", ink: "#F2F3F5", mut: "#A9AEB8", v: "#6FC28F", d: "#E88A5E", y: "#D4E64A", line: "rgba(255,255,255,.10)" };
+  function recDraw(pg, P, t, into) {
+    var W = 1080, H = 1920, cv = into || document.createElement("canvas"); if (!into) { cv.width = W; cv.height = H; }
+    var g = cv.getContext("2d"); g.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); g.globalAlpha = 1; g.textAlign = "left"; g.setLineDash([]);
+    var C = { bg: "#121212", card: "#1E2024", ink: "#F2F3F5", mut: "#A9AEB8", v: "#6FC28F", d: "#E88A5E", y: "#D4E64A", line: "rgba(255,255,255,.10)" };
     var e = function (a, b) { var k = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - k, 3); };
     var F = function (w, sz) { g.font = w + " " + sz + "px MonteeCard, Figtree, system-ui, sans-serif"; };
     var rr = function (x, y, w, h, r, f) { if (h <= 0 || w <= 0) return; r = Math.min(r, h / 2, w / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = f; g.fill(); };
@@ -12232,6 +12233,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     A(1); F(700, 34); g.fillStyle = C.mut; g.fillText("montee-tennis.fr", X, 1850); g.textAlign = "right"; F(800, 38); g.fillStyle = C.ink; g.fillText("Montée", W - X, 1850); g.textAlign = "left";
     return cv;
   }
+  // 4.161.0 (Yann, 15/12 : « quand le mec partage en story ça partage tout façon reel ? ») : les pages de « Ton année » en vidéo (≈ 4,5 s par page),
+  // enregistrée dans la page (MediaRecorder, aucun serveur), puis partagée comme fichier. Si le téléphone ne sait pas l'enregistrer : l'image de la page.
+  var REC_PAGE_MS = 4500;
+  function recVideoType() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return "";
+    return ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
+  }
+  function recVideo(L, P, onPct) {
+    return new Promise(function (ok, ko) {
+      var type = recVideoType(); if (!type) return ko(new Error("vidéo non prise en charge"));
+      var cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
+      var rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 4e6 }), parts = [], t0 = 0, total = L.length * REC_PAGE_MS;
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
+      rec.onstop = function () { ok({ blob: new Blob(parts, { type: type.split(";")[0] }), type: type.split(";")[0] }); };
+      rec.onerror = function (ev) { ko(ev.error || new Error("enregistrement")); };
+      recDraw(L[0], P, 0, cv); rec.start(250); t0 = performance.now();
+      (function frame() {
+        var el = performance.now() - t0, i = Math.min(L.length - 1, Math.floor(el / REC_PAGE_MS)), t = Math.min(1, (el - i * REC_PAGE_MS) / 2600);
+        recDraw(L[i], P, t, cv); if (onPct) onPct(Math.min(99, Math.round(el / total * 100)));
+        if (el < total) requestAnimationFrame(frame); else setTimeout(function () { rec.stop(); }, 200);
+      })();
+    });
+  }
   function shareCanvas(cv, name, title) { // 4.161.0 : un seul chemin de partage d'image (carte du mois, pages de « Ton année »)
     var url = cv.toDataURL("image/png"), b64 = url.split(",")[1];
     if (NATIVE && Tenup && typeof Tenup.shareImage === "function") { Promise.resolve().then(function () { return Tenup.shareImage({ base64: b64, name: name }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
@@ -12279,7 +12303,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
       '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
       '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
-    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager cette page en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : pg.go ? '<div class="rc-ft2"><a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a></div>' : "") + "</div>";
+    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager cette page en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : '<div class="rc-ft2"><button class="linkbtn" data-a="rcVideo">Toute mon année en vidéo ›</button>' + (pg.go ? '<a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a>' : "") + "</div>") + "</div>";
     return s + "</div>";
   };
   V.carte = function () {
@@ -29497,6 +29521,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcShare: function () { // 4.161.0 : la page affichée, en image de story (recDraw), et la story s'arrête le temps du partage
       clearTimeout(UI.rcT); var P = yearPeriod(recYear()), L = recPages(P), lk = PLUS_LOCK(), i = Math.max(0, Math.min(UI.rcI || 0, (lk ? 1 : L.length) - 1)), pg = L[i];
       Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + (i + 1) + ".png", "Mon année de tennis"); });
+    },
+    rcVideo: function () { // 4.161.0 : toute l'année en vidéo (Montée+)
+      if (PLUS_LOCK()) { A.rcPlus(); return; }
+      if (UI.rcVid) return; clearTimeout(UI.rcT);
+      var P = yearPeriod(recYear()), L = recPages(P), name = "montee-annee-" + P.year;
+      var ov = document.createElement("div"); ov.className = "rc-vid"; ov.innerHTML = '<div class="card"><b>Je prépare ta vidéo</b><span>Garde l\'écran ouvert, ça prend ' + Math.round(L.length * REC_PAGE_MS / 1000) + ' secondes.</span><i><em style="width:0"></em></i></div>';
+      document.body.appendChild(ov); UI.rcVid = 1; var bar = ov.querySelector("em");
+      var end = function () { UI.rcVid = 0; ov.remove(); };
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { return recVideo(L, P, function (p) { bar.style.width = p + "%"; }); }).then(function (r) {
+        var ext = r.type === "video/mp4" ? ".mp4" : ".webm", fname = name + ext;
+        var fr = new FileReader(); fr.onload = function () {
+          end(); var b64 = String(fr.result).split(",")[1];
+          if (NATIVE && Tenup && typeof Tenup.shareVideo === "function") { Promise.resolve().then(function () { return Tenup.shareVideo({ base64: b64, name: fname, mime: r.type }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
+          var file = window.File ? new File([r.blob], fname, { type: r.type }) : null;
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon année de tennis" }).catch(function () {}); return; }
+          var a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast("Vidéo enregistrée : " + fname);
+        }; fr.readAsDataURL(r.blob);
+      }).catch(function () { end(); toast("Ton téléphone ne sait pas faire la vidéo : je partage l'image de la page."); A.rcShare(); });
     },
     cardShare: function () {
       var P = UI.cardP; if (!P) return;

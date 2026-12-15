@@ -277,6 +277,28 @@ public class TenupPlugin extends Plugin {
         } catch (Exception e) { call.reject("ocr", e); }
     }
 
+    /** 4.161.0 : « Ton année » en vidéo (MP4 fait dans la page), partagée avec le sélecteur Android. */
+    @PluginMethod
+    public void shareVideo(final PluginCall call) {
+        try {
+            byte[] bytes = android.util.Base64.decode(call.getString("base64", ""), android.util.Base64.DEFAULT);
+            Context ctx = getContext();
+            File f = new File(ctx.getCacheDir(), call.getString("name", "montee-annee.mp4"));
+            try (FileOutputStream os = new FileOutputStream(f)) { os.write(bytes); }
+            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType(call.getString("mime", "video/mp4"));
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(send, "Partager ta vidéo");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(chooser);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Partage impossible : " + e.getMessage());
+        }
+    }
+
     /** Carte du mois : image PNG (base64) partagée avec le sélecteur Android (Instagram, WhatsApp, Galerie…). */
     @PluginMethod
     public void shareImage(final PluginCall call) {

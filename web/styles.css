@@ -9744,7 +9744,7 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .rc-ft { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
 .rc-ft .btn { width: 100%; }
 .rc-plus { align-self: center; font-size: 14px; }
-.rc-ft2 { display: flex; flex-direction: row; justify-content: center; align-items: center; font-size: 13px; color: var(--muted); min-height: 44px; }
+.rc-ft2 { display: flex; flex-direction: row; justify-content: center; gap: 22px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); min-height: 44px; }
 .screen.rc .card, .screen.rc .rc-top { position: relative; z-index: 2; pointer-events: none; }
 .screen.rc .rc-top button { pointer-events: auto; }
 .screen .card.rc-entry, .screen.rc .card.rc-ace { display: flex; flex-direction: row; align-items: center; }
@@ -9833,6 +9833,11 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .screen.rc .rc-jb.jump { animation: rcBall .45s .9s both, rcJx 1s 1.6s ease-in-out forwards, rcJy 1s 1.6s ease-in-out forwards; }
 @keyframes rcJx { to { left: var(--x1); } }
 @keyframes rcJy { 50% { bottom: calc(var(--y1) + 16%); } 100% { bottom: var(--y1); } }
+.rc-vid { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.55); }
+.rc-vid .card { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 22px; }
+.rc-vid b { font-size: 17px; font-weight: 800; } .rc-vid span { font-size: 14px; color: var(--muted); line-height: 1.4; }
+.rc-vid i { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
+.rc-vid em { display: block; height: 100%; border-radius: 4px; background: var(--chart-v); transition: width .25s linear; }
 @media (max-height: 760px) { .screen.rc .rc-l2 { display: none; } .screen.rc .rc-ace span:last-child { font-size: 13px; } .rc-ft2 { min-height: 32px; } .screen.rc .rc-main { padding: 16px 18px; margin-top: 10px; } .rc-big { font-size: 56px; margin-top: 10px; } .rc-big.sm { font-size: 34px; } .rc-u { font-size: 15px; } .rc-g { margin-top: 10px; } .rc-ring { width: 74px; height: 74px; } .rc-l1 { margin-top: 10px; font-size: 14.5px; } .rc-l2 { font-size: 13px; } .screen.rc .rc-ace { margin-top: 8px; padding: 10px 14px; } .rc-sb { margin-top: 6px; } .rc-mid { gap: 10px; } .screen.rc .rc-balls i { width: 14px; height: 14px; } }
 @media (prefers-reduced-motion: reduce) { .screen.rc *, .screen.rc *::before, .screen.rc *::after { animation: none !important; } .rc-old { display: none; } }
 
