@@ -12084,31 +12084,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var pct = n ? Math.round(P.v / n * 100) : 0;
     var chart = '<div class="rc-g rc-chart" aria-hidden="true">' + mo.map(function (x, i) { var t = x[0] + x[1];
       return '<span style="--d:' + (0.35 + i * 0.07).toFixed(2) + 's"><em>' + (t || "") + '</em><i class="d" style="height:' + (x[1] / mx * 82).toFixed(1) + '%"></i><i class="v" style="height:' + (x[0] / mx * 82).toFixed(1) + '%"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
-    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", side: rcRing(pct, pct + " %", "gagnés"), g: chart,
+    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", side: rcRing(pct, pct + " %", "gagnés"), g: chart, dat: { mo: mo, pct: pct },
       l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: "en simple, du 1er janvier au 31 décembre",
       md: "joie", ace: P.v > P.d ? "Une belle année. Je garde chaque match pour préparer la suivante." : "Chaque match t'a appris quelque chose. Je garde tout pour la suite." });
     var bm = wins.filter(function (m) { return E.idx(m.oppRank) === P.best; }).pop();
     if (bm) { var sets = setsTb(bm.score);
-      L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, g: '<div class="rc-g rc-court">' + RC_COURT + "</div>" + (sets.length ? '<div class="rc-sb">' + sbHtml(bm, sets, true) + "</div>" : ""),
+      L.push({ k: "best", dat: { sets: sets, when: "Le " + fdate(bm.date).replace(/\.$/, "") }, eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, g: '<div class="rc-g rc-court">' + RC_COURT + "</div>" + (sets.length ? '<div class="rc-sb">' + sbHtml(bm, sets, true) + "</div>" : ""),
         l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""),
         md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." }); }
     var top = -1; mo.forEach(function (x, i) { if (x[0] && (top < 0 || x[0] > mo[top][0] || (x[0] === mo[top][0] && x[1] < mo[top][1]))) top = i; });
-    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, g: rcCurve(mo.map(function (x) { return x[0]; }), top, MI),
+    if (top >= 0) L.push({ k: "mois", dat: { v: mo.map(function (x) { return x[0]; }), top: top }, eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, g: rcCurve(mo.map(function (x) { return x[0]; }), top, MI),
       l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ta courbe de victoires, mois par mois",
       md: "joie", ace: "C'est là que tout s'est mis en place. On cherche à le refaire." });
     var m3 = P.ms.filter(function (m) { return setsTb(m.score).length >= 3; }), w3 = m3.filter(function (m) { return m.result === "V"; }).length;
-    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné",
+    if (w3) L.push({ k: "set3", dat: { r: m3.map(function (m) { return m.result === "V"; }), pct: Math.round(w3 / m3.length * 100), lab: w3 + "/" + m3.length }, eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné",
       g: '<div class="rc-g rc-mid">' + rcRing(Math.round(w3 / m3.length * 100), w3 + "/" + m3.length, "en 3 sets", 1) + '<div class="rc-balls" aria-hidden="true">' + m3.map(function (m, j) { return '<i class="' + (m.result === "V" ? "w" : "") + '" style="--d:' + (1.2 + j * 0.12).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
       l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre",
       md: "fier", ace: "Ton mental est une arme. On s'en sert l'an prochain." });
-    else if (P.streak >= 2) L.push({ k: "serie", eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite",
+    else if (P.streak >= 2) L.push({ k: "serie", dat: { r: Array.apply(null, Array(Math.min(P.streak, 12))).map(function () { return true; }) }, eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite",
       g: '<div class="rc-g rc-mid"><div class="rc-balls big" aria-hidden="true">' + Array.apply(null, Array(Math.min(P.streak, 12))).map(function (_, j) { return '<i class="w" style="--d:' + (0.8 + j * 0.15).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
       l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille", md: "fier", ace: "La régularité, c'est ce qui fait monter." });
     var cp = null; try { cp = capData(c); } catch (e) {}
-    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), g: rcLadder(cur, cp.tgt),
+    if (cp) L.push({ k: "cap", dat: { cur: cur, tgt: cp.tgt }, eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), g: rcLadder(cur, cp.tgt),
       l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
       md: "joie", ace: "Je te montre les victoires qu'il te faut, match par match.", go: "objectif" });
-    else L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, g: rcLadder(cur, cur), l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
+    else L.push({ k: "cap", dat: { cur: cur, tgt: cur }, eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, g: rcLadder(cur, cur), l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
     return L;
   }
   // Anneau (même dessin que les anneaux de l'accueil) : p = %, a = texte au centre, b = légende
@@ -12143,6 +12143,103 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var tiles = ["var(--balle)", "var(--gazon)", "var(--terre)", "var(--chip)"].map(function (b) { return '<i style="background:' + b + '"></i>'; }).join("");
     return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
       '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
+  }
+  // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
+  // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
+  function recDraw(pg, P, t) {
+    var W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), C = { bg: "#121212", card: "#1E2024", ink: "#F2F3F5", mut: "#A9AEB8", v: "#6FC28F", d: "#E88A5E", y: "#D4E64A", line: "rgba(255,255,255,.10)" };
+    var e = function (a, b) { var k = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - k, 3); };
+    var F = function (w, sz) { g.font = w + " " + sz + "px MonteeCard, Figtree, system-ui, sans-serif"; };
+    var rr = function (x, y, w, h, r, f) { if (h <= 0 || w <= 0) return; r = Math.min(r, h / 2, w / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = f; g.fill(); };
+    var A = function (a) { g.globalAlpha = Math.max(0, Math.min(1, a)); };
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    var gr = g.createRadialGradient(200, 0, 0, 200, 0, 900); gr.addColorStop(0, "rgba(111,194,143,.30)"); gr.addColorStop(1, "rgba(111,194,143,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    var g2 = g.createRadialGradient(W, 1500, 0, W, 1500, 800); g2.addColorStop(0, "rgba(212,230,74,.16)"); g2.addColorStop(1, "rgba(212,230,74,0)"); g.fillStyle = g2; g.fillRect(0, 0, W, H);
+    var X = 80, CW = W - 2 * X, D = pg.dat || {};
+    // en-tête : MON ANNÉE DE TENNIS
+    F(800, 34); var kt = "MON ANNÉE DE TENNIS " + P.year, kw = g.measureText(kt).width + 60; rr(X, 110, kw, 66, 33, C.y); g.fillStyle = "#121212"; g.textBaseline = "middle"; g.fillText(kt, X + 30, 145);
+    // carte
+    rr(X, 230, CW, 1290, 56, C.card); var cx = X + 60, cw = CW - 120;
+    g.textBaseline = "alphabetic"; A(e(0, .15)); F(800, 34); g.fillStyle = C.mut; g.fillText(pg.eb.toUpperCase(), cx, 320);
+    // grand chiffre
+    var bs = e(.05, .3), big = pg.big;
+    if (/^\d+$/.test(big)) big = String(Math.round(+big * bs));
+    A(bs); F(800, pg.sm ? 150 : 230); g.fillStyle = C.ink; var bx = cx;
+    if (pg.rk) { g.fillStyle = C.y; g.beginPath(); g.arc(cx + 26, 480 - 40 * (1 - bs), 26, 0, 7); g.fill(); bx += 76; g.fillStyle = C.ink; }
+    g.fillText(big, bx, pg.sm ? 500 : 560);
+    if (pg.u) { A(e(.15, .35)); F(800, 52); g.fillText(pg.u, cx, 650); }
+    // graphique : zone y0..y1
+    var y0 = 720, y1 = 1260, gh = y1 - y0; A(1);
+    if (pg.k === "tout" && D.mo) {
+      // anneau à droite du chiffre
+      var R = 92, rx = cx + cw - R - 10, ry = 470; g.lineWidth = 22; g.lineCap = "round"; g.strokeStyle = C.line; g.beginPath(); g.arc(rx, ry, R, 0, 7); g.stroke();
+      g.strokeStyle = C.v; g.beginPath(); g.arc(rx, ry, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * D.pct / 100 * e(.1, .5)); g.stroke();
+      F(800, 48); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(D.pct + " %", rx, ry + 10); F(600, 26); g.fillStyle = C.mut; g.fillText("gagnés", rx, ry + 48);
+      var mx = Math.max.apply(null, D.mo.map(function (x) { return x[0] + x[1]; }).concat([1])), bw = (cw - 11 * 14) / 12, MI = "JFMAMJJASOND";
+      D.mo.forEach(function (x, i) { var k = e(.2 + i * .03, .45 + i * .03), bx2 = cx + i * (bw + 14), hv = x[0] / mx * (gh - 110) * k, hd = x[1] / mx * (gh - 110) * k, base = y1 - 50;
+        rr(bx2, base - hv, bw, hv, 10, C.v); rr(bx2, base - hv - hd - (hd ? 6 : 0), bw, hd, 10, C.d);
+        F(600, 28); g.fillStyle = C.mut; g.fillText(MI[i], bx2 + bw / 2, y1 - 6); if (x[0] + x[1]) { A(k); F(800, 30); g.fillStyle = C.ink; g.fillText(String(x[0] + x[1]), bx2 + bw / 2, base - hv - hd - 22); A(1); } });
+      g.textAlign = "left";
+    } else if (pg.k === "best" && D.sets) {
+      // tableau de score
+      var sy = y0 + 50, rh = 120, n = D.sets.length, colw = 110, sx = cx + cw - n * colw;
+      A(e(.3, .5)); rr(cx, sy, cw, rh * 2, 28, "rgba(255,255,255,.05)"); g.fillStyle = C.line; g.fillRect(cx, sy + rh, cw, 2);
+      F(800, 28); g.fillStyle = C.v; g.fillText("JEU, SET ET MATCH", cx, sy - 30);
+      [["Toi", 0], ["Adversaire", 1]].forEach(function (r, j) { F(700, 44); g.fillStyle = C.ink; g.fillText(r[0].length > 16 ? r[0].slice(0, 15) + "…" : r[0], cx + (j ? 40 : 40), sy + rh * j + 76);
+        D.sets.forEach(function (st, i) { A(e(.4 + i * .08, .55 + i * .08)); var a = st[j], b = st[1 - j]; F(a > b ? 800 : 600, 56); g.fillStyle = a > b ? C.ink : C.mut; g.textAlign = "center"; g.fillText(String(a), sx + i * colw + colw / 2, sy + rh * j + 80); g.textAlign = "left"; A(1); }); });
+      g.fillStyle = C.y; g.beginPath(); g.arc(cx + 18, sy + 62, 10, 0, 7); g.fill();
+      // le court vu de haut, la balle qui le traverse (comme à l'écran)
+      var ct = sy + rh * 2 + 50, ch = y1 - ct, cwid = ch * .6, cl = cx + (cw - cwid) / 2, kc = e(.1, .4);
+      A(.5 * kc); g.strokeStyle = C.mut; g.lineWidth = 3; g.strokeRect(cl, ct, cwid, ch); g.beginPath(); g.moveTo(cl + cwid * .12, ct); g.lineTo(cl + cwid * .12, ct + ch); g.moveTo(cl + cwid * .88, ct); g.lineTo(cl + cwid * .88, ct + ch);
+      g.moveTo(cl + cwid * .12, ct + ch * .23); g.lineTo(cl + cwid * .88, ct + ch * .23); g.moveTo(cl + cwid * .12, ct + ch * .77); g.lineTo(cl + cwid * .88, ct + ch * .77); g.moveTo(cl + cwid / 2, ct + ch * .23); g.lineTo(cl + cwid / 2, ct + ch * .77); g.stroke();
+      A(kc); g.strokeStyle = C.ink; g.lineWidth = 5; g.beginPath(); g.moveTo(cl - 24, ct + ch / 2); g.lineTo(cl + cwid + 24, ct + ch / 2); g.stroke();
+      var kb = e(.4, .7), bxb = cl + cwid * (.2 + .6 * kb), byb = ct + ch * (.88 - .72 * kb); A(e(.4, .45)); g.fillStyle = C.y; g.beginPath(); g.arc(bxb, byb, 14, 0, 7); g.fill(); A(1);
+    } else if (pg.k === "mois" && D.v) {
+      var v = D.v, mx2 = Math.max.apply(null, v.concat([1])), PX = function (i) { return cx + i * cw / 11; }, PY = function (x) { return y1 - 60 - x / mx2 * (gh - 160); }, k2 = e(.2, .6);
+      g.save(); g.beginPath(); g.rect(cx - 10, y0, (cw + 20) * k2, gh); g.clip();
+      g.beginPath(); g.moveTo(PX(0), PY(v[0])); for (var i = 0; i < 11; i++) { var mxp = (PX(i) + PX(i + 1)) / 2; g.bezierCurveTo(mxp, PY(v[i]), mxp, PY(v[i + 1]), PX(i + 1), PY(v[i + 1])); }
+      var path = new Path2D(); path.moveTo(PX(0), PY(v[0])); for (i = 0; i < 11; i++) { mxp = (PX(i) + PX(i + 1)) / 2; path.bezierCurveTo(mxp, PY(v[i]), mxp, PY(v[i + 1]), PX(i + 1), PY(v[i + 1])); }
+      var ar = new Path2D(path); ar.lineTo(PX(11), y1 - 50); ar.lineTo(PX(0), y1 - 50); ar.closePath(); var lg = g.createLinearGradient(0, y0, 0, y1); lg.addColorStop(0, "rgba(111,194,143,.45)"); lg.addColorStop(1, "rgba(111,194,143,0)"); g.fillStyle = lg; g.fill(ar);
+      g.strokeStyle = C.v; g.lineWidth = 8; g.lineCap = "round"; g.stroke(path); g.restore();
+      F(600, 28); g.textAlign = "center"; "JFMAMJJASOND".split("").forEach(function (m, j) { g.fillStyle = j === D.top ? C.ink : C.mut; g.fillText(m, PX(j), y1 - 6); });
+      A(e(.6, .75)); var px = PX(D.top), py = PY(v[D.top]); g.fillStyle = C.y; g.beginPath(); g.arc(px, py, 20, 0, 7); g.fill();
+      F(800, 34); var lt = v[D.top] + " V", lw = g.measureText(lt).width + 40; rr(px - lw / 2, py - 92, lw, 56, 28, C.y); g.fillStyle = "#121212"; g.fillText(lt, px, py - 54); g.textAlign = "left"; A(1);
+    } else if ((pg.k === "set3" || pg.k === "serie") && D.r) {
+      var mid = cx + cw / 2, R2 = 190, ry2 = y0 + 220;
+      if (pg.k === "set3") { g.lineWidth = 36; g.lineCap = "round"; g.strokeStyle = C.line; g.beginPath(); g.arc(mid, ry2, R2, 0, 7); g.stroke(); g.strokeStyle = C.v; g.beginPath(); g.arc(mid, ry2, R2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * D.pct / 100 * e(.2, .6)); g.stroke();
+        F(800, 96); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(D.lab, mid, ry2 + 24); F(600, 32); g.fillStyle = C.mut; g.fillText("en 3 sets", mid, ry2 + 74); }
+      var nb = D.r.length, bd = pg.k === "set3" ? 40 : 64, gap = 22, tw = nb * bd + (nb - 1) * gap, by = pg.k === "set3" ? ry2 + R2 + 90 : y0 + gh / 2;
+      D.r.forEach(function (w, j) { var k3 = e(.45 + j * .03, .55 + j * .03); g.fillStyle = w ? C.y : C.line; g.beginPath(); g.arc(mid - tw / 2 + j * (bd + gap) + bd / 2, by, bd / 2 * k3, 0, 7); g.fill(); });
+      g.textAlign = "left";
+    } else if (pg.k === "cap" && D.cur != null) {
+      var lo = Math.max(0, D.cur - 1), hi = Math.min(E.MAX_CALC, Math.max(D.tgt, D.cur) + 1); while (hi - lo < 3 && lo > 0) lo--;
+      var stp = []; for (var q = lo; q <= hi; q++) stp.push(q); var nn = stp.length, sw = (cw - (nn - 1) * 22) / nn, hh = function (j) { return (gh - 120) * (.3 + j * .6 / Math.max(1, nn - 1)); };
+      stp.forEach(function (k, j) { var kk = e(.15 + j * .05, .4 + j * .05), hj = hh(j) * kk, sxx = cx + j * (sw + 22);
+        rr(sxx, y1 - hj, sw, hj, 24, k === D.tgt && D.tgt !== D.cur ? "rgba(212,230,74,.30)" : k === D.cur ? "rgba(111,194,143,.30)" : "rgba(255,255,255,.07)");
+        A(kk); F(800, 40); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(lab(k), sxx + sw / 2, y1 - hj + 60); F(600, 26); g.fillStyle = C.mut;
+        if (k === D.cur) g.fillText(D.tgt !== D.cur ? "aujourd'hui" : "toi", sxx + sw / 2, y1 - hj + 98); else if (k === D.tgt) g.fillText("objectif", sxx + sw / 2, y1 - hj + 98); A(1); });
+      var ci = stp.indexOf(D.cur), ti = stp.indexOf(D.tgt), jk = e(.55, .8), bxj = cx + (ci + (ti - ci) * jk) * (sw + 22) + sw / 2, byj = y1 - (hh(ci) + (hh(ti) - hh(ci)) * jk) - 40 - Math.sin(Math.PI * jk) * 140;
+      A(e(.45, .5)); g.fillStyle = C.y; g.beginPath(); g.arc(bxj, byj, 28, 0, 7); g.fill(); A(1); g.textAlign = "left";
+    }
+    // textes
+    var l1 = pg.k === "best" && D.when ? D.when : pg.l1; // aucun nom d'adversaire sur une image partagée (règle de la carte du mois)
+    A(e(.6, .75)); F(700, 46); g.fillStyle = C.ink; g.fillText(l1.length > 40 ? l1.slice(0, 39) + "…" : l1, cx, 1340);
+    if (pg.l2) { F(500, 36); g.fillStyle = C.mut; var wd = pg.l2.split(" "), ln = "", yy = 1400; wd.forEach(function (w) { if (g.measureText(ln + w).width > cw && ln) { g.fillText(ln, cx, yy); ln = ""; yy += 48; } ln += w + " "; }); g.fillText(ln, cx, yy); }
+    // Ace
+    A(e(.75, .9)); rr(X, 1560, CW, 190, 48, C.card); if (SHV_ACE) g.drawImage(SHV_ACE, X + 36, 1595, 120, 120);
+    F(600, 38); g.fillStyle = C.ink; var aw = pg.ace.split(" "), al = "", ay = 1640; aw.forEach(function (w) { if (g.measureText(al + w).width > CW - 230 && al) { g.fillText(al, X + 190, ay); al = ""; ay += 50; } al += w + " "; }); g.fillText(al, X + 190, ay);
+    A(1); F(700, 34); g.fillStyle = C.mut; g.fillText("montee-tennis.fr", X, 1850); g.textAlign = "right"; F(800, 38); g.fillStyle = C.ink; g.fillText("Montée", W - X, 1850); g.textAlign = "left";
+    return cv;
+  }
+  function shareCanvas(cv, name, title) { // 4.161.0 : un seul chemin de partage d'image (carte du mois, pages de « Ton année »)
+    var url = cv.toDataURL("image/png"), b64 = url.split(",")[1];
+    if (NATIVE && Tenup && typeof Tenup.shareImage === "function") { Promise.resolve().then(function () { return Tenup.shareImage({ base64: b64, name: name }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
+    cv.toBlob(function (blob) {
+      var file = window.File ? new File([blob], name, { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: title }).catch(function () {}); return; }
+      var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : " + name);
+    }, "image/png");
   }
   // 4.161.0 (Yann, 15/12 : « encore + waoh effect, des animations sur chaque page ») : chaque page s'anime à l'entrée
   // (chiffre qui compte, barres qui poussent, balle qui rebondit, mois lettre par lettre, classement qui monte),
@@ -12182,8 +12279,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
       '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
       '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
-    if (i === 0) s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : "") + "</div>";
-    else s += '<div class="rc-ft rc-ft2"><span>' + (i + 1) + " sur " + N + "</span>" + (pg.go ? '<a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a>' : "") + "</div>";
+    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager cette page en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : pg.go ? '<div class="rc-ft2"><a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a></div>' : "") + "</div>";
     return s + "</div>";
   };
   V.carte = function () {
@@ -29398,20 +29494,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
     rcClose: function () { UI.rcI = 0; go(""); },
     rcPlus: function () { UI.rcI = 0; go("soutenir"); },
-    rcShare: function () { // 4.161.0 : la carte d'Ace (comme la carte du mois), sur l'année
-      UI.cardP = yearPeriod(recYear()); UI.cardS = "ace"; UI.cardK = ""; A.cardShare();
+    rcShare: function () { // 4.161.0 : la page affichée, en image de story (recDraw), et la story s'arrête le temps du partage
+      clearTimeout(UI.rcT); var P = yearPeriod(recYear()), L = recPages(P), lk = PLUS_LOCK(), i = Math.max(0, Math.min(UI.rcI || 0, (lk ? 1 : L.length) - 1)), pg = L[i];
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + (i + 1) + ".png", "Mon année de tennis"); });
     },
     cardShare: function () {
       var P = UI.cardP; if (!P) return;
       loadCardFonts().then(function () {
-        var cv = drawCard(P, UI.cardS, UI.cardK), url = cv.toDataURL("image/png"), b64 = url.split(",")[1], name = "montee-" + P.month.toLowerCase().replace(/\s+/g, "-") + ".png";
+        var cv = drawCard(P, UI.cardS, UI.cardK), name = "montee-" + P.month.toLowerCase().replace(/\s+/g, "-") + ".png";
         var R = lastReleases(); S.cardSeen = S.cardSeen || {}; S.cardSeen[E.iso(R.r1)] = 1; save();
-        if (NATIVE && Tenup && typeof Tenup.shareImage === "function") { Promise.resolve().then(function () { return Tenup.shareImage({ base64: b64, name: name }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
-        cv.toBlob(function (blob) {
-          var file = window.File ? new File([blob], name, { type: "image/png" }) : null;
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon mois de tennis" }).catch(function () {}); return; }
-          var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : " + name);
-        }, "image/png");
+        shareCanvas(cv, name, "Mon mois de tennis");
       });
     },
     tryAn: function () { var m = sortedMatches().filter(function (x) { return x.date && !x.wo && (x.result === "V" || x.result === "D"); })[0]; if (m) go("match/" + m.id); },
