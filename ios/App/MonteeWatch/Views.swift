@@ -433,7 +433,15 @@ struct HomeView: View {
             VStack(spacing: 11) {
                 // 4.150.1 (Yann, 10/12, photo) : la barre du haut est cachée ; sans cet espace, la 1re rangée (classement et +) passait sous l'heure ; 4.151 : 12 → 18 pt, le + touchait encore l'heure sur 41 mm
                 // 4.151.1 (Yann, 10/12, photo) : l'espace seulement quand la rangée classement + est en tête ; une carte (jour de match, après-match…) remonte sous l'heure comme avant
-                if vm.parked == nil && c.md == nil && c.day == nil && c.lastM == nil { Color.clear.frame(height: 18) }
+                // 4.158.0 (Yann, 15/12, photo) : plus de bande vide sous l'heure : le + monte dans le coin haut gauche, à la hauteur de l'heure
+                // (emplacement standard du bouton principal depuis watchOS 10), et le classement ouvre l'écran juste dessous, carte ou pas.
+                // 3.30 : classement visé. 4.158.0 (Yann, 15/12, maquette façon Bevel validée) : toujours en titre juste sous l'heure, les cartes du jour passent dessous
+                HStack(spacing: 5) {
+                    if !c.rank.isEmpty { Circle().fill(Color.jaune).frame(width: 10, height: 10) }
+                    Text(c.rank.isEmpty ? "montée" : (c.next.isEmpty ? c.rank : "\(c.rank) → \(c.next)"))
+                        .font(.fig(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
                 // 3.81 (maquette validée) : le jour d'un match, sa carte passe en haut ; sinon l'après-match (3 jours)
                 // 4.77 : un match reporté attend en tête de l'accueil
                 if vm.parked != nil { ParkedCard() }
@@ -441,19 +449,6 @@ struct HomeView: View {
                 if let md = c.md, vm.parked == nil, UserDefaults.standard.double(forKey: "montee.mdTaken") != md.k { PhoneMatchCard(md: md) }
                 if let dy = c.day { DayCard(day: dy) }
                 else if let lm = c.lastM { AfterCard(m: lm) }
-                // 3.30 : classement visé, et en face le + pour lancer un match ou un entraînement
-                HStack(spacing: 6) {
-                    HStack(spacing: 5) {
-                        if !c.rank.isEmpty { Circle().fill(Color.jaune).frame(width: 10, height: 10) }
-                        Text(c.rank.isEmpty ? "montée" : (c.next.isEmpty ? c.rank : "\(c.rank) → \(c.next)"))
-                            .font(.fig(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button { play = true } label: {
-                        Image(systemName: "plus").font(.fig(size: 18, weight: .heavy)).foregroundColor(.black)
-                            .frame(width: 36, height: 36).background(Color.balle).clipShape(Circle())
-                    }.buttonStyle(.plain).accessibilityLabel("Lancer un match ou un entraînement")
-                }
                 if !c.rank.isEmpty {
                     // Les mêmes 3 anneaux que l'accueil de l'iPhone (4.76 : nus, dans une seule carte neutre)
                     // 4.86 (Yann, 3/12, maquette validée) : Ace sous les anneaux, dans la même carte, comme l'explication sur l'iPhone
@@ -507,7 +502,22 @@ struct HomeView: View {
                 }
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
+        // 4.158.0 : barre du haut visible mais sans titre : + à gauche, heure au centre, calendrier à droite
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { play = true } label: {
+                    Image(systemName: "plus").font(.fig(size: 18, weight: .heavy)).foregroundColor(.black)
+                }
+                .buttonStyle(.borderedProminent).tint(.balle).accessibilityLabel("Lancer un match ou un entraînement")
+            }
+            // 4.158.0 (Yann, 15/12, façon Bevel) : un bouton dans chaque coin, watchOS centre alors l'heure ; à droite, « Ce qui arrive »
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { AVenirView() } label: {
+                    Image(systemName: "calendar").font(.fig(size: 17, weight: .semibold))
+                }
+                .accessibilityLabel("Ce qui arrive")
+            }
+        }
         .containerBackground(for: .navigation) { AppBackground() }
         .navigationDestination(isPresented: $draft.openSetup) {
             if link.canPlay { SetupView() } else { PlusView() }
@@ -2843,6 +2853,10 @@ struct AVenirView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
+                if (link.ctx.cal ?? []).isEmpty {
+                    Text("Rien de prévu pour l'instant. Tes matchs et tes tournois s'affichent ici dès qu'ils sont dans Montée.")
+                        .font(.fig(size: 12)).foregroundColor(.secondary)
+                }
                 ForEach(link.ctx.cal ?? [], id: \.self) { x in
                     if let o = opp(x) {
                         NavigationLink { if link.canPlay { ServerView(opp: o) } else { PlusView() } } label: { CalRow(x: x, play: true) }.buttonStyle(.plain)
