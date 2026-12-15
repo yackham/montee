@@ -1,0 +1,34 @@
+// 4.160.0 (Yann, 15/12/2026) : quiz du jour. Règle : chaque question a sa source, 3 réponses distinctes, a[0] = la bonne.
+const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
+global.window = global; require("../web/quiz.js"); const Z = global.QUIZ;
+const APP = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
+test("au moins 150 questions, sur les 3 niveaux et les 3 familles validées", () => {
+  assert.ok(Z.Q.length >= 150);
+  [1, 2, 3].forEach(l => assert.ok(Z.Q.filter(x => x.l === l).length >= 30));
+  ["Règles", "Histoire", "Ton classement"].forEach(f => assert.ok(Z.Q.some(x => x.f === f)));
+});
+test("chaque question : id unique, source connue, 3 réponses distinctes, explication", () => {
+  const ids = new Set();
+  Z.Q.forEach(x => {
+    assert.ok(!ids.has(x.id), x.id); ids.add(x.id);
+    assert.ok(Z.SRC[x.s] && /^https:\/\//.test(Z.SRC[x.s].u), x.id);
+    assert.strictEqual(new Set(x.a).size, 3, x.id);
+    assert.ok(x.w && x.q, x.id);
+  });
+});
+test("palmarès : la bonne réponse de chaque année est bien dans l'explication", () => {
+  Z.Q.filter(x => /^h[mw]\d{4}$/.test(x.id)).forEach(x => assert.ok(x.w.indexOf(x.id.slice(2)) > 0 && x.w.indexOf(x.a[0].split(" ").pop()) >= 0, x.id));
+});
+test("l'accueil affiche la carte quiz en tête d'« Aujourd'hui »", () => {
+  assert.match(APP, /'<h2 class="h3sec">Aujourd\\'hui<\/h2>' \+ qzH \+ tdy/);
+  assert.match(APP, /qzPick: function/);
+});
+test("notification du quiz : à un autre moment que le coup du jour, seulement si pas encore répondu", () => {
+  assert.match(APP, /qm = hm != null && hm >= 15 \* 60 \? 12 \* 60 \+ 30 : 18 \* 60 \+ 30/);
+  assert.match(APP, /if \(d <= now2 \|\| QZs\.log\[di\] \|\| sjMatchDay\(di\)\) continue;/);
+  assert.match(APP, /var QZ_IDS = \[2610, 2611, 2612, 2613, 2614, 2615, 2616\]/);
+});
+test("Quoi de neuf 4.160 : le quiz, la montre, le capitaine, le cordage", () => {
+  assert.match(APP, /v: "4\.160\.0",/);
+  assert.match(APP, /var PHARES = \["qz160", "wb160", "kp158", "cc154"\]/);
+});
