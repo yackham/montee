@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.160.0",
+    VERSION: "4.161.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1092,7 +1092,7 @@
       case "projection": html = V.projection(); break;
       case "simu": html = V.simu(); break;
       case "carte": html = V.carte(); break;
-      case "recap": html = V.recap(); break; // 4.160.0
+      case "recap": html = V.recap(); break; // 4.161.0
       case "arrivee": html = V.arrivee(); break;
       case "soutenir": html = PLUS ? V.soutenir() : V.home(); break;
       case "palmares": html = V.palmares(); break;
@@ -11681,14 +11681,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Deux périodes : le mois terminé (entre les deux dernières sorties) et le mois en cours (depuis la dernière sortie)
   // 3.48 (Yann) : ta saison en image (même carte que le mois, sur la saison FFT de septembre à août)
-  // 4.160.0 : les chiffres d'une période (victoires, meilleure victoire, série, perfs) : un seul calcul pour le mois, la saison et l'année
+  // 4.161.0 : les chiffres d'une période (victoires, meilleure victoire, série, perfs) : un seul calcul pour le mois, la saison et l'année
   function periodStats(ms) {
     var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
     var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
     var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
     return { v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: v.filter(function (m) { return isPerf(m, cur); }).length };
   }
-  // 4.160.0 (Yann, maquette du 15/12 validée) : « Ton année 2026 en images » : l'année civile (du 1er janvier au 31 décembre), mêmes matchs que la carte du mois
+  // 4.161.0 (Yann, maquette du 15/12 validée) : « Ton année 2026 en images » : l'année civile (du 1er janvier au 31 décembre), mêmes matchs que la carte du mois
   function yearPeriod(y) {
     var from = new Date(y, 0, 1), to = new Date(y + 1, 0, 1);
     var ms = allMatches().filter(function (m) { var d = m.date && E.parseDate(m.date); return d && !m.dbl && d >= from && d < to && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; })
@@ -12070,7 +12070,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return s + "</div>";
   };
-  // 4.160.0 (Yann, maquette du 15/12 validée) : « Ton année en images » : 5 pages façon story. La 1re (et son partage) pour tous, les 4 suivantes avec Montée+.
+  // 4.161.0 (Yann, maquette du 15/12 validée) : « Ton année en images » : 5 pages façon story. La 1re (et son partage) pour tous, les 4 suivantes avec Montée+.
   // Mêmes chiffres que la carte du mois (yearPeriod → periodStats), le cap = capData, l'échelon = lab() : aucun calcul nouveau.
   var REC_FROM = "12-22", REC_TO = "01-05"; // carte de l'accueil du 22 décembre au 5 janvier
   function recYear() { var t = today(); return t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(); }
@@ -29256,7 +29256,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
     rcClose: function () { UI.rcI = 0; go(""); },
     rcPlus: function () { UI.rcI = 0; go("soutenir"); },
-    rcShare: function () { // 4.160.0 : la carte d'Ace (comme la carte du mois), sur l'année
+    rcShare: function () { // 4.161.0 : la carte d'Ace (comme la carte du mois), sur l'année
       UI.cardP = yearPeriod(recYear()); UI.cardS = "ace"; UI.cardK = ""; A.cardShare();
     },
     cardShare: function () {
