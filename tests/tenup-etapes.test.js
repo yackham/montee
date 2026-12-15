@@ -10,7 +10,7 @@ test("4.146.3 : la même feuille partout (Actualiser = tout, pastilles, tirer ve
   assert.match(src, /insSync: function \(\) \{ if \(route\(\) === "tournoi"\) return tusGo\("ep"/);
   assert.match(src, /function tusKeys\(sc\) \{/);
   ["tusGo(\"home\"", "tusGo(\"pool:\" + t.id", "tusGo(\"jo:\" + v", "tusGo(\"fol\"", "tusGo(\"eq\""].forEach(k => assert.ok(src.includes(k), k));
-  assert.match(src, /hide\(\); A\.goFind\(\); \/\/ 4\.164/); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche
+  assert.match(src, /hide\(\); open\(\); \/\/ 4\.164/); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche
 });
 test("4.146.3 : pas de relecture d'une étape lue il y a peu, pas de 2e mise à jour à moins de 30 min sauf erreur", () => {
   assert.match(src, /var TUS_FRESH = \{ me: /);
