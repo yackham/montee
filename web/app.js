@@ -879,6 +879,8 @@
   // 4.104.1 (Yann : « la barre d'onglets a disparu ») : iOS ne prévient pas (pas de focusout) quand le champ en cours de saisie est retiré
   // par un nouveau rendu (recherche de Joueurs, Chercher, changement d'onglet) : la barre restait cachée pour de bon. On revérifie après
   // chaque rendu, à la fermeture du clavier et au premier toucher : sans champ actif, plus de « kb ».
+  // 4.164 (Yann, recherche « comme Spotlight ») : hauteur du clavier, pour poser la barre de recherche juste au-dessus
+  if (window.visualViewport) { var kbH = function () { var vv = window.visualViewport, h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kbh", (h > 80 ? h : 0) + "px"); }; visualViewport.addEventListener("resize", kbH); visualViewport.addEventListener("scroll", kbH); }
   var kbSync = function () { var a = document.activeElement; if (document.body.classList.contains("kb") && (!kbField(a) || !a.isConnected)) document.body.classList.remove("kb"); };
   document.addEventListener("touchstart", kbSync, { passive: true });
   // 4.4.4 (Yann) : un toucher pendant une glissade n'est pas perdu : la glissade s'arrête net et le toucher part vers ce qui est dessous
@@ -974,7 +976,10 @@
     var from = vtFrom; vtFrom = r;
     // 4.4.4 (Yann) : changer d'onglet reste instantané (la barre d'onglets doit répondre tout de suite) ; une transition en cours est coupée net
     if (curVT) { try { curVT.skipTransition(); } catch (e) {} curVT = null; }
-    if (document.startViewTransition && !rm && from !== r && dir !== "tab") {
+    if (r !== "faf" && r !== "chercher") UI.fdBack = null;
+    var fdFade = r === "chercher" || from === "chercher"; // 4.164 (Yann : « l'ouverture rame ») : la recherche apparaît sur place, sans glissade de tout l'écran pendant que le clavier monte
+    if (fdFade) de.dataset.fd = r === "chercher" ? "in" : "out"; else delete de.dataset.fd;
+    if (document.startViewTransition && !rm && from !== r && dir !== "tab" && !fdFade) {
       de.dataset.vt = dir;
       try {
         var vt = curVT = document.startViewTransition(show), end = function () { if (curVT === vt) { curVT = null; vtStill(); delete de.dataset.vt; } };
@@ -8530,7 +8535,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   V.faf = function () {
     setTimeout(function () { try { folRefresh(); } catch (e) {} }, 0); // 3.67 : suivis relus à l'ouverture (plus de 4 h)
     var q = UI.faf || (UI.faf = { q: "" }), busy = UI.fafBusy, done = UI.fafHits && !busy && q.q === q.searched;
-    var s = '<div class="screen has-tabs"><div class="topbar"><div class="title"><span class="tt-l"><span class="tt">Joueurs</span>' + (SK ? "" : syPill("fol")) + '</span><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis") + '</span></div></div>';
+    var fdB = UI.fdBack === "faf"; // 4.164 (Yann) : arrivé depuis la recherche, on peut y revenir
+    var s = '<div class="screen has-tabs"><div class="topbar">' + (fdB ? '<button class="iconbtn" data-a="goFind" aria-label="Revenir à la recherche">' + I.back + "</button>" : "") + '<div class="title"><span class="tt-l"><span class="tt">Joueurs</span>' + (SK ? "" : syPill("fol")) + '</span><span class="small">' + (SK ? "Ses adversaires et leurs face-à-face avec " + esc(kidCur().prenom) : "Tes adversaires et ceux que tu suis") + '</span></div></div>';
     s += '<div class="sbar' + (done ? " done" : "") + '">' + svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 2.2) +
       '<input id="ff-q" type="search" data-ff="q" value="' + esc(q.q || "") + '" placeholder="' + (SK ? "Un adversaire de " + esc(kidCur().prenom) : "Prénom en entier et nom") + '" autocomplete="off" autocapitalize="words" enterkeyhint="search">' +
       (!done ? '<button class="sb-clr" data-a="fafClear" aria-label="Effacer"' + (q.q ? "" : " hidden") + ">" + I.cross + "</button>" : "") +
@@ -26925,7 +26931,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var pull = (S.prefs && S.prefs.pull) || "normal";
       s += "<h2>Synchronisation</h2><div class=\"list\">" +
         (S.onboarded ? '<button class="row ins-probe" data-a="insSync"><span class="grow"><span class="t">Mes inscriptions tournois</span><span class="s">' + (UI.insBusy ? "Lecture de Ten\'Up…" : S.insAt ? "Lues " + agoLab(S.insAt) + " · toucher pour actualiser" : "Ajoute tes tournois à venir à Mes épreuves") + "</span></span>" + I.next + "</button>" : "") +
-        '<div class="row tu-pull"><span class="grow"><span class="t">Tirer l\'écran vers le bas</span><span class="s">Lance la synchro depuis l\'accueil, l\'activité ou les courbes</span></span><div class="seg">' +
+        '<div class="row tu-pull"><span class="grow"><span class="t">Tirer l\'écran vers le bas</span><span class="s">Ouvre la recherche depuis l\'accueil, l\'activité, les courbes ou Joueurs</span></span><div class="seg">' +
         [["normal", "Normal"], ["ferme", "Plus ferme"], ["off", "Désactivé"]].map(function (o) { return '<button data-a="setPull" data-v="' + o[0] + '" class="' + (pull === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div></div></div>";
       if (!S.tenup.expired) s += "<h2>Si ça bloque</h2><div class=\"list\">" +
         '<button class="row" data-a="nativeRepair"' + (UI.loading ? " disabled" : "") + '><span class="grow"><span class="t">Réparer la connexion Ten\'Up</span><span class="s">Si Ten\'Up reste bloqué (maintenance, « ne répond pas ») : Montée vide la page Ten\'Up gardée en mémoire et relit ton palmarès. Tu restes connecté.</span></span>' + I.next + "</button>" +
@@ -27546,7 +27552,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["Ton bilan avec Ace", "Tes conseils, ton rapport de scouting", "#/coach", "ace coach conseils scouting"],
     ["Ton profil de compétiteur", "Tes 7 compétences", "#/competiteur", "profil competences force mental"],
     ["Tes badges", "Ce que tu as débloqué", "#/badges", "badges trophees"],
-    ["Ma saison", "Ton année en chiffres et en euros", "#/saison", "saison euros argent cout budget"],
+    ["Mon agenda", "Tes dates à venir et tes dispos", "#/saison", "agenda saison calendrier dates dispos indispos vacances"],
     ["Trouver un tournoi", "Les tournois où tu as le droit de jouer", "#/trouver", "tournois inscription chercher"],
     ["Ton matériel", "Tes raquettes et tes cordages", "#/materiel", "raquette cordage tension recordage"],
     ["Ton objectif", "Jusqu'où tu veux monter cette saison", "#/objectif", "objectif but"],
@@ -27566,28 +27572,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   ];
   function fdNorm(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’']/g, " ").replace(/\s+/g, " ").trim(); }
   // 4.161 (Yann, 15/12) : état vide = Récents, tes adversaires les plus joués, accès rapides (dont Réglages)
+  // 4.164 (Yann, 15/12) : Récents (5) avec leur icône, tes 5 adversaires les plus joués, accès rapides ; Ten'Up « à jour ↻ » (tirer ouvre la recherche)
+  function fdQk() {
+    return [["#/reglages", I.gear, "Réglages"], ["#/tournoi", TOUR_IC, "Mes épreuves"], ["#/trouver", I.search, "Tournoi"]].concat((S.prefs || {}).teamsOff ? [] : [["#/tournoi?eq=1", svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 2.2), "Mes équipes"]]).concat([["#/faf", I.user, "Joueurs"], ["#/saison", P_CAL, "Mon agenda"]]);
+  }
+  // L'icône d'un récent, d'après où il mène : un joueur, un accès rapide, un réglage, une courbe, sinon une horloge
+  function fdIc(h) {
+    if (/^#\/(adversaire|joueur)\//.test(h)) return I.user;
+    var q = fdQk().filter(function (x) { return x[0] === h; })[0]; if (q) return q[1];
+    if (FD_REG.some(function (x) { return x[2] === h; })) return I.gear;
+    if (/^#\/courbes/.test(h)) return I.chart;
+    if (/^#\/palmares/.test(h)) return I.list;
+    return I.clock;
+  }
   function fdEmpty() {
-    var s = "", R = (S.fdRec || []).slice(0, 3);
-    if (R.length) s += '<h2>Récents</h2><div class="list">' + R.map(function (r) { return fdRow(r.h, esc(r.t), r.s ? esc(r.s) : "", ""); }).join("") + "</div>";
-    var P = oppIndex().slice().sort(function (a, b) { return (b.v + b.d) - (a.v + a.d) || (b.last > a.last ? 1 : -1); }).slice(0, 4);
-    if (P.length) s += '<h2>Tes adversaires</h2><div class="list">' + P.map(function (o) {
+    var s = "", R = (S.fdRec || []).slice(0, 5);
+    if (R.length) s += '<h2>Récents</h2><div class="list">' + R.map(function (r) { return fdRow(r.h, esc(r.h === "#/saison" ? "Mon agenda" : r.t), r.s ? esc(r.s) : "", "", fdIc(r.h)); }).join("") + "</div>";
+    var P = (UI.fdIdx || oppIndex()).slice().sort(function (a, b) { return (b.v + b.d) - (a.v + a.d) || (b.last > a.last ? 1 : -1); }).slice(0, 5);
+    if (P.length) s += '<h2>Tes adversaires<span class="small">les plus joués</span></h2><div class="list">' + P.map(function (o) {
       var n = o.v + o.d;
       return fdRow("#/" + advPath(o.key), esc(nameCase(o.name)), (o.rank ? '<span class="rk-tag">' + esc(o.rank) + "</span> · " : "") + n + " match" + (n > 1 ? "s" : "") + " · " + o.v + " V – " + o.d + " D", "Sa fiche");
     }).join("") + "</div>";
-    var Q = [["#/reglages", I.gear, "Réglages"], ["#/tournoi", TOUR_IC, "Mes épreuves"], ["#/trouver", I.search, "Tournoi"]].concat((S.prefs || {}).teamsOff ? [] : [["#/tournoi?eq=1", svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>', 2.2), "Mes équipes"]]).concat([["#/faf", I.user, "Joueurs"], ["#/saison", svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 2.2), "Ma saison"]]);
-    s = '<h2>Accès rapides</h2><div class="fd-q4">' + Q.map(function (x) { return '<a class="fd-qk" href="' + x[0] + '" data-fdt="' + esc(x[2]) + '"'+ ">" + x[1] + "<span>" + x[2] + "</span></a>"; }).join("") + "</div>" + s;
+    var Q = fdQk(), sy = syMini(false);
+    s = '<h2>Accès rapides' + (sy ? '<span class="fd-sy">' + sy + "</span>" : "") + '</h2><div class="fd-q4">' + Q.map(function (x) { return '<a class="fd-qk" href="' + x[0] + '" data-fdt="' + esc(x[2]) + '"'+ ">" + x[1] + "<span>" + x[2] + "</span></a>"; }).join("") + "</div>" + s;
     return s;
   }
   function fdRemember(a) {
     var h = a.getAttribute("href"), t = a.getAttribute("data-fdt"), te = a.querySelector(".t"), se = a.querySelector(".s"); if (t === "1") t = te ? te.textContent : ""; if (!h || !t) return;
-    S.fdRec = [{ h: h, t: t, s: se ? se.textContent : "" }].concat((S.fdRec || []).filter(function (r) { return r.h !== h; })).slice(0, 3); save();
+    S.fdRec = [{ h: h, t: t, s: se ? se.textContent : "" }].concat((S.fdRec || []).filter(function (r) { return r.h !== h; })).slice(0, 5); save();
   }
-  function fdRow(href, t, sub, right) { return '<a class="row" href="' + href + '" data-fdt="1"><span class="grow"><span class="t">' + t + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + "</span>" + (right ? '<span class="fd-r">' + right + "</span>" : "") + '<span class="chev">' + I.next + "</span></a>"; }
+  function fdRow(href, t, sub, right, ic) { return '<a class="row" href="' + href + '" data-fdt="1">' + (ic ? pIc("var(--act)", ic) : "") + '<span class="grow"><span class="t">' + t + "</span>" + (sub ? '<span class="s">' + sub + "</span>" : "") + "</span>" + (right ? '<span class="fd-r">' + right + "</span>" : "") + '<span class="chev">' + I.next + "</span></a>"; }
   function fdRes(q0) {
     var q = fdNorm(q0), k = nameKey(q0), s = "";
     if (q.length < 2) return fdEmpty();
     var ws = q.split(" ");
-    var P = k.length >= 2 ? oppIndex().filter(function (o) { var nk = nameKey(o.name); return ws.every(function (w) { return nk.indexOf(nameKey(w)) >= 0; }); }).slice(0, 5) : [];
+    var P = k.length >= 2 ? (UI.fdIdx || oppIndex()).filter(function (o) { var nk = nameKey(o.name); return ws.every(function (w) { return nk.indexOf(nameKey(w)) >= 0; }); }).slice(0, 5) : [];
     if (P.length) {
       s += '<h2>Joueurs</h2><div class="list">' + P.map(function (o) {
         var n = o.v + o.d;
@@ -27612,13 +27631,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return s;
   }
   V.chercher = function () {
+    UI.fdIdx = oppIndex(); // 4.164 : lu une fois à l'ouverture, pas à chaque lettre
     return '<div class="screen fd-scr"><div class="topbar fd-top"><label class="fd-box">' + I.search + '<input id="fd-q" type="search" enterkeyhint="search" placeholder="Joueur, écran, réglage…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="' + esc(UI.fdQ || "") + '" aria-label="Chercher dans Montée"></label><button class="iconbtn fd-x" data-a="back" aria-label="Fermer la recherche">' + I.cross + '</button></div>' +
       '<div id="fd-res">' + fdRes(UI.fdQ || "") + "</div></div>";
   };
   V.reglages = function () {
     var s = '<div class="screen rg-scr">' + topbar("Réglages");
     var tu = S.tenup || {}, thN = (THEMES.filter(function (t) { return t[0] === ((S.prefs && S.prefs.theme) || "nuit"); })[0] || THEMES[2])[1];
-    var g1 = rgRow("#/tenup", "var(--terre)", I.tenup, "Ten'Up", !NATIVE ? "Importer tes matchs" : !tu.linked ? "Pas connecté" : tu.expired ? "Session expirée : reconnecte-toi" : "Connecté · tirer l'écran pour synchroniser");
+    var g1 = rgRow("#/tenup", "var(--terre)", I.tenup, "Ten'Up", !NATIVE ? "Importer tes matchs" : !tu.linked ? "Pas connecté" : tu.expired ? "Session expirée : reconnecte-toi" : "Connecté · « à jour ↻ » sur l'accueil pour synchroniser");
     if (NATIVE) g1 += rgRow("#/notifs", "var(--n-ko, #D64B3C)", RG_IC.bell, "Notifications", !S.notif ? "Coupées" : { ess: "L'essentiel", norm: "Normal", tout: "Tout" }[np("lvl")] + " · jamais entre 21 h et 8 h");
     if (HC_OK) g1 += rgRow("#/sante", "var(--gazon)", I.heart, "Santé connectée", hcOn() ? HC_NAME + " · tes séances de tennis arrivent toutes seules" : "Importe tes séances de tennis depuis ta montre (" + HC_NAME + ")");
     if (NATIVE) g1 += rgRow("#/zones", "var(--n-ko, #D64B3C)", RG_IC.pulse, "Tes zones cardio", ({ auto: "Automatique", kar: "Karvonen", man: "À la main" })[hrZones().mode] + (hrZones().max ? " · FC max " + hrZones().max : ""));
@@ -30060,7 +30080,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ceFol: function (el) { S.prefs = S.prefs || {}; var f = S.prefs.clubFol = S.prefs.clubFol || {}, id = el.dataset.id; if (f[id]) delete f[id]; else f[id] = 1; save(); render(); },
     hdGo: function (el) { if (el.dataset.h) location.hash = el.dataset.h; },
     goReglages: function () { UI.menu = false; go("reglages"); },
-    goFind: function () { UI.menu = false; UI.fdQ = ""; go("chercher"); setTimeout(function () { var q = document.getElementById("fd-q"); if (q) q.focus(); }, 60); },
+    goFind: function () { UI.menu = false; UI.fdQ = ""; UI.fdFrom = route(); go("chercher"); requestAnimationFrame(function () { var q = document.getElementById("fd-q"); if (q) q.focus(); }); },
     fdTenup: function () { var q = (UI.fdQ || "").trim(); if (nameSplits(q).length < 1) return; UI.faf = { q: q }; UI.fafHits = null; UI.fafErr = null; UI.fafLocal = null; go("faf"); window.scrollTo(0, 0); fafSearch(null); },
     setTheme: function (el) {
       if (PLUS_THEMES[el.dataset.v] && !isSup()) { if (PLUS) { UI.supFrom = "theme"; go("soutenir"); } return; }
@@ -30623,7 +30643,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Événements ----------
   app.addEventListener("click", function (ev) {
-    var fdA = ev.target.closest("#fd-res a[data-fdt]"); if (fdA) fdRemember(fdA);
+    var fdA = ev.target.closest("#fd-res a[data-fdt]"); if (fdA) { fdRemember(fdA); UI.fdBack = /^#\/faf/.test(fdA.getAttribute("href")) ? "faf" : null; }
     // 4.161 (Yann, 15/12) : menu « + » ou feuille quittés par un lien ou un « aller à » : on les retrouve au retour
     var nvA = ev.target.closest("a[href^='#/'], [data-a]"), nvK = nvA && nvA.getAttribute("data-a");
     UI.navSnap = nvA && (!nvK || /^go[A-Z]|^hdGo$/.test(nvK)) && (UI.menu || UI.sheet) ? { r: route(), t: Date.now(), mn: !!UI.menu, sh: UI.sheet && UI.sheet.k !== "folKeep" ? { s: UI.sheet, L: (UI.shStack || []).slice(), top: UI.sheet === UI.shTop } : null } : null;
@@ -30801,7 +30821,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   (function () {
     var y0 = null, x0 = 0, dy = 0, dx = 0, t0 = 0, el = null, busy = false, TH = 140, armed = false;
     function mode() { return (S.prefs && S.prefs.pull) || "normal"; }
-    function ok() { return NATIVE && mode() !== "off" && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0 && !UI.draft && (window.scrollY || document.documentElement.scrollTop) <= 0; }
+    function ok() { return mode() !== "off" && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0 && !UI.draft && (window.scrollY || document.documentElement.scrollTop) <= 0; }
     function bar() {
       if (!el) { el = document.createElement("div"); el.className = "ptr"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       return el;
@@ -30815,14 +30835,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (dx > 40 && dx > dy * 0.6) { y0 = null; hide(); return; } // geste plutôt horizontal : on ignore
       if (dy <= 0 || (window.scrollY || 0) > 0) { hide(); return; }
       if (dy > TH && !armed) { armed = true; haptic("medium"); } else if (dy <= TH) armed = false;
-      show(Math.min(dy * 0.5, 70) - 10, dy > TH ? "Relâche pour synchroniser Ten'Up" : "Tire pour synchroniser Ten'Up");
+      show(Math.min(dy * 0.5, 70) - 10, dy > TH ? "Relâche pour chercher" : "Tire pour chercher");
     }, { passive: true });
     document.addEventListener("touchend", function () {
       if (y0 == null) return; y0 = null;
       if (dy > TH && Date.now() - t0 > 250) {
-        if (S.tenup && S.tenup.linked && !S.tenup.expired && !SK) { hide(); tusGo("home"); } // 4.146.3 (Yann) : tirer vers le bas ouvre la feuille d'étapes
-        else { busy = true; show(50, "Échange avec Ten'Up…", true);
-        nativeRefresh(false, true).then(function () { busy = false; hide(); }, function () { busy = false; hide(); }); }
+        hide(); A.goFind(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
       } else hide();
       dy = 0; armed = false;
     }, { passive: true });

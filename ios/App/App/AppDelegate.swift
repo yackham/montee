@@ -123,10 +123,27 @@ class MainViewController: CAPBridgeViewController {
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(TenupPlugin())
+        if let wv = webView { MainViewController.hideAccessoryBar(wv) } // 4.164 (Yann) : plus de barre ↑ ↓ ✓ au-dessus du clavier
         applyTheme(color: UIColor(red: 0.965, green: 0.949, blue: 0.925, alpha: 1), light: true)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { barStyle }
+
+    /// 4.164 (Yann, 15/12, recherche) : la barre « ↑ ↓ ✓ » qu'iOS pose au-dessus du clavier cachait les résultats.
+    /// Même méthode que le plugin Keyboard de Capacitor : la vue de contenu de la WebView ne propose plus d'accessoire.
+    static func hideAccessoryBar(_ wv: WKWebView) {
+        guard let content = wv.scrollView.subviews.first(where: { String(describing: type(of: $0)).hasPrefix("WKContent") }),
+              let base: AnyClass = object_getClass(content) else { return }
+        let name = "\(NSStringFromClass(base))_SansBarre"
+        var cls: AnyClass? = NSClassFromString(name)
+        if cls == nil, let made = objc_allocateClassPair(base, name, 0) {
+            let none: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
+            class_addMethod(made, #selector(getter: UIResponder.inputAccessoryView), imp_implementationWithBlock(none), "@@:")
+            objc_registerClassPair(made)
+            cls = made
+        }
+        if let c = cls { object_setClass(content, c) }
+    }
 
     /// Fond derrière la page (visible quand on tire l'écran) et couleur des icônes de la barre d'état.
     func applyTheme(color: UIColor, light: Bool) {
