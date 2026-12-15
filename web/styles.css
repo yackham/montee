@@ -9781,8 +9781,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 @keyframes rcIn { from { opacity: 0; transform: translateY(46px); } }
 /* 4.161.0 (Yann, 15/12 midi : « des graphiques, des trucs WAOH, occuper l'espace ») : la carte remplit la page, un grand graphique par page */
 .screen.rc .rc-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 14px; }
-.rc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rc-row > div:first-child { min-width: 0; }
+.rc-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rc-hd > div:first-child { min-width: 0; }
 .rc-g { flex: 1 1 0; min-height: 0; margin-top: 14px; position: relative; }
 .rc-l1 { margin-top: 14px; }
 .rc-chart { display: flex; gap: 5px; align-items: stretch; }
@@ -9838,6 +9838,21 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .rc-vid b { font-size: 17px; font-weight: 800; } .rc-vid span { font-size: 14px; color: var(--muted); line-height: 1.4; }
 .rc-vid i { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
 .rc-vid em { display: block; height: 100%; border-radius: 4px; background: var(--chart-v); transition: width .25s linear; }
+.rcs { display: flex; gap: 10px; overflow-x: auto; margin: 4px -18px 16px; padding: 4px 18px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rcs::-webkit-scrollbar { display: none; }
+.rcs-t { flex: none; border: 0; width: 116px; display: flex; flex-direction: column; gap: 6px; position: relative; scroll-snap-align: start; background: none; padding: 0; text-align: left; color: var(--ink); }
+.rcs-t img, .rcs-v { display: block; width: 104px; height: 185px; border-radius: 14px; object-fit: cover; background: var(--card); transition: transform .15s; }
+.rcs-t { border-radius: 16px; padding: 6px; } .rcs-t.on { background: color-mix(in srgb, var(--act) 18%, var(--card)); }
+.rcs-t.lk img, .rcs-t.lk .rcs-v { opacity: .45; }
+.rcs-t small { font-size: 12px; font-weight: 600; line-height: 1.25; color: var(--muted); }
+.rcs-t.on small { color: var(--ink); }
+.rcs-v { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; overflow: hidden; }
+.rcs-v img { width: 100%; height: 100%; border-radius: 0; }
+.rcs-v i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--jaune); display: flex; align-items: center; justify-content: center; }
+.rcs-v i svg { width: 20px; height: 20px; fill: var(--on-jaune); margin-left: 2px; }
+.rcs-ok, .rcs-lk { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--act, var(--chart-v)); }
+.rcs-ok svg { width: 16px; height: 16px; fill: none; stroke: var(--on-act, #121212); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rcs-lk { background: var(--card); } .rcs-lk svg { width: 14px; height: 14px; }
 @media (max-height: 760px) { .screen.rc .rc-l2 { display: none; } .screen.rc .rc-ace span:last-child { font-size: 13px; } .rc-ft2 { min-height: 32px; } .screen.rc .rc-main { padding: 16px 18px; margin-top: 10px; } .rc-big { font-size: 56px; margin-top: 10px; } .rc-big.sm { font-size: 34px; } .rc-u { font-size: 15px; } .rc-g { margin-top: 10px; } .rc-ring { width: 74px; height: 74px; } .rc-l1 { margin-top: 10px; font-size: 14.5px; } .rc-l2 { font-size: 13px; } .screen.rc .rc-ace { margin-top: 8px; padding: 10px 14px; } .rc-sb { margin-top: 6px; } .rc-mid { gap: 10px; } .screen.rc .rc-balls i { width: 14px; height: 14px; } }
 @media (prefers-reduced-motion: reduce) { .screen.rc *, .screen.rc *::before, .screen.rc *::after { animation: none !important; } .rc-old { display: none; } }
 

@@ -12284,7 +12284,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (function tick(t) { var k = Math.min(1, (t - t0 - 250) / 1100); if (k < 0) k = 0; cu.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && document.body.contains(cu)) requestAnimationFrame(tick); })(t0); }
     if (i >= N - 1) return;
     var left = RC_MS, t1 = Date.now();
-    var arm = function () { t1 = Date.now(); UI.rcT = setTimeout(function () { if (location.hash === "#/recap" && (UI.rcI || 0) === i) { UI.rcI = i + 1; render(); } }, left); };
+    var arm = function () { t1 = Date.now(); UI.rcT = setTimeout(function () { if (location.hash === "#/recap" && (UI.rcI || 0) === i) { if (UI.sheet || UI.rcVid) { left = 1500; arm(); return; } UI.rcI = i + 1; render(); } }, left); };
     el.addEventListener("pointerdown", function () { clearTimeout(UI.rcT); left = Math.max(300, left - (Date.now() - t1)); el.classList.add("paused"); });
     var up = function () { if (el.classList.contains("paused")) { el.classList.remove("paused"); arm(); } };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -12298,12 +12298,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j < i ? "on" : j === i ? (i < N - 1 ? "run" : "on") : "") + '"></i>'; }).join("");
     var s = '<div class="screen rc" data-k="' + pg.k + '"><div class="rc-bars">' + bars + '</div><div class="rc-top"><b>Montée</b><button class="iconbtn" data-a="rcClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       '<div class="card rc-main"><span class="eyebrow">' + esc(pg.eb) + "</span>" +
-      '<div class="rc-row"><div><div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + "</div>" + (pg.side || "") + "</div>" +
+      '<div class="rc-hd"><div><div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + "</div>" + (pg.side || "") + "</div>" +
       (pg.g || "") +
       '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
       '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
       '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
-    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager cette page en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : '<div class="rc-ft2"><button class="linkbtn" data-a="rcVideo">Toute mon année en vidéo ›</button>' + (pg.go ? '<a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a>' : "") + "</div>") + "</div>";
+    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : pg.go ? '<div class="rc-ft2"><a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a></div>' : "") + "</div>";
     return s + "</div>";
   };
   V.carte = function () {
@@ -18860,6 +18860,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
+    // 4.161.0 (Yann, 15/12 : « le bouton partager en story partout, et au moment où tu cliques t'as le choix de l'image, ou le montage vidéo complet »)
+    rcSh: function () {
+      var P = yearPeriod(recYear()), L = recPages(P), lk = PLUS_LOCK(), pick = UI.rcPick == null ? 0 : UI.rcPick;
+      if (!UI.rcTh || UI.rcTh.y !== P.year || UI.rcTh.n !== L.length) UI.rcTh = { y: P.year, n: L.length, u: L.map(function (pg) { var c = document.createElement("canvas"); c.width = 216; c.height = 384; return recDraw(pg, P, 1, c).toDataURL("image/jpeg", .82); }) };
+      var tile = function (v, inner, lab, locked) { var on = String(pick) === String(v); return '<button class="rcs-t' + (on ? " on" : "") + (locked ? " lk" : "") + '" data-a="rcPick" data-v="' + v + '" aria-pressed="' + on + '" aria-label="' + esc(lab) + (locked ? ", avec Montée+" : "") + '">' + inner + (locked ? '<span class="rcs-lk">' + I.lock + "</span>" : on ? '<span class="rcs-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>' : "") + "<small>" + esc(lab) + "</small></button>"; };
+      var vid = tile("vid", '<span class="rcs-v">' + UI.rcTh.u.slice(0, 4).map(function (u) { return '<img alt="" src="' + u + '">'; }).join("") + '<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i></span>', "Toute l'année en vidéo", lk);
+      var imgs = L.map(function (pg, i) { return tile(i, '<img alt="" src="' + UI.rcTh.u[i] + '">', (i + 1) + ". " + pg.eb, lk && i > 0); }).join("");
+      return { title: "Partager en story", sub: "Une page en image, ou toute ton année en vidéo (≈ " + Math.round(L.length * REC_PAGE_MS / 1000) + " s).",
+        body: '<div class="rcs">' + vid + imgs + '</div><button class="btn primary" data-a="rcGo">' + I.share + (pick === "vid" ? " Partager la vidéo" : " Partager cette image") + "</button>" };
+    },
     shv: function () {
       var V = UI.shv; if (!V) return null; if (UI.shvF === "txt") UI.shvF = "45"; var f = UI.shvF || "45";
       var seg = [["45", "Carré 4:5"], ["916", "Story 9:16"]].map(function (x) { return '<button class="' + (f === x[0] ? "on" : "") + '" data-a="shvFmt" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + "</button>"; }).join("");
@@ -29518,9 +29528,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
     rcClose: function () { UI.rcI = 0; go(""); },
     rcPlus: function () { UI.rcI = 0; go("soutenir"); },
-    rcShare: function () { // 4.161.0 : la page affichée, en image de story (recDraw), et la story s'arrête le temps du partage
-      clearTimeout(UI.rcT); var P = yearPeriod(recYear()), L = recPages(P), lk = PLUS_LOCK(), i = Math.max(0, Math.min(UI.rcI || 0, (lk ? 1 : L.length) - 1)), pg = L[i];
-      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + (i + 1) + ".png", "Mon année de tennis"); });
+    rcShare: function () { // 4.161.0 : ouvre le choix (une page ou la vidéo), la page affichée cochée
+      clearTimeout(UI.rcT); UI.rcPick = Math.max(0, UI.rcI || 0); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { UI.sheet = { k: "rcSh" }; render(); });
+    },
+    rcPick: function (el) { var v = el.dataset.v, lk = PLUS_LOCK(); if (lk && v !== "0") { UI.sheet = null; A.rcPlus(); return; } UI.rcPick = v === "vid" ? "vid" : +v; var sx = (document.querySelector(".rcs") || {}).scrollLeft || 0; render(); var r = document.querySelector(".rcs"); if (r) r.scrollLeft = sx; },
+    rcGo: function () {
+      var v = UI.rcPick; UI.sheet = null; render();
+      if (v === "vid") { A.rcVideo(); return; }
+      var P = yearPeriod(recYear()), L = recPages(P), pg = L[Math.min(+v || 0, L.length - 1)];
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + ((+v || 0) + 1) + ".png", "Mon année de tennis"); });
     },
     rcVideo: function () { // 4.161.0 : toute l'année en vidéo (Montée+)
       if (PLUS_LOCK()) { A.rcPlus(); return; }
@@ -29538,7 +29554,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon année de tennis" }).catch(function () {}); return; }
           var a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast("Vidéo enregistrée : " + fname);
         }; fr.readAsDataURL(r.blob);
-      }).catch(function () { end(); toast("Ton téléphone ne sait pas faire la vidéo : je partage l'image de la page."); A.rcShare(); });
+      }).catch(function () { end(); toast("Ton téléphone ne sait pas faire la vidéo : je partage l'image de la page."); UI.rcPick = Math.max(0, UI.rcI || 0); A.rcGo(); });
     },
     cardShare: function () {
       var P = UI.cardP; if (!P) return;
