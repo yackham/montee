@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.161.0",
+    VERSION: "4.162.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1099,6 +1099,7 @@
       case "projection": html = V.projection(); break;
       case "simu": html = V.simu(); break;
       case "carte": html = V.carte(); break;
+      case "recap": html = V.recap(); break; // 4.161.0
       case "arrivee": html = V.arrivee(); break;
       case "soutenir": html = PLUS ? V.soutenir() : V.home(); break;
       case "palmares": html = V.palmares(); break;
@@ -1164,7 +1165,7 @@
     var DEEP = ["badges", "saison", "chantier", "jeu", "double", "simu", "carte", "soutenir", "joueur", "moi", "adversaire", "niveau", "service", "victoires", "gagner", "competiteur", "tournoi", "tournois", "trouver", "dispos", "objectif", "projection", "materiel", "semaine", "tenup", "profil", "reglages", "notifs", "equipe", "rencontre", "donnees", "methode", "apropos"];
     var deepOk = DEEP.indexOf(parts[0]) >= 0 || (parts[0] === "match" && parts[1] && parts[1] !== "new");
     if (deepOk && html.indexOf('class="tabbar"') < 0 && html.indexOf("spc-dock") < 0 && S.onboarded && !(parts[0] === "profil" && UI.profEdit)) {
-      var sec = { badges: "courbes", chantier: "palmares", joueur: "faf", moi: "faf", coach: "courbes", competiteur: "courbes", adversaire: "palmares", match: "palmares", niveau: "courbes", service: "courbes", victoires: "home", gagner: "courbes", competiteur: "courbes", tournoi: "home", saison: "home", tournois: "palmares", projection: "home", simu: "home", carte: "home", objectif: "home", soutenir: "home" }[parts[0]] || UI.lastTab || "home";
+      var sec = { badges: "courbes", chantier: "palmares", joueur: "faf", moi: "faf", coach: "courbes", competiteur: "courbes", adversaire: "palmares", match: "palmares", niveau: "courbes", service: "courbes", victoires: "home", gagner: "courbes", competiteur: "courbes", tournoi: "home", saison: "home", tournois: "palmares", projection: "home", simu: "home", carte: "home", objectif: "home", soutenir: "home", recap: "home" }[parts[0]] || UI.lastTab || "home";
       html = html.replace('<div class="screen', '<div class="screen has-tabs') + tabbar(sec); // 3.50.1 : aussi « screen ins-scr », « screen tm-scr »… (sinon le bas de page passe sous les onglets)
     }
     if (SK) { html = (kidBlocked(parts) || parts[0] === "reglages" ? html : kidVoice(html)).replace(/<div class="screen[^"]*">/, function (m) { return m + kidBand(); }); document.body.classList.add("kid-on"); } else document.body.classList.remove("kid-on"); // 4.15 : son profil, dit en haut de chaque écran
@@ -7324,7 +7325,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; var qzH = fr1 ? "" : qzHomeHtml(); // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -11713,21 +11714,34 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Deux périodes : le mois terminé (entre les deux dernières sorties) et le mois en cours (depuis la dernière sortie)
   // 3.48 (Yann) : ta saison en image (même carte que le mois, sur la saison FFT de septembre à août)
+  // 4.161.0 : les chiffres d'une période (victoires, meilleure victoire, série, perfs) : un seul calcul pour le mois, la saison et l'année
+  function periodStats(ms) {
+    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
+    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
+    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
+    return { v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: v.filter(function (m) { return isPerf(m, cur); }).length };
+  }
+  // 4.161.0 (Yann, maquette du 15/12 validée) : « Ton année 2026 en images » : l'année civile (du 1er janvier au 31 décembre), mêmes matchs que la carte du mois
+  function yearPeriod(y) {
+    var from = new Date(y, 0, 1), to = new Date(y + 1, 0, 1);
+    var ms = allMatches().filter(function (m) { var d = m.date && E.parseDate(m.date); return d && !m.dbl && d >= from && d < to && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var st = periodStats(ms), lg = (S.rankLog || []).filter(function (x) { var d = E.parseDate(x.d); return d >= from && d < to; });
+    return { done: true, year: y, from: from, to: to, month: "Année " + y, span: "Du 1er janvier au 31 décembre " + y, ms: ms, v: st.v, d: st.d, best: st.best, streak: st.streak, perfs: st.perfs,
+      rankFrom: lg.length ? lg[0].from : null, rankTo: lg.length ? lg[lg.length - 1].to : null, projected: false, rank: effRank() || "" };
+  }
   function seasonPeriod() {
     var t = today(), y0 = t.getMonth() >= 8 ? t.getFullYear() : t.getFullYear() - 1, from = new Date(y0, 8, 1);
     if ((t - from) / 864e5 < 60) from = new Date(y0 - 1, 8, 1); // moins de 2 mois de saison : la saison passée
     var to = new Date(from.getFullYear() + 1, 8, 1); if (to > t) to = new Date(t.getTime() + 864e5);
     var ms = seasonPlayed(from.getFullYear() + 1).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); // 3.48.9 : même source que Tes saisons
-    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
-    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
-    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
+    var st = periodStats(ms), best = st.best, streak = st.streak, perfs = st.perfs, cur = curIdx() < 0 ? 0 : curIdx();
     var lg = (S.rankLog || []).filter(function (x) { var d = E.parseDate(x.d); return d >= from && d < to; });
     var rf = lg.length ? lg[0].from : null, rt = lg.length ? lg[lg.length - 1].to : null;
     var done = to <= t, ended = done ? lg.length && rt : null;
     var proj = null; if (!done) { var p = ctx().proj; if ((p.status === "montee" || p.status === "descente")) { proj = lab(p.projected); if (!rf) rf = lab(cur); rt = proj; } else if (rf) rt = effRank() || lab(cur); }
     return { done: true, season: true, from: from, to: to, month: "Saison " + from.getFullYear() + "-" + (from.getFullYear() + 1), span: "Depuis le " + fdate(from) + (done ? " jusqu'au 31 août" : ""),
-      ms: ms, v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: perfs, rankFrom: rf, rankTo: rt, projected: !!proj, rank: effRank() || "" };
+      ms: ms, v: st.v, d: st.d, best: best, streak: streak, perfs: perfs, rankFrom: rf, rankTo: rt, projected: !!proj, rank: effRank() || "" };
   }
   function cardPeriod(which) {
     if (which === "season") return seasonPeriod();
@@ -11736,10 +11750,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var m1 = new Date(t.getFullYear(), t.getMonth(), 1), from = done ? new Date(t.getFullYear(), t.getMonth() - 1, 1) : m1, to = done ? m1 : new Date(t.getTime() + 864e5);
     var ms = allMatches().filter(function (m) { var d = m.date && E.parseDate(m.date); return d && !m.dbl && d >= from && d < to && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
-    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
-    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
+    var st = periodStats(ms), best = st.best, streak = st.streak, perfs = st.perfs, cur = curIdx() < 0 ? 0 : curIdx();
     // Le classement : changement à la sortie (relevé à la synchro) pour le mois terminé, projection pour le mois en cours
     var from_ = null, to_ = null, projected = false;
     if (done) {
@@ -11752,7 +11763,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mo = from;
     return { done: done, from: from, to: to, month: MOIS_L[mo.getMonth()].replace(/^./, function (x) { return x.toUpperCase(); }) + " " + mo.getFullYear(),
       span: done ? "Du " + fdate(from) + " au " + fdate(new Date(to.getTime() - 864e5)) : "Depuis le " + fdate(from),
-      ms: ms, v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: perfs, rankFrom: from_, rankTo: to_, projected: projected, rank: effRank() || "" };
+      ms: ms, v: st.v, d: st.d, best: best, streak: streak, perfs: perfs, rankFrom: from_, rankTo: to_, projected: projected, rank: effRank() || "" };
   }
   // Polices de la carte (embarquées : pas de réseau)
   var cardFonts = null;
@@ -11806,7 +11817,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var run = 0; P.ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; });
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo && E.idx(P.rankTo) > E.idx(P.rankFrom);
     var hd = P.v ? [plural(P.v, "victoire", "victoires") + ",", P.perfs ? ["dont ", plural(P.perfs, "perf", "perfs"), "."] : ["en ", plural(n, "match", "matchs"), "."]] : [plural(n, "match", "matchs") + ",", ["", "on apprend", "."]];
-    var say = up && P.streak >= 2 && run === P.streak ? (P.season ? "Une saison" : "Un mois") + " qui monte en puissance : ta meilleure série, c'est maintenant." :
+    var say = up && P.streak >= 2 && run === P.streak ? (P.year ? "Une année" : P.season ? "Une saison" : "Un mois") + " qui monte en puissance : ta meilleure série, c'est maintenant." :
       up ? "Le travail paie : " + P.rankTo + " est au bout. On ne lâche rien." : P.perfs >= 2 ? "Des perfs et de la régularité : on garde ce cap." :
       P.v > P.d ? "Plus de victoires que de défaites : la base est solide." : "Chaque match t'apprend quelque chose. On repart ?";
     return { sty: "win", eb: P.season ? "Ma saison" : P.month, hd: hd, ctx: P.span + (P.v && P.perfs ? " · " + plural(n, "match", "matchs") : ""), /* le nombre de matchs une seule fois */ acc: "#6FC28F", bgc: "#24402E",
@@ -11831,7 +11842,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var rr = function (x, y, w, h, r, fill) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fill; g.fill(); };
     var X = 90, y = 170;
     // Étiquette
-    F(800, 36); var kt = (P.season ? "MA SAISON DE TENNIS" : P.done ? "MON MOIS DE TENNIS" : "MON MOIS (EN COURS)"), kw = g.measureText(kt).width + 64;
+    F(800, 36); var kt = (P.year ? "MON ANNÉE DE TENNIS" : P.season ? "MA SAISON DE TENNIS" : P.done ? "MON MOIS DE TENNIS" : "MON MOIS (EN COURS)"), kw = g.measureText(kt).width + 64;
     rr(X, y, kw, 70, 35, C.kbg); g.fillStyle = C.kink; g.textBaseline = "middle"; g.fillText(kt, X + 32, y + 37);
     y += 140; g.textBaseline = "alphabetic"; F(500, 46); g.fillStyle = C.mut; g.fillText(P.month, X, y);
     // Le grand chiffre
@@ -12090,6 +12101,242 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
     }
+    return s + "</div>";
+  };
+  // 4.161.0 (Yann, maquette du 15/12 validée) : « Ton année en images » : 5 pages façon story. La 1re (et son partage) pour tous, les 4 suivantes avec Montée+.
+  // Mêmes chiffres que la carte du mois (yearPeriod → periodStats), le cap = capData, l'échelon = lab() : aucun calcul nouveau.
+  var REC_FROM = "12-22", REC_TO = "01-05"; // carte de l'accueil du 22 décembre au 5 janvier
+  function recYear() { var t = today(); return t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(); }
+  function recOn() { var t = E.iso(today()).slice(5); return t >= REC_FROM || t <= REC_TO; }
+  function recPages(P) {
+    // 4.161.0 (Yann, 15/12 midi : « ça manque de graphiques, de trucs WAOH, d'occupation de l'espace ») : chaque page tient autour d'un grand graphique.
+    var L = [], c = ctx(), cur = c.cur < 0 ? 0 : c.cur, n = P.ms.length, wins = P.ms.filter(function (m) { return m.result === "V"; });
+    var MI = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], mo = MI.map(function () { return [0, 0]; });
+    P.ms.forEach(function (m) { var d = E.parseDate(m.date); mo[d.getMonth()][m.result === "V" ? 0 : 1]++; });
+    var mx = Math.max.apply(null, mo.map(function (x) { return x[0] + x[1]; }).concat([1]));
+    var pct = n ? Math.round(P.v / n * 100) : 0;
+    var chart = '<div class="rc-g rc-chart" aria-hidden="true">' + mo.map(function (x, i) { var t = x[0] + x[1];
+      return '<span style="--d:' + (0.35 + i * 0.07).toFixed(2) + 's"><em>' + (t || "") + '</em><i class="d" style="height:' + (x[1] / mx * 82).toFixed(1) + '%"></i><i class="v" style="height:' + (x[0] / mx * 82).toFixed(1) + '%"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
+    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", side: rcRing(pct, pct + " %", "gagnés"), g: chart, dat: { mo: mo, pct: pct },
+      l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: "en simple, du 1er janvier au 31 décembre",
+      md: "joie", ace: P.v > P.d ? "Une belle année. Je garde chaque match pour préparer la suivante." : "Chaque match t'a appris quelque chose. Je garde tout pour la suite." });
+    var bm = wins.filter(function (m) { return E.idx(m.oppRank) === P.best; }).pop();
+    if (bm) { var sets = setsTb(bm.score);
+      L.push({ k: "best", dat: { sets: sets, when: "Le " + fdate(bm.date).replace(/\.$/, "") }, eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, g: '<div class="rc-g rc-court">' + RC_COURT + "</div>" + (sets.length ? '<div class="rc-sb">' + sbHtml(bm, sets, true) + "</div>" : ""),
+        l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""),
+        md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." }); }
+    var top = -1; mo.forEach(function (x, i) { if (x[0] && (top < 0 || x[0] > mo[top][0] || (x[0] === mo[top][0] && x[1] < mo[top][1]))) top = i; });
+    if (top >= 0) L.push({ k: "mois", dat: { v: mo.map(function (x) { return x[0]; }), top: top }, eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, g: rcCurve(mo.map(function (x) { return x[0]; }), top, MI),
+      l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ta courbe de victoires, mois par mois",
+      md: "joie", ace: "C'est là que tout s'est mis en place. On cherche à le refaire." });
+    var m3 = P.ms.filter(function (m) { return setsTb(m.score).length >= 3; }), w3 = m3.filter(function (m) { return m.result === "V"; }).length;
+    if (w3) L.push({ k: "set3", dat: { r: m3.map(function (m) { return m.result === "V"; }), pct: Math.round(w3 / m3.length * 100), lab: w3 + "/" + m3.length }, eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné",
+      g: '<div class="rc-g rc-mid">' + rcRing(Math.round(w3 / m3.length * 100), w3 + "/" + m3.length, "en 3 sets", 1) + '<div class="rc-balls" aria-hidden="true">' + m3.map(function (m, j) { return '<i class="' + (m.result === "V" ? "w" : "") + '" style="--d:' + (1.2 + j * 0.12).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
+      l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre",
+      md: "fier", ace: "Ton mental est une arme. On s'en sert l'an prochain." });
+    else if (P.streak >= 2) L.push({ k: "serie", dat: { r: Array.apply(null, Array(Math.min(P.streak, 12))).map(function () { return true; }) }, eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite",
+      g: '<div class="rc-g rc-mid"><div class="rc-balls big" aria-hidden="true">' + Array.apply(null, Array(Math.min(P.streak, 12))).map(function (_, j) { return '<i class="w" style="--d:' + (0.8 + j * 0.15).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
+      l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille", md: "fier", ace: "La régularité, c'est ce qui fait monter." });
+    var cp = null; try { cp = capData(c); } catch (e) {}
+    if (cp) L.push({ k: "cap", dat: { cur: cur, tgt: cp.tgt }, eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), g: rcLadder(cur, cp.tgt),
+      l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
+      md: "joie", ace: "Je te montre les victoires qu'il te faut, match par match.", go: "objectif" });
+    else L.push({ k: "cap", dat: { cur: cur, tgt: cur }, eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, g: rcLadder(cur, cur), l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
+    return L;
+  }
+  // Anneau (même dessin que les anneaux de l'accueil) : p = %, a = texte au centre, b = légende
+  function rcRing(p, a, b, big) {
+    var r = 42, C = 2 * Math.PI * r;
+    return '<div class="rc-ring' + (big ? " big" : "") + '" style="--c:' + C.toFixed(1) + ";--o:" + (C * (1 - p / 100)).toFixed(1) + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" class="bg"/><circle cx="50" cy="50" r="' + r + '" class="fg"/></svg><span><b>' + esc(a) + "</b><small>" + esc(b) + "</small></span></div>";
+  }
+  var RC_COURT = '<svg viewBox="0 0 120 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="ln"><rect x="10" y="10" width="100" height="180" rx="1"/><path d="M22 10V190M98 10V190M22 55H98M22 145H98M60 55V145"/><path class="net" d="M4 100H116"/></g>' +
+    '<path class="tr" d="M30 175 Q 70 100 92 40"/><circle class="bl" r="4.5"><animateMotion dur="1.4s" begin="0.6s" fill="freeze" path="M30 175 Q 70 100 92 40"/></circle></svg>';
+  function rcCurve(v, top, MI) {
+    var mx = Math.max.apply(null, v.concat([1])), W = 300, H = 150, X = function (i) { return 8 + i * (W - 16) / 11; }, Y = function (x) { return H - 12 - x / mx * (H - 34); };
+    var d = "M" + X(0) + " " + Y(v[0]);
+    for (var i = 0; i < 11; i++) { var x0 = X(i), x1 = X(i + 1), cx = (x0 + x1) / 2; d += " C" + cx + " " + Y(v[i]) + " " + cx + " " + Y(v[i + 1]) + " " + x1 + " " + Y(v[i + 1]); }
+    return '<div class="rc-g rc-curve" aria-hidden="true"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none"><defs><linearGradient id="rcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--chart-v)" stop-opacity=".45"/><stop offset="1" stop-color="var(--chart-v)" stop-opacity="0"/></linearGradient></defs>' +
+      '<path class="ar" d="' + d + " L" + X(11) + " " + H + " L" + X(0) + " " + H + 'Z" fill="url(#rcGr)"/><path class="cv" pathLength="1" d="' + d + '"/></svg>' +
+      '<span class="pk" style="left:' + (X(top) / W * 100).toFixed(1) + "%;top:" + (Y(v[top]) / H * 100).toFixed(1) + '%"><b>' + v[top] + " V</b></span>" +
+      '<div class="mo">' + MI.map(function (m, i) { return '<b class="' + (i === top ? "on" : "") + '">' + m + "</b>"; }).join("") + "</div></div>";
+  }
+  function rcLadder(cur, tgt) {
+    var lo = Math.max(0, cur - 1), hi = Math.min(E.MAX_CALC, Math.max(tgt, cur) + 1); while (hi - lo < 3 && lo > 0) lo--;
+    var st = []; for (var k = lo; k <= hi; k++) st.push(k);
+    var n = st.length, ci = st.indexOf(cur), ti = st.indexOf(tgt), h = function (j) { return 28 + j * (60 / Math.max(1, n - 1)); };
+    var cx = function (j) { return ((j + 0.5) / n * 100).toFixed(1) + "%"; };
+    return '<div class="rc-g rc-lad" aria-hidden="true" style="--x0:' + cx(ci) + ";--y0:" + h(ci).toFixed(1) + "%;--x1:" + cx(ti) + ";--y1:" + h(ti).toFixed(1) + '%">' + st.map(function (k, j) {
+      return '<span class="' + (j === ti && ti !== ci ? "tg" : j === ci ? "me" : "") + '" style="height:' + h(j).toFixed(1) + "%;--d:" + (0.3 + j * 0.12).toFixed(2) + 's"><b>' + esc(lab(k)) + "</b>" + (j === ci ? "<small>" + (ti !== ci ? "aujourd'hui" : "toi") + "</small>" : j === ti ? "<small>objectif</small>" : "") + "</span>"; }).join("") +
+      '<i class="rc-jb' + (ti !== ci ? " jump" : "") + '"></i></div>';
+  }
+  function recHomeHtml(c) {
+    if (!recOn() || UI.kid) return "";
+    var P = null; try { P = yearPeriod(recYear()); } catch (e) { return ""; }
+    if (!P || P.ms.length < 3) return "";
+    var tiles = ["var(--balle)", "var(--gazon)", "var(--terre)", "var(--chip)"].map(function (b) { return '<i style="background:' + b + '"></i>'; }).join("");
+    return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
+      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
+  }
+  // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
+  // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
+  function recDraw(pg, P, t, into) {
+    var W = 1080, H = 1920, cv = into || document.createElement("canvas"); if (!into) { cv.width = W; cv.height = H; }
+    var g = cv.getContext("2d"); g.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0); g.globalAlpha = 1; g.textAlign = "left"; g.setLineDash([]);
+    var C = { bg: "#121212", card: "#1E2024", ink: "#F2F3F5", mut: "#A9AEB8", v: "#6FC28F", d: "#E88A5E", y: "#D4E64A", line: "rgba(255,255,255,.10)" };
+    var e = function (a, b) { var k = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - Math.pow(1 - k, 3); };
+    var F = function (w, sz) { g.font = w + " " + sz + "px MonteeCard, Figtree, system-ui, sans-serif"; };
+    var rr = function (x, y, w, h, r, f) { if (h <= 0 || w <= 0) return; r = Math.min(r, h / 2, w / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = f; g.fill(); };
+    var A = function (a) { g.globalAlpha = Math.max(0, Math.min(1, a)); };
+    g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    var gr = g.createRadialGradient(200, 0, 0, 200, 0, 900); gr.addColorStop(0, "rgba(111,194,143,.30)"); gr.addColorStop(1, "rgba(111,194,143,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    var g2 = g.createRadialGradient(W, 1500, 0, W, 1500, 800); g2.addColorStop(0, "rgba(212,230,74,.16)"); g2.addColorStop(1, "rgba(212,230,74,0)"); g.fillStyle = g2; g.fillRect(0, 0, W, H);
+    var X = 80, CW = W - 2 * X, D = pg.dat || {};
+    // en-tête : MON ANNÉE DE TENNIS
+    F(800, 34); var kt = "MON ANNÉE DE TENNIS " + P.year, kw = g.measureText(kt).width + 60; rr(X, 110, kw, 66, 33, C.y); g.fillStyle = "#121212"; g.textBaseline = "middle"; g.fillText(kt, X + 30, 145);
+    // carte
+    rr(X, 230, CW, 1290, 56, C.card); var cx = X + 60, cw = CW - 120;
+    g.textBaseline = "alphabetic"; A(e(0, .15)); F(800, 34); g.fillStyle = C.mut; g.fillText(pg.eb.toUpperCase(), cx, 320);
+    // grand chiffre
+    var bs = e(.05, .3), big = pg.big;
+    if (/^\d+$/.test(big)) big = String(Math.round(+big * bs));
+    A(bs); F(800, pg.sm ? 150 : 230); g.fillStyle = C.ink; var bx = cx;
+    if (pg.rk) { g.fillStyle = C.y; g.beginPath(); g.arc(cx + 26, 480 - 40 * (1 - bs), 26, 0, 7); g.fill(); bx += 76; g.fillStyle = C.ink; }
+    g.fillText(big, bx, pg.sm ? 500 : 560);
+    if (pg.u) { A(e(.15, .35)); F(800, 52); g.fillText(pg.u, cx, 650); }
+    // graphique : zone y0..y1
+    var y0 = 720, y1 = 1260, gh = y1 - y0; A(1);
+    if (pg.k === "tout" && D.mo) {
+      // anneau à droite du chiffre
+      var R = 92, rx = cx + cw - R - 10, ry = 470; g.lineWidth = 22; g.lineCap = "round"; g.strokeStyle = C.line; g.beginPath(); g.arc(rx, ry, R, 0, 7); g.stroke();
+      g.strokeStyle = C.v; g.beginPath(); g.arc(rx, ry, R, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * D.pct / 100 * e(.1, .5)); g.stroke();
+      F(800, 48); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(D.pct + " %", rx, ry + 10); F(600, 26); g.fillStyle = C.mut; g.fillText("gagnés", rx, ry + 48);
+      var mx = Math.max.apply(null, D.mo.map(function (x) { return x[0] + x[1]; }).concat([1])), bw = (cw - 11 * 14) / 12, MI = "JFMAMJJASOND";
+      D.mo.forEach(function (x, i) { var k = e(.2 + i * .03, .45 + i * .03), bx2 = cx + i * (bw + 14), hv = x[0] / mx * (gh - 110) * k, hd = x[1] / mx * (gh - 110) * k, base = y1 - 50;
+        rr(bx2, base - hv, bw, hv, 10, C.v); rr(bx2, base - hv - hd - (hd ? 6 : 0), bw, hd, 10, C.d);
+        F(600, 28); g.fillStyle = C.mut; g.fillText(MI[i], bx2 + bw / 2, y1 - 6); if (x[0] + x[1]) { A(k); F(800, 30); g.fillStyle = C.ink; g.fillText(String(x[0] + x[1]), bx2 + bw / 2, base - hv - hd - 22); A(1); } });
+      g.textAlign = "left";
+    } else if (pg.k === "best" && D.sets) {
+      // tableau de score
+      var sy = y0 + 50, rh = 120, n = D.sets.length, colw = 110, sx = cx + cw - n * colw;
+      A(e(.3, .5)); rr(cx, sy, cw, rh * 2, 28, "rgba(255,255,255,.05)"); g.fillStyle = C.line; g.fillRect(cx, sy + rh, cw, 2);
+      F(800, 28); g.fillStyle = C.v; g.fillText("JEU, SET ET MATCH", cx, sy - 30);
+      [["Toi", 0], ["Adversaire", 1]].forEach(function (r, j) { F(700, 44); g.fillStyle = C.ink; g.fillText(r[0].length > 16 ? r[0].slice(0, 15) + "…" : r[0], cx + (j ? 40 : 40), sy + rh * j + 76);
+        D.sets.forEach(function (st, i) { A(e(.4 + i * .08, .55 + i * .08)); var a = st[j], b = st[1 - j]; F(a > b ? 800 : 600, 56); g.fillStyle = a > b ? C.ink : C.mut; g.textAlign = "center"; g.fillText(String(a), sx + i * colw + colw / 2, sy + rh * j + 80); g.textAlign = "left"; A(1); }); });
+      g.fillStyle = C.y; g.beginPath(); g.arc(cx + 18, sy + 62, 10, 0, 7); g.fill();
+      // le court vu de haut, la balle qui le traverse (comme à l'écran)
+      var ct = sy + rh * 2 + 50, ch = y1 - ct, cwid = ch * .6, cl = cx + (cw - cwid) / 2, kc = e(.1, .4);
+      A(.5 * kc); g.strokeStyle = C.mut; g.lineWidth = 3; g.strokeRect(cl, ct, cwid, ch); g.beginPath(); g.moveTo(cl + cwid * .12, ct); g.lineTo(cl + cwid * .12, ct + ch); g.moveTo(cl + cwid * .88, ct); g.lineTo(cl + cwid * .88, ct + ch);
+      g.moveTo(cl + cwid * .12, ct + ch * .23); g.lineTo(cl + cwid * .88, ct + ch * .23); g.moveTo(cl + cwid * .12, ct + ch * .77); g.lineTo(cl + cwid * .88, ct + ch * .77); g.moveTo(cl + cwid / 2, ct + ch * .23); g.lineTo(cl + cwid / 2, ct + ch * .77); g.stroke();
+      A(kc); g.strokeStyle = C.ink; g.lineWidth = 5; g.beginPath(); g.moveTo(cl - 24, ct + ch / 2); g.lineTo(cl + cwid + 24, ct + ch / 2); g.stroke();
+      var kb = e(.4, .7), bxb = cl + cwid * (.2 + .6 * kb), byb = ct + ch * (.88 - .72 * kb); A(e(.4, .45)); g.fillStyle = C.y; g.beginPath(); g.arc(bxb, byb, 14, 0, 7); g.fill(); A(1);
+    } else if (pg.k === "mois" && D.v) {
+      var v = D.v, mx2 = Math.max.apply(null, v.concat([1])), PX = function (i) { return cx + i * cw / 11; }, PY = function (x) { return y1 - 60 - x / mx2 * (gh - 160); }, k2 = e(.2, .6);
+      g.save(); g.beginPath(); g.rect(cx - 10, y0, (cw + 20) * k2, gh); g.clip();
+      g.beginPath(); g.moveTo(PX(0), PY(v[0])); for (var i = 0; i < 11; i++) { var mxp = (PX(i) + PX(i + 1)) / 2; g.bezierCurveTo(mxp, PY(v[i]), mxp, PY(v[i + 1]), PX(i + 1), PY(v[i + 1])); }
+      var path = new Path2D(); path.moveTo(PX(0), PY(v[0])); for (i = 0; i < 11; i++) { mxp = (PX(i) + PX(i + 1)) / 2; path.bezierCurveTo(mxp, PY(v[i]), mxp, PY(v[i + 1]), PX(i + 1), PY(v[i + 1])); }
+      var ar = new Path2D(path); ar.lineTo(PX(11), y1 - 50); ar.lineTo(PX(0), y1 - 50); ar.closePath(); var lg = g.createLinearGradient(0, y0, 0, y1); lg.addColorStop(0, "rgba(111,194,143,.45)"); lg.addColorStop(1, "rgba(111,194,143,0)"); g.fillStyle = lg; g.fill(ar);
+      g.strokeStyle = C.v; g.lineWidth = 8; g.lineCap = "round"; g.stroke(path); g.restore();
+      F(600, 28); g.textAlign = "center"; "JFMAMJJASOND".split("").forEach(function (m, j) { g.fillStyle = j === D.top ? C.ink : C.mut; g.fillText(m, PX(j), y1 - 6); });
+      A(e(.6, .75)); var px = PX(D.top), py = PY(v[D.top]); g.fillStyle = C.y; g.beginPath(); g.arc(px, py, 20, 0, 7); g.fill();
+      F(800, 34); var lt = v[D.top] + " V", lw = g.measureText(lt).width + 40; rr(px - lw / 2, py - 92, lw, 56, 28, C.y); g.fillStyle = "#121212"; g.fillText(lt, px, py - 54); g.textAlign = "left"; A(1);
+    } else if ((pg.k === "set3" || pg.k === "serie") && D.r) {
+      var mid = cx + cw / 2, R2 = 190, ry2 = y0 + 220;
+      if (pg.k === "set3") { g.lineWidth = 36; g.lineCap = "round"; g.strokeStyle = C.line; g.beginPath(); g.arc(mid, ry2, R2, 0, 7); g.stroke(); g.strokeStyle = C.v; g.beginPath(); g.arc(mid, ry2, R2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * D.pct / 100 * e(.2, .6)); g.stroke();
+        F(800, 96); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(D.lab, mid, ry2 + 24); F(600, 32); g.fillStyle = C.mut; g.fillText("en 3 sets", mid, ry2 + 74); }
+      var nb = D.r.length, bd = pg.k === "set3" ? 40 : 64, gap = 22, tw = nb * bd + (nb - 1) * gap, by = pg.k === "set3" ? ry2 + R2 + 90 : y0 + gh / 2;
+      D.r.forEach(function (w, j) { var k3 = e(.45 + j * .03, .55 + j * .03); g.fillStyle = w ? C.y : C.line; g.beginPath(); g.arc(mid - tw / 2 + j * (bd + gap) + bd / 2, by, bd / 2 * k3, 0, 7); g.fill(); });
+      g.textAlign = "left";
+    } else if (pg.k === "cap" && D.cur != null) {
+      var lo = Math.max(0, D.cur - 1), hi = Math.min(E.MAX_CALC, Math.max(D.tgt, D.cur) + 1); while (hi - lo < 3 && lo > 0) lo--;
+      var stp = []; for (var q = lo; q <= hi; q++) stp.push(q); var nn = stp.length, sw = (cw - (nn - 1) * 22) / nn, hh = function (j) { return (gh - 120) * (.3 + j * .6 / Math.max(1, nn - 1)); };
+      stp.forEach(function (k, j) { var kk = e(.15 + j * .05, .4 + j * .05), hj = hh(j) * kk, sxx = cx + j * (sw + 22);
+        rr(sxx, y1 - hj, sw, hj, 24, k === D.tgt && D.tgt !== D.cur ? "rgba(212,230,74,.30)" : k === D.cur ? "rgba(111,194,143,.30)" : "rgba(255,255,255,.07)");
+        A(kk); F(800, 40); g.fillStyle = C.ink; g.textAlign = "center"; g.fillText(lab(k), sxx + sw / 2, y1 - hj + 60); F(600, 26); g.fillStyle = C.mut;
+        if (k === D.cur) g.fillText(D.tgt !== D.cur ? "aujourd'hui" : "toi", sxx + sw / 2, y1 - hj + 98); else if (k === D.tgt) g.fillText("objectif", sxx + sw / 2, y1 - hj + 98); A(1); });
+      var ci = stp.indexOf(D.cur), ti = stp.indexOf(D.tgt), jk = e(.55, .8), bxj = cx + (ci + (ti - ci) * jk) * (sw + 22) + sw / 2, byj = y1 - (hh(ci) + (hh(ti) - hh(ci)) * jk) - 40 - Math.sin(Math.PI * jk) * 140;
+      A(e(.45, .5)); g.fillStyle = C.y; g.beginPath(); g.arc(bxj, byj, 28, 0, 7); g.fill(); A(1); g.textAlign = "left";
+    }
+    // textes
+    var l1 = pg.k === "best" && D.when ? D.when : pg.l1; // aucun nom d'adversaire sur une image partagée (règle de la carte du mois)
+    A(e(.6, .75)); F(700, 46); g.fillStyle = C.ink; g.fillText(l1.length > 40 ? l1.slice(0, 39) + "…" : l1, cx, 1340);
+    if (pg.l2) { F(500, 36); g.fillStyle = C.mut; var wd = pg.l2.split(" "), ln = "", yy = 1400; wd.forEach(function (w) { if (g.measureText(ln + w).width > cw && ln) { g.fillText(ln, cx, yy); ln = ""; yy += 48; } ln += w + " "; }); g.fillText(ln, cx, yy); }
+    // Ace
+    A(e(.75, .9)); rr(X, 1560, CW, 190, 48, C.card); if (SHV_ACE) g.drawImage(SHV_ACE, X + 36, 1595, 120, 120);
+    F(600, 38); g.fillStyle = C.ink; var aw = pg.ace.split(" "), al = "", ay = 1640; aw.forEach(function (w) { if (g.measureText(al + w).width > CW - 230 && al) { g.fillText(al, X + 190, ay); al = ""; ay += 50; } al += w + " "; }); g.fillText(al, X + 190, ay);
+    A(1); F(700, 34); g.fillStyle = C.mut; g.fillText("montee-tennis.fr", X, 1850); g.textAlign = "right"; F(800, 38); g.fillStyle = C.ink; g.fillText("Montée", W - X, 1850); g.textAlign = "left";
+    return cv;
+  }
+  // 4.161.0 (Yann, 15/12 : « quand le mec partage en story ça partage tout façon reel ? ») : les pages de « Ton année » en vidéo (≈ 4,5 s par page),
+  // enregistrée dans la page (MediaRecorder, aucun serveur), puis partagée comme fichier. Si le téléphone ne sait pas l'enregistrer : l'image de la page.
+  var REC_PAGE_MS = 4500;
+  function recVideoType() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return "";
+    return ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
+  }
+  function recVideo(L, P, onPct) {
+    return new Promise(function (ok, ko) {
+      var type = recVideoType(); if (!type) return ko(new Error("vidéo non prise en charge"));
+      var cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
+      var rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 4e6 }), parts = [], t0 = 0, total = L.length * REC_PAGE_MS;
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
+      rec.onstop = function () { ok({ blob: new Blob(parts, { type: type.split(";")[0] }), type: type.split(";")[0] }); };
+      rec.onerror = function (ev) { ko(ev.error || new Error("enregistrement")); };
+      recDraw(L[0], P, 0, cv); rec.start(250); t0 = performance.now();
+      (function frame() {
+        var el = performance.now() - t0, i = Math.min(L.length - 1, Math.floor(el / REC_PAGE_MS)), t = Math.min(1, (el - i * REC_PAGE_MS) / 2600);
+        recDraw(L[i], P, t, cv); if (onPct) onPct(Math.min(99, Math.round(el / total * 100)));
+        if (el < total) requestAnimationFrame(frame); else setTimeout(function () { rec.stop(); }, 200);
+      })();
+    });
+  }
+  function shareCanvas(cv, name, title) { // 4.161.0 : un seul chemin de partage d'image (carte du mois, pages de « Ton année »)
+    var url = cv.toDataURL("image/png"), b64 = url.split(",")[1];
+    if (NATIVE && Tenup && typeof Tenup.shareImage === "function") { Promise.resolve().then(function () { return Tenup.shareImage({ base64: b64, name: name }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
+    cv.toBlob(function (blob) {
+      var file = window.File ? new File([blob], name, { type: "image/png" }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: title }).catch(function () {}); return; }
+      var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : " + name);
+    }, "image/png");
+  }
+  // 4.161.0 (Yann, 15/12 : « encore + waoh effect, des animations sur chaque page ») : chaque page s'anime à l'entrée
+  // (chiffre qui compte, barres qui poussent, balle qui rebondit, mois lettre par lettre, classement qui monte),
+  // et la story avance seule toutes les RC_MS ms comme sur Instagram ; appui long = pause.
+  var RC_MS = 6000;
+  function rcBig(pg) {
+    if (pg.from) return '<span class="rc-old"><span class="rk-tag">' + esc(pg.from) + '</span></span><span class="rc-new"><span class="rk-tag">' + esc(pg.big) + "</span></span>";
+    if (pg.rk) return '<span class="rk-tag rc-drop">' + esc(pg.big) + "</span>";
+    if (pg.let) return pg.big.split("").map(function (ch, j) { return '<span class="rc-let" style="--d:' + (0.15 + j * 0.05).toFixed(2) + 's">' + esc(ch) + "</span>"; }).join("");
+    if (/^\d+$/.test(pg.big)) return '<span class="rc-cu" data-n="' + pg.big + '">' + pg.big + "</span>";
+    return esc(pg.big);
+  }
+  function recPlay(i, N) {
+    clearTimeout(UI.rcT); var el = document.querySelector(".screen.rc"); if (!el) return;
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cu = el.querySelector(".rc-cu");
+    if (cu && !calm) { var n = +cu.dataset.n, t0 = performance.now(); cu.textContent = "0";
+      (function tick(t) { var k = Math.min(1, (t - t0 - 250) / 1100); if (k < 0) k = 0; cu.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && document.body.contains(cu)) requestAnimationFrame(tick); })(t0); }
+    if (i >= N - 1) return;
+    var left = RC_MS, t1 = Date.now();
+    var arm = function () { t1 = Date.now(); UI.rcT = setTimeout(function () { if (location.hash === "#/recap" && (UI.rcI || 0) === i) { if (UI.sheet || UI.rcVid) { left = 1500; arm(); return; } UI.rcI = i + 1; render(); } }, left); };
+    el.addEventListener("pointerdown", function () { clearTimeout(UI.rcT); left = Math.max(300, left - (Date.now() - t1)); el.classList.add("paused"); });
+    var up = function () { if (el.classList.contains("paused")) { el.classList.remove("paused"); arm(); } };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    arm();
+  }
+  V.recap = function () {
+    var P = yearPeriod(recYear());
+    if (!P.ms.length) return '<div class="screen">' + topbar("Ton année", "") + '<div class="card soft"><span class="p">Pas encore de match en simple cette année : rien à montrer pour l\'instant.</span></div></div>';
+    var L = recPages(P), lk = PLUS_LOCK(), N = lk ? 1 : L.length, i = Math.max(0, Math.min(UI.rcI || 0, N - 1)), pg = L[i];
+    setTimeout(function () { recPlay(i, N); }, 0);
+    var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j < i ? "on" : j === i ? (i < N - 1 ? "run" : "on") : "") + '"></i>'; }).join("");
+    var s = '<div class="screen rc" data-k="' + pg.k + '"><div class="rc-bars">' + bars + '</div><div class="rc-top"><b>Montée</b><button class="iconbtn" data-a="rcClose" aria-label="Fermer">' + I.cross + "</button></div>" +
+      '<div class="card rc-main"><span class="eyebrow">' + esc(pg.eb) + "</span>" +
+      '<div class="rc-hd"><div><div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + "</div>" + (pg.side || "") + "</div>" +
+      (pg.g || "") +
+      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
+      '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
+      '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
+    s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : pg.go ? '<div class="rc-ft2"><a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a></div>' : "") + "</div>";
     return s + "</div>";
   };
   V.carte = function () {
@@ -18646,6 +18893,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
+    // 4.161.0 (Yann, 15/12 : « le bouton partager en story partout, et au moment où tu cliques t'as le choix de l'image, ou le montage vidéo complet »)
+    rcSh: function () {
+      var P = yearPeriod(recYear()), L = recPages(P), lk = PLUS_LOCK(), pick = UI.rcPick == null ? 0 : UI.rcPick;
+      if (!UI.rcTh || UI.rcTh.y !== P.year || UI.rcTh.n !== L.length) UI.rcTh = { y: P.year, n: L.length, u: L.map(function (pg) { var c = document.createElement("canvas"); c.width = 216; c.height = 384; return recDraw(pg, P, 1, c).toDataURL("image/jpeg", .82); }) };
+      var tile = function (v, inner, lab, locked) { var on = String(pick) === String(v); return '<button class="rcs-t' + (on ? " on" : "") + (locked ? " lk" : "") + '" data-a="rcPick" data-v="' + v + '" aria-pressed="' + on + '" aria-label="' + esc(lab) + (locked ? ", avec Montée+" : "") + '">' + inner + (locked ? '<span class="rcs-lk">' + I.lock + "</span>" : on ? '<span class="rcs-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>' : "") + "<small>" + esc(lab) + "</small></button>"; };
+      var vid = tile("vid", '<span class="rcs-v">' + UI.rcTh.u.slice(0, 4).map(function (u) { return '<img alt="" src="' + u + '">'; }).join("") + '<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i></span>', "Toute l'année en vidéo", lk);
+      var imgs = L.map(function (pg, i) { return tile(i, '<img alt="" src="' + UI.rcTh.u[i] + '">', (i + 1) + ". " + pg.eb, lk && i > 0); }).join("");
+      return { title: "Partager en story", sub: "Une page en image, ou toute ton année en vidéo (≈ " + Math.round(L.length * REC_PAGE_MS / 1000) + " s).",
+        body: '<div class="rcs">' + vid + imgs + '</div><button class="btn primary" data-a="rcGo">' + I.share + (pick === "vid" ? " Partager la vidéo" : " Partager cette image") + "</button>" };
+    },
     shv: function () {
       var V = UI.shv; if (!V) return null; if (UI.shvF === "txt") UI.shvF = "45"; var f = UI.shvF || "45";
       var seg = [["45", "Carré 4:5"], ["916", "Story 9:16"]].map(function (x) { return '<button class="' + (f === x[0] ? "on" : "") + '" data-a="shvFmt" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + "</button>"; }).join("");
@@ -26516,6 +26773,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (tzo) { goSheet("tournoi", { k: "tz", v: tzo[2] }); return true; }
         go(id && tourOf(id) ? "tournoi/" + id : "tournoi"); return true;
       case "coach": go(PLUS_LOCK() ? "courbes" : "coach"); return true;
+      case "annee": UI.rcI = 0; go("recap"); return true; // 4.161.0 : « Ton année » à toute date (test en bêta avant le 22/12, lien d'une story)
       case "debrief": go(id && S.matches.some(function (x) { return x.id === id; }) ? "match/" + id : ""); return true; // 4.111.0 : le rendez-vous d'Ace
       case "carnet": if (sg[1] === "tb" && tbOf(true)) { save(); goSheet("", { k: "tbk" }); } else goSheet("", { k: window.COUPS ? "cq" : "cqc" }); return true;
       case "ace": // 3.75 : le rappel du jour J ouvre ton match dans Ace ; 4.29 : le bon match (vs:) ; 3.81 : widget Ace = la question du moment
@@ -27455,7 +27713,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.161.0", // 4.161 : chercher partout, retour qui rouvre le menu ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.162.0", // 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -27472,6 +27730,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.153 (Yann, 11/12/2026 : « oublie pas le Quoi de neuf ») : 4.148 à 4.153 en un seul Quoi de neuf (le 4.148 n'était jamais sorti : v restait 4.145)
       // 4.160 (15/12/2026, audit du mardi, coordinateur : « Quoi de neuf avant la bêta ») : 4.154 à 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3
       { hero: true, title: "Montée 4.160", head: "Une question par jour", bub: "Facile, Costaud ou Expert\u00a0?", text: "Le quiz du jour arrive sur ton accueil, ta montre se range comme les meilleures apps, et le capitaine retrouve son championnat avant la 1re rencontre." },
+      { tag: "Nouveau", tone: "rose", title: "Ton année 2026 en images", text: "Du 22 décembre au 5 janvier, une carte sur l'accueil ouvre ton année en 5 pages animées : tes matchs, tes plus belles victoires, ta courbe, tes sets serrés, ta montée. Chaque page se partage en image de story." },
       { tag: "Nouveau", tone: "vert", title: "Cherche partout", vis: "fd161", text: "La loupe en haut de l'accueil : un joueur, ses matchs contre toi et sa fiche, un écran ou un réglage. Pas dans Montée ? Un toucher pour le chercher sur Ten'Up. Tes réglages sont maintenant dans Mon profil et dans le +." },
       { tag: "Nouveau", tone: "rose", title: "Le quiz du jour", vis: "qz160", text: "Une question par jour : les règles, l'histoire de Roland-Garros et ton classement. Choisis ton niveau, réponds d'un toucher : la bonne réponse arrive avec sa source officielle." },
       { tag: "Amélioré", tone: "bleu", title: "Ta montre, mieux rangée", vis: "wb160", text: "Le + en haut à gauche, l'heure au centre, ce qui arrive à droite, ton classement juste dessous : plus de vide sous l'heure, même un jour de match." },
@@ -27826,7 +28085,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["fd161", "qz160", "wb160", "kp158"]; // 4.161 (15/12/2026) ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["fd161", "qz160", "wb160", "kp158"]; // 4.162 (15/12/2026) ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -29383,17 +29642,44 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Bilan enregistré : " + name);
       });
     },
+    rcNext: function () { UI.rcI = (UI.rcI || 0) + 1; render(); },
+    rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
+    rcClose: function () { UI.rcI = 0; go(""); },
+    rcPlus: function () { UI.rcI = 0; go("soutenir"); },
+    rcShare: function () { // 4.161.0 : ouvre le choix (une page ou la vidéo), la page affichée cochée
+      clearTimeout(UI.rcT); UI.rcPick = Math.max(0, UI.rcI || 0); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { UI.sheet = { k: "rcSh" }; render(); });
+    },
+    rcPick: function (el) { var v = el.dataset.v, lk = PLUS_LOCK(); if (lk && v !== "0") { UI.sheet = null; A.rcPlus(); return; } UI.rcPick = v === "vid" ? "vid" : +v; var sx = (document.querySelector(".rcs") || {}).scrollLeft || 0; render(); var r = document.querySelector(".rcs"); if (r) r.scrollLeft = sx; },
+    rcGo: function () {
+      var v = UI.rcPick; UI.sheet = null; render();
+      if (v === "vid") { A.rcVideo(); return; }
+      var P = yearPeriod(recYear()), L = recPages(P), pg = L[Math.min(+v || 0, L.length - 1)];
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + ((+v || 0) + 1) + ".png", "Mon année de tennis"); });
+    },
+    rcVideo: function () { // 4.161.0 : toute l'année en vidéo (Montée+)
+      if (PLUS_LOCK()) { A.rcPlus(); return; }
+      if (UI.rcVid) return; clearTimeout(UI.rcT);
+      var P = yearPeriod(recYear()), L = recPages(P), name = "montee-annee-" + P.year;
+      var ov = document.createElement("div"); ov.className = "rc-vid"; ov.innerHTML = '<div class="card"><b>Je prépare ta vidéo</b><span>Garde l\'écran ouvert, ça prend ' + Math.round(L.length * REC_PAGE_MS / 1000) + ' secondes.</span><i><em style="width:0"></em></i></div>';
+      document.body.appendChild(ov); UI.rcVid = 1; var bar = ov.querySelector("em");
+      var end = function () { UI.rcVid = 0; ov.remove(); };
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { return recVideo(L, P, function (p) { bar.style.width = p + "%"; }); }).then(function (r) {
+        var ext = r.type === "video/mp4" ? ".mp4" : ".webm", fname = name + ext;
+        var fr = new FileReader(); fr.onload = function () {
+          end(); var b64 = String(fr.result).split(",")[1];
+          if (NATIVE && Tenup && typeof Tenup.shareVideo === "function") { Promise.resolve().then(function () { return Tenup.shareVideo({ base64: b64, name: fname, mime: r.type }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
+          var file = window.File ? new File([r.blob], fname, { type: r.type }) : null;
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon année de tennis" }).catch(function () {}); return; }
+          var a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast("Vidéo enregistrée : " + fname);
+        }; fr.readAsDataURL(r.blob);
+      }).catch(function () { end(); toast("Ton téléphone ne sait pas faire la vidéo : je partage l'image de la page."); UI.rcPick = Math.max(0, UI.rcI || 0); A.rcGo(); });
+    },
     cardShare: function () {
       var P = UI.cardP; if (!P) return;
       loadCardFonts().then(function () {
-        var cv = drawCard(P, UI.cardS, UI.cardK), url = cv.toDataURL("image/png"), b64 = url.split(",")[1], name = "montee-" + P.month.toLowerCase().replace(/\s+/g, "-") + ".png";
+        var cv = drawCard(P, UI.cardS, UI.cardK), name = "montee-" + P.month.toLowerCase().replace(/\s+/g, "-") + ".png";
         var R = lastReleases(); S.cardSeen = S.cardSeen || {}; S.cardSeen[E.iso(R.r1)] = 1; save();
-        if (NATIVE && Tenup && typeof Tenup.shareImage === "function") { Promise.resolve().then(function () { return Tenup.shareImage({ base64: b64, name: name }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
-        cv.toBlob(function (blob) {
-          var file = window.File ? new File([blob], name, { type: "image/png" }) : null;
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon mois de tennis" }).catch(function () {}); return; }
-          var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : " + name);
-        }, "image/png");
+        shareCanvas(cv, name, "Mon mois de tennis");
       });
     },
     tryAn: function () { var m = sortedMatches().filter(function (x) { return x.date && !x.wo && (x.result === "V" || x.result === "D"); })[0]; if (m) go("match/" + m.id); },

@@ -966,6 +966,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "addEvents", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
@@ -1297,6 +1298,25 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
             var items: [Any] = [img]
             if let t = text, !t.isEmpty { items.append(t) }
             let share = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            if let pop = share.popoverPresentationController {
+                pop.sourceView = vc.view
+                pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.maxY - 80, width: 1, height: 1)
+            }
+            share.completionWithItemsHandler = { _, done, _, _ in call.resolve(["shared": done]) }
+            vc.present(share, animated: true)
+        }
+    }
+
+    /// 4.161.0 : « Ton année » en vidéo (MP4 fait dans la page), partagée comme un fichier (Instagram, Messages, Photos…).
+    @objc func shareVideo(_ call: CAPPluginCall) {
+        let b64 = call.getString("base64") ?? ""
+        guard let data = Data(base64Encoded: b64), !data.isEmpty else { call.reject("Vidéo illisible"); return }
+        let name = call.getString("name") ?? "montee-annee.mp4"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        do { try data.write(to: url, options: .atomic) } catch { call.reject("Écriture impossible"); return }
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else { call.reject("pas d'écran"); return }
+            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             if let pop = share.popoverPresentationController {
                 pop.sourceView = vc.view
                 pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.maxY - 80, width: 1, height: 1)

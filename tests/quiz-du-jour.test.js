@@ -28,8 +28,8 @@ test("notification du quiz : à un autre moment que le coup du jour, seulement s
   assert.match(APP, /if \(d <= now2 \|\| QZs\.log\[di\] \|\| sjMatchDay\(di\)\) continue;/);
   assert.match(APP, /var QZ_IDS = \[2610, 2611, 2612, 2613, 2614, 2615, 2616\]/);
 });
-test("Quoi de neuf 4.161 : chercher partout, puis le quiz, la montre, le capitaine", () => {
-  assert.match(APP, /v: "4\.161\.0",/);
+test("Quoi de neuf 4.162 : chercher partout, puis le quiz, la montre, le capitaine", () => {
+  assert.match(APP, /v: "4\.162\.0",/);
   assert.match(APP, /var PHARES = \["fd161", "qz160", "wb160", "kp158"\]/);
   assert.match(APP, /k === "fd161"/);
 });
