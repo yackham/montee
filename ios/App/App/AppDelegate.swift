@@ -387,6 +387,15 @@ enum MonteeStore {
 
 // MARK: - Lecture de Ten'Up dans une WKWebView
 
+/// 4.163.0 : étapes de la lecture Ten'Up (« ton palmarès est lu ») envoyées par le script, relayées à l'app pour la carte de lecture.
+final class TenupStepRelay: NSObject, WKScriptMessageHandler {
+    static let name = Notification.Name("monteeTenupStep")
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let n = (message.body as? NSNumber)?.intValue ?? 0
+        DispatchQueue.main.async { NotificationCenter.default.post(name: TenupStepRelay.name, object: nil, userInfo: ["n": n]) }
+    }
+}
+
 final class TenupFetcher: NSObject, WKNavigationDelegate {
     static let home = URL(string: "https://tenup.fft.fr/")!
     static let refuseCookies = """
@@ -415,6 +424,8 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
     private(set) var finished = false
     /// 4.18.1 : lancer le script dès que la page est arrivée (arrière-plan) ; started = il a démarré au moins une fois.
     var runOnCommit = false
+    /// 4.163.0 : fenêtre de connexion : une vérification coupée par un changement de page ne bloque plus les suivantes.
+    var resetOnCommit = false
     private(set) var started = false
     /// Appelé avec le texte renvoyé par le script ; renvoyer true pour arrêter.
     var onResult: ((String) -> Bool)?
@@ -425,6 +436,7 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
         // Montée ne fait aucun suivi publicitaire : le bandeau de cookies du site est refusé automatiquement
         // (« Tout refuser »), seuls les cookies nécessaires à la connexion sont gardés.
         config.userContentController.addUserScript(WKUserScript(source: TenupFetcher.refuseCookies, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+        config.userContentController.add(TenupStepRelay(), name: "monteeStep") // le relais ne retient pas la page (pas de cycle)
         webView = WKWebView(frame: frame, configuration: config)
         self.script = script
         super.init()
@@ -448,6 +460,7 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        if resetOnCommit { running = false }
         guard runOnCommit else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.runScript() }
     }
@@ -473,72 +486,128 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
     }
 }
 
-// Fenêtre de connexion : la vraie page Ten'Up, Montée lit le palmarès dès que c'est possible.
+// Fenêtre de connexion : la vraie page Ten'Up. 4.163.0 (Yann, 15/12) : une petite vérification « session ouverte ? »
+// toutes les 2 s et à chaque page ; dès que c'est bon, « C'est bon, tu es connecté », la fenêtre se ferme et Montée lit ta saison
+// dans l'app (étapes visibles). Avant : toute la lecture se faisait ici, page Ten'Up affichée, texte figé, 15 à 60 s.
 final class TenupConnectViewController: UIViewController {
     let fetcher: TenupFetcher
     var onDone: ((String?) -> Void)?
+    private let dark: Bool
     private let status = UILabel()
+    private let note = UILabel()
+    private let dot = UIView()
+    private let check = UIImageView()
+    private let bar = UIProgressView(progressViewStyle: .default)
     private var timer: Timer?
     private var closed = false
+    private var connected = false
 
-    init(script: String) {
+    init(script: String, dark: Bool) {
         fetcher = TenupFetcher(script: script)
+        self.dark = dark
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) non utilisé") }
 
+    private func rgb(_ r: Int, _ g: Int, _ b: Int) -> UIColor { UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1) }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        let linen = UIColor(red: 0.965, green: 0.949, blue: 0.925, alpha: 1)
-        // Bandeau toujours clair : on ignore le mode sombre de l'iPhone (sinon titre blanc sur fond clair)
-        overrideUserInterfaceStyle = .light
-        view.backgroundColor = linen
+        // Couleurs du thème de l'app (Nuit ou Lin), pour ne pas changer de monde en passant par Ten'Up
+        overrideUserInterfaceStyle = dark ? .dark : .light
+        let bg = dark ? rgb(23, 24, 28) : rgb(246, 242, 236)
+        let ink = dark ? rgb(242, 243, 245) : rgb(18, 18, 18)
+        let muted = dark ? rgb(157, 161, 171) : rgb(98, 91, 85)
+        let ok = dark ? rgb(111, 194, 143) : rgb(31, 92, 63)
+        view.backgroundColor = bg
 
-        let bar = UIView()
-        bar.backgroundColor = linen
+        let head = UIView()
+        head.backgroundColor = bg
         let title = UILabel()
         title.text = "Connecte-toi à Ten'Up"
-        title.font = .systemFont(ofSize: 17, weight: .semibold)
-        title.textColor = UIColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
-        status.text = "Montée récupère ton palmarès dès que tu es connecté."
-        status.font = .systemFont(ofSize: 13)
-        status.textColor = UIColor(red: 0.38, green: 0.36, blue: 0.33, alpha: 1)
-        status.numberOfLines = 2
+        title.font = .systemFont(ofSize: 17, weight: .bold)
+        title.textColor = ink
+        status.text = "J'attends ta connexion…"
+        status.font = .systemFont(ofSize: 14, weight: .semibold)
+        status.textColor = ink
+        note.text = "Dès que tu es connecté, je reviens tout seul dans Montée. Ton mot de passe reste sur cette page."
+        note.font = .systemFont(ofSize: 13.5)
+        note.textColor = muted
+        note.numberOfLines = 0
+        dot.backgroundColor = dark ? rgb(212, 230, 74) : ok
+        dot.layer.cornerRadius = 4.5
+        check.image = UIImage(systemName: "checkmark.circle.fill")
+        check.tintColor = ok
+        check.isHidden = true
+        bar.progressTintColor = ok
+        bar.trackTintColor = ink.withAlphaComponent(0.1)
+        bar.progress = 0
+        bar.isHidden = true
         let close = UIButton(type: .system)
         close.setTitle("Annuler", for: .normal)
-        close.titleLabel?.font = .systemFont(ofSize: 17)
-        close.tintColor = UIColor(red: 0.12, green: 0.36, blue: 0.25, alpha: 1)
+        close.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        close.tintColor = dark ? muted : ok
         close.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
 
         let web = fetcher.webView
-        for v in [bar, web] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
-        for v in [title, status, close] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; bar.addSubview(v) }
+        for v in [head, web] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v) }
+        for v in [title, close, dot, check, status, note, bar] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; head.addSubview(v) }
         NSLayoutConstraint.activate([
-            bar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            title.topAnchor.constraint(equalTo: bar.topAnchor, constant: 14),
-            title.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 20),
+            head.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            head.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            head.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            title.topAnchor.constraint(equalTo: head.topAnchor, constant: 14),
+            title.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 20),
             close.centerYAnchor.constraint(equalTo: title.centerYAnchor),
-            close.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
-            status.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 4),
-            status.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 20),
-            status.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -20),
-            status.bottomAnchor.constraint(equalTo: bar.bottomAnchor, constant: -12),
-            web.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            close.trailingAnchor.constraint(equalTo: head.trailingAnchor, constant: -16),
+            dot.widthAnchor.constraint(equalToConstant: 9), dot.heightAnchor.constraint(equalToConstant: 9),
+            dot.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 22),
+            dot.centerYAnchor.constraint(equalTo: status.centerYAnchor),
+            check.widthAnchor.constraint(equalToConstant: 20), check.heightAnchor.constraint(equalToConstant: 20),
+            check.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 18),
+            check.centerYAnchor.constraint(equalTo: status.centerYAnchor),
+            status.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 8),
+            status.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 44),
+            status.trailingAnchor.constraint(equalTo: head.trailingAnchor, constant: -20),
+            note.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 6),
+            note.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 20),
+            note.trailingAnchor.constraint(equalTo: head.trailingAnchor, constant: -20),
+            bar.topAnchor.constraint(equalTo: note.bottomAnchor, constant: 10),
+            bar.leadingAnchor.constraint(equalTo: head.leadingAnchor, constant: 20),
+            bar.trailingAnchor.constraint(equalTo: head.trailingAnchor, constant: -20),
+            bar.bottomAnchor.constraint(equalTo: head.bottomAnchor, constant: -12),
+            web.topAnchor.constraint(equalTo: head.bottomAnchor),
             web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             web.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
+        fetcher.resetOnCommit = true
         fetcher.onResult = { [weak self] text in
             guard let self = self else { return true }
-            if text.hasPrefix("MONTEE1") { self.finish(text); return true }
+            if text.hasPrefix("MONTEE-OK") { self.didConnect(); return true }
             return false
         }
         fetcher.load()
-        // La connexion peut se terminer sans rechargement complet : on réessaie régulièrement.
-        timer = Timer.scheduledTimer(withTimeInterval: 12, repeats: true) { [weak self] _ in self?.fetcher.runScript() }
+        // La connexion peut se terminer sans rechargement de page : on revérifie toutes les 2 s (requête légère).
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.fetcher.runScript() }
+    }
+
+    /// Session ouverte : on le dit, puis on revient dans Montée (la lecture se fait dans l'app).
+    private func didConnect() {
+        if connected || closed { return }
+        connected = true
+        timer?.invalidate()
+        timer = nil
+        dot.isHidden = true
+        check.isHidden = false
+        status.text = "C'est bon, tu es connecté"
+        note.text = "Je reviens dans Montée…"
+        bar.isHidden = false
+        fetcher.webView.isUserInteractionEnabled = false
+        UIView.animate(withDuration: 0.25) { self.fetcher.webView.alpha = 0.5 }
+        bar.setProgress(1, animated: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.finish("MONTEE-OK") }
     }
 
     @objc private func cancelTapped() { finish(nil) }
@@ -998,7 +1067,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(self, selector: #selector(watchMatchArrived), name: WatchLink.matchArrived, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(watchLiveArrived), name: WatchLink.liveArrived, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(widgetActionArrived), name: .monteeWidgetAction, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(tenupStepArrived(_:)), name: TenupStepRelay.name, object: nil)
     }
+    @objc func tenupStepArrived(_ n: Notification) { notifyListeners("tenupStep", data: ["n": (n.userInfo?["n"] as? Int) ?? 0]) }
     @objc func widgetActionArrived() { notifyListeners("widgetAction", data: [:]) }
     @objc func watchMatchArrived() { notifyListeners("watchMatch", data: [:]) }
     @objc func watchLiveArrived() { notifyListeners("watchLive", data: [:]) }
@@ -1380,9 +1451,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func connect(_ call: CAPPluginCall) {
         guard let script = call.getString("script"), !script.isEmpty else { call.reject("script manquant"); return }
-        MonteeStore.script = script
+        // 4.163.0 : « script » = la petite vérification de connexion ; le script de lecture est mémorisé par refresh, pas ici
         DispatchQueue.main.async {
-            let vc = TenupConnectViewController(script: script)
+            let vc = TenupConnectViewController(script: script, dark: call.getBool("dark") ?? false)
             vc.modalPresentationStyle = .pageSheet
             vc.isModalInPresentation = true
             vc.onDone = { text in
@@ -1401,7 +1472,8 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         let script = call.getString("script") ?? MonteeStore.script ?? ""
         if script.isEmpty { call.reject("script manquant"); return }
         MonteeStore.script = script
-        TenupSilentRefresh.run(script: script) { text in
+        // 4.163.0 : la 1re lecture après la connexion (10 saisons) a droit à plus de temps
+        TenupSilentRefresh.run(script: script, timeout: call.getDouble("timeout") ?? 25) { text in
             call.resolve(["data": text])
         }
     }

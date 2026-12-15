@@ -29,7 +29,7 @@ test("notification du quiz : à un autre moment que le coup du jour, seulement s
   assert.match(APP, /var QZ_IDS = \[2610, 2611, 2612, 2613, 2614, 2615, 2616\]/);
 });
 test("Quoi de neuf 4.162 : chercher partout, puis le quiz, la montre, le capitaine", () => {
-  assert.match(APP, /v: "4\.162\.0",/);
+  assert.match(APP, /v: "4\.(16[2-9]|1[7-9]\d)\.\d+",/);
   assert.match(APP, /var PHARES = \["fd161", "qz160", "wb160", "kp158"\]/);
   assert.match(APP, /k === "fd161"/);
 });

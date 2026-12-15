@@ -52,14 +52,25 @@ public class TenupPlugin extends Plugin {
     @PluginMethod
     public void pickWhen(PluginCall call) { NatPicker.show(getActivity(), call); }
 
+    @Override
+    public void load() {
+        // 4.163.0 : étapes de la lecture Ten'Up, pour la carte « Je lis ta saison »
+        TenupWeb.stepListener = n -> {
+            JSObject d = new JSObject();
+            d.put("n", n);
+            notifyListeners("tenupStep", d);
+        };
+    }
+
     @PluginMethod
     public void connect(final PluginCall call) {
         final String script = call.getString("script");
         if (script == null || script.isEmpty()) { call.reject("script manquant"); return; }
         final Context ctx = getContext();
-        MonteeStore.put(ctx, "script", script);
+        // 4.163.0 : « script » = la petite vérification de connexion ; le script de lecture est mémorisé par refresh, pas ici
         getActivity().runOnUiThread(() -> {
             TenupActivity.script = script;
+            TenupActivity.dark = Boolean.TRUE.equals(call.getBoolean("dark", false));
             TenupActivity.callback = text -> {
                 JSObject r = new JSObject();
                 if (text != null) {
@@ -102,7 +113,8 @@ public class TenupPlugin extends Plugin {
         final android.app.Activity activity = getActivity();
         MonteeStore.put(ctx, "script", script);
         new Thread(() -> {
-            String text = MonteeWorker.fetch(ctx, activity, script, 25);
+            // 4.163.0 : la 1re lecture après la connexion (10 saisons) a droit à plus de temps
+            String text = MonteeWorker.fetch(ctx, activity, script, call.getInt("timeout", 25));
             JSObject r = new JSObject();
             r.put("data", text);
             call.resolve(r);
