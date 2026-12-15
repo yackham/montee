@@ -12080,22 +12080,22 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var MI = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], mo = MI.map(function () { return [0, 0]; });
     P.ms.forEach(function (m) { var d = E.parseDate(m.date); mo[d.getMonth()][m.result === "V" ? 0 : 1]++; });
     var mx = Math.max.apply(null, mo.map(function (x) { return x[0] + x[1]; }).concat([1]));
-    var bars = '<div class="rc-mo" aria-hidden="true">' + mo.map(function (x, i) { return '<span><i class="d" style="height:' + Math.round(x[1] / mx * 56) + 'px"></i><i class="v" style="height:' + Math.round(x[0] / mx * 56) + 'px"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
+    var bars = '<div class="rc-mo" aria-hidden="true">' + mo.map(function (x, i) { return '<span style="--d:' + (0.35 + i * 0.06).toFixed(2) + 's"><i class="d" style="height:' + Math.round(x[1] / mx * 56) + 'px"></i><i class="v" style="height:' + Math.round(x[0] / mx * 56) + 'px"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
     L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", x: bars, l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: (n ? Math.round(P.v / n * 100) : 0) + " % de matchs gagnés, en simple",
       md: "joie", ace: P.v > P.d ? "Une belle année. Je garde chaque match pour préparer la suivante." : "Chaque match t'a appris quelque chose. Je garde tout pour la suite." });
     var bm = wins.filter(function (m) { return E.idx(m.oppRank) === P.best; }).pop();
-    if (bm) L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""), l2: bm.score || "",
+    if (bm) L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""), l2: bm.score || "", sets: 1,
       md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." });
     var top = -1; mo.forEach(function (x, i) { if (x[0] && (top < 0 || x[0] > mo[top][0] || (x[0] === mo[top][0] && x[1] < mo[top][1]))) top = i; });
-    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ton meilleur mois de " + P.year,
+    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ton meilleur mois de " + P.year,
       md: "joie", ace: "C'est là que tout s'est mis en place. On cherche à le refaire." });
     var w3 = wins.filter(function (m) { return setsTb(m.score).length >= 3; }).length;
-    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné", l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre",
+    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné", l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre", balls: Math.min(w3, 12),
       md: "fier", ace: "Ton mental est une arme. On s'en sert l'an prochain." });
     else if (P.streak >= 2) L.push({ k: "serie", eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite", l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille",
       md: "fier", ace: "La régularité, c'est ce qui fait monter." });
     var cp = null; try { cp = capData(c); } catch (e) {}
-    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
+    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
       md: "joie", ace: "Je te montre les victoires qu'il te faut, match par match.", go: "objectif" });
     else L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
     return L;
@@ -12108,15 +12108,42 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
       '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
   }
+  // 4.161.0 (Yann, 15/12 : « encore + waoh effect, des animations sur chaque page ») : chaque page s'anime à l'entrée
+  // (chiffre qui compte, barres qui poussent, balle qui rebondit, mois lettre par lettre, classement qui monte),
+  // et la story avance seule toutes les RC_MS ms comme sur Instagram ; appui long = pause.
+  var RC_MS = 6000;
+  function rcBig(pg) {
+    if (pg.from) return '<span class="rc-old"><span class="rk-tag">' + esc(pg.from) + '</span></span><span class="rc-new"><span class="rk-tag">' + esc(pg.big) + "</span></span>";
+    if (pg.rk) return '<span class="rk-tag rc-drop">' + esc(pg.big) + "</span>";
+    if (pg.let) return pg.big.split("").map(function (ch, j) { return '<span class="rc-let" style="--d:' + (0.15 + j * 0.05).toFixed(2) + 's">' + esc(ch) + "</span>"; }).join("");
+    if (/^\d+$/.test(pg.big)) return '<span class="rc-cu" data-n="' + pg.big + '">' + pg.big + "</span>";
+    return esc(pg.big);
+  }
+  function recPlay(i, N) {
+    clearTimeout(UI.rcT); var el = document.querySelector(".screen.rc"); if (!el) return;
+    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var cu = el.querySelector(".rc-cu");
+    if (cu && !calm) { var n = +cu.dataset.n, t0 = performance.now(); cu.textContent = "0";
+      (function tick(t) { var k = Math.min(1, (t - t0 - 250) / 1100); if (k < 0) k = 0; cu.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && document.body.contains(cu)) requestAnimationFrame(tick); })(t0); }
+    if (i >= N - 1) return;
+    var left = RC_MS, t1 = Date.now();
+    var arm = function () { t1 = Date.now(); UI.rcT = setTimeout(function () { if (location.hash === "#/recap" && (UI.rcI || 0) === i) { UI.rcI = i + 1; render(); } }, left); };
+    el.addEventListener("pointerdown", function () { clearTimeout(UI.rcT); left = Math.max(300, left - (Date.now() - t1)); el.classList.add("paused"); });
+    var up = function () { if (el.classList.contains("paused")) { el.classList.remove("paused"); arm(); } };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    arm();
+  }
   V.recap = function () {
     var P = yearPeriod(recYear());
     if (!P.ms.length) return '<div class="screen">' + topbar("Ton année", "") + '<div class="card soft"><span class="p">Pas encore de match en simple cette année : rien à montrer pour l\'instant.</span></div></div>';
     var L = recPages(P), lk = PLUS_LOCK(), N = lk ? 1 : L.length, i = Math.max(0, Math.min(UI.rcI || 0, N - 1)), pg = L[i];
-    var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j <= i ? "on" : "") + '"></i>'; }).join("");
+    setTimeout(function () { recPlay(i, N); }, 0);
+    var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j < i ? "on" : j === i ? (i < N - 1 ? "run" : "on") : "") + '"></i>'; }).join("");
     var s = '<div class="screen rc" data-k="' + pg.k + '"><div class="rc-bars">' + bars + '</div><div class="rc-top"><b>Montée</b><button class="iconbtn" data-a="rcClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       '<div class="card rc-main"><span class="eyebrow">' + esc(pg.eb) + "</span>" +
-      '<div class="rc-big' + (pg.sm ? " sm" : "") + '">' + (pg.rk ? '<span class="rk-tag">' + esc(pg.big) + "</span>" : esc(pg.big)) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + (pg.x || "") +
-      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
+      '<div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + (pg.x || "") +
+      (pg.balls ? '<div class="rc-balls" aria-hidden="true">' + Array.apply(null, Array(pg.balls)).map(function (_, j) { return '<i style="--d:' + (0.9 + j * 0.12).toFixed(2) + 's"></i>'; }).join("") + "</div>" : "") +
+      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + (pg.sets ? pg.l2.split(" ").map(function (t, j) { return '<span class="rc-set" style="--d:' + (1.2 + j * 0.35).toFixed(2) + 's">' + esc(t) + "</span>"; }).join(" ") : esc(pg.l2)) + "</div>" : "") + "</div>" +
       '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
       '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
     if (i === 0) s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : "") + "</div>";
