@@ -6713,6 +6713,10 @@ span.wk-r > svg { display: none; }
 :root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
 @keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .fd-scr .list .row .p-ic { flex: none; }
+/* 4.164 (Yann, 15/12) : plus d'air au bord et un trait fin entre les lignes (dessiné, pas une bordure : la règle « aucun contour » reste vraie) */
+.fd-scr .list > .row { position: relative; padding: 14px 20px; min-height: 58px; }
+.fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); }
+.fd-scr .list > .row:has(> .p-ic) + .row::before { left: 72px; }
 
 /* 4.2.6 : plus aucun contour sur les pastilles (règle de Yann). Trois tenues selon le moment :
    C (par défaut) pastille teintée = titre en tête de carte ; D .id-dot point de couleur = petites infos en ligne ;
