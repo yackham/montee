@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.159.0",
+    VERSION: "4.160.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7289,7 +7289,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
-      var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
+      var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; var qzH = fr1 ? "" : qzHomeHtml(); // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
       var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
@@ -7436,7 +7436,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var hidH = prefsOf("home").hidden;
       s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
       var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sj2 ? '<div class="card td3 tdy">' + sjH + "</div>" : sjH || todayTd;
-      s = s.replace("<!--TODAY-->", tdy ? '<h2 class="h3sec">Aujourd\'hui</h2>' + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
+      s = s.replace("<!--TODAY-->", tdy || qzH ? '<h2 class="h3sec">Aujourd\'hui</h2>' + qzH + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
       B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
       var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
       if (hidH.indexOf("u:today") >= 0) s = s.replace("<!--TODAY-->", ""); // 4.116 : section retirée en mode édition
@@ -19682,6 +19682,56 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cqShort(n) { var p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0].charAt(0).toUpperCase() + ". " + p.slice(1).join(" ") : p[0] || "Lui"; }
   function cqLearnt() { var o = {}; cqState().log.forEach(function (x) { o[x.id] = 1; }); return Object.keys(o).length; } // une règle lue compte, même après une erreur
   var CQ_VIG = '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect x="6" y="6" width="108" height="108" rx="16" style="fill:var(--chip)"/><g fill="none" class="cq-ln" stroke-width="2.4"><rect x="24" y="16" width="72" height="88"/><line x1="18" y1="60" x2="102" y2="60" stroke-width="3.4"/><line x1="60" y1="32" x2="60" y2="88"/><line x1="24" y1="32" x2="96" y2="32"/><line x1="24" y1="88" x2="96" y2="88"/></g><path d="M74 98 Q 64 70 56 40" fill="none" class="cq-hl" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="38" r="5.5" class="cq-hlf"/></svg>';
+  // 4.160.0 (Yann, 15/12/2026, maquette quiz-carte-v3 validée : « parfaiiiiit ») : LE QUIZ DU JOUR. Une question par jour, au niveau choisi
+  // (Facile / Costaud / Expert), réponses en 3 pastilles sur l'accueil, puis la bonne réponse et SA SOURCE (règle de Yann : jamais une question
+  // dont la réponse n'est pas écrite telle quelle dans une source officielle : règles ITF 2026, appliquées par la FFT, ou palmarès officiel de Roland-Garros).
+  // Familles validées : Règles et Histoire (« ce qui est public est public » : vrais champions permis ici). Série douce : 1 jour sauté par semaine ne la casse pas.
+  // Les questions sont dans quiz.js (générées, chacune avec sa source) ; « Ton classement » (validée le 15/12, 10 h 28) prend ton échelon.
+  var QZ_LV = ["", "Facile", "Costaud", "Expert"];
+  function qzMe() { var i = -1; try { i = curIdx(); } catch (e) {} return i >= 0 && i <= 19 ? { V: E.label(i + 1), C: E.label(i), V1: E.label(i + 2) } : null; }
+  function qzAll() { var L = (window.QUIZ && QUIZ.Q) || [], me = qzMe(); return me ? L : L.filter(function (x) { return !x.me; }); }
+  function qzTxt(t) { var me = qzMe(); return !me ? t : String(t).replace(/\{V1\}/g, me.V1).replace(/\{V\}/g, me.V).replace(/\{C\}/g, me.C); }
+  function qzState() { var q = S.qz || (S.qz = {}); q.log = q.log || {}; return q; }
+  function qzHash(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h; }
+  function qzToday() {
+    var Q = qzState(), td = E.iso(today());
+    if (!Q.lv || !qzAll().length) return null;
+    if (Q.td && Q.td.d === td && qzAll().some(function (x) { return x.id === Q.td.id; }) && (Q.log[td] || qzAll().filter(function (x) { return x.id === Q.td.id; })[0].l === Q.lv)) return Q.td;
+    var seen = {}; Object.keys(Q.log).forEach(function (d) { seen[Q.log[d].id] = 1; });
+    var L = qzAll().filter(function (x) { return x.l === Q.lv; }), fresh = L.filter(function (x) { return !seen[x.id]; }), pool = fresh.length ? fresh : L;
+    Q.td = { d: td, id: pool[qzHash(td) % pool.length].id }; save(); return Q.td;
+  }
+  function qzOrder(x, d) { var o = [0, 1, 2], k = qzHash(x.id + d); for (var i = 2; i > 0; i--) { var j = k % (i + 1); k = Math.floor(k / 3) + 11; var t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
+  // série douce : jours d'affilée avec une réponse (bonne ou pas) ; un jour sauté par tranche de 7 ne la casse pas
+  function qzStreak() {
+    var Q = qzState(), d = today(), n = 0, miss = 0, k = 0;
+    if (!Q.log[E.iso(d)]) d = new Date(d.getTime() - 864e5);
+    for (var i = 0; i < 400; i++) {
+      var iso = E.iso(new Date(d.getTime() - i * 864e5));
+      if (Q.log[iso]) { n++; k++; if (k >= 7) { k = 0; miss = 0; } }
+      else { miss++; if (miss > 1 || !n) break; }
+    }
+    return n;
+  }
+  function qzHomeHtml() {
+    var Q = qzState(), td = E.iso(today()), ill = '<span class="qz-ill" aria-hidden="true">' + QZ_ILL + "</span>";
+    if (!Q.lv || Q.ask) {
+      return '<div class="card qz">' + '<div class="qz-top">' + ill + '<div class="grow"><span class="qz-eb">' + (Q.lv ? "Quiz du jour · ton niveau" : "Nouveau · Quiz du jour") + '</span><b class="qz-q">Une question par jour. Tu pars sur quel niveau&nbsp;?</b></div></div>' +
+        '<div class="qz-ch">' + [1, 2, 3].map(function (l) { return '<button data-a="qzLvl" data-v="' + l + '"' + (Q.lv === l ? ' class="on"' : "") + ">" + QZ_LV[l] + "</button>"; }).join("") + "</div>" +
+        '<p class="qz-ans">Règles, histoire du jeu, grands champions. Tu changes de niveau quand tu veux en touchant « Quiz du jour ».</p></div>';
+    }
+    var qt = qzToday(); if (!qt) return ""; var x = qzAll().filter(function (z) { return z.id === qt.id; })[0], A = Q.log[td], st = qzStreak();
+    var o = qzOrder(x, td), src = QUIZ.SRC[x.s];
+    var ch = o.map(function (i) {
+      var cl = A ? (i === 0 ? "ok" : i === A.p ? "ko" : "off") : "";
+      return '<button data-a="qzPick" data-v="' + i + '"' + (cl ? ' class="' + cl + '"' : "") + (A ? " disabled" : "") + ">" + (A && i === 0 ? "✓ " : "") + esc(qzTxt(x.a[i])) + "</button>";
+    }).join("");
+    return '<div class="card qz">' + '<div class="qz-top">' + ill + '<div class="grow"><button class="qz-eb" data-a="qzAsk" aria-label="Changer le niveau du quiz">Quiz · ' + esc(x.f) + " · " + QZ_LV[Q.lv] +
+      (st >= 2 ? '<span class="qz-ser">🔥 ' + st + "</span>" : "") + '</button><b class="qz-q">' + esc(qzTxt(x.q)) + "</b></div></div>" +
+      '<div class="qz-ch' + (o.some(function (i) { return qzTxt(x.a[i]).length > 11; }) ? " lg" : "") + '">' + ch + "</div>" +
+      (A ? '<p class="qz-ans">' + (A.p === 0 ? "" : "Raté, ce sera pour demain. ") + esc(qzTxt(x.w)) + ' <button class="qz-src" data-a="qzSrc" data-v="' + x.s + '">Source : ' + esc(src.t + (x.r ? ", " + x.r : "")) + "</button></p>" : "") + "</div>";
+  }
+  var QZ_ILL = '<svg viewBox="0 0 74 74" aria-hidden="true" focusable="false"><defs><linearGradient id="qzcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2693D"/><stop offset="1" stop-color="#B04A22"/></linearGradient></defs><rect width="74" height="74" fill="url(#qzcl)"/><g stroke="#fff" stroke-opacity=".8" stroke-width="1.6" fill="none"><path d="M10 14h54v46H10z"/><path d="M20 14v46M54 14v46"/><path d="M20 25.5h34M20 48.5h34M37 25.5v23"/></g><path d="M10 37h54" stroke="#fff" stroke-width="2.4"/><circle cx="49" cy="28" r="10.5" fill="#D4E64A"/><path d="M41 23c4 2 4 8 0 11M57 22c-4 3-4 9 0 12" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" fill="none"/><text x="49" y="32.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1d2405">?</text></svg>';
   function cqHomeHtml() {
     var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done && dGap(A.day) === 0 && plans().some(function (x) { return dGap(x.day) === 0 && x.name && nameKey(x.name) === A.k; })) return ""; /* 4.118 : le jour J, ton plan est dans la carte du jour de match (une seule fois Ace) */ if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
     var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
@@ -25243,7 +25293,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1, rdv: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons" || k === "rdv") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent. 4.123.0 (Yann, 8/12) : les rappels d'un match programmé continuent, même en pause : s'il est prévu, il se joue */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastAceRemKey = ""; lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
+  function npApply() { lastAceRemKey = ""; lastQzKey = ""; lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
   // 4.155.0 (Yann, 13/12 : match décalé la veille, rappel parti quand même à l'ancienne heure) : le rappel suit le match.
   // Il est refait à chaque rendu à partir des matchs à venir (coUpMatches : tableau, poule, matchs prévus) : date ou heure
@@ -25360,9 +25410,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
     S.rdv = S.rdv || {}; S.rdv.pl = list.map(function (n) { return { id: n.id, at: n.schedule.at.getTime() }; });
-    if (key === lastRdvKey) return; lastRdvKey = key;
-    nqSet(RDV_IDS.map(function (i) { return { id: i }; }), list);
+    if (key !== lastRdvKey) { lastRdvKey = key; nqSet(RDV_IDS.map(function (i) { return { id: i }; }), list); }
+    // 4.160.0 (Yann, 15/12/2026) : le quiz du jour a SA notification, à un autre moment que le coup du jour (pour revenir une 2e fois dans la journée),
+    // seulement s'il n'est pas encore répondu ce jour-là ; pas un jour de match, pas si les rendez-vous sont ignorés (comme ceux d'Ace).
+    var qn = [];
+    try {
+      var QZs = qzState();
+      if (on && QZs.lv && ((S.rdv || {}).ign || 0) < 3) {
+        var hm = rdvHm(), qm = hm != null && hm >= 15 * 60 ? 12 * 60 + 30 : 18 * 60 + 30, now2 = new Date(), tdq = E.iso(today()), qt0 = qzToday(), x0 = qt0 && qzAll().filter(function (z) { return z.id === qt0.id; })[0];
+        for (var k = 0; k < 7; k++) {
+          var d = new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + k, Math.floor(qm / 60), qm % 60), di = E.iso(d);
+          if (d <= now2 || QZs.log[di] || sjMatchDay(di)) continue;
+          qn.push({ id: 2610 + k, title: "Le quiz du jour", body: di === tdq && x0 ? qzTxt(x0.q) + " 10 secondes." : "Ta question du jour t'attend. 10 secondes.", schedule: { at: d }, extra: { url: "montee://open/accueil" } });
+        }
+      }
+    } catch (e) {}
+    var qk = JSON.stringify(qn.map(function (n) { return [n.id, n.body, n.schedule.at.getTime()]; }));
+    if (qk !== lastQzKey) { lastQzKey = qk; nqSet(QZ_IDS.map(function (i) { return { id: i }; }), qn); }
   }
+  var QZ_IDS = [2610, 2611, 2612, 2613, 2614, 2615, 2616], lastQzKey = "";
   // Notifications programmées autour de la sortie : le jour J (8 h 30), la veille (18 h) si ça bouge,
   // et un rappel une dizaine de jours avant quand une seule victoire suffit (monter ou se maintenir).
   function scheduleReleaseNotif() {
@@ -28239,6 +28305,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("Séance copiée : colle-la où tu veux."); }, function () { sharePlain(t); });
       else sharePlain(t);
     },
+    // 4.160.0 : le quiz du jour
+    qzLvl: function (el) { var Q = qzState(), l = +el.dataset.v; haptic("light"); if (Q.lv !== l && !Q.log[E.iso(today())]) Q.td = null; Q.lv = l; Q.ask = 0; save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
+    qzAsk: function () { qzState().ask = 1; render(); },
+    qzPick: function (el) { var Q = qzState(), td = E.iso(today()), qt = qzToday(); if (!qt || Q.log[td]) return; var p = +el.dataset.v; Q.log[td] = { id: qt.id, p: p }; haptic(p === 0 ? "success" : "light"); save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
+    qzSrc: function (el) { var x = window.QUIZ && QUIZ.SRC[el.dataset.v]; if (x) window.open(x.u, "_system"); },
     sjHide: function () { S.sjHide = E.iso(today()); save(); toast("D'accord, pas de séance aujourd'hui."); go(""); },
     sjQuit: function () { UI.sjStopAsk = false; mmWake(false); back(); }, // 3.62 : on quitte l'écran, la séance continue (pastille pour y revenir)
     trWorkEdit: function (el) { UI.twEdit = el.dataset.v; render(); },
