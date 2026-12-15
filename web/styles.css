@@ -6705,10 +6705,6 @@ span.wk-r > svg { display: none; }
 .fd-scr { padding-bottom: calc(96px + var(--kbh, 0px)); }
 .fd-scr .fd-top { position: fixed; left: 0; right: 0; bottom: calc(var(--kbh, 0px) + max(10px, var(--sab, 0px))); z-index: 40; margin: 0; padding: 8px 16px; background: none; }
 .fd-scr .fd-top::before { content: ""; position: absolute; inset: -18px 0 calc(-1 * max(10px, var(--sab, 0px))) 0; z-index: -1; background: linear-gradient(to bottom, transparent, var(--bg) 42%); pointer-events: none; }
-.fd-scr .fd-q4 { grid-template-columns: repeat(3, 1fr); }
-.fd-scr .fd-qk { flex-direction: column; justify-content: center; gap: 7px; padding: 13px 6px 11px; font-size: 13.5px; text-align: center; }
-.fd-scr .fd-qk svg { width: 22px; height: 22px; }
-.fd-scr .fd-qk span { max-width: 100%; }
 .fd-sy { display: flex; font-size: 13px; font-weight: 600; letter-spacing: 0; }
 :root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
 @keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
