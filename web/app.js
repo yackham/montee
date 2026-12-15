@@ -12076,29 +12076,65 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function recYear() { var t = today(); return t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(); }
   function recOn() { var t = E.iso(today()).slice(5); return t >= REC_FROM || t <= REC_TO; }
   function recPages(P) {
+    // 4.161.0 (Yann, 15/12 midi : « ça manque de graphiques, de trucs WAOH, d'occupation de l'espace ») : chaque page tient autour d'un grand graphique.
     var L = [], c = ctx(), cur = c.cur < 0 ? 0 : c.cur, n = P.ms.length, wins = P.ms.filter(function (m) { return m.result === "V"; });
     var MI = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], mo = MI.map(function () { return [0, 0]; });
     P.ms.forEach(function (m) { var d = E.parseDate(m.date); mo[d.getMonth()][m.result === "V" ? 0 : 1]++; });
     var mx = Math.max.apply(null, mo.map(function (x) { return x[0] + x[1]; }).concat([1]));
-    var bars = '<div class="rc-mo" aria-hidden="true">' + mo.map(function (x, i) { return '<span style="--d:' + (0.35 + i * 0.06).toFixed(2) + 's"><i class="d" style="height:' + Math.round(x[1] / mx * 56) + 'px"></i><i class="v" style="height:' + Math.round(x[0] / mx * 56) + 'px"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
-    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", x: bars, l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: (n ? Math.round(P.v / n * 100) : 0) + " % de matchs gagnés, en simple",
+    var pct = n ? Math.round(P.v / n * 100) : 0;
+    var chart = '<div class="rc-g rc-chart" aria-hidden="true">' + mo.map(function (x, i) { var t = x[0] + x[1];
+      return '<span style="--d:' + (0.35 + i * 0.07).toFixed(2) + 's"><em>' + (t || "") + '</em><i class="d" style="height:' + (x[1] / mx * 82).toFixed(1) + '%"></i><i class="v" style="height:' + (x[0] / mx * 82).toFixed(1) + '%"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
+    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", side: rcRing(pct, pct + " %", "gagnés"), g: chart,
+      l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: "en simple, du 1er janvier au 31 décembre",
       md: "joie", ace: P.v > P.d ? "Une belle année. Je garde chaque match pour préparer la suivante." : "Chaque match t'a appris quelque chose. Je garde tout pour la suite." });
     var bm = wins.filter(function (m) { return E.idx(m.oppRank) === P.best; }).pop();
-    if (bm) L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""), l2: bm.score || "", sets: 1,
-      md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." });
+    if (bm) { var sets = setsTb(bm.score);
+      L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, g: '<div class="rc-g rc-court">' + RC_COURT + "</div>" + (sets.length ? '<div class="rc-sb">' + sbHtml(bm, sets, true) + "</div>" : ""),
+        l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""),
+        md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." }); }
     var top = -1; mo.forEach(function (x, i) { if (x[0] && (top < 0 || x[0] > mo[top][0] || (x[0] === mo[top][0] && x[1] < mo[top][1]))) top = i; });
-    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ton meilleur mois de " + P.year,
+    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, let: 1, g: rcCurve(mo.map(function (x) { return x[0]; }), top, MI),
+      l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ta courbe de victoires, mois par mois",
       md: "joie", ace: "C'est là que tout s'est mis en place. On cherche à le refaire." });
-    var w3 = wins.filter(function (m) { return setsTb(m.score).length >= 3; }).length;
-    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné", l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre", balls: Math.min(w3, 12),
+    var m3 = P.ms.filter(function (m) { return setsTb(m.score).length >= 3; }), w3 = m3.filter(function (m) { return m.result === "V"; }).length;
+    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné",
+      g: '<div class="rc-g rc-mid">' + rcRing(Math.round(w3 / m3.length * 100), w3 + "/" + m3.length, "en 3 sets", 1) + '<div class="rc-balls" aria-hidden="true">' + m3.map(function (m, j) { return '<i class="' + (m.result === "V" ? "w" : "") + '" style="--d:' + (1.2 + j * 0.12).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
+      l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre",
       md: "fier", ace: "Ton mental est une arme. On s'en sert l'an prochain." });
-    else if (P.streak >= 2) L.push({ k: "serie", eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite", l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille",
-      md: "fier", ace: "La régularité, c'est ce qui fait monter." });
+    else if (P.streak >= 2) L.push({ k: "serie", eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite",
+      g: '<div class="rc-g rc-mid"><div class="rc-balls big" aria-hidden="true">' + Array.apply(null, Array(Math.min(P.streak, 12))).map(function (_, j) { return '<i class="w" style="--d:' + (0.8 + j * 0.15).toFixed(2) + 's"></i>'; }).join("") + "</div></div>",
+      l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille", md: "fier", ace: "La régularité, c'est ce qui fait monter." });
     var cp = null; try { cp = capData(c); } catch (e) {}
-    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
+    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, from: lab(cur), g: rcLadder(cur, cp.tgt),
+      l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
       md: "joie", ace: "Je te montre les victoires qu'il te faut, match par match.", go: "objectif" });
-    else L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
+    else L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, g: rcLadder(cur, cur), l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
     return L;
+  }
+  // Anneau (même dessin que les anneaux de l'accueil) : p = %, a = texte au centre, b = légende
+  function rcRing(p, a, b, big) {
+    var r = 42, C = 2 * Math.PI * r;
+    return '<div class="rc-ring' + (big ? " big" : "") + '" style="--c:' + C.toFixed(1) + ";--o:" + (C * (1 - p / 100)).toFixed(1) + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" class="bg"/><circle cx="50" cy="50" r="' + r + '" class="fg"/></svg><span><b>' + esc(a) + "</b><small>" + esc(b) + "</small></span></div>";
+  }
+  var RC_COURT = '<svg viewBox="0 0 120 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="ln"><rect x="10" y="10" width="100" height="180" rx="1"/><path d="M22 10V190M98 10V190M22 55H98M22 145H98M60 55V145"/><path class="net" d="M4 100H116"/></g>' +
+    '<path class="tr" d="M30 175 Q 70 100 92 40"/><circle class="bl" r="4.5"><animateMotion dur="1.4s" begin="0.6s" fill="freeze" path="M30 175 Q 70 100 92 40"/></circle></svg>';
+  function rcCurve(v, top, MI) {
+    var mx = Math.max.apply(null, v.concat([1])), W = 300, H = 150, X = function (i) { return 8 + i * (W - 16) / 11; }, Y = function (x) { return H - 12 - x / mx * (H - 34); };
+    var d = "M" + X(0) + " " + Y(v[0]);
+    for (var i = 0; i < 11; i++) { var x0 = X(i), x1 = X(i + 1), cx = (x0 + x1) / 2; d += " C" + cx + " " + Y(v[i]) + " " + cx + " " + Y(v[i + 1]) + " " + x1 + " " + Y(v[i + 1]); }
+    return '<div class="rc-g rc-curve" aria-hidden="true"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none"><defs><linearGradient id="rcGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--chart-v)" stop-opacity=".45"/><stop offset="1" stop-color="var(--chart-v)" stop-opacity="0"/></linearGradient></defs>' +
+      '<path class="ar" d="' + d + " L" + X(11) + " " + H + " L" + X(0) + " " + H + 'Z" fill="url(#rcGr)"/><path class="cv" pathLength="1" d="' + d + '"/></svg>' +
+      '<span class="pk" style="left:' + (X(top) / W * 100).toFixed(1) + "%;top:" + (Y(v[top]) / H * 100).toFixed(1) + '%"><b>' + v[top] + " V</b></span>" +
+      '<div class="mo">' + MI.map(function (m, i) { return '<b class="' + (i === top ? "on" : "") + '">' + m + "</b>"; }).join("") + "</div></div>";
+  }
+  function rcLadder(cur, tgt) {
+    var lo = Math.max(0, cur - 1), hi = Math.min(E.MAX_CALC, Math.max(tgt, cur) + 1); while (hi - lo < 3 && lo > 0) lo--;
+    var st = []; for (var k = lo; k <= hi; k++) st.push(k);
+    var n = st.length, ci = st.indexOf(cur), ti = st.indexOf(tgt), h = function (j) { return 28 + j * (60 / Math.max(1, n - 1)); };
+    var cx = function (j) { return ((j + 0.5) / n * 100).toFixed(1) + "%"; };
+    return '<div class="rc-g rc-lad" aria-hidden="true" style="--x0:' + cx(ci) + ";--y0:" + h(ci).toFixed(1) + "%;--x1:" + cx(ti) + ";--y1:" + h(ti).toFixed(1) + '%">' + st.map(function (k, j) {
+      return '<span class="' + (j === ti && ti !== ci ? "tg" : j === ci ? "me" : "") + '" style="height:' + h(j).toFixed(1) + "%;--d:" + (0.3 + j * 0.12).toFixed(2) + 's"><b>' + esc(lab(k)) + "</b>" + (j === ci ? "<small>" + (ti !== ci ? "aujourd'hui" : "toi") + "</small>" : j === ti ? "<small>objectif</small>" : "") + "</span>"; }).join("") +
+      '<i class="rc-jb' + (ti !== ci ? " jump" : "") + '"></i></div>';
   }
   function recHomeHtml(c) {
     if (!recOn() || UI.kid) return "";
@@ -12141,9 +12177,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j < i ? "on" : j === i ? (i < N - 1 ? "run" : "on") : "") + '"></i>'; }).join("");
     var s = '<div class="screen rc" data-k="' + pg.k + '"><div class="rc-bars">' + bars + '</div><div class="rc-top"><b>Montée</b><button class="iconbtn" data-a="rcClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       '<div class="card rc-main"><span class="eyebrow">' + esc(pg.eb) + "</span>" +
-      '<div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + (pg.x || "") +
-      (pg.balls ? '<div class="rc-balls" aria-hidden="true">' + Array.apply(null, Array(pg.balls)).map(function (_, j) { return '<i style="--d:' + (0.9 + j * 0.12).toFixed(2) + 's"></i>'; }).join("") + "</div>" : "") +
-      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + (pg.sets ? pg.l2.split(" ").map(function (t, j) { return '<span class="rc-set" style="--d:' + (1.2 + j * 0.35).toFixed(2) + 's">' + esc(t) + "</span>"; }).join(" ") : esc(pg.l2)) + "</div>" : "") + "</div>" +
+      '<div class="rc-row"><div><div class="rc-big' + (pg.sm ? " sm" : "") + (pg.from ? " rc-from" : "") + '">' + rcBig(pg) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + "</div>" + (pg.side || "") + "</div>" +
+      (pg.g || "") +
+      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
       '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
       '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
     if (i === 0) s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : "") + "</div>";
