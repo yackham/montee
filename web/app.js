@@ -8350,8 +8350,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Face-à-face : n'importe quel joueur Ten'Up ----------
   // 3.40 : un seul écran par adversaire. Ten'Up le connaît (identifiant) → son face-à-face ; sinon ton historique avec lui
-  function advPath(key) {
-    var x = NATIVE ? oppIndex().filter(function (o) { return o.key === key && o.oid; })[0] : null;
+  function advPath(key, idx) { // 4.164 : idx = index déjà lu (la recherche en affiche 10 d'un coup : avant, 10 relectures de tous les matchs)
+    var x = NATIVE ? (idx || oppIndex()).filter(function (o) { return o.key === key && o.oid; })[0] : null;
     return x ? "joueur/" + encodeURIComponent(x.oid) : "adversaire/" + encodeURIComponent(key);
   }
   function oppIndex() {
@@ -27587,15 +27587,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function fdEmpty() {
     var s = "", R = (S.fdRec || []).slice(0, 5);
-    if (R.length) s += '<h2>Récents</h2><div class="list">' + R.map(function (r) { return fdRow(r.h, esc(r.h === "#/saison" ? "Mon agenda" : r.t), r.s ? esc(r.s) : "", "", fdIc(r.h)); }).join("") + "</div>";
-    var P = (UI.fdIdx || oppIndex()).slice().sort(function (a, b) { return (b.v + b.d) - (a.v + a.d) || (b.last > a.last ? 1 : -1); }).slice(0, 5);
-    if (P.length) s += '<h2>Tes adversaires<span class="small">les plus joués</span></h2><div class="list">' + P.map(function (o) {
-      var n = o.v + o.d;
-      return fdRow("#/" + advPath(o.key), esc(nameCase(o.name)), (o.rank ? '<span class="rk-tag">' + esc(o.rank) + "</span> · " : "") + n + " match" + (n > 1 ? "s" : "") + " · " + o.v + " V – " + o.d + " D", "Sa fiche");
-    }).join("") + "</div>";
+    var IX = UI.fdIdx || oppIndex(), byH = {};
+    IX.forEach(function (o) { byH["#/" + advPath(o.key, IX)] = o; });
+    // Un joueur récent : la même ligne que « Tes adversaires » (balle + classement du jour), avec son icône
+    if (R.length) s += '<h2>Récents</h2><div class="list">' + R.map(function (r) { var o = byH[r.h]; return o ? fdOppRow(o, "", fdIc(r.h)) : fdRow(r.h, esc(r.h === "#/saison" ? "Mon agenda" : r.t), r.s ? esc(r.s) : "", "", fdIc(r.h)); }).join("") + "</div>";
+    var P = IX.slice().sort(function (a, b) { return (b.v + b.d) - (a.v + a.d) || (b.last > a.last ? 1 : -1); }).slice(0, 5);
+    if (P.length) s += '<h2>Tes adversaires<span class="small">les plus joués</span></h2><div class="list">' + P.map(function (o) { return fdOppRow(o, ""); }).join("") + "</div>";
     var Q = fdQk(), sy = syMini(false);
     s = '<h2>Accès rapides' + (sy ? '<span class="fd-sy">' + sy + "</span>" : "") + '</h2><div class="fd-q4">' + Q.map(function (x) { return '<a class="fd-qk" href="' + x[0] + '" data-fdt="' + esc(x[2]) + '"'+ ">" + x[1] + "<span>" + x[2] + "</span></a>"; }).join("") + "</div>" + s;
     return s;
+  }
+  // Une ligne joueur de la recherche (récents, tes adversaires, résultats) : un seul rendu
+  function fdOppRow(o, vs, ic) {
+    var n = o.v + o.d;
+    return fdRow("#/" + advPath(o.key, UI.fdIdx), esc(nameCase(o.name)), (o.rank ? '<span class="rk-tag">' + esc(o.rank) + "</span> · " : "") + n + " match" + (n > 1 ? "s" : "") + vs + " · " + o.v + " V – " + o.d + " D", "Sa fiche", ic);
   }
   function fdRemember(a) {
     var h = a.getAttribute("href"), t = a.getAttribute("data-fdt"), te = a.querySelector(".t"), se = a.querySelector(".s"); if (t === "1") t = te ? te.textContent : ""; if (!h || !t) return;
@@ -27608,10 +27613,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var ws = q.split(" ");
     var P = k.length >= 2 ? (UI.fdIdx || oppIndex()).filter(function (o) { var nk = nameKey(o.name); return ws.every(function (w) { return nk.indexOf(nameKey(w)) >= 0; }); }).slice(0, 5) : [];
     if (P.length) {
-      s += '<h2>Joueurs</h2><div class="list">' + P.map(function (o) {
-        var n = o.v + o.d;
-        return fdRow("#/" + advPath(o.key), esc(nameCase(o.name)), (o.rank ? '<span class="rk-tag">' + esc(o.rank) + "</span> · " : "") + n + " match" + (n > 1 ? "s" : "") + " contre toi · " + o.v + " V – " + o.d + " D", "Sa fiche");
-      }).join("") + "</div>";
+      s += '<h2>Joueurs</h2><div class="list">' + P.map(function (o) { return fdOppRow(o, " contre toi"); }).join("") + "</div>";
       var keys = P.map(function (o) { return o.key; }), M = knownMatches(false).filter(function (m) { return m.opp && keys.indexOf(nameKey(m.opp)) >= 0; }).sort(function (a, b) { return (b.date || "") < (a.date || "") ? -1 : 1; });
       if (M.length) {
         var v = M.filter(function (m) { return m.result === "V"; }).length, d = M.filter(function (m) { return m.result === "D"; }).length;
