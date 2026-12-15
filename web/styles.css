@@ -359,8 +359,8 @@ input[role=switch]:checked::after { transform: translateX(20px); }
 .ms-pre { margin: 2px 4px 0; color: var(--muted); }
 .ms-next { width: 100%; margin-top: 6px; }
 .ms-n { font-size: 13px; font-weight: 700; color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .ms-h, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .ms-n { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .ms-n { background: color-mix(in srgb, #000 16%, transparent); padding: 1px 8px; border-radius: 999px; } /* pastille douce : le blanc seul tombe à 4.49 sur l'argile clair */ /* en-tête d'étape sur le fond Terre/Dur, comme le titre */
+
+ /* pastille douce : le blanc seul tombe à 4.49 sur l'argile clair */ /* en-tête d'étape sur le fond Terre/Dur, comme le titre */
 .seg.pz-seg button { font-size: 14px; padding: 0 2px; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .band { border-radius: 22px; overflow: hidden; height: 84px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
 .band .ill { height: 100%; }
@@ -927,28 +927,16 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .me-card .me-av > span { color: color-mix(in srgb, var(--hl) 65%, var(--hero-ink)); }
 
 /* ===== Thèmes 3.14 : Lin uni, Nuit en dégradé, Terre battue (ocre), Dur (bleu sous les projecteurs), Gazon (tondu) ===== */
-:root:not([data-theme="nuit"]) body.glow::before { display: none; }  /* le dégradé d'en-tête reste la signature de Nuit */
-/* Pages à fond coloré : le texte posé directement sur le fond devient clair, les cartes restent blanches */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen { color: var(--ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .topbar, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > h1, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .lead { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > h2, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .stack > h2, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .small:not(.btn), :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .muted, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > p, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .stack > .small:not(.btn), :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sb-hint, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .small, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sec-head, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sec-head * { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .iconbtn, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar button.back { background: color-mix(in srgb, #fff 18%, transparent); color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) body.glow::before { display: none; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .card { box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 12px 28px -18px rgba(0,0,0,.45); }
+:root:not([data-theme="nuit"]) body.glow::before { display: none; }  
 
-/* ---- Terre battue : fond d'argile texturé, vert profond ---- */
-:root[data-theme="terre"] {
-  --page-ink: #FFFFFF; --page-muted: #FFF1E4;
-  --bg: #FAF3EC; --card: #FFFFFF; --ink: #2A140A; --muted: #7A5644; --line: #F1E3D7; --chip: #F7EDE4;
-  --hero-bg: #FFF4E8; --hero-ink: #2A140A; --hero-line: #0B4D35; --hero-bar: #0B4D35;
-  --balle: #0B4D35; --jaune: #0B4D35; --balle-soft: #E3EEE7; --on-balle: #FFFFFF; --on-jaune: #FFFFFF; --hl: #DDE84A;
-  --gazon: #0B5B3E; --gazon-dark: #08402C; --menthe: #E2EFE7; --chart-v: #17734E;
-  --terre: #B8461F; --terre-dark: #8A3013; --terre-soft: #F8DCCD; --chart-d: #D9733A;
-  --solid: #0B4D35; --on-solid: #FFFFFF; --panel: #0B4D35; --on-panel: #FFFFFF; --sub: #B9D3C6;
-  --tag-ink: #5A3A2A; --seg: #F3E6DA; --knob: #DCC4B1; --field: #FAF4EE;
-}
-:root[data-theme="terre"] { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .15  0 0 0 0 .05  0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93  0 0 0 0 .6  0 0 0 0 .4  0 0 0 2.2 -1.05'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .07' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .84  0 0 0 0 .7  0 0 0 2 -1.05'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .88  0 0 0 0 .76  0 0 0 3 -1.9'/%3E%3C/filter%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .1  0 0 0 0 .03  0 0 0 3 -1.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23m%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23l%29' opacity='.42'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23s%29' opacity='.22'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23k%29' opacity='.35'/%3E%3C/svg%3E") 0 0 / 360px 360px, radial-gradient(130% 55% at 30% 0%, #BC5E30 0%, transparent 75%), #AE522A; }
-:root[data-theme="terre"] body { background: transparent; }
+
+
+
+
+
+
+
+
 
 /* ---- Dur : bleu court sous les projecteurs, jaune balle ---- */
 :root[data-theme="dur"] {
@@ -983,11 +971,11 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 :root[data-theme="gazon"] body { background: transparent; }
 :root[data-theme="gazon"] .card { box-shadow: 0 0 0 1px #E1E9D8; }
 
-:root[data-theme="terre"] { --page-end: #AE522A; } :root[data-theme="dur"] { --page-end: #17325C; }
-:root[data-theme="terre"] .tabbar, :root[data-theme="dur"] .tabbar { background: linear-gradient(to top, var(--page-end) 55%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .linkbtn, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .stack > .linkbtn { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .card.gf.soft { background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: none; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .savebar { background: color-mix(in srgb, var(--page-end) 92%, transparent); box-shadow: none; }
+ :root[data-theme="dur"] { --page-end: #17325C; }
+
+
+
+
 /* Dur : les boutons posés sur le fond bleu passent en jaune balle pour ne pas s'y fondre */
 :root[data-theme="dur"] .screen > .btn.primary, :root[data-theme="dur"] .savebar .btn.primary { background: var(--balle); color: var(--on-balle); }
 :root[data-theme="gazon"] .av-me { background: var(--balle); color: var(--on-balle); border-color: var(--balle); }
@@ -1038,24 +1026,16 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .me-to.montee { color: var(--gazon); } .me-to.descente { color: var(--terre); }
 .me-st { white-space: nowrap; }
 .me-now { gap: 6px; } .me-to { font-size: 22px; } .me-to i { font-size: 18px; } .me-card .me-st, .me-card .me-best { padding: 0 10px; } .me-card .me-rk2 { column-gap: 10px; }
-/* Fiche de match : plus de filets entre les lignes, juste de l'air et un libellé discret */
 
-/* En-tête de la fiche joueur posé sur le fond (Terre, Dur) */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-head { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-head .small { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-head .pl-n { color: var(--page-ink); }
-/* Teinte douce des cartes « plan de jeu » / l'enjeu : dans la famille du thème */
-:root[data-theme="terre"] { --balle-soft: #FBE9DA; }
+
+
+
 :root[data-theme="dur"] { --balle-soft: #E4EEFA; }
 :root[data-theme="gazon"] { --balle-soft: #E7F1DE; }
-/* Barre de notification : le haut de page démarre en aplat de la couleur de la barre, la texture arrive en fondu */
-:root[data-theme="terre"] { background: linear-gradient(180deg, #B5582D 0, #B5582D 24px, rgba(181,88,45,0) 120px), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .15  0 0 0 0 .05  0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93  0 0 0 0 .6  0 0 0 0 .4  0 0 0 2.2 -1.05'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .07' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .84  0 0 0 0 .7  0 0 0 2 -1.05'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .88  0 0 0 0 .76  0 0 0 3 -1.9'/%3E%3C/filter%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .1  0 0 0 0 .03  0 0 0 3 -1.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23m%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23l%29' opacity='.42'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23s%29' opacity='.22'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23k%29' opacity='.35'/%3E%3C/svg%3E") 0 0 / 360px 360px, radial-gradient(130% 55% at 30% 0%, #BC5E30 0%, transparent 75%), #AE522A; }
+
 :root[data-theme="dur"] { background: linear-gradient(180deg, #2F5584 0, #2F5584 24px, rgba(47,85,132,0) 140px), radial-gradient(60% 30% at 20% 6%, rgba(255,255,255,.12), transparent 70%), radial-gradient(60% 30% at 85% 6%, rgba(255,255,255,.09), transparent 70%), linear-gradient(180deg, #2F5584 0, #234A7A 380px, #17325C 900px), #17325C; }
 :root[data-theme="gazon"] { background: linear-gradient(180deg, #EFF4E8 0, #EFF4E8 22px, rgba(239,244,232,0) 110px), linear-gradient(180deg, transparent 0, #EFF4E8 340px), repeating-linear-gradient(90deg, #D9E8CB 0 52px, #E6F0DB 52px 104px); }
-/* Toi contre lui : score vraiment centré, matchs listés à plat sous un filet (pas de carte dans la carte) */
 
-/* Liens dans le petit texte posé sur le fond coloré */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .small .linkbtn, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > p .linkbtn { color: var(--page-ink); text-decoration: underline; }
 /* Pas de pastel sur les gros pavés : « Ton plan de jeu » prend le style de la carte principale de l'accueil,
    les autres blocs repassent en neutre du thème (la couleur reste sur le titre, pas sur le fond) */
 .card.gplan { background: var(--hero-bg); color: var(--hero-ink); box-shadow: 0 6px 20px rgba(0,0,0,.05); }
@@ -1069,15 +1049,14 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .card.gplan .gp-r > span:last-child { color: color-mix(in srgb, var(--hero-ink) 72%, transparent); }
 .card.gplan .gp-r b { color: var(--hero-ink); }
 :root[data-theme="gazon"] .card.gplan .eyebrow, :root[data-theme="nuit"] .card.gplan .eyebrow { color: var(--hl); }
-/* Match saisi à la main sur fond coloré : carte blanche à contour pointillé (pas de voile translucide) */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .row.manual { background: var(--card) !important; outline-color: color-mix(in srgb, var(--muted) 45%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .row.manual .tag.manual { background: var(--chip); }
+
+
 /* La barre « Enregistrer » passe devant la barre d'onglets quand elle apparaît */
 .savebar { z-index: 40; }
 /* « Ton plan de jeu » : un aplat franc par thème, jamais de pastel */
 :root { --plan-bg: #1F5C3F; --plan-ink: #FFFFFF; --plan-k: #D4E64A; }
 :root[data-theme="nuit"] { --plan-bg: #2A2E1F; --plan-ink: #F2F3F5; --plan-k: var(--act); }
-:root[data-theme="terre"] { --plan-bg: #0B4D35; --plan-ink: #FFFFFF; --plan-k: #F3C9A6; }
+
 :root[data-theme="dur"] { --plan-bg: #E3F25B; --plan-ink: #0E1B30; --plan-k: #17325C; }
 :root[data-theme="gazon"] { --plan-bg: #0F4A28; --plan-ink: #FFFFFF; --plan-k: #CFE3B9; }
 .card.gplan { --hero-bg: var(--plan-bg); --hero-ink: var(--plan-ink); background: var(--plan-bg); color: var(--plan-ink); }
@@ -1088,7 +1067,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .card.gplan .eyebrow, :root[data-theme] .card.gplan .eyebrow { color: var(--gazon); }
 .card.gplan .gp-i { background: var(--chip); color: var(--ink); }
 :root .card.gplan, :root .card.insight, :root .card.defend-al, :root .card.goal-inv { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ring) 60%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--ring) 70%, transparent) !important; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.card.gplan, .card.insight, .card.defend-al, .card.goal-inv) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 85%, transparent), 0 12px 28px -14px rgba(0,0,0,.5) !important; }
+
 :root[data-theme="nuit"] .card.gplan { --ring: var(--gazon); }
 :root[data-theme="gazon"] :is(.card.gplan, .card.insight) { --ring: var(--gazon); }
 :root[data-theme="dur"] :is(.card.gplan, .card.insight, .card.goal-inv) { --ring: var(--balle); }
@@ -1105,7 +1084,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .hc-ill { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 4px; }
 .hc-ill i { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 24px; }
 .hc-ill b { font-size: 20px; color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .hc-ill b { color: var(--page-muted); }
+
 .pt { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .pt .n { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--chip); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
 .pt > span:last-child { font-size: 15px; line-height: 1.4; }
@@ -1436,8 +1415,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 
 /* Accent lisible en premier plan (icônes, cloches) : sur les thèmes clairs à accent jaune balle, on fonce */
 :root { --acc-ink: var(--act); } /* 3.58.1 : un cran plus foncé (4,2 → 5,5 sur fond jaune pâle) */
-:root[data-theme="nuit"] { --acc-ink: color-mix(in srgb, var(--act) 50%, #fff); } /* 4.149 : l'accent en texte, un cran plus clair pour rester lisible */
-:root[data-theme="terre"] { --acc-ink: var(--balle); }
+:root[data-theme="nuit"] { --acc-ink: color-mix(in srgb, var(--act) 50%, #fff); } 
 :root[data-theme="gazon"] { --acc-ink: var(--balle); }
 :root[data-theme="dur"] { --acc-ink: #2F5584; }
 .pl-trail span { background: color-mix(in srgb, var(--acc-ink) 18%, transparent); }
@@ -2483,8 +2461,8 @@ a.mt-done:hover { color: var(--terre); }
 .sheet-grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--chip); margin-top: -8px; }
 /* 3.38 : Courbes — classement réel en plein écran */
 :root { --rr-ink: var(--ink); --rr-mu: var(--muted); --rr-pos: var(--gazon); --rr-neg: var(--terre); --rr-trk: color-mix(in srgb, var(--ink) 10%, transparent); --rr-pill: color-mix(in srgb, var(--ink) 7%, transparent); --rr-dot: var(--card); }
-:is([data-theme="terre"], [data-theme="dur"]) { --rr-ink: var(--page-ink); --rr-mu: var(--page-muted); --rr-trk: rgba(255,255,255,.22); --rr-pill: rgba(255,255,255,.18); --rr-dot: rgba(0,0,0,.25); --rr-pos: #BFF0CF; }
-[data-theme="terre"] { --rr-neg: #FFD4B8; } [data-theme="dur"] { --rr-neg: #FFA585; }
+
+ [data-theme="dur"] { --rr-neg: #FFA585; }
 .rr { --c: var(--rr-pos); position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none; color: var(--rr-ink);
   margin: calc(-20px - var(--sat)) calc(-1 * var(--s4)) -6px; padding: calc(6px + var(--sat)) var(--s4) 10px;
   background: radial-gradient(ellipse 62% 46% at 50% 50%, color-mix(in srgb, var(--c) 30%, transparent), transparent 100%); }
@@ -2509,24 +2487,24 @@ a.rr:hover { color: var(--rr-ink); }
 .rr-lb { font-size: 11px; font-weight: 800; fill: var(--rr-mu); } .rr-lb.me { fill: var(--rr-ink); font-size: 12px; }
 .rr-f { font-size: 13.5px; color: var(--rr-mu); margin-top: -2px; } .rr-f b { color: var(--rr-ink); }
 .cb-h { margin-top: 22px; }
-:is([data-theme="terre"], [data-theme="dur"]) .cb-h { color: var(--page-ink); } :is([data-theme="terre"], [data-theme="dur"]) .cb-h small { color: var(--page-muted); }
+ 
 .cb-perso { align-self: center; margin: 8px 0 4px; }
-:is([data-theme="terre"], [data-theme="dur"]) .cb-perso { color: var(--page-ink); }
+
 /* 3.38 : fiches qui montent du bas — on distingue mieux la fiche du fond dans les thèmes sombres */
 :root[data-theme="nuit"] .sheet-bg, :root[data-theme="nuit"] .overlay { background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 :root[data-theme="nuit"] .sheet { background: linear-gradient(180deg, #2A2C33 0, #1E2025 120px); box-shadow: 0 -1px 0 rgba(255,255,255,.10), 0 -18px 40px rgba(0,0,0,.55); }
 :root[data-theme="nuit"] .sheet .card, :root[data-theme="nuit"] .sheet .kvs, :root[data-theme="nuit"] .sheet .row { background: #30333B; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .sheet-bg, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .overlay { background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
 .sheet { box-shadow: 0 -12px 32px rgba(0,0,0,.18); }
 /* 3.38.2 : contrastes du classement réel */
 :root:not([data-theme]) .rr, [data-theme="gazon"] .rr { background: radial-gradient(ellipse 58% 42% at 50% 50%, color-mix(in srgb, var(--c) 13%, transparent), transparent 100%); }
 :root:not([data-theme]) .rr-p, [data-theme="gazon"] .rr-p { background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.06), inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
 :root:not([data-theme]) .rr-i, [data-theme="gazon"] .rr-i { background: var(--card); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
-[data-theme="terre"] { --rr-pos: #E9F28C; --rr-neg: #FFE2CF; }
+
 [data-theme="dur"] { --rr-pos: #9FF2C0; --rr-neg: #FFB49A; }
-:is([data-theme="terre"], [data-theme="dur"]) .rr { background: radial-gradient(ellipse 58% 42% at 50% 50%, rgba(0,0,0,.16), transparent 100%); }
-:is([data-theme="terre"], [data-theme="dur"]) .rr-seg[filter] { opacity: .35; }
-:is([data-theme="terre"], [data-theme="dur"]) .rr-p { background: rgba(0,0,0,.22); }
+
+
+
 /* 3.39 : carte bilan allégée, fiche « Pourquoi » du classement réel */
 .card.bl2 { gap: 8px; background: radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--gazon) 12%, transparent), transparent 60%), var(--card); }
 .bl2-h { display: flex; justify-content: space-between; align-items: center; }
@@ -2664,7 +2642,7 @@ b .g, .tr-r .g { color: var(--gazon); } b .w, .tr-r .w { color: var(--terre); }
 .gw-b .btn.primary { color: var(--on-gazon, #121212); } .gw.o .gw-b .btn.primary { color: var(--on-terre, #121212); }
 .wf2-y.g { color: var(--on-gazon, #121212); }
 .gw-c.on.f .gw-k { color: var(--on-gazon, #121212); } .gw.o .gw-c.on.f .gw-k { color: var(--on-terre, #121212); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen .cb-a > .small, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen .cb-a > p, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .m-man { color: var(--page-muted); }
+
 /* 3.42.3 : annotations en lecture */
 .ann-sum .kv-r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 0; font-size: 14.5px; } .ann-sum .kv-r span { color: var(--muted); } .ann-sum .kv-r b { text-align: right; }
 .ann-sum .lnk { padding: 0; min-height: 0; font-weight: 700; color: var(--gazon); }
@@ -2736,14 +2714,13 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 /* alignement quand le libellé fait 2 lignes */
 .df-kv { gap: 14px; } .df-kv > span:first-child { flex: 1; min-width: 0; }
 .df-kv .r { flex: none; text-align: right; white-space: nowrap; }
-/* 3.42.3 : Objectif sur fond coloré (Terre, Dur) : dates, trait et état lisibles sur le fond */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tl-w { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tl-i.today .tl-w { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tl-i.today .tl-d { background: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tl::before { background: color-mix(in srgb, var(--page-ink) 45%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .lead .gstate { color: var(--hl); }
 
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .linkbtn { color: var(--page-ink); }
+
+
+
+
+
+
 /* 3.42.4 : contrastes des thèmes Montée+ (Yann) */
 /* Feuilles : Indoor et Nocturne gardent leurs couleurs (plus le gris de Nuit) */
 :root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, var(--bg) 140px); }
@@ -2751,13 +2728,10 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 :root[data-skin="nocturne"] .sheet { --muted: #B0B7DE; } /* 4.49.0 : le gris des lignes (détail d'un mois) reste lisible sur la carte plus claire des feuilles (AA) */
 /* Rétro : le chiffre de l'objectif sur le panneau vert */
 :root[data-skin="retro"] .tl-i.goal .tl-c b, :root[data-skin="retro"] .tl-i.goal .tl-d { color: #F1E7D2; }
-/* Terre / Dur : ce qui est posé directement sur le fond coloré */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .h3sec small, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pj-bar .pj-leg { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pj-bar .pj-leg b,
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .sv-sec,
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .lbl { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen h1 em { color: var(--hl); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .mt-add { color: var(--page-ink); border-color: color-mix(in srgb, var(--page-ink) 55%, transparent); }
+
+
+
+
 .vi-m { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 2px; height: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; } .vi-m:active { opacity: .7; } .vi-m small { text-align: center; }
 /* 3.43 : Ton profil de compétiteur */
 .cp-card { gap: 10px; text-decoration: none; color: inherit; }
@@ -2791,10 +2765,10 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .cp-fr { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; } .cp-fr b { flex: none; width: 36px; }
 .cp-card .btn { margin-top: 2px; }
 
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.cp-top h1, .cp-dh h1) { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.cp-lg, .cp-st, .cp-st.fort, .cp-st.faible) { color: var(--page-muted); }
 
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .cp-big { background: var(--card); border-radius: var(--radius, 24px); padding: 14px 0; }
+
+
+
 
 .cp-pt { cursor: pointer; -webkit-tap-highlight-color: transparent; } .cp-pt:active path { opacity: .7; }
 .cp-go { flex: none; align-self: center; color: var(--muted); display: flex; } .cp-go svg { width: 18px; height: 18px; }
@@ -2812,9 +2786,9 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .df-h.cpc { color: var(--c); }
 .cp-mvn { display: flex; align-items: baseline; gap: 8px; } .cp-mvn b { font-size: 30px; letter-spacing: -.02em; color: var(--c); } .cp-mvn span { font-size: 13px; color: var(--muted); }
 :root:not([data-theme="nuit"]) .cp-nm, :root:not([data-theme="nuit"]) .df-h.cpc, :root:not([data-theme="nuit"]) .cp-mvn b { color: color-mix(in srgb, var(--c) 80%, #000); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .cp-bgfx { display: none; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.cp-nm, .cp-sv) { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.cp-hd .cp-tn, .cp-wt) { color: var(--page-muted); }
+
+
+
 
 .cp-li { flex-wrap: nowrap; } .cp-li > .grow { flex: 1; min-width: 0; } .cp-lt { flex-wrap: wrap; row-gap: 2px; }
 .cp-pln { display: flex; gap: 10px; align-items: center; border-radius: 16px; padding: 12px 14px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); font-size: 13.5px; line-height: 1.4; } .cp-pln > span:first-child { color: var(--c); display: flex; } .cp-pln svg { width: 18px; height: 18px; }
@@ -2901,7 +2875,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .tq-sheet { gap: 12px; } .tq-sheet .seg { display: flex; } .tq-sheet .seg button { flex: 1; }
 
  
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tq-t { color: var(--page-ink); }
+
 /* 3.44 : épreuves (poule, bilan, récap) */
 .tq-r.nx .tq-b { background: var(--balle); color: var(--on-balle); }
 .tq-bil { gap: 8px; } .tq-bh { display: flex; justify-content: space-between; align-items: baseline; } .tq-bh b { font-size: 14px; }
@@ -2925,9 +2899,9 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .rc-ts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rc-t { background: var(--card); border-radius: 16px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 3px; } .rc-t b { font-size: 21px; line-height: 1.1; } .rc-t span { font-size: 11px; color: var(--muted); line-height: 1.3; }
 .rc-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; } .rc-kv span { color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .rc-t { color: var(--ink); }
 
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .rc-e { color: var(--page-ink); }
+
+
 /* 3.44 : « toi » sans aplat kaki (Yann) : fond neutre + trait balle à gauche */
 .pl-r.me, .pl-g.me, .fc-r.me { background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: inset 3px 0 0 var(--balle); }
 
@@ -2959,7 +2933,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .tn-d { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); font-weight: 700; }
 .tn-d input { min-width: 0; width: 100%; box-sizing: border-box; font-size: 16px; }
 .tn-n { width: 100%; box-sizing: border-box; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.tn-l, .tn-d > span) { color: var(--page-muted); }
+
 .tn-d.field { display: grid; flex-direction: row; } .tn-d.field input[type=date] { padding-left: 10px; padding-right: 6px; }
 .screen > .field { padding: 0; border: 0; background: none; }
 
@@ -3401,18 +3375,17 @@ html:root[data-theme="nuit"] .card.hero.h3.h3.h3.terre { --hacc: var(--terre); }
 .tu-alt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tu-alt .btn { font-size: 14.5px; padding-left: 8px; padding-right: 8px; gap: 6px; }
 .tu-alt .btn svg { width: 16px; height: 16px; }
-/* 3.46.6 : terre / dur — la frise « Ce qui arrive » sur la page colorée, les cartes « panneau » visibles sur le bleu */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-t b { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-t a { color: var(--hl); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-h { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-c.now .fr-h { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-c::before { background: color-mix(in srgb, var(--page-ink) 40%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-h i { background: color-mix(in srgb, var(--page-ink) 55%, transparent); box-shadow: none; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .fr .fr-c.now .fr-h i { background: var(--page-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-ink) 30%, transparent); }
+
+
+
+
+
+
+
 :root[data-theme="dur"] { --panel: #2C5287; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tu-or { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tu-or::before, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tu-or::after { background: color-mix(in srgb, var(--page-ink) 35%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tu-safe { color: var(--page-muted); }
+
+
+
 /* 3.46.6 : formulaire entraînement compact */
 
 .tr-dur .chips { display: grid; grid-template-columns: repeat(4, 1fr); }
@@ -3600,8 +3573,8 @@ a.pl-g { text-decoration: none; color: inherit; }
 .pl-trk2 .tr i.l { width: 12px; height: 12px; border-radius: 6px; background: var(--balle); box-shadow: 0 0 0 2px var(--card); }
 .pl-trk2 .tr em { position: absolute; top: 9px; transform: translateX(-50%); font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink); }
 .pl-trk2:has(em) { margin-bottom: 14px; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-head.pl-card .small { color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-head.pl-card .pl-n { color: var(--ink); }
+
+
 
 .pl-trk2 .tr i.l { background: #CFDC3C; }
 /* 3.48 (Yann) : Tes chances de monter */
@@ -4154,11 +4127,10 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .co-lkr:first-child { border-top: 0; }
 .cp-tr small.cp-trn { color: var(--muted); font-size: 11px; font-weight: 600; margin-top: -2px; }
 .fc-r small.fc-few { white-space: nowrap; }
-/* 3.54.3 : statut d'inscription posé sur le fond coloré (Dur, Terre) : lisible */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .ins-st .small { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .ins-st .ins-p { border-color: color-mix(in srgb, var(--page-ink) 70%, transparent); color: var(--page-ink); background: color-mix(in srgb, #fff 14%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .ins-st .linkbtn { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tk-l { color: var(--page-muted); }
+
+
+
+
 /* 3.55 : Ce que ça change en match, avec / sans entraînement, écart à l'attendu */
 .te2-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .te2-b { all: unset; box-sizing: border-box; cursor: pointer; border-radius: 18px; padding: 14px; background: var(--chip); display: flex; flex-direction: column; gap: 5px; text-align: left; color: var(--ink); }
@@ -4282,7 +4254,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .cp-lg2 span.lock { color: var(--muted); }
 .cp-lg2 small { color: var(--muted); font-size: 11px; }
 .cp-lg2-n { font-size: 12.5px; color: var(--muted); text-align: center; margin: 2px 8px 0; line-height: 1.4; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.cp-lg2 span, .cp-lg2-n, .cp-lg2 small) { color: var(--page-ink, var(--ink)); }
+
 /* 3.55 (Yann, maquette G) : états vides illustrés */
 .emp-c { align-items: center; text-align: center; gap: 8px; padding: 22px 18px; }
 .emp-c > svg { width: 160px; height: 96px; color: var(--ink); }
@@ -4683,19 +4655,16 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 :root[data-skin="retro"] .moi-hero .av-me { background-color: #E2B13C; color: #2A1A10; border-color: #E2B13C; }
 :root[data-skin="retro"] .moi-hero .av-me.ghost { background-color: transparent; color: #E2B13C; }
 :root[data-skin="retro"] .moi-hero .vs { color: #FBF5E7; }
-/* C5 : Terre et Dur, texte de page vs texte de carte */
 
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > span.small { color: var(--page-muted) !important; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .gear-sec .sec-head, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .gear-sec .sec-head * { color: var(--ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .gear-sec .sec-head .small { color: var(--muted); }
+
+
 /* C6 : pastilles de défaite pleines (saumon / orange) : lettre foncée */
 :root[data-theme="nuit"] :is(.ds-ic.d, .act-badge, .fo-p.D) { color: #2A1206; }
 /* C7 : Dur, orange un cran plus profond (#D9622B : 3,7:1 sur blanc → 5,4:1, et 5,4:1 en blanc sur orange) */
 :root[data-theme="dur"] { --terre: #B4471A; }
-/* C8 : Terre, l'argile foncée d'un cran pour que le petit texte posé dessus passe (blanc 4,5:1 → 5,9:1) */
-:root[data-theme="terre"] { --page-muted: #FFFFFF; }
-:root[data-theme="terre"] body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgba(70, 22, 4, .16); }
-:root[data-theme="terre"] { --page-end: #9D4824; }
+
+
+
 /* C9 : infos secondaires grisées par la couleur, pas par l'opacité */
 .theme { opacity: 1; } .theme:not(.on) b { color: var(--muted); }
 .fc-r.few, .m2.few, .ga2-r.few { opacity: .85; } /* « peu de matchs » : à peine en retrait (0,5 rendait le texte illisible) */
@@ -4944,16 +4913,9 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 /* 3.58.1 : les points d'une victoire sur la ligne de la date, le score en tableau d'arbitre à droite */
 .pts-in { color: var(--gazon); font-weight: 800; white-space: nowrap; }
 .pts-out { color: var(--terre); font-weight: 800; white-space: nowrap; } /* 4.116 : points qui sortent, dans la ligne de match */
-:root .sheet .row.m-it.flat, .row.m-it.flat { background: none; padding: 10px 0 12px; border-radius: 0; } /* 4.116 : ligne de match posée dans un encart ou une carte = à plat */
+:root .sheet .row.m-it.flat, .row.m-it.flat { background: none; padding: 10px 0 12px; border-radius: 0; } 
 
-/* ---- 3.58.1 : contraste et lisibilité (retour testeur en 3.58.0, scan de tous les thèmes) ---- */
-/* Thèmes à fond sombre (Terre, Dur) : ce qui est posé sur le fond, pas dans une carte, passe en clair */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-vs, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-vs .sc,
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-sub, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .linkbtn,
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .demo-line > span, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .demo-pill,
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-gh, :root[data-theme="terre"] .screen > h2, :root[data-theme="terre"] .screen > .stack > h2 { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-vs b.me { color: var(--hl); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tm-vs .sc.lv { color: var(--hl); }
+
 .tm-fdm .mm .pb .muted { opacity: 1; }
 /* Scores des rencontres : cadre et texte en couleur, plus d'aplat pâle sous un texte noir */
 .tsx-r, .tim-r { background: transparent !important; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -4967,12 +4929,10 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 .tim-tg { color: var(--on-balle); }
 .tf-sc.D, .tf-it .dn { color: var(--terre-dark); }
 .d3m { color: var(--terre-dark); }
-.d3r-up .d3m { background: color-mix(in srgb, var(--gazon) 14%, transparent); color: var(--gazon-dark); } .d3r-up .d3p { color: var(--gazon); } /* 3.78.1 : victoire qui prend le relais, bonus qui revient */
-:root[data-theme="terre"] .av-me:not(.ghost) { color: var(--ink); }
+.d3r-up .d3m { background: color-mix(in srgb, var(--gazon) 14%, transparent); color: var(--gazon-dark); } .d3r-up .d3p { color: var(--gazon); } 
 .tr-del { color: var(--terre-dark); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tr-del { color: var(--page-ink); text-decoration: underline; text-underline-offset: 3px; }
-/* Terre : le fond d'argile a des zones claires ; une ombre légère tient le texte posé dessus */
-:root[data-theme="terre"] :is(.screen > h2, .screen > .stack > h2, .tm-gh, .screen > .small, .screen > p, .screen > .stack > .small, .cb-perso, .tm-sub, .tm-vs, .demo-line > span, .tr-del, .topbar .title) { text-shadow: 0 1px 2px rgba(60, 20, 5, .45); }
+
+
 /* Ligne « toi » surlignée en thème sombre : le gris secondaire remonte un peu pour rester lisible sur le surlignage */
 :root[data-theme="nuit"] :is(.pl-r.me, .pl-g.me, .fc-r.me, .pf2-r.me, .rc2-best, .pj-p.best) { --muted: color-mix(in srgb, var(--ink) 74%, transparent); }
 /* Pastilles « en forme / dans ta moyenne / petit creux » : le texte prend la teinte foncée de sa couleur */
@@ -5657,7 +5617,7 @@ body { overflow-x: clip; overflow-wrap: break-word; }
 .ce-st.on { color: color-mix(in srgb, #B7A100 72%, var(--ink)); }
 /* 3.74.0 : contraste (étoile ≥ 3:1 sur carte claire ; filtres et compteurs posés sur le fond travaillé de terre / dur) */
 .ce-st { color: color-mix(in srgb, var(--muted) 60%, var(--ink)); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) :is(.ce-h small, .screen > .ce-ld, .screen > .ce-ld .lnk) { color: var(--page-ink); }
+
 :root[data-theme="nuit"] .ce-st.on { color: var(--balle); }
 .ce-a { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: center; gap: 8px; padding: 10px 0; color: var(--ink); text-decoration: none; }
 .ce-a .n b { display: block; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -5739,7 +5699,7 @@ body { overflow-x: clip; overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) { .ace { animation: none !important; } }
 /* 3.73 : sous la barre de la projection, la légende passe à la ligne sur petit écran ; « Pourquoi compté » lisible sur fonds colorés */
 .pj-leg { flex-wrap: wrap; gap: 2px 10px; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pj-bar .pj-how summary, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pj-bar .pj-how .small { color: var(--page-muted); }
+
 /* 3.73.1 : Ace reprend l'ancien coach : pastille Montée+ dans une réponse */
 .ace-a small { display: block; font-size: 14px; opacity: .7; margin-top: 4px; }
 /* 3.73.1 : l'échange Ten'Up dans la ligne de synchro de l'accueil et les pastilles « Synchro » */
@@ -6705,10 +6665,9 @@ span.wk-r > svg { display: none; }
 .fd-scr { padding-bottom: calc(96px + var(--kbh, 0px)); }
 .fd-scr .fd-top { position: fixed; left: 0; right: 0; bottom: calc(var(--kbh, 0px) + max(10px, var(--sab, 0px))); z-index: 40; margin: 0; padding: 8px 16px; background: none; }
 .fd-scr .fd-top::before { content: ""; position: absolute; inset: -18px 0 calc(-1 * max(10px, var(--sab, 0px))) 0; z-index: -1; background: linear-gradient(to bottom, transparent, var(--page-end, var(--bg)) 42%); pointer-events: none; }
-/* Terre et Dur : les titres de la recherche sont posés sur le fond de page, comme les autres titres de section */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr #fd-res > h2 { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr #fd-res > h2 > .small { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr .fd-x { color: var(--page-ink); }
+
+
+
 .fd-sy { display: flex; font-size: 13px; font-weight: 600; letter-spacing: 0; }
 :root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
 @keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -6778,9 +6737,9 @@ span.wk-r > svg { display: none; }
 :root:not([data-theme]):not([data-skin]) .card{box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 18px rgba(60,40,20,.05)}
 :root:not([data-theme]):not([data-skin]) #app{position:relative;isolation:isolate}
 :root:not([data-theme]):not([data-skin]) #app::before{content:"";position:absolute;left:0;right:0;top:0;height:780px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'390'%20height%3D'780'%20viewBox%3D'0%200%20390%20780'%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D'fade'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%20%3Cstop%20offset%3D'0'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%3Cstop%20offset%3D'.06'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%20%3Cstop%20offset%3D'.16'%20stop-color%3D'%23fff'%20stop-opacity%3D'1'%2F%3E%3Cstop%20offset%3D'.42'%20stop-color%3D'%23fff'%20stop-opacity%3D'1'%2F%3E%20%3Cstop%20offset%3D'.55'%20stop-color%3D'%23fff'%20stop-opacity%3D'.82'%2F%3E%3Cstop%20offset%3D'.66'%20stop-color%3D'%23fff'%20stop-opacity%3D'.55'%2F%3E%20%3Cstop%20offset%3D'.77'%20stop-color%3D'%23fff'%20stop-opacity%3D'.28'%2F%3E%3Cstop%20offset%3D'.88'%20stop-color%3D'%23fff'%20stop-opacity%3D'.09'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%3C%2FlinearGradient%3E%20%3Cmask%20id%3D'm'%3E%3Crect%20width%3D'390'%20height%3D'780'%20fill%3D'url(%23fade)'%2F%3E%3C%2Fmask%3E%20%3CradialGradient%20id%3D'sun'%20cx%3D'0.85'%20cy%3D'0.05'%20r%3D'.7'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23E8F06A'%20stop-opacity%3D'0.35'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23E8F06A'%20stop-opacity%3D'0'%2F%3E%3C%2FradialGradient%3E%20%3ClinearGradient%20id%3D'nshad'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23000'%20stop-opacity%3D'0.05'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23000'%20stop-opacity%3D'0'%2F%3E%3C%2FlinearGradient%3E%20%3Cpattern%20id%3D'mesh'%20width%3D'4'%20height%3D'4'%20patternUnits%3D'userSpaceOnUse'%3E%3Cpath%20d%3D'M0%200%20L4%204%20M4%200%20L0%204'%20stroke%3D'%231F5C3F'%20stroke-opacity%3D'0.077'%20stroke-width%3D'.5'%2F%3E%3C%2Fpattern%3E%20%3Cfilter%20id%3D'gr'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.9'%20numOctaves%3D'2'%20seed%3D'3'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200%200%200%200.08%200'%2F%3E%3C%2Ffilter%3E%20%3Cfilter%20id%3D'soft'%3E%3CfeGaussianBlur%20stdDeviation%3D'0.35'%2F%3E%3C%2Ffilter%3E%20%3Cfilter%20id%3D'glow'%20x%3D'-20%25'%20y%3D'-20%25'%20width%3D'140%25'%20height%3D'140%25'%3E%3CfeGaussianBlur%20stdDeviation%3D'3'%2F%3E%3C%2Ffilter%3E%20%3CclipPath%20id%3D'court'%3E%3Cpath%20d%3D'M0%200H390V780H0Z'%2F%3E%3C%2FclipPath%3E%20%3C%2Fdefs%3E%20%3Cg%20mask%3D'url(%23m)'%3E%20%3Cg%20clip-path%3D'url(%23court)'%3E%3C%2Fg%3E%20%3Cdefs%3E%3Cpattern%20id%3D'wv'%20width%3D'6'%20height%3D'6'%20patternUnits%3D'userSpaceOnUse'%3E%3Cpath%20d%3D'M0%201.5H6M0%204.5H6'%20stroke%3D'%231F5C3F'%20stroke-opacity%3D'0.05'%20stroke-width%3D'1'%2F%3E%3Cpath%20d%3D'M1.5%200V6M4.5%200V6'%20stroke%3D'%231F5C3F'%20stroke-opacity%3D'0.03'%20stroke-width%3D'1'%2F%3E%3C%2Fpattern%3E%3C%2Fdefs%3E%3Crect%20width%3D'390'%20height%3D'780'%20fill%3D'url(%23wv)'%2F%3E%20%3Crect%20width%3D'390'%20height%3D'780'%20fill%3D'url(%23sun)'%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E") center top/max(100%,390px) auto no-repeat}
-:root[data-theme="terre"]{background:radial-gradient(120% 50% at 30% 0%,#A9532D 0%,transparent 75%),linear-gradient(180deg,#A44B25 0,#9E4824 500px,#9A4422 900px),#9A4422!important;--page-end:#9A4422;--card:#FFFBF7}
-:root[data-theme="terre"] #app{position:relative;isolation:isolate}
-:root[data-theme="terre"] #app::before{content:"";position:absolute;left:0;right:0;top:0;height:780px;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'390'%20height%3D'780'%20viewBox%3D'0%200%20390%20780'%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D'fade'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%20%3Cstop%20offset%3D'0'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%3Cstop%20offset%3D'.06'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%20%3Cstop%20offset%3D'.16'%20stop-color%3D'%23fff'%20stop-opacity%3D'1'%2F%3E%3Cstop%20offset%3D'.42'%20stop-color%3D'%23fff'%20stop-opacity%3D'1'%2F%3E%20%3Cstop%20offset%3D'.55'%20stop-color%3D'%23fff'%20stop-opacity%3D'.82'%2F%3E%3Cstop%20offset%3D'.66'%20stop-color%3D'%23fff'%20stop-opacity%3D'.55'%2F%3E%20%3Cstop%20offset%3D'.77'%20stop-color%3D'%23fff'%20stop-opacity%3D'.28'%2F%3E%3Cstop%20offset%3D'.88'%20stop-color%3D'%23fff'%20stop-opacity%3D'.09'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23fff'%20stop-opacity%3D'0'%2F%3E%3C%2FlinearGradient%3E%20%3Cmask%20id%3D'm'%3E%3Crect%20width%3D'390'%20height%3D'780'%20fill%3D'url(%23fade)'%2F%3E%3C%2Fmask%3E%20%3CradialGradient%20id%3D'sun'%20cx%3D'0.25'%20cy%3D'0.12'%20r%3D'.7'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23FFD9B0'%20stop-opacity%3D'0.18'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23FFD9B0'%20stop-opacity%3D'0'%2F%3E%3C%2FradialGradient%3E%20%3ClinearGradient%20id%3D'nshad'%20x1%3D'0'%20y1%3D'0'%20x2%3D'0'%20y2%3D'1'%3E%3Cstop%20offset%3D'0'%20stop-color%3D'%23000'%20stop-opacity%3D'0.22'%2F%3E%3Cstop%20offset%3D'1'%20stop-color%3D'%23000'%20stop-opacity%3D'0'%2F%3E%3C%2FlinearGradient%3E%20%3Cpattern%20id%3D'mesh'%20width%3D'4'%20height%3D'4'%20patternUnits%3D'userSpaceOnUse'%3E%3Cpath%20d%3D'M0%200%20L4%204%20M4%200%20L0%204'%20stroke%3D'%23FFF4E8'%20stroke-opacity%3D'0.132'%20stroke-width%3D'.5'%2F%3E%3C%2Fpattern%3E%20%3Cfilter%20id%3D'gr'%20x%3D'0'%20y%3D'0'%20width%3D'100%25'%20height%3D'100%25'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.004%20.35'%20numOctaves%3D'2'%20seed%3D'3'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%200%200%200%200%20.9%200%200%200%200%20.8%200%200%200%200.1%200'%2F%3E%3C%2Ffilter%3E%20%3Cfilter%20id%3D'soft'%3E%3CfeGaussianBlur%20stdDeviation%3D'0.35'%2F%3E%3C%2Ffilter%3E%20%3Cfilter%20id%3D'glow'%20x%3D'-20%25'%20y%3D'-20%25'%20width%3D'140%25'%20height%3D'140%25'%3E%3CfeGaussianBlur%20stdDeviation%3D'3'%2F%3E%3C%2Ffilter%3E%20%3CclipPath%20id%3D'court'%3E%3Cpath%20d%3D'M0%200H390V780H0Z'%2F%3E%3C%2FclipPath%3E%20%3C%2Fdefs%3E%20%3Cg%20mask%3D'url(%23m)'%3E%20%3Cg%20clip-path%3D'url(%23court)'%3E%3C%2Fg%3E%20%3Crect%20width%3D'390'%20height%3D'780'%20filter%3D'url(%23gr)'%20clip-path%3D'url(%23court)'%2F%3E%20%3Cellipse%20cx%3D'278.7'%20cy%3D'379.8'%20rx%3D'7'%20ry%3D'2.4'%20fill%3D'%236E2B10'%20fill-opacity%3D'0.35'%20transform%3D'rotate(-8%20278.7%20379.8)'%2F%3E%3Cellipse%20cx%3D'78.5'%20cy%3D'499.3'%20rx%3D'7'%20ry%3D'2.4'%20fill%3D'%236E2B10'%20fill-opacity%3D'0.25'%20transform%3D'rotate(-8%2078.5%20499.3)'%2F%3E%3Cellipse%20cx%3D'217.4'%20cy%3D'161.1'%20rx%3D'7'%20ry%3D'2.4'%20fill%3D'%236E2B10'%20fill-opacity%3D'0.2'%20transform%3D'rotate(-8%20217.4%20161.1)'%2F%3E%3Cellipse%20cx%3D'140.7'%20cy%3D'212.8'%20rx%3D'7'%20ry%3D'2.4'%20fill%3D'%236E2B10'%20fill-opacity%3D'0.18'%20transform%3D'rotate(-8%20140.7%20212.8)'%2F%3E%20%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'640'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.035'%20stroke-width%3D'5.0'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'654'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.070'%20stroke-width%3D'8.0'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'668'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.026'%20stroke-width%3D'1.0'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'682'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.003'%20stroke-width%3D'7.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'696'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.052'%20stroke-width%3D'5.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'710'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.063'%20stroke-width%3D'1.5'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'724'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.011'%20stroke-width%3D'8.8'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'738'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.013'%20stroke-width%3D'3.5'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'752'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.065'%20stroke-width%3D'3.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'766'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.049'%20stroke-width%3D'8.8'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'780'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.001'%20stroke-width%3D'1.6'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'794'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.030'%20stroke-width%3D'5.7'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'808'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.070'%20stroke-width%3D'7.5'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'822'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.031'%20stroke-width%3D'1.0'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'836'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.001'%20stroke-width%3D'7.8'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'850'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.048'%20stroke-width%3D'5.2'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'864'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.066'%20stroke-width%3D'1.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'878'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.015'%20stroke-width%3D'8.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'892'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.010'%20stroke-width%3D'2.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'906'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.062'%20stroke-width%3D'3.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'920'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.054'%20stroke-width%3D'8.6'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'934'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.003'%20stroke-width%3D'1.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'948'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.025'%20stroke-width%3D'6.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'962'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.069'%20stroke-width%3D'6.9'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'976'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.036'%20stroke-width%3D'1.1'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'990'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.000'%20stroke-width%3D'8.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1004'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.043'%20stroke-width%3D'4.6'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1018'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.068'%20stroke-width%3D'2.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1032'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.019'%20stroke-width%3D'9.0'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1046'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.006'%20stroke-width%3D'2.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1060'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.058'%20stroke-width%3D'4.5'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1074'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.058'%20stroke-width%3D'8.3'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1088'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.006'%20stroke-width%3D'1.1'%2F%3E%3Ccircle%20cx%3D'150'%20cy%3D'1090'%20r%3D'1102'%20fill%3D'none'%20stroke%3D'%23FFE6CF'%20stroke-opacity%3D'0.020'%20stroke-width%3D'6.9'%2F%3E%20%3Crect%20width%3D'390'%20height%3D'780'%20fill%3D'url(%23sun)'%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E") center top/max(100%,390px) auto no-repeat}
+
+
+
 
 /* ================= 4.3 (Yann, 24/11) : refonte façon Apple / Bevel / Things =================
    Grille de 8 (demi-pas de 4), cartes en harmonie avec le fond, barre d'état fondue, mouvement qui guide l'œil. */
@@ -6832,8 +6791,7 @@ span.wk-r > svg { display: none; }
 :root[data-skin="dur"] body.glow::before, :root[data-skin="crep"] body.glow::before { background: none; }
 :root[data-skin="dur"] .card, :root[data-skin="vert"] .card, :root[data-skin="crep"] .card { box-shadow: var(--elev); }
 :root[data-theme="nuit"]:not([data-skin]) { --sb-top: #17181C; } :root[data-skin="indoor"] { --sb-top: #0A1736; } :root[data-skin="nocturne"] { --sb-top: #070A1C; }
-/* Terre : cartes sable plutôt que blanches */
-:root[data-theme="terre"] { --card: #F0D9C4; --chip: #E8CDB6; --line: #E2C4AC; --sb-top: #A44B25; --terre: #A0391A; }
+
 /* Rétro : store bordeaux en haut ; la barre d'état est posée sur la bande pleine */
 :root[data-skin="retro"] { --muted: #6E5644; --sb-top: #7B1E2C;
   background: linear-gradient(180deg, #7B1E2C 0, #7B1E2C calc(var(--sat) + 3px), transparent calc(var(--sat) + 3px)),
@@ -6907,7 +6865,7 @@ span.wk-r > svg { display: none; }
 /* 4.3 : couleurs sémantiques ajustées par thème (victoire, défaite, niveau, gris, courbes)
    Règle : texte ≥ 4,5 sur la carte ET sur les pastilles (--chip), graphiques ≥ 3 ; victoire bien distincte de la teinte du thème. */
 :root:not([data-theme]):not([data-skin]) { --terre: #AE4922; --chart-d: #B27140; }
-:root[data-theme="terre"] { --muted: #735140; --id-dur: #2A56A8; --terre: #9B3719; --chart-d: #AB5B2E; }
+
 :root[data-skin="dur"] { --terre: #FFB595; --chart-v: #62B786; --chart-d: #DF955B; }
 :root[data-theme="gazon"] { --terre: #AC5136; }
 :root[data-skin="moquette"] { --terre: #FFC9B3; --gazon: #9CE5B8; --muted: #EDCEC6; --id-dur: #C0D6FF; --chart-v: #79C297; --chart-d: #E4A574; }
@@ -6916,11 +6874,8 @@ span.wk-r > svg { display: none; }
 /* 4.3 : Lin, petite balle dans le coin + coutures semées (décor discret, ne décale rien) */
 :root:not([data-theme]):not([data-skin]) #app { position: relative; isolation: isolate; }
 :root:not([data-theme]):not([data-skin]) #app::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 260px; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='260' viewBox='0 0 390 260'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='390' height='260' fill='url(%23f)'/%3E%3C/mask%3E%3CradialGradient id='b' cx='.35' cy='.35' r='.7'%3E%3Cstop offset='0' stop-color='%23E3F06A' stop-opacity='.32'/%3E%3Cstop offset='1' stop-color='%23C9D93A' stop-opacity='.18'/%3E%3C/radialGradient%3E%3CclipPath id='c'%3E%3Ccircle cx='392' cy='-14' r='62'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg mask='url(%23m)'%3E%3Cg transform='translate(40 22) rotate(-20) scale(0.9)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(150 8) rotate(15) scale(0.7)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(250 40) rotate(-35) scale(1)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(345 18) rotate(25) scale(0.8)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(90 110) rotate(30) scale(0.7)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(205 130) rotate(-10) scale(0.9)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(320 120) rotate(40) scale(0.75)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(30 200) rotate(-30) scale(0.8)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(270 215) rotate(10) scale(0.7)'%3E%3Cpath d='M-18 -10 C -6 -4, -6 6, -18 12 M18 -12 C 6 -6, 6 4, 18 10' stroke='%231F5C3F' stroke-opacity='.13' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3Ccircle cx='392' cy='-14' r='62' fill='url(%23b)'/%3E%3Cg clip-path='url(%23c)' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M335 -50 C 362 0, 362 30, 328 66'/%3E%3Cpath d='M450 -40 C 418 -10, 412 30, 440 64'/%3E%3C/g%3E%3C/svg%3E") center top / max(100%, 390px) auto no-repeat; }
-/* 4.3 : Terre battue, mur du fond vert bâche avec deux loges de caméras, dans la zone de la barre d'état */
-/* 4.4.5 (Yann : « quand on scroll je trouve pas ça joli ») : le mur vert reste en haut de page et défile avec elle ; le fondu de la barre d'état en défilant reprend la terre (--sb-top #A44B25), plus de bande verte */
-:root[data-theme="terre"] #app { position: relative; isolation: isolate; }
-:root[data-theme="terre"] #app::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sat) + 5px); z-index: -1; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='52' viewBox='0 0 390 52'%3E%3Crect width='390' height='47' fill='%231D5F50'/%3E%3Crect x='96' y='26' width='30' height='18' rx='3' fill='%232B7564'/%3E%3Crect x='102' y='31' width='18' height='6' rx='3' fill='%230C2C25'/%3E%3Crect x='264' y='26' width='30' height='18' rx='3' fill='%232B7564'/%3E%3Crect x='270' y='31' width='18' height='6' rx='3' fill='%230C2C25'/%3E%3Crect y='47' width='390' height='2' fill='%23FFF4E8' fill-opacity='.55'/%3E%3C/svg%3E") center bottom / max(100%, 390px) auto no-repeat, #1D5F50; }
+
+
 /* 4.3 : contrôles (onglets, jours, boutons ronds) bien détachés du fond dans chaque thème */
 :root[data-skin]:not([data-skin="retro"]) .seg { background: color-mix(in srgb, var(--card) 55%, var(--bg)); }
 :root[data-skin]:not([data-skin="retro"]) .seg button.on { background: color-mix(in srgb, var(--card) 78%, #fff); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.18); }
@@ -6929,14 +6884,13 @@ span.wk-r > svg { display: none; }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .seg { background: color-mix(in srgb, var(--ink) 9%, var(--card)); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .seg button.on { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(40,25,10,.14), 0 3px 8px rgba(40,25,10,.10); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) :is(.ds-d, .act-ic) { box-shadow: var(--elev-l); }
-:root[data-theme="terre"] :is(.ds-d, .act-ic) { box-shadow: 0 1px 2px rgba(60,20,5,.25), 0 6px 14px rgba(60,20,5,.18); }
+
 
 /* 4.3.1 (Yann, piste B) : jour actuel dans les thèmes clairs = pastille pleine de la couleur du thème, chiffre de cette couleur (équivalent clair des thèmes sombres) */
-:root:not([data-theme]) { --today: #1F5C3F; } :root[data-skin="retro"] { --today: #7A1F2B; } :root[data-theme="terre"] { --today: #1D5F50; } :root[data-theme="gazon"] { --today: #2C6B3F; }
+:root:not([data-theme]) { --today: #1F5C3F; } :root[data-skin="retro"] { --today: #7A1F2B; }  :root[data-theme="gazon"] { --today: #2C6B3F; }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ds-d.on { background: var(--today); box-shadow: 0 2px 4px rgba(40,25,10,.14), 0 8px 18px rgba(40,25,10,.14); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ds-d.on small { color: rgba(255,255,255,.82); } :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ds-d.on b { color: #fff; }
-/* 4.3 : Terre, intertitres des équipes du club posés sur l'argile (étaient quasi invisibles) */
-:root[data-theme="terre"] :is(.lc-gh, .lc-h small) { color: var(--page-ink); opacity: .92; text-shadow: 0 1px 2px rgba(60,20,5,.35); }
+
 /* 4.3 : coupes dorées lisibles sur fonds clairs (contraste graphique >= 3) */
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .lc-cup { color: #A07C14; }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .lc-pod .cup { color: #A07C14; stroke: #A07C14; }
@@ -6945,7 +6899,7 @@ span.wk-r > svg { display: none; }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .ds-d.on .ds-ic.e { border-color: rgba(255,255,255,.5); }
 /* 4.3 (Yann) : pas de fond derrière les onglets non sélectionnés ; seul l'onglet choisi garde sa pastille (hors sélecteurs de formulaire) */
 .seg:not(.res):not(.mini), :root[data-skin] .seg:not(.res):not(.mini), :root[data-skin]:not([data-skin="retro"]) .seg:not(.res):not(.mini), :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .seg:not(.res):not(.mini) { background: transparent; box-shadow: none; }
-:root[data-theme="terre"] .seg:not(.res):not(.mini) button:not(.on) { color: var(--page-ink); text-shadow: 0 1px 2px rgba(60,20,5,.35); }
+
 
 /* 4.2.6 (Yann) : dans une feuille, l'intertitre colle à sa liste (l'écart du flex de .sh-body passait entre les deux) */
 .sh-body > .ob-lbl { margin: 18px 0 -10px; }
@@ -6980,7 +6934,7 @@ span.wk-r > svg { display: none; }
 /* 4.3.1 (Yann, piste A) : rail léger et translucide derrière les barres d'onglets (remplace « sans fond ») */
 .seg:not(.res):not(.mini), :root[data-skin] .seg:not(.res):not(.mini), :root[data-skin]:not([data-skin="retro"]) .seg:not(.res):not(.mini) { background: rgba(255,255,255,.07); box-shadow: none; }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .seg:not(.res):not(.mini) { background: rgba(255,255,255,.42); box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-:root[data-theme="terre"] .seg:not(.res):not(.mini) button:not(.on) { color: var(--ink); text-shadow: none; }
+
 
 /* 4.3.1 (Yann) : Crépuscule, ciel de coucher de soleil seul (sans projecteurs), derrière le haut de l'écran */
 :root[data-skin="crep"] #app { position: relative; isolation: isolate; }
@@ -7074,7 +7028,7 @@ span.wk-r > svg { display: none; }
 .hd-pc > .hd-id.hd-sp { box-shadow: none; }
 :root[data-theme="nuit"] .hd-pc { background: color-mix(in srgb, var(--card) 90%, #fff); box-shadow: var(--elev); }
 :root[data-skin="crep"] .hd-pc { background: color-mix(in srgb, var(--card) 84%, #fff); }
-:is(:root[data-theme="terre"], :root:not([data-theme]), :root[data-theme="gazon"]) .hd-pc { box-shadow: var(--elev-l); }
+
 .hd-ft { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
 .hd-ft button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .hd-ft button + button { border-left: 0; position: relative; }
@@ -7092,9 +7046,8 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .fr-s { align-items: flex-start; }
 .fr-c.ft-c .ft-top { height: 96px; min-height: 0; box-sizing: border-box; }
 .screen > .fr { margin-top: var(--s5, 28px); }
-/* Terre et Dur (Yann, 24/11) : la pastille de synchro du haut lisible sur le fond de page */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .sy { color: var(--page-muted); border-color: color-mix(in srgb, var(--page-ink) 45%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .sy b, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .topbar .sy.old { color: var(--page-ink); }
+
+
 .hd-ft button { white-space: nowrap; padding: 0 8px; min-width: 0; }
 @media (max-width: 350px) { .hd-ft button { font-size: 13.5px; gap: 6px; } .hd-bub { font-size: 13.5px; } }
 @media (max-width: 380px) { .hd-ft button { gap: 6px; padding: 0 4px; } } /* 4.99.3 : « Mes épreuves » + pastille tiennent à 360 px avec le texte agrandi */
@@ -7107,10 +7060,10 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
    foncés sur les thèmes clairs, éclaircis sur les cartes colorées des thèmes sombres */
 
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .ft { --ft-po: #4F5800; --ft-to: #24479A; --ft-eq: #864410; --ft-bd: #6E5008; }
-:root[data-theme="terre"] .ft { --ft-po: #434B00; --ft-to: #1F3F8A; --ft-eq: #73390B; --ft-bd: #5E4406; --ft-so: #0F4A2D; }
+
 :root[data-skin]:not([data-skin="retro"]) .ft { --ft-po: #EEF59A; --ft-to: #C2D4FF; --ft-eq: #FFC796; --ft-so: #A9E8C0; --ft-bd: #F7DA8C; }
 :root[data-skin]:not([data-skin="retro"]) .pdj-h i { color: var(--ink) !important; }
-:is(:root[data-theme="terre"], :root[data-theme="gazon"]) .sj1-go { color: #121212; }
+
 /* 4.4.6 (Yann : « la frise en Lin on la voit pas et le bouton Agenda est pas ouf ») : trait et points de la frise bien visibles
    sur les fonds clairs ; Agenda devient une pastille blanche comme la roue de l'en-tête (icône à l'accent, ombre douce) */
 :is(:root:not([data-theme]), :root[data-theme="gazon"], :root[data-skin="retro"]) .screen > .fr .fr-c::before { background: color-mix(in srgb, var(--ink) 22%, transparent); }
@@ -7725,7 +7678,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 .ins-p { border: 0; background: color-mix(in srgb, var(--gazon) 16%, transparent); }
 .ins-p.w { background: color-mix(in srgb, var(--muted) 16%, transparent); }
 .ins-p.d { background: color-mix(in srgb, var(--terre) 16%, transparent); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .ins-st .ins-p { border: 0; }
+
 /* 4.22.0 : Victoire / Défaite choisie bien visible dans tous les thèmes (les règles .seg button.on des thèmes l'éteignaient) */
 :root:root:root .seg.res button.rv.on.on { background: var(--gazon); color: var(--on-gazon, #121212); box-shadow: none; }
 :root:root:root .seg.res button.rd.on.on { background: var(--terre); color: var(--on-terre, #121212); box-shadow: none; }
@@ -7800,7 +7753,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 .seg.res button.rd.on { background: var(--terre) !important; color: var(--on-terre, #121212) !important; }
 /* Crépuscule : le coucher de soleil passe derrière les titres ; plus doux pour que le texte reste lisible */
 :root[data-skin="crep"] #app::after { opacity: .6; }
-:root[data-theme="terre"] .screen > .sup-mo-h { color: var(--page-muted); }
+
 /* Dur : le halo du coin haut droit passait derrière « Modifier » ; vert d'accent un ton plus clair */
 :root[data-skin="dur"] { --gazon: #96E2B3; --n-ok3: #96E2B3; background: radial-gradient(90% 30% at 85% 0%, rgba(140,190,255,.14), transparent 70%), linear-gradient(180deg, #1C4A8C 0, #163C77 420px, #123266 900px), #123266; }
 /* Moquette : verts, bleus et jaune balle relevés sur les cartes brique */
@@ -7812,8 +7765,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-skin="vert"] { --terre-dark: #F5B596; --sub: #C9D6CE; }
 /* Onglets (Matchs / Entraînements, Plan de jeu / Statistiques…) des thèmes sombres : le choix non retenu reste lisible */
 :root[data-skin]:not([data-skin="retro"]) .seg:not(.res) button:not(.on) { color: color-mix(in srgb, var(--ink) 94%, transparent); }
-/* Terre : textes secondaires, bleu et brique un ton plus sombres sur les pastilles des cartes sable */
-:root[data-theme="terre"] { --muted: #694636; --id-dur: #234A92; --terre: #8F3216; }
+
 /* Thèmes clairs : petites pastilles « ×1 » des badges et « Point fort / faible » du profil compétiteur */
 :root:not([data-theme="nuit"]) .bd-x-mois { color: #246D45; } :root:not([data-theme="nuit"]) .bd-x-saison { color: #974A26; } :root:not([data-theme="nuit"]) .bd-x-rec { color: #2A50A3; }
 :root:not([data-theme="nuit"]) :is(.cp-lt, .cp-lr) small:is(.fort, .faible) { color: color-mix(in srgb, var(--c) 62%, var(--ink)); }
@@ -7825,7 +7777,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-skin="dur"] :is(.ds-d.on b, .cb-plus) { color: var(--acc-ink); }
 :root[data-skin="dur"] .tj3-pill { color: var(--n-info); }
 :root[data-skin]:not([data-skin="retro"]) :is(.cp-lt, .cp-lr) small:is(.fort, .faible) { color: color-mix(in srgb, var(--c) 55%, var(--ink)); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]):not([data-skin="retro"]) :is(.cp-lt, .cp-lr) small:is(.fort, .faible) { color: color-mix(in srgb, var(--c) 40%, var(--ink)); } /* 4.32.0 : « Point fort » à 4.06 sur la carte Terre */
+ /* 4.32.0 : « Point fort » à 4.06 sur la carte Terre */
 :is(:root[data-skin="dur"], :root[data-skin="moquette"], :root[data-skin="crep"]) { --rr-pos: #B5F0CB; }
 :root[data-skin="crep"] { --terre: #FFB79A; }
 :root[data-skin="vert"] { --n-ko: #F7B3A5; --n-ok3: #8FD3A9; }
@@ -7863,8 +7815,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .h2-ed { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; min-height: 36px; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .h2-ed svg { width: 15px; height: 15px; }
-/* 4.26.3 (contrastes) : sur le fond travaillé de Terre et Dur, le lien du titre prend l'encre de la page comme les autres liens posés sur le fond */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen h2 > .h2-ed { color: var(--page-ink); }
+
 /* 4.26.4 (Yann : « dommage que le bouton soit caché au scroll ») : l'action d'une fiche de tournoi reste fixée en bas de la feuille */
 .tz-cta { position: sticky; bottom: calc(-18px - var(--sab)); z-index: 2; display: flex; flex-direction: column; gap: 6px; margin: 14px -18px calc(-18px - var(--sab)); padding: 12px 18px calc(12px + var(--sab)); background: var(--bg); box-shadow: 0 -12px 18px -14px rgba(0,0,0,.45); }
 :root[data-theme="nuit"] .tz-cta { background: #1E2025; }
@@ -7894,7 +7845,7 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 /* 4.28.0 : contrastes révélés par un match compté à la montre dans le contrôle des 12 thèmes (écran Ton service, accueil) */
 .sv-read.rd-mid b { color: var(--bleu3-ink); }
 .sv-vs > b[style*="terre"] { color: var(--terre-dark) !important; } .sv-vs > b[style*="bleu3"] { color: var(--bleu3-ink) !important; } .sv-vs > b[style*="gazon"] { color: var(--gazon-dark) !important; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .sv-sec .small { color: var(--page-ink); }
+
 .sv-lg { white-space: nowrap; } .sv-lg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 4px 1px 0; vertical-align: middle; }
 :is(:root[data-skin="moquette"], :root[data-skin="dur"], :root[data-skin="vert"]) .tj3-pill[style*="gazon"] { color: #C4F0D3 !important; }
 .avm .gcat { color: var(--muted) !important; }
@@ -8016,11 +7967,10 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .md-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); gap: 10px; } .md-eb + .md-row { border-top: 0; padding-top: 0; }
 .md-row span { display: flex; flex-direction: column; font-weight: 700; font-size: 15px; } .md-row small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .md-note { font-size: 13px; color: var(--muted); line-height: 1.4; text-align: center; } .wp .md-note { text-align: left; }
-/* 4.32.0 : Terre et Dur ont un fond de page coloré : ce qui est posé directement sur l'écran en direct suit l'encre de page */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-top b, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-sc .big, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-timer b, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-lnk { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-sc small, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-sc .big em, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-timer, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-note { color: var(--page-muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-top .md-x { background: color-mix(in srgb, #fff 18%, transparent); color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-tm .md-tm-r { color: var(--page-muted); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-tm .md-tm-r b { color: var(--page-ink); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-nx span { background: var(--card); color: var(--ink); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .md > .md-tm .md-tm-b { background: color-mix(in srgb, #fff 22%, transparent); }
+
+
+
+   
 .md-gm { display: flex; flex-direction: column; gap: 8px; } .md-gm-r { display: grid; grid-template-columns: 86px 1fr; gap: 10px; align-items: center; }
 .md-gm-r > span { display: flex; flex-direction: column; font-weight: 800; font-size: 15px; } .md-gm-r small { font-weight: 700; font-size: 12.5px; color: var(--muted); }
 .md-tb { display: flex; align-items: flex-end; gap: 10px; } .md-tb label { flex: 1; display: flex; flex-direction: column; gap: 4px; } .md-tb small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
@@ -8034,8 +7984,8 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .pl-hd2 .pl-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-hd2 .pl-n { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .pl-hd2 .small { font-size: 15px; color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-hd2 .pl-n { color: var(--page-ink); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .pl-hd2 .small { color: var(--page-muted); }
+
+
 .pl-kpis { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pl-kpis.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pl-kpis.n1 { grid-template-columns: minmax(0, 1fr); }
 .pl-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 12px 11px; border: 0; border-radius: 18px; background: var(--card); color: var(--ink); font: inherit; text-align: left; }
@@ -8078,7 +8028,7 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .evr { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); --c: var(--ft-li); }
 :root[data-theme="nuit"] .evr { --ft-po: var(--balle); --ft-to: var(--n-info, #8FB2FF); --ft-eq: var(--n-eq, #F0A35E); --ft-so: var(--n-ok2, #6FC28F); --ft-li: var(--muted); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .evr { --ft-po: #4F5800; --ft-to: #24479A; --ft-eq: #864410; }
-:root[data-theme="terre"] .evr { --ft-po: #434B00; --ft-to: #1F3F8A; --ft-eq: #73390B; --ft-so: #0F4A2D; }
+
 :root[data-skin]:not([data-skin="retro"]) .evr { --ft-po: #EEF59A; --ft-to: #C2D4FF; --ft-eq: #FFC796; --ft-so: #A9E8C0; }
 .evr-po { --c: var(--ft-po); } .evr-to { --c: var(--ft-to); } .evr-eq { --c: var(--ft-eq); } .evr-so { --c: var(--ft-so); }
 .evr-et { display: flex; align-items: center; gap: 5px; min-width: 0; margin-bottom: 1px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c); white-space: nowrap; }
@@ -8317,7 +8267,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .wp-wbl .acl-mini { padding: 2px 0 14px; } .wp-wbl .acl-mini + .wbl-more { margin-top: 0; }
 .acl-mini b { color: var(--ink); font-weight: 600; }
 .sup-more-h { display: block; margin: 6px 4px -2px; }
-:root[data-theme="terre"] .screen > .sup-more-h { color: var(--page-muted); }
+
 /* 4.59 : « Partager mon tournoi en story » sous les chiffres du tournoi fini */
 .rc-sh { width: 100%; margin: 14px 0 4px; gap: 8px; }
 .rc-sh svg { width: 18px; height: 18px; }
@@ -8370,12 +8320,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .acq-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .acq-ft small { flex: 1; min-width: 0; }
 .acq-ft .acq-go { flex-basis: 100%; text-align: left; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--acc-ink); cursor: pointer; }
-/* 4.67.0 (Yann, 1/12 : « Terre, ça s'ouvre sur un truc blanchâtre ») : l'écran d'Ace garde l'argile du thème, textes posés dessus en blanc */
-:root[data-theme="terre"] .ace { background: linear-gradient(rgba(70,22,6,.2), rgba(70,22,6,.2)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.009' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .15  0 0 0 0 .05  0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Cfilter id='l' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='3' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93  0 0 0 0 .6  0 0 0 0 .4  0 0 0 2.2 -1.05'/%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.003 .07' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .84  0 0 0 0 .7  0 0 0 2 -1.05'/%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 .88  0 0 0 0 .76  0 0 0 3 -1.9'/%3E%3C/filter%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .1  0 0 0 0 .03  0 0 0 3 -1.8'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23m%29'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23l%29' opacity='.42'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23s%29' opacity='.22'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23g%29' opacity='.3'/%3E%3Crect width='100%25' height='100%25' filter='url%28%23k%29' opacity='.35'/%3E%3C/svg%3E") 0 0 / 360px 360px, radial-gradient(130% 55% at 30% 0%, #BC5E30 0%, transparent 75%), #AE522A; }
-:root[data-theme="terre"] .ace .ace-when, :root[data-theme="terre"] .ace .ace-k { color: var(--page-ink); } /* argile voilé de 20 % : le blanc passe AA */
-:root[data-theme="terre"] .ace .ace-f .ace-all { color: var(--page-ink) !important; }
-/* 4.67.0 (Yann, 1/12) : en Terre, la barre du haut (au défilement) et la barre « Demande à Ace » prennent l'argile, pas le crème */
-:root[data-theme="terre"] .ace.ace-sc .ace-top, :root[data-theme="terre"] .ace-qb { background: color-mix(in srgb, var(--page-end) 97%, transparent); } /* presque opaque : ce qui défile dessous ne se lit pas à moitié */
+
+ 
+ /* presque opaque : ce qui défile dessous ne se lit pas à moitié */
 /* 4.67.0 (Yann, 1/12 : « ça aussi faudra l'adapter au thème ») : « Continuer avec Ace » à l'accent du thème, comme ta bulle dans la conversation */
 .ace-cont { background: var(--balle); color: var(--on-balle, #15170F); }
 .ace-cont-h { background: color-mix(in srgb, #000 55%, var(--balle)); }
@@ -8798,8 +8745,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .cq-bd { display: flex; align-items: center; gap: 12px; padding: 10px 0 12px; }
 .cq-bd b { font-size: 15px; }
 .cq-bd .md { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--hl) 25%, transparent); font-size: 22px; flex: none; }
-:is(:root[data-theme="terre"], :root[data-theme="gazon"]) :is(.cq-ch > .ok, .cq-wk i.on) { color: #121212; }
-:is(:root[data-theme="terre"], :root[data-theme="gazon"]) .cq-onb { fill: #121212; }
+
+
 :root[data-skin="retro"] :is(.cq-ch > .ok, .cq-wk i.on) { color: #FBF5E7; }
 :root[data-skin="retro"] .cq-onb { fill: #FBF5E7; }
 .cq-p b { font-size: inherit; font-weight: 800; }
@@ -8827,14 +8774,14 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .am-st b { display: block; font-size: 15px; }
 .am-st em { font-style: normal; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .am-st p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="gazon"]) .am-st.ok .am-dot { color: #121212; }
+
 :root[data-skin="retro"] .am-st.ok .am-dot { color: #FBF5E7; }
 /* 4.99.0 (Yann, maquette validée le 4/12/2026) : Pas encore sur Ten'Up */
 .tz-nx-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 22px 4px 8px; }
 .tz-nx-h .h3sec { margin: 0; }
 .tz-nx-h small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .tz-nx-h .h3sec { color: var(--page-ink); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .tz-nx-h small { color: var(--page-muted); }
-:root[data-theme="terre"] .screen .dx-h em { color: var(--gazon); } /* jaune balle illisible sur la carte crème */
+ 
+ /* jaune balle illisible sur la carte crème */
 :is(:root[data-skin="moquette"], :root[data-skin="dur"]) .ds-ic.p { color: var(--ink); border-color: var(--gazon); } /* vert à 4,3-4,4 sur le fond */
 .tz-pr { align-items: center; }
 .tz-ly { display: block; font-size: 12.5px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
@@ -9062,7 +9009,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .trl .td3-more { border-top: 0; padding-top: 10px; }
 .screen > .blk.trs, .screen > .blk.trl { margin-top: 0; }
 .screen > .tm4 .tm4-bars { height: 80px; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .screen > .tcar-w .tcar-hd .small { color: var(--page-muted); }
+
 .te2-b.lead small, .te2-b.lead .te2-more { color: var(--ink); }
 
 /* 4.101.0 (Yann, 5/12) : « D'où viennent tes points » (fiche du match, noté à la montre) : barre en 3 parts, légende, un toucher ouvre le détail */
@@ -9190,8 +9137,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .edm-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 8px 16px; }
 .edm-hd b { font-size: 17px; font-weight: 800; }
 .edm-hd small { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .edm-div { color: var(--page-muted); }  /* posé sur la terre battue, comme .h3sec */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .edm-u { background: color-mix(in srgb, var(--card) 82%, var(--bg)); }  /* encart opaque : la texture ne passe plus sous les titres */
+    /* encart opaque : la texture ne passe plus sous les titres */
 body.glow:has(.edm-scr)::before { display: none; }
 :root[data-skin="nocturne"]:has(.edm-scr) { background: linear-gradient(180deg, #0B1030 0, #070A1C 520px, #05060F 1400px) #05060F; }  /* mode édition : ciel sans étoiles ni projecteur derrière les chiffres */  /* mode édition : plan de travail neutre, sans le halo d'en-tête */
 .edm-auto { font-size: 12px; font-weight: 700; color: var(--muted); background: var(--chip); padding: 3px 9px; border-radius: 99px; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
@@ -9318,8 +9264,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .sjc-x p { margin: 0; }
 .sjc .sj-df { margin-top: 12px; }
 .sjc-tt .gcat { color: var(--ink) !important; }  /* la couleur de la catégorie reste dans la pastille, le texte reste lisible dans les 12 thèmes */
-.sjb > .sj-dfl, .sjb > .sj-share { background: var(--card); border-radius: 18px; padding: 12px 16px; margin: 0; }  /* en encart, pas posés sur le fond */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-hd .sj-sub { color: var(--page-muted); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-eb, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-sec > b, :is(:root[data-theme="terre"], :root[data-theme="dur"]) .sjb-hd .sj-h1 { color: var(--page-ink); }
+.sjb > .sj-dfl, .sjb > .sj-share { background: var(--card); border-radius: 18px; padding: 12px 16px; margin: 0; }   
 .sjc .ct2 { margin-top: 8px; } .sjc .ct2 > div { background: var(--chip); box-shadow: none; }
 .sjc-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: 700 14.5px/1.3 var(--font); text-align: left; cursor: pointer; }
 .sjc-more svg { width: 18px; height: 18px; flex: none; }
@@ -9438,7 +9383,7 @@ body.glow:has(.edm-scr)::before { display: none; }
 .fpas-big small { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
 .fpas-tt { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
 .fpas-s { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fpas-hd .h3sec { color: var(--page-ink); } :is(:root[data-theme="terre"], :root[data-theme="dur"]) .fpas-n { color: var(--page-muted); } /* posé sur la terre battue, comme .tz-nx-h */
+  /* posé sur la terre battue, comme .tz-nx-h */
 
 /* 4.127.0 (Yann, maquette du 8/12) : Activité, « Tes 12 derniers mois » façon Bevel : V – D en grand, pastilles à fond doux, détail des carrés au toucher */
 .as-vd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
@@ -9531,7 +9476,7 @@ html:root .rk-tag { overflow: visible; text-overflow: clip; vertical-align: base
    Couleurs choisies par Yann thème par thème (nuanciers du 9/12). Toute nouvelle action principale passe par .btn.primary. */
 :root { --act: #1F5C3F; --on-act: #FFFFFF; }
 :root[data-theme="nuit"] { --act: #86CFA0; --on-act: #0D2016; }
-:root[data-theme="terre"] { --act: #0B4D35; --on-act: #FFFFFF; }
+
 :root[data-theme="gazon"] { --act: #54287F; --on-act: #FFFFFF; }
 :root[data-skin="dur"] { --act: #9CCBFF; --on-act: #0B1F45; }
 :root[data-skin="indoor"] { --act: #5FD3A8; --on-act: #062018; }
@@ -9548,9 +9493,8 @@ html:root :is(.btn.primary, .btn.balle) { font-weight: 700; }
 html:root .btn.primary[disabled] { background: var(--chip) !important; color: var(--muted) !important; opacity: 1; }
 /* Écrans à palette fixe sombre (premier lancement, mode match) : l'accent de Nuit */
 html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: #0D2016 !important; }
-/* Bouton secondaire : Terre en blanc cassé dans les feuilles (cartes comprises), Nocturne un cran plus clair que le fond */
-:root[data-theme="terre"] .sheet { --card: #FFFDFA; }
-:root[data-theme="terre"] .btn.soft { background: #FFFDFA; }
+
+
 :root[data-skin="nocturne"] .btn.soft { background: #222A5E; }
 /* Le bas fixe des feuilles prend la teinte de la feuille dans les thèmes Montée+ sombres (il restait gris) */
 :root[data-theme="nuit"][data-skin] .sh-dock { background: var(--bg); }
@@ -9622,7 +9566,7 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
    s'il ne ressemble ni au vert ni au bleu, sinon un or accordé. Cartes claires (Lin, Terre, Gazon, Rétro) : même trio en ton foncé.
    Générateur : /mnt/project-files/anneaux-harmonises/vitre/pal.js */
 :root { --rg-v: #418253; --rg-f: #C4AB12; --rg-n: #2D79A5; }
-:root[data-theme="terre"] { --rg-v: #3C8352; --rg-f: #C3AB12; --rg-n: #2979A7; }
+
 :root[data-theme="gazon"] { --rg-v: #008474; --rg-f: #DC9B57; --rg-n: #566FAF; }
 :root[data-skin="retro"] { --rg-v: #687A33; --rg-f: #9F5A65; --rg-n: #676AAA; }
 :root[data-theme="nuit"] { --rg-v: #8BCE9B; --rg-f: #E6CB34; --rg-n: #7BC5F4; }
@@ -9941,6 +9885,45 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 /* 4.161 (Yann, 15/12) : « Toi et Ace » se détache du fond comme la barre de recherche */
 .ace-top .ace-ctx { min-height: 44px; padding: 10px 16px; border-radius: 16px; background: color-mix(in srgb, var(--card) 90%, var(--ink) 10%); box-shadow: 0 8px 22px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); }
 :root[data-theme="lin"] .ace-top .ace-ctx, :root:not([data-theme]) .ace-top .ace-ctx { background: var(--card); }
+/* 4.165.0 (Yann, 15/12/2026, piste C choisie) : « Terre de nuit ». Terre battue devient un habillage sur Nuit (SKIN_BASE terre: "nuit"),
+   comme Dur, Vert, Crépuscule et Moquette : fond brun profond, lueur d argile en haut, cartes un ton plus clair, boutons orange argile.
+   Remplace les ~150 règles data-theme="terre" (titres forcés en blanc sur l argile), retirées. Base : les règles de Moquette, puis les couleurs de Terre. */
+
+:root[data-skin="terre"] body { background: transparent; } :root[data-skin="terre"] body.glow::before { background: none; }
+:root[data-skin="terre"] .card { box-shadow: var(--elev); }
+:root[data-skin="terre"] { --terre: #FFC9B3; --gazon: #9CE5B8; --muted: #EDCEC6; --id-dur: #C0D6FF; --chart-v: #79C297; --chart-d: #E4A574; }
+:root[data-skin="terre"] .seg button.on { color: var(--ink); }
+:root[data-skin="terre"] :is(.ds-d.on, .seg button.on) { background: color-mix(in srgb, var(--card) 91%, #fff); }
+:root[data-skin="terre"] { --n-ok: #A8E2C0; --n-ok2: #B3DFC4; --n-ko: #F9CBC2; --n-ko2: #F8CCB5; --n-ko3: #F8CCB5; --n-sai: #F4CDB8; --n-info: #C2D5FF; --n-eq: #F6D2A8; }
+:root[data-skin="terre"] { --terre: #FFD5C4; --terre-dark: #FADCCE; --tag-ink: #F1DCD7; --sub: #EAD6D1; --muted: #F1D8D2; }
+:root[data-skin="terre"] { --chart-v: #99D0AF; --n-ok3: #A8E2C0; --bleu3-ink: #C2D5FF; }
+:root[data-skin="terre"] :is(.ds-d.on b, .cb-plus, .acd-acts .btn.soft, .tj3-pill) { color: var(--acc-ink); }
+:root[data-skin="terre"] .tj3-pill { color: var(--n-info); }
+:root[data-skin="terre"] :is(.seg:not(.res) button.on, .ds-d.on) { background: color-mix(in srgb, var(--card) 95%, #fff) !important; }
+:root[data-skin="terre"] { --gazon: #B5EDCA; --id-dur: #D3E2FF; --muted: #F6E3DE; }
+:is(:root[data-skin="dur"], :root[data-skin="terre"], :root[data-skin="crep"]) { --rr-pos: #B5F0CB; }
+:root[data-skin="terre"] { --gazon: #BFF0D1; }
+:root[data-skin="terre"] .cb-plus { color: #EEF6B0 !important; }
+:root[data-skin="terre"] .acd-acts .btn.soft { color: var(--ink) !important; } /* 4.149 : secondaire neutre (#371) */
+:is(:root[data-skin="crep"], :root[data-skin="dur"], :root[data-skin="terre"]) .rr { background: radial-gradient(ellipse 58% 42% at 50% 50%, rgba(0,0,0,.18), transparent 100%); }
+:is(:root[data-skin="terre"], :root[data-skin="dur"], :root[data-skin="vert"]) .tj3-pill[style*="gazon"] { color: #C4F0D3 !important; }
+:is([data-skin="dur"], [data-skin="terre"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi { background: color-mix(in srgb, var(--card) 86%, var(--ink)); }
+:is([data-skin="dur"], [data-skin="terre"], [data-skin="vert"], [data-skin="indoor"], [data-skin="nocturne"], [data-skin="crep"]) .pl-kpi :is(.k, .v small) { color: color-mix(in srgb, var(--muted) 65%, var(--ink)); }
+:is(:root[data-skin="terre"], :root[data-skin="dur"]) .ds-ic.p { color: var(--ink); border-color: var(--gazon); } /* vert à 4,3-4,4 sur le fond */
+:root[data-skin="terre"] .km2 .km2-sq .D { background: color-mix(in srgb, var(--terre) 16%, var(--bg)); color: var(--ink); } :root[data-skin="terre"] .km2 .km2-sq .V { background: color-mix(in srgb, var(--gazon) 18%, var(--bg)); }
+:root[data-skin="terre"] { --act: #E9C46A; --on-act: #2A1A00; }
+:root[data-skin="terre"] { --rg-v: #A4DB8F; --rg-f: #E9C46A; --rg-n: #6DD8FE; }
+:root[data-skin="terre"] { --bg: #1E120C; --card: #3A2319; --chip: #472B1F; --line: rgba(255,214,190,.14); --ink: #FFF5EE; --muted: #E6C9B8; --seg: #1E120C; --field: #2A1911;
+  --panel: #5A2A16; --hero-bg: #5A2A16; --knob: #6A3A26; --gazon: #93E0B2; --terre: #FF9E6E; --terre-dark: #FFB58F; --id-dur: #BCD3FF; --balle-soft: #4A3A22; --sb-top: #2A160D;
+  --act: #F0804A; --on-act: #2A1206; --today: #FF9E6E; --chart-d: #F0915E;
+  --n-ok: #A8E2C0; --n-ko: #FFC2A8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .7 0 0 0 0 .5 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+    radial-gradient(90% 34% at 50% 0%, rgba(214,110,60,.36), transparent 72%), linear-gradient(180deg, #4A2414 0, #2A160D 420px, #1E120C 900px), #1E120C !important; }
+:root[data-skin="terre"] body { background: transparent; } :root[data-skin="terre"] body.glow::before { background: none; }
+:root[data-skin="terre"] .card { box-shadow: var(--elev); }
+:root[data-skin="terre"] { --rg-v: #8FD9A8; --rg-f: #F0B35A; --rg-n: #6DD8FE; }
+:root[data-skin="terre"] .sy.err, :root[data-skin="terre"] .sy.err b { color: #FFD3BF; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -10029,21 +10012,12 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .qa.an .an-t.on .an-tt small { color: color-mix(in srgb, var(--ink) 72%, transparent); }
 .qa.an .an-t.on::before, .qa.an .an-t.on::after { content: ""; position: absolute; left: 10px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--fc); }
 .qa.an .an-t.on::after { background: var(--card); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
-.sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } /* le tampon « Confidentiel » : fond doux, plus de cadre */
-
-
-
-/* Garde-fou : tests/sans-contour.test.js refuse tout nouveau trait ou anneau sur un bouton, une tuile ou une puce. */
-
-
-
-
-/* 4.42.8 (contrastes avant build) : « Supprimer cette indispo » est dans une feuille claire : en Terre/Dur, encre de carte, pas l'encre blanche de la page */
-:is(:root[data-theme="terre"], :root[data-theme="dur"]) .sh-body .tr-del { color: var(--terre-dark); text-shadow: none; }
+.sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } 
 /* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
 :root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
 /* 4.58 : « Ton prochain combat » (accueil) : Ace commando et sa phrase, puis 2 tournois (lignes de « Trouver un tournoi ») */
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
 
