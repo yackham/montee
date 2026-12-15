@@ -9757,7 +9757,7 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .screen.rc .rc-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 14px; }
 .rc-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rc-hd > div:first-child { min-width: 0; }
-.rc-g { flex: 1 1 0; min-height: 0; margin-top: 14px; position: relative; }
+.rc-g { flex: 1 1 0; min-height: 120px; margin-top: 14px; position: relative; } /* 4.165.2 (audit 16/12) : jamais écrasé sur petit écran */
 .rc-l1 { margin-top: 14px; }
 .rc-chart { display: flex; gap: 5px; align-items: stretch; }
 .rc-chart span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 2px; }
@@ -9789,6 +9789,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .rc-court .bl { fill: var(--jaune); }
 @keyframes rcDraw { to { stroke-dashoffset: 0; } }
 .rc-sb { margin-top: 12px; animation: rcUp .45s 1.3s both; }
+/* 4.165.2 (audit 16/12) : dans la carte, le tableau des scores en lignes à plat (pas d'encadré dans l'encadré) */
+.rc-sb .sb { box-shadow: none; padding-right: 0; } .rc-sb .sb .sb-nm { padding-left: 0; }
 .rc-curve svg { position: absolute; left: 0; right: 0; top: 0; bottom: 22px; width: 100%; height: calc(100% - 22px); overflow: visible; }
 .rc-curve .cv { fill: none; stroke: var(--chart-v); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rcDraw 1.4s .4s ease-out forwards; }
 .rc-curve .ar { opacity: 0; animation: rcFade .6s 1.4s forwards; }
@@ -9801,8 +9803,10 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .rc-lad { display: flex; align-items: flex-end; gap: 8px; }
 .rc-lad span { flex: 1; border-radius: 12px 12px 6px 6px; background: color-mix(in srgb, var(--ink) 8%, var(--card)); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 10px; gap: 2px; transform-origin: bottom; animation: rcGrow .6s var(--d) cubic-bezier(.2,.9,.3,1.2) both; }
 .rc-lad span b { font-size: 15px; font-weight: 800; } .rc-lad span small { font-size: 11px; color: var(--muted); }
-.rc-lad span.me { background: color-mix(in srgb, var(--chart-v) 22%, var(--card)); }
-.rc-lad span.tg { background: color-mix(in srgb, var(--jaune) 26%, var(--card)); }
+/* 4.165.2 (audit 16/12) : cases neutres, la couleur en accent : « aujourd'hui » / « objectif » en pastille à fond doux */
+.rc-lad span.me small, .rc-lad span.tg small { color: var(--ink); font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-top: 2px; }
+.rc-lad span.me small { background: color-mix(in srgb, var(--chart-v) 26%, transparent); }
+.rc-lad span.tg small { background: color-mix(in srgb, var(--jaune) 30%, transparent); }
 .screen.rc .rc-jb { position: absolute; width: 22px; height: 22px; margin-left: -11px; margin-bottom: 8px; border-radius: 50%; background: var(--jaune); left: var(--x0); bottom: var(--y0); animation: rcBall .45s .9s both; }
 .screen.rc .rc-jb.jump { animation: rcBall .45s .9s both, rcJx 1s 1.6s ease-in-out forwards, rcJy 1s 1.6s ease-in-out forwards; }
 @keyframes rcJx { to { left: var(--x1); } }
@@ -9828,6 +9832,10 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .rcs-ok svg { width: 16px; height: 16px; fill: none; stroke: var(--on-act, #121212); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .rcs-lk { background: var(--card); } .rcs-lk svg { width: 14px; height: 14px; }
 @media (max-height: 760px) { .screen.rc .rc-l2 { display: none; } .screen.rc .rc-ace span:last-child { font-size: 13px; } .rc-ft2 { min-height: 32px; } .screen.rc .rc-main { padding: 16px 18px; margin-top: 10px; } .rc-big { font-size: 56px; margin-top: 10px; } .rc-big.sm { font-size: 34px; } .rc-u { font-size: 15px; } .rc-g { margin-top: 10px; } .rc-ring { width: 74px; height: 74px; } .rc-l1 { margin-top: 10px; font-size: 14.5px; } .rc-l2 { font-size: 13px; } .screen.rc .rc-ace { margin-top: 8px; padding: 10px 14px; } .rc-sb { margin-top: 6px; } .rc-mid { gap: 10px; } .screen.rc .rc-balls i { width: 14px; height: 14px; } }
+/* 4.165.2 (audit 16/12, 375 × 667) : le court de « Ta plus belle victoire » cède la place au tableau des scores */
+@media (max-height: 760px) { .rc-g.rc-court { min-height: 56px; } }
+/* 4.165.2 (audit 16/12, 320 × 568) : sous 600 px de haut, chiffres plus petits et la page défile plutôt que d'écraser le graphique */
+@media (max-height: 600px) { .screen.rc { overflow-y: auto; } .screen.rc .rc-main { flex: none; } .rc-g { flex: none; height: 132px; } .rc-g.rc-mid { height: auto; } .rc-ring.big { flex: none; width: 112px; height: 112px; margin: 0 auto; } .rc-big { font-size: 44px; } .rc-big.sm { font-size: 30px; } .rc-big .rk-tag::before { width: 16px; height: 16px; vertical-align: 6px; margin-right: 8px; } .rc-ring { width: 62px; height: 62px; } .rc-ring b { font-size: 16px; } .rc-ring.big small { font-size: 11px; } .screen.rc .rc-balls i { width: 12px; height: 12px; } .rc-prev, .rc-next { top: 70px; bottom: 90px; } }
 @media (prefers-reduced-motion: reduce) { .screen.rc *, .screen.rc *::before, .screen.rc *::after { animation: none !important; } .rc-old { display: none; } }
 
 /* 4.160.0 (Yann, 15/12, maquette quiz-carte-v3 validée) : le quiz du jour, une carte à part en tête d'« Aujourd'hui » */
@@ -9949,6 +9957,7 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 
 .card.qa .rl2-p.on, .ce-fl.on { box-shadow: none !important; background: color-mix(in srgb, currentColor 16%, transparent) !important; }
 .theme.on, .gear-opt.on, .ts-t.on, .wy-ch.on, .sj-chip.on, .sj-ax-c.on, .sj-xb .go-pill.on, .sj-rmc button.on, .chs-wk button.on, .sjg-p.on, .crr-chips button.on, .lc-chips button.on { border-color: transparent !important; box-shadow: none !important; background: color-mix(in srgb, var(--ink) 16%, var(--card)) !important; color: var(--ink) !important; }
+:root[data-skin="terre"] .theme.on { background: color-mix(in srgb, var(--ink) 30%, var(--card)) !important; } /* 4.165.2 (audit 16/12) : en Terre de nuit, la case choisie se voit (fond plus clair, sans contour) */
 
 .fq-btn.warn, .fq-btn.late { box-shadow: none !important; background: color-mix(in srgb, var(--fq-w) 16%, var(--card)) !important; }
 
