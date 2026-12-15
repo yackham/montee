@@ -6717,6 +6717,7 @@ span.wk-r > svg { display: none; }
 .fd-bk { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 -6px -6px; padding: 6px 8px 2px 2px; border: 0; background: none; color: var(--act); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .fd-bk svg { width: 20px; height: 20px; }
 /* 4.164 (Yann, 15/12) : plus d'air au bord et un trait fin entre les lignes (dessiné, pas une bordure : la règle « aucun contour » reste vraie) */
+.fd-scr .list { padding: 8px 0; } /* 4.164 (Yann) : de l'air en haut et en bas de la carte */
 .fd-scr .list > .row { position: relative; padding: 14px 20px; min-height: 58px; }
 .fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); }
 .fd-scr .list > .row:has(> .p-ic) + .row::before { left: 72px; }
