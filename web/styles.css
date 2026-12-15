@@ -6712,10 +6712,8 @@ span.wk-r > svg { display: none; }
 /* 4.164 (Yann) : arrivé sur Joueurs depuis la recherche, le même retour que les autres écrans (rond + « Recherche »), le titre dessous */
 .fd-bk + .topbar { margin-top: -4px; }
 /* 4.164 (Yann, 15/12) : plus d'air au bord et un trait fin entre les lignes (dessiné, pas une bordure : la règle « aucun contour » reste vraie) */
-.fd-scr .list { padding: 8px 0; } /* 4.164 (Yann) : de l'air en haut et en bas de la carte */
-.fd-scr .list > .row { position: relative; padding: 14px 20px; min-height: 58px; }
-.fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); }
-.fd-scr .list > .row:has(> .p-ic) + .row::before { left: 72px; }
+/* 4.164 (Yann, 15/12 : « pareil partout que dans Réglages ») : mêmes lignes et mêmes traits fins que Réglages (règle commune plus bas) ; sans icône, le trait part du bord du texte */
+.fd-scr .list > .row:not(:has(> .p-ic)) + .row::before { left: 16px; }
 
 /* 4.2.6 : plus aucun contour sur les pastilles (règle de Yann). Trois tenues selon le moment :
    C (par défaut) pastille teintée = titre en tête de carte ; D .id-dot point de couleur = petites infos en ligne ;
@@ -8862,8 +8860,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* À faire (accueil) : les capitales restent au titre de l'encart, les petites étiquettes des lignes en minuscules grises */
 .td3 .qa1 .eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
 /* Réglages : un trait fin entre les lignes d'un encart, aligné sur le texte (comme les Réglages de l'iPhone) */
-.rg-scr .list > .row { position: relative; }
-.rg-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
+.rg-scr .list > .row, .fd-scr .list > .row { position: relative; }
+.rg-scr .list > .row + .row::before, .fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
 
 /* En-têtes des onglets (Activité, Joueurs, Courbes) : le titre d'abord, dans le même gras qu'Ace, la petite ligne collée dessous ; la pastille Synchro au niveau du titre */
 .topbar .title .tt-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
