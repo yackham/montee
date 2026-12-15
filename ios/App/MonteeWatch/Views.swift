@@ -505,10 +505,13 @@ struct HomeView: View {
         // 4.158.0 : barre du haut visible mais sans titre : + à gauche, heure au centre, calendrier à droite
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
+                // 4.164.1 (Yann, 15/12) : rond plein de la taille du calendrier. borderedProminent étirait le bouton en pilule
+                // haute dans la barre d'outils watchOS : on dessine nous-mêmes le rond, sans style système.
                 Button { play = true } label: {
                     Image(systemName: "plus").font(.fig(size: 18, weight: .heavy)).foregroundColor(.black)
+                        .frame(width: 38, height: 38).background(Circle().fill(Color.balle)).contentShape(Circle())
                 }
-                .buttonStyle(.borderedProminent).tint(.balle).accessibilityLabel("Lancer un match ou un entraînement")
+                .buttonStyle(.plain).accessibilityLabel("Lancer un match ou un entraînement")
             }
             // 4.158.0 (Yann, 15/12, façon Bevel) : un bouton dans chaque coin, watchOS centre alors l'heure ; à droite, « Ce qui arrive »
             ToolbarItem(placement: .topBarTrailing) {
