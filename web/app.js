@@ -2088,7 +2088,7 @@
       }
     });
     // 3.50 : la prochaine rencontre de ton équipe (ou celle qui se joue), avec un picto équipe
-    if (teamsOn()) myTeams().concat(clubTeams().filter(function (c) { return clubFol(c.id) && !c.cloture; })).forEach(function (c) { var nx = tmNext(c); if (!nx) return; var me = c.me.mine, mt = tmOf(c, me) || {}, lv = tmLive(nx) && (nx.c1 || nx.c2);
+    if (teamsOn()) myTeamsK().concat(clubTeams().filter(function (c) { return clubFol(c.id) && !c.cloture; })).forEach(function (c) { var nx = tmNext(c); if (!nx) return; var me = c.me.mine, mt = tmOf(c, me) || {}, lv = tmLive(nx) && (nx.c1 || nx.c2);
       out.push({ d: nx.d, team: 1, live: lv, href: "#/equipe/" + c.id, title: tmNm(nx.an) + " – " + tmNm(nx.bn), sub: (c.cl ? "Suivie · " : "Équipe · ") + (nx.dom === me ? "à domicile" : "à l'extérieur") + " · " + tmDiv(c.div), st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
     plans().filter(function (x) { return dGap(x.day) >= 0 && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
       out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), rk: pl.rank || "", sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
@@ -4063,8 +4063,19 @@
   // Montée lit ton palmarès Ten'Up : les matchs « par équipes » donnent le championnat, puis la poule où joue l'équipe de ton club.
   var TEAM_IC = svg('<circle cx="8.5" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M2.5 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5M15 14.2c.4-.1.7-.2 1-.2 2.4 0 4.4 1.6 5 4.5"/>', 2.1);
   function myTeams(all) { return ((S.teams && S.teams.champs) || []).filter(function (c) { return c.me && c.me.mine && c.teams && (all || !c.cloture); }); }
+  // 4.158 (Yann, 15/12 : « s'il n'y a pas une entrée quelque part, les gens vont jamais pouvoir l'utiliser ») : une équipe du club que tu as
+  // déclarée (« C'est mon équipe », S.kp) est la tienne partout (Tes équipes, Ce qui arrive, agenda, rappels), même si tu n'y as pas encore
+  // joué : un capitaine qui ne joue pas la 1re journée ne la perd plus. myTeams() reste ton palmarès Ten'Up (tes stats).
+  function kpAdopted() {
+    var mine = {}; myTeams(true).forEach(function (c) { mine[String(c.cid || c.id) + "~" + c.me.mine] = 1; });
+    return (((S.club || {}).champs) || []).filter(function (c) { var K = c && c.me && c.me.mine && c.teams ? (S.kp || {})[String(c.id)] : null; return !!(K && K.pl && K.pl.length) && !mine[String(c.cid || c.id) + "~" + c.me.mine]; });
+  }
+  function myTeamsK(all) { return myTeams(all).concat(kpAdopted().filter(function (c) { return all || !c.cloture; })); }
+  // 4.158 : sans équipe en cours (championnats d'automne finis, jamais joué) ou avec une équipe déclarée, Montée lit les championnats du club
+  // tout seul (sans l'interrupteur « Le club ») : c'est la seule façon de voir un championnat avant sa 1re rencontre.
+  function kpAuto() { return !myTeams().some(function (c) { return !c.ent; }) || kpAdopted().some(function (c) { return !c.cloture; }); }
   function tmSeason(c) { var d = c.last && E.parseDate(c.last); if (!d) return ""; var y = d.getMonth() >= 8 ? d.getFullYear() + 1 : d.getFullYear(); return (y - 1) + "-" + String(y).slice(2); }
-  function teamsOn() { return !(S.prefs || {}).teamsOff && myTeams(true).length > 0; }
+  function teamsOn() { return !(S.prefs || {}).teamsOff && myTeamsK(true).length > 0; }
   function tmNm(n) { var SW = ["de", "du", "des", "la", "le", "les", "et", "en", "sur", "sous", "aux"]; return String(n || "").toLowerCase().split(/\s+/).map(function (w) { return SW.indexOf(w) >= 0 ? w : /\./.test(w) || /^[a-z]{1,2}$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1); }).join(" ").replace(/^./, function (x) { return x.toUpperCase(); }); }
   // 3.74.0 : les sigles restent en capitales (BFC, IDF, HDS, CD57) et les initiales aussi (« T. de Belfort »)
   function champNm(c) {
@@ -4263,12 +4274,12 @@
       (say ? '<span class="tsx-say">' + say + "</span>" : "") + detail + "</div>";
   }
   function teamsTabHtml() {
-    var L = myTeams(true), byLast = function (a, b) { return a.last < b.last ? 1 : -1; }, on = L.filter(function (c) { return !c.cloture && !c.ent; }).sort(tmOrdOn), off = L.filter(function (c) { return c.cloture && !c.ent; }).sort(byLast);
+    var L = myTeamsK(true), byLast = function (a, b) { return a.last < b.last ? 1 : -1; }, on = L.filter(function (c) { return !c.cloture && !c.ent; }).sort(tmOrdOn), off = L.filter(function (c) { return c.cloture && !c.ent; }).sort(byLast);
     // 3.74.5 (Davy) : tes équipes de tennis entreprise (une autre structure que ton club), dans leur propre groupe
     var ent = L.filter(function (c) { return c.ent && !c.cloture; }).sort(tmOrdOn).concat(L.filter(function (c) { return c.ent && c.cloture; }).sort(byLast));
     var s = teamSeasonHtml();
     if (on.length) s += '<h2 class="tm-gh">Tes équipes</h2><div class="blk">' + on.map(teamRow).join("") + "</div>";
-    if (on.length || kpSoon().length) s += kpSoonHtml(); // 4.13 : les championnats à venir du club
+    s += kpSoonHtml(); // 4.13 : les championnats à venir du club (4.158 : même sans équipe en cours)
     if (ent.length) s += '<h2 class="tm-gh">Tennis entreprise</h2><div class="blk">' + ent.map(teamRow).join("") + "</div>";
     if (off.length) s += '<h2 class="tm-gh">Tes championnats terminés</h2><div class="blk">' + off.map(teamRow).join("") + "</div>";
     if (s) s += clubFolHtml();
@@ -4280,7 +4291,7 @@
   function clubFol(id) { return !!(((S.prefs || {}).clubFol) || {})[id]; }
   // les équipes du club hors les tiennes (même championnat et même équipe que l'une des tiennes = déjà en haut)
   function clubTeams() {
-    var mine = {}; myTeams(true).forEach(function (c) { mine[String(c.cid || c.id) + "~" + c.me.mine] = 1; });
+    var mine = {}; myTeamsK(true).forEach(function (c) { mine[String(c.cid || c.id) + "~" + c.me.mine] = 1; });
     return (((S.club || {}).champs) || []).filter(function (c) { return c.me && c.teams && !mine[String(c.cid) + "~" + c.me.mine]; });
   }
   function clubCat(c) { var n = String(c.nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return /\+\s?\d\d|veteran|senior\s*\+/.test(n) ? "plus" : /jeune|\d+\s*-\s*\d+\s*ans|\bu\d\d|\d+\s*ans|garcon|fille|enfant|poussin|benjamin|minime|cadet|junior/.test(n) ? "jeu" : /dame|femme|feminin/.test(n) ? "dam" : "mes"; }
@@ -4316,7 +4327,7 @@
   function lcOrd(p, fem) { return p === 1 ? (fem ? "re" : "er") : "e"; }
   // 4.5.1 (Davy : « Équipe 1 de TE ? ») : ton équipe de tennis entreprise reste hors du club, sauf si le club joue le même championnat :
   // elle y apparaît alors avec les autres équipes (Équipe 1 à côté de l'Équipe 2)
-  function lcAll() { var C = clubTeams(), cn = {}; C.forEach(function (c) { cn[champNm(c)] = 1; }); return myTeams(true).filter(function (c) { return c.teams && (!c.ent || cn[champNm(c)]); }).concat(C); }
+  function lcAll() { var C = clubTeams(), cn = {}; C.forEach(function (c) { cn[champNm(c)] = 1; }); return myTeamsK(true).filter(function (c) { return c.teams && (!c.ent || cn[champNm(c)]); }).concat(C); }
   function lcCur() { return lcAll().filter(function (c) { return !clubDone(c); }).map(lcT); }
   function lcPosC(x) { return x.pos === 1 ? "g" : x.n > 2 && x.pos === x.n ? "r" : ""; }
   var LC_CUP = '<svg class="lc-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>';
@@ -4527,7 +4538,7 @@
     if (!d) return ""; var y = +d.slice(0, 4), m = +d.slice(5, 7); return String(m >= 9 ? y + 1 : y);
   }
   function clubListSheet(v, past) {
-    var td = E.iso(today()), all = myTeams(true).concat(clubOn() ? clubTeams() : []), L = [];
+    var td = E.iso(today()), all = myTeamsK(true).concat(clubOn() ? clubTeams() : []), L = [];
     all.forEach(function (c) { var me = c.me.mine; (c.renc || []).forEach(function (r) { var d = String(r.d).slice(0, 10); if (!(r.a === me || r.b === me)) return; if (past ? tmDone(r) && d >= v && d <= td : !tmDone(r) && d >= td && d <= v) L.push({ c: c, r: r, d: d, me: me }); }); });
     L.sort(function (a, b) { return a.d === b.d ? 0 : (a.d < b.d) === past ? 1 : -1; });
     var rows = L.map(function (x) {
@@ -4545,7 +4556,7 @@
   }
   function clubRefresh(force) {
     if (SK) return; // 4.15
-    if (!NATIVE || !S.tenup.linked || UI.clubBusy || UI.tmBusy || !clubOn()) return;
+    if (!NATIVE || !S.tenup.linked || UI.clubBusy || UI.tmBusy || !(clubOn() || kpAuto())) return;
     // 3.74.1 (rapport de Davy : lecture coupée après 10 appels, app fermée ou mise en veille) : une lecture inachevée est gardée
     // (S.clubJob, 6 h au plus) et reprise là où elle s'était arrêtée à la prochaine ouverture de l'onglet.
     var J = S.clubJob && Date.now() - S.clubJob.at < 6 * 3600e3 ? S.clubJob : null; if (!J) S.clubJob = null;
@@ -5176,18 +5187,19 @@
 
   // ——— e1 · « Bientôt » dans Mes équipes : les championnats où le club a une équipe, avant la 1re rencontre
   function kpSoon() {
-    var td = E.iso(today()), mine = {}; myTeams(true).forEach(function (c) { mine[String(c.cid || c.id) + "~" + c.me.mine] = 1; });
+    var td = E.iso(today()), mine = {}; myTeamsK(true).forEach(function (c) { mine[String(c.cid || c.id) + "~" + c.me.mine] = 1; });
     return kpAll().filter(function (c) { if (c.cloture || mine[String(c.cid || c.id) + "~" + c.me.mine]) return false; var R = kpRenc(c, c.me.mine); return R.length && !R.some(tmDone) && String(R[0].d).slice(0, 10) >= td; })
       .sort(function (a, b) { return kpRenc(a, a.me.mine)[0].d < kpRenc(b, b.me.mine)[0].d ? -1 : 1; });
   }
   function kpSoonHtml() {
     var L = kpSoon();
-    if (!L.length) return clubOn() ? "" : '<h2 class="tm-gh">Bientôt</h2><div class="card kp-soon"><button class="kp-r" data-a="clubTg"><span class="grow"><b>Les championnats à venir du club</b><small>Montée les lit sur Ten\'Up, avant même la 1re rencontre, avec les équipes du club.</small></span>' + I.next + "</button></div>";
+    // 4.158 : sans équipe en cours, la lecture est automatique (kpAuto) ; avec une équipe en cours, l'entrée vers « Le club » reste
+    if (!L.length) return clubOn() || kpAuto() ? "" : '<h2 class="tm-gh">Bientôt</h2><div class="card kp-soon"><button class="kp-r" data-a="clubTg"><span class="grow"><b>Les championnats à venir du club</b><small>Montée les lit sur Ten\'Up, avant même la 1re rencontre, avec les équipes du club.</small></span>' + I.next + "</button></div>";
     return '<h2 class="tm-gh">Bientôt</h2><div class="card kp-soon">' + L.map(function (c) {
-      var R = kpRenc(c, c.me.mine), k = kpOf(c);
-      return '<div class="kp-r"><span class="grow"><b>' + esc(champNm(c)) + "</b><small>" + esc([tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ") + " · 1re rencontre " + kpDay(R[0].d)) + "</small></span>" +
+      var R = kpRenc(c, c.me.mine), k = kpOf(c), pv = kpPrev(c), was = !!pv && myTeams(true).indexOf(pv) >= 0;
+      return '<div class="kp-r"><span class="grow"><b>' + esc(champNm(c)) + "</b><small>" + esc((was ? "Ton équipe l'an passé" : [tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ")) + " · 1re rencontre " + kpDay(R[0].d)) + "</small></span>" +
         (k ? '<a class="kp-go2" href="#/equipe/' + esc(c.id) + '">Voir</a>' : '<button class="kp-go" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">C\'est mon équipe</button>') + "</div>";
-    }).join("") + '</div><p class="kp-note kp-pn">Les championnats où le club a une équipe, avant même la 1re rencontre.</p>';
+    }).join("") + '</div><p class="kp-note kp-pn">Montée lit tout seul les championnats du club sur Ten\'Up, dès qu\'ils sont publiés. Touche le tien pour préparer ta compo.</p>';
   }
 
   // ——— e2 · « Qui joue ce championnat ? » : pré-coché avec les joueurs alignés l'an passé dans cette équipe
@@ -5923,8 +5935,8 @@
     var tabs = showEq ? '<div class="seg ep-tabs"><button data-a="epTab" data-v="toi" class="' + (tab === "toi" ? "on" : "") + '">Toi</button><button data-a="epTab" data-v="eq" class="' + (tab === "eq" ? "on" : "") + '">Mes équipes</button>' + (hasCl ? '<button data-a="epTab" data-v="club" class="' + (tab === "club" ? "on" : "") + '">Le club</button>' : "") + "</div>" : "";
     if (tab === "club") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + insBarHtml(true) + tabs + clubTabHtml() + "</div>"; // 4.138 : une seule ligne de lecture pour tout le club
     var seas = (function () { var y = today().getMonth() >= 8 ? today().getFullYear() : today().getFullYear() - 1; return "saison " + y + "-" + String(y + 1).slice(2); })();
-    if (tab === "eq") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + saisonRowHtml() + (myTeams(true).length ? teamsTabHtml() :
-      viduel("eq", "Pas encore de rencontre par équipes", "Montée suit ton palmarès Ten'Up : dès ta première rencontre avec ton club, ton équipe s'affiche ici avec son classement et ses résultats.", [S.teams && S.teams.club && S.teams.club.nom ? tmNm(S.teams.club.nom) : "", seas].filter(Boolean).join(" · ")) +
+    if (tab === "eq") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + saisonRowHtml() + (myTeamsK(true).length ? teamsTabHtml() :
+      viduel("eq", "Pas encore de rencontre par équipes", "Montée suit ton palmarès Ten'Up : dès ta première rencontre avec ton club, ton équipe s'affiche ici avec son classement et ses résultats.", [S.teams && S.teams.club && S.teams.club.nom ? tmNm(S.teams.club.nom) : "", seas].filter(Boolean).join(" · ")) + kpSoonHtml() +
       // 3.74.0 : un responsable sportif qui ne joue dans aucune équipe voit quand même celles du club (3.81 : dans l'onglet « Le club »)
       clubFolHtml()) + "</div>";
     return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + meTilesHtml() +
@@ -14059,7 +14071,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return all ? L : L.slice(0, 4);
   }
   function dvTour() { return hbTours().slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0] || null; }
-  function dvTeam() { if (!teamsOn()) return null; return myTeams().map(function (c) { return { c: c, nx: tmNext(c) }; }).sort(function (a, b) { return (a.nx ? 0 : 1) - (b.nx ? 0 : 1) || (a.nx && b.nx && a.nx.d < b.nx.d ? -1 : 0); })[0] || null; }
+  function dvTeam() { if (!teamsOn()) return null; return myTeamsK().map(function (c) { return { c: c, nx: tmNext(c) }; }).sort(function (a, b) { return (a.nx ? 0 : 1) - (b.nx ? 0 : 1) || (a.nx && b.nx && a.nx.d < b.nx.d ? -1 : 0); })[0] || null; }
   function dvAns(q) { // les réponses d'Ace aux tuiles « À découvrir » : mêmes données et mêmes fonctions que les écrans qu'elles ouvrent
     var A = [], XH = "", F = [];
     if (q === "dv-dz") {
@@ -22476,7 +22488,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (t.pool || []).forEach(function (x, i) { if (x.res || !x.day || x.day < td || x.day > lim) return; out.push({ k: "p" + t.id + "-" + i, d: x.day, time: x.time || "", title: short + " · poule", sub: (x.name ? "contre " + trNm(x.name) : "") + (hostLab(x) ? " · " + hostLab(x) : ""), loc: loc, href: "#/tournoi/" + t.id, pm: x.id ? t.id + "|" + x.id : "", ty: "po", match: 1 }); });
       if (out.length === n0 && t.from && t.from >= td && t.from <= lim) out.push({ k: "t" + t.id, d: t.from, to: t.to && t.to > t.from ? t.to : "", time: "", title: short, sub: (t.kind === "champ" ? "Indivs" : "Tournoi") + (t.to && t.to > t.from ? " · jusqu'au " + fdate(t.to) : ""), loc: loc, href: "#/tournoi/" + t.id, ty: t.kind === "champ" ? "po" : "to", match: 1 });
     });
-    if (teamsOn()) myTeams().forEach(function (c) { var me = c.me.mine; (c.renc || []).forEach(function (r) {
+    if (teamsOn()) myTeamsK().forEach(function (c) { var me = c.me.mine; (c.renc || []).forEach(function (r) {
       if (!(r.a === me || r.b === me) || !r.d || r.d < td || r.d > lim || tmDone(r)) return;
       var hm = /T(\d{2}):(\d{2})/.exec(r.dt || ""), tm = hm && hm[1] + ":" + hm[2] !== "00:00" ? hm[1] + ":" + hm[2] : "";
       out.push({ k: "e" + c.id + "-" + r.id, d: r.d, time: tm, title: tmNm(r.an) + " – " + tmNm(r.bn), sub: (r.dom === me ? "À domicile" : "À l'extérieur") + " · " + tmDiv(c.div), loc: "", href: "#/rencontre/" + c.id + "/" + r.id, ty: "eq", match: 1 });
@@ -25422,7 +25434,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function scheduleTeamsNotif() {
     if (!NATIVE || !S.notif || !LN) return;
     var now = new Date(), L = [];
-    if (np("eq")) myTeams().forEach(function (c) {
+    if (np("eq")) myTeamsK().forEach(function (c) {
       var r = tmNext(c); if (!r || r.rep) return; var d = E.parseDate(r.d); if (!d) return;
       var me = tmOf(c, c.me.mine) || {}, eve = new Date(d.getTime()), morn = new Date(d.getTime()); eve.setDate(eve.getDate() - 1); eve.setHours(19, 0, 0, 0); morn.setHours(9, 0, 0, 0);
       var at = eve > now ? eve : morn > now ? morn : null; if (!at) return;
