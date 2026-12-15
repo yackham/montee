@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.160.1",
+    VERSION: "4.160.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1197,6 +1197,7 @@
     else { app.innerHTML = html; countUp(app); try { motion(parts[0]); } catch (e) {} } // 3.59 : les chiffres clés défilent jusqu'à leur valeur, à l'ouverture de la page
     UI.lastHtml = html;
     UI.lastRKey = rKey;
+    try { qzFit(app); } catch (e) {} // 4.160.2 : réponses du quiz trop larges pour 3 colonnes = une par ligne
     if (S.onboarded && !UI.capCkT) UI.capCkT = setTimeout(function () { UI.capCkT = null; try { capCheck(); } catch (e) {} }, 600); // 3.62
     Array.prototype.forEach.call(app.querySelectorAll("textarea"), growTa);
     // 3.74.1 (accessibilité) : à chaque nouveau sujet d'Ace, on repart du haut et le focus va sur la question
@@ -1274,6 +1275,25 @@
     svg.appendChild(h);
     mTw(520, 0, function (k) { h.setAttribute("r", (7 + 12 * k).toFixed(1)); h.setAttribute("opacity", (1 - k).toFixed(2)); }, function () { h.remove(); });
   }
+  // 4.160.2 (Yann, bêta 4.160.1) : les réponses du quiz ne doivent jamais se couper au milieu d'un mot (« Navrátilov-á » sur un
+  // iPhone de 320 px). Si un mot ne tient pas dans sa colonne, ou si une réponse prend plus de 2 lignes, les 3 réponses passent
+  // l'une sous l'autre, en pleine largeur.
+  function qzFit(root) {
+    var rows = root.querySelectorAll(".qz-ch[data-fit]"); if (!rows.length) return;
+    var m = document.createElement("span"); m.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap"; document.body.appendChild(m);
+    Array.prototype.forEach.call(rows, function (row) {
+      row.classList.remove("col"); var bad = false;
+      Array.prototype.forEach.call(row.children, function (b) {
+        if (bad) return; var cs = getComputedStyle(b), w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), lh = parseFloat(cs.lineHeight) || 17;
+        m.style.font = cs.font; m.style.letterSpacing = cs.letterSpacing;
+        if (b.textContent.split(/\s+/).some(function (t) { m.textContent = t; return m.getBoundingClientRect().width > w + 0.5; })) bad = true;
+        else if (b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) > lh * 2.5) bad = true;
+      });
+      if (bad) row.classList.add("col");
+    });
+    m.remove();
+  }
+  window.qzFit = qzFit; // vérifié par le robot des 154 questions (scripts)
   function motion(page) {
     if (page === "") motionHome(); else if (page === "courbes") motionCurves(); try { motionMore(page); } catch (e) {}
   }
@@ -19728,7 +19748,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
     return '<div class="card qz">' + '<div class="qz-top">' + ill + '<div class="grow"><button class="qz-eb" data-a="qzAsk" aria-label="Changer le niveau du quiz">Quiz · ' + esc(x.f) + " · " + QZ_LV[Q.lv] +
       (st >= 2 ? '<span class="qz-ser">🔥 ' + st + "</span>" : "") + '</button><b class="qz-q">' + esc(qzTxt(x.q)) + "</b></div></div>" +
-      '<div class="qz-ch' + (o.some(function (i) { return qzTxt(x.a[i]).length > 11; }) ? " lg" : "") + '">' + ch + "</div>" +
+      '<div class="qz-ch' + (o.some(function (i) { return qzTxt(x.a[i]).length > 11; }) ? " lg" : "") + '" data-fit="1">' + ch + "</div>" +
       (A ? '<p class="qz-ans">' + (A.p === 0 ? "" : "Raté, ce sera pour demain. ") + esc(qzTxt(x.w)) + ' <button class="qz-src" data-a="qzSrc" data-v="' + x.s + '">Source : ' + esc(src.t + (x.r ? ", " + x.r : "")) + "</button></p>" : "") + "</div>";
   }
   var QZ_ILL = '<svg viewBox="0 0 74 74" aria-hidden="true" focusable="false"><defs><linearGradient id="qzcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2693D"/><stop offset="1" stop-color="#B04A22"/></linearGradient></defs><rect width="74" height="74" fill="url(#qzcl)"/><g stroke="#fff" stroke-opacity=".8" stroke-width="1.6" fill="none"><path d="M10 14h54v46H10z"/><path d="M20 14v46M54 14v46"/><path d="M20 25.5h34M20 48.5h34M37 25.5v23"/></g><path d="M10 37h54" stroke="#fff" stroke-width="2.4"/><circle cx="49" cy="28" r="10.5" fill="#D4E64A"/><path d="M41 23c4 2 4 8 0 11M57 22c-4 3-4 9 0 12" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" fill="none"/><text x="49" y="32.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1d2405">?</text></svg>';
