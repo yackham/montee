@@ -9700,6 +9700,18 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .ded-t > span { font-size: 15px; line-height: 1.5; }
 @keyframes dedBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .ded-h { animation: none; } }
+/* 4.158.0 (Yann, audit du 15/12) : premiers écrans (Bienvenue, arrivée) : le bouton principal reste collé en bas, au-dessus de la barre
+   d'accueil de l'iPhone ; le contenu passe dessous dans un fondu (pas de trait, pas de bande de couleur). Hauteur ≈ 80 px avec ses liens. */
+.ob-cta { position: sticky; bottom: 0; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--sab)); padding: 22px var(--s4) calc(12px + var(--sab));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 24px); }
+.ob-cta > .btn { margin: 0; }
+.ob-cta .w-sub, .ob-cta .w-alt, .ob-cta .wx-later { margin-top: 0; text-align: center; align-self: center; }
+.wx:has(.ob-cta), .welcome:has(.ob-cta) { padding-bottom: 0; }
+/* Petit écran (iPhone SE, 568-667 px de haut) : le bloc collé ne garde que l'essentiel (≈ 110 px au plus) */
+@media (max-height: 700px) { .ob-cta { padding-top: 14px; } .ob-cta .w-sub { display: none; } }
+@media (max-width: 360px) { .ob-cta .w-alt .linkbtn { font-size: 14px; white-space: nowrap; } .ob-cta .w-alt { gap: 6px; } .ob-cta > .btn { font-size: 15px; padding-left: 10px; padding-right: 10px; white-space: nowrap; } }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.

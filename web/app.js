@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.157.1",
+    VERSION: "4.158.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -857,6 +857,10 @@
   // Navigation : une pile par onglet. Retour = page précédente de l'onglet ; changer d'onglet repart de zéro
   // (avant, le retour repassait par toutes les pages ouvertes, onglets compris).
   var stack = [route()], navBack = false, vtFrom = route(), curVT = null;
+  // 4.158.0 (audit du 15/12) : la pile de retour survit à un rechargement de la page par iOS (WebView relancée quand la mémoire manque,
+  // ex. après un changement de thème qui redessine tout) : avant, la pile repartait de zéro et « ‹ » ramenait à l'accueil.
+  try { var stk0 = JSON.parse(sessionStorage.getItem("montee.nav") || "null"); if (stk0 && stk0.length && stk0[stk0.length - 1] === route()) stack = stk0.slice(-30); } catch (e) {}
+  function stackKeep() { try { sessionStorage.setItem("montee.nav", JSON.stringify(stack.slice(-30))); } catch (e) {} }
   var TAB_ROOTS = { "": 1, palmares: 1, courbes: 1, faf: 1 };
   function back() {
     if (route() === "tournoi/import" && UI.trImp && UI.trImp.into && tourOf(UI.trImp.into)) { var bi = UI.trImp.into; UI.trImp = null; stack = stack.filter(function (x) { return !/^tournoi\//.test(x); }); stack.push("tournoi/" + bi); navBack = true; location.replace("#/tournoi/" + bi); return; }
@@ -956,7 +960,7 @@
     else if (TAB_ROOTS[r] != null) { stack = [r]; delete UI.scrollPos[r]; } // un onglet : sa pile repart de zéro
     else if (at >= 0) { stack = stack.slice(0, at + 1); y = UI.scrollPos[r] || 0; } // page déjà ouverte : on y revient, sans boucle
     else if (stack[stack.length - 1] !== r) { stack.push(r); delete UI.scrollPos[r]; if (r === "tournoi") epToi(); } // 4.16.7 (Yann) : on arrive sur Mes épreuves par « Toi »
-    UI.menu = false;
+    UI.menu = false; stackKeep();
     var show = function () { render(); window.scrollTo(0, y); };
     // 4.4.3 (Yann, B2) : on glisse vers une page, on revient en glissant, on change d'onglet en fondu ; la barre d'onglets ne bouge pas
     var de = document.documentElement, rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6580,8 +6584,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<p class="small">Montée n\'est pas lié à la FFT ni à Ten\'Up. Le calcul est indicatif : seul le classement officiel fait foi.</p>' +
       // 4.87.0 (Yann, maquette M1 validée le 3/12) : le bouton ouvre la page Ten'Up tout de suite (avant : un 2e écran avec le même bouton) ;
       // l'écran Ten'Up reste derrière : on y retombe si on ferme la page sans se connecter, avec ses autres sorties
-      (NATIVE ? '<button class="btn primary" data-a="wConnect">' + I.link + " Connecter mon compte Ten\'Up</button><p class=\"small w-sub\">La page officielle Ten\'Up s\'ouvre tout de suite · 20 s</p>" : '<a class="btn primary" href="#/tenup">' + I.link + " Connecter mon compte Ten\'Up</a>") +
-      '<div class="w-alt"><button class="linkbtn" data-a="skipImport">Pas de compte Ten\'Up</button><span aria-hidden="true">·</span><button class="linkbtn" data-a="demo">Voir un exemple</button></div>' +
+      // 4.158.0 (Yann, audit du 15/12) : le bouton reste collé en bas, on avance sans tout dérouler
+      '<div class="ob-cta">' + (NATIVE ? '<button class="btn primary" data-a="wConnect">' + I.link + " Connecter mon compte Ten\'Up</button><p class=\"small w-sub\">La page officielle Ten\'Up s\'ouvre tout de suite · 20 s</p>" : '<a class="btn primary" href="#/tenup">' + I.link + " Connecter mon compte Ten\'Up</a>") +
+      '<div class="w-alt"><button class="linkbtn" data-a="skipImport">Pas de compte Ten\'Up</button><span aria-hidden="true">·</span><button class="linkbtn" data-a="demo">Voir un exemple</button></div></div>' +
       "</div>";
   };
 
@@ -7129,21 +7134,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.87.0 (Yann, maquette M2 validée le 3/12, pistes A + C du diagnostic J1) : la fin de l'arrivée donne rendez-vous à la sortie
   // et demande les notifications à ce moment-là (avant : juste après la connexion Ten'Up, avant toute valeur)
   function arrRdv(c) {
-    var go = '<a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a>', rel = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead.release : c && c.proj && c.proj.release ? E.iso(c.proj.release) : null;
+    var go = '<div class="ob-cta"><a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a></div>', rel = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead.release : c && c.proj && c.proj.release ? E.iso(c.proj.release) : null;
     if (!NATIVE || S.notifAsked || !rel) return go;
     var day = (function () { evMo = 1; try { return obDay(rel); } finally { evMo = 0; } })(), up = !!(S.ahead && S.ahead.release === rel) || (c.proj.status === "montee");
     var j1 = arrNotifData(); // 4.94.0 (Yann, maquette du 4/12) : et demain soir, ton premier pas (la notification est programmée par scheduleArrNotif)
     return '<div class="wx-card wx-rdv">' + day + "<p><b>Rendez-vous à la sortie.</b> La veille et le matin même, je te dis où tu en es" + (up ? " et je te confirme ta montée" : "") + ".</p></div>" +
       (j1 ? '<div class="wx-card wx-rdv wx-j1"><span class="wx-j1d"><small>demain</small><b>18 h 30</b></span><p><b>Ton premier pas.</b> Je t\'envoie le match à viser et les tournois où tu peux le jouer.</p></div>' : "") +
-      '<a class="btn primary" href="#/" data-a="arrNotif">' + (j1 ? "Me prévenir" : "Me prévenir le " + esc(chRelLab(E.parseDate(rel)))) + "</a>" +
-      '<a class="linkbtn wx-later" href="#/" data-a="arrLater">Plus tard</a>';
+      '<div class="ob-cta"><a class="btn primary" href="#/" data-a="arrNotif">' + (j1 ? "Me prévenir" : "Me prévenir le " + esc(chRelLab(E.parseDate(rel)))) + "</a>" +
+      '<a class="linkbtn wx-later" href="#/" data-a="arrLater">Plus tard</a></div>';
   }
   V.arrivee = function () {
     var c = null; try { c = ctx(); } catch (e) {}
     if (!S.arrSeen) { S.arrSeen = E.iso(today()); delete S.fresh0; save(); }
     // 4.67.1 (audit 1/12, Yann OK) : calcul indisponible : Ace le dit, au lieu d'un écran avec un seul bouton
     if (!c) return '<div class="screen wx"><div class="wx-ace">' + coBall("wx:none", "joie", "sm") + '<span class="wx-bub">J\'ai bien reçu tes matchs.</span></div>' +
-      "<h1>On commence ?</h1><p class=\"wx-lead\">Tes matchs sont rangés dans Activité, et l'accueil te dit où tu en es.</p>" + '<div class="wx-sp"></div><a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a></div>';
+      "<h1>On commence ?</h1><p class=\"wx-lead\">Tes matchs sont rangés dans Activité, et l'accueil te dit où tu en es.</p>" + '<div class="wx-sp"></div><div class="ob-cta"><a class="btn primary" href="#/" data-a="arrEnd">C\'est parti</a></div></div>';
     try { tzSearch(); } catch (e) {} // le 3e écran : seulement si la recherche de tournois répond
     var cb = ""; try { cb = combatHtml(c); } catch (e) { cb = ""; }
     var N = cb ? 3 : 2, k = Math.min(UI.arrStep || 0, N - 1), p = c.proj, A = arrSeason(c), RK = function (r) { return '<span class="rk-tag">' + esc(r) + "</span>"; };
@@ -7172,8 +7177,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var dots = ""; for (var i = 0; i < N; i++) dots += '<i class="' + (i === k ? "on" : "") + '"></i>';
     var last = k === N - 1;
     return '<div class="screen wx"><div class="wx-top"><span class="wx-dots" aria-label="Étape ' + (k + 1) + " sur " + N + '">' + dots + "</span>" + (last ? "" : '<a class="wx-skip" href="#/" data-a="arrEnd">Passer</a>') + "</div>" + body +
-      '<div class="wx-sp"></div>' + (last ? arrRdv(c) : '<button class="btn primary" data-a="arrNext">Suite</button>') +
-      (k === 1 ? '<p class="wx-note">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>' : "") + "</div>";
+      '<div class="wx-sp"></div>' + (k === 1 ? '<p class="wx-note">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>' : "") +
+      (last ? arrRdv(c) : '<div class="ob-cta"><button class="btn primary" data-a="arrNext">Suite</button></div>') + "</div>";
   };
   function plusMomentHtml(c) {
     if (!PLUS_LOCK() || !S.onboarded || !S.matches.length) return "";
