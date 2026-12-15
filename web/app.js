@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.162.0",
+    VERSION: "4.163.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6609,6 +6609,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.82.1 (Yann, maquette M3 du 23/11) : un seul écran, Ace se présente avec les 3 promesses, puis Ten'Up tout de suite
     // (avant : 3 écrans de promesses, puis Ace dans une feuille par-dessus l'accueil). Il est présenté : pas de 2e présentation.
     S.aceSeen = 1;
+    if (UI.fr) return '<div class="screen welcome w-ace"><div class="brand">' + I.logo(30) + "montée</div>" + frCard() + "</div>"; // 4.163.0 : 1re lecture après la connexion, étapes visibles
     // 4.2.4 (passe 2) : les 3 promesses avec leur couleur et un exemple chiffré, dans une seule carte
     var RK = function (r) { return '<b class="rk-tag">' + r + "</b>"; }, CAL = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     var it = function (c, k, demo, b, t) { return '<div class="w-r"><span class="eyebrow id-pill id-dot ' + c + '">' + k + '</span><span class="w-demo">' + demo + "</span><p><b>" + b + "</b> " + t + "</p></div>"; };
@@ -7305,6 +7306,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<span class="vx-s">' + (UI.kidBusy ? "Avec ta connexion, comme pour tes adversaires. Ensuite je calcule son vrai niveau et sa sortie." : "Dès que Ten\'Up a ses résultats, ils arrivent ici, avec sa projection et ses chances.") + "</span>" +
         (UI.kidBusy ? "" : '<button class="btn soft" data-a="kidRead">Relire sa fiche</button>') + "</div>" + kidLimHtml() + "</div>" + tabbar("home");
     }
+    if (UI.fr) return s + frCard() + "</div>" + tabbar("home"); // 4.163.0 : 1re lecture après la connexion, jusqu'aux inscriptions et équipes
     if (!S.matches.length) {
       // 4.2.6 (identité passe 3, validé) : Ace accueille, et pendant la 1re lecture Ten'Up il dit qu'il lit (sans faux chiffres)
       if (UI.loading && S.tenup.linked) return s + '<div class="card id-dock vx-sync" role="status">' + acePeek("") + coBall("vx:sync", "concentree") + '<span class="ace-bub">Je lis…</span></span>' +
@@ -25995,6 +25997,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var why = String((pl && pl.error) || data || "");
     if (/maintenance/.test(why)) { tenupFail(why); if (pull) toast(MAINT_MSG); else if (!quiet) { UI.importError = MAINT_MSG; render(); } return false; }
     if (!/connecte-toi|ouvre d'abord|tenup\.fft\.fr|auth/i.test(why)) tenupFail(why);
+    if (/connecte-toi|ouvre d'abord|tenup\.fft\.fr|auth/i.test(why) && UI.frJust && Date.now() - UI.frJust < 120e3) { // 4.163.0 : connecté il y a moins de 2 min : on ne rouvre pas la connexion en boucle
+      if (!quiet) { UI.importError = "Tu es bien connecté, mais Ten'Up n'a pas encore laissé lire ta saison. Réessaie dans un instant."; render(); }
+      return false;
+    }
     if (/connecte-toi|ouvre d'abord|tenup\.fft\.fr|auth/i.test(why)) {
       S.tenup.expired = true; save();
       if (!quiet) { UI.importError = null; toast("Ta session Ten'Up a expiré : reconnecte-toi sur la page qui s'ouvre."); render(); setTimeout(nativeConnect, 600); }
@@ -26007,11 +26013,44 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (SK) return; // 4.15
     UI.importError = null;
     // 3.47 : après un échec (maintenance, page bloquée), on repart d'une page Ten'Up neuve
-    (S.tenup.fails || S.tenup.maintAt ? tenupRepair() : Promise.resolve()).then(function () { return Tenup.connect({ script: nativeScript() }); }).then(function (r) {
+    // 4.163.0 (Yann, 15/12) : la fenêtre ne fait plus que vérifier la connexion (toutes les 2 s) et se ferme aussitôt ;
+    // la lecture se fait ensuite dans l'app, étapes visibles (tenupFirstRead). Avant : 15 à 60 s sur la page Ten'Up, texte figé.
+    (S.tenup.fails || S.tenup.maintAt ? tenupRepair() : Promise.resolve()).then(function () { return Tenup.connect({ script: T.connectCheck(), dark: themeDark() }); }).then(function (r) {
+      if (r && r.data && String(r.data).indexOf("MONTEE-OK") === 0) return tenupFirstRead();
       if (r && r.data) { S.tenup.linked = true; var okR = handleNativeResult(r.data, false); if (!arrDue()) askNotif(); /* 4.87.0 : avec l'arrivée, la demande vient à sa fin (arrRdv) */
         // 3.55.3 (Yann) : dès la 1re synchro, tes inscriptions (tournois, indivs) et tes équipes, sans attendre d'ouvrir Mes épreuves
         if (okR !== false) setTimeout(function () { insRefresh(true).then(function () { try { teamsRefresh(true); } catch (e) {} }); }, 600); }
     }).catch(function (e) { UI.importError = "Connexion impossible (" + (e && e.message || e) + ")."; render(); });
+  }
+  // 4.163.0 : juste après la connexion. 1re lecture (aucun match) : l'accueil montre la carte « Je lis ta saison » en 4 étapes
+  // (connecté, matchs des 12 mois, saisons passées, inscriptions et équipes) ; reconnexion : la pastille de synchro habituelle.
+  function tenupFirstRead() {
+    var first = !S.matches.length;
+    S.tenup.linked = true; S.tenup.expired = false; S.tenup.fails = 0; save();
+    UI.importError = null; UI.frJust = Date.now(); UI.fr = first ? { n: 2 } : null; UI.loading = true;
+    if (first && route() !== "") location.hash = "#/"; else render();
+    var step = function (n) { if (UI.fr && n > UI.fr.n) { UI.fr.n = n; if (route() === "" || route() === "bienvenue") render(); } };
+    var lst = null; try { lst = Tenup.addListener("tenupStep", function (d) { if (d && d.n === 2) step(3); }); if (lst && lst.catch) lst.catch(function () {}); } catch (e) {}
+    var unl = function () { try { if (lst && lst.then) lst.then(function (h) { if (h && h.remove) h.remove(); }); else if (lst && lst.remove) lst.remove(); } catch (e) {} };
+    return tenupSerial(function () { return Tenup.refresh({ script: nativeScript(), timeout: first ? 90 : 45 }); }).then(function (r) {
+      unl(); UI.loading = false; S.tenup.lastAuto = Date.now(); save();
+      var okR = handleNativeResult(r && r.data, false);
+      if (!arrDue()) askNotif();
+      if (okR === false) { UI.fr = null; if (UI.importError && route() === "bienvenue") toast(UI.importError); render(); return; } // l'accueil d'arrivée n'affiche pas l'erreur : on la dit
+      step(4);
+      return insRefresh(true).then(function () { try { return teamsRefresh(true); } catch (e) {} }).catch(function () {}).then(function () {
+        if (UI.fr) { UI.fr = null; render(); }
+        setTimeout(oppWarm, 2500);
+      });
+    }).catch(function () { unl(); UI.loading = false; UI.fr = null; tenupFail(""); UI.importError = "Ten'Up n'a pas répondu."; if (route() === "bienvenue") toast("Ten'Up n'a pas répondu. Réessaie dans un instant."); render(); });
+  }
+  function frCard() {
+    var n = UI.fr ? UI.fr.n : 2, L = ["Connecté à ton compte", "Tes matchs des 12 derniers mois", "Tes saisons passées", "Tes inscriptions et tes équipes"];
+    return '<div class="card id-dock vx-sync" role="status"><span class="eyebrow id-pill c-dur">Ten\'Up · première lecture</span><b class="vx-t">Je lis ta saison sur Ten\'Up</b>' +
+      '<div class="vx-bar vxs-det"><i style="width:' + [0, 15, 38, 66, 90][n] + '%"></i></div><div class="vxs">' +
+      L.map(function (t, i) { var k = i + 1, c = k < n ? "ok" : k === n ? "run" : "todo";
+        return '<div class="vxs-r ' + c + '"><i>' + (c === "ok" ? I.check : c === "run" ? "" : k) + "</i>" + t + (c === "ok" ? "<small>fait</small>" : c === "run" ? "<small>en cours</small>" : "") + "</div>"; }).join("") +
+      '</div><span class="vx-s">Une vingtaine de secondes. Ensuite je calcule ton vrai niveau et ta sortie.</span></div>';
   }
   function nativeRefresh(quiet, pull) {
     if (SK) return quiet && !pull ? Promise.resolve() : kidSync(false); // 4.15 : sur son profil, « relire » relit SA fiche (jamais ton palmarès chez lui)
@@ -27713,7 +27752,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.162.0", // 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.163.0", // 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -27729,6 +27768,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.148 (Yann, nuit du 9 au 10/12/2026, maquettes validées) : le brief d'Ace avant un match, Ace guerrier sur la montre
       // 4.153 (Yann, 11/12/2026 : « oublie pas le Quoi de neuf ») : 4.148 à 4.153 en un seul Quoi de neuf (le 4.148 n'était jamais sorti : v restait 4.145)
       // 4.160 (15/12/2026, audit du mardi, coordinateur : « Quoi de neuf avant la bêta ») : 4.154 à 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3
+      // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
+      { hero: true, title: "Montée 4.163", head: "Connecté, et tout de suite de retour", bub: "Je lis, tu suis\u00a0!", text: "Dès que tu es connecté à Ten'Up, Montée le voit en 2 secondes et revient tout seul. Ta première lecture se suit étape par étape." },
+      { tag: "Amélioré", tone: "bleu", title: "Fini d'attendre sur la page Ten'Up", text: "Plus besoin de toucher la page pour que ça parte : Montée vérifie toute seule si tu es connecté, te dit « C'est bon », puis lit tes matchs, tes saisons passées, tes inscriptions et tes équipes sous tes yeux." },
       { hero: true, title: "Montée 4.160", head: "Une question par jour", bub: "Facile, Costaud ou Expert\u00a0?", text: "Le quiz du jour arrive sur ton accueil, ta montre se range comme les meilleures apps, et le capitaine retrouve son championnat avant la 1re rencontre." },
       { tag: "Nouveau", tone: "rose", title: "Ton année 2026 en images", text: "Du 22 décembre au 5 janvier, une carte sur l'accueil ouvre ton année en 5 pages animées : tes matchs, tes plus belles victoires, ta courbe, tes sets serrés, ta montée. Chaque page se partage en image de story." },
       { tag: "Nouveau", tone: "vert", title: "Cherche partout", vis: "fd161", text: "La loupe en haut de l'accueil : un joueur, ses matchs contre toi et sa fiche, un écran ou un réglage. Pas dans Montée ? Un toucher pour le chercher sur Ten'Up. Tes réglages sont maintenant dans Mon profil et dans le +." },

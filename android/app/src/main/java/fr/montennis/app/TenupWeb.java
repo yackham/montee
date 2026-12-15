@@ -42,6 +42,8 @@ final class TenupWeb {
     /** 4.108.1 : moteur de page arrêté (voir onRenderProcessGone) ; sans ce rappel, la lecture finit en erreur. */
     Runnable onGone;
     private boolean dead = false;
+    /** Après ce délai sans réponse (page changée en cours de route), un nouvel essai est permis. */
+    long runGuardMs = 20000;
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface", "AddJavascriptInterface"})
     TenupWeb(Context ctx, String script) {
@@ -123,7 +125,7 @@ final class TenupWeb {
                 + "function(e){MonteeBridge.post(" + t + ",'MONTEE-ERR '+((e&&e.message)||e));});void 0;";
         web.evaluateJavascript(js, null);
         // si la page change en cours de route, on autorise un nouvel essai
-        main.postDelayed(() -> { if (token == t) running = false; }, 20000);
+        main.postDelayed(() -> { if (token == t) running = false; }, runGuardMs);
     }
 
     void stop() {
@@ -142,7 +144,17 @@ final class TenupWeb {
         }
     }
 
+    /** 4.163.0 : étapes de la lecture (« ton palmarès est lu »), relayées à l'app par le plugin. */
+    interface StepListener { void step(int n); }
+    static volatile StepListener stepListener;
+
     private final class Bridge {
+        @JavascriptInterface
+        public void step(final int n) {
+            StepListener l = stepListener;
+            if (l != null) main.post(() -> l.step(n));
+        }
+
         @JavascriptInterface
         public void post(final int t, final String text) {
             main.post(() -> {

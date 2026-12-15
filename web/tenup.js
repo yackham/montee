@@ -881,6 +881,8 @@
       return fail("ouvre d'abord tenup.fft.fr, connecté à ton compte, puis relance.");
     }
     var base = location.origin + "/back/v1/personnes/";
+    // 4.163.0 : étape franchie (2 = palmarès lu, les saisons passées suivent), pour la carte de lecture de l'app
+    var __stp = function (n) { if (MODE !== "native") return; try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.monteeStep) window.webkit.messageHandlers.monteeStep.postMessage(n); else if (window.MonteeBridge && window.MonteeBridge.step) window.MonteeBridge.step(n); } catch (e) {} };
     function j(url, method) {
       var o = { credentials: "include", method: method || "GET", headers: { "Accept": "application/json" } };
       if (method === "POST") { o.headers["Content-Type"] = "application/json"; o.body = "{}"; }
@@ -1003,6 +1005,7 @@
           });
         })
       ]).then(function (r) {
+        __stp(2);
         var pal = r[0] || {}, ms = pal.matchs || pal.matches || [];
         var matches = ms.map(function (m) {
           var a = (m.adversaires || [])[0] || m.adversaire || {};
@@ -1387,6 +1390,13 @@
   // 3.47 : page de maintenance / file d'attente Ten'Up : on le dit au lieu de « Ten'Up n'a pas répondu »
   var MAINT = "var __mt = (document.title || \"\") + \" \" + Array.prototype.map.call(document.querySelectorAll(\"h1,h2\"), function (e) { return e.innerText; }).slice(0, 3).join(\" \");\n" +
     "if (/maintenance|mise à jour du site|file d'attente|queue-it|service (momentanément )?indisponible/i.test(__mt) || /maintenance/i.test(location.pathname)) return \"MONTEE-ERR maintenance\";\n";
+  // 4.163.0 (Yann, 15/12) : fenêtre de connexion = une petite vérification « session ouverte ? » (2 s, 8 s max par essai),
+  // la même que Vitre ; la lecture se fait ensuite dans l'app (refresh), plus dans la page Ten'Up affichée.
+  function connectCheck() {
+    return "var __t = new Promise(function (r) { setTimeout(function () { r(0); }, 8000); });\n" +
+      "var __s = await Promise.race([fetch(\"/api/back/v1/profil/notifications\", { credentials: \"include\" }).then(function (r) { return r.status; }, function () { return 0; }), __t]);\n" +
+      "return __s === 200 ? \"MONTEE-OK\" : \"MONTEE-NO\";";
+  }
   function nativeScript(licence, knownId, who, skip) {
     return MAINT + "return await new Promise(function (r) { " + src(tenupFetch) + "(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", false, " + JSON.stringify(skip || []) + "); });";
   }
@@ -1608,7 +1618,7 @@
   // 3.74.1 : départements indiqués dans le nom d'un championnat (« … - 25/90 », « CD57-… », « … (90) ») ; null si aucun
   function champDeps(n) { n = String(n || ""); var m = n.match(/-\s*(\d{2}[AB]?(?:\s*\/\s*\d{2}[AB]?)*)\s*$/) || n.match(/^CD\s*(\d{2})\b/i) || n.match(/\((\d{2})\)\s*$/); return m ? m[1].split(/\s*\/\s*/) : null; }
   function doublesCount(payload) { return payload.raw ? fromRaw(payload.raw).filter(function (m) { return m.dbl; }).length : 0; }
-  var api = { profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, youthMax: youthMax, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, epStFrom: epStFrom, epStMerge: epStMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
+  var api = { profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, youthMax: youthMax, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, epStFrom: epStFrom, epStMerge: epStMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, connectCheck: connectCheck, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteeTenup = api;
 })(this);
