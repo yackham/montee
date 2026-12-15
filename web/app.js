@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.164.0",
+    VERSION: "4.164.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -30821,7 +30821,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   (function () {
     var y0 = null, x0 = 0, dy = 0, dx = 0, t0 = 0, el = null, busy = false, TH = 140, armed = false;
     function mode() { return "normal"; } // 4.164 : plus de réglage, même geste pour tous
-    function ok() { return mode() !== "off" && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0 && !UI.draft && (window.scrollY || document.documentElement.scrollTop) <= 0; }
+    function ok() { return mode() !== "off" && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0 && top(); }
+    // 4.164.1 : sur iPhone, le haut de page n'est pas toujours 0 pile (rebond, encoches) : 4 px de marge ; plus de garde UI.draft, aucun de ces écrans n'est une saisie
+    function top() { return Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0) <= 4; }
     function bar() {
       if (!el) { el = document.createElement("div"); el.className = "ptr"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       return el;
@@ -30833,17 +30835,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (y0 == null) return;
       dy = e.touches[0].clientY - y0; dx = Math.abs(e.touches[0].clientX - x0);
       if (dx > 40 && dx > dy * 0.6) { y0 = null; hide(); return; } // geste plutôt horizontal : on ignore
-      if (dy <= 0 || (window.scrollY || 0) > 0) { hide(); return; }
+      if (dy <= 0 || (window.scrollY || 0) > 4) { hide(); return; }
       if (dy > TH && !armed) { armed = true; haptic("medium"); } else if (dy <= TH) armed = false;
       show(Math.min(dy * 0.5, 70) - 10, dy > TH ? "Relâche pour chercher" : "Tire pour chercher");
     }, { passive: true });
-    document.addEventListener("touchend", function () {
+    var fdAt = 0, over = false;
+    function open() { over = false; if (Date.now() - fdAt < 1500 || route().split("/")[0] === "chercher") return; fdAt = Date.now(); A.goFind(); }
+    // 4.164.1 : filet iPhone : si la page rebondit loin au-dessus du haut (scrollY négatif), même sans événement tactile, on ouvre la recherche au retour
+    window.addEventListener("scroll", function () {
+      var sy = window.scrollY || 0;
+      if (sy < -70 && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0) over = true;
+      else if (over && sy >= -10) { hide(); open(); }
+    }, { passive: true });
+    function end() {
       if (y0 == null) return; y0 = null;
       if (dy > TH && Date.now() - t0 > 250) {
-        hide(); A.goFind(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
+        hide(); open(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
       } else hide();
       dy = 0; armed = false;
-    }, { passive: true });
+    }
+    document.addEventListener("touchend", end, { passive: true });
+    // 4.164.1 : sur iPhone, le rebond de la page peut reprendre le doigt (touchcancel au lieu de touchend) : seuil passé = on ouvre quand même
+    document.addEventListener("touchcancel", end, { passive: true });
   })();
   // Feuilles du bas (menu +, détails) : glisser vers le bas pour fermer
   (function () {
