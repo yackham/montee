@@ -6701,6 +6701,24 @@ span.wk-r > svg { display: none; }
 .card.pj-headc > .pj-bar { margin: 0; }
 .screen .card.pj-headc h1 em { color: var(--acc-ink); }
 .seg.mmo-tabs { background: var(--card); }
+/* 4.164 (Yann, 15/12, « comme Spotlight ») : la recherche, barre fixée en bas au-dessus du clavier ; apparition sur place (plus de glissade) */
+.fd-scr { padding-bottom: calc(96px + var(--kbh, 0px)); }
+.fd-scr .fd-top { position: fixed; left: 0; right: 0; bottom: calc(var(--kbh, 0px) + max(10px, var(--sab, 0px))); z-index: 40; margin: 0; padding: 8px 16px; background: none; }
+.fd-scr .fd-top::before { content: ""; position: absolute; inset: -18px 0 calc(-1 * max(10px, var(--sab, 0px))) 0; z-index: -1; background: linear-gradient(to bottom, transparent, var(--page-end, var(--bg)) 42%); pointer-events: none; }
+/* Terre et Dur : les titres de la recherche sont posés sur le fond de page, comme les autres titres de section */
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr #fd-res > h2 { color: var(--page-ink); }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr #fd-res > h2 > .small { color: var(--page-muted); }
+:is(:root[data-theme="terre"], :root[data-theme="dur"]) .fd-scr .fd-x { color: var(--page-ink); }
+.fd-sy { display: flex; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+:root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
+@keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.fd-scr .list .row .p-ic { flex: none; }
+/* 4.164 (Yann) : arrivé sur Joueurs depuis la recherche, le même retour que les autres écrans (rond + « Recherche »), le titre dessous */
+.fd-bk + .topbar { margin-top: -4px; }
+/* 4.164 (Yann, 15/12) : plus d'air au bord et un trait fin entre les lignes (dessiné, pas une bordure : la règle « aucun contour » reste vraie) */
+/* 4.164 (Yann, 15/12 : « pareil partout que dans Réglages ») : mêmes lignes et mêmes traits fins que Réglages (règle commune plus bas) ; sans icône, le trait part du bord du texte */
+.fd-scr .list > .row:not(:has(> .p-ic)) + .row::before { left: 16px; }
+
 /* 4.2.6 : plus aucun contour sur les pastilles (règle de Yann). Trois tenues selon le moment :
    C (par défaut) pastille teintée = titre en tête de carte ; D .id-dot point de couleur = petites infos en ligne ;
    E .id-tag étiquette sport pleine et penchée = ce qui est en jeu, moments forts. */
@@ -7853,7 +7871,6 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .tz-cta .tz-foot { margin: 0 4px; text-align: center; }
 /* 4.27 (Yann, maquette v3) : Réglages en sommaire ; écran Ten'Up rangé en encarts */
 .rg-scr .list + .list { margin-top: 4px; }
-.row.tu-pull { flex-direction: column; align-items: stretch; gap: 10px; }
 .row.tu-unl .t { color: var(--gazon); font-weight: 500; }
 :root[data-theme="nuit"] .row.tu-unl .t { color: var(--n-ok2, #6FC28F); }
 .card.rg-hd { gap: 8px; padding: 20px; }
@@ -8846,8 +8863,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* À faire (accueil) : les capitales restent au titre de l'encart, les petites étiquettes des lignes en minuscules grises */
 .td3 .qa1 .eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
 /* Réglages : un trait fin entre les lignes d'un encart, aligné sur le texte (comme les Réglages de l'iPhone) */
-.rg-scr .list > .row { position: relative; }
-.rg-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
+.rg-scr .list > .row, .fd-scr .list > .row { position: relative; }
+.rg-scr .list > .row + .row::before, .fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 68px; right: 16px; height: 1px; background: var(--line); pointer-events: none; }
 
 /* En-têtes des onglets (Activité, Joueurs, Courbes) : le titre d'abord, dans le même gras qu'Ace, la petite ligne collée dessous ; la pastille Synchro au niveau du titre */
 .topbar .title .tt-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -10029,3 +10046,4 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
