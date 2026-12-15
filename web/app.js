@@ -26740,6 +26740,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (tzo) { goSheet("tournoi", { k: "tz", v: tzo[2] }); return true; }
         go(id && tourOf(id) ? "tournoi/" + id : "tournoi"); return true;
       case "coach": go(PLUS_LOCK() ? "courbes" : "coach"); return true;
+      case "annee": UI.rcI = 0; go("recap"); return true; // 4.161.0 : « Ton année » à toute date (test en bêta avant le 22/12, lien d'une story)
       case "debrief": go(id && S.matches.some(function (x) { return x.id === id; }) ? "match/" + id : ""); return true; // 4.111.0 : le rendez-vous d'Ace
       case "carnet": if (sg[1] === "tb" && tbOf(true)) { save(); goSheet("", { k: "tbk" }); } else goSheet("", { k: window.COUPS ? "cq" : "cqc" }); return true;
       case "ace": // 3.75 : le rappel du jour J ouvre ton match dans Ace ; 4.29 : le bon match (vs:) ; 3.81 : widget Ace = la question du moment
