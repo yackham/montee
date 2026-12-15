@@ -7867,7 +7867,6 @@ h2.h2-act { display: flex; align-items: center; gap: 8px; }
 .tz-cta .tz-foot { margin: 0 4px; text-align: center; }
 /* 4.27 (Yann, maquette v3) : Réglages en sommaire ; écran Ten'Up rangé en encarts */
 .rg-scr .list + .list { margin-top: 4px; }
-.row.tu-pull { flex-direction: column; align-items: stretch; gap: 10px; }
 .row.tu-unl .t { color: var(--gazon); font-weight: 500; }
 :root[data-theme="nuit"] .row.tu-unl .t { color: var(--n-ok2, #6FC28F); }
 .card.rg-hd { gap: 8px; padding: 20px; }
