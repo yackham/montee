@@ -9733,6 +9733,42 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .qz-ch button.off { opacity: .4; }
 .qz-ans { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
 .qz-src { all: unset; cursor: pointer; opacity: .85; text-decoration: underline; text-underline-offset: 2px; }
+/* 4.161 (Yann, 15/12) : chercher partout. La loupe prend la place de la roue en haut, la roue passe dans la carte « Salut ». */
+.hd-k.hd-k2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hd-k2 > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-k2 .hd-sy1 svg { width: 15px; height: 15px; } .hd-k2 .hd-sy1.err { color: var(--terre); }
+.hd-k2 .hd-sy { flex: none; white-space: nowrap; padding: 0; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.menu-foot .mf-set { display: inline-flex; align-items: center; gap: 5px; }
+.menu-foot .mf-set svg { width: 15px; height: 15px; }
+.hd-syr { display: inline-flex; margin-left: 2px; } .hd-syr svg { width: 13px; height: 13px; }
+.hd .hd-gear.act-ic.hd-find { color: var(--act); }
+.fd-top { display: flex; align-items: center; gap: 10px; }
+.fd-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 13px; border-radius: 16px; background: color-mix(in srgb, var(--card) 90%, var(--ink) 10%); box-shadow: 0 8px 22px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); color: var(--act); }
+:root[data-theme="lin"] .fd-box, :root:not([data-theme]) .fd-box { background: var(--card); }
+.fd-box input::placeholder { color: var(--muted); }
+.fd-box svg { flex: none; width: 20px; height: 20px; }
+.fd-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; padding: 12px 0; -webkit-appearance: none; appearance: none; }
+.fd-box input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.fd-x { flex: none; color: var(--ink); }
+.fd-hint { margin: 4px 2px 6px; }
+.fd-scr h2 { display: flex; justify-content: space-between; align-items: baseline; }
+.fd-top { margin-bottom: 6px; }
+#fd-res > h2 { margin: 26px 4px 10px; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+#fd-res > h2:first-child { margin-top: 14px; }
+#fd-res > .list { margin: 0; }
+.fd-r { flex: none; font-size: 13px; font-weight: 700; color: var(--muted); }
+.fd-off { opacity: .75; cursor: default; }
+.st2 .st2-h { display: flex; align-items: center; gap: 12px; }
+.st2 .st2-h .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st2 .st2-h b { font-size: 15.5px; }
+
+.fd-q4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fd-qk { display: flex; align-items: center; gap: 9px; padding: 13px 12px; border-radius: 14px; background: var(--card); color: var(--ink); font-weight: 700; font-size: 14.5px; text-decoration: none; }
+.fd-qk svg { width: 19px; height: 19px; flex: none; color: var(--act); }
+.fd-qk span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 4.161 (Yann, 15/12) : « Toi et Ace » se détache du fond comme la barre de recherche */
+.ace-top .ace-ctx { min-height: 44px; padding: 10px 16px; border-radius: 16px; background: color-mix(in srgb, var(--card) 90%, var(--ink) 10%); box-shadow: 0 8px 22px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .12); }
+:root[data-theme="lin"] .ace-top .ace-ctx, :root:not([data-theme]) .ace-top .ace-ctx { background: var(--card); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -9838,4 +9874,6 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
+ight: 1.4; }
 

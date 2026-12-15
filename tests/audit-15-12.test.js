@@ -5,7 +5,7 @@ const CSS = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
 const SW = fs.readFileSync(path.join(__dirname, "../ios/App/MonteeWatch/Views.swift"), "utf8");
 test("la pile de retour est relue au démarrage et gardée à chaque changement d'écran", () => {
   assert.match(APP, /sessionStorage\.getItem\("montee\.nav"\)/);
-  assert.match(APP, /UI\.menu = false; stackKeep\(\);/);
+  assert.match(APP, /UI\.menu = !!mnBack; stackKeep\(\);/);
 });
 test("Bienvenue et l'arrivée : le bouton principal est dans le bloc collé en bas", () => {
   assert.match(APP, /<div class="ob-cta">' \+ \(NATIVE \? '<button class="btn primary" data-a="wConnect">/);
