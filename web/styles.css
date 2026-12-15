@@ -6713,6 +6713,9 @@ span.wk-r > svg { display: none; }
 :root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
 @keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .fd-scr .list .row .p-ic { flex: none; }
+/* 4.164 (Yann) : arrivé sur Joueurs depuis la recherche, un petit lien de retour au-dessus du titre (le titre ne bouge pas) */
+.fd-bk { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; margin: 0 0 -6px -6px; padding: 6px 8px 2px 2px; border: 0; background: none; color: var(--act); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.fd-bk svg { width: 20px; height: 20px; }
 /* 4.164 (Yann, 15/12) : plus d'air au bord et un trait fin entre les lignes (dessiné, pas une bordure : la règle « aucun contour » reste vraie) */
 .fd-scr .list > .row { position: relative; padding: 14px 20px; min-height: 58px; }
 .fd-scr .list > .row + .row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); }
