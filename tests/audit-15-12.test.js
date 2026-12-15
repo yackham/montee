@@ -17,3 +17,11 @@ test("montre : le + est dans la barre de l'heure, plus d'espace vide sous l'heur
   assert.match(SW, /ToolbarItem\(placement: \.topBarLeading\)/);
   assert.doesNotMatch(SW, /c\.lastM == nil \{ Color\.clear\.frame\(height: 18\) \}/);
 });
+test("montre façon Bevel : calendrier à droite (heure centrée), classement en titre avant les cartes du jour", () => {
+  assert.match(SW, /ToolbarItem\(placement: \.topBarTrailing\) \{\s*NavigationLink \{ AVenirView\(\) \}/);
+  const h = SW.slice(SW.indexOf("struct HomeView"));
+  assert.ok(h.indexOf('"montée" : (c.next.isEmpty') < h.indexOf("DayCard(day: dy)"));
+});
+test("rond ▶ d'Aujourd'hui : icône foncée sur le jaune", () => {
+  assert.match(CSS, /:root:not\(\[data-skin="retro"\]\) \.sj1-go \{ color: #121212; \}/);
+});

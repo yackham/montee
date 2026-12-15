@@ -9712,6 +9712,8 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 @media (max-height: 700px) { .ob-cta { padding-top: 14px; } .ob-cta .w-sub { display: none; } }
 @media (max-width: 360px) { .ob-cta .w-alt .linkbtn { font-size: 14px; white-space: nowrap; } .ob-cta .w-alt { gap: 6px; } .ob-cta > .btn { font-size: 15px; padding-left: 10px; padding-right: 10px; white-space: nowrap; } }
 
+/* 4.158.0 (audit 15/12, Yann « petits soucis de contraste ») : rond ▶ de « Aujourd'hui » sur le jaune --hl : icône foncée (elle prenait --on-act, blanc en Lin = 1,3:1) */
+:root:not([data-skin="retro"]) .sj1-go { color: #121212; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
