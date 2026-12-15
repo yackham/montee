@@ -23,3 +23,8 @@ test("l'accueil affiche la carte quiz en tête d'« Aujourd'hui »", () => {
   assert.match(APP, /'<h2 class="h3sec">Aujourd\\'hui<\/h2>' \+ qzH \+ tdy/);
   assert.match(APP, /qzPick: function/);
 });
+test("notification du quiz : à un autre moment que le coup du jour, seulement si pas encore répondu", () => {
+  assert.match(APP, /qm = hm != null && hm >= 15 \* 60 \? 12 \* 60 \+ 30 : 18 \* 60 \+ 30/);
+  assert.match(APP, /if \(d <= now2 \|\| QZs\.log\[di\] \|\| sjMatchDay\(di\)\) continue;/);
+  assert.match(APP, /var QZ_IDS = \[2610, 2611, 2612, 2613, 2614, 2615, 2616\]/);
+});

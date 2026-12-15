@@ -25293,7 +25293,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var NP_DEF = { hom: 1, poule: 1, avant: 1, apres: 1, eq: 1, sortie: 1, club: 1, coach: 1, jalons: 1, fol: 1, insc: 1, ouv: 1, seance: 1, rdv: 1 };
   function np(k) { var p = S.notifP || {}; if (k === "lvl") return p.lvl || "norm"; if ((k === "coach" || k === "seance" || k === "jalons" || k === "rdv") && pauseOn()) return false; /* 3.94 : en pause, Ace et les rappels se taisent. 4.123.0 (Yann, 8/12) : les rappels d'un match programmé continuent, même en pause : s'il est prévu, il se joue */ return p[k] == null ? !!NP_DEF[k] : !!p[k]; }
   function npKey(date, a, b) { var tk = function (n) { return String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 3; }).join(" "); }; return date ? date + "|" + [tk(a), tk(b)].sort().join("|") : ""; }
-  function npApply() { lastAceRemKey = ""; lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
+  function npApply() { lastAceRemKey = ""; lastQzKey = ""; lastPlanKey = ""; lastMdKey = ""; lastMomKey = ""; lastTimingKey = ""; lastTeamNotifKey = ""; lastPoolNotifKey = ""; lastSjKey = ""; lastArrKey = ""; try { scheduleSjNotif(); } catch (e) {} try { syncNative(); } catch (e) {} try { schedulePlanNotif(); } catch (e) {} try { scheduleTimingNotif(); } catch (e) {} try { scheduleCoachNotif(true); } catch (e) {} try { scheduleOuvNotif(); } catch (e) {} try { scheduleArrNotif(); } catch (e) {} try { lastRdvKey = ""; rdvSync(); } catch (e) {} }
   // 3.75 : les rappels « le jour J » demandés à Ace (4 au plus, ids 2100-2103)
   // 4.155.0 (Yann, 13/12 : match décalé la veille, rappel parti quand même à l'ancienne heure) : le rappel suit le match.
   // Il est refait à chaque rendu à partir des matchs à venir (coUpMatches : tableau, poule, matchs prévus) : date ou heure
@@ -25410,9 +25410,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.body, n.schedule.at.getTime()]; }));
     S.rdv = S.rdv || {}; S.rdv.pl = list.map(function (n) { return { id: n.id, at: n.schedule.at.getTime() }; });
-    if (key === lastRdvKey) return; lastRdvKey = key;
-    nqSet(RDV_IDS.map(function (i) { return { id: i }; }), list);
+    if (key !== lastRdvKey) { lastRdvKey = key; nqSet(RDV_IDS.map(function (i) { return { id: i }; }), list); }
+    // 4.160.0 (Yann, 15/12/2026) : le quiz du jour a SA notification, à un autre moment que le coup du jour (pour revenir une 2e fois dans la journée),
+    // seulement s'il n'est pas encore répondu ce jour-là ; pas un jour de match, pas si les rendez-vous sont ignorés (comme ceux d'Ace).
+    var qn = [];
+    try {
+      var QZs = qzState();
+      if (on && QZs.lv && ((S.rdv || {}).ign || 0) < 3) {
+        var hm = rdvHm(), qm = hm != null && hm >= 15 * 60 ? 12 * 60 + 30 : 18 * 60 + 30, now2 = new Date(), tdq = E.iso(today()), qt0 = qzToday(), x0 = qt0 && qzAll().filter(function (z) { return z.id === qt0.id; })[0];
+        for (var k = 0; k < 7; k++) {
+          var d = new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + k, Math.floor(qm / 60), qm % 60), di = E.iso(d);
+          if (d <= now2 || QZs.log[di] || sjMatchDay(di)) continue;
+          qn.push({ id: 2610 + k, title: "Le quiz du jour", body: di === tdq && x0 ? qzTxt(x0.q) + " 10 secondes." : "Ta question du jour t'attend. 10 secondes.", schedule: { at: d }, extra: { url: "montee://open/accueil" } });
+        }
+      }
+    } catch (e) {}
+    var qk = JSON.stringify(qn.map(function (n) { return [n.id, n.body, n.schedule.at.getTime()]; }));
+    if (qk !== lastQzKey) { lastQzKey = qk; nqSet(QZ_IDS.map(function (i) { return { id: i }; }), qn); }
   }
+  var QZ_IDS = [2610, 2611, 2612, 2613, 2614, 2615, 2616], lastQzKey = "";
   // Notifications programmées autour de la sortie : le jour J (8 h 30), la veille (18 h) si ça bouge,
   // et un rappel une dizaine de jours avant quand une seule victoire suffit (monter ou se maintenir).
   function scheduleReleaseNotif() {
@@ -28290,9 +28306,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       else sharePlain(t);
     },
     // 4.160.0 : le quiz du jour
-    qzLvl: function (el) { var Q = qzState(), l = +el.dataset.v; haptic("light"); if (Q.lv !== l && !Q.log[E.iso(today())]) Q.td = null; Q.lv = l; Q.ask = 0; save(); render(); },
+    qzLvl: function (el) { var Q = qzState(), l = +el.dataset.v; haptic("light"); if (Q.lv !== l && !Q.log[E.iso(today())]) Q.td = null; Q.lv = l; Q.ask = 0; save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
     qzAsk: function () { qzState().ask = 1; render(); },
-    qzPick: function (el) { var Q = qzState(), td = E.iso(today()), qt = qzToday(); if (!qt || Q.log[td]) return; var p = +el.dataset.v; Q.log[td] = { id: qt.id, p: p }; haptic(p === 0 ? "success" : "light"); save(); render(); },
+    qzPick: function (el) { var Q = qzState(), td = E.iso(today()), qt = qzToday(); if (!qt || Q.log[td]) return; var p = +el.dataset.v; Q.log[td] = { id: qt.id, p: p }; haptic(p === 0 ? "success" : "light"); save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
     qzSrc: function (el) { var x = window.QUIZ && QUIZ.SRC[el.dataset.v]; if (x) window.open(x.u, "_system"); },
     sjHide: function () { S.sjHide = E.iso(today()); save(); toast("D'accord, pas de séance aujourd'hui."); go(""); },
     sjQuit: function () { UI.sjStopAsk = false; mmWake(false); back(); }, // 3.62 : on quitte l'écran, la séance continue (pastille pour y revenir)
