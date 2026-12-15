@@ -9714,6 +9714,47 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 
 /* 4.158.0 (audit 15/12, Yann « petits soucis de contraste ») : rond ▶ de « Aujourd'hui » sur le jaune --hl : icône foncée (elle prenait --on-act, blanc en Lin = 1,3:1) */
 :root:not([data-skin="retro"]) .sj1-go { color: #121212; }
+/* 4.160.0 (Yann, maquette du 15/12) : « Ton année en images » (#/recap), 5 pages façon story, et sa carte sur l'accueil du 22/12 au 5/1 */
+.rc-entry { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); }
+.rc-entry .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rc-entry .t { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+.rc-entry .s { font-size: 13px; color: var(--muted); }
+.rc-entry > svg { flex: none; color: var(--muted); }
+.rc-tiles { flex: none; display: grid; grid-template-columns: repeat(2, 24px); gap: 4px; }
+.rc-tiles i { width: 24px; height: 32px; border-radius: 7px; }
+.screen.rc { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; padding: calc(var(--sat) + 16px) 20px calc(var(--sab) + 22px); }
+.rc-bars { display: flex; gap: 5px; }
+.rc-bars i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
+.rc-bars i.on { background: var(--ink); }
+.rc-top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.rc-top b { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.rc-main { margin-top: 18px; padding: 24px 22px; }
+.rc-big { font-size: 80px; font-weight: 800; line-height: 1; margin-top: 16px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.rc-big.sm { font-size: 44px; }
+.rc-big .rk-tag { font-weight: 800; }
+.rc-big .rk-tag::before { width: 22px; height: 22px; vertical-align: 8px; margin-right: 10px; }
+.rc-u { font-size: 17px; font-weight: 800; margin-top: 6px; }
+.rc-l1 { font-size: 15.5px; font-weight: 700; margin-top: 20px; }
+.rc-l2 { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.rc-mo { display: flex; gap: 5px; align-items: flex-end; height: 76px; margin-top: 18px; }
+.rc-mo span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; }
+.rc-mo i { display: block; border-radius: 3px; }
+.rc-mo i.v { background: var(--chart-v); }
+.rc-mo i.d { background: var(--chart-d); }
+.rc-mo b { font-size: 10.5px; font-weight: 600; color: var(--muted); text-align: center; margin-top: 3px; }
+.rc-ace { margin-top: 12px; display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+.rc-ace span:last-child { font-size: 14px; line-height: 1.4; }
+.rc-sp { flex: 1; }
+.rc-prev, .rc-next { position: absolute; top: 90px; bottom: 120px; width: 35%; background: none; border: 0; padding: 0; z-index: 1; }
+.rc-prev { left: 0; } .rc-next { right: 0; width: 65%; }
+.rc-ft { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.rc-ft .btn { width: 100%; }
+.rc-plus { align-self: center; font-size: 14px; }
+.rc-ft2 { flex-direction: row; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); min-height: 44px; }
+.screen.rc .card, .screen.rc .rc-top { position: relative; z-index: 2; pointer-events: none; }
+.screen.rc .rc-top button { pointer-events: auto; }
+.screen .card.rc-entry, .screen.rc .card.rc-ace { display: flex; flex-direction: row; align-items: center; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -9819,4 +9860,3 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
-

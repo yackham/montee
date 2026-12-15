@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.159.0",
+    VERSION: "4.160.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1092,6 +1092,7 @@
       case "projection": html = V.projection(); break;
       case "simu": html = V.simu(); break;
       case "carte": html = V.carte(); break;
+      case "recap": html = V.recap(); break; // 4.160.0
       case "arrivee": html = V.arrivee(); break;
       case "soutenir": html = PLUS ? V.soutenir() : V.home(); break;
       case "palmares": html = V.palmares(); break;
@@ -1156,7 +1157,7 @@
     var DEEP = ["badges", "saison", "chantier", "jeu", "double", "simu", "carte", "soutenir", "joueur", "moi", "adversaire", "niveau", "service", "victoires", "gagner", "competiteur", "tournoi", "tournois", "trouver", "dispos", "objectif", "projection", "materiel", "semaine", "tenup", "profil", "reglages", "notifs", "equipe", "rencontre", "donnees", "methode", "apropos"];
     var deepOk = DEEP.indexOf(parts[0]) >= 0 || (parts[0] === "match" && parts[1] && parts[1] !== "new");
     if (deepOk && html.indexOf('class="tabbar"') < 0 && html.indexOf("spc-dock") < 0 && S.onboarded && !(parts[0] === "profil" && UI.profEdit)) {
-      var sec = { badges: "courbes", chantier: "palmares", joueur: "faf", moi: "faf", coach: "courbes", competiteur: "courbes", adversaire: "palmares", match: "palmares", niveau: "courbes", service: "courbes", victoires: "home", gagner: "courbes", competiteur: "courbes", tournoi: "home", saison: "home", tournois: "palmares", projection: "home", simu: "home", carte: "home", objectif: "home", soutenir: "home" }[parts[0]] || UI.lastTab || "home";
+      var sec = { badges: "courbes", chantier: "palmares", joueur: "faf", moi: "faf", coach: "courbes", competiteur: "courbes", adversaire: "palmares", match: "palmares", niveau: "courbes", service: "courbes", victoires: "home", gagner: "courbes", competiteur: "courbes", tournoi: "home", saison: "home", tournois: "palmares", projection: "home", simu: "home", carte: "home", objectif: "home", soutenir: "home", recap: "home" }[parts[0]] || UI.lastTab || "home";
       html = html.replace('<div class="screen', '<div class="screen has-tabs') + tabbar(sec); // 3.50.1 : aussi « screen ins-scr », « screen tm-scr »… (sinon le bas de page passe sous les onglets)
     }
     if (SK) { html = (kidBlocked(parts) || parts[0] === "reglages" ? html : kidVoice(html)).replace(/<div class="screen[^"]*">/, function (m) { return m + kidBand(); }); document.body.classList.add("kid-on"); } else document.body.classList.remove("kid-on"); // 4.15 : son profil, dit en haut de chaque écran
@@ -7291,7 +7292,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
@@ -11680,21 +11681,34 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Deux périodes : le mois terminé (entre les deux dernières sorties) et le mois en cours (depuis la dernière sortie)
   // 3.48 (Yann) : ta saison en image (même carte que le mois, sur la saison FFT de septembre à août)
+  // 4.160.0 : les chiffres d'une période (victoires, meilleure victoire, série, perfs) : un seul calcul pour le mois, la saison et l'année
+  function periodStats(ms) {
+    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
+    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
+    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
+    return { v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: v.filter(function (m) { return isPerf(m, cur); }).length };
+  }
+  // 4.160.0 (Yann, maquette du 15/12 validée) : « Ton année 2026 en images » : l'année civile (du 1er janvier au 31 décembre), mêmes matchs que la carte du mois
+  function yearPeriod(y) {
+    var from = new Date(y, 0, 1), to = new Date(y + 1, 0, 1);
+    var ms = allMatches().filter(function (m) { var d = m.date && E.parseDate(m.date); return d && !m.dbl && d >= from && d < to && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var st = periodStats(ms), lg = (S.rankLog || []).filter(function (x) { var d = E.parseDate(x.d); return d >= from && d < to; });
+    return { done: true, year: y, from: from, to: to, month: "Année " + y, span: "Du 1er janvier au 31 décembre " + y, ms: ms, v: st.v, d: st.d, best: st.best, streak: st.streak, perfs: st.perfs,
+      rankFrom: lg.length ? lg[0].from : null, rankTo: lg.length ? lg[lg.length - 1].to : null, projected: false, rank: effRank() || "" };
+  }
   function seasonPeriod() {
     var t = today(), y0 = t.getMonth() >= 8 ? t.getFullYear() : t.getFullYear() - 1, from = new Date(y0, 8, 1);
     if ((t - from) / 864e5 < 60) from = new Date(y0 - 1, 8, 1); // moins de 2 mois de saison : la saison passée
     var to = new Date(from.getFullYear() + 1, 8, 1); if (to > t) to = new Date(t.getTime() + 864e5);
     var ms = seasonPlayed(from.getFullYear() + 1).sort(function (a, b) { return a.date < b.date ? -1 : 1; }); // 3.48.9 : même source que Tes saisons
-    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
-    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
-    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
+    var st = periodStats(ms), best = st.best, streak = st.streak, perfs = st.perfs, cur = curIdx() < 0 ? 0 : curIdx();
     var lg = (S.rankLog || []).filter(function (x) { var d = E.parseDate(x.d); return d >= from && d < to; });
     var rf = lg.length ? lg[0].from : null, rt = lg.length ? lg[lg.length - 1].to : null;
     var done = to <= t, ended = done ? lg.length && rt : null;
     var proj = null; if (!done) { var p = ctx().proj; if ((p.status === "montee" || p.status === "descente")) { proj = lab(p.projected); if (!rf) rf = lab(cur); rt = proj; } else if (rf) rt = effRank() || lab(cur); }
     return { done: true, season: true, from: from, to: to, month: "Saison " + from.getFullYear() + "-" + (from.getFullYear() + 1), span: "Depuis le " + fdate(from) + (done ? " jusqu'au 31 août" : ""),
-      ms: ms, v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: perfs, rankFrom: rf, rankTo: rt, projected: !!proj, rank: effRank() || "" };
+      ms: ms, v: st.v, d: st.d, best: best, streak: streak, perfs: perfs, rankFrom: rf, rankTo: rt, projected: !!proj, rank: effRank() || "" };
   }
   function cardPeriod(which) {
     if (which === "season") return seasonPeriod();
@@ -11703,10 +11717,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var m1 = new Date(t.getFullYear(), t.getMonth(), 1), from = done ? new Date(t.getFullYear(), t.getMonth() - 1, 1) : m1, to = done ? m1 : new Date(t.getTime() + 864e5);
     var ms = allMatches().filter(function (m) { var d = m.date && E.parseDate(m.date); return d && !m.dbl && d >= from && d < to && !m.wo && (m.result === "V" || m.result === "D") && E.idx(m.oppRank) != null; })
       .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-    var v = ms.filter(function (m) { return m.result === "V"; }), cur = curIdx() < 0 ? 0 : curIdx();
-    var best = v.reduce(function (b, m) { var x = E.idx(m.oppRank); return b == null || x > b ? x : b; }, null);
-    var run = 0, streak = 0; ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; streak = Math.max(streak, run); });
-    var perfs = v.filter(function (m) { return isPerf(m, cur); }).length;
+    var st = periodStats(ms), best = st.best, streak = st.streak, perfs = st.perfs, cur = curIdx() < 0 ? 0 : curIdx();
     // Le classement : changement à la sortie (relevé à la synchro) pour le mois terminé, projection pour le mois en cours
     var from_ = null, to_ = null, projected = false;
     if (done) {
@@ -11719,7 +11730,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mo = from;
     return { done: done, from: from, to: to, month: MOIS_L[mo.getMonth()].replace(/^./, function (x) { return x.toUpperCase(); }) + " " + mo.getFullYear(),
       span: done ? "Du " + fdate(from) + " au " + fdate(new Date(to.getTime() - 864e5)) : "Depuis le " + fdate(from),
-      ms: ms, v: v.length, d: ms.length - v.length, best: best, streak: streak, perfs: perfs, rankFrom: from_, rankTo: to_, projected: projected, rank: effRank() || "" };
+      ms: ms, v: st.v, d: st.d, best: best, streak: streak, perfs: perfs, rankFrom: from_, rankTo: to_, projected: projected, rank: effRank() || "" };
   }
   // Polices de la carte (embarquées : pas de réseau)
   var cardFonts = null;
@@ -11773,7 +11784,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var run = 0; P.ms.forEach(function (m) { run = m.result === "V" ? run + 1 : 0; });
     var up = P.rankFrom && P.rankTo && P.rankFrom !== P.rankTo && E.idx(P.rankTo) > E.idx(P.rankFrom);
     var hd = P.v ? [plural(P.v, "victoire", "victoires") + ",", P.perfs ? ["dont ", plural(P.perfs, "perf", "perfs"), "."] : ["en ", plural(n, "match", "matchs"), "."]] : [plural(n, "match", "matchs") + ",", ["", "on apprend", "."]];
-    var say = up && P.streak >= 2 && run === P.streak ? (P.season ? "Une saison" : "Un mois") + " qui monte en puissance : ta meilleure série, c'est maintenant." :
+    var say = up && P.streak >= 2 && run === P.streak ? (P.year ? "Une année" : P.season ? "Une saison" : "Un mois") + " qui monte en puissance : ta meilleure série, c'est maintenant." :
       up ? "Le travail paie : " + P.rankTo + " est au bout. On ne lâche rien." : P.perfs >= 2 ? "Des perfs et de la régularité : on garde ce cap." :
       P.v > P.d ? "Plus de victoires que de défaites : la base est solide." : "Chaque match t'apprend quelque chose. On repart ?";
     return { sty: "win", eb: P.season ? "Ma saison" : P.month, hd: hd, ctx: P.span + (P.v && P.perfs ? " · " + plural(n, "match", "matchs") : ""), /* le nombre de matchs une seule fois */ acc: "#6FC28F", bgc: "#24402E",
@@ -11798,7 +11809,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var rr = function (x, y, w, h, r, fill) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fill; g.fill(); };
     var X = 90, y = 170;
     // Étiquette
-    F(800, 36); var kt = (P.season ? "MA SAISON DE TENNIS" : P.done ? "MON MOIS DE TENNIS" : "MON MOIS (EN COURS)"), kw = g.measureText(kt).width + 64;
+    F(800, 36); var kt = (P.year ? "MON ANNÉE DE TENNIS" : P.season ? "MA SAISON DE TENNIS" : P.done ? "MON MOIS DE TENNIS" : "MON MOIS (EN COURS)"), kw = g.measureText(kt).width + 64;
     rr(X, y, kw, 70, 35, C.kbg); g.fillStyle = C.kink; g.textBaseline = "middle"; g.fillText(kt, X + 32, y + 37);
     y += 140; g.textBaseline = "alphabetic"; F(500, 46); g.fillStyle = C.mut; g.fillText(P.month, X, y);
     // Le grand chiffre
@@ -12057,6 +12068,59 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
     }
+    return s + "</div>";
+  };
+  // 4.160.0 (Yann, maquette du 15/12 validée) : « Ton année en images » : 5 pages façon story. La 1re (et son partage) pour tous, les 4 suivantes avec Montée+.
+  // Mêmes chiffres que la carte du mois (yearPeriod → periodStats), le cap = capData, l'échelon = lab() : aucun calcul nouveau.
+  var REC_FROM = "12-22", REC_TO = "01-05"; // carte de l'accueil du 22 décembre au 5 janvier
+  function recYear() { var t = today(); return t.getMonth() === 0 ? t.getFullYear() - 1 : t.getFullYear(); }
+  function recOn() { var t = E.iso(today()).slice(5); return t >= REC_FROM || t <= REC_TO; }
+  function recPages(P) {
+    var L = [], c = ctx(), cur = c.cur < 0 ? 0 : c.cur, n = P.ms.length, wins = P.ms.filter(function (m) { return m.result === "V"; });
+    var MI = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"], mo = MI.map(function () { return [0, 0]; });
+    P.ms.forEach(function (m) { var d = E.parseDate(m.date); mo[d.getMonth()][m.result === "V" ? 0 : 1]++; });
+    var mx = Math.max.apply(null, mo.map(function (x) { return x[0] + x[1]; }).concat([1]));
+    var bars = '<div class="rc-mo" aria-hidden="true">' + mo.map(function (x, i) { return '<span><i class="d" style="height:' + Math.round(x[1] / mx * 56) + 'px"></i><i class="v" style="height:' + Math.round(x[0] / mx * 56) + 'px"></i><b>' + MI[i] + "</b></span>"; }).join("") + "</div>";
+    L.push({ k: "tout", eb: "Ton année " + P.year, big: String(n), u: n > 1 ? "matchs" : "match", x: bars, l1: plural(P.v, "victoire", "victoires") + ", " + plural(P.d, "défaite", "défaites"), l2: (n ? Math.round(P.v / n * 100) : 0) + " % de matchs gagnés, en simple",
+      md: "joie", ace: P.v > P.d ? "Une belle année. Je garde chaque match pour préparer la suivante." : "Chaque match t'a appris quelque chose. Je garde tout pour la suite." });
+    var bm = wins.filter(function (m) { return E.idx(m.oppRank) === P.best; }).pop();
+    if (bm) L.push({ k: "best", eb: "Ta plus belle victoire", big: lab(P.best), rk: 1, l1: "Contre " + bm.opp + ", le " + fdate(bm.date).replace(/\.$/, ""), l2: bm.score || "",
+      md: "fier", ace: isPerf(bm, cur) ? "Une perf : tu as battu mieux classé que toi. Garde ce match en tête." : "Ton match référence de l'année." });
+    var top = -1; mo.forEach(function (x, i) { if (x[0] && (top < 0 || x[0] > mo[top][0] || (x[0] === mo[top][0] && x[1] < mo[top][1]))) top = i; });
+    if (top >= 0) L.push({ k: "mois", eb: "Ton mois le plus fort", big: MOIS_L[top], sm: 1, l1: plural(mo[top][0], "victoire", "victoires") + (mo[top][1] ? ", " + plural(mo[top][1], "défaite", "défaites") : ", aucune défaite"), l2: "Ton meilleur mois de " + P.year,
+      md: "joie", ace: "C'est là que tout s'est mis en place. On cherche à le refaire." });
+    var w3 = wins.filter(function (m) { return setsTb(m.score).length >= 3; }).length;
+    if (w3) L.push({ k: "set3", eb: "Quand ça se joue au 3e set", big: String(w3), u: w3 > 1 ? "matchs gagnés" : "match gagné", l1: "en 3 manches ou au super tie-break", l2: "Tu ne lâches rien quand ça serre",
+      md: "fier", ace: "Ton mental est une arme. On s'en sert l'an prochain." });
+    else if (P.streak >= 2) L.push({ k: "serie", eb: "Ta meilleure série", big: String(P.streak), u: "victoires de suite", l1: "ta plus longue série de l'année", l2: "La régularité, ça se travaille",
+      md: "fier", ace: "La régularité, c'est ce qui fait monter." });
+    var cp = null; try { cp = capData(c); } catch (e) {}
+    if (cp) L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cp.tgt), rk: 1, l1: "Ton prochain échelon, depuis " + lab(cur), l2: "Bats " + plural(cp.n, "joueur classé", "joueurs classés") + " " + lab(cp.lvl) + " ou mieux, avant la sortie du " + fdate(cp.rel).replace(/\.$/, ""),
+      md: "joie", ace: "Je te montre les victoires qu'il te faut, match par match.", go: "objectif" });
+    else L.push({ k: "cap", eb: "Ton cap pour " + (P.year + 1), big: lab(cur), rk: 1, l1: "Ton classement aujourd'hui", l2: "Je te dis à chaque match ce qu'il rapporte", md: "joie", ace: "On part de là. Rendez-vous à la prochaine sortie du classement." });
+    return L;
+  }
+  function recHomeHtml(c) {
+    if (!recOn() || UI.kid) return "";
+    var P = null; try { P = yearPeriod(recYear()); } catch (e) { return ""; }
+    if (!P || P.ms.length < 3) return "";
+    var tiles = ["var(--balle)", "var(--gazon)", "var(--terre)", "var(--chip)"].map(function (b) { return '<i style="background:' + b + '"></i>'; }).join("");
+    return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
+      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
+  }
+  V.recap = function () {
+    var P = yearPeriod(recYear());
+    if (!P.ms.length) return '<div class="screen">' + topbar("Ton année", "") + '<div class="card soft"><span class="p">Pas encore de match en simple cette année : rien à montrer pour l\'instant.</span></div></div>';
+    var L = recPages(P), lk = PLUS_LOCK(), N = lk ? 1 : L.length, i = Math.max(0, Math.min(UI.rcI || 0, N - 1)), pg = L[i];
+    var bars = L.slice(0, lk ? L.length : N).map(function (x, j) { return '<i class="' + (j <= i ? "on" : "") + '"></i>'; }).join("");
+    var s = '<div class="screen rc" data-k="' + pg.k + '"><div class="rc-bars">' + bars + '</div><div class="rc-top"><b>Montée</b><button class="iconbtn" data-a="rcClose" aria-label="Fermer">' + I.cross + "</button></div>" +
+      '<div class="card rc-main"><span class="eyebrow">' + esc(pg.eb) + "</span>" +
+      '<div class="rc-big' + (pg.sm ? " sm" : "") + '">' + (pg.rk ? '<span class="rk-tag">' + esc(pg.big) + "</span>" : esc(pg.big)) + "</div>" + (pg.u ? '<div class="rc-u">' + esc(pg.u) + "</div>" : "") + (pg.x || "") +
+      '<div class="rc-l1">' + esc(pg.l1) + "</div>" + (pg.l2 ? '<div class="rc-l2">' + esc(pg.l2) + "</div>" : "") + "</div>" +
+      '<div class="card rc-ace">' + coBall("rc:" + pg.k, pg.md, "sm") + "<span>" + esc(pg.ace) + "</span></div>" +
+      '<div class="rc-sp"></div><button class="rc-prev" data-a="rcPrev" aria-label="Page précédente"></button><button class="rc-next" data-a="rcNext" aria-label="Page suivante"></button>';
+    if (i === 0) s += '<div class="rc-ft"><button class="btn primary" data-a="rcShare">' + I.share + " Partager en story</button>" + (lk ? '<button class="linkbtn rc-plus" data-a="rcPlus">Les ' + (L.length - 1) + " pages suivantes avec Montée+ ›</button>" : "") + "</div>";
+    else s += '<div class="rc-ft rc-ft2"><span>' + (i + 1) + " sur " + N + "</span>" + (pg.go ? '<a class="linkbtn" href="#/' + pg.go + '">Voir mon plan ›</a>' : "") + "</div>";
     return s + "</div>";
   };
   V.carte = function () {
@@ -29187,6 +29251,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon bilan de saison" }).catch(function () {}); return; }
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Bilan enregistré : " + name);
       });
+    },
+    rcNext: function () { UI.rcI = (UI.rcI || 0) + 1; render(); },
+    rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
+    rcClose: function () { UI.rcI = 0; go(""); },
+    rcPlus: function () { UI.rcI = 0; go("soutenir"); },
+    rcShare: function () { // 4.160.0 : la carte d'Ace (comme la carte du mois), sur l'année
+      UI.cardP = yearPeriod(recYear()); UI.cardS = "ace"; UI.cardK = ""; A.cardShare();
     },
     cardShare: function () {
       var P = UI.cardP; if (!P) return;
