@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.174.0",
+    VERSION: "4.174.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -28319,6 +28319,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.174 (16/12/2026, bêtas de la grosse version 4.166 à 4.174) : un seul en-tête qui résume la version, valable iPhone et Android
+      { hero: true, title: "Montée 4.174", head: "Ace t'emmène jusqu'au jour J", bub: "La grosse version\u00a0!", text: "Vise un tournoi : Ace cale tes semaines jusqu'au jour J, garde dans son carnet ce que tu lui confies sur tes adversaires, et compte avec toi les 7 formats de la FFT, même en équipes." },
       // 4.172 (Yann, 16/12/2026, maquette E3 validée « ok E3 ») : le quiz du jour se répond depuis l'écran d'accueil
       { hero: true, ios: 1, title: "Montée 4.172", head: "Le quiz, sans ouvrir Montée", bub: "10 secondes, chrono\u00a0!", text: "Pose le widget « Quiz du jour » sur ton écran d'accueil : la question du jour, trois réponses, tu touches et c'est compté." },
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Le widget Quiz du jour", vis: "qw172", text: "Appuie longuement sur l'écran d'accueil, puis « + » et Montée : « Quiz du jour » en taille moyenne. Ta réponse compte dans ta série 🔥 comme dans l'app." },
@@ -28699,7 +28701,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["qw172", "sb171", "tc170", "cn169", "ia168"] : ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.172 (16/12/2026) : le widget quiz (iPhone) en tête ; 4.171 : IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : [...]
+      var PHARES = IOS ? ["tc170", "cn169", "jm167", "sb171", "qw172"] : ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.174 (bêta de la grosse version) : tournoi cible, carnet, écran verrouillé, Siri, widget quiz ; 4.172 (16/12/2026) : le widget quiz (iPhone) en tête ; 4.171 : IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : [...]
     var hero = NOTES_ALL.filter(function (x) { return x.hero && (IOS || !x.ios); })[0]; // 4.171 : une nouveauté iPhone seulement ne fait pas le titre sur Android
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
