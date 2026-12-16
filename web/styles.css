@@ -10062,6 +10062,14 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .tm-ob .tm-m { padding: 9px 0; gap: 3px; } .tm-ob .tm-ojh + .tm-m { border-top: 0; }
 .tm-ob .tm-m .ln { font-size: 14.5px; } .tm-ob .tm-m .ln .sc { font-size: 15px; }
 :root[data-theme="nuit"] .tm-where.h { --tw: var(--n-ok, #6FCF97); } :root[data-theme="nuit"] .tm-where.a { --tw: var(--n-info, #8FB2FF); }
+/* 4.176.0 (Yann, maquette validée le 16/12) : « J'y joue » / « Je la gère » dans Bientôt, ton rôle dans « Qui joue ce championnat ? »,
+   pastille « Tu joues » dans Tes équipes ; fonds doux, sans contour */
+.kp-r:has(> .kp-rl) { flex-wrap: wrap; row-gap: 8px; }
+.kp-rl { flex: 1 0 100%; display: flex; gap: 8px; }
+.kp-rb { font: inherit; font-size: 13.5px; font-weight: 800; border: 0; border-radius: 99px; padding: 7px 13px; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.kp-rb.on { color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
+.kp-role { margin: 6px 0 12px; }
+.tm-plays { display: inline-block; margin: 0 6px 2px 0; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
