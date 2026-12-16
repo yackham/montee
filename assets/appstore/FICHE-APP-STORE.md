@@ -14,9 +14,9 @@ Textes prêts à copier dans App Store Connect (Distribution › ta version iOS)
 | Catégorie principale | Sports |
 | Catégorie secondaire | Utilitaires |
 | Prix | Gratuit |
-| URL d'assistance | https://montennis.netlify.app/confidentialite.html#contact |
-| URL de confidentialité | https://montennis.netlify.app/confidentialite.html |
-| URL marketing (facultatif) | https://montennis.netlify.app |
+| URL d'assistance | https://montee-tennis.fr/confidentialite.html#contact |
+| URL de confidentialité | https://montee-tennis.fr/confidentialite.html |
+| URL marketing (facultatif) | https://montee-tennis.fr |
 | Copyright | 2026 Yann Munier |
 
 > Si le nom « Montée – Classement tennis » est déjà pris, essaie « Montée : classement tennis » ou « Montée Tennis ».
