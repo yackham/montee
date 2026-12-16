@@ -28,7 +28,9 @@ test("thème Terre de nuit ; achat à vie sans « Gérer mon abonnement »", () 
   assert.match(APP, /\["terre", "Terre de nuit", /);
   assert.match(APP, /if \(STORE && !vie\) s \+= '<button class="linkbtn" data-a="plusManage"/);
 });
-test("tirer pour chercher : seulement après un touchstart valide, jamais depuis le bord haut", () => {
-  assert.match(APP, /e\.touches\[0\]\.clientY < 30\) \{ y0 = null; return; \} gUntil = Infinity;/);
-  assert.match(APP, /if \(sy < -50 && Date\.now\(\) < gUntil && /);
+test("tirer pour chercher façon Spotlight : jamais depuis le bord haut, 60 % ou glissé rapide, remonter annule, plus de filet du rebond", () => {
+  assert.match(APP, /e\.touches\[0\]\.clientY < 30\) \{ y0 = null; return; \}/);
+  assert.match(APP, /var FULL = 160, COMMIT = 0\.6, VFAST = 0\.4/);
+  assert.match(APP, /if \(!back && \(k >= COMMIT \|\| \(v > VFAST && dy > 30\)\)\)/);
+  assert.doesNotMatch(APP, /if \(sy < -50 && Date\.now\(\) < gUntil/);
 });
