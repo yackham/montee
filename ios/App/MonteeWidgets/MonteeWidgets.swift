@@ -136,7 +136,13 @@ struct ImgView: View {
     var body: some View {
         ZStack {
             if let img = entry.image {
-                Image(uiImage: img).resizable().scaledToFill()
+                // 4.172.1 (audit C10) : écran d'accueil teinté ou transparent (iOS 18, iOS 26) : le dessin passe en niveaux de gris,
+                // lisible sous la teinte choisie, au lieu d'un aplat coloré par le système
+                if #available(iOS 18.0, *) {
+                    Image(uiImage: img).widgetAccentedRenderingMode(.desaturated).resizable().scaledToFill()
+                } else {
+                    Image(uiImage: img).resizable().scaledToFill()
+                }
             } else {
                 VStack(spacing: 6) {
                     Text("Montée").font(.headline)
@@ -528,7 +534,7 @@ struct QuizView: View {
             Path { p in p.addRect(CGRect(x: 7, y: 9, width: 26, height: 22)); p.move(to: CGPoint(x: 20, y: 9)); p.addLine(to: CGPoint(x: 20, y: 31)); p.move(to: CGPoint(x: 7, y: 20)); p.addLine(to: CGPoint(x: 33, y: 20)) }
                 .stroke(Color.white.opacity(0.9), lineWidth: 1.3)
             Circle().fill(Color(red: 0.831, green: 0.902, blue: 0.290)).frame(width: 11, height: 11).overlay(Text("?").font(.system(size: 8, weight: .heavy)).foregroundColor(.black)).offset(x: 7, y: -6)
-        }.frame(width: 40, height: 40).accessibilityHidden(true)
+        }.frame(width: 40, height: 40).widgetAccentable().accessibilityHidden(true) // 4.172.1 (C10) : prend la teinte choisie
     }
 
     var body: some View {
@@ -537,7 +543,7 @@ struct QuizView: View {
                 HStack(spacing: 10) {
                     court
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("QUIZ DU JOUR").font(.system(size: 11, weight: .heavy)).foregroundColor(acc)
+                        Text("QUIZ DU JOUR").font(.system(size: 11, weight: .heavy)).foregroundColor(acc).widgetAccentable()
                         Text(entry.lv == 0 ? "Choisis ton niveau dans Montée : une question par jour." : "Ouvre Montée pour la question du jour.").font(.system(size: 14.5, weight: .bold))
                     }
                     Spacer(minLength: 0)
@@ -563,7 +569,7 @@ struct QuizView: View {
             HStack(alignment: .top, spacing: 10) {
                 court
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(eb + (picked != nil && serie >= 2 ? " · 🔥 \(serie)" : "")).font(.system(size: 11, weight: .heavy)).foregroundColor(acc).lineLimit(1)
+                    Text(eb + (picked != nil && serie >= 2 ? " · 🔥 \(serie)" : "")).font(.system(size: 11, weight: .heavy)).foregroundColor(acc).widgetAccentable().lineLimit(1)
                     if let p = picked {
                         Text(p == 0 ? (serie >= 2 ? "Bien vu ! \(serie) jours de suite." : "Bien vu !") : "Raté, ce sera pour demain.").font(.system(size: 14.5, weight: .heavy)).lineLimit(2)
                     } else {
