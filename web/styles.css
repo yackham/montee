@@ -10000,6 +10000,26 @@ div.tcb-r { cursor: default; }
 .ia-ans .ask-chips { margin-bottom: 2px; }
 .ia-lock { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
 .ia-wait { color: var(--muted); }
+/* 4.169.0 (Yann, 16/12/2026) : « Mon carnet sur toi » : Ace à lunettes en tête, encarts doux, lignes à plat ; « Toi et Ace » l'ouvre */
+.ace-ctx.cn-go { border: 0; color: var(--ink); font: inherit; font-weight: 700; font-size: 14.5px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cn-sub { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+.cn-sub b { color: var(--ink); font-weight: 700; } /* --act sous AA sur ce fond en Terre, Dur, Moquette */
+.cn-sh .sh-head.sh-hic { align-items: center; gap: 12px; }
+.cn-sh .cn-ace { flex: none; width: 84px; height: 92px; margin: -6px 0 -4px -6px; }
+.cn-enc .acr.cn-r { align-items: flex-start; padding: 11px 0; }
+.cn-enc .kp-eh + .acr, .cn-enc .kp-eh + .cn-who { border-top: 0; }
+.cn-k { flex: none; width: 92px; font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 2px; }
+.cn-big { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; padding-top: 6px; }
+.cn-why { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.cn-dots { display: flex; align-items: center; gap: 8px; padding: 10px 0 8px; border-top: 1px solid var(--line); }
+.cn-dots small { font-size: 13px; color: var(--muted); }
+.cn-lk { margin-left: auto; border: 0; background: none; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 700; color: var(--act, var(--accent)); cursor: pointer; }
+.cn-who { display: flex; align-items: center; gap: 8px; padding: 8px 0 10px; }
+.cn-who > b { font-size: 16px; font-weight: 800; }
+.cn-tag { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--n-ko, var(--terre)) 16%, transparent); color: var(--n-ko, var(--terre)); }
+.cn-ask { margin: 0; padding: 11px 0 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+.cn-ft { display: block; text-align: center; margin: 16px 8px 4px; line-height: 1.4; }
+.cn-ask b { display: inline; font-size: inherit; font-weight: 700; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
