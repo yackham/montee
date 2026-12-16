@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.174.2",
+    VERSION: "4.174.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4259,7 +4259,7 @@
       t = "<b>Gagne " + nm + (rest ? " et " + nW(rest) + " des " + (M.length - F.must.length) + " autres" : "") + "</b> : tu finis 1er quoi qu'il arrive."; }
     else t = "<b>Gagne " + F.set.map(function (id) { return vs(byId(id)); }).join(" et ") + "</b> : tu finis 1er quoi qu'il arrive.";
     return '<div class="tm-f1"><span class="eyebrow">Pour finir 1er</span><p>' + (F.done ? "" : "Il reste " + plural(M.length, "rencontre") + ". ") + t + "</p>" +
-      '<p class="small">Je recalcule après chaque rencontre, avec les points de la poule. À égalité de points, le départage se fait aux scores des rencontres (je ne le compte pas d\'avance). La montée de division dépend du règlement de ton comité.</p></div>';
+      '<p class="small">Je recalcule après chaque rencontre, avec les points de la poule. À égalité de points, le départage se fait aux scores des rencontres (je ne le compte pas d\'avance). Finir 1er ne veut pas forcément dire monter : certains championnats, faits au poids des équipes, n\'ont ni montée ni descente. C\'est le règlement de ton comité qui le dit.</p></div>'; // 4.174.3 (Yann, 16/12 : hiver 25/90 « au poids des équipes », sans montée ni descente ; Ten'Up ne le dit pas dans ses données)
   }
   function tmMine(c, r) {
     if (c.cl) return { s: [], d: [] }; // équipe du club où tu ne joues pas : pas de « tes matchs »
