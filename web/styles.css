@@ -10027,6 +10027,8 @@ div.tcb-r { cursor: default; }
 :is(.rl-pen, .iconbtn.sm)::after { content: ""; position: absolute; inset: -5px; }
 .cpx-lk::after { content: ""; position: absolute; inset: -12px -2px; }
 .linkbtn.mv-no::after { inset: -14px -2px; } /* « Connecter › » : 15 px de haut, la règle 4.99.3 ne suffisait pas */
+/* 4.172 (audit C11) : pendant un match en direct, la pastille du match (z-index 40) passait au-dessus de « Cherche partout » et couvrait sa barre de recherche (et, au robot, le titre « Accès rapides »). Elle se cache le temps de la recherche. */
+body:has(.fd-scr) .mm-pill { display: none; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
