@@ -6,6 +6,17 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Montee</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Montée tennis</string>
+		</dict>
+	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Montée</string>
 	<key>CFBundleExecutable</key>
