@@ -4786,10 +4786,10 @@
     // Les rencontres par JOURNÉE (date prévue par la FFT), avec la date réelle quand elle a été décalée ; lecture en deux lignes
     var kx = kpOn(c) && !c.cloture ? kpUp(c)[0] : null; // 4.13 : la compo de la prochaine rencontre
     var jOf = function (r) { var k = r.dt || r.d, j = cal.filter(function (x) { return x.d === k; })[0]; return j ? j.j : null; };
-    var tm = function (r) {
+    var tm = function (r, fold) { // fold (4.176.0, dépliant) : sans « à domicile », toujours touchable vers la rencontre
       var sc1 = tmScore(r) ? (tmLive(r) && (r.c1 || r.c2) ? r.c1 : r.s1) : null, sc2 = sc1 != null ? (tmLive(r) && (r.c1 || r.c2) ? r.c2 : r.s2) : null, lv = tmLive(r) && (r.c1 || r.c2), mine = r.a === me || r.b === me;
-      var ln = function (id, nm, x, y) { var win = x != null && y != null && x > y; return '<span class="ln' + (id === me ? " me" : "") + (win ? " w" : "") + '"><span class="nm">' + esc(tmNm(nm)) + (r.dom === id && !mine ? '<small class="tm-dom-t"> · à domicile</small>' : "") + (r.f && r.f === id ? ' <span class="tm-ff">forfait</span>' : "") + '</span><b class="sc">' + (x != null ? x : "") + "</b></span>"; };
-      var moved = r.dt && r.d && r.dt !== r.d, lk = (tmDone(r) && !r.f) || lv, tg = lk ? "a" : "div";
+      var ln = function (id, nm, x, y) { var win = x != null && y != null && x > y; return '<span class="ln' + (id === me ? " me" : "") + (win ? " w" : "") + '"><span class="nm">' + esc(tmNm(nm)) + (r.dom === id && !mine && !fold ? '<small class="tm-dom-t"> · à domicile</small>' : "") + (r.f && r.f === id ? ' <span class="tm-ff">forfait</span>' : "") + '</span><b class="sc">' + (x != null ? x : "") + "</b></span>"; };
+      var moved = r.dt && r.d && r.dt !== r.d, lk = (tmDone(r) && !r.f) || lv || !!fold, tg = lk ? "a" : "div";
       return "<" + tg + ' class="tm-m' + (mine ? " mine" : "") + (lv ? " lv" : "") + '"' + (lk ? ' href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"' : "") + ">" + ln(r.a, r.an, sc1, sc2) + ln(r.b, r.bn, sc2, sc1) +
         (!r.f && (moved || r.rep || lv || tmSaisie(r)) ? '<small class="mv">' + [lv ? "en cours" : moved ? "jouée " + dayLab(r.d) : r.rep ? "reportée" : "", tmSaisie(r) ? "feuille pas encore validée" : ""].filter(Boolean).join(" · ") + "</small>" : "") + "</" + tg + ">";
     };
@@ -4801,6 +4801,18 @@
         var bdg = mr ? '<span class="tm-where ' + (hm ? "h" : "a") + '" role="img" aria-label="' + esc(hm ? "À domicile, contre " + on : "Déplacement chez " + on) + '">' + (hm ? I.home : I.car) + "</span>" : "";
         return '<div class="card tm-j"><div class="tm-jh"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + bdg + "</div>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + (kx && g.L.indexOf(kx) >= 0 ? kpCompoCard(c, kx) : "") + "</div>"; }).join("");
     };
+    // 4.176.0 (Yann, 16/12 : « c'est vraiment pas joli », puis « je veux juste le score et pouvoir aller voir le détail ») : les autres
+    // rencontres de la poule dans UNE carte : titre + « N rencontres · journées X à Y » + rond flèche ; dépliée, un petit titre par journée
+    // et chaque rencontre en deux lignes serrées (score, vainqueur en gras), touchable vers la rencontre. Même dépliant à venir et joué.
+    var foldHtml = function (L, k, title, desc) {
+      if (!L.length) return "";
+      var op = !!UI[k === "u" ? "tmOthU" : "tmOth"], js = L.map(jOf).filter(function (j) { return j != null; }), j0 = Math.min.apply(null, js), j1 = Math.max.apply(null, js);
+      var sub = plural(L.length, "rencontre") + (js.length ? " · " + (j0 === j1 ? "journée " + j0 : "journées " + j0 + " à " + j1) : "");
+      var by = {}; L.forEach(function (r) { var j = jOf(r), kk = j != null ? "j" + (100 + j) : "d" + r.d; (by[kk] = by[kk] || { j: j, d: r.dt || r.d, L: [] }).L.push(r); });
+      var body = op ? '<div class="tm-ob">' + Object.keys(by).sort(function (a, b) { var x = by[a].d, y = by[b].d; return desc ? (x < y ? 1 : -1) : (x < y ? -1 : 1); }).map(function (kk) { var g = by[kk];
+        return '<div class="tm-oj"><span class="tm-ojh">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + g.L.map(function (r) { return tm(r, true); }).join("") + "</div>"; }).join("") + "</div>" : "";
+      return '<div class="card tm-oth' + (op ? " on" : "") + '"><button class="tm-oh" data-a="tmOth" data-v="' + k + '" aria-expanded="' + op + '"><span class="grow"><b>' + title + "</b><small>" + sub + '</small></span><span class="tm-och">' + CHEV_DN + "</span></button>" + body + "</div>";
+    };
     var R = c.renc || [], up = R.filter(function (r) { return !tmDone(r) && r.d >= td; }), done = R.filter(function (r) { return tmDone(r) || r.d < td; });
     // 4.176.0 (Yann, 16/12 : « on n'a pas besoin de voir les autres équipes qui s'affrontent… pas au premier niveau ») : seules tes rencontres,
     // les autres rencontres à venir de la poule repliées dessous (même dépliant que pour celles déjà jouées)
@@ -4809,13 +4821,13 @@
     if (up.length) s += '<h2 class="tm-gh">À venir</h2>' + groups(upM, false) +
       // 4.89.0 (maquette M3 validée le 4/12) : les rencontres vont dans le calendrier du téléphone par la feuille commune « Ajouter à ton calendrier »
       (!c.cl && up.some(function (r) { return r.a === me || r.b === me; }) ? '<button class="go-pill lc-shp tm-cal" data-a="calOpen">' + P_CAL + "Ajouter mes rencontres au calendrier</button>" : "") +
-      (upO.length ? '<div class="card tm-oth"><button class="tm-oh" data-a="tmOthU" aria-expanded="' + !!UI.tmOthU + '"><b>Les autres rencontres à venir</b><span class="small">' + upO.length + " " + (UI.tmOthU ? "▴" : "›") + "</span></button></div>" + (UI.tmOthU ? groups(upO, false) : "") : "");
+      foldHtml(upO, "u", "Les autres rencontres à venir", false);
     if (kpOn(c)) s += kpEffHtml(c); // 4.13 : l'effectif (simples, doubles, résultats, flèche)
     // 3.55 (Yann : « une timeline, plus visuel ») : les rencontres de TON équipe en frise, journée par journée (résultat, adversaire, domicile,
     // tes matchs, la place de l'équipe après la journée) ; les rencontres des autres équipes de la poule repliées en dessous
     var mineD = done.filter(function (r) { return r.a === me || r.b === me; }), othD = done.filter(function (r) { return r.a !== me && r.b !== me; });
     if (mineD.length) s += teamFriseHtml(c, mineD);
-    if (othD.length) s += '<div class="card tm-oth"><button class="tm-oh" data-a="tmOth" aria-expanded="' + !!UI.tmOth + '"><b>Les autres rencontres de la poule</b><span class="small">' + othD.length + " " + (UI.tmOth ? "▴" : "›") + "</span></button></div>" + (UI.tmOth ? groups(othD, true) : "");
+    s += foldHtml(othD, "d", "Les autres rencontres de la poule", true);
     return s + "</div>";
   };
   // 4.13.0 (Yann, maquettes validées « parfait » le 26/11/2026, lot 2) : LA SAISON D'UNE ÉQUIPE. Pour tout joueur qui a l'équipe dans
@@ -30867,8 +30879,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     wConnect: function () { location.hash = "#/tenup"; setTimeout(nativeConnect, 60); }, // 4.87.0 (M1)
     skipImport: function () { UI.draft = null; if (!S.profile.rank) { UI.afterProfil = "match/new"; go("profil"); return; } S.onboarded = true; save(); go("match/new"); },
     palTab: function (el) { UI.palTab = el.dataset.v; render(); },
-    tmOth: function () { UI.tmOth = !UI.tmOth; render(); },
-    tmOthU: function () { UI.tmOthU = !UI.tmOthU; render(); },
+    tmOth: function (el) { var k = el && el.dataset.v === "u" ? "tmOthU" : "tmOth"; UI[k] = !UI[k]; render(); },
     teOpen: function (el) { UI.teOpen = UI.teOpen === el.dataset.v ? null : el.dataset.v; render(); },
     szTog: function (el) { UI.szOpen = UI.szOpen || {}; var y = el.dataset.v; UI.szOpen[y] = !UI.szOpen[y]; render(); },
     h2hAll: function () { UI.h2hAll = !UI.h2hAll; render(); },

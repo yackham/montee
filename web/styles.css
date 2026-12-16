@@ -10044,12 +10044,21 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
    voiture bleue = déplacement), icône seule pour que la date tienne sur une ligne ; fond doux teinté, sans contour */
 .tm-jh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tm-jh .eyebrow { min-width: 0; }
-.tm-j .tm-jh + .tm-m { border-top: 0; }
+.tm-jh { padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 2px; } .tm-j .tm-jh + .tm-m { border-top: 0; } /* Yann (16/12) : l'en-tête de la journée bien séparé des rencontres */
 .tm-where { flex: none; display: inline-grid; place-items: center; width: 34px; height: 26px; border-radius: 999px; color: var(--tw); background: color-mix(in srgb, var(--tw) 16%, transparent); }
 .tm-where svg { width: 17px; height: 17px; }
 .tm-where.h { --tw: var(--gazon); } .tm-where.a { --tw: #2F6BD6; }
 /* le dépliant « Les autres rencontres… » : une ligne simple, sans le grand vide autour (le padding de la carte s'ajoutait à celui du bouton) */
 .card.tm-oth { padding: 0; }
+.card.tm-oth { gap: 0; overflow: hidden; }
+.tm-oth .tm-oh { gap: 12px; padding: 14px 16px; }
+.tm-oh .grow { min-width: 0; } .tm-oh b { display: block; font-size: 15.5px; } .tm-oh small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.tm-och { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.tm-och svg { width: 16px; height: 16px; transition: transform .2s; } .tm-oth.on .tm-och svg { transform: rotate(180deg); }
+.tm-ob { border-top: 1px solid var(--line); padding: 2px 16px 8px; }
+.tm-ojh { display: block; margin: 12px 0 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tm-ob .tm-m { padding: 9px 0; gap: 3px; } .tm-ob .tm-ojh + .tm-m { border-top: 0; }
+.tm-ob .tm-m .ln { font-size: 14.5px; } .tm-ob .tm-m .ln .sc { font-size: 15px; }
 :root[data-theme="nuit"] .tm-where.h { --tw: var(--n-ok, #6FCF97); } :root[data-theme="nuit"] .tm-where.a { --tw: var(--n-info, #8FB2FF); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
