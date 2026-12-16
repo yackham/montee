@@ -43,6 +43,25 @@ struct Importance: Equatable {
     }
 }
 
+/// 4.166.0 (Yann, 16/12) : les 7 formats FFT (Règlements sportifs 2026, art. 9-1). Mêmes valeurs que FMT dans web/play.js : à garder identiques.
+/// n = jeux pour gagner un set (2 d'écart), t = jeu décisif à t-t, pd = point décisif à 40-40, sup = 3e set en super jeu décisif à 10.
+struct MFmt: Equatable { let id: String; let no: Int; let n: Int; let t: Int; let pd: Bool; let sup: Bool; let l: String; let s: String }
+let MFMTS: [MFmt] = [
+    MFmt(id: "f4", no: 4, n: 6, t: 6, pd: true, sup: true, l: "2 sets à 6 jeux · point décisif", s: "Super jeu décisif au 3e"),
+    MFmt(id: "stb", no: 2, n: 6, t: 6, pd: false, sup: true, l: "2 sets à 6 jeux · avantages", s: "Super jeu décisif au 3e"),
+    MFmt(id: "full", no: 1, n: 6, t: 6, pd: false, sup: false, l: "3 sets à 6 jeux", s: "Avantages"),
+    MFmt(id: "f3", no: 3, n: 4, t: 4, pd: true, sup: true, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e"),
+    MFmt(id: "f6", no: 6, n: 4, t: 3, pd: true, sup: true, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 3-3, super jeu décisif au 3e"),
+    MFmt(id: "f5", no: 5, n: 3, t: 2, pd: true, sup: true, l: "2 sets à 3 jeux · point décisif", s: "Jeu décisif à 2-2, super jeu décisif au 3e"),
+    MFmt(id: "f7", no: 7, n: 5, t: 4, pd: true, sup: true, l: "2 sets à 5 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e"),
+]
+/// « ? » (3e set pas encore choisi), « 3 » (ancien nom côté téléphone) ou inconnu = format 1
+func mfmt(_ id: String?) -> MFmt { MFMTS.first { $0.id == id } ?? MFMTS[2] }
+/// Le set est-il fini à a-b ? (jeu décisif compris : t+1 à t)
+func setDone(_ a: Int, _ b: Int, _ F: MFmt) -> Bool { (max(a, b) >= F.n && abs(a - b) >= 2) || (a + b == 2 * F.t + 1 && max(a, b) == F.t + 1) }
+/// Les formats où l'on peut encore choisir le 3e set en cours de match (sets à 6 jeux avec avantages)
+func thirdSwitchable(_ id: String) -> Bool { id == "full" || id == "stb" || id == "?" }
+
 struct MatchState {
     var sets: [SetScore] = []
     var games = [0, 0]
@@ -62,6 +81,8 @@ struct MatchState {
     /// 4.79 : chaque point joué, dans l'ordre : qui l'a gagné (0 = toi) et le jeu où il s'est joué (gi), pour ton ressenti
     var plog: [Int] = []
     var pgi: [Int] = []
+    /// 4.166 : le format du match (jeux par set, jeu décisif, point décisif)
+    var F: MFmt = mfmt("full")
 
     /// 4.68 (Yann, 1/12) : 3-3 au tie-break, 5-5 au super tie-break : le moment où les tie-breaks basculent (même seuil que l'analyse de l'iPhone)
     var tbReset: Bool { inTB && winner == nil && pts[0] == pts[1] && pts[0] == (superTB ? 5 : 3) }
@@ -81,7 +102,7 @@ struct MatchState {
     var isBreakPoint: Bool {
         guard !inTB, winner == nil else { return false }
         let r = 1 - server
-        return pts[r] >= 3 && pts[r] > pts[server]
+        return pts[r] >= 3 && (pts[r] > pts[server] || (F.pd && pts[server] == 3))
     }
 
     /// Ce point ferait gagner le set à w ?
@@ -90,9 +111,9 @@ struct MatchState {
             let t = superTB ? 10 : 7, a = pts[w] + 1, b = pts[1 - w]
             return a >= t && a - b >= 2
         }
-        guard pts[w] >= 3 && pts[w] > pts[1 - w] else { return false }
+        guard pts[w] >= 3 && (pts[w] > pts[1 - w] || (F.pd && pts[1 - w] == 3)) else { return false }
         var g = games; g[w] += 1
-        return (max(g[0], g[1]) >= 6 && abs(g[0] - g[1]) >= 2) || max(g[0], g[1]) == 7
+        return setDone(g[0], g[1], F)
     }
 
     /// Le prochain point important (match > set > break), vu de ton côté
@@ -105,6 +126,9 @@ struct MatchState {
         if isBreakPoint { return Importance(level: 1, mine: server == 1) }
         return nil
     }
+
+    /// 4.166 : 40-40 en point décisif : le point suivant fait le jeu (le relanceur choisit son côté)
+    var decidingPoint: Bool { F.pd && !inTB && winner == nil && pts[0] == 3 && pts[1] == 3 }
 
     /// Points du jeu en cours, à afficher (0, 15, 30, 40, AV)
     func pointText(_ who: Int) -> String {
@@ -134,16 +158,17 @@ struct GSet: Codable, Equatable { var g: String; var tb: [Int]? = nil }
 struct GBase: Codable, Equatable { var f: Int; var fmt: String; var s: [GSet] }
 func baseState(_ b: GBase) -> (sets: [SetScore], games: [Int], gi: Int) {
     var sets: [SetScore] = [], cur = [0, 0], gi = 0
+    let F = mfmt(b.fmt)
     for (i, st) in b.s.enumerated() {
         var a = 0, c = 0
         for ch in st.g { if ch == "1" { a += 1 } else { c += 1 } }
         gi += st.g.count
         let stb = st.g.isEmpty && st.tb != nil
         if stb { gi += 1 }
-        let over = stb || ((a >= 6 || c >= 6) && (abs(a - c) >= 2 || a + c == 13))
+        let over = stb || setDone(a, c, F)
         if over {
             if stb, let t = st.tb, t.count == 2 { sets.append(SetScore(a: t[0], b: t[1], tb: nil, sup: true)) }
-            else if a + c == 13, let t = st.tb, t.count == 2 { sets.append(SetScore(a: a, b: c, tb: min(t[0], t[1]), sup: false)) }
+            else if a + c == 2 * F.t + 1, let t = st.tb, t.count == 2 { sets.append(SetScore(a: a, b: c, tb: min(t[0], t[1]), sup: false)) }
             else { sets.append(SetScore(a: a, b: c)) }
         } else if i == b.s.count - 1 { cur = [a, c] }
     }
@@ -152,6 +177,8 @@ func baseState(_ b: GBase) -> (sets: [SetScore], games: [Int], gi: Int) {
 
 func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState {
     var M = MatchState()
+    let F = mfmt(fmt)
+    M.F = F
     M.server = srv0
     if let b = base { let B = baseState(b); M.sets = B.sets; M.games = B.games; M.gi = B.gi }
 
@@ -173,7 +200,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState 
                 if M.superTB {
                     M.sets.append(SetScore(a: a, b: b, tb: nil, sup: true))
                 } else {
-                    M.sets.append(SetScore(a: a > b ? 7 : 6, b: a > b ? 6 : 7, tb: min(a, b), sup: false))
+                    M.sets.append(SetScore(a: a > b ? F.t + 1 : F.t, b: a > b ? F.t : F.t + 1, tb: min(a, b), sup: false))
                 }
                 M.inTB = false; M.superTB = false
                 M.gi += 1; M.games = [0, 0]; M.pts = [0, 0]
@@ -183,17 +210,17 @@ func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState 
             }
         } else {
             M.pts[w] += 1
-            if M.pts[w] >= 4 && M.pts[w] - M.pts[1 - w] >= 2 {
+            if M.pts[w] >= 4 && (M.pts[w] - M.pts[1 - w] >= 2 || F.pd) { // point décisif : à 40-40, le point suivant fait le jeu
                 M.stats[s].games += 1
                 if w == s { M.stats[s].held += 1 }
                 M.games[w] += 1; M.gi += 1; M.pts = [0, 0]
                 let g = M.games, tot = g[0] + g[1]
-                if (max(g[0], g[1]) >= 6 && abs(g[0] - g[1]) >= 2) || max(g[0], g[1]) == 7 {
+                if setDone(g[0], g[1], F) {
                     M.sets.append(SetScore(a: g[0], b: g[1]))
                     M.games = [0, 0]
                     // 4.7 : pause de fin de set à chaque set (120 s, règle ITF), même sans changement de côté : c'est là qu'Ace parle du set
                     M.change = true; M.setBreak = true; M.rest = 120
-                } else if g[0] == 6 && g[1] == 6 {
+                } else if g[0] == F.t && g[1] == F.t {
                     M.inTB = true; M.superTB = false; M.tbFirst = serverFor(M.gi, srv0)
                     M.change = true; M.rest = 25   // 4.73 (Yann, 2/12) : à 6-6, Ace dit comment aborder le tie-break (25 s, reprise toute seule)
                 } else if tot % 2 == 1 {
@@ -203,7 +230,7 @@ func replay(srv0: Int, fmt: String, ev: [Ev], base: GBase? = nil) -> MatchState 
         }
         let won = M.setsWon
         if won[0] == 2 || won[1] == 2 { M.winner = won[0] == 2 ? 0 : 1; M.change = false; return }
-        if !M.inTB && won[0] == 1 && won[1] == 1 && fmt == "stb" && M.games == [0, 0] && M.sets.count == 2 {
+        if !M.inTB && won[0] == 1 && won[1] == 1 && F.sup && M.games == [0, 0] && M.sets.count == 2 {
             M.inTB = true; M.superTB = true; M.tbFirst = serverFor(M.gi, srv0)
         }
     }
@@ -464,7 +491,7 @@ func coachCues(_ M: MatchState, plan: [WStep], streak: Int = 0, her: Bool = fals
     }
     // --- 4.107.0 : la situation de score du moment, avec les phrases validées (une carte par phrase, jamais deux fois la même)
     func sit(_ k: String, _ t: String, _ p: Int) { for (i, x) in (MD_SIT[k] ?? []).enumerated() { out.append(Cue(id: "sit-\(k)-\(i)", fromWatch: false, t: sitFem(t, her), s: sitFem(x, her), prio: p - i)) } }
-    let sw = M.setsWon[0], sl = M.setsWon[1], closes = { (x: Int, y: Int) in x + 1 >= 6 && x + 1 - y >= 2 }
+    let sw = M.setsWon[0], sl = M.setsWon[1], closes = { (x: Int, y: Int) in setDone(x + 1, y, M.F) }
     if M.setBreak && a == 0 && b == 0 {
         if sw == 1 && sl == 1 { sit("set-decisif", "Un set partout", 21) }
         else if let last = M.sets.last { sit(last.a > last.b ? "apres-set-gagne" : "apres-set-perdu", last.a > last.b ? "Set gagné \(last.a)-\(last.b)" : "On repart", 19) }

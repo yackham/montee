@@ -6689,6 +6689,16 @@ span.wk-r > svg { display: none; }
 /* 4.164 (Yann, 15/12 : « pareil partout que dans Réglages ») : mêmes lignes et mêmes traits fins que Réglages (règle commune plus bas) ; sans icône, le trait part du bord du texte */
 .fd-scr .list > .row:not(:has(> .p-ic)) + .row::before { left: 16px; }
 
+/* 4.166.0 : le format du match (7 formats FFT), un seul composant : ligne du format choisi, dépliée en liste à plat */
+.fmp { background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 14px; overflow: hidden; }
+.fmp button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 9px 14px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; }
+.fmp button > span { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fmp button b { font-size: 15px; font-weight: 800; } .fmp button small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.fmp-cur em { font-style: normal; font-size: 13.5px; font-weight: 800; color: var(--act, var(--ink)); }
+.fmp.open .fmp-cur { background: var(--card); }
+.fmp-l button { box-shadow: inset 0 1px 0 var(--line); }
+.dx-dock .fmp-l { max-height: 38vh; overflow-y: auto; } /* le dock est fixé en bas : la liste défile sur les petits iPhone */
+.fmp-l button.on b { color: var(--act, var(--ink)); } .fmp-l i { font-style: normal; font-weight: 900; color: var(--act, var(--ink)); }
 /* 4.2.6 : plus aucun contour sur les pastilles (règle de Yann). Trois tenues selon le moment :
    C (par défaut) pastille teintée = titre en tête de carte ; D .id-dot point de couleur = petites infos en ligne ;
    E .id-tag étiquette sport pleine et penchée = ce qui est en jeu, moments forts. */
