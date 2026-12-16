@@ -1631,6 +1631,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 .sup-cta { background: var(--balle) !important; color: var(--on-balle) !important; }
 .sup-badge { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; background: var(--balle-soft); color: var(--acc-ink); font-weight: 800; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; border-radius: 8px; }
 .sup-thx { align-items: center; text-align: center; gap: 10px; padding: 26px 18px; }
+.sup-thx .sup-badge { align-self: center; } /* 16/12 : pastille centrée comme le titre et le texte */
 .sup-medal { width: 84px; height: 84px; border-radius: 50%; background: var(--balle); color: var(--on-balle); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 8px var(--balle-soft); }
 .theme .lock { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); color: var(--muted); display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
 .theme .lock svg { width: 12px; height: 12px; }
