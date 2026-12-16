@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.176.1",
+    VERSION: "4.176.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4742,7 +4742,7 @@
   function tmPratHtml(c) {
     tmInfoLoad(c);
     var I0 = tmInfoOf(c), T = (I0 && I0.T) || {}, me = c.me.mine, td = E.iso(today()), busy = UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]];
-    if (!I0) return busy || (NATIVE && S.tenup.linked && !offline()) ? '<div class="card"><span class="small">Montée lit les fiches des équipes sur Ten\'Up…</span></div>'
+    if (!I0) return busy || (NATIVE && S.tenup.linked && !offline()) ? skList("Montée lit les fiches des équipes sur Ten'Up…", 4)
       : '<div class="card"><b>Infos pratiques</b><span class="small">' + (UI.tmInfoErr ? esc(UI.tmInfoErr) + ". " : "") + "Connecte Ten'Up : Montée y lit le lieu des rencontres et le correspondant de chaque équipe.</span></div>";
     var s = "", nx = kpRenc(c, me).filter(function (r) { return !tmDone(r) && String(r.d).slice(0, 10) >= td; })[0];
     if (nx) {
