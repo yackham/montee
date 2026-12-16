@@ -10079,6 +10079,11 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-cpy svg { width: 18px; height: 18px; }
 .sh-dock .kp-cta, .sh-dock .kp-cpy { margin: 0; }
 .kp-help { margin: -4px 2px 4px; }
+/* 4.177.0 : trois rôles dans une équipe (fiche : encart « Toi dans cette équipe », pastille sous le titre) */
+.kp-r3 .kp-r3l { display: flex; flex-wrap: wrap; gap: 8px; }
+.kp-r3 p { margin: 10px 0 0; }
+.tm-role { margin: 6px 0 2px; font-size: 13px; padding: 4px 10px; }
+.kp-soon .kp-rl { flex-wrap: wrap; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
