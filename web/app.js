@@ -5327,6 +5327,7 @@
     if (pid && !seen[pid]) put(A, pid, S.profile.name || "", "", "toi", !K);
     var sel = UI.kpSel && UI.kpSel.id === String(c.id) ? UI.kpSel : null;
     if (!sel) { sel = UI.kpSel = { id: String(c.id), on: {} }; (K && K.pl ? K.pl : A.filter(function (x) { return x.on; })).forEach(function (p) { sel.on[p.id] = { n: p.n, r: p.r }; }); }
+    Object.keys(sel.add || {}).forEach(function (k) { var o = sel.add[k]; put(A, k, o.n, o.r, "ajouté par toi", true); }); // 4.175.0 : un joueur ajouté se voit tout de suite
     var byRk = function (a, b) { return kpIdx(b) - kpIdx(a); };
     A.sort(byRk); B.sort(byRk);
     var row = function (x) { var on = !!sel.on[x.id]; return '<button class="kp-r" data-a="kpCk" data-v="' + esc(x.id) + '" data-n="' + esc(x.n) + '" data-r="' + esc(x.r) + '" aria-pressed="' + on + '"><span class="kp-ck' + (on ? " on" : "") + '" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + kpRkTag(x) + '<span class="grow"><b>' + esc(kpNm(x)) + "</b><small>" + esc(x.sub) + "</small></span></button>"; };
@@ -5334,12 +5335,24 @@
     var body = (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match sur Ten\'Up…</span>' : "") +
       '<div class="kp-st">' + (prev ? "Ont joué dans cette équipe l'an passé" : "Dans cette équipe") + " <small>" + plural(A.filter(function (x) { return sel.on[x.id]; }).length, "coché", "cochés") + "</small></div>" + (A.length ? A.map(row).join("") : '<p class="kp-note">' + (UI.kpBusy ? "…" : "Aucune feuille de match de cette équipe pour l'instant.") + "</p>") +
       (B.length ? '<div class="kp-st">Autres joueurs du club <small>vus sur les feuilles</small></div>' + B.map(row).join("") : "") +
-      '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Ajouter">+</button></div>' +
+      '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Chercher sur Ten\'Up">+</button></div>' + kpFindHtml() +
       '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + (n ? "" : " disabled") + ">C'est mon équipe : " + plural(n, "joueur") + "</button>" +
       '<p class="kp-note">La liste vient des feuilles de match Ten\'Up de la saison passée et de celle-ci. Tu peux la changer à tout moment.</p>';
     return { title: "Qui joue ce championnat ?", sub: [tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ") + (R.length ? " · " + plural(R.length, "rencontre") + (ms.length > 1 && ms[0] !== ms[ms.length - 1] ? " de " + MOIS[ms[0]] + " à " + MOIS[ms[ms.length - 1]] : "") : ""), body: body };
   }
 
+  // 4.175.0 (Yann, 16/12 : « ça cherche pas sur Ten'Up ») : le joueur tapé est cherché sur Ten'Up (même recherche que Ton groupe et Joueurs)
+  function kpFindHtml() {
+    var U = UI.kpF; if (!U || !U.q) return "";
+    if (U.busy) return '<span class="small kp-ld">' + RALLY + "Recherche sur Ten'Up…</span>";
+    var pre = esc(nameCase(U.q)), man = '<p class="kp-note">' + (U.hits && U.hits.length ? "Pas sur Ten'Up ? " : (U.err ? esc(String(U.err).replace(/\.+$/, "")) + ". " : "Personne sur Ten'Up avec ce nom. ")) + '<button class="linkbtn" data-a="kpMan">Ajouter « ' + pre + " » à la main</button></p>";
+    if (!U.hits || !U.hits.length) return man;
+    return '<div class="kp-st">Sur Ten\'Up <small>' + plural(U.hits.length, "joueur") + "</small></div>" + U.hits.map(function (h, i) {
+      var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), sub = [tmNm(h.club), h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ");
+      return '<button class="tq-row" data-a="kpHit" data-v="' + i + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + (h.rank ? '<b class="rk-tag">' + esc(h.rank) + "</b>" : "") + "</button>";
+    }).join("") + man;
+  }
+  function kpAddP(id, n, r) { var q = UI.kpSel; if (!q) return; q.on[id] = { n: n, r: r || "" }; (q.add = q.add || {})[id] = { n: n, r: r || "" }; UI.kpAddT = ""; UI.kpF = null; haptic("light"); render(); }
   // ——— e3 · Les dispos : joueurs × rencontres à venir, un toucher par case
   function kpDzSheet(id) {
     var c = tmFind(id); if (!c || !c.me) return null;
@@ -19996,18 +20009,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     save(); haptic("light"); toast(n + " ajouté, avec son classement Ten'Up."); render(); sjGRanks();
   }
   // la recherche Ten'Up (même lecture que l'onglet Joueurs), en essayant les découpages du nom l'un après l'autre
-  function sjGFind(t, alt) {
-    var U = UI.sjG || (UI.sjG = { add: t }), sp = alt || nameSplits(t); if (!sp.length) return;
+  // 4.175.0 : une seule recherche par nom pour Ton groupe et l'équipe (« Qui joue ce championnat ? ») : U = { q, busy, err, hits }, then() redessine
+  function tuNameFind(U, t, then, alt) {
+    var sp = alt || nameSplits(t); if (!sp.length) return;
     U.q = t; U.busy = true; U.err = null; U.hits = null; if (!alt) render();
     tenupQuery("search", { nom: sp[0].nom, prenom: sp[0].prenom, cfg: S.tenup.searchCfg || null }).then(function (r) {
       if (r && r.cfg) { S.tenup.searchCfg = r.cfg; save(); }
-      if (r && !r.error && !(r.hits || []).length && sp.length > 1) return sjGFind(t, sp.slice(1));
+      if (r && !r.error && !(r.hits || []).length && sp.length > 1) return tuNameFind(U, t, then, sp.slice(1));
       U.busy = false;
       if (!r || r.error) U.err = tuErrMsg(r, true);
       else U.hits = (r.hits || []).filter(function (h) { return !(S.tenup.id && String(S.tenup.id) === String(h.id)); }).slice(0, 8);
-      if (UI.sheet && UI.sheet.k === "sjGrp") render();
+      then();
     });
   }
+  function sjGFind(t) { tuNameFind(UI.sjG || (UI.sjG = { add: t }), t, function () { if (UI.sheet && UI.sheet.k === "sjGrp") render(); }); }
   // Toucher la balle d'un joueur relié : d'où vient son classement, quand il a été lu, quand il sera relu, ses venues
   // 4.102.0 (Yann, 5/12) : la demande d'avis (voir reviewAsk)
   DET.rev = function (v) {
@@ -30696,7 +30711,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     clubRetry: function () { if (UI.clubBusy) return; S.clubTrace = null; clubRefresh(true); render(); },
     // 4.13 : la saison d'une équipe
     kpCk: function (el) { var q = UI.kpSel; if (!q) return; var id = el.dataset.v; if (q.on[id]) delete q.on[id]; else q.on[id] = { n: el.dataset.n || "", r: el.dataset.r || "" }; haptic("light"); render(); },
-    kpAdd: function () { var q = UI.kpSel, n = nameCase(String(UI.kpAddT || "").trim()); if (!q || !nameSplits(n).length) { toast("Tape son prénom et son nom."); return; } q.on["m:" + kpNk(n)] = { n: n, r: "" }; UI.kpAddT = ""; render(); },
+    kpAdd: function () { var q = UI.kpSel, n = nameCase(String(UI.kpAddT || "").trim()); if (!q || !nameSplits(n).length) { toast("Tape son prénom et son nom."); return; }
+      if (NATIVE && S.tenup && S.tenup.linked) { UI.kpF = {}; tuNameFind(UI.kpF, n, function () { if (UI.sheet && UI.sheet.k === "kpWho") render(); }); return; } // 4.175.0 : cherché sur Ten'Up
+      kpAddP("m:" + kpNk(n), n, ""); },
+    kpHit: function (el) { var h = ((UI.kpF || {}).hits || [])[+el.dataset.v]; if (h) kpAddP(String(h.id), nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), h.rank || ""); },
+    kpMan: function () { var n = nameCase(String((UI.kpF || {}).q || UI.kpAddT || "").trim()); if (n) kpAddP("m:" + kpNk(n), n, ""); },
     kpSave: function (el) { var c = tmFind(el.dataset.v), q = UI.kpSel; if (!c || !q) return; var K = kpGet(c); K.pl = Object.keys(q.on).map(function (id) { return { id: id, n: q.on[id].n, r: q.on[id].r }; }); save(); UI.kpSel = null; haptic("medium"); UI.sheet = kpUp(c).length ? { k: "kpDz", v: String(c.id) } : null; render(); },
     kpAv: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}), v = a[x[2]]; if (v === 1) a[x[2]] = 0; else if (v === 0) delete a[x[2]]; else a[x[2]] = 1; save(); haptic("light"); render(); },
     kpAvSet: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}); if (x[3] === "q") delete a[x[2]]; else a[x[2]] = +x[3]; save(); haptic("light"); render(); },
