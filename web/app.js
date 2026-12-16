@@ -880,7 +880,10 @@
   // par un nouveau rendu (recherche de Joueurs, Chercher, changement d'onglet) : la barre restait cachée pour de bon. On revérifie après
   // chaque rendu, à la fermeture du clavier et au premier toucher : sans champ actif, plus de « kb ».
   // 4.164 (Yann, recherche « comme Spotlight ») : hauteur du clavier, pour poser la barre de recherche juste au-dessus
-  if (window.visualViewport) { var kbH = function () { var vv = window.visualViewport, h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)); document.documentElement.style.setProperty("--kbh", (h > 80 ? h : 0) + "px"); }; visualViewport.addEventListener("resize", kbH); visualViewport.addEventListener("scroll", kbH); }
+  if (window.visualViewport) { var kbH = function () { var vv = window.visualViewport, h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)), ds = document.documentElement.style; ds.setProperty("--kbh", (h > 80 ? h : 0) + "px");
+    // 4.165.3 : la zone visible (iOS la fait glisser quand le clavier sort) : la recherche s'y cale, on arrive toujours en haut des Récents
+    ds.setProperty("--vvt", Math.max(0, Math.round(vv.offsetTop)) + "px"); ds.setProperty("--vvh", Math.round(vv.height) + "px"); ds.setProperty("--kbo", window.innerHeight - vv.height > 80 ? "1" : "0"); };
+    visualViewport.addEventListener("resize", kbH); visualViewport.addEventListener("scroll", kbH); kbH(); }
   var kbSync = function () { var a = document.activeElement; if (document.body.classList.contains("kb") && (!kbField(a) || !a.isConnected)) document.body.classList.remove("kb"); };
   document.addEventListener("touchstart", kbSync, { passive: true });
   // 4.4.4 (Yann) : un toucher pendant une glissade n'est pas perdu : la glissade s'arrête net et le toucher part vers ce qui est dessous
@@ -978,7 +981,7 @@
     if (curVT) { try { curVT.skipTransition(); } catch (e) {} curVT = null; }
     if (r !== "faf" && r !== "chercher") UI.fdBack = null;
     var fdFade = r === "chercher" || from === "chercher"; // 4.164 (Yann : « l'ouverture rame ») : la recherche apparaît sur place, sans glissade de tout l'écran pendant que le clavier monte
-    if (fdFade) de.dataset.fd = r === "chercher" ? "in" : "out"; else delete de.dataset.fd;
+    if (fdFade) { de.dataset.fd = r === "chercher" ? "in" : "out"; clearTimeout(UI.fdT); UI.fdT = setTimeout(function () { delete de.dataset.fd; }, 420); } else delete de.dataset.fd; // 4.165.3 : le fondu ne rejoue pas à chaque rendu
     if (document.startViewTransition && !rm && from !== r && dir !== "tab" && !fdFade) {
       de.dataset.vt = dir;
       try {
@@ -30096,7 +30099,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ceFol: function (el) { S.prefs = S.prefs || {}; var f = S.prefs.clubFol = S.prefs.clubFol || {}, id = el.dataset.id; if (f[id]) delete f[id]; else f[id] = 1; save(); render(); },
     hdGo: function (el) { if (el.dataset.h) location.hash = el.dataset.h; },
     goReglages: function () { UI.menu = false; go("reglages"); },
-    goFind: function () { UI.menu = false; UI.fdQ = ""; UI.fdFrom = route(); go("chercher"); requestAnimationFrame(function () { var q = document.getElementById("fd-q"); if (q) q.focus(); }); },
+    goFind: function () { UI.menu = false; UI.fdQ = ""; UI.fdFrom = route(); go("chercher"); requestAnimationFrame(function () { var q = document.getElementById("fd-q"), r = document.getElementById("fd-res"); if (r) r.scrollTop = 0; if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }); }, // 4.165.3 : on arrive en haut, sans que le champ fasse défiler la page
     fdTenup: function () { var q = (UI.fdQ || "").trim(); if (nameSplits(q).length < 1) return; UI.faf = { q: q }; UI.fafHits = null; UI.fafErr = null; UI.fafLocal = null; go("faf"); window.scrollTo(0, 0); fafSearch(null); },
     setTheme: function (el) {
       if (PLUS_THEMES[el.dataset.v] && !isSup()) { if (PLUS) { UI.supFrom = "theme"; go("soutenir"); } return; }
@@ -30843,18 +30846,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!el) { el = document.createElement("div"); el.className = "ptr"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); }
       return el;
     }
-    function show(h, txt, spin) { var b = bar(); b.style.transform = "translate(-50%," + Math.round(h) + "px)"; b.style.opacity = h > 8 ? 1 : 0; b.innerHTML = (spin ? '<span class="rally-l" aria-hidden="true"><i></i></span>' : '<span class="ptr-arrow' + (dy > TH ? " up" : "") + '">↓</span>') + "<span>" + txt + "</span>"; }
-    function hide() { if (el) { el.style.transform = "translate(-50%,-60px)"; el.style.opacity = 0; } }
+    // 4.165.3 (Yann, 16/12 : « vraiment comme Spotlight ») : plus de pastille ; la page se floute et s'assombrit sous le doigt, puis la recherche apparaît en fondu
+    function veil() { if (!el) { el = document.createElement("div"); el.className = "fd-veil"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); } return el; }
+    function show() { var v = veil(), k = Math.max(0, Math.min(1, dy / (TH * 1.6))); v.style.transition = "none"; v.style.opacity = k.toFixed(3); v.style.setProperty("--fdb", Math.round(k * 14) + "px"); }
+    function hide(keep) { if (!el) return; var v = el; v.style.transition = "opacity .22s ease-out"; if (keep) { v.style.opacity = 1; v.style.setProperty("--fdb", "14px"); setTimeout(function () { v.style.opacity = 0; }, 60); } else v.style.opacity = 0; }
     // 4.165.2 (audit 16/12) : un geste parti du bord haut (Centre de notifications, < 30 px) n'est jamais un « tirer pour chercher »
     var gUntil = 0; // fenêtre du geste valide (touchstart armé, page en haut) : seul ce geste peut ouvrir la recherche
-    document.addEventListener("touchstart", function (e) { gUntil = 0; if (busy || !ok() || e.touches.length !== 1 || e.touches[0].clientY < 30) { y0 = null; return; } gUntil = Infinity; TH = mode() === "ferme" ? 210 : 140; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; dx = 0; }, { passive: true });
+    document.addEventListener("touchstart", function (e) { gUntil = 0; if (busy || !ok() || e.touches.length !== 1 || e.touches[0].clientY < 30) { y0 = null; return; } gUntil = Infinity; TH = 50; /* 4.165.3 (Yann, 16/12 : « vraiment comme Spotlight ») : un petit glissé suffit */ y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; dx = 0; }, { passive: true });
     document.addEventListener("touchmove", function (e) {
       if (y0 == null) return;
       dy = e.touches[0].clientY - y0; dx = Math.abs(e.touches[0].clientX - x0);
       if (dx > 40 && dx > dy * 0.6) { y0 = null; hide(); return; } // geste plutôt horizontal : on ignore
       if (dy <= 0 || (window.scrollY || 0) > 4) { hide(); return; }
       if (dy > TH && !armed) { armed = true; haptic("medium"); } else if (dy <= TH) armed = false;
-      show(Math.min(dy * 0.5, 70) - 10, dy > TH ? "Relâche pour chercher" : "Tire pour chercher");
+      show();
     }, { passive: true });
     var fdAt = 0, over = false;
     function open() { over = false; if (Date.now() - fdAt < 1500 || route().split("/")[0] === "chercher") return; fdAt = Date.now(); A.goFind(); }
@@ -30862,15 +30867,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     window.addEventListener("scroll", function () {
       var sy = window.scrollY || 0;
       // 4.165.2 (audit 16/12) : seulement pendant un geste valide (touchstart armé en haut de page), jamais sur un rebond sans doigt
-      if (sy < -70 && Date.now() < gUntil && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0) over = true;
+      if (sy < -50 && Date.now() < gUntil && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0) over = true;
       else if (over && sy >= -10) { if (Date.now() < gUntil + 1500) { hide(); open(); } over = false; }
     }, { passive: true });
     function end(e) {
       if (y0 == null) { gUntil = 0; return; } y0 = null;
       // touchend : le geste est fini ; touchcancel (le rebond reprend le doigt) : le filet du rebond reste possible 1,5 s
       gUntil = e && e.type === "touchcancel" ? Date.now() + 1500 : 0;
-      if (dy > TH && Date.now() - t0 > 250) {
-        hide(); open(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
+      var fast = dy > 45 && dy / Math.max(1, Date.now() - t0) > 0.35; // 4.165.3 : un glissé rapide ouvre, sans avoir à maintenir
+      if (dy > TH || fast) {
+        hide(true); open(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
       } else hide();
       dy = 0; armed = false;
     }

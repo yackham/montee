@@ -6663,15 +6663,25 @@ span.wk-r > svg { display: none; }
 .screen .card.pj-headc h1 em { color: var(--acc-ink); }
 .seg.mmo-tabs { background: var(--card); }
 /* 4.164 (Yann, 15/12, « comme Spotlight ») : la recherche, barre fixée en bas au-dessus du clavier ; apparition sur place (plus de glissade) */
-.fd-scr { padding-bottom: calc(96px + var(--kbh, 0px)); }
-.fd-scr .fd-top { position: fixed; left: 0; right: 0; bottom: calc(var(--kbh, 0px) + max(10px, var(--sab, 0px))); z-index: 40; margin: 0; padding: 8px 16px; background: none; }
-.fd-scr .fd-top::before { content: ""; position: absolute; inset: -18px 0 calc(-1 * max(10px, var(--sab, 0px))) 0; z-index: -1; background: linear-gradient(to bottom, transparent, var(--page-end, var(--bg)) 42%); pointer-events: none; }
-
-
-
+/* 4.165.3 (Yann, 16/12) : l'écran de recherche suit la zone visible (au-dessus du clavier) : on arrive toujours en haut des Récents,
+   même quand iOS fait glisser la page pour montrer le champ ; la barre est le bas de l'écran, plus une barre fixée à part */
+.screen.fd-scr { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); min-height: 0; z-index: 30;
+  padding: 0; gap: 0; display: flex; flex-direction: column; animation: none; }
+.fd-scr #fd-res { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: calc(20px + var(--sat)) 20px calc(92px + var(--sab, 0px) * (1 - var(--kbo, 0))); }
+.fd-scr .fd-top { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; margin: 0; padding: 8px 16px max(10px, calc(var(--sab, 0px) * (1 - var(--kbo, 0)))); background: none; }
+.fd-scr .fd-top::before { content: ""; position: absolute; inset: -22px 0 0 0; z-index: -1; background: linear-gradient(to bottom, transparent, var(--page-end, var(--bg)) 40%); pointer-events: none; }
+/* 4.165.3 : le voile de Spotlight (tirer vers le bas) : flou et assombri sous le doigt */
+.fd-veil { position: fixed; inset: 0; z-index: 25; pointer-events: none; opacity: 0; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(var(--fdb, 0px)); backdrop-filter: blur(var(--fdb, 0px)); }
 .fd-sy { display: flex; font-size: 13px; font-weight: 600; letter-spacing: 0; }
-:root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .2s cubic-bezier(.2, .8, .2, 1) backwards; } /* la liste seulement : une transformation sur l'écran décrocherait la barre fixée */
-@keyframes fdIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* 4.165.3 (Yann, 16/12 : « un fondu comme Spotlight ») : tout l'écran apparaît en fondu, la liste se pose doucement, la barre monte un peu */
+:root[data-fd="in"] .screen.fd-scr { animation: fdFade .24s ease-out backwards; }
+:root[data-fd="in"] .fd-scr #fd-res { animation: fdIn .32s cubic-bezier(.2, .8, .2, 1) backwards; }
+:root[data-fd="in"] .fd-scr .fd-top { animation: fdUp .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes fdFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fdIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes fdUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-fd="in"] .screen.fd-scr, :root[data-fd="in"] .fd-scr #fd-res, :root[data-fd="in"] .fd-scr .fd-top { animation: none; } }
 .fd-scr .list .row .p-ic { flex: none; }
 /* 4.164 (Yann) : arrivé sur Joueurs depuis la recherche, le même retour que les autres écrans (rond + « Recherche »), le titre dessous */
 .fd-bk + .topbar { margin-top: -4px; }
