@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.169.0",
+    VERSION: "4.170.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1141,6 +1141,7 @@
       case "trouver": html = V.trouver(); break;
       case "dispos": html = V.dispos(parts[1]); break;
       case "objectif": html = V.objectif(); break;
+      case "cible": html = V.cible(); break; // 4.167 : ton tournoi cible
       case "saison": html = V.saison(); break; // 3.94
       case "faf": html = V.faf(); break;
       case "joueur": html = V.joueur(parts[1]); break;
@@ -2189,7 +2190,7 @@
   var FR_LIST = true; // 4.36
   var FR_TICKETS = true; // 3.57 : « Ce qui arrive » en billets de convocation, prêt mais en attente de l'avis de Yann (true pour l'activer)
   function friseHtml(back) {
-    var L = friseItems(); if (!L.length) return "";
+    var L = friseItems(), CB = back ? "" : cibleRowHtml(); if (!L.length && !(CB && FR_LIST)) return "";
     // 4.4.3 (Yann, A6) : la frise commence par un vrai rendez-vous ; un badge presque obtenu passe en fin de frise (« Presque »)
     var bdL = L.filter(function (z) { return z.bd; }); if (bdL.length && bdL.length < L.length) L = L.filter(function (z) { return !z.bd; }).concat(bdL.map(function (z) { return Object.assign({}, z, { late: 1 }); }));
     var td = E.iso(today());
@@ -2233,7 +2234,7 @@
     if (FR_LIST) {
       var R = evRelItem(), W = L.filter(function (z) { return z.todo; }), D = L.filter(function (z) { return !z.bd && !z.todo; }).slice(0, 3);
       var wtA = W.length ? '<div class="evl-wt">En attente</div>' + W.map(wtRowHtml).join("") : ""; // sans nombre à droite (Yann, 6/12)
-      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' +
+      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' + CB +
         (function () { evMo = 1; try { return D.map(function (z) { return z.rel ? evRel(z.d, R && prefsOf("home").hidden.indexOf("tiles") < 0 ? Object.assign({}, R, { bar: null }) : R) : evFromFrise(z); }).join(""); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + paLineHtml() + wtA + "</div></div>"; // 4.106.4 : tes adversaires suivent les dates, ce qui attend vient en dernier
     }
     return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><span class="ob-frt"><button class="ob-calb' + (calChanged().length ? " dot" : "") + '" data-a="calOpen" aria-label="Ajouter tes dates à l\'agenda du téléphone">' + P_CAL_ADD + '<span>Agenda</span></button></span></div><div class="fr-s">' + L.map(FR_TICKETS ? tick : col).join("") + "</div>" + paLineHtml() + "</div>"; // 4.5.0 : « Tes prochains adversaires » sous la frise // 4.4.6 : « Mes épreuves » est dans la carte profil
@@ -3257,6 +3258,11 @@
     b += tzRow("Épreuves", "Simples de ta catégorie, inscriptions ouvertes ou en liste d'attente", "");
     return { title: "Où et quand", sub: "La recherche passe par Ten'Up, avec ton compte.", body: '<div class="tz-sh">' + b + '</div><button class="btn primary" data-a="tzGo">Voir les tournois</button>' };
   };
+  // 4.167 : la case « Inscriptions », une seule pour la fiche du tournoi et ton tournoi cible
+  function tzInsCell(t, v) {
+    return v.ins && v.ins.k === "off" ? ["Pas en ligne", "Auprès du juge-arbitre", "tzv-w"] : v.ins && v.ins.k === "soon" ? ["Bientôt", v.ins.txt.replace(/^Inscriptions /, ""), "tzv-w"] : v.ins && v.ins.k === "wait" ? ["Liste d'attente", "L'épreuve est pleine", "tzv-w"] : v.cl && v.close == null ? ["Closes", (/complet/i.test(t.closeWhy || "") ? "Complet, depuis le " : "Depuis le ") + fdate(v.cl).replace(/ \d{4}$/, ""), "tzv-w"]
+      : v.cl ? ["Ouvertes", "Jusqu'au " + fdate(v.cl).replace(/ \d{4}$/, ""), v.close <= 7 ? "tzv-w" : "tzv-ok"] : ["Ouvertes", "Sur Ten'Up", "tzv-ok"];
+  }
   var DET_TZ = function (id) {
     var fv = tzFavOf(id), t = tzFind(id) || (fv && tzFavT(fv)); if (!t) return null;
     var mine = tzIn(t), v = tzEval(t), e = v.ep, plus = isSup(), best = tzBest(), open = plus || (best && best.t.id === id), num = tuNum(t.id), b = "";
@@ -3267,8 +3273,7 @@
       esc(e === null ? "Pas de simple pour toi" : e && !e.wait ? [e.fmt === "tmc" ? "TMC" : t.kind === "indiv" ? "Indivs" : cap1(e.name.replace(/\s*\(.*\)$/, "").replace(/\s+senior\b/i, "").toLowerCase()), tzFee(e) ? tzFee(e) + " €" : ""].filter(Boolean).join(" · ") : "Lue sur Ten'Up…"));
     g += cell("Courts", sf.length ? surfPic(sf[0]) + esc(sf[0]) : "—", esc(sf.length > 1 ? "et " + sf.slice(1).join(", ").toLowerCase() : t.cov === "in" ? "Couverts" : t.cov === "out" ? "Extérieurs" : t.cov === "mix" ? "Couverts et extérieurs" : sf.length ? "" : "Pas indiqué"));
     g += cell("Dotation", tot ? TZ_CUP + esc(tot.toLocaleString("fr-FR") + " €") : "—", esc(tot ? (t.cash && t.lots ? t.cash + " € en espèces, " + t.lots + " € en lots" : t.cash ? "En espèces" : "En lots") : "Pas indiquée"));
-    var iv = v.ins && v.ins.k === "off" ? ["Pas en ligne", "Auprès du juge-arbitre", "tzv-w"] : v.ins && v.ins.k === "soon" ? ["Bientôt", v.ins.txt.replace(/^Inscriptions /, ""), "tzv-w"] : v.ins && v.ins.k === "wait" ? ["Liste d'attente", "L'épreuve est pleine", "tzv-w"] : v.cl && v.close == null ? ["Closes", (/complet/i.test(t.closeWhy || "") ? "Complet, depuis le " : "Depuis le ") + fdate(v.cl).replace(/ \d{4}$/, ""), "tzv-w"]
-      : v.cl ? ["Ouvertes", "Jusqu'au " + fdate(v.cl).replace(/ \d{4}$/, ""), v.close <= 7 ? "tzv-w" : "tzv-ok"] : ["Ouvertes", "Sur Ten'Up", "tzv-ok"];
+    var iv = tzInsCell(t, v);
     g += cell("Inscriptions", esc(iv[0]), esc(iv[1]), iv[2]);
     b += '<div class="tzv-g">' + g + "</div>";
     var dS = function (d) { return fdate(E.iso(d)).replace(/ \d{4}$/, ""); }, when = v.thr ? "fini avant la sortie du " + dS(v.thr.rel) + ", où des points sortent" + (v.thr.need != null ? " : une victoire contre un " + lab(v.thr.need) + " les remplace" : "")
@@ -3277,6 +3282,9 @@
       : "Rien d'autre ces jours-là" + (open ? ", et " + esc(when) : "") + "."; // 4.54.0 : plus de phrase floutée
     if (/\.\.$/.test(say)) say = say.slice(0, -1); // « 6 avr.. » : la date abrégée porte déjà son point
     b += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(t.id) + '">' + coBall("tzv" + t.id, v.clash.length ? "concentree" : "repos", "sm") + '<span class="tzv-bub">' + (v.clash.length ? esc(say) : say) + "</span></div>";
+    // 4.167 (Yann, 16/12) : viser ce tournoi (un seul à la fois) ; Ace cale le plan sur le temps qu'il reste
+    if (e && !SK && t.from && dGap(t.from) >= 0) { var isC = S.cible && S.cible.id === t.id;
+      b += '<div class="tzv-h">Ton objectif</div><div class="tz-sh blk tz-blk tz-c"><button class="tz-r tcb-vis" data-a="' + (isC ? "cibleSee" : "sheet") + '" data-k="cibleGo" data-v="' + esc(t.id) + '">' + pIc("var(--act)", P_TARGET) + '<span class="grow"><span class="t">' + (isC ? "Ton tournoi cible" : "Viser ce tournoi") + '</span><span class="s">' + (isC ? "Voir ton plan semaine par semaine" : cibleOn() ? "Il remplace " + esc(S.cible.name) : "Ace cale ton plan sur le temps qu'il reste") + "</span></span>" + I.next + "</button></div>"; }
     var soon = v.ins && v.ins.k === "soon" && e && e.open ? fdate(e.open).replace(/ \d{4}$/, "") : "", ouv = soon && tzOuvOn(t.id);
     // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : le rappel de l'ouverture des inscriptions, pour les favoris
     var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "")
@@ -7120,7 +7128,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     pct: { t: "Tes chances de monter", k: ["pct", "cap"] }, sortie: { t: "Ton cap pour la prochaine sortie", k: ["cap", "pct"] }, after: { t: "Ce que ce match change", k: ["pct", "cap"] },
     plan: { t: "Ton plan de match complet", k: ["plan", "watch"] }, watch: { t: "Ta montre à chaque match", k: ["watch", "plan"] }, cap: { t: "Ton cap", k: ["cap", "pct"] },
     who: { t: "Ton profil de compétiteur", k: ["who", "goal"] }, goal: { t: "Ton plan de montée", k: ["cap", "goal"] }, prof: { t: "Le point pour ton prof", k: ["prof", "who"] },
-    week: { t: "Ta semaine avec Ace", k: ["cap", "pct", "plan"] }, arr: { t: "Ce qu'Ace sait déjà sur toi", k: ["who", "pct", "cap"] }
+    week: { t: "Ta semaine avec Ace", k: ["cap", "pct", "plan"] }, arr: { t: "Ce qu'Ace sait déjà sur toi", k: ["who", "pct", "cap"] },
+    cible: { t: "Ton plan jusqu'au tournoi", k: ["plan", "cap", "watch"] }
   };
   var DET_PP = function (k) {
     var D = MP_PREV[k] || MP_PREV.cap, R = null; try { R = plusRows(false); } catch (e) {}
@@ -8111,6 +8120,209 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<p class="small">Calcul : pour chaque match, on regarde ce qu\'on attend d\'un joueur de chaque niveau face à cet adversaire, et on retient le niveau qui colle le mieux à tes résultats. Les sets serrés comptent un peu, même dans une défaite. Il faut au moins 8 matchs.</p>';
     return s + "</div>";
   };
+
+  // ---------- 4.167 (Yann, 16/12/2026, piste 7 validée) : TON TOURNOI CIBLE ----------
+  // Un seul tournoi à la fois, choisi sur sa fiche. Le plan (E.ciblePlan) se cale sur le temps qu'il reste : affûter, préparer, jouer
+  // depuis le jour J, « construire » remplit le reste (8 semaines au plus). Chaque semaine : du tennis, un renfo chez toi, et ce que tu
+  // programmes part dans l'agenda du téléphone (calEvents, comme « Ajouter à ton calendrier »). Gratuit : viser, les 4 cases, l'accueil
+  // et la 1re semaine ; Montée+ : tout le plan. Le thème = ton fil rouge (filRouge), le gain = ton cap (capData) : aucun calcul à part.
+  var CB_DOW = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+  var CB_RENFO = {
+    construire: "20 min chez toi : gainage 3 × 30 s, fentes 3 × 10, épaule à l'élastique (rotation externe) 3 × 15, mollets 3 × 15.",
+    fetes: "20 min chez toi, même en vacances : gainage 3 × 30 s, fentes 3 × 10, épaule à l'élastique 3 × 15.",
+    jouer: "20 min, explosif : 4 × 6 sauts groupés, 4 × 5 départs de 5 m, gainage 3 × 30 s, épaule à l'élastique 2 × 15.",
+    preparer: "15 min, léger : gainage 2 × 30 s, épaule à l'élastique 2 × 15, 5 min de mobilité des hanches. Pas de courbatures à 10 jours du tournoi."
+  };
+  var CB_MENTAL = {
+    construire: ["Ta routine avant de servir", "Une respiration, ta cible choisie avant de lancer la balle."],
+    fetes: ["Souffler sans culpabiliser", "Le repos fait partie du plan : tu reviens frais pour la suite."],
+    jouer: ["Jouer les points comme au tournoi", "Annonce le score à voix haute et garde ta routine entre les points, même à l'entraînement."],
+    preparer: ["Tes routines, rien de nouveau", "Tu répètes ce qui marche : service, retour, tes 2 schémas préférés."],
+    affuter: ["Arriver frais et confiant", "Court et intense. La veille : sommeil, sac prêt, cordage vérifié."]
+  };
+  function cibleOn() { var c = S.cible; return c && c.from && dGap(c.from) >= 0 ? c : null; }
+  function cibleShort(c) { return String(c.name || "ton tournoi").replace(/\s+du\s+.*$/i, "").replace(/\s+de\s+[A-Z].*$/, "") || c.name; }
+  function cibleDays(c) { var t = tzFind(c.id); return t || null; }
+  function cibleSlotsDef() {
+    var sl = (S.slots || []).filter(function (x) { return x.label !== "Cours"; }).sort(function (a, b) { return a.dow - b.dow; })[0] || (S.slots || [])[0], cnt = [0, 0, 0, 0, 0, 0, 0], lim = E.iso(new Date(today().getTime() - 84 * 864e5));
+    (S.trainings || []).forEach(function (t) { if (t.date && t.date >= lim) cnt[(E.parseDate(t.date).getDay() + 6) % 7]++; });
+    var t1 = sl ? { dow: sl.dow, time: sl.time || "18:30", st: 1 } : null, best = -1;
+    cnt.forEach(function (n, i) { if (n && (!t1 || i !== t1.dow) && (best < 0 || n > cnt[best])) best = i; });
+    if (!t1) t1 = best >= 0 ? { dow: best, time: "18:30", fq: 1 } : { dow: 2, time: "18:30" };
+    var t2 = best >= 0 && best !== t1.dow ? { dow: best, time: best >= 5 ? "10:00" : "18:30", fq: 1 } : { dow: t1.dow === 5 ? 6 : 5, time: "10:00" };
+    var r = [0, 3, 4, 1].filter(function (i) { return i !== t1.dow && i !== t2.dow; })[0];
+    return { t1: t1, t2: t2, r: { dow: r, time: "19:00" } };
+  }
+  function cibleSlotTxt(k, o) { return o.st ? "Ta semaine type" : o.fq ? "Le jour où tu t'entraînes le plus souvent" : k === "r" ? "Chez toi : gainage, appuis, épaule à l'élastique" : "Proposé : change-le si tu veux"; }
+  function cibleKind(k) { return k === "r" ? "renfo" : k === "m" ? "match" : "tennis"; }
+  function cibleDur(k, ph) { return k === "r" ? (ph === "preparer" ? 15 : 20) : k === "m" ? 120 : ph === "affuter" ? 60 : 90; }
+  // Le plan, ses semaines, et ce qui est fait : une seule fonction pour la page, la feuille, l'accueil, la notification et le calendrier
+  function cibleData(c) {
+    c = c || cibleOn(); if (!c) return null;
+    var P = E.ciblePlan(E.iso(today()), c.from), td = E.iso(today()), F = null, cp = null; try { F = filRouge(); } catch (e) {} try { cp = capData(ctx()); } catch (e) {}
+    var lock = PLUS_LOCK(), first = P.weeks[0] ? P.weeks[0].from : "";
+    var weeks = P.weeks.map(function (w, wi) {
+      var pl = [], done = { tennis: 0, renfo: 0, match: 0 };
+      (S.trainings || []).forEach(function (t) { if (!t.date || t.date < w.from || t.date > w.to || t.date > td) return; var th = trThemes(t); if (th.length && th.every(function (x) { return x === "physique"; })) done.renfo++; else done.tennis++; });
+      S.matches.concat(S.doubles || []).forEach(function (m) { if (m.date && m.date >= w.from && m.date <= w.to && !m.wo && (m.result === "V" || m.result === "D")) done.match++; });
+      var items = w.it.map(function (k) {
+        var key = w.from + "|" + k, sc = (c.sched || {})[key], sl = (c.slots || {})[k === "m" ? "" : k], d = "", time = "";
+        if (sc) { d = sc.d; time = sc.time || ""; }
+        else if (sl) { var x = E.parseDate(w.from); x.setDate(x.getDate() + sl.dow); var xi = E.iso(x); if (xi <= w.to && xi >= (c.at || "")) { d = xi; time = sl.time || ""; } }
+        return { k: k, key: key, kind: cibleKind(k), d: d, time: time, dur: cibleDur(k, w.ph), tick: !!((c.tick || {})[key]) };
+      });
+      // ce qui est fait : tes entraînements notés (montre, Santé ou à la main) et tes matchs joués cochent les séances, dans l'ordre des dates
+      items.slice().sort(function (a, b) { return (a.d || "9") < (b.d || "9") ? -1 : 1; }).forEach(function (it) {
+        if (it.tick) { it.done = true; return; } if (done[it.kind] > 0) { done[it.kind]--; it.done = true; }
+      });
+      var n = items.filter(function (x) { return x.done; }).length;
+      return Object.assign({}, w, { i: wi, items: items, n: n, N: items.length, open: !lock || w.from === first });
+    });
+    var mainR = bag().filter(function (r) { return r.main; })[0] || bag()[0], cord = null;
+    if (mainR) { try { var mn = matNeed(mainR), st = mn.st; if (st.known) { var wk = Math.max(0, (E.parseDate(c.from) - today()) / (7 * 864e5)), at = st.min + mn.rate * wk; cord = { at: at, ref: mn.ref, now: mn.now, need: mn.now || at >= mn.ref - 120 }; } else cord = { unk: 1 }; } catch (e) {} }
+    var t = tzFind(c.id), mine = t ? tzIn(t) : null;
+    return { c: c, P: P, weeks: weeks, F: F, cp: cp && !cp.done ? cp : null, lock: lock, cord: cord, t: t, ins: !!mine, close: c.close || "" };
+  }
+  function cibleWkLab(w) { var a = E.parseDate(w.from), b = E.parseDate(w.to); return w.now ? "Cette semaine" : dN(a) + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " → " + dN(b) + " " + MOIS[b.getMonth()]; }
+  function cibleWkComp(w) { return { construire: "2 tennis + 1 renfo", fetes: "1 tennis + 1 renfo", jouer: "1 match + 1 tennis + 1 renfo", preparer: "2 tennis + 1 renfo léger", affuter: "1 tennis court" }[w.ph]; }
+  function cibleWkTitle(w) { return w.l + " · " + cibleWkComp(w); }
+  function cibleTheme(D) { return D.F ? D.F.t : "Ta régularité de fond de court"; }
+  function cibleOppTxt() { var c = ctx(), cur = c.cur < 0 ? 0 : c.cur; return "contre un " + lab(cur) + " ou un " + lab(Math.min(cur + 1, E.MAX_CALC)); }
+  function cibleWkSub(D, w) {
+    var t = cibleWkComp(w) + " · ";
+    if (w.ph === "construire") return t + cibleTheme(D).charAt(0).toLowerCase() + cibleTheme(D).slice(1);
+    if (w.ph === "fetes") return t + "le renfo se fait chez toi, même en vacances";
+    if (w.ph === "jouer") return t + "le match " + cibleOppTxt();
+    if (w.ph === "preparer") { var a = []; if (D.cord && D.cord.need) a.push("recorder ta raquette"); if (!D.ins && D.close && D.close >= w.from) a.push("t'inscrire avant le " + dN(E.parseDate(D.close))); return t + (a.length ? a.join(", ") : "tes routines"); }
+    return t + "intense, sans renfo, 10 min d'activation";
+  }
+  function cibleItemLab(D, w, it) {
+    return it.kind === "renfo" ? "Renfo" : it.kind === "match" ? "Match en conditions" : w.ph === "affuter" ? "Tennis court et intense" : it.k === "t2" && (w.ph === "construire" || w.ph === "preparer") && D.F ? "Tennis · " + D.F.t.charAt(0).toLowerCase() + D.F.t.slice(1) : "Tennis";
+  }
+  function cibleWhen(it) { var x = E.parseDate(it.d); return cap1(CB_DOW[(x.getDay() + 6) % 7]) + " " + dN(x) + " " + MOIS[x.getMonth()] + (it.time ? " · " + coHour(it.time) : ""); }
+  // La ligne de l'accueil, en tête de « Ce qui arrive »
+  function cibleRowHtml() {
+    var D = null; try { D = cibleData(); } catch (e) {} if (!D) return "";
+    var w = D.weeks.filter(function (x) { return x.now; })[0], g = D.P.days;
+    var sub = D.P.wait ? "Ton plan démarre le " + fdate(D.P.wait).replace(/ \d{4}$/, "") : w ? w.n + " / " + w.N + " séances cette semaine" : g === 0 ? "C'est aujourd'hui" : "Ton plan est prêt";
+    return '<a class="ob-ev evr evr-to tcb-ev" href="#/cible"><span class="ob-d">' + (g === 0 ? "Jour J" : "J-" + g) + "<b>" + P_TARGET + '</b></span><span class="grow"><span class="evr-et"><span>Ton tournoi cible</span></span><b>' + esc(D.c.name) + "</b><small>" + esc(sub) + "</small></span>" + I.next + "</a>";
+  }
+  function cibleCell(l, v, s, cls, attrs) { return "<" + (attrs ? 'button class="tzv-c tcb-c" ' + attrs : 'div class="tzv-c"') + '><span class="tzv-l">' + l + '</span><span class="tzv-v' + (cls ? " " + cls : "") + '">' + v + '</span><span class="tzv-s">' + s + "</span></" + (attrs ? "button" : "div") + ">"; }
+  V.cible = function () {
+    var D = cibleData(), s = '<div class="screen">' + topbar("", "Accueil");
+    if (!D) return s + '<h1>Ton tournoi cible</h1><div class="card"><span class="small">Pas de tournoi cible pour l\'instant. Sur la fiche d\'un tournoi, touche « Viser ce tournoi » : Ace te cale un plan jusqu\'au jour J.</span><a class="btn primary" href="#/trouver" style="margin-top:12px">Trouver un tournoi</a></div></div>';
+    var c = D.c, t = D.t, J = E.parseDate(c.from), g = D.P.days, nW = D.weeks.length;
+    s += '<h1>Ton tournoi cible</h1><p class="lead tcb-lead">' + esc(c.name) + " · " + esc(CB_DOW[(J.getDay() + 6) % 7] + " " + dN(J) + " " + MOIS[J.getMonth()]) + "</p>";
+    var v = t ? tzEval(t) : null, iv = D.ins ? ["Inscrit", "Sur Ten'Up", "tzv-ok"] : v ? tzInsCell(t, v) : D.close && D.close >= E.iso(today()) ? ["Ouvertes", "Jusqu'au " + fdate(D.close).replace(/ \d{4}$/, ""), "tzv-ok"] : ["Sur Ten'Up", "Vérifie sur la fiche", ""];
+    var rg = c.rg ? '<b class="rk-tag">' + esc(c.rg) + "</b>" : "—";
+    var gain = D.cp ? ['<b class="rk-tag">' + esc(lab(D.cp.tgt)) + "</b>", "Ton cap : " + plural(D.cp.n - D.cp.won.length, "victoire") + " contre un " + esc(lab(D.cp.lvl)), 'data-a="sheet" data-k="capm" data-v="1"']
+      : ["Sortie du " + esc(fdate(E.iso(E.nextRelease(E.parseDate(c.to || c.from)))).replace(/ \d{4}$/, "")), "Tes victoires y compteront", ""];
+    s += '<div class="tzv-g tcb-g">' + cibleCell("Dans", g === 0 ? "Jour J" : "J-" + g, D.P.wait ? "Plan à partir du " + esc(fdate(D.P.wait).replace(/ \d{4}$/, "")) : plural(nW, "semaine") + " de plan", "", "") +
+      cibleCell("Ton tableau", rg, esc(c.ep || "Simple"), "", "") + cibleCell("Ce qu'il peut t'apporter", gain[0], gain[1], "", gain[2]) +
+      cibleCell("Inscriptions", esc(iv[0]), esc(iv[1]), iv[2], 'data-a="tzOpen" data-v="' + esc(c.id) + '"') + "</div>";
+    var ace = D.F ? "Ton chantier, c'est " + esc(D.F.t.charAt(0).toLowerCase() + D.F.t.slice(1)) + ". Objectif : " + esc(D.F.g.l) + ". " + (nW > 1 ? plural(nW, "semaine") + " pour y arriver, sans changer ton jeu : on ne touche à rien d'autre." : "On ne change rien à ton jeu d'ici là : on l'affûte.")
+      : "Du volume d'abord, de l'intensité à la fin, et rien de nouveau la dernière semaine. Note tes matchs : je te donnerai ton chantier.";
+    s += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(c.id) + '">' + coBall("cb" + c.id, "joie", "sm") + '<span class="tzv-bub">' + ace + "</span></div>";
+    // Ton plan
+    var all = D.weeks.reduce(function (a, w) { return a + w.N; }, 0), dn = D.weeks.reduce(function (a, w) { return a + w.n; }, 0);
+    s += '<h2 class="h3sec tcb-h">Ton plan' + (nW ? '<span class="tcb-hb">' + dn + " / " + all + " séances</span>" : "") + '</h2><div class="card tcb-card">';
+    if (D.P.wait) s += '<div class="tcb-r"><span class="tcb-d">Jusqu\'au ' + esc(fdate(D.P.wait).replace(/ \d{4}$/, "")) + '</span><span class="tcb-tx"><b>Ton rythme habituel</b><i>Le plan démarre 8 semaines avant le tournoi</i></span></div>';
+    D.weeks.forEach(function (w) {
+      if (!w.open) return;
+      var past = w.to < E.iso(today()), pill = w.now || past ? '<span class="tcb-p' + (w.n >= w.N ? " ok" : past ? " mu" : "") + '">' + w.n + " / " + w.N + "</span>" : "";
+      s += '<button class="tcb-r" data-a="sheet" data-k="cibleWk" data-v="' + esc(w.from) + '"><span class="tcb-d' + (w.now ? " now" : "") + '">' + esc(cibleWkLab(w)) + '</span><span class="tcb-tx"><b>' + esc(w.l) + "</b><i>" + esc(cibleWkSub(D, w)) + "</i></span>" + pill + I.next + "</button>";
+    });
+    if (D.lock && nW > 1) s += '<div class="tcb-r tcb-lk"><span class="tcb-tx"><b>Et ' + plural(nW - 1, "autre semaine") + " jusqu'au jour J</b><i>Ace te prépare chaque semaine : séances, renfo, agenda.</i>" + mpPill("cible") + "</span></div>";
+    s += '<button class="tcb-r" data-a="tzOpen" data-v="' + esc(c.id) + '"><span class="tcb-d">' + esc(CB_DOW[(J.getDay() + 6) % 7] + " " + dN(J) + " " + MOIS[J.getMonth()]) + '</span><span class="tcb-tx"><b>Jour J</b><i>Ace te briefe dès que ton adversaire est connu</i></span>' + I.next + "</button></div>";
+    // Pourquoi ce plan : chaque choix vient de tes données
+    var why = [];
+    if (D.F) why.push(['Tes matchs', cap1(D.F.t) + " d'abord", "Ton fil rouge : " + D.F.g.l, 'data-a="ahGo" data-v="sheet:chx:' + esc(D.F.m.id) + '"']);
+    var sl = c.slots || {}, nT = D.weeks.length ? 2 : 0;
+    if (nT) why.push(["Ton rythme", "2 tennis + 1 renfo par semaine", [sl.t1, sl.t2].filter(Boolean).map(function (o) { return CB_DOW[o.dow] + " " + coHour(o.time); }).join(" et ") + (sl.t1 && sl.t1.st ? " · ta semaine type" : ""), 'data-a="sheet" data-k="cibleGo" data-v="' + esc(c.id) + '"']);
+    why.push(["Ton corps", "1 renfo par semaine", "Appuis et gainage pour tenir au 3e set, épaule protégée", ""]);
+    var ef = null; try { ef = trEffect(); } catch (e) {}
+    if (ef && ef.hi && ef.d > 0.05) why.push(["Chez toi", Math.round(ef.hi.v * 100 / ef.hi.n) + " % de victoires", "Après une semaine à plus de " + fmtHours(ef.T) + " d'entraînement, " + Math.round(ef.lo.v * 100 / ef.lo.n) + " % sinon", 'href="#/entrainements"']);
+    if (D.cord && !D.cord.unk) why.push(["Ta raquette", D.cord.now ? "Recorder dès maintenant" : D.cord.need ? "Recorder avant le tournoi" : "Ton cordage tiendra", D.cord.now ? "Ton cordage est déjà à refaire, ton repère : " + fmtHours(D.cord.ref) : "≈ " + fmtHours(D.cord.at) + " de jeu au tournoi, ton repère : " + fmtHours(D.cord.ref), 'href="#/materiel"']);
+    else if (D.cord) why.push(["Ta raquette", "Note ton dernier cordage", "Pour savoir s'il faut recorder avant le tournoi", 'href="#/materiel"']);
+    s += '<h2 class="h3sec">Pourquoi ce plan</h2><div class="card tcb-card">' + why.map(function (x) {
+      var tag = /^href/.test(x[3]) ? "a" : x[3] ? "button" : "div";
+      return "<" + tag + ' class="tcb-r" ' + x[3] + '><span class="tcb-d">' + esc(x[0]) + '</span><span class="tcb-tx"><b>' + esc(x[1]) + "</b><i>" + esc(x[2]) + "</i></span>" + (x[3] ? I.next : "") + "</" + tag + ">";
+    }).join("") + "</div>";
+    s += '<p class="small tcb-rule">Règle de coach : la dernière semaine, on baisse le volume et on garde l\'intensité. Rien de nouveau dans ton jeu.</p>';
+    s += '<button class="linkbtn tcb-off" data-a="cibleOff">Ne plus viser ce tournoi</button>';
+    return s + "</div>";
+  };
+  // La feuille de départ : tes créneaux, l'agenda, le lundi
+  var DET_CIBLEGO = function (id) {
+    var c0 = S.cible && S.cible.id === id ? S.cible : null, t = tzFind(id) || (tzFavOf(id) && tzFavT(tzFavOf(id)));
+    if (!t && !c0) return null;
+    var from = c0 ? c0.from : t.from, P = E.ciblePlan(E.iso(today()), from), J = E.parseDate(from);
+    var U = UI.cbGo = UI.cbGo && UI.cbGo.id === id ? UI.cbGo : { id: id, slots: c0 && c0.slots ? JSON.parse(JSON.stringify(c0.slots)) : cibleSlotsDef(), cal: c0 ? !!c0.cal : true, mon: c0 ? c0.mon !== false : true };
+    var row = function (k) { var o = U.slots[k]; return '<div class="tz-r"><span class="grow"><span class="t">' + (k === "r" ? "Renfo 20 min" : "Tennis") + " · " + esc(CB_DOW[o.dow]) + " " + esc(coHour(o.time)) + '</span><span class="s">' + esc(cibleSlotTxt(k, o)) + '</span></span><span class="tz-acts"><button class="tz-act" data-a="cibleSlot" data-v="' + k + '">Changer</button></span></div>'; };
+    var nm = c0 ? c0.name : t.name, wk = P.weeks.length;
+    return { title: c0 ? "Tes créneaux" : "Viser ce tournoi", sub: esc(nm) + " · " + esc(CB_DOW[(J.getDay() + 6) % 7] + " " + dN(J) + " " + MOIS[J.getMonth()]) + " · J-" + Math.max(0, P.days) + (wk ? " · un plan de " + plural(wk, "semaine") : ""),
+      body: '<div class="tzv-h tcb-sh">Tes créneaux<span>3 par semaine</span></div><div class="tz-sh blk tz-blk tz-c">' + row("t1") + row("t2") + row("r") + "</div>" +
+        '<div class="tzv-h">Avec ton plan</div><div class="tz-sh blk tz-blk tz-c">' +
+        '<label class="tz-r"><span class="grow"><span class="t">Dans ton agenda</span><span class="s">Chaque séance, avec un rappel 1 h avant</span></span><input type="checkbox" role="switch" data-a="cibleTg" data-v="cal"' + (U.cal ? " checked" : "") + "></label>" +
+        '<label class="tz-r"><span class="grow"><span class="t">Ta semaine, le lundi à 8 h 30</span><span class="s">Une notification : quoi faire et quand</span></span><input type="checkbox" role="switch" data-a="cibleTg" data-v="mon"' + (U.mon ? " checked" : "") + "></label></div>" +
+        '<div class="tz-cta"><button class="btn primary" data-a="cibleGo" data-v="' + esc(id) + '">' + (c0 ? "Enregistrer" : "C'est parti") + '</button><p class="small tz-foot">Tu changes un jour ou une heure quand tu veux, semaine par semaine.</p></div>' };
+  };
+  // La feuille d'une semaine : quoi faire et quand
+  var DET_CIBLEWK = function (from) {
+    var D = cibleData(); if (!D) return null; var w = D.weeks.filter(function (x) { return x.from === from; })[0]; if (!w) return null;
+    if (!w.open) return DET_PP("cible");
+    var td = E.iso(today()), row = function (t, s2, act) { return '<div class="tz-r"><span class="grow"><span class="t">' + t + '</span><span class="s">' + s2 + "</span></span>" + (act ? '<span class="tz-acts">' + act + "</span>" : "") + "</div>"; };
+    var rows = w.items.map(function (it) {
+      var lb = cibleItemLab(D, w, it), when = it.d ? cibleWhen(it) : "", sub = it.kind === "renfo" ? (CB_RENFO[w.ph] || "") : it.kind === "match" ? "Un match " + cibleOppTxt() + " : un match par équipes compte aussi" : w.ph === "affuter" ? "1 h, tes routines de service et de retour, rien de nouveau" : (it.d && (c0slot(D, it)) ? "Ta semaine type · " : "") + fmtDur(it.dur);
+      var act = it.done ? '<span class="tcb-p ok">Faite</span>' : it.d && it.d < td ? (it.kind === "renfo" ? '<button class="tz-act" data-a="cibleTick" data-v="' + esc(it.key) + '">C\'est fait</button>' : '<button class="tz-act" data-a="cibleProg" data-v="' + esc(it.key) + '">Reprogrammer</button>')
+        : it.d ? '<button class="tz-act" data-a="cibleProg" data-v="' + esc(it.key) + '">Changer</button>' : '<button class="tz-act" data-a="cibleProg" data-v="' + esc(it.key) + '">Programmer</button>';
+      return row(esc(when ? when + " · " + lb : lb), esc(it.d || it.done ? sub : "Pas encore programmée : tu choisis le jour"), act);
+    }).join("");
+    var m = CB_MENTAL[w.ph], drill = D.F && WP_DRILL[D.F.id] ? WP_DRILL[D.F.id][1] : "";
+    var work = (w.ph === "construire" || w.ph === "preparer") && D.F ? row(esc(D.F.t), "Ton fil rouge, le même que sur l'accueil · objectif : " + esc(D.F.g.l)) : "";
+    if (w.ph === "jouer") work = row("Ton match en conditions", esc("Joue-le comme au tournoi : échauffement, routines, score annoncé."));
+    work += row(esc(m[0]), esc(m[1]));
+    var ace = w.ph === "construire" && drill ? drill : w.ph === "jouer" ? "Un match " + cibleOppTxt() + ", c'est le niveau de ton tableau. Après, note-le : je te dis ce qui a tenu sous pression." : w.ph === "preparer" ? "Recorder maintenant, pas la veille : un cordage neuf demande 2 ou 3 séances pour se stabiliser." : w.ph === "affuter" ? "Moins de volume, autant d'intensité : tu arrives frais. Et pas de nouveau coup cette semaine, même s'il te démange." : "Une séance de tennis et ton renfo suffisent cette semaine. Le reste du temps, souffle.";
+    var also = [];
+    try { friseItems().forEach(function (z) { if (z.team && z.d >= w.from && z.d <= w.to) also.push(row(esc(cap1(CB_DOW[(E.parseDate(z.d).getDay() + 6) % 7]) + " " + dN(E.parseDate(z.d)) + " · " + z.title), "Ta rencontre par équipes : ton match en conditions de la semaine")); }); } catch (e) {}
+    if (w.ph === "preparer" && D.cord && D.cord.need) also.push(row("Recorder ta raquette", esc(D.cord.now ? "Ton cordage est déjà à refaire : un cordage neuf se stabilise en 2 ou 3 séances" : "≈ " + fmtHours(D.cord.at) + " de jeu au tournoi, ton repère : " + fmtHours(D.cord.ref)), '<a class="tz-act" href="#/materiel" data-a="sheetClose">Voir</a>'));
+    if (!D.ins && D.close && D.close >= w.from && D.close <= w.to) also.push(row("T'inscrire avant le " + esc(fdate(D.close).replace(/ \d{4}$/, "")), "Les inscriptions ferment cette semaine", '<button class="tz-act" data-a="tzOpen" data-v="' + esc(D.c.id) + '">Voir</button>'));
+    var a = E.parseDate(w.from), b = E.parseDate(w.to);
+    return { title: (w.now ? "Cette semaine" : "Semaine du " + dN(a) + " " + MOIS[a.getMonth()]) + " : " + w.l.toLowerCase(), sub: esc(dN(a) + " → " + dN(b) + " " + MOIS[b.getMonth()] + " · semaine " + (w.i + 1) + " sur " + D.weeks.length),
+      body: '<div class="tzv-h tcb-sh">Tes séances<span>' + w.n + " / " + w.N + '</span></div><div class="tz-sh blk tz-blk tz-c">' + rows + "</div>" +
+        '<div class="tzv-h">À travailler</div><div class="tz-sh blk tz-blk tz-c">' + work + "</div>" +
+        '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(D.c.id) + '">' + coBall("cbw" + w.from, "joie", "sm") + '<span class="tzv-bub">' + esc(ace) + "</span></div>" +
+        (also.length ? '<div class="tzv-h">Et aussi</div><div class="tz-sh blk tz-blk tz-c">' + also.join("") + "</div>" : "") +
+        '<p class="small tcb-foot">' + (D.c.cal ? "Programmer = le jour et l'heure que tu choisis, dans ton agenda avec un rappel 1 h avant. " : "") + "Une séance notée (montre, Santé ou à la main) se coche seule.</p>" };
+  };
+  function c0slot(D, it) { var sl = (D.c.slots || {})[it.k]; return sl && sl.st && !(D.c.sched || {})[it.key]; }
+  // L'agenda du téléphone : le même ajout que « Ajouter à ton calendrier » (calEvents), une séance = son titre, sa durée, un rappel 1 h avant
+  function cibleCalItems(D, keys) {
+    var L = [], td = E.iso(today());
+    D.weeks.forEach(function (w) { if (!w.open) return; w.items.forEach(function (it) {
+      if (!it.d || it.d < td || it.done || (keys && keys.indexOf(it.key) < 0)) return;
+      L.push({ k: "cb" + it.key, d: it.d, time: it.time, title: cibleItemLab(D, w, it), ttl: (it.kind === "renfo" ? "Renfo " + it.dur + " min" : cibleItemLab(D, w, it)) + " · " + cibleShort(D.c), sub: it.kind === "renfo" ? CB_RENFO[w.ph] || "" : cibleWkSub(D, w), dur: it.dur, al: 60 });
+    }); });
+    return L;
+  }
+  function cibleCal(L, quiet) {
+    if (!L.length) return;
+    if (NATIVE && Tenup && Tenup.addEvents) {
+      Promise.resolve().then(function () { return Tenup.addEvents({ events: calEvents(L) }); }).then(function (r) {
+        if (!r || r.cancelled || !r.added) return; S.calX = S.calX || {}; L.forEach(function (z) { S.calX[z.k] = calSig(z); }); save(); haptic("success");
+        if (!quiet) toast(r.added > 1 ? r.added + " séances dans " + (r.calendar ? "« " + r.calendar + " »" : "ton agenda") + "." : "C'est dans ton agenda, avec un rappel 1 h avant.");
+      }).catch(function () {});
+      return;
+    }
+    calExport(L);
+  }
+  function cibleNotif(at) { // le lundi : ta semaine avant le tournoi (remplace « Ton lundi avec Ace » tant que le plan court)
+    var c = cibleOn(); if (!c || c.mon === false) return null;
+    var P = E.ciblePlan(E.iso(at), c.from), w = P.weeks.filter(function (x) { return x.now; })[0]; if (!w) return null;
+    var D = null; try { D = cibleData(c); } catch (e) {} var lock = PLUS_LOCK() && P.weeks[0] !== w && D && D.weeks[0] && D.weeks[0].from !== w.from;
+    return { id: 1400, title: "Ta semaine avant " + cibleShort(c) + " · J-" + P.days, body: lock ? "Ton tournoi approche. Ton plan semaine par semaine est dans Montée+." : cibleWkTitle(w) + ". " + (w.ph === "construire" && D && D.F ? "Thème : " + D.F.t.toLowerCase() + ". " : "") + "Choisis quand, je le mets dans ton agenda.", schedule: { at: at }, extra: { url: "montee://open/cible" } };
+  }
+  // ——— fin du tournoi cible
 
   // ---------- Objectif de saison ----------
   function goalOptions() {
@@ -23088,12 +23300,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Montee//Calendrier//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
     L.forEach(function (z) {
       var hm = obHm(z.time), ev = ["BEGIN:VEVENT", "UID:montee-" + z.k.replace(/[^\w-]/g, "") + "@montee", "DTSTAMP:" + stamp];
-      if (hm) { var st = E.parseDate(z.d); st.setHours(hm.h, hm.m, 0, 0); var en = new Date(st.getTime() + 2 * 3600e3), f = function (x) { return icsD(E.iso(x)) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00"; }; ev.push("DTSTART:" + f(st), "DTEND:" + f(en)); }
+      if (hm) { var st = E.parseDate(z.d); st.setHours(hm.h, hm.m, 0, 0); var en = new Date(st.getTime() + (z.dur || 120) * 6e4), f = function (x) { return icsD(E.iso(x)) + "T" + pad(x.getHours()) + pad(x.getMinutes()) + "00"; }; ev.push("DTSTART:" + f(st), "DTEND:" + f(en)); }
       else { var e2 = E.parseDate(z.to || z.d); e2.setDate(e2.getDate() + 1); ev.push("DTSTART;VALUE=DATE:" + icsD(z.d), "DTEND;VALUE=DATE:" + icsD(E.iso(e2))); }
-      ev.push("SUMMARY:" + icsEsc(z.rel ? "Sortie du classement" : "Tennis · " + z.title));
+      ev.push("SUMMARY:" + icsEsc(z.rel ? "Sortie du classement" : z.ttl || "Tennis · " + z.title));
       if (z.sub) ev.push("DESCRIPTION:" + icsEsc(z.sub + " · ajouté par Montée"));
       if (z.loc) ev.push("LOCATION:" + icsEsc(z.loc));
-      if (!z.rel) ev.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(z.title), "TRIGGER:" + (hm ? "-PT2H" : "-PT6H"), "END:VALARM");
+      if (!z.rel) ev.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(z.title), "TRIGGER:" + (hm ? (z.al ? "-PT" + z.al + "M" : "-PT2H") : "-PT6H"), "END:VALARM");
       ev.push("END:VEVENT"); out = out.concat(ev);
     });
     out.push("END:VCALENDAR");
@@ -23125,9 +23337,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function calEvents(L) {
     return L.map(function (z) {
       var hm = obHm(z.time), st = E.parseDate(z.d), en;
-      if (hm) { st.setHours(hm.h, hm.m, 0, 0); en = new Date(st.getTime() + 2 * 3600e3); }
+      if (hm) { st.setHours(hm.h, hm.m, 0, 0); en = new Date(st.getTime() + (z.dur || 120) * 6e4); }
       else { st.setHours(0, 0, 0, 0); en = E.parseDate(z.to || z.d); en.setHours(0, 0, 0, 0); en.setDate(en.getDate() + 1); }
-      return { title: z.rel ? "Sortie du classement" : "Tennis · " + z.title, start: st.getTime(), end: en.getTime(), allDay: !hm, loc: z.loc || "", notes: z.sub ? z.sub + " · ajouté par Montée" : "", alarmMin: z.rel ? 0 : hm ? 120 : 360 };
+      // 4.167 : une séance du tournoi cible a son titre, sa durée et son rappel (1 h avant)
+      return { title: z.rel ? "Sortie du classement" : z.ttl || "Tennis · " + z.title, start: st.getTime(), end: en.getTime(), allDay: !hm, loc: z.loc || "", notes: z.sub ? z.sub + " · ajouté par Montée" : "", alarmMin: z.rel ? 0 : z.al != null && hm ? z.al : hm ? 120 : 360 };
     });
   }
 
@@ -23511,7 +23724,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.carnet = DET_CARNET; DET.myProps = DET_MYP; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.cibleGo = DET_CIBLEGO; DET.cibleWk = DET_CIBLEWK; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.carnet = DET_CARNET; DET.myProps = DET_MYP; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
@@ -25837,7 +26050,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     at.setHours(8, 30, 0, 0); at.setDate(at.getDate() + ((8 - at.getDay()) % 7)); if (at <= now) at.setDate(at.getDate() + 7);
     var n = null;
     // 3.93 (Yann, point du lundi) : gratuit, Ace dit ta semaine en une phrase ; Montée+ garde tes chances qui bougent
-    if (!off && PLUS_LOCK() && S.matches.length) { var W0 = null; try { W0 = weekInfo(ctx(), new Date(at.getFullYear(), at.getMonth(), at.getDate())); } catch (e) {} if (W0) n = { id: 1400, title: "Ton lundi avec Ace", body: W0.t, schedule: { at: at }, extra: { url: "montee://open/lundi" } }; }
+    var cbN = null; try { cbN = cibleNotif(at); } catch (e) {} // 4.167 : tant que le plan d'un tournoi cible court, le lundi parle de ta semaine avant le tournoi
+    if (cbN) n = cbN;
+    else if (!off && PLUS_LOCK() && S.matches.length) { var W0 = null; try { W0 = weekInfo(ctx(), new Date(at.getFullYear(), at.getMonth(), at.getDate())); } catch (e) {} if (W0) n = { id: 1400, title: "Ton lundi avec Ace", body: W0.t, schedule: { at: at }, extra: { url: "montee://open/lundi" } }; }
     else if (!off) {
       var c = ctx(), r = null; try { r = chancesOk(c); } catch (e) {}
       if (r) {
@@ -27023,6 +27238,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var to = /(^|&)to=([\w-]+)/.exec(qs); if (to) UI.cbTo = to[2];
     var tb = /(^|&)tab=(\w+)/.exec(qs); if (tb) UI.fafTab = tb[2]; // widget « Joueurs suivis » // widget « Points à défendre » : droit sur sa courbe
     switch (sg[0]) {
+      case "cible": go(cibleOn() ? "cible" : ""); return true; // 4.167 : la notification du lundi de ton tournoi cible
       case "": case "accueil": case "lundi": go(""); return true; // 3.93 : ton lundi avec Ace ; 4.61 : le lendemain d'une défaite
       case "annoter": UI.annWant = { at: Date.now(), was: qaList().map(function (x) { return x.id; }) }; go(""); setTimeout(function () { annTry(true); }, 3000); return true; // nouveau match de Ten'Up : « Raconte-le en 20 s »
       case "joueur": if (!id) { go("faf"); return true; } var h = linkHit(id); if (h) openScout(h); else go("joueur/" + id); return true; // joueur suivi, prochain adversaire
@@ -27992,7 +28208,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.169.0", // 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.170.0", // 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -28011,6 +28227,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.170 (Yann, 16/12/2026, piste 7 validée) : ton tournoi cible, le plan jusqu'au jour J, le renfo et ton agenda
+      { hero: true, title: "Montée 4.170", head: "Vise un tournoi, Ace fait le plan", bub: "On y va ensemble\u00a0!", text: "Choisis ton tournoi : Ace cale tes semaines jusqu'au jour J, avec du tennis, du renfo et ton agenda." },
+      { tag: "Nouveau", tone: "vert", title: "Ton tournoi cible", vis: "tc170", text: "Sur la fiche d'un tournoi, touche « Viser ce tournoi ». Ace se cale sur le temps qu'il reste : construire, jouer, préparer, affûter. Chaque semaine, du tennis sur ton fil rouge et un renfo chez toi ; tu choisis quand, et ça part dans ton agenda avec un rappel. Une séance notée se coche seule. La 1re semaine est offerte, tout le plan avec Montée+." },
       // 4.168 (Yann, 16/12/2026, piste 6 validée) : Ace comprend ce que tu écris, avec l'IA de l'iPhone
       { hero: true, title: "Montée 4.169", head: "Ace a un carnet sur toi", bub: "Je note tout\u00a0!", text: "Touche « Toi et Ace » en haut de la conversation : ton fil rouge, ce qu'Ace t'a préparé contre ton prochain adversaire, ce que tu lui as appris et ce qu'il a lu dans tes matchs." },
       { tag: "Nouveau", tone: "rose", title: "Mon carnet sur toi", vis: "cn169", text: "Après un match, tu lui dis où ton adversaire sert à 30-30 : « Noté dans mon carnet ». Avant le suivant, tu retrouves ta chose à retenir, ton plan B et quand Ace te le redira (la veille, à ta montre). Chaque ligne s'ouvre sur d'où elle vient." },
@@ -28382,7 +28601,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["cn169", "ia168", "jm167", "fm166", "fd161"]; // 4.169 (16/12/2026) ; 4.168 : ["ia168", "jm167", "fm166", "fd161", "qz160"] ; 4.167 : ["jm167", "fm166", "fd161", "qz160"] ; 4.166 : ["fm166", "fd161", "qz160", "wb160"] ; 4.162 (15/12/2026) : ["fd161", "qz160", "wb160", "kp158"] ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.170 (16/12/2026) ; 4.169 : ["cn169", "ia168", "jm167", "fm166", "fd161"] ; 4.169 (16/12/2026) ; 4.168 : ["ia168", "jm167", "fm166", "fd161", "qz160"] ; 4.167 : ["jm167", "fm166", "fd161", "qz160"] ; 4.166 : ["fm166", "fd161", "qz160", "wb160"] ; 4.162 (15/12/2026) : ["fd161", "qz160", "wb160", "kp158"] ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
     var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -28412,6 +28631,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.25 : 3 étapes, ta part de la journée, squelette (couleurs fixes, écran sombre, noms génériques)
     // 4.160 : le quiz du jour (la vraie vignette) et la montre façon Bevel (couleurs fixes, écran sombre)
     // 4.161 : chercher partout (couleurs fixes, écran sombre, noms génériques)
+    if (k === "tc170") return nvc([["Cette semaine", "Construire", "2 tennis + 1 renfo", "1 / 3"], ["4 → 10 janv.", "Jouer", "1 match + 1 tennis + 1 renfo", ""], ["18 → 22 janv.", "Affûter", "1 tennis court", ""]].map(function (r, i) { return '<span style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (i ? ".06" : ".12") + ');text-align:left"><small style="width:58px;font-size:11px;font-weight:700;' + (i ? "opacity:.7" : "color:#87D3A4") + '">' + r[0] + '</small><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:13.5px">' + r[1] + '</b><span style="font-size:11.5px;opacity:.75">' + r[2] + "</span></span>" + (r[3] ? '<b style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(135,211,164,.2)">' + r[3] + "</b>" : "") + "</span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">J-38 · OPEN D\'HIVER</span>');
     if (k === "cn169") return nvc([["Mon fil rouge", "La 2e balle sous pression", 1], ["À retenir", "1re balle au corps, surtout à 30-30"], ["Ce que tu m'as appris", "Il sert au T à 30-30"]].map(function (r) { return '<span style="display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (r[2] ? ".12" : ".06") + ');text-align:left"><span style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.7">' + r[0] + '</span><b style="font-size:13.5px' + (r[2] ? ";color:#87D3A4" : "") + '">' + r[1] + "</b></span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">NOTÉ DANS MON CARNET</span>');
     if (k === "ia168") return nvc('<span style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:left"><span style="font-size:10.5px;font-weight:800;letter-spacing:.08em;opacity:.75">TON RÉCIT</span><i style="font-size:13px;opacity:.85">« Au 3e set j\'étais cuit, j\'ai voulu abréger. »</i></span><span style="display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.12);text-align:left"><b style="font-size:13.5px;color:#DCEC55">Abréger, c\'est là que tu perds.</b><span style="font-size:12.5px;opacity:.85">35 % sur les échanges courts, 63 % sur les longs.</span></span>');
     // 4.167 : le jour de match sur l'écran verrouillé (couleurs fixes, écran sombre, nom générique)
@@ -30738,6 +30958,35 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     npNext: function () { UI.npI = (UI.npI || 0) + 1; render(); },
     tzOpen: function (el) { UI.sheet = { k: "tz", v: el.dataset.v }; render(); },
+    // 4.167 : ton tournoi cible
+    cibleSee: function () { UI.sheet = null; UI.shStack = []; go("cible"); },
+    cibleSlot: function (el) {
+      var U = UI.cbGo; if (!U) return; var k = el.dataset.v, o = U.slots[k], d = today(); d.setDate(d.getDate() + ((o.dow - (d.getDay() + 6) % 7 + 7) % 7 || 7));
+      natAsk({ m: "datetime", min: E.iso(today()), rg: [7 * 60, 22 * 60], t: k === "r" ? "Ton renfo" : "Ton créneau de tennis" }, E.iso(d), o.time, function (dv, tv) {
+        if (!dv) return; U.slots[k] = { dow: (E.parseDate(dv).getDay() + 6) % 7, time: tv || o.time }; render(); });
+    },
+    cibleGo: function (el) {
+      var id = el.dataset.v, U = UI.cbGo || {}, old = S.cible && S.cible.id === id ? S.cible : null, t = tzFind(id) || (tzFavOf(id) && tzFavT(tzFavOf(id)));
+      if (!old && !t) return;
+      var e = t ? tzEp(t) : null, c = old ? Object.assign({}, old) : { id: id, name: t.name, from: t.from, to: t.to || t.from, club: t.club || "", city: t.city || "", rg: e ? tzRange(e) : "", ep: e && e.name ? cap1(e.name.replace(/\s*\(.*\)$/, "").toLowerCase()) : "", close: (e && tzClose(e)) || t.closing || "", at: E.iso(today()), sched: {}, tick: {} };
+      c.slots = U.slots || cibleSlotsDef(); c.cal = U.cal !== false; c.mon = U.mon !== false;
+      S.cible = c; save(); UI.cbGo = null; UI.sheet = null; UI.shStack = [];
+      try { scheduleCoachNotif(true); } catch (x) {}
+      if (c.cal) { var D = cibleData(c); if (D) cibleCal(cibleCalItems(D), !!old); }
+      if (!old) { haptic("success"); toast("Ton plan est prêt. Je t'accompagne jusqu'au jour J."); }
+      go("cible");
+    },
+    cibleProg: function (el) {
+      var D = cibleData(); if (!D) return; var key = el.dataset.v, w = D.weeks.filter(function (x) { return key.indexOf(x.from + "|") === 0; })[0]; if (!w) return;
+      var it = w.items.filter(function (x) { return x.key === key; })[0], td = E.iso(today()), mn = w.from > td ? w.from : td;
+      natAsk({ m: "datetime", min: mn, max: w.to, rg: [7 * 60, 22 * 60], t: cibleItemLab(D, w, it) }, it.d && it.d >= mn ? it.d : mn, it.time || (S.cible.slots[it.k] || {}).time || "18:30", function (dv, tv) {
+        if (!dv) return; S.cible.sched = S.cible.sched || {}; S.cible.sched[key] = { d: dv, time: tv || "" }; save(); render();
+        if (S.cible.cal) { var D2 = cibleData(); if (D2) cibleCal(cibleCalItems(D2, [key])); } else toast("C'est noté pour " + cibleWhen({ d: dv, time: tv }).toLowerCase() + ".");
+      });
+    },
+    cibleTick: function (el) { S.cible.tick = S.cible.tick || {}; S.cible.tick[el.dataset.v] = 1; save(); haptic("success"); render(); },
+    cibleOff: function () { UI.cbOld = S.cible; S.cible = null; save(); try { scheduleCoachNotif(true); } catch (x) {} go(""); toastUndo("Tu ne vises plus ce tournoi.", "cibleUndo"); },
+    cibleUndo: function () { if (UI.cbOld) { S.cible = UI.cbOld; UI.cbOld = null; save(); try { scheduleCoachNotif(true); } catch (x) {} go("cible"); } },
     tzTab: function (el) { if (el.dataset.v === "rec" && !isSup()) { UI.supFrom = "trouver"; UI.sheet = { k: "plusPrev", v: "cap" }; render(); return; } UI.tzTab = el.dataset.v; render(); },
     tzCp: function () { var v = (document.getElementById("tz-cp") || {}).value; tzHome(v).then(function (P) { if (!P) { toast(P === false ? "Pas de connexion : réessaie dans un instant." : "Code postal introuvable."); return; } if (!UI.sheet) tzSearch(true); render(); }); },
     dzDay: function (el) { UI.hbd = null; UI.sheet = { k: "dz", v: location.hash.split("/")[2] + "|" + el.dataset.v }; render(); },
@@ -31026,6 +31275,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var pg = el.dataset.p, pr = prefsOf(pg), k = el.dataset.k;
       pr.hidden = pr.hidden.filter(function (x) { return x !== k; }); if (!el.checked) pr.hidden.push(k);
       S.prefs[pg] = pr; save(); render();
+    } else if (el.dataset.a === "cibleTg") { // 4.167 : agenda et lundi, dans la feuille de départ du tournoi cible
+      if (UI.cbGo) UI.cbGo[el.dataset.v] = !!el.checked;
     } else if (el.dataset.a === "rebondQuiet") {
       S.rebond = S.rebond || {}; S.rebond.quiet = el.checked ? E.iso(new Date(today().getTime() + 14 * 864e5)) : null; save(); render();
     } else if (el.dataset.a === "hcNotify") {

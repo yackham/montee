@@ -9958,6 +9958,37 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 :root[data-skin="terre"] { --rg-v: #8FD9A8; --rg-f: #F0B35A; --rg-n: #6DD8FE; }
 :root[data-skin="terre"] .sy.err, :root[data-skin="terre"] .sy.err b { color: #FFD3BF; }
 
+/* 4.167 (Yann, 16/12/2026) : ton tournoi cible (page, lignes du plan, ligne de l'accueil) */
+.tcb-lead { font-size: 15px; color: var(--muted); margin: -6px 2px 14px; }
+.tcb-g { margin-bottom: 4px; }
+button.tzv-c.tcb-c { font: inherit; color: inherit; background: inherit; border: 0; text-align: left; cursor: pointer; }
+.tcb-h { display: flex; align-items: baseline; }
+.tcb-hb { margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--muted); }
+.tcb-card { padding: 2px 16px; gap: 0; }
+.tcb-r { display: flex; gap: 12px; align-items: center; padding: 12px 0; width: 100%; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.tcb-r + .tcb-r { border-top: 1px solid var(--line); }
+div.tcb-r { cursor: default; }
+.tcb-r > svg { color: var(--muted); flex: none; }
+.tcb-d { width: 64px; flex: none; font-size: 12.5px; font-weight: 700; color: var(--muted); line-height: 1.25; }
+.tcb-d.now { color: var(--act); }
+.tcb-tx { flex: 1; min-width: 0; }
+.tcb-tx b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.tcb-tx i { display: block; font-style: normal; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.tcb-p { font-size: 12.5px; font-weight: 800; padding: 4px 9px; border-radius: 99px; white-space: nowrap; flex: none; background: color-mix(in srgb, var(--act) 18%, transparent); color: var(--ink); }
+.tcb-p.ok { background: color-mix(in srgb, var(--n-ok, var(--gazon)) 20%, transparent); }
+.tcb-p.mu { background: var(--chip); color: var(--muted); }
+.tcb-lk { cursor: default; }
+.tcb-lk .mp-pill { margin: 8px 0 0; }
+.tcb-rule { margin: 10px 4px 0; line-height: 1.4; }
+.tcb-off { display: block; margin: 18px auto 8px; color: var(--muted); }
+.tzv-h.tcb-sh { display: flex; justify-content: space-between; }
+.tzv-h.tcb-sh span { text-transform: none; letter-spacing: 0; }
+.tcb-foot { text-align: center; margin: 12px 8px 0; }
+.tcb-ev .ob-d b { display: flex; justify-content: center; color: var(--act); }
+.tcb-ev .ob-d b svg { width: 20px; height: 20px; }
+.tcb-vis .p-ic { margin-right: 10px; }
+.tcb-vis { width: 100%; background: transparent; border: 0; font: inherit; color: inherit; text-align: left; align-items: center; cursor: pointer; }
+.tcb-vis .t { color: var(--ink); font-weight: 700; font-size: 15.5px; }
 /* 4.168.0 (piste 6) : Ace comprend ce que tu écris (IA de l'iPhone) : récit lu dans le débrief, sources, chiffres touchables */
 .ia-q { font-size: 14px; line-height: 1.4; font-style: italic; color: var(--muted); padding: 10px 0 8px; border-bottom: 1px solid var(--line); }
 .ia-q small { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 3px; }
