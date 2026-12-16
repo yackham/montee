@@ -12,6 +12,9 @@ import Vision
 import EventKit
 import EventKitUI
 import ActivityKit
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 // Montée — partie native iPhone.
 // - TenupPlugin : connexion à Ten'Up dans une vraie page web (WKWebView), puis lecture du
@@ -1058,6 +1061,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "askReview", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaInfo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaAsk", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
@@ -1425,6 +1431,59 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// 4.4.7 : demande de note de l'App Store (fenêtre d'Apple, qui décide seule de l'afficher : 3 fois par an au plus).
+    // 4.167.0 (piste 6) : Ace comprend ce que tu écris, avec l'IA d'Apple SUR l'iPhone (Foundation Models, iOS 26+, Apple Intelligence).
+    // Rien ne part du téléphone : SystemLanguageModel est le modèle local (jamais Private Cloud Compute). Sans IA : ok = false, Ace reste comme avant.
+    @objc func iaInfo(_ call: CAPPluginCall) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let m = SystemLanguageModel.default
+            switch m.availability {
+            case .available:
+                let fr = m.supportedLanguages.contains { $0.languageCode?.identifier == "fr" }
+                call.resolve(["ok": fr, "why": fr ? "" : "langue"]); return
+            case .unavailable(let r):
+                call.resolve(["ok": false, "why": String(describing: r)]); return
+            }
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+    // 1re étape : lire la phrase (fiche fixe AceLecture, génération guidée : pas de texte libre à interpréter)
+    @objc func iaRead(_ call: CAPPluginCall) {
+        let prompt = call.getString("prompt") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let s = LanguageModelSession(instructions: "Tu lis la phrase d'un joueur de tennis et tu remplis la fiche. Laisse vide ce qui n'est pas dit. N'invente rien.")
+                    let r = try await s.respond(to: prompt, generating: AceLecture.self, options: GenerationOptions(temperature: 0))
+                    let L = r.content
+                    call.resolve(["ok": true, "sujet": L.sujet, "adversaire": L.adversaire, "jour": L.jour, "moment": L.moment, "cote": L.cote, "score": L.score, "emotion": L.emotion, "veut": L.veut])
+                } catch { call.resolve(["ok": false, "why": String(describing: error)]) }
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+    // 2e étape : rédiger avec la voix d'Ace, à partir des faits calculés par l'app (Montée vérifie chaque chiffre ensuite)
+    @objc func iaAsk(_ call: CAPPluginCall) {
+        let ins = call.getString("instructions") ?? "", prompt = call.getString("prompt") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let s = LanguageModelSession(instructions: ins)
+                    let r = try await s.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 400))
+                    call.resolve(["ok": true, "text": r.content])
+                } catch { call.resolve(["ok": false, "why": String(describing: error)]) }
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+
     @objc func askReview(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
@@ -2544,3 +2603,27 @@ extension TenupPlugin {
         }
     }
 }
+
+#if canImport(FoundationModels)
+// 4.167.0 : ce que l'IA lit dans la phrase (vide = pas dit). Les chiffres, eux, sont toujours calculés par l'app.
+@available(iOS 26.0, *)
+@Generable
+struct AceLecture {
+    @Guide(description: "Le sujet principal", .anyOf(["match passé", "adversaire", "statistique", "jour ou heure", "mental", "technique", "service", "prochain match", "autre"]))
+    var sujet: String
+    @Guide(description: "Le nom de famille de l'adversaire cité, sinon vide")
+    var adversaire: String
+    @Guide(description: "Le jour de la semaine cité (lundi à dimanche), sinon vide")
+    var jour: String
+    @Guide(description: "Le moment de la journée cité (matin, midi, soir), sinon vide")
+    var moment: String
+    @Guide(description: "Le coup ou la zone du joueur qui parle : revers, coup droit, service, retour, filet, sinon vide")
+    var cote: String
+    @Guide(description: "Le score ou la situation de score citée, par exemple 5-3 ou balle de set, sinon vide")
+    var score: String
+    @Guide(description: "L'émotion ou l'état du joueur : crispé, stressé, fatigué, énervé, confiant, sinon vide")
+    var emotion: String
+    @Guide(description: "Ce qu'il veut", .anyOf(["comprendre", "conseil", "chiffre"]))
+    var veut: String
+}
+#endif
