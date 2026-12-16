@@ -1193,6 +1193,8 @@
     if (UI.qaSheet && (parts[0] === "" || UI.qaOne)) html += '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="qaClose"></div><div class="sheet qa-sheet" role="dialog" aria-modal="true" aria-label="Annoter ton match"><span class="sheet-grab"></span>' + qaFormHtml() + "</div>";
     if (UI.actPlus) html += actPlusHtml();
     if (SK && !(UI.sheet && /^kid/.test(UI.sheet.k || ""))) html = html.slice(0, kvFrom) + kidVoice(html.slice(kvFrom));
+    if (!S.onboarded) bkFoundCheck();
+    if (!S.onboarded && !S.matches.length && UI.bkFound && !UI.bkFoundNo && !UI.sheet && !UI.ace) html += bkFoundHtml(); // 4.172.0 (M-03)
     if (UI.ace) html += SK ? kidVoiceAce(aceHtml()) : aceHtml(); // 3.73 : Ace, le coach ; 4.28.1 (Yann) : sur le profil de ton enfant, Ace parle de lui à la 3e personne
     else if (parts[0] === "" && S.onboarded && S.matches.length && !S.aceSeen && !UI.sheet && !UI.notesOpen && !UI.qaSheet && !UI.actPlus) html += aceIntroHtml();
     var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen;
@@ -6951,14 +6953,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!m || m.result !== "V" || m.wo || !counts(m)) return "";
     var last = null; try { last = coLastPlayed("V", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var c = null; try { c = ctx(); } catch (e) { return ""; } var p = c.proj; if (!p || p.status === "top") return "";
-    var net = 0; try { net = matchNet(m, c); } catch (e) {}
     var open = !PLUS_LOCK(), rows = "";
-    if (p.next && p.next.norme && net > 0) rows += mpRow("Ton bilan pour " + mpRk(p.next.label || lab(Math.min(c.cur + 1, E.MAX_CALC))), (p.next.total - net) + ' <span class="mp-ar">→</span> <span class="mp-up">' + p.next.total + " pts</span> sur " + p.next.norme, false);
+    // 4.172.0 (M-08, maquette validée par Yann le 16/12) : plus de ligne « Ton bilan pour » ni de « plus que N pts » : la carte du score les dit déjà
     var relL = chRelLab(p.release), ah = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead : null;
     // 4.86.2 (test nouveau joueur) : la victoire qui fait monter le dit (avant : Montée te passait déjà au cran suivant et la fiche parlait du bilan d'après)
     if (ah) { var dec = false; try { var off0 = E.idx(S.profile.rank), pr0 = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), off0, S.profile.sex, { today: today(), extra: tenupExtra(E.nextRelease(today()), off0) }); dec = pr0.status !== "montee" || lab(pr0.projected) !== ah.rank; } catch (e) {}
       rows = mpRow("Ta sortie du " + esc(chRelLab(E.parseDate(ah.release))), "Tu montes " + mpRk(ah.rank) + (dec ? " : c'est ce match qui te fait monter !" : ""), false) + rows; }
-    rows += mpRow((ah ? "La sortie d'après, le " : "Ta prochaine sortie, le ") + esc(relL), p.status === "montee" ? "Tu montes " + mpRk(lab(p.projected)) : p.status === "descente" ? "Ton maintien n'est pas encore assuré" : "Tu restes " + mpRk(lab(c.cur < 0 ? 0 : c.cur)) + (p.next && p.next.norme ? ", plus que " + Math.max(0, p.next.norme - p.next.total) + " pts" : ""), false);
+    rows += mpRow((ah ? "La sortie d'après, le " : "Ta prochaine sortie, le ") + esc(relL), p.status === "montee" ? "Tu montes " + mpRk(lab(p.projected)) : p.status === "descente" ? "Ton maintien n'est pas encore assuré" : "Tu restes " + mpRk(lab(c.cur < 0 ? 0 : c.cur)), false);
     var a = null, b = null; try { a = chancesOk(c); if (a && a.up.length) b = chancesOk(c, m.id); } catch (e) {}
     // 4.54.0 (Yann, 1/12) : en gratuit, plus de chiffres flous : une phrase d'Ace, puis un seul « Découvrir »
     if (!open) { var rk1 = a && a.up.length ? lab(a.target) : p.next && p.next.label ? p.next.label : lab(Math.min(c.cur + 1, E.MAX_CALC));
@@ -17416,17 +17417,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (m.result !== "V" || m.wo || !counts(m)) return "";
     var last = null; try { last = coLastPlayed("V", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var c = null; try { c = ctx(); } catch (e) { return ""; } var p = c.proj; if (!p || p.status === "top") return "";
-    var o = E.idx(T.normRank(m.oppRank || "")), perf = o != null && c.cur != null && o > c.cur, net = matchNet(m, c);
+    var o = E.idx(T.normRank(m.oppRank || "")), perf = o != null && c.cur != null && o > c.cur;
     if (perf && dGap(m.date) >= -7) reviewWish("p", nameCase(m.opp || "")); // 4.102.0 : seulement après une belle perf
     var t = "<b>" + (perf ? "Belle perf, ça c'est fait !" : "Bien joué !") + "</b>", ah = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead : null;
     // 4.86.2 : montée déjà acquise pour la sortie qui vient : Ace le dit d'abord (avant : les points du cran d'après, sans un mot sur la montée)
-    if (ah) t += " Tu montes " + esc(ah.rank) + " le " + esc(chRelLab(E.parseDate(ah.release))) + ". On regarde la suite ?";
-    else t += net > 0 ? " +" + net + " pts au bilan." : "";
-    if (ah) {}
-    else if (p.status === "montee") t += " Tu montes " + esc(lab(p.projected)) + " à la sortie. On en parle ?";
+    // 4.172.0 (M-08, maquette validée par Yann le 16/12) : la carte du score et « Ce que ce match change » disent déjà les points et la sortie : Ace propose la suite, sans redire les chiffres
+    if (ah || p.status === "montee") t += " On regarde ensemble qui viser pour la suite ?";
     else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
-    else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
-    else t += " On regarde la suite ?";
+    else t += " On regarde ensemble qui viser pour la suite ?";
     var st0 = []; try { st0 = setsTb(m.score); } catch (e) {}
     var wTb = st0.some(function (x) { return x[0] === 7 && x[1] === 6; }), wRem = st0.length >= 3 && st0[0][0] < st0[0][1];
     var wSt = jkStreak(m);
@@ -29100,6 +29098,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S = Object.assign(blank(), d); S.onboarded = true; save(); UI.bkAsk = null; syncWidgets(true); watchSync(true); toast("Copie du " + dm(E.parseDate(name.match(BK_RE)[1])) + " restaurée."); go("");
     }).catch(function () { toast("Cette copie ne peut pas être lue."); });
   }
+  // 4.172.0 (M-03, maquette validée par Yann le 16/12) : téléphone vide mais une copie automatique est là (purge du système,
+  // téléphone restauré) : on la propose avant la bienvenue. Jamais par-dessus des données : seulement sans aucun match.
+  function bkFoundCheck() {
+    if (UI.bkFoundChk || !FSP || S.onboarded || (S.matches || []).length || S.demo) return; UI.bkFoundChk = 1;
+    bkList().then(function (L) { if (!L.length) return null; var n = L[0];
+      return FSP.readFile({ path: BK_DIR + "/" + n, directory: bkDir(), encoding: "utf8" }).then(function (r) {
+        var d = JSON.parse(r && r.data); if (!d || !Array.isArray(d.matches) || !d.matches.length) return;
+        UI.bkFound = { n: n, d: n.match(BK_RE)[1], m: d.matches.length, t: (d.trainings || []).length, o: !!(d.oppNotes && Object.keys(d.oppNotes).length), r: !!(d.rackets && d.rackets.length) };
+        if (!S.onboarded && !S.matches.length) render();
+      });
+    }).catch(function () {});
+  }
+  function bkFoundHtml() {
+    var F = UI.bkFound, w = [plural(F.m, "match", "matchs")];
+    if (F.t) w.push(plural(F.t, "entraînement")); if (F.o) w.push("tes notes d'adversaires"); if (F.r) w.push("tes raquettes");
+    w.push("tes réglages"); var lst = w.slice(0, -1).join(", ") + " et " + w[w.length - 1];
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="bkFoundNo"></div><div class="sheet ace-intro bkf" role="dialog" aria-modal="true" aria-label="Ta copie est là"><div class="sh-grab"></div>' +
+      '<span class="bkf-ic">' + svg('<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/><path d="M12 8v4l3 2"/>') + '</span><b class="ace-it">Ta copie est là</b>' +
+      '<span class="ace-is">Montée a trouvé ta copie automatique du ' + esc(dm(E.parseDate(F.d))).replace(" ", "\u00a0") + " : " + esc(lst) + ".</span>" +
+      '<span class="small ace-is2">Ensuite, tu reconnectes ton compte Ten\'Up, comme au premier jour.</span>' +
+      '<button class="btn primary" data-a="bkDo" data-v="' + esc(F.n) + '">Reprendre ma copie</button>' +
+      '<span class="pm-two"><label class="btn soft">' + svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>') + 'Autre fichier<input type="file"' + (NATIVE ? "" : ' accept="application/json,.json"') + ' data-a="importFile" hidden></label><button class="btn soft" data-a="bkFoundNo">Partir de zéro</button></span></div>';
+  }
   // la dernière mise à l'abri : sauvegarde manuelle ou copie automatique
   function bkLast() { var a = S.lastBackup || "", b = S.bkAutoAt || ""; return a > b ? a : b; }
   // 3.76.0 : « Mets tes matchs à l'abri » dans À faire, après 30 jours sans sauvegarde (20 matchs et plus)
@@ -31248,6 +31269,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     bkTg: function () { S.prefs = S.prefs || {}; if (bkOn()) S.prefs.bkAutoOff = true; else { delete S.prefs.bkAutoOff; bkSnap(true).then(function () { render(); }); } save(); render(); },
     bkAsk: function (el) { UI.bkAsk = el.dataset.v; render(); },
     bkCancel: function () { UI.bkAsk = null; render(); },
+    bkFoundNo: function () { UI.bkFoundNo = 1; render(); },
     bkDo: function (el) { bkRestore(el.dataset.v); },
     exportShare: function () { backup(true); },
     wipe: function () {

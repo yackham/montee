@@ -10029,6 +10029,12 @@ div.tcb-r { cursor: default; }
 .linkbtn.mv-no::after { inset: -14px -2px; } /* « Connecter › » : 15 px de haut, la règle 4.99.3 ne suffisait pas */
 /* 4.172 (audit C11) : pendant un match en direct, la pastille du match (z-index 40) passait au-dessus de « Cherche partout » et couvrait sa barre de recherche (et, au robot, le titre « Accès rapides »). Elle se cache le temps de la recherche. */
 body:has(.fd-scr) .mm-pill { display: none; }
+/* 4.172.0 (M-03, Yann 16/12) : « Ta copie est là » avant la bienvenue ; actions secondaires côte à côte, jamais empilées */
+.bkf-ic { display: flex; width: 64px; height: 64px; border-radius: 20px; align-items: center; justify-content: center; margin: 6px auto 2px; background: color-mix(in srgb, var(--act) 18%, var(--card)); color: var(--act); }
+.bkf-ic svg { width: 32px; height: 32px; stroke-width: 1.9; }
+.bkf .pm-two { width: 100%; margin: 0 0 8px; gap: 10px; }
+.bkf .pm-two .btn { display: flex; align-items: center; justify-content: center; gap: 7px; background: color-mix(in srgb, var(--ink) 8%, transparent); cursor: pointer; }
+.bkf .pm-two .btn svg { width: 18px; height: 18px; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
