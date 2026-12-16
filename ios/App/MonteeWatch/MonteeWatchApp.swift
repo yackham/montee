@@ -115,3 +115,8 @@ struct MonteeWatchShortcuts: AppShortcutsProvider {
         ])
     }
 }
+
+/// Séance Santé de Montée (Workout.swift est commun aux deux montres) : type « Tennis », âge lu pour la fréquence max.
+extension Workout {
+    static let reglages = WorkoutReglages(type: .tennis, marque: nil, litAge: true)
+}

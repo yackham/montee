@@ -1,7 +1,19 @@
 import Foundation
 import HealthKit
 
-/// Séance « Tennis » dans Santé / Forme : écran allumé pendant le match, cardio, calories, anneaux.
+/// Séance dans Santé / Forme pendant le match : écran allumé au poignet, cardio, calories, anneaux.
+/// Socle commun Montée et Vitre (E7, 16/12/2026) : ce fichier est le même dans les deux montres.
+/// Ce qui change d'une app à l'autre est dans `Workout.reglages`, déclaré dans le fichier de l'app (MonteeWatchApp / VitreWatchApp) :
+/// - Montée : séance « Tennis », lit la date de naissance de Santé (fréquence max estimée des séances d'entraînement).
+/// - Vitre : Apple n'a pas de type « padel » (liste HKWorkoutActivityType vérifiée le 15/12/2026 ; « paddleSports » = canoë,
+///   kayak, paddle sur l'eau) : séance « Pickleball » (choix de Yann, 15/12, watchOS 10) avec la marque « Padel »
+///   (HKMetadataKeyWorkoutBrandName) pour que les apps qui lisent Santé la reconnaissent.
+struct WorkoutReglages {
+    let type: HKWorkoutActivityType
+    let marque: String?
+    let litAge: Bool
+}
+
 final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     static let shared = Workout()
     let store = HKHealthStore()
@@ -12,6 +24,7 @@ final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiv
     @Published var maxBpm: Double = 0
     @Published var kcal: Double = 0
     @Published var running = false
+    @Published var paused = false
 
     func authorize(_ done: @escaping () -> Void) {
         guard HKHealthStore.isHealthDataAvailable() else { done(); return }
@@ -19,14 +32,14 @@ final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiv
         var read: Set<HKObjectType> = [HKObjectType.workoutType()]
         if let hr = HKObjectType.quantityType(forIdentifier: .heartRate) { read.insert(hr) }
         if let en = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { read.insert(en) }
-        if let dob = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { read.insert(dob) }
+        if Workout.reglages.litAge, let dob = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { read.insert(dob) }
         store.requestAuthorization(toShare: share, read: read) { _, _ in DispatchQueue.main.async { done() } }
     }
 
     func start() {
         guard session == nil, HKHealthStore.isHealthDataAvailable() else { return }
         let c = HKWorkoutConfiguration()
-        c.activityType = .tennis
+        c.activityType = Workout.reglages.type
         c.locationType = .unknown
         do {
             let s = try HKWorkoutSession(healthStore: store, configuration: c)
@@ -36,22 +49,25 @@ final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiv
             b.delegate = self
             session = s
             builder = b
-            bpm = 0; avg = 0; maxBpm = 0; kcal = 0
+            bpm = 0; avg = 0; maxBpm = 0; kcal = 0; paused = false
             let now = Date()
             s.startActivity(with: now)
-            b.beginCollection(withStart: now) { _, _ in }
+            let marque = Workout.reglages.marque
+            b.beginCollection(withStart: now) { _, _ in
+                if let m = marque { b.addMetadata([HKMetadataKeyWorkoutBrandName: m]) { _, _ in } }
+            }
             running = true
         } catch {
             session = nil; builder = nil
         }
     }
 
-    func pause() { session?.pause() }
-    func resume() { session?.resume() }
+    func pause() { session?.pause(); paused = true }
+    func resume() { session?.resume(); paused = false }
 
     /// Fréquence cardiaque max estimée : 220 − âge (date de naissance de Santé), sinon 190
     var maxHR: Double {
-        if let c = try? store.dateOfBirthComponents(), let y = c.year {
+        if Workout.reglages.litAge, let c = try? store.dateOfBirthComponents(), let y = c.year {
             let age = Calendar.current.component(.year, from: Date()) - y
             if age > 8 && age < 100 { return Double(220 - age) }
         }
@@ -64,7 +80,7 @@ final class Workout: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiv
         guard let s = session else { done?(nil); return }
         let b = builder
         s.end()
-        running = false
+        running = false; paused = false
         b?.endCollection(withEnd: Date()) { _, _ in
             if save {
                 b?.finishWorkout { wk, _ in DispatchQueue.main.async { done?(wk?.uuid.uuidString) } }

@@ -1,0 +1,55 @@
+{
+  "note": "Socle commun Montée et Vitre : même contenu dans les deux dépôts. Modifier dans Montée, puis « node scripts/socle.js copier ../vitre ». Voir socle/README.md.",
+  "fichiers": [
+    {
+      "chemin": "scripts/socle.js",
+      "empreinte": "067c523345f4c1b4"
+    },
+    {
+      "chemin": "tests/socle.test.js",
+      "empreinte": "c7c2ec18f8efc14f"
+    },
+    {
+      "chemin": "socle/README.md",
+      "empreinte": "d37917af6a39a034"
+    },
+    {
+      "chemin": {
+        "montee": "android/app/src/main/java/fr/montennis/app/NatPicker.java",
+        "vitre": "android/app/src/main/java/fr/vitre/app/NatPicker.java"
+      },
+      "noms": {
+        "montee": "fr.montennis.app",
+        "vitre": "fr.vitre.app"
+      },
+      "empreinte": "8399e2708e3ccebc"
+    },
+    {
+      "chemin": "scripts/contrastes/ana.py",
+      "empreinte": "d01e23f7fa3c6d21"
+    },
+    {
+      "chemin": "scripts/contrastes/grp.py",
+      "empreinte": "3f77fdbcb709b6f8"
+    },
+    {
+      "chemin": "scripts/contrastes/verif.py",
+      "empreinte": "a7632ccac71735cb"
+    },
+    {
+      "chemin": "scripts/contrastes/runall.sh",
+      "empreinte": "ee6917d4ddfffcaa"
+    },
+    {
+      "chemin": "scripts/robot-ecran.js",
+      "empreinte": "4f2ea0e2f0f73a45"
+    },
+    {
+      "chemin": {
+        "montee": "ios/App/MonteeWatch/Workout.swift",
+        "vitre": "ios/App/VitreWatch/Workout.swift"
+      },
+      "empreinte": "d100b67e98dfaac3"
+    }
+  ]
+}
