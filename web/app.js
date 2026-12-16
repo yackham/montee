@@ -5756,7 +5756,7 @@
     var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
     var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
-      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble (≈ " + kpRtLab(cv.rt) + " de route)" : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr : "") + "\n\n";
+      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble (≈ " + kpRtLab(cv.rt) + " de route)" : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
     t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
     if (X.D.length) t += "\n\n*Double" + (X.D.length > 1 ? "s" : "") + "*\n" + X.D.map(function (pr) { return kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
