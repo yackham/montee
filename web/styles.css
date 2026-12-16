@@ -10067,7 +10067,7 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-r:has(> .kp-rl) { flex-wrap: wrap; row-gap: 8px; }
 .kp-rl { flex: 1 0 100%; display: flex; gap: 8px; }
 .kp-rb { font: inherit; font-size: 13.5px; font-weight: 800; border: 0; border-radius: 99px; padding: 7px 13px; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.kp-rb.on { color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
+.kp-rb.on { color: var(--ink); background: color-mix(in srgb, var(--act, var(--gazon)) 26%, transparent); } /* 4.177.0 : texte encre, lisible dans les 11 thèmes ; la coche et le fond disent le choix */
 .kp-role { margin: 6px 0 12px; }
 .tm-plays { display: inline-block; margin: 0 6px 2px 0; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
 /* 4.176.1 : Ta convocation, réglages du rendez-vous en lignes de l'encart commun, valeur à droite (sélecteur natif sans fond, chevron) */
@@ -10109,14 +10109,14 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .jj > span { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
 .jj button { font: inherit; font-size: 14px; font-weight: 800; border: 0; border-radius: 99px; padding: 8px 14px; min-height: 0; display: inline-flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; }
 .jj button svg { width: 15px; height: 15px; }
-.jj button.on { background: color-mix(in srgb, var(--act) 22%, transparent); color: var(--lk); }
+.jj button.on { background: color-mix(in srgb, var(--act) 26%, transparent); color: var(--ink); }
 .jj button.no.on { background: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink); }
 .tm-j.jn > :not(.jj) { opacity: .45; }
 .jj-c .jj { border-top: 0; margin-top: 0; padding-top: 0; }
 .jj-n { font-size: 13px; color: var(--muted); margin: -4px 2px 10px; }
 .evr-nj { --c: var(--ft-su); } .ft-nj .ft-m em { color: var(--ft-su); }
 .tm-role { align-self: flex-start; width: fit-content; }
-.evr.ag-off { --x: var(--n-ko, #C2412D); } :root:not([data-theme]) .evr.ag-off { --x: #B3261E; }
+.evr.ag-off { --x: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .03) 25) calc(100% - var(--ag-mx)), var(--act)); } /* rouge doux, même système que les types */
 .evr.ag-off .evr-et { color: var(--x); }
 .evr.ag-off .ob-d { border-radius: 12px; padding: 6px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--x) 26%, transparent) 0 4px, transparent 4px 9px); }
 .evr.ag-off .ob-d b { color: var(--x); }
