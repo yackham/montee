@@ -10055,8 +10055,10 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .tm-oh .grow { min-width: 0; } .tm-oh b { display: block; font-size: 15.5px; } .tm-oh small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .tm-och { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .tm-och svg { width: 16px; height: 16px; transition: transform .2s; } .tm-oth.on .tm-och svg { transform: rotate(180deg); }
-.tm-ob { border-top: 1px solid var(--line); padding: 2px 16px 8px; }
-.tm-ojh { display: block; margin: 12px 0 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tm-ob { border-top: 1px solid var(--line); padding: 12px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+/* Yann (16/12 : « entre deux journées… tout fait un seul bloc ») : chaque journée dans son encart doux, un ton plus clair, sans contour */
+.tm-oj { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 14px; padding: 2px 14px 4px; }
+.tm-ojh { display: block; margin: 10px 0 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .tm-ob .tm-m { padding: 9px 0; gap: 3px; } .tm-ob .tm-ojh + .tm-m { border-top: 0; }
 .tm-ob .tm-m .ln { font-size: 14.5px; } .tm-ob .tm-m .ln .sc { font-size: 15px; }
 :root[data-theme="nuit"] .tm-where.h { --tw: var(--n-ok, #6FCF97); } :root[data-theme="nuit"] .tm-where.a { --tw: var(--n-info, #8FB2FF); }
