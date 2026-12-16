@@ -47,16 +47,16 @@ struct Importance: Equatable {
 /// n = jeux pour gagner un set (2 d'écart), t = jeu décisif à t-t, pd = point décisif à 40-40, sup = 3e set en super jeu décisif à 10.
 struct MFmt: Equatable { let id: String; let no: Int; let n: Int; let t: Int; let pd: Bool; let sup: Bool; let l: String; let s: String }
 let MFMTS: [MFmt] = [
-    MFmt(id: "f4", no: 4, n: 6, t: 6, pd: true, sup: true, l: "2 sets à 6 jeux · point décisif", s: "Super jeu décisif au 3e"),
-    MFmt(id: "stb", no: 2, n: 6, t: 6, pd: false, sup: true, l: "2 sets à 6 jeux · avantages", s: "Super jeu décisif au 3e"),
     MFmt(id: "full", no: 1, n: 6, t: 6, pd: false, sup: false, l: "3 sets à 6 jeux", s: "Avantages"),
+    MFmt(id: "stb", no: 2, n: 6, t: 6, pd: false, sup: true, l: "2 sets à 6 jeux · avantages", s: "Super jeu décisif au 3e"),
     MFmt(id: "f3", no: 3, n: 4, t: 4, pd: true, sup: true, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e"),
-    MFmt(id: "f6", no: 6, n: 4, t: 3, pd: true, sup: true, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 3-3, super jeu décisif au 3e"),
+    MFmt(id: "f4", no: 4, n: 6, t: 6, pd: true, sup: true, l: "2 sets à 6 jeux · point décisif", s: "Super jeu décisif au 3e"),
     MFmt(id: "f5", no: 5, n: 3, t: 2, pd: true, sup: true, l: "2 sets à 3 jeux · point décisif", s: "Jeu décisif à 2-2, super jeu décisif au 3e"),
+    MFmt(id: "f6", no: 6, n: 4, t: 3, pd: true, sup: true, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 3-3, super jeu décisif au 3e"),
     MFmt(id: "f7", no: 7, n: 5, t: 4, pd: true, sup: true, l: "2 sets à 5 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e"),
 ]
 /// « ? » (3e set pas encore choisi), « 3 » (ancien nom côté téléphone) ou inconnu = format 1
-func mfmt(_ id: String?) -> MFmt { MFMTS.first { $0.id == id } ?? MFMTS[2] }
+func mfmt(_ id: String?) -> MFmt { MFMTS.first { $0.id == id } ?? MFMTS[0] }
 /// Le set est-il fini à a-b ? (jeu décisif compris : t+1 à t)
 func setDone(_ a: Int, _ b: Int, _ F: MFmt) -> Bool { (max(a, b) >= F.n && abs(a - b) >= 2) || (a + b == 2 * F.t + 1 && max(a, b) == F.t + 1) }
 /// Les formats où l'on peut encore choisir le 3e set en cours de match (sets à 6 jeux avec avantages)

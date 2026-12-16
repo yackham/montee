@@ -1516,7 +1516,7 @@ struct FmtList: View {
             VStack(spacing: 6) {
                 Text("Format du match").font(.fig(size: 17, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 ForEach(MFMTS, id: \.id) { F in
-                    ModeOption(t: F.l, s: "\(F.s) · format \(F.no)", on: mfmt(fmt).id == F.id) {
+                    ModeOption(icon: "\(F.no).circle.fill", t: F.l, s: F.s, on: mfmt(fmt).id == F.id) {
                         fmt = F.id; Draft.shared.fmt = F.id; dismiss()
                     }
                 }

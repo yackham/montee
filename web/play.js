@@ -18,7 +18,7 @@
     f5: { no: 5, n: 3, t: 2, pd: 1, sup: 1, l: "2 sets à 3 jeux · point décisif", s: "Jeu décisif à 2-2, super jeu décisif au 3e" },
     f7: { no: 7, n: 5, t: 4, pd: 1, sup: 1, l: "2 sets à 5 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e" }
   };
-  var FMT_ORDER = ["f4", "stb", "full", "f3", "f6", "f5", "f7"]; // le plus joué d'abord (format 4 en équipes, Yann 16/12)
+  var FMT_ORDER = ["full", "stb", "f3", "f4", "f5", "f6", "f7"]; // dans l'ordre de la FFT, le format classique en premier (Yann, 16/12 9 h 46)
   function fmtId(id) { id = String(id || ""); return FMT[id] ? id : "full"; }
   function fmtOf(id) { return FMT[fmtId(id)]; }
   // Le set est-il fini à a-b ? (jeu décisif compris : t+1 à t)

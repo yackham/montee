@@ -6,11 +6,11 @@ const P = require("../web/play.js");
 const game = (w) => (w ? "mmmm" : "oooo"); // un jeu blanc
 const games = (s) => s.split("").map((c) => game(c === "1")).join("");
 
-test("7 formats, ordre : le format 4 d'abord ; anciens noms = format 1", () => {
-  assert.deepStrictEqual(P.FMT_ORDER, ["f4", "stb", "full", "f3", "f6", "f5", "f7"]);
+test("7 formats, dans l'ordre de la FFT (1 à 7) ; anciens noms = format 1", () => {
+  assert.deepStrictEqual(P.FMT_ORDER, ["full", "stb", "f3", "f4", "f5", "f6", "f7"]);
   assert.strictEqual(P.FMT_ORDER.length, Object.keys(P.FMT).length);
   assert.strictEqual(P.fmtId("3"), "full"); assert.strictEqual(P.fmtId("?"), "full"); assert.strictEqual(P.fmtId(""), "full");
-  assert.deepStrictEqual(P.FMT_ORDER.map((k) => P.FMT[k].no), [4, 2, 1, 3, 6, 5, 7]);
+  assert.deepStrictEqual(P.FMT_ORDER.map((k) => P.FMT[k].no), [1, 2, 3, 4, 5, 6, 7]);
 });
 
 test("fin de set selon le format (jeu décisif compris)", () => {
