@@ -65,7 +65,7 @@ struct WTheme {
     static func accent(_ k: String?) -> Color {
         switch k ?? "nuit" {
         case "lin":      return hex("#86CFA0")
-        case "terre":    return hex("#7FD1A4")
+        case "terre":    return hex("#F0804A") // 4.177.0 : orange argile, comme --act de Terre de nuit sur l'iPhone
         case "gazon":    return hex("#C3A6EE")
         case "retro":    return hex("#F0A3AE")
         case "dur":      return hex("#9CCBFF")
@@ -404,7 +404,7 @@ struct HomeButton: View {
         // 3.36 : icône + textes forment un seul bloc, centré dans le bouton (avant : texte centré seul,
         // l'icône collée à gauche décalait visuellement « Entraînement »)
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.fig(size: 17, weight: .heavy)).foregroundColor(main ? .black : .gazon)
+            Image(systemName: icon).font(.fig(size: 17, weight: .heavy)).foregroundColor(main ? .black : .balle) // 4.177.0 : accent du thème
             VStack(alignment: .leading, spacing: 0) {
                 Text(t).font(.fig(size: 17, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
                 Text(s).font(.fig(size: 11, weight: .bold)).opacity(0.7).lineLimit(1).minimumScaleFactor(0.8)
@@ -553,12 +553,12 @@ struct PlaySheet: View {
                     // 3.61 : un jour de séance, Entraînement demande « Séance du jour » ou « Libre »
                     if let plan = link.todayPlan {
                         NavigationLink { TrainChoiceView(plan: plan, pick: pick) } label: { HomeButton(icon: "heart.fill", t: "Entraînement", s: "séance du jour ou libre", main: false).frame(maxWidth: .infinity) }.buttonStyle(.plain)
-                        Text("Ta séance du jour est prête.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
+                        Text("Ta séance du jour est prête.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.balle).multilineTextAlignment(.center)
                     } else {
                         Button { pick("train") } label: { HomeButton(icon: "heart.fill", t: "Entraînement", s: "sans score · gratuit", main: false).frame(maxWidth: .infinity) }.buttonStyle(.plain)
                     }
                     if !link.hasPlus && !link.freeUsed {
-                        Text("1 match au poignet offert chaque mois.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.gazon).multilineTextAlignment(.center)
+                        Text("1 match au poignet offert chaque mois.").font(.fig(size: 11, weight: .semibold)).foregroundColor(.balle).multilineTextAlignment(.center)
                     }
                 }.padding(.horizontal, 2)
             }
@@ -3119,7 +3119,8 @@ struct AceBubble: View {
 func aceTileLook(_ q: WAceQ) -> (String, Color) {
     switch q.ic ?? "" {
     case "versus", "li": return ("calendar", Color.bleuDur)
-    case "po", "to": return ("trophy.fill", Color.bleuDur)
+    case "to": return ("trophy.fill", Color.bleuDur)
+    case "po": return ("square.grid.3x3", Color.violet) // 4.177.0 : poule en violet, comme l'agenda de l'iPhone
     case "chart": return ("arrow.up", .balle)
     case "so": return ("rectangle.portrait.and.arrow.right", .terre)
     case "check": return ("checkmark", .gazon)
