@@ -139,7 +139,7 @@ struct ImgView: View {
                 // 4.172.1 (audit C10) : écran d'accueil teinté ou transparent (iOS 18, iOS 26) : le dessin passe en niveaux de gris,
                 // lisible sous la teinte choisie, au lieu d'un aplat coloré par le système
                 if #available(iOS 18.0, *) {
-                    Image(uiImage: img).widgetAccentedRenderingMode(.desaturated).resizable().scaledToFill()
+                    Image(uiImage: img).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill() // resizable() d'abord : widgetAccentedRenderingMode rend une View (erreur au build 187)
                 } else {
                     Image(uiImage: img).resizable().scaledToFill()
                 }
