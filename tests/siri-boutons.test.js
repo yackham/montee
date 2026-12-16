@@ -1,4 +1,4 @@
-// Montée 4.169.0 : Siri, Centre de contrôle, écran verrouillé, bouton Action (iPhone et montre).
+// Montée 4.171.0 : Siri, Centre de contrôle, écran verrouillé, bouton Action (iPhone et montre).
 // Vérifie que les phrases affichées dans Réglages › Siri et boutons sont bien celles déclarées à Siri,
 // que chaque phrase contient le nom de l'app (exigé par Apple) et que chaque lien ouvert par Siri est connu de openLink.
 const test = require("node:test"), assert = require("node:assert");

@@ -1326,7 +1326,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         DispatchQueue.main.async {
-            // 4.169.0 : « Mon classement » du Centre de contrôle relit data.json avec les widgets
+            // 4.171.0 : « Mon classement » du Centre de contrôle relit data.json avec les widgets
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
             guard !items.isEmpty, let host = self.bridge?.viewController?.view else {
                 WidgetCenter.shared.reloadAllTimelines(); call.resolve(); return
