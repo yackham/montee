@@ -29,6 +29,10 @@ struct WOpp: Codable, Identifiable, Hashable {
     var fd: Int? = nil
 }
 
+/// 4.167.0 : réponses de Siri préparées par l'iPhone (même calcul que les widgets)
+struct WSiriPart: Codable { var t: String; var x: String? = nil; var pct: Int? = nil }
+struct WSiri: Codable { var rank: WSiriPart? = nil; var match: WSiriPart? = nil }
+
 /// Une consigne du plan : « Break avant 5-5 » + pourquoi ; k = att / pro ; th = thème (mental, physique, start…)
 struct WStep: Codable, Hashable { var id: String; var t: String; var s: String? = nil; var k: String? = nil; var th: String? = nil }
 
@@ -40,6 +44,8 @@ struct WCtx: Codable {
     var rt: [String]? = nil
     /// 4.86 (Yann, 3/12) : le thème choisi sur l'iPhone (nuit, lin, terre…) : il colore la lueur du fond, le fond reste sombre
     var th: String? = nil
+    /// 4.167.0 : ce que Siri répond (« Quel est mon classement de tennis sur Montée ? »), calculé sur l'iPhone
+    var siri: WSiri? = nil
     var rank: String = ""
     var next: String = ""
     var pct: Int? = nil
@@ -142,6 +148,7 @@ extension WCtx {
         forces = try? c.decodeIfPresent([WForce].self, forKey: .forces)
         serve = try? c.decodeIfPresent(WServe.self, forKey: .serve)
         nextOpp = try? c.decodeIfPresent(WNext.self, forKey: .nextOpp)
+        siri = try? c.decodeIfPresent(WSiri.self, forKey: .siri)
         last = try? c.decodeIfPresent(String.self, forKey: .last)
         racket = try? c.decodeIfPresent(WRacket.self, forKey: .racket)
         week = try? c.decodeIfPresent(String.self, forKey: .week)

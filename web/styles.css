@@ -10118,3 +10118,5 @@ div.tcb-r { cursor: default; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
 
 
+/* 4.167 : « Essayer » des phrases de Siri (Réglages › Siri et boutons) : petit bouton calé à droite de la ligne, fond doux, sans contour */
+.row > .btn.sb-try { flex: none; width: auto; min-height: 34px; padding: 0 14px; font-size: 14px; border-radius: 17px; background: var(--chip); }

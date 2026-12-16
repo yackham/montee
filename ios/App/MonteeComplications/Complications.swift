@@ -1,4 +1,5 @@
 import WidgetKit
+import AppIntents
 import SwiftUI
 
 // Montée · complications Apple Watch.
@@ -1009,6 +1010,28 @@ struct AceComplications: WidgetBundle {
         AceFaceWidget()
         AceSaysWidget()
         AceMomentWidget()
+        if #available(watchOS 26.0, *) { MonteeWatchMatchControl() } // 4.167.0
+    }
+}
+
+// MARK: - 4.167.0 : bouton « Match de tennis » du Centre de contrôle de la montre (watchOS 26)
+// L'intention existe aussi dans l'app montre (MonteeWatchApp.swift, même nom) : c'est l'app qui l'exécute en s'ouvrant.
+struct MonteeWatchMatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Lancer un match"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+@available(watchOS 26.0, *)
+struct MonteeWatchMatchControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "fr.montennis.app.watch.control.match") {
+            ControlWidgetButton(action: MonteeWatchMatchIntent()) {
+                Label("Match de tennis", systemImage: "tennisball.fill")
+            }
+        }
+        .displayName("Match de tennis")
+        .description("Montée prête à compter les points.")
     }
 }
 

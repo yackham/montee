@@ -2,6 +2,7 @@ import WidgetKit
 import SwiftUI
 import UIKit
 import ActivityKit
+import AppIntents
 
 // Montée — widgets iPhone.
 // L'app dessine chaque widget d'écran d'accueil en image (mêmes visuels que sur Android, mêmes
@@ -433,6 +434,7 @@ struct MonteeWidgetBundle2: WidgetBundle {
         FormeWidget()
         SacWidget()
         LiveMatchWidget()
+        if #available(iOSApplicationExtension 18.0, *) { MonteeControls().body } // 4.167.0 (un bloc : 10 au plus)
         DayMatchWidget()
     }
 }
@@ -450,6 +452,71 @@ struct MonteeWidgetBundle: WidgetBundle {
         FafWidget()
         LockWidget()
         MonteeWidgetBundle2().body
+    }
+}
+
+// MARK: - 4.167.0 : boutons Montée du Centre de contrôle, de l'écran verrouillé et du bouton Action (iOS 18)
+// Les deux intentions existent aussi dans l'app (AppDelegate.swift, même nom) : c'est l'app qui les exécute en s'ouvrant.
+
+struct MonteeLaunchMatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Lancer un match"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+struct MonteeOpenRankIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ouvrir mon classement"
+    static var openAppWhenRun: Bool = true
+    func perform() async throws -> some IntentResult { .result() }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct MonteeControls: WidgetBundle {
+    var body: some Widget {
+        MonteeScoreControl()
+        MonteeRankControl()
+    }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct MonteeScoreControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "fr.montennis.app.control.score") {
+            ControlWidgetButton(action: MonteeLaunchMatchIntent()) {
+                Label("Score du match", systemImage: "tennisball.fill")
+            }
+        }
+        .displayName("Score du match")
+        .description("Montée prête à compter, sur ta montre si elle est là.")
+    }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct MonteeRankValue: ControlValueProvider {
+    var previewValue: String { "15/2 · 349 / 360 pts" }
+    func currentValue() async throws -> String {
+        let d = Shared.data()
+        let r = (d["rankNow"] as? String) ?? ""
+        if let t = d["total"] as? NSNumber, let n = d["norme"] as? NSNumber, n.intValue > 0 { return r + " · \(t.intValue) / \(n.intValue) pts" }
+        return r.isEmpty ? "Ouvre Montée" : r
+    }
+}
+
+@available(iOSApplicationExtension 18.0, *)
+struct MonteeRankControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "fr.montennis.app.control.rank", provider: MonteeRankValue()) { v in
+            ControlWidgetButton(action: MonteeOpenRankIntent()) {
+                Label {
+                    Text("Mon classement")
+                    Text(v)
+                } icon: {
+                    Image(systemName: "trophy.fill")
+                }
+            }
+        }
+        .displayName("Mon classement")
+        .description("Ton classement du jour et tes points.")
     }
 }
 
