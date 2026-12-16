@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.176.2",
+    VERSION: "4.176.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5768,7 +5768,7 @@
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
       (oP.length ? "\nIls ont aligné " + (X.oR.nR > 1 ? "sur " + X.oR.nR + " rencontres" : "à leur 1re rencontre") + " :\n" + oP.slice(0, 8).map(function (q) { return "- " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + (X.oR.nR > 1 ? " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois") : ""); }).join("\n") + (oP.length > 8 ? "\n- et " + plural(oP.length - 8, "autre") : "")
         : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
-    return t + "\n\nConfirmez-moi votre présence.\n\nCe que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
+    return t + "\n\nConfirmez-moi votre présence.\n\nSuivez vos résultats et ceux de l'équipe avec Montée (gratuit) : https://montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
   // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
@@ -5798,10 +5798,11 @@
       (cv.rt != null ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
       tqRow("Début des matchs", '<label class="kp-rvs">' + hh("deb", cv.deb) + "<i>›</i></label>") + "</div>" +
       '<div class="kp-st">Le message <small>tu peux le modifier</small></div><textarea class="kp-msg" data-kp="txt" data-v="' + esc(cid) + '" rows="' + Math.min(24, txt.split("\n").length + 1) + '" aria-label="Le message">' + esc(txt) + "</textarea>" +
-      '<button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button>' +
-      '<button class="linkbtn lk-ic kp-cp" data-a="kpCopy" data-v="' + esc(cid) + '">' + I.copy + "Copier le texte</button>" +
-      '<p class="kp-note">' + (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]] ? "Montée lit l'adresse sur Ten'Up…" : txt.indexOf("Itinéraire : ") >= 0 ? "" : "Adresse : Ten'Up ne la donne pas toujours, ajoute-la dans le message si besoin.") + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
-    return { title: "Ta convocation", sub: [j ? "Journée " + j : "", kpDay(r.d), (o.home ? "contre " : "chez ") + o.nm].filter(Boolean).join(" · "), body: body };
+      '<p class="kp-note kp-help">' + (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]] ? "Montée lit l'adresse sur Ten'Up…" : txt.indexOf("Itinéraire : ") >= 0 ? "" : "Ten'Up ne donne pas toujours l'adresse : ajoute-la dans le message si besoin.") + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
+    // 4.176.3 (Yann) : les boutons collés en bas de la feuille (sh-dock commun)
+    var foot = '<button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button>' +
+      '<button class="btn soft kp-cpy" data-a="kpCopy" data-v="' + esc(cid) + '">' + I.copy + "Copier le texte</button>";
+    return { title: "Ta convocation", sub: [j ? "Journée " + j : "", kpDay(r.d), (o.home ? "contre " : "chez ") + o.nm].filter(Boolean).join(" · "), body: body, foot: foot };
   }
   function kpSend(cid, wa) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
@@ -23905,7 +23906,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (d.lock) return '<div class="sheet-bg"></div><div class="sheet big sh-lock" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-head"><b>' + esc(d.title) + "</b>" + (d.hd || "") + "</div>" +
       (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>";
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="sheetClose"></div><div class="sheet big' + (d.cls ? " " + d.cls : "") + '" role="dialog" aria-modal="true" aria-label="' + esc(d.title) + '"><div class="sh-grab"></div>' + (d.pre || "") + '<div class="sh-head' + (d.ic ? " sh-hic" : "") + '">' + (d.ic ? d.ic + '<span class="sh-tt"><b>' + esc(d.title) + "</b>" + (d.sub ? '<span class="small">' + esc(d.sub) + "</span>" : "") + "</span>" : "<b>" + esc(d.title) + "</b>") + (d.hd || "") + '<button class="iconbtn sm" data-a="sheetClose" aria-label="Fermer">' + I.cross + "</button></div>" +
-      (d.sub && !d.ic ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div></div>";
+      (d.sub && !d.ic ? '<span class="small">' + esc(d.sub) + "</span>" : "") + '<div class="sh-body">' + d.body + "</div>" + (d.foot ? '<div class="sh-dock">' + d.foot + "</div>" : "") + "</div>"; // 4.176.3 : d.foot aussi pour les feuilles ordinaires
   }
   // Plafond : jusqu'où tu bats régulièrement
   // 3.37 : ton plafond lu en constats courts (titre, point faible, contre-perfs, ton classement, mieux classés, point fort)
