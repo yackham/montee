@@ -382,13 +382,40 @@
     };
   }
 
+  // ---------- 4.167 (Yann, 16/12/2026) : le plan vers un tournoi cible ----------
+  // Semaines du lundi au dimanche, de la semaine en cours à celle du tournoi (8 semaines au plus).
+  // Les dernières étapes se comptent depuis le jour J : affûter (la semaine du tournoi, ou celle d'avant s'il tombe un lundi ou un mardi),
+  // préparer, jouer ; « construire » remplit le reste. La semaine de Noël allège : 1 tennis + 1 renfo.
+  var CIBLE_MAX = 8;
+  var CIBLE_PH = {
+    construire: { l: "Construire", it: ["t1", "t2", "r"] }, fetes: { l: "Les fêtes", it: ["t1", "r"] },
+    jouer: { l: "Jouer", it: ["m", "t1", "r"] }, preparer: { l: "Préparer", it: ["t1", "t2", "r"] }, affuter: { l: "Affûter", it: ["t1"] }
+  };
+  function ciblePlan(todayIso, dayIso) {
+    var t = d(todayIso), J = d(dayIso), mon = function (x) { var y = new Date(x.getFullYear(), x.getMonth(), x.getDate()); y.setDate(y.getDate() - ((y.getDay() + 6) % 7)); return y; };
+    var m0 = mon(t), mJ = mon(J), dJ = (J.getDay() + 6) % 7, shift = dJ <= 1 ? 1 : 0, wd = Math.round((mJ - m0) / (7 * 864e5)), days = Math.round((J - t) / 864e5);
+    if (days < 0) return { weeks: [], days: days, wait: null, over: true };
+    var weeks = [], start = null;
+    for (var b = wd; b >= 0; b--) {
+      var a = new Date(mJ.getFullYear(), mJ.getMonth(), mJ.getDate() - 7 * b), e = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6), r = b - shift;
+      if (e >= J) e = new Date(J.getFullYear(), J.getMonth(), J.getDate() - 1);
+      if (b > CIBLE_MAX - 1 + shift) continue; // trop tôt : le plan démarre plus tard
+      if (r < 0 || e < a) continue; // la semaine du tournoi quand il tombe un lundi ou un mardi : seulement le jour J
+      if (!start) start = iso(a);
+      var ph = r === 0 ? "affuter" : r === 1 ? "preparer" : r === 2 ? "jouer" : "construire";
+      if (ph === "construire") { var n = new Date(a.getFullYear(), 11, 25); if (n >= a && n <= new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6)) ph = "fetes"; }
+      weeks.push({ from: iso(a), to: iso(e), ph: ph, l: CIBLE_PH[ph].l, it: CIBLE_PH[ph].it.slice(), now: t >= a && t <= new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6) });
+    }
+    return { weeks: weeks, days: days, start: start, wait: start && start > iso(t) ? start : null, over: false };
+  }
+
   var api = {
     expWin: expWin, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,
     history: history, nextRelease: nextRelease, windowMatches: windowMatches, doublesBonus: doublesBonus, champBonuses: champBonuses,
-    parseScore: parseScore, iso: iso, parseDate: d, plus12Months: plus12Months, leaveDate: leaveDate, lastDay: lastDay, releaseDiff: releaseDiff
+    parseScore: parseScore, iso: iso, parseDate: d, plus12Months: plus12Months, leaveDate: leaveDate, lastDay: lastDay, releaseDiff: releaseDiff, ciblePlan: ciblePlan, CIBLE_PH: CIBLE_PH
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteeEngine = api;
