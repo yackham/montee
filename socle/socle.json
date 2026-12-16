@@ -54,6 +54,14 @@
     {
       "chemin": "tests/regles-style.js",
       "empreinte": "781a274a24432301"
+    },
+    {
+      "chemin": "web/outils.js",
+      "empreinte": "3e57352734a625a6"
+    },
+    {
+      "chemin": "tests/outils.test.js",
+      "empreinte": "d9df20219e4e0ef9"
     }
   ]
 }

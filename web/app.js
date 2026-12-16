@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.173.0",
+    VERSION: "4.174.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -173,7 +173,7 @@
   var UI = { palTab: "all", matTab: "setup", projLevel: null, menu: false, draft: null, racketDraft: null, importText: "", importRows: null, toastMsg: "", toastT: 0, installEvt: null };
 
   // ---------- Utilitaires ----------
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function esc(s) { return Outils.esc(s); } // socle commun (web/outils.js)
   // 4.100.1 : le texte brut d'un bout de HTML d'Ace (balises ôtées, entités décodées), pour le ré-échapper une seule fois ensuite (avant : « t&#39;a échappé »)
   function htmlTxt(h) { return String(h == null ? "" : h).replace(/<[^>]+>/g, "").replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, "\u00a0").replace(/&amp;/g, "&"); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -218,7 +218,7 @@
   function planPlayed(x) { if (!x.name || x.tour) return false; var pd = E.parseDate(x.day); return (S.matches || []).some(function (m) { return m.date && m.opp && (m.result === "V" || m.result === "D") && Math.abs(E.parseDate(m.date) - pd) <= 864e5 && samePerson(m.opp, x.name); }); }
   function plans() { var a = (S.plans || []).filter(function (x) { return x && x.day && dGap(x.day) >= -2 && !(dGap(x.day) <= 0 && planPlayed(x)); }); if (a.length !== (S.plans || []).length) { S.plans = a; save(); } a.forEach(function (x) { try { planP(x); } catch (e) {} }); /* 3.47.3 : même % que sa fiche ; 4.2.3 : toujours le calcul commun, fiche lue ou non */ return a.slice().sort(function (x, y) { return x.day < y.day ? -1 : x.day > y.day ? 1 : 0; }); }
   function planOf(id) { return plans().filter(function (x) { return x.id === String(id); })[0]; }
-  function plural(n, s, p) { return n + " " + (n > 1 ? (p || s + "s") : s); }
+  function plural(n, s, p) { return Outils.pluriel(n, s, p); } // socle commun (web/outils.js)
   // Classement « effectif » : dès qu'une montée est acquise pour la prochaine sortie, Montée te passe
   // au nouveau classement (S.ahead) et calcule la suite depuis là. Le classement officiel reste dans S.profile.rank.
   // 3.57 (audit parcours M4) : le classement anticipé dit sa date tant que la sortie n'a pas eu lieu (« 15/2 le 1er déc. »)
@@ -2180,7 +2180,7 @@
     var eye = z.team ? "Équipe" : z.todo ? (ty === "po" ? "Poule · " : "") + (z.sub || "") : ty === "to" ? "Tournoi · " + parts.shift() : ty === "po" ? (parts.shift(), "Poule") : cap1(parts.shift() || "Match");
     if (z.team) parts.shift();
     var sub = z.todo ? (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") : parts.join(" · ");
-    if (z.time) sub = z.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") + (sub ? " · " + sub : "");
+    if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
     if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
     return evRowHtml({ d: z.d, ty: ty, eye: eye, title: z.title, rk: z.rk, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
   }
@@ -2210,7 +2210,7 @@
       var eye = z.bd ? z.eye : z.rel ? "Sortie du classement" : z.todo ? "À programmer" : parts.shift(), title = z.title, sub = z.bd ? "" : parts.join(" · ");
       if (z.rel) { title = String(z.sub || "").replace(/^projection : /, "Projection ").replace(/^risque : /, "Risque : ").replace(/^tu passes /, "Tu passes "); sub = ""; }
       if (z.todo) { eye = (z.t && z.t.fmt === "poule" ? "Poule · " : "") + (z.sub || ""); sub = ""; }
-      if (z.time) sub = z.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") + (sub ? " · " + sub : "");
+      if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
       var st = String(z.st || ""), bot = z.bot || "", m;
       if (z.bot) {}
       else if (z.rel && (m = st.match(/(\d+) \/ (\d+)/))) bot = '<span class="ft-bar"><i style="width:' + Math.min(100, Math.round(100 * m[1] / m[2])) + '%"></i></span><b>' + m[1] + "</b>/ " + m[2];
@@ -2265,7 +2265,7 @@
   function paChance(o) { return o.pl ? planP(o.pl) : trP(o.rank, o.id, o.name); }
   function paWhen(o) {
     if (!o.day) return o.lab + " · à programmer";
-    var x = E.parseDate(o.day), tm = o.time ? ", " + o.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") : "";
+    var x = E.parseDate(o.day), tm = o.time ? ", " + Outils.heure(o.time) : "";
     return o.lab + " · " + JOURS[x.getDay()].slice(0, 3) + ". " + dN(x) + " " + MOIS[x.getMonth()] + tm;
   }
   function paAgo(d) { var g = -dGap(d); return g <= 0 ? "aujourd'hui" : g === 1 ? "hier" : g < 7 ? JOURS[E.parseDate(d).getDay()] : "le " + fdate(d); }
@@ -7265,7 +7265,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.57 (Yann) : le jour d'un match prévu, l'accueil le dit
     var jm = null; try { var tdj = E.iso(today()); jm = friseItems().filter(function (z) { return z.d === tdj && !z.todo && !z.rel && !z.dim && !z.team && !z.bd; })[0]; } catch (e) {}
     var dLine = (JOURS[d.getDay()] + " " + dN(d) + " " + MOIS[d.getMonth()]).replace(/^./, function (x) { return x.toUpperCase(); }); // 3.74.1 (Yann) : « Lundi 23 nov. », tient sur une ligne à côté d'Ace
-    if (jm) dLine = (jm.time ? jm.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") + " · " : "") + "contre " + String(jm.title || "").replace(/ · .*/, "");
+    if (jm) dLine = (jm.time ? Outils.heure(jm.time) + " · " : "") + "contre " + String(jm.title || "").replace(/ · .*/, "");
     // 3.58 (Yann) : le lendemain d'un match, le salut en parle
     var hier = null, gt = null; if (!jm) try { var yd = E.iso(new Date(today().getTime() - 864e5)); hier = knownMatches(false).filter(function (m) { return m.date === yd && !m.wo && (m.result === "V" || m.result === "D"); })[0]; } catch (e) {}
     if (hier) { gt = hier.result === "V" ? "Bien joué !" : "On repart"; dLine = (hier.result === "V" ? "Victoire hier" : "Défaite hier") + (hier.score ? " · " + hier.score : ""); }
@@ -7287,7 +7287,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       } else if (jm) {
         var shN = function (n) { n = nameCase(n); return n.length > 18 ? n.replace(/^(\S)[^\s-]*(-(\S)[^\s-]*)?\s+/, function (z, a, b, c) { return a + "." + (c ? "-" + c + "." : "") + " "; }) : n; }, jt = shN(String(jm.title || "").replace(/ · .*/, "")); var jr = (String(jm.title || "").match(/ · (.+)$/) || [])[1] || "", jst = jm.st && /%$/.test(jm.st) ? jm.st.replace(" %", " %") + " de chances" : "";
         spK = { c: "var(--balle)", i: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3 3.5 9.8 0 12.8M18.4 5.6c-3.5 3-3.5 9.8 0 12.8"/>' };
-        spH = '<span class="hd-k">Jour de match' + (jm.time ? " · " + esc(jm.time.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h")) : "") + '</span><b class="hd-2' + (jt.length > 20 ? " lg" : "") + '">Contre ' + esc(jt) + "</b><small>" + (jr ? '<span class="rk-tag">' + esc(jr) + "</span>" : "") + (jst ? '<span class="hd-x">' + (jr ? "· " : "") + esc(jst) + "</span>" : "") + "</small></span>" + (function () { // 4.25.2 (Yann, 27/11) : « Plan » ouvre toujours la conversation d'Ace ; le tournoi vient en suite (« Voir le tournoi »)
+        spH = '<span class="hd-k">Jour de match' + (jm.time ? " · " + esc(Outils.heure(jm.time)) : "") + '</span><b class="hd-2' + (jt.length > 20 ? " lg" : "") + '">Contre ' + esc(jt) + "</b><small>" + (jr ? '<span class="rk-tag">' + esc(jr) + "</span>" : "") + (jst ? '<span class="hd-x">' + (jr ? "· " : "") + esc(jst) + "</span>" : "") + "</small></span>" + (function () { // 4.25.2 (Yann, 27/11) : « Plan » ouvre toujours la conversation d'Ace ; le tournoi vient en suite (« Voir le tournoi »)
           var jn = String(jm.title || "").replace(/ · .*/, ""), vq = jn && !/^(un |une |ton adversaire)/i.test(jn) ? "vs:" + nameKey(jn) : "", aq2 = "";
           try { aq2 = vq && coMatchFind(vq) ? vq : jm.t ? (jm.t.fmt === "poule" ? "poule:" : "plan:") + jm.t.id : vq; } catch (e) { aq2 = vq; } // sans le nom du gars : Ace parle du tour, avec « Voir le tournoi »
           return aq2 ? cta("Plan", "ace", "", aq2) : jm.href ? cta("Plan", "hdGo", jm.href) : "";
@@ -19806,7 +19806,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Tous les matchs à venir (plusieurs le même jour compris), du plus proche au plus lointain
     // 4.118 (Yann, 8/12, maquette v4 validée) : une seule carte du jour de match : qui, tes chances, puis 3 lignes à plat
     // (ton plan avec Ace = œil, on consulte ; échauffement et match = play, ça démarre), ronds d'accent .sj1-go à icône évidée
-    var hTx = function (t) { return String(t || "").replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"); };
+    var hTx = function (t) { return Outils.heure(t); };
     var eye = svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2.2), play = svg('<path d="M8 5v14l11-7z"/>', 2.2);
     var A = null; try { A = amOf(); } catch (e) {}
     return plans().filter(function (x) { return dGap(x.day) === 0; }).slice(0, 4).map(function (pl) {
@@ -20313,7 +20313,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!S.matches.length || !sjDayOk()) return "";
     var c = sjCfg(), P = sjBuild(c), grp = c.mode === "grp", sl = c.sl, when = "";
     var tv0 = sjTime(c); // 4.120 : l'heure choisie sur l'écran de la séance, sinon ton créneau habituel
-    if (tv0) { var hh = tv0.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"), h0 = +tv0.split(":")[0]; when = (h0 >= 17 ? "Ce soir " : h0 >= 12 ? "Cet après-midi " : "Ce matin ") + hh + (sl ? " · " + (sl.label === "Collectif" ? "ton collectif" : sl.label === "Partenaire" ? "avec ton partenaire" : "ton créneau") : ""); }
+    if (tv0) { var hh = Outils.heure(tv0), h0 = +tv0.split(":")[0]; when = (h0 >= 17 ? "Ce soir " : h0 >= 12 ? "Cet après-midi " : "Ce matin ") + hh + (sl ? " · " + (sl.label === "Collectif" ? "ton collectif" : sl.label === "Partenaire" ? "avec ton partenaire" : "ton créneau") : ""); }
     var eb = when || "Séance du jour";
     // 3.63 (Yann, 21/11) : la carte tient sur une ligne. Vignette, titre, une pastille par axe et « Détail ». ▶ lance tout de suite ;
     // le reste de la carte ouvre la séance (durée, exercices, partenaire) avant de lancer.
@@ -20851,7 +20851,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // L'heure de la séance du jour : celle que tu as choisie, sinon ton créneau habituel
   function sjTime(c) { var A = S.sjAt; return A && A.d === E.iso(today()) && A.t ? A.t : c.sl && c.sl.time ? String(c.sl.time).slice(0, 5) : ""; }
-  function sjWhenTxt(t) { if (!t) return "Aujourd'hui · heure ?"; var h0 = +t.split(":")[0]; return (h0 >= 17 ? "Ce soir" : h0 >= 12 ? "Cet après-midi" : "Ce matin") + " · " + t.replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"); }
+  function sjWhenTxt(t) { if (!t) return "Aujourd'hui · heure ?"; var h0 = +t.split(":")[0]; return (h0 >= 17 ? "Ce soir" : h0 >= 12 ? "Cet après-midi" : "Ce matin") + " · " + Outils.heure(t); }
   function sjRotHtml(P) {
     var G = P.grp; if (!G || (G.cs.sizes.length < 2 && !G.cs.bench)) return "";
     var b = P.blocks.filter(function (x) { return x.rot; })[0]; if (!b) return "";
@@ -21656,7 +21656,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var cards = [];
     // 1. ta prochaine séance, sinon « créer »
     try {
-      var c = sjCfg(), P = sjBuild(c), sl = c.sl, nx = sjNextList(2)[1], when = sl ? "aujourd'hui " + String(sl.time || "").replace(/^0/, "").replace(":", " h ").replace(" h 00", " h") : "";
+      var c = sjCfg(), P = sjBuild(c), sl = c.sl, nx = sjNextList(2)[1], when = sl ? "aujourd'hui " + Outils.heure(sl.time) : "";
       if (!sl && nx && (S.slots || []).length) { var nd = E.parseDate(nx.d); when = JOURS[nd.getDay()] + " " + nd.getDate(); }
       if (sl || (S.slots || []).length || S.sjPref) {
         // 4.2 (Yann : « triste », maquette validée le 23/11/2026) : la séance elle-même, en compact (vignette, déroulé, 2 exercices clés, défi)
@@ -21817,7 +21817,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (sl) {
         var hm = String(sl.time || "18:00").split(":"), at = new Date(d); at.setHours(+hm[0] || 18, +hm[1] || 0, 0, 0); at = new Date(at.getTime() - 90 * 60000);
         if (at.getHours() < 8) at.setHours(8, 0, 0, 0);
-        var hh = String(sl.time || "").replace(/^0/, "").replace(":", " h ").replace(" h 00", " h"), grp = sl.label === "Collectif";
+        var hh = Outils.heure(sl.time), grp = sl.label === "Collectif";
         if (at > now) list.push({ id: 1600 + list.length, title: (+hm[0] >= 17 ? "Ce soir " : "Aujourd'hui ") + hh + ", " + (grp ? "ton collectif" : "ta séance"), body: (grp ? "La séance du groupe est prête : " : "Ta séance est prête : ") + t0 + ", " + fmtDur(sl.minutes || 90) + ". " + (grp ? "Lance le minuteur en arrivant." : "Ta montre peut te guider."), schedule: { at: at }, extra: { url: "montee://open/seance" } });
       } else if (all) {
         var a9 = new Date(d); a9.setHours(9, 0, 0, 0);
