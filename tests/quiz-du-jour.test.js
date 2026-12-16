@@ -30,6 +30,6 @@ test("notification du quiz : à un autre moment que le coup du jour, seulement s
 });
 test("Quoi de neuf 4.162 : chercher partout, puis le quiz, la montre, le capitaine", () => {
   assert.match(APP, /v: "4\.(16[2-9]|1[7-9]\d)\.\d+",/);
-  assert.match(APP, /var PHARES = \["tc167", "fm166", "fd161", "qz160"\]/); // 4.167 : le tournoi cible en tête, puis les formats FFT
+  assert.match(APP, /var PHARES = \["tc169", "ia168", "jm167", "fm166", "fd161"\]/); // 4.169 : le tournoi cible en tête, puis Ace qui lit ce que tu écris, le jour de match, les formats FFT
   assert.match(APP, /k === "fd161"/);
 });

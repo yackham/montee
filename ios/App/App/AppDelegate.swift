@@ -12,6 +12,9 @@ import Vision
 import EventKit
 import EventKitUI
 import ActivityKit
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 // Montée — partie native iPhone.
 // - TenupPlugin : connexion à Ten'Up dans une vraie page web (WKWebView), puis lecture du
@@ -1045,6 +1048,8 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveEnd", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "daySet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dayEnd", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "widgetInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgetImages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "renderWidgets", returnType: CAPPluginReturnPromise),
@@ -1058,6 +1063,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "askReview", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaInfo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaRead", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "iaAsk", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthSleep", returnType: CAPPluginReturnPromise),
@@ -1251,6 +1259,16 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         if #available(iOS 16.2, *) { LiveMatch.end() }
         call.resolve()
     }
+    // 4.167 : le jour de match sur l'écran verrouillé (compte à rebours qui tourne seul, « C'est l'heure » à l'heure du match)
+    @objc func daySet(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? "{}"
+        if #available(iOS 16.2, *) { DayMatch.set(json) }
+        call.resolve()
+    }
+    @objc func dayEnd(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) { DayMatch.end() }
+        call.resolve()
+    }
     @objc func setWidgets(_ call: CAPPluginCall) {
         if let dir = MonteeWidgetsShared.dir, let data = call.getString("data") {
             try? data.write(to: dir.appendingPathComponent("data.json"), atomically: true, encoding: .utf8)
@@ -1425,6 +1443,59 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// 4.4.7 : demande de note de l'App Store (fenêtre d'Apple, qui décide seule de l'afficher : 3 fois par an au plus).
+    // 4.167.0 (piste 6) : Ace comprend ce que tu écris, avec l'IA d'Apple SUR l'iPhone (Foundation Models, iOS 26+, Apple Intelligence).
+    // Rien ne part du téléphone : SystemLanguageModel est le modèle local (jamais Private Cloud Compute). Sans IA : ok = false, Ace reste comme avant.
+    @objc func iaInfo(_ call: CAPPluginCall) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let m = SystemLanguageModel.default
+            switch m.availability {
+            case .available:
+                let fr = m.supportedLanguages.contains { $0.languageCode?.identifier == "fr" }
+                call.resolve(["ok": fr, "why": fr ? "" : "langue"]); return
+            case .unavailable(let r):
+                call.resolve(["ok": false, "why": String(describing: r)]); return
+            }
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+    // 1re étape : lire la phrase (fiche fixe AceLecture, génération guidée : pas de texte libre à interpréter)
+    @objc func iaRead(_ call: CAPPluginCall) {
+        let prompt = call.getString("prompt") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let s = LanguageModelSession(instructions: "Tu lis la phrase d'un joueur de tennis et tu remplis la fiche. Laisse vide ce qui n'est pas dit. N'invente rien.")
+                    let r = try await s.respond(to: prompt, generating: AceLecture.self, options: GenerationOptions(temperature: 0))
+                    let L = r.content
+                    call.resolve(["ok": true, "sujet": L.sujet, "adversaire": L.adversaire, "jour": L.jour, "moment": L.moment, "cote": L.cote, "score": L.score, "emotion": L.emotion, "veut": L.veut])
+                } catch { call.resolve(["ok": false, "why": String(describing: error)]) }
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+    // 2e étape : rédiger avec la voix d'Ace, à partir des faits calculés par l'app (Montée vérifie chaque chiffre ensuite)
+    @objc func iaAsk(_ call: CAPPluginCall) {
+        let ins = call.getString("instructions") ?? "", prompt = call.getString("prompt") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task {
+                do {
+                    let s = LanguageModelSession(instructions: ins)
+                    let r = try await s.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 400))
+                    call.resolve(["ok": true, "text": r.content])
+                } catch { call.resolve(["ok": false, "why": String(describing: error)]) }
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "why": "ios"])
+    }
+
     @objc func askReview(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
@@ -2298,6 +2369,7 @@ enum LiveMatch {
         if let a = Activity<MonteeMatchAttributes>.activities.first(where: { $0.activityState == .active }) {
             Task { await a.update(content) }
         } else {
+            DayMatch.end() // 4.167 : le score prend la place du jour de match
             let at = MonteeMatchAttributes(opp: p.opp ?? "", rank: p.rank ?? "", title: p.title ?? "Match en direct")
             _ = try? Activity<MonteeMatchAttributes>.request(attributes: at, content: content, pushType: nil)
         }
@@ -2316,6 +2388,63 @@ enum LiveMatch {
     static func end() {
         Task {
             for a in Activity<MonteeMatchAttributes>.activities {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+}
+
+// MARK: - 4.167 : le jour de match sur l'écran verrouillé
+// Même structure que dans MonteeWidgets.swift : à garder identiques.
+struct MonteeDayAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var tip: String
+    }
+    var opp: String
+    var rank: String
+    var sub: String
+    var hour: String
+    var warm: String
+    var start: Date
+    var match: Date
+}
+
+private struct DayPayload: Decodable {
+    var k: String?
+    var opp: String?
+    var rank: String?
+    var sub: String?
+    var hour: String?
+    var warm: String?
+    var at: Double?
+    var tip: String?
+}
+
+@available(iOS 16.2, *)
+enum DayMatch {
+    static func set(_ json: String) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled,
+              let data = json.data(using: .utf8),
+              let p = try? JSONDecoder().decode(DayPayload.self, from: data), let ms = p.at else { return }
+        let match = Date(timeIntervalSince1970: ms / 1000)
+        // À l'heure du match, iOS redessine la carte d'elle-même en « C'est l'heure »
+        let content = ActivityContent(state: MonteeDayAttributes.ContentState(tip: p.tip ?? ""), staleDate: match)
+        let cur = Activity<MonteeDayAttributes>.activities.filter { $0.activityState == .active }
+        if let a = cur.first, a.attributes.match == match, a.attributes.opp == (p.opp ?? "") {
+            Task { await a.update(content) }
+            return
+        }
+        Task {
+            for a in cur { await a.end(nil, dismissalPolicy: .immediate) } // un autre match (heure ou adversaire changés)
+            if !Activity<MonteeMatchAttributes>.activities.filter({ $0.activityState == .active }).isEmpty { return } // le score est déjà là
+            let at = MonteeDayAttributes(opp: p.opp ?? "", rank: p.rank ?? "", sub: p.sub ?? "", hour: p.hour ?? "", warm: p.warm ?? "",
+                                         start: Date(), match: match)
+            _ = try? Activity<MonteeDayAttributes>.request(attributes: at, content: content, pushType: nil)
+        }
+    }
+    static func end() {
+        Task {
+            for a in Activity<MonteeDayAttributes>.activities {
                 await a.end(nil, dismissalPolicy: .immediate)
             }
         }
@@ -2544,3 +2673,27 @@ extension TenupPlugin {
         }
     }
 }
+
+#if canImport(FoundationModels)
+// 4.167.0 : ce que l'IA lit dans la phrase (vide = pas dit). Les chiffres, eux, sont toujours calculés par l'app.
+@available(iOS 26.0, *)
+@Generable
+struct AceLecture {
+    @Guide(description: "Le sujet principal", .anyOf(["match passé", "adversaire", "statistique", "jour ou heure", "mental", "technique", "service", "prochain match", "autre"]))
+    var sujet: String
+    @Guide(description: "Le nom de famille de l'adversaire cité, sinon vide")
+    var adversaire: String
+    @Guide(description: "Le jour de la semaine cité (lundi à dimanche), sinon vide")
+    var jour: String
+    @Guide(description: "Le moment de la journée cité (matin, midi, soir), sinon vide")
+    var moment: String
+    @Guide(description: "Le coup ou la zone du joueur qui parle : revers, coup droit, service, retour, filet, sinon vide")
+    var cote: String
+    @Guide(description: "Le score ou la situation de score citée, par exemple 5-3 ou balle de set, sinon vide")
+    var score: String
+    @Guide(description: "L'émotion ou l'état du joueur : crispé, stressé, fatigué, énervé, confiant, sinon vide")
+    var emotion: String
+    @Guide(description: "Ce qu'il veut", .anyOf(["comprendre", "conseil", "chiffre"]))
+    var veut: String
+}
+#endif
