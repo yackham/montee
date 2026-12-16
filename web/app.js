@@ -14671,8 +14671,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (q === "dv-eq") {
       var e = dvTeam(); if (!e) return null; var c = e.c, me = c.me.mine, mt = tmOf(c, me) || {}, nx = e.nx;
-      A.push(nx ? "Prochaine rencontre le <b>" + esc(fdate(nx.d)) + "</b>, " + (nx.a === me ? "à domicile" : "à l'extérieur") + "." : "Pas de rencontre à venir pour l'instant.");
-      var rows = []; if (nx) rows.push(acRow({ l: esc(tmNm(nx.an) + " – " + tmNm(nx.bn)), s: esc(fdate(nx.d)) + " · " + (nx.a === me ? "à domicile" : "à l'extérieur"), href: "#/equipe/" + c.id }));
+      A.push(nx ? "Prochaine rencontre le <b>" + esc(fdate(nx.d)) + "</b>, " + (nx.dom === me ? "à domicile" : "à l'extérieur") + "." : "Pas de rencontre à venir pour l'instant.");
+      var rows = []; if (nx) rows.push(acRow({ l: esc(tmNm(nx.an) + " – " + tmNm(nx.bn)), s: esc(fdate(nx.d)) + " · " + (nx.dom === me ? "à domicile" : "à l'extérieur"), href: "#/equipe/" + c.id }));
       if (mt.cl) rows.push(acRow({ l: "Ta place dans la poule", s: esc(tmDiv(c.div)), v: esc(tmOrd(mt.cl)) }));
       XH += acCard(esc(tmNm(((S.teams || {}).club || {}).nom || "")) || "Ton équipe", rows.join("") || '<p class="small">Rien à montrer pour l\'instant.</p>');
       F.push(["Voir l'équipe", null, "#/equipe/" + c.id]);
