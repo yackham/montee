@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.176.3",
+    VERSION: "4.176.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -884,7 +884,11 @@
   if (window.visualViewport) { var kbH = function () { var vv = window.visualViewport, h = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)), ds = document.documentElement.style; ds.setProperty("--kbh", (h > 80 ? h : 0) + "px");
     // 4.165.3 : la zone visible (iOS la fait glisser quand le clavier sort) : la recherche s'y cale, on arrive toujours en haut des Récents
     ds.setProperty("--vvt", Math.max(0, Math.round(vv.offsetTop)) + "px"); ds.setProperty("--vvh", Math.round(vv.height) + "px"); ds.setProperty("--kbo", window.innerHeight - vv.height > 80 ? "1" : "0"); };
-    visualViewport.addEventListener("resize", kbH); visualViewport.addEventListener("scroll", kbH); kbH(); }
+    visualViewport.addEventListener("resize", kbH); visualViewport.addEventListener("scroll", kbH); kbH();
+    // 4.176.4 (Yann, 16/12) : retour dans l'app (changement d'app) avec la recherche ouverte : iOS remonte le clavier sans toujours prévenir ; on relit la zone visible plusieurs fois, sinon la barre et la croix restent cachées sous le clavier
+    var kbAgain = function () { [0, 120, 350, 700, 1200].forEach(function (t) { setTimeout(kbH, t); }); };
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") kbAgain(); });
+    window.addEventListener("pageshow", kbAgain); window.addEventListener("resize", kbAgain); document.addEventListener("focusin", kbAgain); }
   var kbSync = function () { var a = document.activeElement; if (document.body.classList.contains("kb") && (!kbField(a) || !a.isConnected)) document.body.classList.remove("kb"); };
   document.addEventListener("touchstart", kbSync, { passive: true });
   // 4.4.4 (Yann) : un toucher pendant une glissade n'est pas perdu : la glissade s'arrête net et le toucher part vers ce qui est dessous
@@ -31630,41 +31634,35 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     // 4.165.3 (Yann, 16/12 : « vraiment comme Spotlight ») : plus de pastille ; la page se floute et s'assombrit sous le doigt, puis la recherche apparaît en fondu
     function veil() { if (!el) { el = document.createElement("div"); el.className = "fd-veil"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); } return el; }
-    function show() { var v = veil(), k = Math.max(0, Math.min(1, dy / (TH * 1.6))); v.style.transition = "none"; v.style.opacity = k.toFixed(3); v.style.setProperty("--fdb", Math.round(k * 14) + "px"); }
-    function hide(keep) { if (!el) return; var v = el; v.style.transition = "opacity .22s ease-out"; if (keep) { v.style.opacity = 1; v.style.setProperty("--fdb", "14px"); setTimeout(function () { v.style.opacity = 0; }, 60); } else v.style.opacity = 0; }
-    // 4.165.2 (audit 16/12) : un geste parti du bord haut (Centre de notifications, < 30 px) n'est jamais un « tirer pour chercher »
-    var gUntil = 0; // fenêtre du geste valide (touchstart armé, page en haut) : seul ce geste peut ouvrir la recherche
-    document.addEventListener("touchstart", function (e) { gUntil = 0; if (busy || !ok() || e.touches.length !== 1 || e.touches[0].clientY < 30) { y0 = null; return; } gUntil = Infinity; TH = 50; /* 4.165.3 (Yann, 16/12 : « vraiment comme Spotlight ») : un petit glissé suffit */ y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; dx = 0; }, { passive: true });
+    function show() { var v = veil(), k = Math.max(0, Math.min(1, dy / FULL)); v.style.transition = "none"; v.style.opacity = k.toFixed(3); v.style.setProperty("--fdb", Math.round(k * 14) + "px"); }
+    function hide(keep) { if (!el) return; var v = el; v.style.transition = keep ? "opacity .22s ease-out" : "opacity .28s cubic-bezier(.2,.8,.2,1), -webkit-backdrop-filter .28s, backdrop-filter .28s"; if (!keep) v.style.setProperty("--fdb", "0px"); if (keep) { v.style.opacity = 1; v.style.setProperty("--fdb", "14px"); setTimeout(function () { v.style.opacity = 0; }, 60); } else v.style.opacity = 0; }
+    // 4.176.4 (Yann, 16/12 : « fais au mieux de ce qui suit Spotlight ») : le flou suit le doigt (complet à 160 px) ;
+    // au lâcher, on ouvre si on a passé 60 % du chemin OU si le doigt va encore vite vers le bas (vitesse des 80 dernières ms) ;
+    // sinon tout revient ; remonter le doigt avant de lâcher annule toujours. Plus de filet sur le rebond (il ouvrait sans le vouloir).
+    // Un geste parti du bord haut (Centre de notifications, < 30 px) n'est jamais un « tirer pour chercher » (4.165.2).
+    var FULL = 160, COMMIT = 0.6, VFAST = 0.4, pts = [], dmax = 0;
+    function vel() { var n = Date.now(); while (pts.length > 2 && n - pts[0].t > 80) pts.shift(); if (pts.length < 2) return 0; var a = pts[0], b = pts[pts.length - 1]; return (b.y - a.y) / Math.max(1, b.t - a.t); }
+    document.addEventListener("touchstart", function (e) { if (busy || !ok() || e.touches.length !== 1 || e.touches[0].clientY < 30) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; dx = 0; armed = false; dmax = 0; pts = [{ y: y0, t: t0 }]; }, { passive: true });
     document.addEventListener("touchmove", function (e) {
       if (y0 == null) return;
-      dy = e.touches[0].clientY - y0; dx = Math.abs(e.touches[0].clientX - x0);
+      var y = e.touches[0].clientY; dy = y - y0; dx = Math.abs(e.touches[0].clientX - x0); pts.push({ y: y, t: Date.now() }); if (pts.length > 12) pts.shift();
       if (dx > 40 && dx > dy * 0.6) { y0 = null; hide(); return; } // geste plutôt horizontal : on ignore
       if (dy <= 0 || (window.scrollY || 0) > 4) { hide(); return; }
-      if (dy > TH && !armed) { armed = true; haptic("medium"); } else if (dy <= TH) armed = false;
+      if (dy > dmax) dmax = dy; var k = dy / FULL; if (k >= COMMIT && !armed) { armed = true; haptic("light"); } else if (k < COMMIT) armed = false;
       show();
     }, { passive: true });
-    var fdAt = 0, over = false;
-    function open() { over = false; if (Date.now() - fdAt < 1500 || route().split("/")[0] === "chercher") return; fdAt = Date.now(); A.goFind(); }
-    // 4.164.1 : filet iPhone : si la page rebondit loin au-dessus du haut (scrollY négatif), même sans événement tactile, on ouvre la recherche au retour
-    window.addEventListener("scroll", function () {
-      var sy = window.scrollY || 0;
-      // 4.165.2 (audit 16/12) : seulement pendant un geste valide (touchstart armé en haut de page), jamais sur un rebond sans doigt
-      if (sy < -50 && Date.now() < gUntil && !document.body.classList.contains("locked") && ["", "palmares", "courbes", "faf"].indexOf(route().split("/")[0]) >= 0) over = true;
-      else if (over && sy >= -10) { if (Date.now() < gUntil + 1500) { hide(); open(); } over = false; }
-    }, { passive: true });
-    function end(e) {
-      if (y0 == null) { gUntil = 0; return; } y0 = null;
-      // touchend : le geste est fini ; touchcancel (le rebond reprend le doigt) : le filet du rebond reste possible 1,5 s
-      gUntil = e && e.type === "touchcancel" ? Date.now() + 1500 : 0;
-      var fast = dy > 45 && dy / Math.max(1, Date.now() - t0) > 0.35; // 4.165.3 : un glissé rapide ouvre, sans avoir à maintenir
-      if (dy > TH || fast) {
-        hide(true); open(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche, comme sur l'iPhone ; Ten'Up s'actualise par « à jour ↻ »
+    var fdAt = 0;
+    function open() { if (Date.now() - fdAt < 1500 || route().split("/")[0] === "chercher") return; fdAt = Date.now(); A.goFind(); }
+    function end() {
+      if (y0 == null) return; y0 = null;
+      var v = vel(), k = dy / FULL, back = v < -0.05 || dmax - dy > 12; // remonter le doigt avant de lâcher = annuler
+      if (!back && (k >= COMMIT || (v > VFAST && dy > 30))) {
+        hide(true); open(); // 4.164 (Yann, 15/12) : tirer vers le bas ouvre la recherche ; Ten'Up s'actualise par « à jour ↻ »
       } else hide();
-      dy = 0; armed = false;
+      dy = 0; dmax = 0; armed = false; pts = [];
     }
     document.addEventListener("touchend", end, { passive: true });
-    // 4.164.1 : sur iPhone, le rebond de la page peut reprendre le doigt (touchcancel au lieu de touchend) : seuil passé = on ouvre quand même
-    document.addEventListener("touchcancel", end, { passive: true });
+    document.addEventListener("touchcancel", end, { passive: true }); // 4.164.1 : sur iPhone, le rebond peut reprendre le doigt : même règle
   })();
   // Feuilles du bas (menu +, détails) : glisser vers le bas pour fermer
   (function () {
