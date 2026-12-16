@@ -113,15 +113,25 @@ struct SegRing: View {
     let colors: [Color]
     var icon: String? = nil
     var iconColor: Color = .white
+    @Environment(\.widgetRenderingMode) var mode
+    // 4.172.2 (Yann, 16/12 : cadran teinté) : la montre remplace les couleurs par la teinte du cadran ;
+    // vert (victoire, match) = teinte, jaune (entraînement) = blanc, terre (défaite) = blanc atténué, vide = trace
+    func seg(_ c: Color) -> (Color, Bool) {
+        guard mode == .accented else { return (c, true) }
+        if c == mGazon { return (.white, true) }
+        if c == mBalle { return (.white.opacity(0.8), false) }
+        if c == mTerre { return (.white.opacity(0.4), false) }
+        return (.white.opacity(0.18), false)
+    }
     var body: some View {
-        let n = max(1, colors.count), gap = 0.045
+        let n = max(1, colors.count), gap = 0.085 // 4.172.2 (Yann, 16/12 : « les pastilles se collent ») : les bouts arrondis mangeaient l'écart, il reste ~3,5 pt de vide entre deux arcs
         ZStack {
             AccessoryWidgetBackground()
             ForEach(0..<colors.count, id: \.self) { i in
                 Circle().inset(by: 4.5)
                     .trim(from: Double(i) / Double(n) + gap / 2, to: Double(i + 1) / Double(n) - gap / 2)
-                    .stroke(colors[i], style: StrokeStyle(lineWidth: 6.5, lineCap: .round)).rotationEffect(.degrees(-90))
-                    .widgetAccentable()
+                    .stroke(seg(colors[i]).0, style: StrokeStyle(lineWidth: 6.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                    .widgetAccentable(seg(colors[i]).1)
             }
             if let icon { Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundColor(iconColor) }
         }
@@ -237,7 +247,7 @@ struct Locked: View {
         case .accessoryInline: Text("Montée+")
         case .accessoryRectangular:
             VStack(alignment: .leading) {
-                Text("Montée+").font(.headline).foregroundColor(mBalle)
+                Text("Montée+").font(.headline).foregroundColor(mBalle).widgetAccentable()
                 Text("Abonne-toi dans Montée sur l'iPhone").font(.caption2)
             }
         default: Image(systemName: "lock.fill")
@@ -261,7 +271,7 @@ struct RankView: View {
             Text(e.ctx.next.isEmpty ? "Montée · \(rank)" : "\(rank) → \(e.ctx.next)")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text("CLASSEMENT").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle)
+                Text("CLASSEMENT").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                 Text(e.ctx.next.isEmpty ? rank : "\(rank) → \(e.ctx.next)").font(.system(size: 20, weight: .bold))
                 if !e.ctx.short.isEmpty { Text(e.ctx.short).font(.system(size: 12)).lineLimit(1) }
             }
@@ -282,7 +292,7 @@ struct GapView: View {
         if !e.plus { Locked() } else {
             switch family {
             case .accessoryCorner:
-                Text(gap.map { "−\($0)" } ?? "OK").font(.system(size: 18, weight: .bold)).foregroundColor(mBalle)
+                Text(gap.map { "−\($0)" } ?? "OK").font(.system(size: 18, weight: .bold)).foregroundColor(mBalle).widgetAccentable()
                     .widgetLabel { Text(e.ctx.next.isEmpty ? "pts" : "pts pour \(e.ctx.next)") }
             case .accessoryInline:
                 Text(gap.map { $0 > 0 ? "Il manque \($0) pts" : "Tu as les points" } ?? (e.ctx.short.isEmpty ? "Montée" : e.ctx.short))
@@ -290,7 +300,7 @@ struct GapView: View {
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: -2) {
-                        Text(gap.map { $0 > 0 ? "−\($0)" : "OK" } ?? "–").font(.system(size: 17, weight: .heavy)).foregroundColor(mBalle)
+                        Text(gap.map { $0 > 0 ? "−\($0)" : "OK" } ?? "–").font(.system(size: 17, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                         Text("PTS").font(.system(size: 9, weight: .bold))
                     }
                 }
@@ -312,20 +322,20 @@ struct NextView: View {
                 if !e.plus { Image(systemName: "lock.fill").font(.system(size: 14, weight: .bold)) }
                 else if let o = e.planned {
                     VStack(spacing: 0) {
-                        Text((o.tag ?? "").replacingOccurrences(of: "Prévu ", with: "").components(separatedBy: " ").first?.uppercased() ?? "").font(.system(size: 12, weight: .heavy)).foregroundColor(mBalle).lineLimit(1).minimumScaleFactor(0.6)
+                        Text((o.tag ?? "").replacingOccurrences(of: "Prévu ", with: "").components(separatedBy: " ").first?.uppercased() ?? "").font(.system(size: 12, weight: .heavy)).foregroundColor(mBalle).widgetAccentable().lineLimit(1).minimumScaleFactor(0.6)
                         Text(String(o.name.split(separator: " ").last ?? "")).font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
                     }.padding(.horizontal, 4)
                 } else { Image(systemName: "calendar").font(.system(size: 16, weight: .bold)) }
             }
         } else if !e.plus { Locked() } else if let o = e.planned {
             VStack(alignment: .leading, spacing: 1) {
-                Text((o.tag ?? "").replacingOccurrences(of: "Prévu ", with: "").uppercased()).font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle)
+                Text((o.tag ?? "").replacingOccurrences(of: "Prévu ", with: "").uppercased()).font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                 Text(o.name + (o.rank.isEmpty ? "" : " · " + o.rank)).font(.system(size: 15, weight: .bold)).lineLimit(1)
                 if let p = o.p { HStack(spacing: 5) { OddsBall(p: p, hex: o.pc, size: 20); Text("de chances").font(.system(size: 12)).lineLimit(1) } } // 4.16 : la balle des chances
             }
         } else {
             VStack(alignment: .leading, spacing: 1) {
-                Text("PROCHAIN MATCH").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle)
+                Text("PROCHAIN MATCH").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                 Text("Aucun match prévu").font(.system(size: 14, weight: .semibold))
                 Text("« Je joue contre lui » sur l'iPhone").font(.system(size: 11)).lineLimit(1)
             }
@@ -345,15 +355,15 @@ struct LiveView: View {
             switch family {
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("MATCH EN COURS").font(.system(size: 11, weight: .heavy)).foregroundColor(.red)
-                    HStack { Text("Toi" + (l.srvMe ? " •" : "")).bold(); Spacer(); Text(l.me).font(.system(size: 16, weight: .heavy)).foregroundColor(mBalle) }
+                    Text("MATCH EN COURS").font(.system(size: 11, weight: .heavy)).foregroundColor(.red).widgetAccentable()
+                    HStack { Text("Toi" + (l.srvMe ? " •" : "")).bold(); Spacer(); Text(l.me).font(.system(size: 16, weight: .heavy)).foregroundColor(mBalle).widgetAccentable() }
                     HStack { Text((l.her == true ? "Elle" : "Lui") + (l.srvMe ? "" : " •")).bold(); Spacer(); Text(l.him).font(.system(size: 16, weight: .heavy)) }
                 }.font(.system(size: 13))
             default:
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: -1) {
-                        Text(l.me).font(.system(size: 15, weight: .heavy)).foregroundColor(mBalle)
+                        Text(l.me).font(.system(size: 15, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                         Text(l.him).font(.system(size: 13, weight: .bold))
                     }
                 }
@@ -362,7 +372,7 @@ struct LiveView: View {
             switch family {
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("SCORE EN DIRECT").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle)
+                    Text("SCORE EN DIRECT").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                     Text("Pas de match en cours").font(.system(size: 14, weight: .semibold))
                 }
             default:
@@ -381,7 +391,7 @@ struct TrainLiveView: View {
         switch family {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
-                Text("ENTRAÎNEMENT").font(.system(size: 11, weight: .heavy)).foregroundColor(mGazon)
+                Text("ENTRAÎNEMENT").font(.system(size: 11, weight: .heavy)).foregroundColor(mGazon).widgetAccentable()
                 if l.paused == true {
                     Text("En pause").font(.system(size: 20, weight: .heavy))
                 } else {
@@ -393,7 +403,7 @@ struct TrainLiveView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
-                    Image(systemName: "heart.fill").font(.system(size: 10, weight: .bold)).foregroundColor(mGazon)
+                    Image(systemName: "heart.fill").font(.system(size: 10, weight: .bold)).foregroundColor(mGazon).widgetAccentable()
                     if l.paused == true {
                         Text("Pause").font(.system(size: 11, weight: .heavy))
                     } else {
@@ -409,10 +419,16 @@ struct TrainLiveView: View {
 // MARK: - 5. Lancer un match (gratuite : ouvre l'app sur « Nouveau match »)
 
 struct StartView: View {
+    @Environment(\.widgetRenderingMode) var mode
     var body: some View {
         ZStack {
-            Circle().fill(mBalle).widgetAccentable()
-            Image(systemName: "tennisball.fill").font(.system(size: 26, weight: .bold)).foregroundColor(.black)
+            if mode == .accented { // 4.172.2 : cadran teinté : la balle dans la teinte sur le fond habituel (sinon icône noire perdue)
+                AccessoryWidgetBackground()
+                Image(systemName: "tennisball.fill").font(.system(size: 26, weight: .bold)).widgetAccentable()
+            } else {
+                Circle().fill(mBalle).widgetAccentable()
+                Image(systemName: "tennisball.fill").font(.system(size: 26, weight: .bold)).foregroundColor(.black)
+            }
         }
         .widgetURL(URL(string: "montee://start"))
     }
@@ -424,7 +440,7 @@ struct TrainStartView: View {
     var body: some View {
         ZStack {
             Circle().fill(mGazon.opacity(0.28)).widgetAccentable()
-            Image(systemName: "figure.tennis").font(.system(size: 21, weight: .bold)).foregroundColor(mGazon)
+            Image(systemName: "figure.tennis").font(.system(size: 21, weight: .bold)).foregroundColor(mGazon).widgetAccentable()
         }
         .widgetURL(URL(string: "montee://train"))
     }
@@ -455,7 +471,7 @@ struct DefendView: View {
             case .accessoryInline:
                 Text(e.ctx.defend.map { "\($0) pts à défendre" + (e.ctx.defendWhen.map { " en " + $0 } ?? "") } ?? "Rien à défendre d'ici 6 mois")
             case .accessoryCorner:
-                Text(e.ctx.defend.map { "\($0)" } ?? "0").font(.system(size: 18, weight: .bold)).foregroundColor(mBalle)
+                Text(e.ctx.defend.map { "\($0)" } ?? "0").font(.system(size: 18, weight: .bold)).foregroundColor(mBalle).widgetAccentable()
                     .widgetLabel { Text("pts à défendre") }
             default:
                 // 3.33 : l'anneau se vide jusqu'à la sortie ; orange s'il manquera des points
@@ -484,7 +500,7 @@ struct ReleaseView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: -2) {
-                    Text(e.ctx.rel.map { "\($0)" } ?? "–").font(.system(size: 17, weight: .heavy)).foregroundColor(mBalle)
+                    Text(e.ctx.rel.map { "\($0)" } ?? "–").font(.system(size: 17, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
                     Text("JOURS").font(.system(size: 8, weight: .bold))
                 }
             }
@@ -497,6 +513,7 @@ struct ReleaseView: View {
 struct FormView: View {
     let e: MEntry
     @Environment(\.widgetFamily) var family
+    @Environment(\.widgetRenderingMode) var mode
     var f: [String] { e.ctx.form ?? [] }
     var body: some View {
         if !e.plus { Locked() } else if family == .accessoryInline {
@@ -506,13 +523,20 @@ struct FormView: View {
             SegRing(colors: (f.isEmpty ? ["", "", "", "", "", ""] : Array(f.prefix(6).reversed())).map { $0 == "V" ? mGazon : $0 == "D" ? mTerre : Color.white.opacity(0.2) }, icon: "chart.line.uptrend.xyaxis")
         } else {
             VStack(alignment: .leading, spacing: 3) {
-                Text("TA FORME").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle)
-                HStack(spacing: 4) {
+                Text("TA FORME").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable()
+                HStack(spacing: 6) {
                     ForEach(Array(f.enumerated()), id: \.offset) { _, r in
-                        Text(r).font(.system(size: 11, weight: .heavy))
-                            .frame(width: 20, height: 20)
-                            .background(Circle().fill(r == "V" ? mGazon : Color(red: 0.91, green: 0.54, blue: 0.37)))
-                            .foregroundColor(.black)
+                        if mode == .accented { // 4.172.2 : cadran teinté : V dans la teinte, D en blanc atténué, sur une pastille discrète
+                            Text(r).font(.system(size: 11, weight: .heavy))
+                                .frame(width: 20, height: 20)
+                                .background(Circle().fill(Color.white.opacity(0.16)))
+                                .foregroundColor(r == "V" ? .white : .white.opacity(0.55)).widgetAccentable(r == "V")
+                        } else {
+                            Text(r).font(.system(size: 11, weight: .heavy))
+                                .frame(width: 20, height: 20)
+                                .background(Circle().fill(r == "V" ? mGazon : Color(red: 0.91, green: 0.54, blue: 0.37)))
+                                .foregroundColor(.black)
+                        }
                     }
                 }
                 if let st = e.ctx.streak { Text(st).font(.system(size: 12)).lineLimit(1) }
@@ -529,7 +553,7 @@ struct RacketView: View {
             switch family {
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("CORDAGE · \(r.name.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).lineLimit(1)
+                    Text("CORDAGE · \(r.name.uppercased())").font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable().lineLimit(1)
                     Text(r.hours).font(.system(size: 18, weight: .bold))
                     Text(r.msg).font(.system(size: 12)).lineLimit(1)
                 }
@@ -712,7 +736,7 @@ struct FafCView: View {
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        Text("\(f.v)–\(f.d)").font(.system(size: 15, weight: .heavy)).foregroundColor(col).minimumScaleFactor(0.6)
+                        Text("\(f.v)–\(f.d)").font(.system(size: 15, weight: .heavy)).foregroundColor(col).widgetAccentable().minimumScaleFactor(0.6)
                         Text(f.n).font(.system(size: 9.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
                     }.padding(.horizontal, 4)
                 }
@@ -721,7 +745,7 @@ struct FafCView: View {
             default:
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(f.when.isEmpty ? "FACE-À-FACE" : f.when.uppercased() + (f.d > f.v ? " · REVANCHE" : "")).font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).lineLimit(1)
+                        Text(f.when.isEmpty ? "FACE-À-FACE" : f.when.uppercased() + (f.d > f.v ? " · REVANCHE" : "")).font(.system(size: 11, weight: .heavy)).foregroundColor(mBalle).widgetAccentable().lineLimit(1)
                         Text(f.n).font(.system(size: 15, weight: .bold)).lineLimit(1)
                         HStack(spacing: 2) {
                             ForEach(Array(f.seq.suffix(8).enumerated()), id: \.offset) { _, r in
@@ -730,7 +754,7 @@ struct FafCView: View {
                         }
                     }
                     Spacer(minLength: 4)
-                    Text("\(f.v)–\(f.d)").font(.system(size: 22, weight: .heavy)).foregroundColor(col)
+                    Text("\(f.v)–\(f.d)").font(.system(size: 22, weight: .heavy)).foregroundColor(col).widgetAccentable()
                 }
             }
         } else if family == .accessoryCircular {
@@ -973,7 +997,7 @@ struct AceMomentView: View {
         HStack(alignment: .center, spacing: 7) {
             AceStill(mood: m.mood).frame(width: 30)
             VStack(alignment: .leading, spacing: 1) {
-                Text(m.eyebrow.uppercased()).font(.system(size: 10.5, weight: .heavy)).foregroundColor(mBalle).lineLimit(1).widgetAccentable()
+                Text(m.eyebrow.uppercased()).font(.system(size: 10.5, weight: .heavy)).foregroundColor(mBalle).widgetAccentable().lineLimit(1).widgetAccentable()
                 Text(m.title).font(.system(size: 14, weight: .bold)).lineLimit(m.sub.isEmpty ? 3 : 2).minimumScaleFactor(0.8)
                 if !m.sub.isEmpty { Text(m.sub).font(.system(size: 11.5)).lineLimit(1).minimumScaleFactor(0.8) }
             }
