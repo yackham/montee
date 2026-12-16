@@ -30,5 +30,5 @@ test("thème Terre de nuit ; achat à vie sans « Gérer mon abonnement »", () 
 });
 test("tirer pour chercher : seulement après un touchstart valide, jamais depuis le bord haut", () => {
   assert.match(APP, /e\.touches\[0\]\.clientY < 30\) \{ y0 = null; return; \} gUntil = Infinity;/);
-  assert.match(APP, /if \(sy < -70 && Date\.now\(\) < gUntil && /);
+  assert.match(APP, /if \(sy < -50 && Date\.now\(\) < gUntil && /);
 });
