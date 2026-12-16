@@ -2209,6 +2209,7 @@
     var tick = function (z, i) {
       var same = i > 0 && L[i - 1].d === z.d, x = E.parseDate(z.d), parts = String(z.sub || "").split(" · ");
       var eye = z.bd ? z.eye : z.rel ? "Sortie du classement" : z.todo ? "À programmer" : parts.shift(), title = z.title, sub = z.bd ? "" : parts.join(" · ");
+      if (z.team && eye === "Équipe") { eye = z.gere ? "Équipe que tu gères" : "Ton équipe"; sub = cap1(sub); } // 4.176.2 (Yann) : mêmes étiquettes que l'agenda
       if (z.rel) { title = String(z.sub || "").replace(/^projection : /, "Projection ").replace(/^risque : /, "Risque : ").replace(/^tu passes /, "Tu passes "); sub = ""; }
       if (z.todo) { eye = (z.t && z.t.fmt === "poule" ? "Poule · " : "") + (z.sub || ""); sub = ""; }
       if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
