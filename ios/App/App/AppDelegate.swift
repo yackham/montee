@@ -1070,6 +1070,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resetWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "qzTake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveEnd", returnType: CAPPluginReturnPromise),
@@ -1270,6 +1271,13 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // ---------- Widgets ----------
     /// Action demandée en touchant un widget (une seule fois).
+    /// 4.172 : réponses au quiz du jour données dans le widget (bouton du widget, app fermée), relues une seule fois.
+    @objc func qzTake(_ call: CAPPluginCall) {
+        guard let d = UserDefaults(suiteName: MonteeWidgetsShared.group) else { call.resolve(["list": []]); return }
+        let list = (d.array(forKey: "montee.qz.ans") as? [[String: Any]]) ?? []
+        d.removeObject(forKey: "montee.qz.ans")
+        call.resolve(["list": list])
+    }
     @objc func takeAction(_ call: CAPPluginCall) {
         if let a = MonteeStore.action { MonteeStore.action = nil; call.resolve(["action": a]) } else { call.resolve() }
     }
