@@ -345,6 +345,20 @@
       return cands.reduce(function (ch, u) { return ch.then(function (r) { return r || jr(u).then(function (j) { return { src: u, data: j }; }, function () { return null; }); }); }, Promise.resolve(null))
         .then(function (r) { return r || page(); }).then(function (r) { r.tried = tried; return ok(r); }, err);
     }
+    if (KIND === "eqFiches") {
+      // 4.175 (Yann, 16/12) : l'onglet « Infos pratiques » d'une équipe. La fiche Ten'Up de chaque équipe de la poule : le lieu des rencontres
+      // (public) et le correspondant (nom, mobile, mail : seulement avec ta connexion). Une adresse par équipe, l'une après l'autre (jamais en parallèle).
+      var Be = location.origin + "/api/back/public/v1/championnats-equipes/" + encodeURIComponent(A.c) + "/equipes/", outE = {};
+      var sE = function (x) { return x == null ? "" : String(x).trim(); };
+      return (A.ids || []).slice(0, 16).reduce(function (ch, id) { return ch.then(function () {
+        return fetch(Be + encodeURIComponent(id), { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
+          if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) return null; return r.json(); }).then(function (j) {
+          if (!j || typeof j !== "object") return; var ins = j.installation || {}, co = j.correspondant || {};
+          outE[id] = { lieu: { nom: sE(ins.nom || ins.libelle), adr: [sE(ins.adresse), sE(ins.adresse2)].filter(Boolean).join(", "), cp: sE(ins.codePostal), ville: sE(ins.ville), lat: ins.latitude || null, lng: ins.longitude || null },
+            cor: co && (co.nom || co.tel || co.email) ? { n: [sE(co.prenom), sE(co.nom)].filter(Boolean).join(" "), tel: sE(co.tel), mail: sE(co.email) } : null };
+        });
+      }); }, Promise.resolve()).then(function () { return ok({ at: Date.now(), T: outE }); }, err);
+    }
     if (KIND === "equipes") {
       // 3.50 : tes championnats par équipes. Ton palmarès Ten'Up (matchs « E », idHomologation = le championnat) → l'API publique
       // /api/back/public/…/championnats-equipes/<id>[/divisions/<d>/phases/<p>/poules/<q>] → la poule où joue une équipe de ton club.

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.174.3",
+    VERSION: "4.175.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4705,6 +4705,57 @@
     var L = myTeams(true).sort(function (a, b) { return (a.cloture ? 1 : 0) - (b.cloture ? 1 : 0) || (a.cloture ? (a.last < b.last ? 1 : -1) : tmOrdOn(a, b)); });
     return '<div class="blk"><div class="blk-h"><span class="eyebrow"><span class="tm-tag">Équipes</span>' + esc(tmNm(S.teams.club.nom)) + '</span><span class="small">' + L.length + "</span></div>" + L.map(teamRow).join("") + "</div>";
   }
+  // 4.175.0 : les fiches Ten'Up des équipes d'une poule (lieu, correspondant), gardées sur le téléphone 7 jours. S.tmInfo[championnat] = { at, T: { équipe: { lieu, cor } } }
+  function tmInfoOf(c) { return ((S.tmInfo || {})[String(c.cid || c.id).split("~")[0]]) || null; }
+  function tmInfoLoad(c, force) {
+    var k = String(c.cid || c.id).split("~")[0], I0 = tmInfoOf(c), B = UI.tmInfoBusy || (UI.tmInfoBusy = {});
+    if (B[k] || !NATIVE || !S.tenup || !S.tenup.linked || offline()) return;
+    if (!force && I0 && Date.now() - I0.at < 7 * 864e5) return;
+    B[k] = 1; var rt = route();
+    tenupQuery("eqFiches", { c: k, ids: (c.teams || []).map(function (t) { return t.id; }) }).then(function (x) {
+      B[k] = 0;
+      if (x && !x.error && x.T) { S.tmInfo = S.tmInfo || {}; S.tmInfo[k] = { at: x.at || Date.now(), T: x.T }; save(); } else UI.tmInfoErr = (x && x.error) || "Ten'Up n'a pas répondu";
+      if (route() === rt) render();
+    }, function () { B[k] = 0; if (route() === rt) render(); });
+  }
+  function tmTel(n) { var d = String(n || "").replace(/\D/g, ""); return d.length === 10 ? d.replace(/(\d\d)(?=\d)/g, "$1 ") : String(n || ""); }
+  function tmAddr(L) { return L ? [L.adr, [L.cp, tmNm(L.ville)].filter(Boolean).join(" ")].filter(Boolean).join(", ") : ""; }
+  function tmLieuLine(L, lbl) {
+    var a = tmAddr(L); if (!a) return tzLine1(lbl, "Pas indiqué sur Ten'Up", "", "tz-mute");
+    return tzLine1(lbl, L.nom ? esc(nameCase(L.nom)) + '<small class="tz-sub">' + esc(a) + "</small>" : esc(L.adr || a) + (L.adr ? '<small class="tz-sub">' + esc([L.cp, tmNm(L.ville)].filter(Boolean).join(" ")) + "</small>" : ""), itinIc(a, L.lat, L.lng));
+  }
+  function tmCorLine(o) {
+    if (!o || !o.cor) return tzLine1("Correspondant", "Pas indiqué sur Ten'Up", "", "tz-mute");
+    var C = o.cor, nm = esc(nameCase(C.n || "") || "Le correspondant");
+    return tzLine1("Correspondant", nm + (C.tel ? '<small class="tz-sub">' + esc(tmTel(C.tel)) + "</small>" : ""),
+      (C.tel ? tzIc("tel", "Appeler " + htmlTxt(nm), 'href="tel:' + esc(String(C.tel).replace(/\s/g, "")) + '"') + '<a class="tz-ic" aria-label="SMS à ' + esc(htmlTxt(nm)) + '" href="sms:' + esc(String(C.tel).replace(/\s/g, "")) + '">' + SMS_IC + "</a>" : "") +
+      (C.mail ? tzIc("mail", "Écrire à " + htmlTxt(nm), 'href="mailto:' + esc(C.mail) + '"') : ""));
+  }
+  function tmPratHtml(c) {
+    tmInfoLoad(c);
+    var I0 = tmInfoOf(c), T = (I0 && I0.T) || {}, me = c.me.mine, td = E.iso(today()), busy = UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]];
+    if (!I0) return busy || (NATIVE && S.tenup.linked && !offline()) ? '<div class="card"><span class="small">Montée lit les fiches des équipes sur Ten\'Up…</span></div>'
+      : '<div class="card"><b>Infos pratiques</b><span class="small">' + (UI.tmInfoErr ? esc(UI.tmInfoErr) + ". " : "") + "Connecte Ten'Up : Montée y lit le lieu des rencontres et le correspondant de chaque équipe.</span></div>";
+    var s = "", nx = kpRenc(c, me).filter(function (r) { return !tmDone(r) && String(r.d).slice(0, 10) >= td; })[0];
+    if (nx) {
+      var opp = nx.a === me ? nx.b : nx.a, oN = nx.a === me ? nx.bn : nx.an, dom = nx.dom === me;
+      s += '<h2 class="tm-gh">' + esc(cap1(dayLab(String(nx.d).slice(0, 10))) + " · contre " + tmNm(oN)) + '</h2><div class="blk tz-blk tz-c">' +
+        tmLieuLine((T[nx.dom] || T[dom ? me : opp] || {}).lieu, dom ? "Lieu · à domicile" : "Lieu · chez " + esc(tmNm(oN))) + tmCorLine(T[opp]) + "</div>";
+    }
+    var O = (c.teams || []).filter(function (t) { return t.id !== me; });
+    s += '<h2 class="tm-gh">Les correspondants de la poule</h2><div class="card ctc"><span class="eyebrow">' + plural(O.length, "équipe") + "</span>" + O.map(function (t) {
+      var o = T[t.id] || {}, C = o.cor, v = esc(String(c.id) + "|" + t.id), tel = C && C.tel ? esc(String(C.tel).replace(/\s/g, "")) : "";
+      return '<div class="ct-r"><button class="ct-n" data-a="sheet" data-k="tmCo" data-v="' + v + '"><b>' + esc(tmNm(t.nom)) + "</b><small>" + esc([C && C.n ? nameCase(C.n) : "Pas de correspondant sur Ten'Up", o.lieu && o.lieu.ville ? tmNm(o.lieu.ville) : ""].filter(Boolean).join(" · ")) + "</small></button>" +
+        (tel ? '<a class="ct-b" href="sms:' + tel + '" aria-label="SMS au correspondant de ' + esc(tmNm(t.nom)) + '">' + SMS_IC + '</a><a class="ct-b" href="tel:' + tel + '" aria-label="Appeler le correspondant de ' + esc(tmNm(t.nom)) + '">' + CALL_IC + "</a>" : "") + "</div>";
+    }).join("") + "</div>";
+    return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>";
+  }
+  function tmCoSheet(v) {
+    var x = String(v || "").split("|"), c = tmFind(x[0]); if (!c) return null;
+    var t = (c.teams || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!t) return null;
+    var o = ((tmInfoOf(c) || {}).T || {})[t.id] || {};
+    return { title: tmNm(t.nom), sub: [champNm(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · "), body: '<div class="blk tz-blk tz-c">' + tmLieuLine(o.lieu, "Lieu des rencontres") + tmCorLine(o) + "</div>" };
+  }
   V.equipe = function (id) {
     var c = tmFind(id);
     teamsRefresh();
@@ -4714,6 +4765,13 @@
     var live = (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && tmLive(r) && (r.c1 || r.c2); })[0];
     s += '<h1 class="tm-h">' + esc(tmNm(mt.nom || c.nom)) + '</h1><p class="tm-sub">' + esc([champNm(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (cal.length ? " · journée " + Math.max(1, Math.min(jDone, cal.length)) + " sur " + cal.length : "")) + "</p>";
     if (c.cl && !kpOf(c)) { var fo = clubFol(c.id); s += '<div class="ce-tags"><span class="ce-pill">Équipe du club · tu n\'y joues pas</span><button class="ce-fl' + (fo ? " on" : "") + '" data-a="ceFol" data-id="' + esc(c.id) + '" aria-pressed="' + fo + '">' + (fo ? "★ Suivie" : "☆ Suivre") + "</button></div>"; }
+    // 4.175.0 (Yann, maquette choisie le 16/12) : deux onglets comme la page d'un tournoi, « Mon équipe » et « Infos pratiques »
+    // (lieu de la prochaine rencontre, correspondants des équipes de la poule, lus sur la fiche Ten'Up de chaque équipe)
+    if (!c.cloture) {
+      var tq = UI.tmTab && UI.tmTab.id === String(c.id) ? UI.tmTab.v : "jeu";
+      s += '<div class="seg pl-tabs tq-tabs" role="tablist"><button data-a="tmTab" data-id="' + esc(c.id) + '" data-v="jeu" class="' + (tq === "jeu" ? "on" : "") + '" aria-pressed="' + (tq === "jeu") + '">Mon équipe</button><button data-a="tmTab" data-id="' + esc(c.id) + '" data-v="prat" class="' + (tq === "prat" ? "on" : "") + '" aria-pressed="' + (tq === "prat") + '">Infos pratiques</button></div>';
+      if (tq === "prat") return s + tmPratHtml(c) + "</div>";
+    }
     // Le classement (ton équipe en évidence)
     var T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); });
     s += '<div class="card tm-cl"><div class="tm-ch"><span class="eyebrow">Classement</span>' + (live ? '<span class="tm-live">En direct</span>' : "") + "</div>" +
@@ -5269,6 +5327,7 @@
     if (pid && !seen[pid]) put(A, pid, S.profile.name || "", "", "toi", !K);
     var sel = UI.kpSel && UI.kpSel.id === String(c.id) ? UI.kpSel : null;
     if (!sel) { sel = UI.kpSel = { id: String(c.id), on: {} }; (K && K.pl ? K.pl : A.filter(function (x) { return x.on; })).forEach(function (p) { sel.on[p.id] = { n: p.n, r: p.r }; }); }
+    Object.keys(sel.add || {}).forEach(function (k) { var o = sel.add[k]; put(A, k, o.n, o.r, "ajouté par toi", true); }); // 4.175.0 : un joueur ajouté se voit tout de suite
     var byRk = function (a, b) { return kpIdx(b) - kpIdx(a); };
     A.sort(byRk); B.sort(byRk);
     var row = function (x) { var on = !!sel.on[x.id]; return '<button class="kp-r" data-a="kpCk" data-v="' + esc(x.id) + '" data-n="' + esc(x.n) + '" data-r="' + esc(x.r) + '" aria-pressed="' + on + '"><span class="kp-ck' + (on ? " on" : "") + '" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + kpRkTag(x) + '<span class="grow"><b>' + esc(kpNm(x)) + "</b><small>" + esc(x.sub) + "</small></span></button>"; };
@@ -5276,12 +5335,24 @@
     var body = (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match sur Ten\'Up…</span>' : "") +
       '<div class="kp-st">' + (prev ? "Ont joué dans cette équipe l'an passé" : "Dans cette équipe") + " <small>" + plural(A.filter(function (x) { return sel.on[x.id]; }).length, "coché", "cochés") + "</small></div>" + (A.length ? A.map(row).join("") : '<p class="kp-note">' + (UI.kpBusy ? "…" : "Aucune feuille de match de cette équipe pour l'instant.") + "</p>") +
       (B.length ? '<div class="kp-st">Autres joueurs du club <small>vus sur les feuilles</small></div>' + B.map(row).join("") : "") +
-      '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Ajouter">+</button></div>' +
+      '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Chercher sur Ten\'Up">+</button></div>' + kpFindHtml() +
       '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + (n ? "" : " disabled") + ">C'est mon équipe : " + plural(n, "joueur") + "</button>" +
       '<p class="kp-note">La liste vient des feuilles de match Ten\'Up de la saison passée et de celle-ci. Tu peux la changer à tout moment.</p>';
     return { title: "Qui joue ce championnat ?", sub: [tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ") + (R.length ? " · " + plural(R.length, "rencontre") + (ms.length > 1 && ms[0] !== ms[ms.length - 1] ? " de " + MOIS[ms[0]] + " à " + MOIS[ms[ms.length - 1]] : "") : ""), body: body };
   }
 
+  // 4.175.0 (Yann, 16/12 : « ça cherche pas sur Ten'Up ») : le joueur tapé est cherché sur Ten'Up (même recherche que Ton groupe et Joueurs)
+  function kpFindHtml() {
+    var U = UI.kpF; if (!U || !U.q) return "";
+    if (U.busy) return '<span class="small kp-ld">' + RALLY + "Recherche sur Ten'Up…</span>";
+    var pre = esc(nameCase(U.q)), man = '<p class="kp-note">' + (U.hits && U.hits.length ? "Pas sur Ten'Up ? " : (U.err ? esc(String(U.err).replace(/\.+$/, "")) + ". " : "Personne sur Ten'Up avec ce nom. ")) + '<button class="linkbtn" data-a="kpMan">Ajouter « ' + pre + " » à la main</button></p>";
+    if (!U.hits || !U.hits.length) return man;
+    return '<div class="kp-st">Sur Ten\'Up <small>' + plural(U.hits.length, "joueur") + "</small></div>" + U.hits.map(function (h, i) {
+      var nm = nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), sub = [tmNm(h.club), h.age ? h.age + " ans" : ""].filter(Boolean).join(" · ");
+      return '<button class="tq-row" data-a="kpHit" data-v="' + i + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + (h.rank ? '<b class="rk-tag">' + esc(h.rank) + "</b>" : "") + "</button>";
+    }).join("") + man;
+  }
+  function kpAddP(id, n, r) { var q = UI.kpSel; if (!q) return; q.on[id] = { n: n, r: r || "" }; (q.add = q.add || {})[id] = { n: n, r: r || "" }; UI.kpAddT = ""; UI.kpF = null; haptic("light"); render(); }
   // ——— e3 · Les dispos : joueurs × rencontres à venir, un toucher par case
   function kpDzSheet(id) {
     var c = tmFind(id); if (!c || !c.me) return null;
@@ -8630,7 +8701,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       tqNext();
     });
   }
-  var TQ_DIRECT = /^(tournois|fiche|fiches|favs|search|searchMany|player|ranks|inscrits)$/; // lectures seules, sans page ni écran Ten'Up
+  var TQ_DIRECT = /^(tournois|fiche|fiches|favs|search|searchMany|player|ranks|inscrits|eqFiches)$/; // lectures seules, sans page ni écran Ten'Up
   function tenupQuery(kind, args) {
     if (!NATIVE || !Tenup || !Tenup.query) return Promise.resolve({ error: "web" });
     // 4.15 : sur le profil de ton enfant, rien de ton compte (inscriptions, dispos, équipes, favoris) n'est lu ni écrit
@@ -14613,8 +14684,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     if (q === "dv-eq") {
       var e = dvTeam(); if (!e) return null; var c = e.c, me = c.me.mine, mt = tmOf(c, me) || {}, nx = e.nx;
-      A.push(nx ? "Prochaine rencontre le <b>" + esc(fdate(nx.d)) + "</b>, " + (nx.a === me ? "à domicile" : "à l'extérieur") + "." : "Pas de rencontre à venir pour l'instant.");
-      var rows = []; if (nx) rows.push(acRow({ l: esc(tmNm(nx.an) + " – " + tmNm(nx.bn)), s: esc(fdate(nx.d)) + " · " + (nx.a === me ? "à domicile" : "à l'extérieur"), href: "#/equipe/" + c.id }));
+      A.push(nx ? "Prochaine rencontre le <b>" + esc(fdate(nx.d)) + "</b>, " + (nx.dom === me ? "à domicile" : "à l'extérieur") + "." : "Pas de rencontre à venir pour l'instant.");
+      var rows = []; if (nx) rows.push(acRow({ l: esc(tmNm(nx.an) + " – " + tmNm(nx.bn)), s: esc(fdate(nx.d)) + " · " + (nx.dom === me ? "à domicile" : "à l'extérieur"), href: "#/equipe/" + c.id }));
       if (mt.cl) rows.push(acRow({ l: "Ta place dans la poule", s: esc(tmDiv(c.div)), v: esc(tmOrd(mt.cl)) }));
       XH += acCard(esc(tmNm(((S.teams || {}).club || {}).nom || "")) || "Ton équipe", rows.join("") || '<p class="small">Rien à montrer pour l\'instant.</p>');
       F.push(["Voir l'équipe", null, "#/equipe/" + c.id]);
@@ -19282,6 +19353,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
     kpInv: function (v) { return kpInvSheet(v); }, // 4.95.1
+    tmCo: function (v) { return tmCoSheet(v); }, // 4.175.0
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
     lmMsg: function () { return lmMsgSheet(); },
     // 3.63 : la feuille de partage (aperçu de l'image, format, partager)
@@ -19937,18 +20009,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     save(); haptic("light"); toast(n + " ajouté, avec son classement Ten'Up."); render(); sjGRanks();
   }
   // la recherche Ten'Up (même lecture que l'onglet Joueurs), en essayant les découpages du nom l'un après l'autre
-  function sjGFind(t, alt) {
-    var U = UI.sjG || (UI.sjG = { add: t }), sp = alt || nameSplits(t); if (!sp.length) return;
+  // 4.175.0 : une seule recherche par nom pour Ton groupe et l'équipe (« Qui joue ce championnat ? ») : U = { q, busy, err, hits }, then() redessine
+  function tuNameFind(U, t, then, alt) {
+    var sp = alt || nameSplits(t); if (!sp.length) return;
     U.q = t; U.busy = true; U.err = null; U.hits = null; if (!alt) render();
     tenupQuery("search", { nom: sp[0].nom, prenom: sp[0].prenom, cfg: S.tenup.searchCfg || null }).then(function (r) {
       if (r && r.cfg) { S.tenup.searchCfg = r.cfg; save(); }
-      if (r && !r.error && !(r.hits || []).length && sp.length > 1) return sjGFind(t, sp.slice(1));
+      if (r && !r.error && !(r.hits || []).length && sp.length > 1) return tuNameFind(U, t, then, sp.slice(1));
       U.busy = false;
       if (!r || r.error) U.err = tuErrMsg(r, true);
       else U.hits = (r.hits || []).filter(function (h) { return !(S.tenup.id && String(S.tenup.id) === String(h.id)); }).slice(0, 8);
-      if (UI.sheet && UI.sheet.k === "sjGrp") render();
+      then();
     });
   }
+  function sjGFind(t) { tuNameFind(UI.sjG || (UI.sjG = { add: t }), t, function () { if (UI.sheet && UI.sheet.k === "sjGrp") render(); }); }
   // Toucher la balle d'un joueur relié : d'où vient son classement, quand il a été lu, quand il sera relu, ses venues
   // 4.102.0 (Yann, 5/12) : la demande d'avis (voir reviewAsk)
   DET.rev = function (v) {
@@ -28319,6 +28393,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.175 (Yann, 16/12/2026, maquette choisie) : la fiche d'une équipe en 2 onglets, « Infos pratiques » = lieu et correspondants
+      { hero: true, title: "Montée 4.175", head: "Ta rencontre, côté pratique", bub: "Un toucher pour appeler\u00a0!", text: "Sur la fiche de ton équipe, l'onglet « Infos pratiques » : le lieu de ta prochaine rencontre, l'itinéraire, et le correspondant de chaque équipe de ta poule." },
+      { tag: "Nouveau", tone: "vert", title: "Les correspondants de ta poule", text: "Appelle, écris un SMS ou un mail au correspondant d'une équipe adverse en un toucher. Montée lit leur fiche sur Ten'Up avec ta connexion, et tout reste sur ton téléphone." },
       // 4.174 (16/12/2026, bêtas de la grosse version 4.166 à 4.174) : un seul en-tête qui résume la version, valable iPhone et Android
       { hero: true, title: "Montée 4.174", head: "Ace t'emmène jusqu'au jour J", bub: "La grosse version\u00a0!", text: "Vise un tournoi : Ace cale tes semaines jusqu'au jour J, garde dans son carnet ce que tu lui confies sur tes adversaires, et compte avec toi les 7 formats de la FFT, même en équipes." },
       // 4.172 (Yann, 16/12/2026, maquette E3 validée « ok E3 ») : le quiz du jour se répond depuis l'écran d'accueil
@@ -30131,6 +30208,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       save(); UI.trR = null; UI.trHits = null; haptic("success"); render();
     },
     // 3.44.2 : un résultat mis par erreur s'annule (et une défaite rend les tours qu'elle avait retirés)
+    tmTab: function (el) { UI.tmTab = { id: el.dataset.id, v: el.dataset.v }; haptic("light"); render(); try { mxTabIn(el); } catch (e) {} },
     tqTab: function (el) { var id = route().split("/")[1]; UI.tqTab = { id: id, v: el.dataset.v }; haptic("light"); render(); try { mxTabIn(el); } catch (e) {} },
     // 4.22.0 : feuille « Ton résultat » (bouton Résultat du tour en cours, crayon d'un tour joué)
     trSc: function (el) {
@@ -30633,7 +30711,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     clubRetry: function () { if (UI.clubBusy) return; S.clubTrace = null; clubRefresh(true); render(); },
     // 4.13 : la saison d'une équipe
     kpCk: function (el) { var q = UI.kpSel; if (!q) return; var id = el.dataset.v; if (q.on[id]) delete q.on[id]; else q.on[id] = { n: el.dataset.n || "", r: el.dataset.r || "" }; haptic("light"); render(); },
-    kpAdd: function () { var q = UI.kpSel, n = nameCase(String(UI.kpAddT || "").trim()); if (!q || !nameSplits(n).length) { toast("Tape son prénom et son nom."); return; } q.on["m:" + kpNk(n)] = { n: n, r: "" }; UI.kpAddT = ""; render(); },
+    kpAdd: function () { var q = UI.kpSel, n = nameCase(String(UI.kpAddT || "").trim()); if (!q || !nameSplits(n).length) { toast("Tape son prénom et son nom."); return; }
+      if (NATIVE && S.tenup && S.tenup.linked) { UI.kpF = {}; tuNameFind(UI.kpF, n, function () { if (UI.sheet && UI.sheet.k === "kpWho") render(); }); return; } // 4.175.0 : cherché sur Ten'Up
+      kpAddP("m:" + kpNk(n), n, ""); },
+    kpHit: function (el) { var h = ((UI.kpF || {}).hits || [])[+el.dataset.v]; if (h) kpAddP(String(h.id), nameCase([h.prenom, h.nom].filter(Boolean).join(" ")), h.rank || ""); },
+    kpMan: function () { var n = nameCase(String((UI.kpF || {}).q || UI.kpAddT || "").trim()); if (n) kpAddP("m:" + kpNk(n), n, ""); },
     kpSave: function (el) { var c = tmFind(el.dataset.v), q = UI.kpSel; if (!c || !q) return; var K = kpGet(c); K.pl = Object.keys(q.on).map(function (id) { return { id: id, n: q.on[id].n, r: q.on[id].r }; }); save(); UI.kpSel = null; haptic("medium"); UI.sheet = kpUp(c).length ? { k: "kpDz", v: String(c.id) } : null; render(); },
     kpAv: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}), v = a[x[2]]; if (v === 1) a[x[2]] = 0; else if (v === 0) delete a[x[2]]; else a[x[2]] = 1; save(); haptic("light"); render(); },
     kpAvSet: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}); if (x[3] === "q") delete a[x[2]]; else a[x[2]] = +x[3]; save(); haptic("light"); render(); },
