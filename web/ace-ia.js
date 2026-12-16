@@ -1,4 +1,4 @@
-// 4.167.0 (Yann, 16/12, piste 6 du benchmark) : Ace comprend ce que tu écris, avec l'IA d'Apple SUR l'iPhone (Foundation Models).
+// 4.168.0 (Yann, 16/12, piste 6 du benchmark) : Ace comprend ce que tu écris, avec l'IA d'Apple SUR l'iPhone (Foundation Models).
 // L'IA ne fait que deux choses : LIRE ta phrase (qui, quand, quel côté, quel moment du match, ce que tu ressens) et RÉDIGER la réponse.
 // Les chiffres viennent toujours du moteur de Montée (app.js, mêmes fonctions qu'ailleurs : un seul calcul), les solutions de la
 // base de coach ci-dessous. Avant d'afficher, Montée vérifie que chaque chiffre écrit existe dans les faits donnés : sinon, Ace

@@ -1,4 +1,4 @@
-// 4.167.0 (piste 6) : Ace comprend ce que tu écris, avec l'IA d'Apple sur l'iPhone. L'IA lit et rédige ; les chiffres viennent du moteur.
+// 4.168.0 (piste 6) : Ace comprend ce que tu écris, avec l'IA d'Apple sur l'iPhone. L'IA lit et rédige ; les chiffres viennent du moteur.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const AI = require("../web/ace-ia.js");
 const W = path.join(__dirname, "../web"), app = fs.readFileSync(path.join(W, "app.js"), "utf8");
