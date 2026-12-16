@@ -5738,28 +5738,34 @@
 
   // ——— e5 · La convocation WhatsApp : autant de convoqués que de simples, jamais de remplaçant
   var KP_NUM = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
+  // le temps de route estimé (vol d'oiseau à 55 km/h de moyenne + 5 min, arrondi aux 5 min) : un seul calcul (Pars dans 30 min, convocation)
+  function routeMin(km) { return km <= 3 ? 10 : Math.ceil((km / 55 * 60 + 5) / 5) * 5; }
+  // 4.176.1 (Yann, 16/12 : « le rdv 8 h 45 c'est pas bon si on se déplace… faut adapter ») : en déplacement, le RDV est au club pour partir
+  // ensemble : début − route − 15 min, arrondi au quart d'heure d'avant. Distance = lieux des deux fiches Ten'Up (S.tmInfo) ; sans eux, RDV sur place.
+  function kpRtLab(m) { return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "") : m + " min"; }
   function kpCv(c, r) {
     var K = kpOf(c), cv = (K && K.cv && K.cv[r.id]) || {}, m = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), deb = cv.deb || (m && m[1] + ":" + m[2] !== "00:00" ? m[1] + ":" + m[2] : "09:00");
     var t = deb.split(":"), mn = +t[0] * 60 + +t[1] - 15, rdv = cv.rdv || (String(Math.floor(mn / 60)).padStart(2, "0") + ":" + String(mn % 60).padStart(2, "0"));
-    return { deb: deb, rdv: rdv };
+    var o = kpOpp(c, r), I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, home = (T0[c.me.mine] || {}).lieu, away = (T0[o.id] || {}).lieu, km = !o.home ? tzKm(home, away) : null, rt = km != null ? routeMin(km) : null;
+    if (rt != null && !cv.rdv) { var m2 = Math.floor((+t[0] * 60 + +t[1] - rt - 15) / 15) * 15; rdv = String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0"); }
+    return { deb: deb, rdv: rdv, rt: rt, km: km, dep: !o.home && rt != null };
   }
-  // 4.176.1 (Yann, 16/12 : « plus joli, plus waoh, plus guerrier » et les noms complets « pour faire la différence entre les 3 Nico ») :
-  // la convocation WhatsApp. Mêmes infos qu'avant (rien d'inventé), le lieu en plus quand la fiche Ten'Up de l'équipe qui reçoit l'a donné.
+  // 4.176.1 (Yann, 16/12) : la convocation WhatsApp, sobre (« trop d'icônes… pas de message bateau ») : noms complets, adresse quand la fiche
+  // Ten'Up de l'équipe qui reçoit l'a donnée, RDV au club avec la route en déplacement, leurs joueurs déjà alignés.
   function kpMsg(c, r) {
     var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
-    var t = "⚔️ *" + tmNm(kpTeamNm(c)).toUpperCase() + (j ? " · JOURNÉE " + j : "") + "* ⚔️\n" +
-      (o.home ? "🏠 On reçoit *" + o.nm + "*" : "🚗 On part chez *" + o.nm + "*") + "\n" +
-      "📅 " + cap1(kpDay(r.d)) + "\n⏰ RDV *" + kpHm(cv.rdv) + "*" + (o.home ? " au club" : "") + " · début " + kpHm(cv.deb) + (adr ? "\n📍 " + adr : "") + "\n\n";
-    t += "*🎾 LES SIMPLES*\n" + X.slots.map(function (s, i) { return (KP_NUM[i] || i + 1 + ".") + " " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
-    if (X.D.length) t += "\n\n*🤝 LE" + (X.D.length > 1 ? "S DOUBLES" : " DOUBLE") + "*\n" + X.D.map(function (pr) { return "👥 " + kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
+    var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
+      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble (≈ " + kpRtLab(cv.rt) + " de route)" : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr : "") + "\n\n";
+    t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
+    if (X.D.length) t += "\n\n*Double" + (X.D.length > 1 ? "s" : "") + "*\n" + X.D.map(function (pr) { return kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
-    // 4.176.1 (Yann, 16/12) : leurs joueurs déjà alignés (feuilles Ten'Up de la saison) : nom, classement, nombre de rencontres ; les plus forts d'abord
+    // leurs joueurs déjà alignés (feuilles Ten'Up de la saison) : nom, classement, nombre de rencontres ; les plus forts d'abord
     var oP = Object.keys(X.oR.P).map(function (k) { return X.oR.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; });
-    t += "\n\n🎯 *EN FACE* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
-      (oP.length ? "\n_Leurs joueurs " + (X.oR.nR > 1 ? "sur leurs " + X.oR.nR + " rencontres" : "à leur 1re rencontre") + "_ :\n" + oP.slice(0, 8).map(function (q) { return "• " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois"); }).join("\n") + (oP.length > 8 ? "\n• et " + plural(oP.length - 8, "autre") : "")
+    t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
+      (oP.length ? "\nIls ont aligné " + (X.oR.nR > 1 ? "sur " + X.oR.nR + " rencontres" : "à leur 1re rencontre") + " :\n" + oP.slice(0, 8).map(function (q) { return "- " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + (X.oR.nR > 1 ? " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois") : ""); }).join("\n") + (oP.length > 8 ? "\n- et " + plural(oP.length - 8, "autre") : "")
         : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
-    return t + "\n\n💪 On y va pour gagner. Confirmez-moi votre présence 👇\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
+    return t + "\n\nConfirmez-moi votre présence.\n\nCe que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
   // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
@@ -5781,7 +5787,12 @@
     var o = kpOpp(c, r), j = kpJ(c, r), cv = kpCv(c, r), cid = c.id + "|" + r.id, txt = (UI.kpTxt || {})[cid] || kpMsg(c, r);
     var hh = function (k, cur) { var s = ""; for (var m = 7 * 60; m <= 22 * 60; m += 15) { var h = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); s += '<option value="' + h + '"' + (h === cur ? " selected" : "") + ">" + kpHm(h) + "</option>"; } return '<select data-kp="' + k + '" data-v="' + esc(cid) + '" aria-label="' + (k === "rdv" ? "Heure du rendez-vous" : "Heure de début") + '">' + s + "</select>"; };
     var rel = E.nextRelease(today()), relOk = dGap(E.iso(rel)) >= 0 && String(r.d).slice(0, 10) >= E.iso(rel);
-    var body = '<div class="kp-st">Rendez-vous</div><div class="kp-opt"><span class="on">' + (o.home ? "À domicile" : "En déplacement") + '</span><label class="kp-hr on">RDV ' + hh("rdv", cv.rdv) + '</label><label class="kp-hr">Début ' + hh("deb", cv.deb) + "</label></div>" +
+    // 4.176.1 (Yann, 16/12 : « j'avais même pas vu tes options en haut ») : les réglages en lignes de l'encart commun (tqRow), valeur à changer à droite avec ›
+    var body = '<div class="kp-st">Rendez-vous <small>touche pour changer</small></div><div class="tq-enc kp-rv">' +
+      tqRow(o.home ? "À domicile" : "En déplacement", '<span class="kp-rvv">' + esc(o.home ? "contre " + o.nm : "chez " + o.nm) + "</span>") +
+      tqRow(o.home ? "RDV au club" : cv.dep ? "RDV au club, départ" : "RDV sur place", '<label class="kp-rvs">' + hh("rdv", cv.rdv) + "<i>›</i></label>") +
+      (cv.dep ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
+      tqRow("Début des matchs", '<label class="kp-rvs">' + hh("deb", cv.deb) + "<i>›</i></label>") + "</div>" +
       '<div class="kp-st">Le message <small>tu peux le modifier</small></div><textarea class="kp-msg" data-kp="txt" data-v="' + esc(cid) + '" rows="' + Math.min(24, txt.split("\n").length + 1) + '" aria-label="Le message">' + esc(txt) + "</textarea>" +
       '<div class="kp-row2"><button class="kp-ask" data-a="kpCopy" data-v="' + esc(cid) + '">Copier</button><button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button></div>' +
       '<p class="kp-note">Adresse : Ten\'Up ne la donne pas toujours, ajoute-la dans le message si besoin.' + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
@@ -14085,7 +14096,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = tzPrefs(); if (!P.lat || !P.lng) return null;
     var km = tzKm(P, t), hm = /^(\d{1,2})[:h](\d{2})?/.exec(o.time), at = E.parseDate(o.d); if (km == null || !hm || !at) return null;
     at.setHours(+hm[1], +(hm[2] || 0), 0, 0);
-    var rt = km <= 3 ? 10 : Math.ceil((km / 55 * 60 + 5) / 5) * 5, dep = new Date(at.getTime() - (DEP_SUR_PLACE + rt) * 6e4);
+    var rt = routeMin(km), dep = new Date(at.getTime() - (DEP_SUR_PLACE + rt) * 6e4);
     dep.setMinutes(Math.floor(dep.getMinutes() / 5) * 5, 0, 0);
     var place = insCase(t.club || t.city || ""), q = t.addr || [t.club, t.city].filter(Boolean).map(insCase).join(", ");
     return { at: at, dep: dep, km: km, rt: rt, place: place, q: q, lat: t.lat, lng: t.lng };
