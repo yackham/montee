@@ -450,7 +450,6 @@
     defendre: svg('<path d="M3 19h18"/><path d="M12 19V9"/><path d="M5 19c1.5-6 4-9 7-10 3 1 5.5 4 7 10" stroke-dasharray="2 3"/><circle cx="18.5" cy="6" r="2.2"/>'),
     cordage: svg('<ellipse cx="12" cy="9" rx="6.5" ry="7.5"/><path d="M12 16.5V22"/><path d="M8 5.5v7M12 2v4.5M12 9.5v5M16 5.5v7M6 9h4.5M13.5 9H18"/>'),
     home: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
-    car: svg('<path d="M5 16V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4M5 12h14M4 16h16v2a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-9v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>'), // 4.176.0 : déplacement d'une équipe
     list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
     chart: svg('<path d="M3 20h18M5 16l4-5 4 3 6-8"/>'),
     racket: svg('<ellipse cx="14.5" cy="8.5" rx="5.5" ry="6.5" transform="rotate(45 14.5 8.5)"/><path d="M10.6 12.4 4 19M3 18l3 3M11.5 6.5l6 6M14 4.6l5.4 5.4"/>'),
@@ -4193,6 +4192,9 @@
       (me.cl ? '<span class="tl-vd tm-rk ' + tmRkC(me.cl, n) + '"><b>' + (me.cl === 1 ? TM_CUP : "") + me.cl + "<sup>" + (me.cl === 1 ? "er" : "e") + "</sup></b><small>sur " + n + "</small></span>" : "") + I.next + "</a>";
   }
   // 3.51.0 (Yann) : la place en couleur sémantique : 2 premiers vert, 2 derniers rouge, milieu bleu ; trophée quand on est 1er
+  // 4.176.0 (Yann, 16/12 : « à peine plus joli ») : maison et voiture en deux tons (forme pleine à 25 %, trait par-dessus), badges « À venir »
+  var TM_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.2 12 4.2l7.5 6V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" fill="currentColor" fill-opacity=".25"/><path d="M10 20.5v-4.3a2 2 0 0 1 4 0v4.3"/><path d="M2.8 11.6 12 4.2l9.2 7.4"/></svg>';
+  var TM_CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.2v-3.1c0-.5.3-.9.8-1.1l1.9-.7 2.2-3.4a2 2 0 0 1 1.7-.9h4.7a2 2 0 0 1 1.5.7l2.9 3.4 1.7.5c.5.2.8.6.8 1.1v3.5c0 .4-.3.8-.8.8h-1.3M7.9 17h7.5M4.1 17H3.8" fill="currentColor" fill-opacity=".25"/><path d="M7 11.6h12.2M11.8 7.2v4.4"/><circle cx="6" cy="17" r="1.9"/><circle cx="17.3" cy="17" r="1.9"/></svg>';
   var TM_CUP = '<svg class="tm-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v3M9 20h6M10 16h4"/></svg>';
   function tmRkC(cl, n) { return cl <= 2 ? "g" : n >= 4 && cl >= n - 1 ? "r" : "b"; }
   // 3.50.3 : l'onglet « Mes équipes » : ta saison par équipes (récap), en cours, terminés, les autres équipes du club
@@ -4798,7 +4800,7 @@
       return Object.keys(by).sort(function (a, b) { var x = by[a].d, y = by[b].d; return desc ? (x < y ? 1 : -1) : (x < y ? -1 : 1); }).map(function (k) { var g = by[k];
         // 4.176.0 (Yann, 16/12 : « on voit pas bien quand on se déplace de quand on reçoit ») : ta rencontre a son badge dans le titre de la journée, maison verte ou voiture bleue
         var mr = g.L.filter(function (r) { return r.a === me || r.b === me; })[0], hm = mr && (mr.dom || mr.a) === me, on = mr && tmNm(mr.a === me ? mr.bn : mr.an);
-        var bdg = mr ? '<span class="tm-where ' + (hm ? "h" : "a") + '" role="img" aria-label="' + esc(hm ? "À domicile, contre " + on : "Déplacement chez " + on) + '">' + (hm ? I.home : I.car) + "</span>" : "";
+        var bdg = mr ? '<span class="tm-where ' + (hm ? "h" : "a") + '" role="img" aria-label="' + esc(hm ? "À domicile, contre " + on : "Déplacement chez " + on) + '">' + (hm ? TM_HOME : TM_CAR) + "</span>" : "";
         return '<div class="card tm-j"><div class="tm-jh"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + bdg + "</div>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + (kx && g.L.indexOf(kx) >= 0 ? kpCompoCard(c, kx) : "") + "</div>"; }).join("");
     };
     // 4.176.0 (Yann, 16/12 : « c'est vraiment pas joli », puis « je veux juste le score et pouvoir aller voir le détail ») : les autres

@@ -10045,8 +10045,8 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .tm-jh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tm-jh .eyebrow { min-width: 0; }
 .tm-jh { padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 2px; } .tm-j .tm-jh + .tm-m { border-top: 0; } /* Yann (16/12) : l'en-tête de la journée bien séparé des rencontres */
-.tm-where { flex: none; display: inline-grid; place-items: center; width: 34px; height: 26px; border-radius: 999px; color: var(--tw); background: color-mix(in srgb, var(--tw) 16%, transparent); }
-.tm-where svg { width: 17px; height: 17px; }
+.tm-where { flex: none; display: inline-grid; place-items: center; width: 38px; height: 28px; border-radius: 999px; color: var(--tw); background: color-mix(in srgb, var(--tw) 16%, transparent); }
+.tm-where svg { width: 19px; height: 19px; }
 .tm-where.h { --tw: var(--gazon); } .tm-where.a { --tw: #2F6BD6; }
 /* le dépliant « Les autres rencontres… » : une ligne simple, sans le grand vide autour (le padding de la carte s'ajoutait à celui du bouton) */
 .card.tm-oth { padding: 0; }
