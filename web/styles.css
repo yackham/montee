@@ -125,7 +125,7 @@ button.row, a.row { border: none; background: none; width: 100%; text-align: lef
 .btn.danger { background: var(--terre-soft); color: var(--terre-dark); }
 .btn.small { min-height: 44px; font-size: 15px; border-radius: 22px; }
 .btn:disabled { opacity: .4; cursor: default; }
-.linkbtn { background: none; border: none; color: var(--gazon); font-weight: 500; font-size: 15px; min-height: 44px; cursor: pointer; align-self: center; }
+.linkbtn { background: none; border: none; color: var(--lk); font-weight: 500; font-size: 15px; min-height: 44px; cursor: pointer; align-self: center; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2556,7 +2556,7 @@ button.rr { border: 0; font: inherit; width: calc(100% + 2 * var(--s4)); cursor:
 b .g, .tr-r .g { color: var(--gazon); } b .w, .tr-r .w { color: var(--terre); }
 .tr-w { vertical-align: -1px; opacity: .8; }
 .sj2-h { display: flex; justify-content: space-between; align-items: center; } .sj2-h .lnk { font-weight: 700; font-size: 14px; text-decoration: none; color: var(--terre); }
-.tj2 .sj2-h .lnk { color: var(--gazon); }
+.tj2 .sj2-h .lnk { color: var(--lk); }
 .sj2, .tj2, .cp2, .lt2, .rl2, .pc2, .wf2 { position: relative; overflow: hidden; }
 /* 3.42.2 : halo avec parcimonie : seulement « Ton plan », et léger */
 .cp2::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 60% at 0% 0%, color-mix(in srgb, var(--acc2) 8%, transparent), transparent 60%); }
@@ -2646,7 +2646,7 @@ b .g, .tr-r .g { color: var(--gazon); } b .w, .tr-r .w { color: var(--terre); }
 
 /* 3.42.3 : annotations en lecture */
 .ann-sum .kv-r { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 0; font-size: 14.5px; } .ann-sum .kv-r span { color: var(--muted); } .ann-sum .kv-r b { text-align: right; }
-.ann-sum .lnk { padding: 0; min-height: 0; font-weight: 700; color: var(--gazon); }
+.ann-sum .lnk { padding: 0; min-height: 0; font-weight: 700; color: var(--lk); }
 .ann-note { border-top: 1px solid var(--line); padding-top: 10px; font-size: 14.5px; line-height: 1.45; }
 .ann-add { align-self: flex-start; padding: 6px 0 0; min-height: 0; color: var(--muted); font-weight: 700; }
 
@@ -4985,8 +4985,8 @@ button.h3h-r:active { opacity: .7; }
 @keyframes mvSide { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes mvBar { from { transform: scaleX(0); } to { transform: none; } }
 /* 3.59 (Yann, piste B) : le type du billet se lit au surtitre : picto devant, couleur selon le type (texte seulement, pas d'aplat) */
-.ft, .eu-sh { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); }
-:root[data-theme="nuit"] .ft, :root[data-theme="nuit"] .eu-sh { --ft-po: var(--balle); --ft-to: var(--n-info, #8FB2FF); --ft-eq: var(--n-eq, #F0A35E); --ft-so: var(--n-ok2, #6FC28F); --ft-li: var(--muted); }
+/* 4.177.0 : couleurs des types (--ft-*) définies une fois sur :root, voir le bloc 4.177.0 plus bas */
+
 .ft-m em { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .ft-ic { flex: none; display: inline-flex; }
 .ft-ic svg { width: 12px; height: 12px; }
@@ -5173,7 +5173,7 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .sj1-t { font-size: 15.5px; font-weight: 700; line-height: 1.2; }
 .sj1-ds { display: flex; align-items: center; gap: 5px; margin-top: 3px; }
 .sj1-ds .gcat-d { width: 9px; height: 9px; }
-.sj1-lnk { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--gazon); }
+.sj1-lnk { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 13px; font-weight: 700; color: var(--lk); }
 .sj1-lnk svg { width: 13px; height: 13px; }
 .sj1-go { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; background: var(--hl); color: var(--on-balle, #121212); display: grid; place-items: center; }
 .sj1-go svg { width: 20px; height: 20px; }
@@ -6937,8 +6937,8 @@ span.wk-r > svg { display: none; }
 .mb-n { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--acc-ink); color: var(--card); font-size: 12px; font-weight: 700; line-height: 20px; font-style: normal; text-align: center; }
 /* ---- 4.4 : Ace, pertinence et Montée+ ---- */
 /* les pictos et les couleurs des billets de « Ce qui arrive » (poule, tournoi, sortie, équipe, match libre) */
-.ace { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); }
-:root[data-theme="nuit"] .ace { --ft-po: var(--balle); --ft-to: var(--n-info, #8FB2FF); --ft-eq: var(--n-eq, #F0A35E); --ft-so: var(--n-ok2, #6FC28F); --ft-li: var(--muted); }
+
+
 .ace .aci-po { color: var(--ft-po); } .ace .aci-to { color: var(--ft-to); } .ace .aci-so { color: var(--ft-so); } .ace .aci-eq { color: var(--ft-eq); } .ace .aci-li { color: var(--ft-li); }
 .aci { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .aci svg { width: 16px; height: 16px; }
 .ace-tile { position: relative; } .ace-tile i svg { width: 22px; height: 22px; }
@@ -7085,9 +7085,9 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 /* 4.4.6 (Yann : contrastes) : couleurs lisibles selon le fond (texte ≥ 4,5:1) : forme de la synthèse et surtitres des billets
    foncés sur les thèmes clairs, éclaircis sur les cartes colorées des thèmes sombres */
 
-:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .ft { --ft-po: #4F5800; --ft-to: #24479A; --ft-eq: #864410; --ft-bd: #6E5008; }
+:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .ft { --ft-bd: #6E5008; }
 
-:root[data-skin]:not([data-skin="retro"]) .ft { --ft-po: #EEF59A; --ft-to: #C2D4FF; --ft-eq: #FFC796; --ft-so: #A9E8C0; --ft-bd: #F7DA8C; }
+:root[data-skin]:not([data-skin="retro"]) .ft { --ft-bd: #F7DA8C; }
 :root[data-skin]:not([data-skin="retro"]) .pdj-h i { color: var(--ink) !important; }
 
 /* 4.4.6 (Yann : « la frise en Lin on la voit pas et le bouton Agenda est pas ouf ») : trait et points de la frise bien visibles
@@ -8051,11 +8051,11 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ace-new svg { width: 20px; height: 20px; }
 
 /* 4.41 (Yann, maquettes validées le 28/11) : Ce qui arrive (3 prochains) et Ta saison partagent la même ligne de rendez-vous (evRowHtml) */
-.evr { --ft-po: #6E7A00; --ft-to: #2F5BB7; --ft-eq: #B5651D; --ft-so: var(--gazon); --ft-li: var(--muted); --c: var(--ft-li); }
-:root[data-theme="nuit"] .evr { --ft-po: var(--balle); --ft-to: var(--n-info, #8FB2FF); --ft-eq: var(--n-eq, #F0A35E); --ft-so: var(--n-ok2, #6FC28F); --ft-li: var(--muted); }
-:is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"], :root[data-skin="retro"]) .evr { --ft-po: #4F5800; --ft-to: #24479A; --ft-eq: #864410; }
+.evr { --c: var(--ft-li); }
 
-:root[data-skin]:not([data-skin="retro"]) .evr { --ft-po: #EEF59A; --ft-to: #C2D4FF; --ft-eq: #FFC796; --ft-so: #A9E8C0; }
+
+
+
 .evr-po { --c: var(--ft-po); } .evr-to { --c: var(--ft-to); } .evr-eq { --c: var(--ft-eq); } .evr-so { --c: var(--ft-so); }
 .evr-et { display: flex; align-items: center; gap: 5px; min-width: 0; margin-bottom: 1px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--c); white-space: nowrap; }
 .evr-et > span { overflow: hidden; text-overflow: ellipsis; }
@@ -8815,7 +8815,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .tz-pv.on { background: transparent; color: var(--muted); padding-right: 2px; }
 .tz-pvn { margin: 8px 6px 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .tz-pvn b { color: var(--ink); }
-.linkbtn.tz-pvl { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 800; color: var(--gazon); }
+.linkbtn.tz-pvl { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 800; color: var(--lk); }
 /* ================= 4.98.0 (Yann, 4/12) : finitions façon Bevel, validées sur maquette =================
    Aucun bloc ne bouge : contours restants retirés, grands chiffres tous au même gras, une seule étiquette en capitales par encart. */
 /* Le score de la fiche du match : rendu de la feuille « Ton résultat » (fond doux + trait au milieu), plus de contour */
@@ -10085,6 +10085,25 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .tm-role { margin: 6px 0 2px; font-size: 13px; padding: 4px 10px; }
 .kp-soon .kp-rl { flex-wrap: wrap; }
 html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus fort que le bloc des principaux */  color: var(--ink) !important; background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
+/* 4.177.0 (Yann, 16/12) : un seul système de couleurs pour les types (agenda, Ce qui arrive, Ace) : une teinte fixe par type
+   (tournoi bleu, poule violet, match jaune balle, ton équipe orange, équipe que tu gères framboise, équipe suivie grise, sortie verte),
+   clarté et saturation réglées par thème, tirées de 12 % vers l'accent du thème pour rester dans son ambiance */
+:root { --ag-L: .50; --ag-C: .15; --ag-Lj: .55; --ag-Cj: .13; --ag-mx: 12%;
+  --ft-to: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 258) calc(100% - var(--ag-mx)), var(--act));
+  --ft-po: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 305) calc(100% - var(--ag-mx)), var(--act));
+  --ft-li: color-mix(in oklab, oklch(var(--ag-Lj) var(--ag-Cj) 110) calc(100% - var(--ag-mx)), var(--act));
+  --ft-eq: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .02) 50) calc(100% - var(--ag-mx)), var(--act));
+  --ft-gr: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 5) calc(100% - var(--ag-mx)), var(--act));
+  --ft-so: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 150) calc(100% - var(--ag-mx)), var(--act));
+  --ft-su: var(--muted); }
+:root[data-theme="nuit"] { --ag-L: .82; --ag-C: .12; --ag-Lj: .90; --ag-Cj: .17; }
+:root[data-skin="dur"], :root[data-skin="indoor"], :root[data-skin="crep"], :root[data-skin="nocturne"] { --ag-L: .86; --ag-C: .10; }
+:root[data-skin="moquette"], :root[data-skin="terre"], :root[data-skin="vert"] { --ag-L: .87; --ag-C: .10; }
+.ft-gr .ft-m em { color: var(--ft-gr); } .ft-su .ft-m em { color: var(--ft-su); }
+.evr-gr { --c: var(--ft-gr); } .evr-su { --c: var(--ft-su); } .evr-li { --c: var(--ft-li); }
+/* 4.177.0 (Yann) : les liens (Réglages · À propos, « Tout voir »…) prennent l'accent du thème partout, comme les boutons principaux */
+:root { --lk: var(--act); }
+:root[data-theme="nuit"] { --lk: color-mix(in srgb, var(--act) 78%, #fff); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
