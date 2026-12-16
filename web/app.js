@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.176.0",
+    VERSION: "4.176.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4971,8 +4971,11 @@
   function kpRkTag(p) { var r = kpRk(p); return '<b class="rk-tag">' + esc(r || "?") + "</b>"; }
   // « Thomas M. » ; toi = « Toi » à l'écran, ton nom dans les messages au groupe
   function kpShort(n) { var w = nameCase(n).split(/\s+/).filter(Boolean); return w.length < 2 ? w.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1).toLowerCase(); }).join(" ") : w[0] + " " + w[1].charAt(0).toUpperCase() + "."; }
-  function kpNm(p) { return kpMe(p) ? "Toi" : kpShort(p.n) || "Joueur"; }
-  function kpNmMsg(p) { return kpMe(p) ? kpShort(S.profile.name || p.n) || "Moi" : kpShort(p.n) || "Joueur"; }
+  // 4.176.1 (Yann, 16/12 : « pk tu mets pas les noms complets ? ») : le nom complet partout où la ligne a la place (compo, effectif, Ace, règles) ;
+  // « Prénom N. » (kpNmS) seulement dans les grilles serrées (dispos, votes) et les messages WhatsApp (kpNmMsg)
+  function kpNm(p) { return kpMe(p) ? "Toi" : nameCase(String(p.n || "").trim()) || "Joueur"; }
+  function kpNmS(p) { return kpMe(p) ? "Toi" : kpShort(p.n) || "Joueur"; }
+  function kpNmMsg(p) { return kpMe(p) ? nameCase(String(S.profile.name || p.n || "").trim()) || "Moi" : kpNm(p); } // 4.176.1 : nom complet dans les messages
   function kpPre(p) { return kpMe(p) ? "toi" : (nameCase(p.n).split(/\s+/)[0] || kpNm(p)); }
   // 4.16.6 (Yann) : une colonne Simple (carrés) et une colonne Double (ronds), comme la légende de « Ta saison »
   function kpRes(rs, k) { rs = rs || []; var lab = function (x) { return x === "v" ? "gagné" : x === "d" ? "perdu" : "sans résultat"; };
@@ -5399,10 +5402,10 @@
     var c = tmFind(id); if (!c || !c.me) return null;
     var P = kpPl(c), U = kpUp(c), f = kpFmt(c);
     if (!U.length) return { title: "Les dispos", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
-    var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNm(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
+    var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNmS(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
     var tot = U.map(function (r) { var a = kpAv(c, r.id); return P.filter(function (p) { return a[p.id] === 1; }).length; });
     var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
-      P.map(function (p) { return '<span class="n"><b>' + esc(kpNm(p)) + "</b><small>" + esc(kpRk(p) || "?") + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
+      P.map(function (p) { return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
       '<span class="n"><small>Dispos</small></span>' + tot.map(function (t) { return '<span class="t ' + (f.need && t < f.need ? "ko" : f.need && t > f.need ? "ok" : "") + '">' + t + "</span>"; }).join("") + "</div></div>";
     var short = U.map(function (r, i) { return { r: r, k: f.need - tot[i] }; }).filter(function (o) { return f.need && o.k > 0 && P.length >= f.need; }).slice(0, 2).map(function (o) { var j = kpJ(c, o.r); return (j ? "J" + j : cap1(kpDay(o.r.d))) + " : " + plural(o.k, "joueur manque", "joueurs manquent") + " pour l'instant."; }).join(" ");
     return { title: "Les dispos", sub: [plural(P.length, "joueur"), plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "),
@@ -5487,7 +5490,7 @@
     var rowsP = P.filter(function (p) { return R.out[String(p.id)]; }).concat(P.filter(function (p) { return !R.out[String(p.id)]; }));
     var cell = function (v) { return '<span class="kp-c" aria-hidden="true"><i class="' + (v === 1 ? "y" : v === 0 ? "n" : "") + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></span>"; };
     var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
-      rowsP.map(function (p) { var o = R.out[String(p.id)], sub = !o ? "pas voté" : kpNk(o.wa) && kpNk(o.wa) !== kpNk(kpNm(p)) && !kpMe(p) ? "« " + o.wa + " » sur WhatsApp" : kpRk(p) || ""; return '<span class="n"><b>' + esc(kpNm(p)) + "</b><small>" + esc(sub) + "</small></span>" + U.map(function (r) { return cell(o ? o.v[r.id] : null); }).join(""); }).join("") + "</div></div>";
+      rowsP.map(function (p) { var o = R.out[String(p.id)], sub = !o ? "pas voté" : kpNk(o.wa) && kpNk(o.wa) !== kpNk(kpNmS(p)) && !kpMe(p) ? "« " + o.wa + " » sur WhatsApp" : kpRk(p) || ""; return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(sub) + "</small></span>" + U.map(function (r) { return cell(o ? o.v[r.id] : null); }).join(""); }).join("") + "</div></div>";
     var opts = '<option value="">À qui est ce nom ?</option>' + P.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(kpNm(p)) + "</option>"; }).join("") + '<option value="x">Personne de l\'équipe</option>';
     var unk = R.unk.length ? '<div class="kp-st">Noms à reconnaître <small>une seule fois</small></div><div class="kp-blk">' + R.unk.map(function (u) { return '<div class="kp-wa"><b>' + esc(u.nm) + '</b><select data-kp="wa" data-v="' + esc(c.id) + '" data-w="' + esc(u.key) + '" aria-label="' + esc("À qui est « " + u.nm + " » ?") + '">' + opts + "</select></div>"; }).join("") + "</div>" : "";
     var none = !nIn && !R.unk.length;
@@ -5582,7 +5585,7 @@
       enc('<i class="kp-sh d" aria-hidden="true"></i>En double', M.d.length ? bil(M.d) : "", dRows || none((me ? "Tu n'as" : "Il n'a") + " pas encore joué de double dans ce championnat.")) +
       enc(me ? "Tes dispos" : "Ses dispos", U.length ? U.filter(function (r) { return av(r) === 1; }).length + " sur " + U.length : "", dz) + fm +
       (real ? '<button class="kp-more kp-jlk" data-a="kpOpen" data-v="' + esc(p.id) + '"><span>Sa fiche et votre face-à-face</span><span aria-hidden="true">›</span></button>' : "");
-    return { title: me ? "Toi" : kpShort(p.n) || "Joueur", sub: (me ? "Ton" : "Son") + " championnat avec " + tmNm(kpTeamNm(c)), body: body };
+    return { title: me ? "Toi" : kpNm(p), sub: (me ? "Ton" : "Son") + " championnat avec " + tmNm(kpTeamNm(c)), body: body };
   }
 
   // ——— La compo proposée par Ace (modifiable)
@@ -5735,20 +5738,34 @@
 
   // ——— e5 · La convocation WhatsApp : autant de convoqués que de simples, jamais de remplaçant
   var KP_NUM = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
+  // le temps de route estimé (vol d'oiseau à 55 km/h de moyenne + 5 min, arrondi aux 5 min) : un seul calcul (Pars dans 30 min, convocation)
+  function routeMin(km) { return km <= 3 ? 10 : Math.ceil((km / 55 * 60 + 5) / 5) * 5; }
+  // 4.176.1 (Yann, 16/12 : « le rdv 8 h 45 c'est pas bon si on se déplace… faut adapter ») : en déplacement, le RDV est au club pour partir
+  // ensemble : début − route − 15 min, arrondi au quart d'heure d'avant. Distance = lieux des deux fiches Ten'Up (S.tmInfo) ; sans eux, RDV sur place.
+  function kpRtLab(m) { return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "") : m + " min"; }
   function kpCv(c, r) {
     var K = kpOf(c), cv = (K && K.cv && K.cv[r.id]) || {}, m = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), deb = cv.deb || (m && m[1] + ":" + m[2] !== "00:00" ? m[1] + ":" + m[2] : "09:00");
     var t = deb.split(":"), mn = +t[0] * 60 + +t[1] - 15, rdv = cv.rdv || (String(Math.floor(mn / 60)).padStart(2, "0") + ":" + String(mn % 60).padStart(2, "0"));
-    return { deb: deb, rdv: rdv };
+    var o = kpOpp(c, r), I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, home = (T0[c.me.mine] || {}).lieu, away = (T0[o.id] || {}).lieu, km = !o.home ? tzKm(home, away) : null, rt = km != null ? routeMin(km) : null;
+    if (rt != null && !cv.rdv) { var m2 = Math.floor((+t[0] * 60 + +t[1] - rt - 15) / 15) * 15; rdv = String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0"); }
+    return { deb: deb, rdv: rdv, rt: rt, km: km, dep: !o.home && rt != null };
   }
+  // 4.176.1 (Yann, 16/12) : la convocation WhatsApp, sobre (« trop d'icônes… pas de message bateau ») : noms complets, adresse quand la fiche
+  // Ten'Up de l'équipe qui reçoit l'a donnée, RDV au club avec la route en déplacement, leurs joueurs déjà alignés.
   function kpMsg(c, r) {
-    var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), d = E.parseDate(X.day), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
-    var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · RDV " + kpHm(cv.rdv) + (o.home ? " au club" : "") + ", début " + kpHm(cv.deb) + "\n" + (o.home ? "À domicile" : "En déplacement chez " + o.nm) + "\n\n";
-    t += "*🎾 SIMPLES*\n" + X.slots.map(function (s, i) { return (KP_NUM[i] || i + 1 + ".") + " " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
-    if (X.D.length) t += "\n\n*🎾🎾 DOUBLE" + (X.D.length > 1 ? "S" : "") + "*\n" + X.D.map(function (pr) { return "👥 " + kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
+    var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
+    var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
+    var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
+      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble (≈ " + kpRtLab(cv.rt) + " de route)" : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
+    t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
+    if (X.D.length) t += "\n\n*Double" + (X.D.length > 1 ? "s" : "") + "*\n" + X.D.map(function (pr) { return kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
-    var n = (c.teams || []).length;
-    t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." + (al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
-    return t + "\n\nConfirmez-moi votre présence.\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
+    // leurs joueurs déjà alignés (feuilles Ten'Up de la saison) : nom, classement, nombre de rencontres ; les plus forts d'abord
+    var oP = Object.keys(X.oR.P).map(function (k) { return X.oR.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; });
+    t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
+      (oP.length ? "\nIls ont aligné " + (X.oR.nR > 1 ? "sur " + X.oR.nR + " rencontres" : "à leur 1re rencontre") + " :\n" + oP.slice(0, 8).map(function (q) { return "- " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + (X.oR.nR > 1 ? " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois") : ""); }).join("\n") + (oP.length > 8 ? "\n- et " + plural(oP.length - 8, "autre") : "")
+        : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
+    return t + "\n\nConfirmez-moi votre présence.\n\nCe que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
   // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
@@ -5770,7 +5787,12 @@
     var o = kpOpp(c, r), j = kpJ(c, r), cv = kpCv(c, r), cid = c.id + "|" + r.id, txt = (UI.kpTxt || {})[cid] || kpMsg(c, r);
     var hh = function (k, cur) { var s = ""; for (var m = 7 * 60; m <= 22 * 60; m += 15) { var h = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); s += '<option value="' + h + '"' + (h === cur ? " selected" : "") + ">" + kpHm(h) + "</option>"; } return '<select data-kp="' + k + '" data-v="' + esc(cid) + '" aria-label="' + (k === "rdv" ? "Heure du rendez-vous" : "Heure de début") + '">' + s + "</select>"; };
     var rel = E.nextRelease(today()), relOk = dGap(E.iso(rel)) >= 0 && String(r.d).slice(0, 10) >= E.iso(rel);
-    var body = '<div class="kp-st">Rendez-vous</div><div class="kp-opt"><span class="on">' + (o.home ? "À domicile" : "En déplacement") + '</span><label class="kp-hr on">RDV ' + hh("rdv", cv.rdv) + '</label><label class="kp-hr">Début ' + hh("deb", cv.deb) + "</label></div>" +
+    // 4.176.1 (Yann, 16/12 : « j'avais même pas vu tes options en haut ») : les réglages en lignes de l'encart commun (tqRow), valeur à changer à droite avec ›
+    var body = '<div class="kp-st">Rendez-vous <small>touche pour changer</small></div><div class="tq-enc kp-rv">' +
+      tqRow(o.home ? "À domicile" : "En déplacement", '<span class="kp-rvv">' + esc(o.home ? "contre " + o.nm : "chez " + o.nm) + "</span>") +
+      tqRow(o.home ? "RDV au club" : cv.dep ? "RDV au club, départ" : "RDV sur place", '<label class="kp-rvs">' + hh("rdv", cv.rdv) + "<i>›</i></label>") +
+      (cv.dep ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
+      tqRow("Début des matchs", '<label class="kp-rvs">' + hh("deb", cv.deb) + "<i>›</i></label>") + "</div>" +
       '<div class="kp-st">Le message <small>tu peux le modifier</small></div><textarea class="kp-msg" data-kp="txt" data-v="' + esc(cid) + '" rows="' + Math.min(24, txt.split("\n").length + 1) + '" aria-label="Le message">' + esc(txt) + "</textarea>" +
       '<div class="kp-row2"><button class="kp-ask" data-a="kpCopy" data-v="' + esc(cid) + '">Copier</button><button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button></div>' +
       '<p class="kp-note">Adresse : Ten\'Up ne la donne pas toujours, ajoute-la dans le message si besoin.' + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
@@ -14074,7 +14096,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = tzPrefs(); if (!P.lat || !P.lng) return null;
     var km = tzKm(P, t), hm = /^(\d{1,2})[:h](\d{2})?/.exec(o.time), at = E.parseDate(o.d); if (km == null || !hm || !at) return null;
     at.setHours(+hm[1], +(hm[2] || 0), 0, 0);
-    var rt = km <= 3 ? 10 : Math.ceil((km / 55 * 60 + 5) / 5) * 5, dep = new Date(at.getTime() - (DEP_SUR_PLACE + rt) * 6e4);
+    var rt = routeMin(km), dep = new Date(at.getTime() - (DEP_SUR_PLACE + rt) * 6e4);
     dep.setMinutes(Math.floor(dep.getMinutes() / 5) * 5, 0, 0);
     var place = insCase(t.club || t.city || ""), q = t.addr || [t.club, t.city].filter(Boolean).map(insCase).join(", ");
     return { at: at, dep: dep, km: km, rt: rt, place: place, q: q, lat: t.lat, lng: t.lng };

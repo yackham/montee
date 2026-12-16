@@ -10070,6 +10070,11 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-rb.on { color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
 .kp-role { margin: 6px 0 12px; }
 .tm-plays { display: inline-block; margin: 0 6px 2px 0; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: var(--act, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
+/* 4.176.1 : Ta convocation, réglages du rendez-vous en lignes de l'encart commun, valeur à droite (sélecteur natif sans fond, chevron) */
+.kp-rv .kp-rvv { color: var(--muted); font-size: 15px; text-align: right; }
+.kp-rvs { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--act, var(--gazon)); }
+.kp-rvs select { border: 0; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 800; padding: 0; width: auto; -webkit-appearance: none; appearance: none; text-align: right; }
+.kp-rvs i { font-style: normal; color: var(--muted); }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
