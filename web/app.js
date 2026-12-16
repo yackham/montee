@@ -460,6 +460,7 @@
     phone: svg('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
     book: svg('<path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 8h6M8 12h6"/>'),
     share: svg('<path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"/>'),
+    copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
     mail: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/>'),
     info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
     edit: svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
@@ -4976,7 +4977,7 @@
   // « Prénom N. » (kpNmS) seulement dans les grilles serrées (dispos, votes) et les messages WhatsApp (kpNmMsg)
   function kpNm(p) { return kpMe(p) ? "Toi" : nameCase(String(p.n || "").trim()) || "Joueur"; }
   function kpNmS(p) { return kpMe(p) ? "Toi" : kpShort(p.n) || "Joueur"; }
-  function kpNmMsg(p) { return kpMe(p) ? nameCase(String(S.profile.name || p.n || "").trim()) || "Moi" : kpNm(p); } // 4.176.1 : nom complet dans les messages
+  function kpNmMsg(p) { return kpMe(p) ? nameCase(String(p.n || S.profile.name || "").trim()) || "Moi" : kpNm(p); } // 4.176.2 (Yann) : ton nom écrit comme celui des autres // 4.176.1 : nom complet dans les messages
   function kpPre(p) { return kpMe(p) ? "toi" : (nameCase(p.n).split(/\s+/)[0] || kpNm(p)); }
   // 4.16.6 (Yann) : une colonne Simple (carrés) et une colonne Double (ronds), comme la légende de « Ta saison »
   function kpRes(rs, k) { rs = rs || []; var lab = function (x) { return x === "v" ? "gagné" : x === "d" ? "perdu" : "sans résultat"; };
@@ -5748,8 +5749,9 @@
     var K = kpOf(c), cv = (K && K.cv && K.cv[r.id]) || {}, m = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), deb = cv.deb || (m && m[1] + ":" + m[2] !== "00:00" ? m[1] + ":" + m[2] : "09:00");
     var t = deb.split(":"), mn = +t[0] * 60 + +t[1] - 15, rdv = cv.rdv || (String(Math.floor(mn / 60)).padStart(2, "0") + ":" + String(mn % 60).padStart(2, "0"));
     var o = kpOpp(c, r), I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, home = (T0[c.me.mine] || {}).lieu, away = (T0[o.id] || {}).lieu, km = !o.home ? tzKm(home, away) : null, rt = km != null ? routeMin(km) : null;
-    if (rt != null && !cv.rdv) { var m2 = Math.floor((+t[0] * 60 + +t[1] - rt - 15) / 15) * 15; rdv = String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0"); }
-    return { deb: deb, rdv: rdv, rt: rt, km: km, dep: !o.home && rt != null };
+    // 4.176.2 (Yann : « on part en déplacement là ») : en déplacement, toujours RDV au club ; sans la route lue sur Ten'Up, départ 1 h avant (à régler)
+    if (!o.home && !cv.rdv) { var m2 = Math.floor((+t[0] * 60 + +t[1] - (rt != null ? rt + 15 : 60)) / 15) * 15; rdv = String(Math.floor(m2 / 60)).padStart(2, "0") + ":" + String(m2 % 60).padStart(2, "0"); }
+    return { deb: deb, rdv: rdv, rt: rt, km: km, dep: !o.home };
   }
   // 4.176.1 (Yann, 16/12) : la convocation WhatsApp, sobre (« trop d'icônes… pas de message bateau ») : noms complets, adresse quand la fiche
   // Ten'Up de l'équipe qui reçoit l'a donnée, RDV au club avec la route en déplacement, leurs joueurs déjà alignés.
@@ -5757,7 +5759,7 @@
     var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
     var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
-      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble (≈ " + kpRtLab(cv.rt) + " de route)" : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
+      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble" + (cv.rt != null ? " (≈ " + kpRtLab(cv.rt) + " de route)" : "") : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
     t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
     if (X.D.length) t += "\n\n*Double" + (X.D.length > 1 ? "s" : "") + "*\n" + X.D.map(function (pr) { return kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
@@ -5785,6 +5787,7 @@
   function kpConvSheet(v) {
     var x = String(v || "").split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
     if (!c || !r) return null;
+    tmInfoLoad(c); // 4.176.2 (Yann) : l'adresse et la route viennent des fiches Ten'Up, lues dès l'ouverture
     var o = kpOpp(c, r), j = kpJ(c, r), cv = kpCv(c, r), cid = c.id + "|" + r.id, txt = (UI.kpTxt || {})[cid] || kpMsg(c, r);
     var hh = function (k, cur) { var s = ""; for (var m = 7 * 60; m <= 22 * 60; m += 15) { var h = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); s += '<option value="' + h + '"' + (h === cur ? " selected" : "") + ">" + kpHm(h) + "</option>"; } return '<select data-kp="' + k + '" data-v="' + esc(cid) + '" aria-label="' + (k === "rdv" ? "Heure du rendez-vous" : "Heure de début") + '">' + s + "</select>"; };
     var rel = E.nextRelease(today()), relOk = dGap(E.iso(rel)) >= 0 && String(r.d).slice(0, 10) >= E.iso(rel);
@@ -5792,11 +5795,12 @@
     var body = '<div class="kp-st">Rendez-vous <small>touche pour changer</small></div><div class="tq-enc kp-rv">' +
       tqRow(o.home ? "À domicile" : "En déplacement", '<span class="kp-rvv">' + esc(o.home ? "contre " + o.nm : "chez " + o.nm) + "</span>") +
       tqRow(o.home ? "RDV au club" : cv.dep ? "RDV au club, départ" : "RDV sur place", '<label class="kp-rvs">' + hh("rdv", cv.rdv) + "<i>›</i></label>") +
-      (cv.dep ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
+      (cv.rt != null ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
       tqRow("Début des matchs", '<label class="kp-rvs">' + hh("deb", cv.deb) + "<i>›</i></label>") + "</div>" +
       '<div class="kp-st">Le message <small>tu peux le modifier</small></div><textarea class="kp-msg" data-kp="txt" data-v="' + esc(cid) + '" rows="' + Math.min(24, txt.split("\n").length + 1) + '" aria-label="Le message">' + esc(txt) + "</textarea>" +
-      '<div class="kp-row2"><button class="kp-ask" data-a="kpCopy" data-v="' + esc(cid) + '">Copier</button><button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button></div>' +
-      '<p class="kp-note">Adresse : Ten\'Up ne la donne pas toujours, ajoute-la dans le message si besoin.' + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
+      '<button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button>' +
+      '<button class="linkbtn lk-ic kp-cp" data-a="kpCopy" data-v="' + esc(cid) + '">' + I.copy + "Copier le texte</button>" +
+      '<p class="kp-note">' + (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]] ? "Montée lit l'adresse sur Ten'Up…" : txt.indexOf("Itinéraire : ") >= 0 ? "" : "Adresse : Ten'Up ne la donne pas toujours, ajoute-la dans le message si besoin.") + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
     return { title: "Ta convocation", sub: [j ? "Journée " + j : "", kpDay(r.d), (o.home ? "contre " : "chez ") + o.nm].filter(Boolean).join(" · "), body: body };
   }
   function kpSend(cid, wa) {
@@ -29781,7 +29785,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); },
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; }, // 4.176.2 (Yann) : une feuille s'ouvre en haut, même ouverte depuis une autre
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
