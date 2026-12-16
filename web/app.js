@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.170.0",
+    VERSION: "4.172.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -126,7 +126,7 @@
   // Pas de bascule de compte Ten'Up, aucun mot de passe : rien n'est écrit sur Ten'Up depuis son profil.
   var KID_PFX = "montee.kid.", KID_FREE = 1, KID_MAX = 4;
   var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
-    demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
+    demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, bkAutoSig: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
   var SP = S, SK = null; // SP : ton profil ; SK : le profil de l'enfant affiché (null = le tien)
   function kidBlank(k) { var b = blank(); b.onboarded = true; b.kid = { id: k.id }; b.profile.name = k.prenom || ""; b.profile.rank = k.rank || ""; b.profile.sex = k.sexe === "F" ? "F" : "H"; b.scoreV2 = 1; b.surfV2 = 1; b.teV1 = 1; b.amicalV1 = 1; b.arrSeen = 1; b.tuMet = 1; return b; }
   function kidOf(id) { return (SP.kids || []).filter(function (k) { return String(k.id) === String(id); })[0] || null; }
@@ -1252,13 +1252,14 @@
     els.forEach(function (el) {
       var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
       var m = /^([+\-−]?)(\d{1,4})(\D.*)?$/.exec(tn.nodeValue); if (!m || +m[2] < 2) return;
-      list.push({ tn: tn, pre: m[1], n: +m[2], post: m[3] || "", txt: tn.nodeValue }); tn.nodeValue = m[1] + "0" + (m[3] || "");
+      var lab = el.hasAttribute("aria-label") ? null : el.textContent; if (lab) el.setAttribute("aria-label", lab); // 4.172 (audit C7) : VoiceOver lit la vraie valeur pendant l'animation
+      list.push({ el: el, lab: lab, tn: tn, pre: m[1], n: +m[2], post: m[3] || "", txt: tn.nodeValue }); tn.nodeValue = m[1] + "0" + (m[3] || "");
     });
     if (!list.length) return;
     var t0 = 0, D = 600;
     var step = function (t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
       list.forEach(function (x) { if (!x.tn.parentNode) return; x.tn.nodeValue = k >= 1 ? x.txt : x.pre + Math.round(x.n * e) + x.post; });
-      if (k < 1) requestAnimationFrame(step); };
+      if (k < 1) requestAnimationFrame(step); else list.forEach(function (x) { if (x.lab) x.el.removeAttribute("aria-label"); }); };
     requestAnimationFrame(step);
   }
   // 3.71 : les métriques s'animent (maquette validée le 22/11/2026 : accueil « ce qui a bougé », Courbes « à l'apparition »)
@@ -18134,7 +18135,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     S.capOk = M; save();
     if (first || !news.length) return;
     toast((news[0].cap ? "" : "Consigne d'Ace remplie : ") + news[0].t.replace(/\.$/, "") + ".");
-    if (NATIVE && LN && S.notif && np("coach")) try { LN.schedule({ notifications: news.slice(0, 2).map(function (o, i) { return { id: 1700 + i, title: o.cap ? "Ton cap est atteint" : "Consigne d'Ace remplie ✓", body: o.cap ? o.t : o.t + " La suivante t'attend chez Ace.", extra: { url: "montee://open/coach" } }; }) }).catch(function () {}); } catch (e) {}
+    if (NATIVE && LN && S.notif && np("coach")) try { LN.schedule({ notifications: news.slice(0, 1).map(function (o, i) { return { id: 1700 + i, title: o.cap ? "Ton cap est atteint" : "Consigne d'Ace remplie ✓", body: (o.cap ? o.t : o.t + " La suivante t'attend chez Ace.") + (news.length > 1 ? " Et aussi : " + news[1].t.replace(/[\s.!]+$/, "") + "." : ""), extra: { url: "montee://open/coach" } }; }) }) /* 4.172 (audit C9) : une seule notif d'Ace à la fois, la 2e en « Et aussi » comme la file du jour */.catch(function () {}); } catch (e) {}
   }
   function capOrdersHtml(list, inner) {
     if (!list.length) return "";
@@ -24218,14 +24219,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var solid = pts.slice(Math.max(0, lp + 1), h.length - 1).join(" "), dash = pts.slice(h.length - 2).join(" ");
     var ny = y(h[0].norme).toFixed(1);
     var dots = h.map(function (p, i) { return i === sel ? "" : '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.total).toFixed(1) + '" r="3.2" style="fill:var(--card);stroke:' + (p.partial ? "var(--muted)" : "var(--gazon)") + '" stroke-width="1.8"' + (p.partial ? ' opacity=".6"' : "") + "/>"; }).join("");
-    var hits = h.map(function (p, i) { return '<rect class="hit" data-a="bilanSel" data-v="' + i + '" x="' + (x(i) - 13).toFixed(1) + '" y="0" width="26" height="' + H + '" fill="transparent"/>'; }).join("");
+    var hits = h.map(function (p, i) { return '<rect class="hit" role="button" aria-label="' + (p.projected ? "Prochaine sortie, " : "Sortie du ") + esc(fdate(p.date)) + " : " + p.total + ' points" data-a="bilanSel" data-v="' + i + '" x="' + (x(i) - 13).toFixed(1) + '" y="0" width="26" height="' + H + '" fill="transparent"/>'; }).join("");
     var sx = x(sel), sy = y(sp.total), bx = Math.max(24, Math.min(W - 24, sx));
     var bubble = '<line x1="' + sx.toFixed(1) + '" x2="' + sx.toFixed(1) + '" y1="' + (sy + 6).toFixed(1) + '" y2="' + (H - 8) + '" style="stroke:var(--ink)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>' +
       '<rect x="' + (bx - 22).toFixed(1) + '" y="' + (sy - 30).toFixed(1) + '" width="44" height="20" rx="10" style="fill:var(--panel)"/><text x="' + bx.toFixed(1) + '" y="' + (sy - 16).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--hl)">' + sp.total + "</text>" +
       '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="6.5" style="fill:var(--balle);stroke:var(--ink)" stroke-width="2.2"/>';
     var lbl = h.map(function (p, i) { return '<span class="' + (i === sel ? "on" : "") + '">' + (i % 2 === 0 || i === h.length - 1 || i === sel ? (p.projected ? "→" : MOIS[p.date.getMonth()].replace(".", "")) : "") + "</span>"; }).join("");
     var when = sp.projected ? "Prochaine sortie · " + fdate(sp.date) : "Sortie du " + fdate(sp.date);
-    return '<svg viewBox="0 0 ' + W + " " + H + '" class="tapchart" role="img" aria-label="Bilan de ' + h[0].total + " à " + h[h.length - 1].total + " points sur 12 mois, norme " + h[0].norme + '">' +
+    return '<svg viewBox="0 0 ' + W + " " + H + '" class="tapchart" role="group" aria-label="Bilan de ' + h[0].total + " à " + h[h.length - 1].total + " points sur 12 mois, norme " + h[0].norme + '">' +
       '<line x1="0" x2="' + W + '" y1="' + (H - 8) + '" y2="' + (H - 8) + '" style="stroke:var(--line)"/>' +
       '<line x1="0" x2="' + W + '" y1="' + ny + '" y2="' + ny + '" style="stroke:var(--ink)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
       (grey ? '<polyline points="' + grey + '" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".7"/>' : "") +
@@ -27292,7 +27293,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (UI.bgAt && Date.now() - UI.bgAt > 3 * 60000 && route() === "tournoi" && epToi()) render(); UI.bgAt = 0;
     if (SK) { kidAuto(); return; } // 4.15
     if (!NATIVE) return;
-    setTimeout(function () { bkSnap(false).then(function (ok) { if (ok && route() === "donnees") render(); }); }, 6000); // 3.76.0 : copie de la semaine
+    setTimeout(function () { bkSnap(false).then(function (ok) { if (ok && route() === "donnees") render(); }); }, 6000); // 3.76.0 : copie automatique (4.171 : du jour)
     syncWidgets(true); // un widget a pu être ajouté ou redimensionné
     setTimeout(folRefresh, 5000); // nouvelles des joueurs suivis, sans attendre ta prochaine synchro
     setTimeout(paRefresh, 7000); // 4.5.0 : tes prochains adversaires (après la poule et les suivis)
@@ -28956,7 +28957,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- Données ----------
   function backupTxt() { var copy = JSON.parse(JSON.stringify(SK ? SP : S)); // 4.15 : toujours ta sauvegarde, même sur le profil de ton enfant
     if (copy.tenup) delete copy.tenup.cred; return JSON.stringify(copy, null, 2); }
-  // 3.76.0 (Yann, maquette propositions-23-11 validée) : une copie automatique chaque semaine, les 4 dernières gardées.
+  // 3.76.0 (Yann, maquette propositions-23-11 validée) : copie automatique ; 4.171 : chaque jour si ça a changé, 7 jours + 4 semaines gardés.
   // iPhone : Fichiers › Sur mon iPhone › Montée (et la sauvegarde iCloud du téléphone) ; Android : dossier de l'app (sauvegarde Google du téléphone).
   var BK_DIR = "Sauvegardes Montée", BK_RE = /^montee-auto-(\d{4}-\d\d-\d\d)\.json$/;
   function bkOn() { return !!FSP && !(S.prefs && S.prefs.bkAutoOff); }
@@ -28967,13 +28968,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return ((r && r.files) || []).map(function (f) { return typeof f === "string" ? f : f.name; }).filter(function (n) { return BK_RE.test(n || ""); }).sort().reverse();
     }).catch(function () { return []; });
   }
+  // 4.172 (audit 16/12, C2, Yann : « je valide », 7 + 4) : une copie par jour dès que tes données ont changé (au plus tard
+  // chaque semaine), et on garde les 7 dernières copies quotidiennes puis une par semaine sur les 4 semaines d'avant (11 au plus).
+  var BK_DAYS = 7, BK_WEEKS = 4;
+  function bkSig() { try { return JSON.stringify([S.matches, S.trainings, S.oppNotes, S.rackets, S.plans]).length + ":" + (S.matches || []).length; } catch (e) { return ""; } }
+  function bkKeep(L) { // L : noms du plus récent au plus ancien
+    var keep = L.slice(0, BK_DAYS), wk = {}, nw = 0;
+    L.slice(BK_DAYS).forEach(function (n) {
+      var m = n.match(BK_RE); if (!m || nw >= BK_WEEKS) return;
+      var w = Math.floor((E.parseDate(m[1]).getTime() / 864e5 + 3) / 7); // semaine du lundi au dimanche
+      if (wk[w]) return; wk[w] = 1; nw++; keep.push(n);
+    });
+    return keep;
+  }
   function bkSnap(force) {
     if (!bkOn() || !(S.matches || []).length) return Promise.resolve(false);
-    if (!force && S.bkAutoAt && dGap(S.bkAutoAt) > -7) return Promise.resolve(false);
-    var name = "montee-auto-" + E.iso(today()) + ".json";
+    var sig = bkSig(), td = E.iso(today());
+    if (!force && S.bkAutoAt === td) return Promise.resolve(false);
+    if (!force && S.bkAutoAt && dGap(S.bkAutoAt) > -7 && S.bkAutoSig === sig) return Promise.resolve(false); // rien de neuf : la copie d'il y a moins d'une semaine suffit
+    var name = "montee-auto-" + td + ".json";
     return Promise.resolve().then(function () { return FSP.writeFile({ path: BK_DIR + "/" + name, data: backupTxt(), directory: bkDir(), encoding: "utf8", recursive: true }); })
-      .then(function () { S.bkAutoAt = E.iso(today()); S.bkAutoN = S.matches.length; save(); return bkList(); })
-      .then(function (L) { return Promise.all(L.slice(4).map(function (n) { return FSP.deleteFile({ path: BK_DIR + "/" + n, directory: bkDir() }).catch(function () {}); })).then(function () { UI.bkFiles = L.slice(0, 4); return true; }); })
+      .then(function () { S.bkAutoAt = td; S.bkAutoN = S.matches.length; S.bkAutoSig = sig; save(); return bkList(); })
+      .then(function (L) { var K = bkKeep(L); return Promise.all(L.filter(function (n) { return K.indexOf(n) < 0; }).map(function (n) { return FSP.deleteFile({ path: BK_DIR + "/" + n, directory: bkDir() }).catch(function () {}); })).then(function () { UI.bkFiles = K; return true; }); })
       .catch(function () { return false; });
   }
   function bkRestore(name) {
@@ -29028,9 +29044,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var row = function (attr, ic, t, sub, extra) { return '<' + (extra ? "label" : "button") + ' class="row dn-row" ' + attr + '><span class="dn-ic">' + ic + '</span><span class="grow"><span class="t">' + t + '</span><span class="s">' + sub + "</span></span>" + (extra || I.next) + "</" + (extra ? "label" : "button") + ">"; };
     var s = '<div class="screen">' + topbar("Tes données");
     // État
-    s += '<div class="card dn-state"><div class="dn-top"><span class="badge ' + (old ? "ko" : "ok") + '">' + (old ? I.warn : I.check) + '</span><span class="grow"><b>' + (lb ? (auto ? "Copie automatique " : "Sauvegardé ") + (age === 0 ? "aujourd'hui" : age === 1 ? "hier" : "il y a " + age + " jours") : "Jamais sauvegardé") + '</b><span class="small">' + (auto && !old ? (IOS ? "Dans Fichiers › Montée, et dans la sauvegarde iCloud de ton iPhone." : "Sur ce téléphone, et dans sa sauvegarde Google.") + " " + plural(Math.min(4, (UI.bkFiles || []).length || 1), "copie gardée", "copies gardées") + "." : old ? "Pense à faire une sauvegarde : tes données ne sont que sur ce téléphone." : "Tes données sont à l'abri.") + "</span></span></div>" +
+    s += '<div class="card dn-state"><div class="dn-top"><span class="badge ' + (old ? "ko" : "ok") + '">' + (old ? I.warn : I.check) + '</span><span class="grow"><b>' + (lb ? (auto ? "Copie automatique " : "Sauvegardé ") + (age === 0 ? "aujourd'hui" : age === 1 ? "hier" : "il y a " + age + " jours") : "Jamais sauvegardé") + '</b><span class="small">' + (auto && !old ? (IOS ? "Dans Fichiers › Montée, et dans la sauvegarde iCloud de ton iPhone." : "Sur ce téléphone, et dans sa sauvegarde Google.") + " " + plural(Math.min(BK_DAYS + BK_WEEKS, (UI.bkFiles || []).length || 1), "copie gardée", "copies gardées") + "." : old ? "Pense à faire une sauvegarde : tes données ne sont que sur ce téléphone." : "Tes données sont à l'abri.") + "</span></span></div>" +
       '<div class="dn-stats"><span><b>' + S.matches.length + "</b>match" + (S.matches.length > 1 ? "s" : "") + "</span><span><b>" + S.rackets.length + "</b>raquette" + (S.rackets.length > 1 ? "s" : "") + "</span><span><b>" + nT + "</b>entraînement" + (nT > 1 ? "s" : "") + "</span></div></div>";
-    if (FSP) s += '<div class="card dn-auto"><span class="grow"><b>Copie automatique chaque semaine</b><small>Sans rien faire : Montée garde les 4 dernières' + (IOS ? ", dans Fichiers › Montée." : " sur ce téléphone.") + '</small></span><button class="ce-tg' + (bkOn() ? " on" : "") + '" data-a="bkTg" role="switch" aria-checked="' + bkOn() + '" aria-label="Copie automatique chaque semaine"></button></div>';
+    if (FSP) s += '<div class="card dn-auto"><span class="grow"><b>Copie automatique chaque jour</b><small>Sans rien faire, dès que tu ajoutes ou modifies quelque chose : Montée garde 7 jours de copies, puis une par semaine sur un mois' + (IOS ? ", dans Fichiers › Montée." : ", sur ce téléphone.") + '</small></span><button class="ce-tg' + (bkOn() ? " on" : "") + '" data-a="bkTg" role="switch" aria-checked="' + bkOn() + '" aria-label="Copie automatique chaque jour"></button></div>';
     // Sauvegarder
     s += "<h2>Sauvegarde</h2>";
     if (IOS) s += '<button class="btn primary" data-a="export">' + I.share + " Sauvegarder</button>";
