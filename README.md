@@ -1,6 +1,6 @@
 # Montée — classement tennis
 
-- `web/` : l'application (site Netlify https://montennis.netlify.app, et contenu de l'app iPhone).
+- `web/` : l'application (site Netlify https://montee-tennis.fr, et contenu de l'app iPhone).
 - `ios/` : projet iPhone (Capacitor) : connexion Ten'Up, actualisation en arrière-plan, notifications.
 - `codemagic.yaml` : construction de l'app iPhone dans le cloud et envoi sur TestFlight.
 - `appstore/` : textes de la fiche App Store et captures d'écran.

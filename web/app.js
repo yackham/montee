@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.175.0",
+    VERSION: "4.175.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4907,6 +4907,10 @@
     Object.keys(R).forEach(function (k) { add(k, R[k].n, R[k].r); });
     return out.sort(function (a, b) { return kpIdx(b) - kpIdx(a); });
   }
+  // 4.175.1 (Yann, 16/12 : « ça me propose aussi les femmes alors que c'est un championnat homme ») : le sexe d'un championnat, lu dans son nom
+  // (« H » messieurs, « F » dames, « » mixte ou inconnu : alors on garde tout le monde)
+  function kpSx(c) { var n = String((c && [c.nom, c.div].filter(Boolean).join(" ")) || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); if (/mixte/.test(n)) return ""; var f = /dame|femme|feminin|fille/.test(n), h = /messieur|homme|masculin|garcon/.test(n); return f && !h ? "F" : h && !f ? "H" : ""; }
+  function kpSxOk(sx, x) { if (!sx || !x) return true; x = String(x).trim().charAt(0).toUpperCase(); return !(x === "F" || x === "H" || x === "M") || (x === "F" ? "F" : "H") === sx; }
   function kpMe(p) { var pid = kpPid(); return !!pid && String(p.id) === pid; }
   // Classement aujourd'hui : le tien (profil), sa fiche Ten'Up si elle est lue, sinon celui de sa dernière feuille de match
   function kpRk(p) {
@@ -5286,7 +5290,7 @@
   function lmMsg() {
     var L = lmList(), G = lmGrp(L.up), nm = tmNm(((S.teams || {}).club || {}).nom || "club"), t = "🎾 *Ça monte au " + nm + " !*\nClassement du " + dN(L.rel) + " " + MOIS_L[L.rel.getMonth()] + "\n";
     [["Dames", G.dam], ["Messieurs", G.mes], ["Jeunes", G.jeu]].forEach(function (g) { if (g[1].length) t += "\n*" + g[0] + "*\n" + g[1].map(function (o) { return "▲ " + kpShort(o.p.n) + " : " + lab(o.from) + " → *" + lab(o.to) + "*"; }).join("\n") + "\n"; });
-    return t + "\nBravo à " + (L.up.length > 1 ? "tous" : "toi") + " 👏\n\nClassements suivis avec Montée, l'app tennis des compétiteurs :\nmontennis.netlify.app";
+    return t + "\nBravo à " + (L.up.length > 1 ? "tous" : "toi") + " 👏\n\nClassements suivis avec Montée, l'app tennis des compétiteurs :\nmontee-tennis.fr";
   }
   function lmMsgSheet() {
     var txt = (UI.kpTxt || {}).lm || lmMsg();
@@ -5315,7 +5319,7 @@
   function kpWhoSheet(id) {
     var c = tmFind(id); if (!c || !c.me) return null;
     var prev = kpPrev(c), y = kpSea(c), K = kpOf(c), R = kpRenc(c, c.me.mine), pid = kpPid();
-    var others = kpAll().filter(function (x) { return x !== c && x !== prev && kpSea(x) === y; });
+    var sx = kpSx(c), others = kpAll().filter(function (x) { return x !== c && x !== prev && kpSea(x) === y && (!sx || !kpSx(x) || kpSx(x) === sx); });
     setTimeout(function () { kpLoad([prev ? [prev, [prev.me.mine]] : null, [c, [c.me.mine]]].concat(myTeams().filter(function (x) { return others.indexOf(x) >= 0; }).map(function (x) { return [x, [x.me.mine]]; })).filter(Boolean)); }, 0);
     var A = [], B = [], seen = {};
     var put = function (L, id, n, r, sub, on) { id = String(id); if (seen[id]) return; seen[id] = 1; L.push({ id: id, n: n, r: r, sub: sub, on: on }); };
@@ -5344,6 +5348,7 @@
   // 4.175.0 (Yann, 16/12 : « ça cherche pas sur Ten'Up ») : le joueur tapé est cherché sur Ten'Up (même recherche que Ton groupe et Joueurs)
   function kpFindHtml() {
     var U = UI.kpF; if (!U || !U.q) return "";
+    if (U.hits && U.sx === undefined) { var c0 = UI.kpSel && tmFind(UI.kpSel.id); U.sx = kpSx(c0); U.hits = U.hits.filter(function (h) { return kpSxOk(U.sx, h.sexe); }); } // 4.175.1 : pas de joueuse dans un championnat messieurs (et inversement)
     if (U.busy) return '<span class="small kp-ld">' + RALLY + "Recherche sur Ten'Up…</span>";
     var pre = esc(nameCase(U.q)), man = '<p class="kp-note">' + (U.hits && U.hits.length ? "Pas sur Ten'Up ? " : (U.err ? esc(String(U.err).replace(/\.+$/, "")) + ". " : "Personne sur Ten'Up avec ce nom. ")) + '<button class="linkbtn" data-a="kpMan">Ajouter « ' + pre + " » à la main</button></p>";
     if (!U.hits || !U.hits.length) return man;
@@ -5707,12 +5712,12 @@
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
     var n = (c.teams || []).length;
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." + (al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
-    return t + "\n\nConfirmez-moi votre présence.\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montennis.netlify.app";
+    return t + "\n\nConfirmez-moi votre présence.\n\n📲 Ce que cette rencontre vous rapporte au classement, dans Montée (gratuit) : montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
   // Rien n'est promis que l'app ne fait pas : chacun retrouve ses matchs d'équipe et son classement depuis son propre compte Ten'Up.
   function kpInvMsg() {
-    return "Salut l'équipe 🎾\nJe fais nos compos et nos convocations avec Montée, une app gratuite (iPhone et Android).\n\nBranchée sur votre compte Ten'Up, elle vous montre vos matchs d'équipe, votre classement recalculé après chaque rencontre et ce que chaque match vous rapporte.\n\n👉 montennis.netlify.app";
+    return "Salut l'équipe 🎾\nJe fais nos compos et nos convocations avec Montée, une app gratuite (iPhone et Android).\n\nBranchée sur votre compte Ten'Up, elle vous montre vos matchs d'équipe, votre classement recalculé après chaque rencontre et ce que chaque match vous rapporte.\n\n👉 montee-tennis.fr";
   }
   function kpInvSheet(id) {
     var c = tmFind(id); if (!c) return null;
@@ -25574,7 +25579,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - X, fy + 22, 56); } else { g.fillStyle = mut; g.font = "700 31px " + SHV_F; g.fillText("gratuit · " + SITE_URL, W - X, fy + 10); g.textAlign = "left"; }
   }
   // 4.90.1 : l'adresse de l'app sur chaque image partagée, pour qu'un joueur qui la reçoit puisse trouver Montée (le site renvoie vers le bon store)
-  var SITE_URL = "montennis.netlify.app";
+  var SITE_URL = "montee-tennis.fr";
   var SHV_F = "MonteeCard, Figtree, system-ui, sans-serif";
   function shvDrawBalle(V, fmt) {
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;

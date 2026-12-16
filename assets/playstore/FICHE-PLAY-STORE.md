@@ -14,8 +14,8 @@ Tout ce qu'il faut copier dans la Play Console, champ par champ.
 | Catégorie | Sports |
 | Tags | Tennis, Statistiques sportives |
 | Adresse e-mail de contact | `studioyackham@gmail.com` |
-| Site web | https://montennis.netlify.app |
-| Règles de confidentialité | https://montennis.netlify.app/confidentialite.html |
+| Site web | https://montee-tennis.fr |
+| Règles de confidentialité | https://montee-tennis.fr/confidentialite.html |
 
 > La page de confidentialité affiche cette adresse : redéploie `montee-netlify.zip` sur Netlify avant d'envoyer l'app pour examen.
 
@@ -54,7 +54,7 @@ Montée est une application indépendante. Elle n'est ni éditée, ni approuvée
 
 ## Contenu de l'appli (menu Règles et programmes › Contenu de l'appli)
 
-**Règles de confidentialité** : `https://montennis.netlify.app/confidentialite.html`
+**Règles de confidentialité** : `https://montee-tennis.fr/confidentialite.html`
 
 **Annonces** : Non, mon appli ne contient pas d'annonces.
 
