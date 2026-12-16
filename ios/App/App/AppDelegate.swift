@@ -12,6 +12,8 @@ import Vision
 import EventKit
 import EventKitUI
 import ActivityKit
+import AppIntents
+import SwiftUI
 
 // Montée — partie native iPhone.
 // - TenupPlugin : connexion à Ten'Up dans une vraie page web (WKWebView), puis lecture du
@@ -1042,6 +1044,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resetWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "watchGo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveEnd", returnType: CAPPluginReturnPromise),
@@ -1192,6 +1195,21 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
             WatchLink.shared.warm(oid)
             call.resolve(["ok": ok])
         }
+    }
+
+    /// 4.167.0 (Siri, Centre de contrôle, bouton Action) : ouvre Montée sur la montre, prête à compter (k = match) ou en
+    /// entraînement libre (k = train). La montre lit la marque dans WatchAppDelegate.handle : séance « lieu inconnu »,
+    /// longueur de tour 1 m = entraînement, 2 m = match (l'échauffement reste « dehors », la séance du jour « en salle »).
+    @objc func watchGo(_ call: CAPPluginCall) {
+        let k = call.getString("k") ?? "match"
+        guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
+            call.resolve(["ok": false]); return
+        }
+        let cfg = HKWorkoutConfiguration()
+        cfg.activityType = .tennis
+        cfg.locationType = .unknown
+        cfg.lapLength = HKQuantity(unit: .meter(), doubleValue: k == "train" ? 1 : 2)
+        MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in call.resolve(["ok": ok]) }
     }
 
     /// 3.59 : séance du jour guidée. Ouvre Montée sur la montre (séance tennis « en salle » : c'est le signal
@@ -2542,5 +2560,138 @@ extension TenupPlugin {
             do { try VNImageRequestHandler(cgImage: cg, orientation: .up, options: [:]).perform([req]) }
             catch { call.reject("ocr", nil, error) }
         }
+    }
+}
+
+
+// MARK: - 4.167.0 (Yann, 16/12, maquette validée) : Siri, Centre de contrôle, écran verrouillé, bouton Action
+// Les réponses sont préparées par la page dans le fichier des widgets (siriData dans app.js, même calcul que l'accueil) :
+// ici on les lit seulement. Les lancements passent par le chemin unique des liens (montee://open/lancer/…, openLink).
+// Apple exige le nom de l'app dans chaque phrase ; « Montee » sans accent est déclaré en synonyme (INAlternativeAppNames).
+
+enum MonteeSiri {
+    static func part(_ k: String) -> [String: Any]? {
+        guard let dir = MonteeWidgetsShared.dir, let raw = try? Data(contentsOf: dir.appendingPathComponent("data.json")),
+              let obj = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+              let s = obj["siri"] as? [String: Any] else { return nil }
+        return s[k] as? [String: Any]
+    }
+    static func go(_ path: String) {
+        MonteeStore.action = "montee://open/" + path
+        NotificationCenter.default.post(name: .monteeWidgetAction, object: nil)
+    }
+}
+
+@available(iOS 16.0, *)
+struct MonteeSiriCard: View {
+    let title: String
+    let text: String
+    let pct: Int?
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Image("ace").resizable().scaledToFit().frame(width: 42, height: 42)
+                Text(title).font(.system(size: 18, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+            }
+            if let p = pct {
+                ProgressView(value: Double(min(max(p, 0), 100)), total: 100).tint(Color(red: 0.24, green: 0.60, blue: 0.42))
+            }
+            if !text.isEmpty {
+                Text(text).font(.system(size: 14, weight: .medium)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+    }
+}
+
+@available(iOS 16.0, *)
+struct MonteeRankIntent: AppIntent {
+    static var title: LocalizedStringResource = "Mon classement"
+    static var description = IntentDescription("Ton classement du jour et ce qu'il te manque pour monter.")
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let k = MonteeSiri.part("rank")
+        let t = (k?["t"] as? String) ?? "Ouvre Montée une fois, et je te dirai où tu en es."
+        let x = (k?["x"] as? String) ?? ""
+        let p = (k?["pct"] as? NSNumber)?.intValue
+        let say = x.isEmpty ? t : t + ". " + x
+        return .result(dialog: "\(say)", view: MonteeSiriCard(title: t, text: x, pct: p))
+    }
+}
+
+@available(iOS 16.0, *)
+struct MonteeNextMatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Mon prochain match"
+    static var description = IntentDescription("Ton prochain adversaire, l'heure et tes chances.")
+    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+        let m = MonteeSiri.part("match")
+        let t = (m?["t"] as? String) ?? "Pas de match prévu"
+        let x = (m?["x"] as? String) ?? ""
+        let say = x.isEmpty ? t : t + ". " + x
+        return .result(dialog: "\(say)", view: MonteeSiriCard(title: t, text: x, pct: nil))
+    }
+}
+
+@available(iOS 16.0, *)
+struct MonteeLaunchMatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Lancer un match"
+    static var description = IntentDescription("Montée prête à compter les points, sur ta montre si elle est là.")
+    static var openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult { MonteeSiri.go("lancer/match"); return .result() }
+}
+
+@available(iOS 16.0, *)
+struct MonteeLaunchTrainIntent: AppIntent {
+    static var title: LocalizedStringResource = "Lancer un entraînement"
+    static var description = IntentDescription("Un entraînement libre sur ta montre.")
+    static var openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult { MonteeSiri.go("lancer/entrainement"); return .result() }
+}
+
+@available(iOS 16.0, *)
+struct MonteeLaunchSeanceIntent: AppIntent {
+    static var title: LocalizedStringResource = "Lancer la séance du jour"
+    static var description = IntentDescription("La séance du jour de Montée, sur ta montre si elle est là.")
+    static var openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult { MonteeSiri.go("lancer/seance"); return .result() }
+}
+
+/// Bouton « Mon classement » du Centre de contrôle (iOS 18) : ouvre l'accueil. Même type déclaré dans MonteeWidgets.swift.
+@available(iOS 16.0, *)
+struct MonteeOpenRankIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ouvrir mon classement"
+    static var openAppWhenRun: Bool = true
+    @MainActor func perform() async throws -> some IntentResult { MonteeSiri.go("accueil"); return .result() }
+}
+
+@available(iOS 16.0, *)
+struct MonteeShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: MonteeRankIntent(), phrases: [
+            "Quel est mon classement de tennis sur \(.applicationName)",
+            "Quel est mon classement sur \(.applicationName)",
+            "Mon classement sur \(.applicationName)",
+            "Mon classement \(.applicationName)",
+            "Combien il me manque pour monter sur \(.applicationName)"
+        ])
+        AppShortcut(intent: MonteeNextMatchIntent(), phrases: [
+            "C'est quand mon prochain match sur \(.applicationName)",
+            "Quel est mon prochain match sur \(.applicationName)",
+            "Mon prochain match sur \(.applicationName)",
+            "Mon prochain match \(.applicationName)"
+        ])
+        AppShortcut(intent: MonteeLaunchMatchIntent(), phrases: [
+            "Lance un match de tennis sur \(.applicationName)",
+            "Lance un match sur \(.applicationName)",
+            "Lance le score sur \(.applicationName)",
+            "Compte les points sur \(.applicationName)"
+        ])
+        AppShortcut(intent: MonteeLaunchTrainIntent(), phrases: [
+            "Lance un entraînement sur \(.applicationName)",
+            "Lance un entraînement de tennis sur \(.applicationName)"
+        ])
+        AppShortcut(intent: MonteeLaunchSeanceIntent(), phrases: [
+            "Lance la séance du jour sur \(.applicationName)",
+            "Ma séance du jour sur \(.applicationName)"
+        ])
     }
 }

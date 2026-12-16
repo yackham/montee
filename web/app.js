@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.166.0",
+    VERSION: "4.167.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1152,7 +1152,7 @@
       case "methode": html = V.methode(); break;
       case "apropos": html = V.apropos(); break;
       case "chercher": html = V.chercher(); break;
-      case "reglages": html = parts[1] === "apparence" ? V.rgApparence() : parts[1] === "affichage" ? V.rgAffichage() : V.reglages(); break;
+      case "reglages": html = parts[1] === "apparence" ? V.rgApparence() : parts[1] === "affichage" ? V.rgAffichage() : parts[1] === "siri" ? V.rgSiri() : V.reglages(); break;
       case "notifs": html = V.notifs(); break;
       case "zones": html = V.zones(); break;
       case "sante": html = V.sante(parts[1]); break;
@@ -26243,7 +26243,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var nxt = S.slots.slice().map(function (sl) { var k = (sl.dow - (today().getDay() + 6) % 7 + 7) % 7; return { sl: sl, k: k }; }).sort(function (a, b) { return a.k - b.k || (a.sl.time < b.sl.time ? -1 : 1); })[0];
       d.week.slot = { label: "Prochain : " + DAYS_L[nxt.sl.dow] + " " + nxt.sl.time + " · " + (nxt.sl.label || "Entraînement"), ask: false };
     }
+    try { d.siri = siriData(d); } catch (e) {}
     return d;
+  }
+  // 4.167.0 (Yann, 16/12, piste 3) : ce que Siri lit à voix haute (« Quel est mon classement de tennis sur Montée ? »,
+  // « C'est quand mon prochain match sur Montée ? »). Écrit dans le même fichier que les widgets, à partir des MÊMES
+  // champs (classement du jour, sortie, prochain match, chances) : aucun calcul de plus côté iPhone ou montre.
+  function siriData(d) {
+    var rel = d.releaseIso ? E.parseDate(d.releaseIso) : null, relTx = rel ? "le classement du " + rel.getDate() + " " + MOIS_L[rel.getMonth()] : "la prochaine sortie";
+    var k = { t: d.headline || "Ajoute tes matchs dans Montée", x: "", pct: null };
+    if (d.status === "maintien" && d.label) {
+      k.t = d.rankNow + " aujourd'hui, " + d.label + " en vue"; k.pct = d.pct != null ? d.pct : null;
+      k.x = (d.total != null && d.norme ? "Au calcul du jour, " + d.total + " points sur " + d.norme + ". " : "") + (d.headline || "") + " avant " + relTx + ".";
+    } else if (d.status === "montee") { k.t = "Tu montes à " + d.rank; k.x = "C'est dans la poche pour " + relTx + "." + (d.next ? " " + d.next + "." : ""); }
+    else if (d.status === "descente") { k.t = d.rankNow + " : maintien menacé"; k.x = (d.short || "") + " avant " + relTx + ". " + (d.sub || ""); }
+    else if (d.status === "top") { k.t = d.rankNow || "Joueur numéroté"; k.x = d.headline || ""; }
+    var sc = d.scout, m = { t: "Pas de match prévu", x: "Programme ton prochain match dans Montée : bouton + puis « Programmer un match »." };
+    if (sc && sc.name) {
+      m.t = (sc.when ? sc.when.replace(/^./, function (c) { return c.toUpperCase(); }) + " contre " : "Contre ") + sc.name;
+      m.rank = sc.rank || ""; m.p = sc.p != null ? sc.p : null;
+      m.x = [sc.rank ? "Classé " + sc.rank + "." : "", m.p != null ? "Tes chances : " + m.p + " %." : "", sc.tip || ""].filter(Boolean).join(" ");
+    }
+    return { rank: k, match: m, at: Date.now() };
   }
   // 3.81 : ce que les nouveaux widgets et la montre affichent (maquettes validées par Yann le 23/11)
   function calOf(z) {
@@ -26426,6 +26447,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var rel = d.releaseIso ? E.parseDate(d.releaseIso) : null;
     return { v: 1, rank: d.rankNow || d.rank || effRank() || "", next: d.label || "", pct: d.pct != null ? d.pct : null, tot: d.total != null ? d.total : null, norme: d.norme != null ? d.norme : null, sub: d.sub || null, short: d.short || d.line || "", plus: isSup(), name: S.profile.name || "",
       gap: gap, defend: dp, defendWhen: dw ? MOIS[["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"].indexOf(dw)] || dw : null, record: d.recordShort || null, rel: d.releaseIso ? dGap(d.releaseIso) : null, relLabel: rel ? dN(rel) + " " + MOIS[rel.getMonth()] : null,
+      siri: d.siri || null, // 4.167.0 : les réponses de Siri, les mêmes au poignet
       form: d.form || [], season: d.record || null, streak: d.streak || null, forces: forces, serve: serve, nextOpp: nx, last: last,
       week: watchWeek(),
       acePts: !(S.prefs || {}).aceWatchOff, // 4.148.0 (Yann, 10/12) : Ace surgit sur la montre aux moments clés des points (réglage commun iPhone et montre)
@@ -26823,6 +26845,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var LINK_LAST = { u: "", at: 0 };
   function goSheet(path, sh) { if (route() === path) { UI.sheet = sh; render(); } else { UI.sheetNx = sh; go(path); } } // la feuille survit au changement d'écran
   function linkHit(id) { var a = (S.follow || {})[id] || (S.folPause || {})[id] || (S.scout || {})[id]; return a && a.hit && a.hit.id ? a.hit : null; }
+  // 4.167.0 (Yann, 16/12) : « Lance un match / un entraînement / la séance du jour sur Montée » (Siri, bouton du Centre de contrôle,
+  // bouton Action). Montre jumelée avec Montée : elle s'ouvre prête à compter (comme l'échauffement guidé) ; sinon le téléphone.
+  function siriWatch() { return IOS && Tenup && typeof Tenup.watchGo === "function" && (S.watchSt || {}).installed; }
+  function siriLaunch(k) {
+    if (k === "seance") { if (route() !== "") go(""); setTimeout(function () { try { A.sjGo({ dataset: {} }); } catch (e) { go(""); } }, 80); return; }
+    if (siriWatch()) {
+      try { var r = Tenup.watchGo({ k: k === "entrainement" ? "train" : "match" }); if (r && r.then) r.then(function (o) { if (!o || !o.ok) siriPhone(k); }).catch(function () { siriPhone(k); }); } catch (e) { siriPhone(k); return; }
+      if (route() !== "") go(""); toast(k === "entrainement" ? "Ton entraînement s'ouvre sur ta montre." : "Montée s'ouvre sur ta montre, prête à compter."); return;
+    }
+    siriPhone(k);
+  }
+  function siriPhone(k) {
+    if (k === "entrainement") { go(""); toast("L'entraînement libre se lance sur ta montre : ouvre Montée sur ta montre puis +."); return; }
+    try { A.apLive(); } catch (e) { go("direct"); }
+  }
   function openLink(url) {
     var m = /^montee:\/\/open\/?(.*)$/.exec(url || ""); if (!m) return false;
     if (url === LINK_LAST.u && Date.now() - LINK_LAST.at < 10000) return true; // même toucher reçu deux fois (iOS, app fermée : la scène et Capacitor)
@@ -26854,6 +26891,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (pt) { go("tournoi/" + pt.id); return true; }
         if (pl) { UI.mmPrefill = { opp: pl.name || "", rank: pl.rank || "", oid: pl.id }; UI.draft = null; go("match/new"); return true; }
         go(""); return true;
+      case "lancer": siriLaunch(sg[1] || "match"); return true; // 4.167.0 : Siri, Centre de contrôle, bouton Action
       case "sante": if (sg[1] === "nouvelle") UI.hcFromNotif = Date.now(); go(p); return true; // séance de tennis de la montre / Santé : la séance à annoter
     }
     go(p); return true;
@@ -27545,6 +27583,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.27 (Yann, 27/11/2026, maquette v3 validée) : Réglages en sommaire, à la façon des réglages de l'iPhone.
   // Chaque ligne ouvre directement l'écran final (jamais un écran qui en ouvre un autre), icône sur pastille teintée (pIc).
   var RG_IC = {
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'), // 4.167.0 : Siri et boutons
     bell: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     pulse: svg('<path d="M3 12h4l2.5-6 5 12 2.5-6H21"/>'),
     theme: svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>'),
@@ -27669,6 +27708,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var tu = S.tenup || {}, thN = (THEMES.filter(function (t) { return t[0] === ((S.prefs && S.prefs.theme) || "nuit"); })[0] || THEMES[2])[1];
     var g1 = rgRow("#/tenup", "var(--terre)", I.tenup, "Ten'Up", !NATIVE ? "Importer tes matchs" : !tu.linked ? "Pas connecté" : tu.expired ? "Session expirée : reconnecte-toi" : "Connecté · « à jour ↻ » sur l'accueil pour synchroniser");
     if (NATIVE) g1 += rgRow("#/notifs", "var(--n-ko, #D64B3C)", RG_IC.bell, "Notifications", !S.notif ? "Coupées" : { ess: "L'essentiel", norm: "Normal", tout: "Tout" }[np("lvl")] + " · jamais entre 21 h et 8 h");
+    if (NATIVE && IOS) g1 += rgRow("#/reglages/siri", "var(--bleu3)", RG_IC.mic, "Siri et boutons", "Siri, Centre de contrôle, bouton Action, montre"); // 4.167.0
     if (HC_OK) g1 += rgRow("#/sante", "var(--gazon)", I.heart, "Santé connectée", hcOn() ? HC_NAME + " · tes séances de tennis arrivent toutes seules" : "Importe tes séances de tennis depuis ta montre (" + HC_NAME + ")");
     if (NATIVE) g1 += rgRow("#/zones", "var(--n-ko, #D64B3C)", RG_IC.pulse, "Tes zones cardio", ({ auto: "Automatique", kar: "Karvonen", man: "À la main" })[hrZones().mode] + (hrZones().max ? " · FC max " + hrZones().max : ""));
     s += '<div class="list">' + g1 + "</div>";
@@ -27705,6 +27745,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var on = wcur === o[0], prev = o[0] === "app" ? (function () { var a = THEME_SW[themeNow()] || THEME_SW.lin, c = themeNow() === "nuit" ? WT.nuit : themeNow() === "lin" ? WT.lin : [a[0], a[3], a[2]]; return wmini(c[0], c[1], c[2]); })() : wmini(WT[o[0]][0], WT[o[0]][1], WT[o[0]][2]);
       return '<button class="theme' + (on ? " on" : "") + '" data-a="setWTheme" data-v="' + o[0] + '" aria-pressed="' + on + '">' + prev + "<b>" + o[1] + "</b></button>";
     }).join("") + '</div><p class="small" style="margin-top:-4px">« Appli » : les widgets suivent le thème de l\'appli. Ils se mettent à jour à chaque ouverture de Montée.</p>';
+    return s + "</div>";
+  };
+  // 4.167.0 (Yann, 16/12, maquette validée) : Réglages › Siri et boutons. Les phrases sont celles déclarées côté iPhone et montre
+  // (AppDelegate.swift, MonteeWatchApp.swift : MonteeShortcuts) ; tests/siri-boutons.test.js vérifie qu'elles restent les mêmes.
+  var SIRI_PH = [["rank", "Ton classement", "Quel est mon classement de tennis sur Montée ?"], ["match", "Ton prochain match", "C'est quand mon prochain match sur Montée ?"],
+    ["lancer/match", "Lancer un match", "Lance un match de tennis sur Montée"], ["lancer/entrainement", "Lancer un entraînement", "Lance un entraînement sur Montée"], ["lancer/seance", "La séance du jour", "Lance la séance du jour sur Montée"]];
+  V.rgSiri = function () {
+    var q = function (t) { return "«\u00a0" + t.replace(/ \?$/, "\u00a0?") + "\u00a0»"; };
+    var row = function (t, sub, a) { return '<div class="row"><span class="grow"><span class="t">' + t + '</span><span class="s">' + sub + "</span></span>" + (a ? '<button class="btn soft small" data-a="siriTry" data-v="' + a + '">Essayer</button>' : "") + "</div>"; };
+    var s = '<div class="screen">' + topbar("", "Réglages") + rgHead("var(--bleu3)", RG_IC.mic, "Siri et boutons", "Parle à Siri ou appuie sur un bouton\u00a0: Ace répond sans ouvrir Montée.", "blink");
+    s += "<h2>Demande à Siri</h2><div class=\"list\">" + SIRI_PH.map(function (x) { return row(x[1], q(x[2]), x[0]); }).join("") + "</div>";
+    s += "<h2>Boutons de l'iPhone</h2><div class=\"list\">" + row("Centre de contrôle", "Ajoute «\u00a0Score du match\u00a0» et «\u00a0Mon classement\u00a0»\u00a0: glisse du haut à droite, touche +, cherche Montée.") +
+      row("Écran verrouillé", "Mets-les à la place de la lampe ou de l'appareil photo\u00a0: appui long sur l'écran verrouillé, Personnaliser.") +
+      row("Bouton Action", "iPhone 15 Pro et plus récents\u00a0: Réglages de l'iPhone › Bouton Action › Commande › Montée.") + "</div>";
+    s += "<h2>Sur ta montre</h2><div class=\"list\">" + row("Siri au poignet", "Les mêmes phrases, dites à ta montre.") +
+      row("Centre de contrôle", "watchOS 26 et plus\u00a0: bouton «\u00a0Match de tennis\u00a0», à côté de la lampe.") +
+      row("Bouton Action (Watch Ultra)", "Réglages de la montre › Bouton Action › Raccourci › «\u00a0Lancer un match\u00a0».") + "</div>";
+    s += '<p class="small" style="margin-top:6px">Les réponses viennent du même calcul que ton accueil, à jour de ta dernière ouverture de Montée. Tout reste sur ton téléphone.</p>';
     return s + "</div>";
   };
   // Réglages › Affichage : ce qui s'affiche ou non (réglages inchangés, déplacés depuis l'écran Réglages)
@@ -27801,7 +27859,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.166.0", // 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.167.0", // 4.167 : Siri, Centre de contrôle, bouton Action, montre ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -27821,6 +27879,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.166 (Yann, 16/12/2026 : « couvrir tous les cas, flux simples ») : les 7 formats FFT, sur la montre et l'iPhone
+      // 4.167 (Yann, 16/12/2026, maquettes validées) : Siri, les boutons de l'iPhone et de la montre (iPhone seulement : ios)
+      { hero: true, ios: 1, title: "Montée 4.167", head: "Dis Siri, mon classement", bub: "Je réponds sans ouvrir l'app\u00a0!", text: "Demande à Siri ton classement ou ton prochain match, lance un match ou ta séance à la voix, ou d'un bouton du Centre de contrôle, de l'écran verrouillé ou du bouton Action." },
+      { tag: "Nouveau", tone: "rose", ios: 1, title: "Siri et les boutons", vis: "sb167", text: "«\u00a0Quel est mon classement de tennis sur Montée\u00a0?\u00a0», «\u00a0Lance un match de tennis sur Montée\u00a0» : Ace répond, ou ta montre s'ouvre prête à compter. Toutes les phrases et les boutons sont dans Réglages › Siri et boutons." },
       { hero: true, title: "Montée 4.166", head: "Tous les formats, même en équipes", bub: "40-40, point décisif\u00a0!", text: "Ta montre et ton iPhone comptent maintenant les 7 formats de la FFT : point décisif, sets à 3, 4 ou 5 jeux, super jeu décisif au 3e set." },
       { tag: "Nouveau", tone: "vert", title: "Tous les formats FFT", vis: "fm166", text: "Les 7 formats de la FFT, du format 1 au format 7, dont le 2 sets à 6 jeux avec point décisif des championnats par équipes. Choisis-le au départ : à 40-40, ta montre affiche « Point décisif » et le jeu se joue en un point. Les jeux décisifs tombent au bon score (2-2, 3-3, 4-4 ou 6-6)." },
       { hero: true, title: "Montée 4.165", head: "La terre battue passe en nocturne", bub: "Session du soir\u00a0!", text: "Le thème Terre battue (Montée+) devient Terre de nuit : un fond brun profond, une lueur d'argile en haut de l'écran, des boutons orange. Plus lisible partout, et la petite balle du classement redevient jaune." },
@@ -28182,8 +28243,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = ["fm166", "fd161", "qz160", "wb160"]; // 4.166 (16/12/2026) ; 4.162 (15/12/2026) : ["fd161", "qz160", "wb160", "kp158"] ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
-    var hero = NOTES_ALL.filter(function (x) { return x.hero; })[0];
+      var PHARES = (IOS ? ["sb167"] : []).concat(["fm166", "fd161", "qz160", "wb160"]); // 4.167 (16/12/2026) : Siri et les boutons, iPhone seulement ; // 4.166 (16/12/2026) ; 4.162 (15/12/2026) : ["fd161", "qz160", "wb160", "kp158"] ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+    var hero = NOTES_ALL.filter(function (x) { return x.hero && (IOS || !x.ios); })[0]; // 4.167 : une nouveauté iPhone seulement ne fait pas le titre sur Android
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
     var plus = (ANDROID || (IOS && PLUS)) && !isSup() ? [{ cta: 1, tag: "Montée+", tone: "rose", title: "Et avec Montée+", vis: "plus411", text: "Tes tournois classés pour toi, le bon moment pour chacun avant que tes points sortent, tes chances de monter" + (IOS ? " et le coach au poignet" : " et ton profil de compétiteur") + ". 1\u00a0mois d'essai gratuit." }] : [];
@@ -28199,6 +28260,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function notesVis(k) {
     var nvc = function (inner) { return '<div class="nv-mock">' + inner + "</div>"; };
+    if (k === "sb167") return nvc('<span style="display:block;text-align:center;font-size:12.5px;font-weight:600;opacity:.8;margin:2px 0 8px">«\u00a0Quel est mon classement de tennis sur Montée\u00a0?\u00a0»</span><span style="display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.1);text-align:left"><b style="font-size:14px">15/2 aujourd\'hui, 15/1 en vue</b><span style="height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;height:100%;width:92%;background:#87D3A4"></i></span><span style="font-size:11.5px;opacity:.78">Il te manque 11 points avant le classement du 5 janvier.</span></span>');
     if (k === "cq153") { try { return nvc(cqvVig(COUPS.BY.f3)); } catch (e) { return ""; } } // 4.153 : le vrai court du coup du jour, figé
     var DEMO_HR = [112, 118, 126, 131, 138, 135, 142, 149, 156, 151, 144, 139, 147, 158, 166, 171, 163, 152, 146, 154, 162, 168, 159, 148, 141, 150, 157, 165, 172, 161], DEMO_THR = [112, 131, 149, 168];
     var watchBox = function (inner) { return '<span style="display:flex;justify-content:center"><span style="width:170px;border-radius:38px;background:#000;box-shadow:0 0 0 6px #23262C;padding:14px 13px;display:flex;flex-direction:column;gap:6px;color:#F2F3F5">' + inner + "</span></span>"; };
@@ -28760,6 +28822,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var C = cqToday(); if (!C || !C.a || !C.t.o) return; var k = C.t.o.k, on = (S.oppNotes || {})[k], tx = on && on.text ? on.text : ""; S.oppNotes = S.oppNotes || {};
       if (tx.indexOf(C.s.rule) < 0) S.oppNotes[k] = { text: ((tx ? tx + "\n" : "") + C.s.rule).slice(0, 600), at: E.iso(today()) };
       C.a.n = 1; save(); haptic("light"); render(); toast("Ajouté à ta fiche contre " + cqShort(C.t.o.name) + ".");
+    },
+    siriTry: function (el) { // 4.167.0 : « Essayer » montre ce que Siri répond, ou lance comme Siri le ferait
+      var v = el.dataset.v; if (v.indexOf("lancer/") === 0) { siriLaunch(v.slice(7)); return; }
+      var d = {}; try { d = widgetData(); } catch (e) {} var a = (d.siri || {})[v]; if (!a) return;
+      haptic("light"); toast(a.t + (a.x ? " · " + a.x : ""));
     },
     sjGo: function (el) {
       if (S.sjLive && !S.sjLive.watch && Date.now() - S.sjLive.t0 < 6 * 3600e3) { go("seance/live"); return; } // 3.62 : une séance tourne déjà : on la reprend
