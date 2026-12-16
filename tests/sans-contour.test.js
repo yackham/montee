@@ -12,18 +12,9 @@ const BORDER = /(?:^|[;{\s])border(?:-color)?\s*:\s*(?![\s]|0\b|none|transparent
 // Toutes les classes posées sur un <button> dans app.js comptent aussi comme des boutons
 const APP = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const BCLS = new Set(); (APP.match(/<button class=\\?["']([\w -]+)/g) || []).forEach(x => x.replace(/^<button class=\\?["']/, "").split(/\s+/).forEach(c => c && c.length > 2 && !/^(card|row|small|soft|wide|grow|sheet|hero|balle|done|add|half|lead)$/.test(c) && BCLS.add(c)));
-const isBtn = s => BTN.test(s) || (s.match(/\.[\w-]+/g) || []).some(c => BCLS.has(c.slice(1)));
-function offenders(css) {
-  const out = new Set(); css = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const re = /([^{}]+)\{([^{}]*)\}/g; let m;
-  while ((m = re.exec(css))) {
-    const body = m[2];
-    const bad = RING.test(body) || (BORDER.test(" " + body) && !/border:\s*[0-9.]+px\s+solid\s+transparent/.test(body));
-    if (!bad) continue;
-    m[1].split(",").map(s => s.trim().replace(/\s+/g, " ")).filter(isBtn).forEach(s => out.add(s));
-  }
-  return out;
-}
+// 4.174 (socle commun, lot 2) : la recherche des contours est écrite une seule fois pour Montée et Vitre (tests/regles-style.js).
+const S = require("./regles-style.js");
+const offenders = css => new Set(S.contours(css, { bouton: BTN, classesBouton: BCLS, trait: BORDER, anneau: RING, permis: body => /border:\s*[0-9.]+px\s+solid\s+transparent/.test(body) }));
 // Règles d'avant 4.19.1, toutes neutralisées en fin de fichier ou hors boutons. NE PAS ALLONGER cette liste :
 // un nouveau bouton se fait sans contour dès le départ.
 const CONNUES = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, "sans-contour.connues.json"), "utf8")));

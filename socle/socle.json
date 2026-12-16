@@ -50,6 +50,10 @@
         "vitre": "ios/App/VitreWatch/Workout.swift"
       },
       "empreinte": "d100b67e98dfaac3"
+    },
+    {
+      "chemin": "tests/regles-style.js",
+      "empreinte": "781a274a24432301"
     }
   ]
 }

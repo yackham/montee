@@ -8,17 +8,10 @@ const FIELD_CLS = new Set();
 (APP.match(/<(?:input|textarea|select)[^>]*?class=\\?["']([\w -]+)/g) || []).forEach(x => x.replace(/.*class=\\?["']/, "").split(/\s+/).forEach(c => c && FIELD_CLS.add(c)));
 const size = body => { const m = body.match(/font-size:\s*([0-9.]+)px/) || body.match(/(?:^|;)\s*font:\s*[^;]*?([0-9.]+)px/); return m ? +m[1] : null; };
 
+// 4.174 (socle commun, lot 2) : la règle est écrite une seule fois pour Montée et Vitre (tests/regles-style.js).
 test("aucune règle de style ne met un champ sous 16 px", () => {
-  const bad = [];
-  for (const m of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const v = size(m[2]); if (v == null || v >= 16) continue;
-    m[1].split(",").map(s => s.trim()).forEach(s => {
-      if (/checkbox|radio|range|::placeholder|label/.test(s)) return;
-      const last = s.split(/[\s>+~]+/).pop();
-      if (/^(input|textarea|select)\b/.test(last) || (last.match(/\.[\w-]+/g) || []).some(c => FIELD_CLS.has(c.slice(1)) && c !== ".input")) bad.push(s + " → " + v + " px");
-    });
-  }
-  assert.deepStrictEqual(bad, [], "Champ sous 16 px : l'iPhone zoome");
+  const S = require("./regles-style.js");
+  assert.deepStrictEqual(S.champsSous16(fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8"), APP, { ignorer: [".input"] }), [], "Champ sous 16 px : l'iPhone zoome");
 });
 
 test("aucun champ n'a une taille écrite sous 16 px dans app.js", () => {
