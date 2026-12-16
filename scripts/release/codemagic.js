@@ -1,10 +1,11 @@
 // Lance les builds Codemagic d'une bêta ou d'une mise en prod, APRÈS avoir vérifié qu'il reste assez
-// de minutes gratuites Mac ce mois-ci (500 min/mois sur un compte personnel, remises à zéro le 1er).
+// de minutes gratuites Mac ce mois-ci (250 min/mois sur un compte personnel depuis le 16/12/2026, remises à zéro le 1er ;
+// décembre 2026 : Codemagic rembourse les minutes 251 à 500, la limite reste donc 500 jusqu'au 31/12).
 // Usage : CODEMAGIC_TOKEN=… node scripts/release/codemagic.js <beta|prod|minutes> [defaut|ios|android|tout] (défaut : bêta = ios, prod = tout)
 // Rien n'est lancé si les minutes ne peuvent pas être lues ou s'il n'en reste pas assez.
 const API = "https://codemagic.io";
 const TOKEN = process.env.CODEMAGIC_TOKEN, REPO = process.env.CODEMAGIC_REPO || "montee";
-const FREE = +(process.env.CODEMAGIC_FREE_MIN || 500), MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
+const FREE = +(process.env.CODEMAGIC_FREE_MIN || (new Date() < new Date("2027-01-01T00:00:00Z") ? 500 : 250)), /* Yann 16/12/2026 : 250 dès janvier */ MARGE = +(process.env.CODEMAGIC_MARGE_MIN || 0);
 const WF = { beta: { ios: "ios-testflight", android: "android-beta" }, prod: { ios: "ios-appstore", android: "android-prod" }, aab: { android: "android-playstore" } };
 // aab (Yann, 6/12) : construit le .aab Play Store sans le publier (à importer à la main dans la Play Console)
 const COUT = { ios: 10, android: 10 }; // minutes Mac réservées avant de lancer (Yann, 6/12 : un build dure 3 à 4 min, marge de 10 min)
@@ -23,7 +24,7 @@ async function minutesDuMois(team) {
     for (const b of L) {
       const s = Date.parse(b.started_at || ""); if (!s) continue; // jamais démarré : rien de consommé
       if (s < t0) { vieux = true; continue; }
-      if (b.instance_type && !/mac/i.test(b.instance_type)) continue; // seules les machines Mac comptent dans les 500 min
+      if (b.instance_type && !/mac/i.test(b.instance_type)) continue; // seules les machines Mac comptent dans les minutes gratuites
       tot += Math.ceil(Math.max(0, (Date.parse(b.finished_at || "") || Date.now()) - s) / 60000); n++;
     }
     if (vieux || !j.cursor || !L.length) break; cursor = j.cursor;
