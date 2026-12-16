@@ -4794,7 +4794,8 @@
     if (!c.cl) s += teamImpactHtml(c);
     else s += lcHill(c) + '<button class="go-pill lc-shp" data-a="lcShare" data-k="team" data-v="' + esc(c.id) + '">' + I.share + "Partager le bilan de l'équipe</button>"; // 3.81 : équipe du club : sa place journée après journée, partage
     // Les rencontres par JOURNÉE (date prévue par la FFT), avec la date réelle quand elle a été décalée ; lecture en deux lignes
-    var kx = kpMng(c) && !c.cloture ? kpUp(c)[0] : null; // 4.13 : la compo de la prochaine rencontre
+    // 4.13 : la compo de la prochaine rencontre ; 4.177.0 (Yann, 16/12) : dès qu'une compo est valide (aucune règle FFT en rouge), celle de la rencontre d'après s'ouvre aussi
+    var kxL = []; if (kpMng(c) && !c.cloture) kpUp(c).some(function (r) { kxL.push(r); return !kpCompoOk(c, r); });
     var jOf = function (r) { var k = r.dt || r.d, j = cal.filter(function (x) { return x.d === k; })[0]; return j ? j.j : null; };
     var tm = function (r, fold) { // fold (4.176.0, dépliant) : sans « à domicile », toujours touchable vers la rencontre
       var sc1 = tmScore(r) ? (tmLive(r) && (r.c1 || r.c2) ? r.c1 : r.s1) : null, sc2 = sc1 != null ? (tmLive(r) && (r.c1 || r.c2) ? r.c2 : r.s2) : null, lv = tmLive(r) && (r.c1 || r.c2), mine = r.a === me || r.b === me;
@@ -4809,7 +4810,7 @@
         // 4.176.0 (Yann, 16/12 : « on voit pas bien quand on se déplace de quand on reçoit ») : ta rencontre a son badge dans le titre de la journée, maison verte ou voiture bleue
         var mr = g.L.filter(function (r) { return r.a === me || r.b === me; })[0], hm = mr && (mr.dom || mr.a) === me, on = mr && tmNm(mr.a === me ? mr.bn : mr.an);
         var bdg = mr ? '<span class="tm-where ' + (hm ? "h" : "a") + '" role="img" aria-label="' + esc(hm ? "À domicile, contre " + on : "Déplacement chez " + on) + '">' + (hm ? TM_HOME : TM_CAR) + "</span>" : "";
-        return '<div class="card tm-j"><div class="tm-jh"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + bdg + "</div>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + (kx && g.L.indexOf(kx) >= 0 ? kpCompoCard(c, kx) : "") + "</div>"; }).join("");
+        return '<div class="card tm-j"><div class="tm-jh"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + bdg + "</div>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + g.L.filter(function (r) { return kxL.indexOf(r) >= 0; }).map(function (r) { return kpCompoCard(c, r, kxL.indexOf(r) > 0); }).join("") + "</div>"; }).join("");
     };
     // 4.176.0 (Yann, 16/12 : « c'est vraiment pas joli », puis « je veux juste le score et pouvoir aller voir le détail ») : les autres
     // rencontres de la poule dans UNE carte : titre + « N rencontres · journées X à Y » + rond flèche ; dépliée, un petit titre par journée
@@ -5606,12 +5607,12 @@
   }
 
   // ——— La compo proposée par Ace (modifiable)
-  function kpCompoCard(c, r) {
+  function kpCompoCard(c, r, nx) { // nx (4.177.0) : une rencontre d'après, bouton secondaire (un seul principal par écran)
     var P = kpPl(c), a = kpAv(c, r.id), y = P.filter(function (p) { return a[p.id] === 1; }).length, q = P.filter(function (p) { return a[p.id] == null; }).length;
     var d = E.parseDate(String(r.d).slice(0, 10)), g = dGap(String(r.d).slice(0, 10)), when = g >= 0 && g < 7 ? "de " + JOURS[d.getDay()] : "du " + dN(d) + " " + MOIS[d.getMonth()];
     var dots = P.slice(0, 12).map(function (p) { return '<i class="' + (a[p.id] === 1 ? "" : a[p.id] === 0 ? "x" : "o") + '"></i>'; }).join("");
     // 4.88.2 (test capitaine) : sans joueurs choisis, la compo était 4 cases « À trouver » : on choisit d'abord l'effectif
-    return '<button class="kp-compo" data-a="sheet" data-k="' + (P.length ? "kpCompo" : "kpWho") + '" data-v="' + esc(P.length ? c.id + "|" + r.id : c.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (P.length ? y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length + (q ? " · " + q + " sans réponse" : "") : "Choisis d'abord les joueurs") + '</small><span class="kp-dots" aria-hidden="true">' + dots + '</span></span><span class="kp-go">Composer</span></button>';
+    return '<button class="kp-compo' + (nx ? " kp-nx" : "") + '" data-a="sheet" data-k="' + (P.length ? "kpCompo" : "kpWho") + '" data-v="' + esc(P.length ? c.id + "|" + r.id : c.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (P.length ? y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length + (q ? " · " + q + " sans réponse" : "") : "Choisis d'abord les joueurs") + '</small><span class="kp-dots" aria-hidden="true">' + dots + '</span></span><span class="kp-go">Composer</span></button>';
   }
   function kpPropose(c, r) {
     var me = c.me.mine, day = String(r.d).slice(0, 10), P = kpPl(c), av = kpAv(c, r.id), f = kpFmt(c), need = f.ns || 0;
@@ -5733,6 +5734,7 @@
     out.push({ st: "q", t: "Licences : " + (need >= 4 ? "2 nouveaux joueurs d'équipe (NvEQ)" : "1 nouveau joueur d'équipe (NvEQ)") + " au plus, 1 joueur non-UE au plus", s: "Ten'Up ne le donne pas : regarde la licence · art. 96 et 100" });
     return out;
   }
+  function kpCompoOk(c, r) { try { var X = kpPropose(c, r); return !!(X.f && X.f.ns) && !kpRules(c, r, X).some(function (x) { return x.st === "ko"; }); } catch (e) { return false; } }
   function kpRulesHtml(U) {
     var ic = { ok: "✓", ko: "!", q: "?" };
     return '<div class="kp-st">Règles FFT <small>vérifiées pour toi</small></div><div class="kp-blk">' + U.map(function (u) { return '<div class="kp-rl"><span class="kp-ri ' + u.st + '">' + ic[u.st] + "</span><span>" + u.t + "<small>" + u.s + "</small></span></div>"; }).join("") + "</div>";

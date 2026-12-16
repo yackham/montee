@@ -10084,6 +10084,7 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-r3 p { margin: 10px 0 0; }
 .tm-role { margin: 6px 0 2px; font-size: 13px; padding: 4px 10px; }
 .kp-soon .kp-rl { flex-wrap: wrap; }
+html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus fort que le bloc des principaux */  color: var(--ink) !important; background: color-mix(in srgb, var(--ink) 9%, transparent) !important; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
