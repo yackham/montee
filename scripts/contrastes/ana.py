@@ -1,8 +1,10 @@
 # python3 ana.py <dossier> : contrastes texte / icônes / surfaces -> <dossier>/res.json
+# Socle commun Montée et Vitre (même fichier dans les deux dépôts) : les thèmes viennent de app.json.
 import json,os,sys,numpy as np
 from PIL import Image
 D=sys.argv[1]
-TH=[t for t in ['lin','nuit','terre','dur','gazon','indoor','moquette','nocturne','retro','vert','crep'] if os.path.exists(f'{D}/{t}/items.json')]
+APP=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'app.json')))
+TH=[t for t in APP['themes'] if os.path.exists(f'{D}/{t}/items.json')]
 def lin(c):
     c=c/255.0; return np.where(c<=0.03928,c/12.92,((c+0.055)/1.055)**2.4)
 def L(rgb): r=lin(np.asarray(rgb,float)); return 0.2126*r[...,0]+0.7152*r[...,1]+0.0722*r[...,2]
@@ -52,6 +54,19 @@ for t in TH:
             if band is None: continue
             bg=med(band); c=np.array(it['col'][:3],float); a=it['col'][3]*it['op']; fg=a*c+(1-a)*bg
             res.append(dict(k='line',t=t,page=name,txt=it['side'],path=it['path'],r=round(float(ratio(L(fg),L(bg))),3),need=0,fg=[int(q) for q in fg],bg=[int(q) for q in bg],box=it['rect']))
+        # 0.25.0 : fond de l'onglet choisi contre celui d'un onglet non choisi (le rail), sans le texte : le bord intérieur de chaque onglet
+        for it in v.get('segs',[]):
+            def edge(rc):
+                x,y,w,h=rc; b=[crop(im,x+3,y+2,w-6,3),crop(im,x+3,y+h-5,w-6,3)]; b=[c for c in b if c is not None]
+                return med(np.concatenate(b)) if b else None
+            a1,b1=edge(it['on']),edge(it['off'])
+            if a1 is None or b1 is None: continue
+            res.append(dict(k='seg',t=t,page=name,txt=it['txt'],path=it['path'],r=round(float(ratio(L(a1),L(b1))),3),need=1.6,fg=[int(q) for q in a1],bg=[int(q) for q in b1],box=it['on']))
+        for it in v.get('tabs',[]):
+            x,y,w,h=it['rect']; a1=crop(im,x+30,y+2,w-60,3); b1=crop(im,x+30,y-14,w-60,10)
+            if a1 is None or b1 is None: continue
+            a1,b1=med(a1),med(b1)
+            res.append(dict(k='tabs',t=t,page=name,txt='barre d\'onglets',path='.tabs',r=round(float(ratio(L(a1),L(b1))),3),need=1.3,fg=[int(q) for q in a1],bg=[int(q) for q in b1],box=it['rect']))
 json.dump(res,open(f'{D}/res.json','w'))
 txt=[x for x in res if x['k']=='txt']; bad=[x for x in txt if x['r']<x['need']]
 print(len(txt),'textes,',len(bad),'sous AA')

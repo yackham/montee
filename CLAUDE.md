@@ -34,6 +34,9 @@ App tennis pour compétiteurs (Capacitor iOS + Android, montre Apple en Swift). 
 - Contraste (règle de Yann, 27/11, allégée le même jour) : `npm run contrastes` (12 thèmes, WCAG AA + traits, doit finir à 0, environ 4 min) seulement aux moments stratégiques : avant un build annoncé à Yann, et pour une PR qui touche aux couleurs, aux thèmes ou ajoute un écran. Pas à chaque petite PR. Nouvel écran : l'ajouter à `scripts/contrastes/cap.js`. Couleurs d'accent des thèmes sombres via les variables (`--n-ok`, `--n-ko`, `--n-info`, `--field`…), jamais en dur ; `--line` reste translucide.
 - Avant de créer une classe CSS, vérifier qu'elle n'existe pas déjà dans `styles.css` (collisions déjà vues : `.an-r`, `.tq-ed`).
 
+## Socle commun avec Vitre (E7, 16/12/2026)
+- Les fichiers listés dans `socle/socle.json` sont identiques dans Montée et Vitre ; Montée est la source. Après une modification : `node scripts/socle.js copier ../vitre`, puis une PR dans chaque dépôt (voir `socle/README.md`). `npm test` refuse une copie retouchée d'un seul côté. Propre à Montée : `scripts/contrastes/app.json`, `Workout.reglages` dans `MonteeWatchApp.swift`. Robot d'audit : `npm run robot`.
+
 ## Métier
 - Faits (perfs, plus belle victoire) : classement de l'adversaire au jour du match. Saison = 12 mois glissants. Poule individuelle : victoire 2, défaite 1, pas joué 0.
 
