@@ -129,10 +129,35 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(TenupPlugin())
         if let wv = webView { MainViewController.hideAccessoryBar(wv) } // 4.164 (Yann) : plus de barre ↑ ↓ ✓ au-dessus du clavier
+        textSizeFollow()
         applyTheme(color: UIColor(red: 0.965, green: 0.949, blue: 0.925, alpha: 1), light: true)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { barStyle }
+
+    /// 4.172 (audit 16/12, C6) : comme Android (MainActivity.capTextZoom), le texte suit la taille choisie dans
+    /// Réglages › Luminosité et affichage › Taille du texte, jusqu'à 120 % au plus (vérifié sans débordement à 320 px).
+    /// Taille par défaut ou plus petite : 100 %, rendu identique à avant.
+    static func textScale(_ c: UIContentSizeCategory) -> Int {
+        switch c {
+        case .extraLarge: return 110
+        case .extraExtraLarge, .extraExtraExtraLarge: return 120
+        default: return c.isAccessibilityCategory ? 120 : 100
+        }
+    }
+    func textSizeJS() -> String {
+        let pct = MainViewController.textScale(UIApplication.shared.preferredContentSizeCategory)
+        return "document.documentElement.style.setProperty('-webkit-text-size-adjust','\(pct)%');document.documentElement.style.setProperty('--tsa','\(pct)%');"
+    }
+    func textSizeFollow() {
+        guard let wv = webView else { return }
+        wv.configuration.userContentController.addUserScript(WKUserScript(source: textSizeJS(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        wv.evaluateJavaScript(textSizeJS(), completionHandler: nil)
+        NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.webView?.evaluateJavaScript(self.textSizeJS(), completionHandler: nil)
+        }
+    }
 
     /// 4.164 (Yann, 15/12, recherche) : la barre « ↑ ↓ ✓ » qu'iOS pose au-dessus du clavier cachait les résultats.
     /// Même méthode que le plugin Keyboard de Capacitor : la vue de contenu de la WebView ne propose plus d'accessoire.
@@ -1047,6 +1072,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resetWeb", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takeAction", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "qzTake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchGo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
@@ -1263,6 +1289,13 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // ---------- Widgets ----------
     /// Action demandée en touchant un widget (une seule fois).
+    /// 4.172 : réponses au quiz du jour données dans le widget (bouton du widget, app fermée), relues une seule fois.
+    @objc func qzTake(_ call: CAPPluginCall) {
+        guard let d = UserDefaults(suiteName: MonteeWidgetsShared.group) else { call.resolve(["list": []]); return }
+        let list = (d.array(forKey: "montee.qz.ans") as? [[String: Any]]) ?? []
+        d.removeObject(forKey: "montee.qz.ans")
+        call.resolve(["list": list])
+    }
     @objc func takeAction(_ call: CAPPluginCall) {
         if let a = MonteeStore.action { MonteeStore.action = nil; call.resolve(["action": a]) } else { call.resolve() }
     }

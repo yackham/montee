@@ -128,16 +128,28 @@
   function leaveDate(m) { var l = lastDay(m); return l ? nextRelease(l) : null; }
   // Matchs pris en compte pour un calcul à la date `at`, joués au plus tard le `upTo`
   // Les matchs sans date (import Ten'Up : la date n'est pas affichée) sont ceux de la période en cours.
+  // 4.172 (audit 16/12, C1) : date, classement et fin de prise en compte de chaque match lus une seule fois.
+  // La fiche est refaite dès que le match change (date, classement ou dateFinPEC) : aucun résultat ne change.
+  var MI = typeof WeakMap === "function" ? new WeakMap() : null;
+  function mInfo(m) {
+    var c = MI && MI.get(m);
+    if (c && c.d === m.date && c.r === m.oppRank && c.f === m.finPec) return c;
+    var f = m.finPec && /^\d{4}-\d{2}-\d{2}/.test(m.finPec) ? d(m.finPec.slice(0, 10)) : null;
+    c = { d: m.date, r: m.oppRank, f: m.finPec, t: m.date ? d(m.date).getTime() : null, i: idx(m.oppRank), fym: f ? f.getFullYear() * 12 + f.getMonth() : null };
+    if (MI) MI.set(m, c);
+    return c;
+  }
   function windowMatches(matches, at, upTo, undated) {
-    var from = minus12Months(at);
-    var lim = upTo || at, ym = at.getFullYear() * 12 + at.getMonth();
+    var from = +minus12Months(at);
+    var lim = +(upTo || at), atT = +at, ym = at.getFullYear() * 12 + at.getMonth();
     return matches.filter(function (m) {
-      if (!m.date) return undated !== false && idx(m.oppRank) !== null;
-      var md = d(m.date);
+      var c = mInfo(m);
+      if (!m.date) return undated !== false && c.i !== null;
+      var md = c.t;
       // la période de calcul s'arrête la veille de la sortie (Ten'Up : « du 5 janv. 2026 au 4 janv. 2027 »)
-      if (idx(m.oppRank) === null || md > lim || md >= at) return false;
+      if (c.i === null || md > lim || md >= atT) return false;
       // Ten'Up donne la dernière sortie qui compte le match (dateFinPEC) : elle fait foi
-      if (m.finPec && /^\d{4}-\d{2}-\d{2}/.test(m.finPec)) { var f = d(m.finPec.slice(0, 10)); return ym <= f.getFullYear() * 12 + f.getMonth(); }
+      if (c.fym != null) return ym <= c.fym;
       return md >= from; // 12 mois, premier jour compris
     });
   }
@@ -193,7 +205,7 @@
     sorted.forEach(function (m) {
       if (m.dbl) { if (m.result === "V" && !m.wo) dbl.push(m); return; }
       if (!m.wo) nSingles++;
-      var o = idx(m.oppRank);
+      var o = mInfo(m).i;
       if (m.result === "V") {
         if (m.wo) return; // victoire par WO : ne rapporte pas de points
         V += 1;
@@ -309,11 +321,25 @@
   }
 
   // Effet d'une victoire hypothétique contre un adversaire classé `oppIdx`
+  // 4.172 (audit 16/12, C1) : la projection « avant » d'une simulation est la même pour tous les adversaires d'un écran
+  // (36 simulations sur l'accueil). Gardée tant que les matchs et les réglages sont exactement les mêmes (signature complète).
+  var PJ_K = null, PJ_V = null;
+  function projSig(matches, current, sex, opts) {
+    var s = [current, sex, opts.today ? +opts.today : "", opts.release ? +opts.release : "", opts.protectUntil ? +opts.protectUntil : "", JSON.stringify(opts.extra == null ? null : opts.extra), matches.length];
+    for (var i = 0; i < matches.length; i++) { var m = matches[i]; s.push([m.id, m.date, m.oppRank, m.result, m.finPec, m.wo ? 1 : 0, m.dbl ? 1 : 0, m.kind, m.comp, m.officialPts, m.partnerRank, m.oppRanks ? m.oppRanks.join("/") : ""].join("|")); }
+    return s.join("\n");
+  }
+  function projectMemo(matches, current, sex, opts) {
+    if (!opts.today) return project(matches, current, sex, opts); // « maintenant » change à chaque appel : pas de mémoire
+    var k = projSig(matches, current, sex, opts);
+    if (k !== PJ_K) { PJ_V = project(matches, current, sex, opts); PJ_K = k; }
+    return PJ_V;
+  }
   function simulateWin(matches, current, sex, oppIdx, opts) {
     opts = opts || {};
     var today = opts.today || new Date();
     var fake = { id: "_sim", date: iso(today), result: "V", oppRank: label(oppIdx), kind: opts.kind || "tournoi", comp: opts.comp || "" }; // comp : bonus indivs seniors+ (champBonusOf)
-    var before = project(matches, current, sex, opts);
+    var before = projectMemo(matches, current, sex, opts);
     var after = project(matches.concat([fake]), current, sex, opts);
     var gain = after.next.total - before.next.total;
     return { before: before, after: after, gain: gain, pts: BAREME.win(oppIdx - Math.min(current + 1, MAX_CALC)) };

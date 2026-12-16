@@ -30,6 +30,6 @@ test("notification du quiz : à un autre moment que le coup du jour, seulement s
 });
 test("Quoi de neuf 4.162 : chercher partout, puis le quiz, la montre, le capitaine", () => {
   assert.match(APP, /v: "4\.(16[2-9]|1[7-9]\d)\.\d+",/);
-  assert.match(APP, /var PHARES = IOS \? \["sb171", "tc170", "cn169", "ia168", "jm167"\] : \["tc170", "cn169", "ia168", "jm167", "fm166"\]/); // 4.171 : Siri (iPhone) puis le tournoi cible, le carnet, Ace qui lit, le jour de match
+  assert.match(APP, /var PHARES = IOS \? \["qw172", "sb171", "tc170", "cn169", "ia168"\] : \["tc170", "cn169", "ia168", "jm167", "fm166"\]/); // 4.172 : le widget quiz (iPhone) puis Siri, le tournoi cible, le carnet, Ace qui lit
   assert.match(APP, /k === "fd161"/);
 });

@@ -433,9 +433,167 @@ struct MonteeWidgetBundle2: WidgetBundle {
         ChancesWidget()
         FormeWidget()
         SacWidget()
+        MonteeWidgetBundle3().body
+    }
+}
+
+/// 4.172 : troisième groupe (le second approchait de la limite de 10)
+struct MonteeWidgetBundle3: WidgetBundle {
+    var body: some Widget {
         LiveMatchWidget()
         if #available(iOSApplicationExtension 18.0, *) { MonteeControls().body } // 4.167.0 (un bloc : 10 au plus)
         DayMatchWidget()
+        QuizWidget()
+    }
+}
+
+// MARK: - 4.172 (Yann, 16/12/2026, maquette E3 validée) : le quiz du jour, répondu depuis l'écran d'accueil
+// L'app écrit dans data.json (clé « qz ») les questions des 7 prochains jours, réponses déjà dans l'ordre affiché
+// (p = indice de chaque réponse dans la question, 0 = la bonne). Toucher une réponse enregistre « montee.qz.ans »
+// dans le groupe d'apps ; Montée la relit à l'ouverture (qzTake) et la compte comme dans l'app.
+
+struct QuizAnswerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Répondre au quiz du jour"
+    static var isDiscoverable: Bool = false
+    @Parameter(title: "Jour") var day: String
+    @Parameter(title: "Réponse") var pick: Int
+    init() {}
+    init(day: String, pick: Int) { self.day = day; self.pick = pick }
+    func perform() async throws -> some IntentResult {
+        if let d = UserDefaults(suiteName: kGroup) {
+            var list = (d.array(forKey: "montee.qz.ans") as? [[String: Any]]) ?? []
+            if !list.contains(where: { ($0["d"] as? String) == day }) { list.append(["d": day, "p": pick]) }
+            d.set(list, forKey: "montee.qz.ans")
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "MonteeQuiz")
+        return .result()
+    }
+}
+
+struct QuizEntry: TimelineEntry {
+    let date: Date
+    let day: [String: Any]?
+    let lv: Int
+    let streak: Int
+    let isToday: Bool
+}
+
+enum QuizData {
+    static func iso(_ d: Date) -> String {
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: d)
+    }
+    static func pending(_ day: String) -> Int? {
+        let list = (UserDefaults(suiteName: kGroup)?.array(forKey: "montee.qz.ans") as? [[String: Any]]) ?? []
+        return list.first(where: { ($0["d"] as? String) == day })?["p"] as? Int
+    }
+    static func entry(at date: Date) -> QuizEntry {
+        let qz = (Shared.data()["qz"] as? [String: Any]) ?? [:]
+        let days = (qz["days"] as? [[String: Any]]) ?? []
+        let key = iso(date)
+        let day = days.first(where: { ($0["d"] as? String) == key })
+        return QuizEntry(date: date, day: day, lv: (qz["lv"] as? Int) ?? 0, streak: (qz["st"] as? Int) ?? 0, isToday: (days.first?["d"] as? String) == key)
+    }
+}
+
+struct QuizProvider: TimelineProvider {
+    func placeholder(in context: Context) -> QuizEntry {
+        QuizEntry(date: Date(), day: ["d": QuizData.iso(Date()), "f": "Règles", "lvl": "Facile", "q": "Ton service touche le filet et tombe dans le carré : ?",
+                                      "a": ["Let, à rejouer", "Faute", "Point bon"], "p": [0, 1, 2], "w": "", "done": -1], lv: 1, streak: 0, isToday: true)
+    }
+    func getSnapshot(in context: Context, completion: @escaping (QuizEntry) -> Void) {
+        let e = QuizData.entry(at: Date())
+        completion(context.isPreview && e.day == nil ? placeholder(in: context) : e)
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<QuizEntry>) -> Void) {
+        // une entrée maintenant, puis une à chaque minuit : la question change seule, même sans ouvrir Montée
+        var entries = [QuizData.entry(at: Date())]
+        let cal = Calendar.current
+        var next = cal.startOfDay(for: Date())
+        for _ in 0..<6 { next = cal.date(byAdding: .day, value: 1, to: next) ?? next; entries.append(QuizData.entry(at: next)) }
+        completion(Timeline(entries: entries, policy: .after(next)))
+    }
+}
+
+struct QuizView: View {
+    let entry: QuizEntry
+    @Environment(\.colorScheme) var scheme
+    var acc: Color { scheme == .dark ? Color(red: 0.831, green: 0.902, blue: 0.290) : Color(red: 0.184, green: 0.490, blue: 0.333) }
+    var okCol: Color { scheme == .dark ? Color(red: 0.498, green: 0.831, blue: 0.608) : Color(red: 0.184, green: 0.490, blue: 0.333) }
+    var chip: Color { Color.primary.opacity(scheme == .dark ? 0.10 : 0.06) }
+
+    var court: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 9).fill(Color(red: 0.776, green: 0.353, blue: 0.188))
+            Path { p in p.addRect(CGRect(x: 7, y: 9, width: 26, height: 22)); p.move(to: CGPoint(x: 20, y: 9)); p.addLine(to: CGPoint(x: 20, y: 31)); p.move(to: CGPoint(x: 7, y: 20)); p.addLine(to: CGPoint(x: 33, y: 20)) }
+                .stroke(Color.white.opacity(0.9), lineWidth: 1.3)
+            Circle().fill(Color(red: 0.831, green: 0.902, blue: 0.290)).frame(width: 11, height: 11).overlay(Text("?").font(.system(size: 8, weight: .heavy)).foregroundColor(.black)).offset(x: 7, y: -6)
+        }.frame(width: 40, height: 40).accessibilityHidden(true)
+    }
+
+    var body: some View {
+        Group {
+            if entry.lv == 0 || entry.day == nil {
+                HStack(spacing: 10) {
+                    court
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("QUIZ DU JOUR").font(.system(size: 11, weight: .heavy)).foregroundColor(acc)
+                        Text(entry.lv == 0 ? "Choisis ton niveau dans Montée : une question par jour." : "Ouvre Montée pour la question du jour.").font(.system(size: 14.5, weight: .bold))
+                    }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                content(entry.day!)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .widgetURL(URL(string: "montee://open/accueil"))
+        .containerBackground(for: .widget) { Color(UIColor.secondarySystemBackground) }
+    }
+
+    @ViewBuilder func content(_ day: [String: Any]) -> some View {
+        let d = (day["d"] as? String) ?? ""
+        let answers = (day["a"] as? [String]) ?? []
+        let idx = (day["p"] as? [Int]) ?? [0, 1, 2]
+        let doneApp = (day["done"] as? Int) ?? -1
+        let picked: Int? = doneApp >= 0 ? doneApp : QuizData.pending(d)
+        let eb = "QUIZ · " + ((day["f"] as? String) ?? "").uppercased() + " · " + ((day["lvl"] as? String) ?? "").uppercased()
+        let serie = entry.isToday ? entry.streak + (doneApp >= 0 ? 0 : 1) : 0
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                court
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(eb + (picked != nil && serie >= 2 ? " · 🔥 \(serie)" : "")).font(.system(size: 11, weight: .heavy)).foregroundColor(acc).lineLimit(1)
+                    if let p = picked {
+                        Text(p == 0 ? (serie >= 2 ? "Bien vu ! \(serie) jours de suite." : "Bien vu !") : "Raté, ce sera pour demain.").font(.system(size: 14.5, weight: .heavy)).lineLimit(2)
+                    } else {
+                        Text((day["q"] as? String) ?? "").font(.system(size: 14.5, weight: .heavy)).lineLimit(3).minimumScaleFactor(0.85)
+                    }
+                }
+            }
+            if picked != nil {
+                Text((day["w"] as? String) ?? "").font(.system(size: 12.5, weight: .medium)).foregroundColor(.secondary).lineLimit(3).padding(.top, 8)
+            } else {
+                Spacer(minLength: 6)
+                HStack(spacing: 6) {
+                    ForEach(0..<min(answers.count, idx.count), id: \.self) { i in
+                        Button(intent: QuizAnswerIntent(day: d, pick: idx[i])) {
+                            Text(answers[i]).font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity).padding(.vertical, 9).background(Capsule().fill(chip))
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct QuizWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MonteeQuiz", provider: QuizProvider()) { QuizView(entry: $0) }
+            .configurationDisplayName("Quiz du jour")
+            .description("La question du jour : tu réponds sans ouvrir Montée.")
+            .supportedFamilies([.systemMedium])
     }
 }
 
