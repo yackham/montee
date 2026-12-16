@@ -126,7 +126,7 @@
   // Pas de bascule de compte Ten'Up, aucun mot de passe : rien n'est écrit sur Ten'Up depuis son profil.
   var KID_PFX = "montee.kid.", KID_FREE = 1, KID_MAX = 4;
   var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
-    demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
+    demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, bkAutoSig: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
   var SP = S, SK = null; // SP : ton profil ; SK : le profil de l'enfant affiché (null = le tien)
   function kidBlank(k) { var b = blank(); b.onboarded = true; b.kid = { id: k.id }; b.profile.name = k.prenom || ""; b.profile.rank = k.rank || ""; b.profile.sex = k.sexe === "F" ? "F" : "H"; b.scoreV2 = 1; b.surfV2 = 1; b.teV1 = 1; b.amicalV1 = 1; b.arrSeen = 1; b.tuMet = 1; return b; }
   function kidOf(id) { return (SP.kids || []).filter(function (k) { return String(k.id) === String(id); })[0] || null; }
@@ -1193,6 +1193,8 @@
     if (UI.qaSheet && (parts[0] === "" || UI.qaOne)) html += '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="qaClose"></div><div class="sheet qa-sheet" role="dialog" aria-modal="true" aria-label="Annoter ton match"><span class="sheet-grab"></span>' + qaFormHtml() + "</div>";
     if (UI.actPlus) html += actPlusHtml();
     if (SK && !(UI.sheet && /^kid/.test(UI.sheet.k || ""))) html = html.slice(0, kvFrom) + kidVoice(html.slice(kvFrom));
+    if (!S.onboarded) bkFoundCheck();
+    if (!S.onboarded && !S.matches.length && UI.bkFound && !UI.bkFoundNo && !UI.sheet && !UI.ace) html += bkFoundHtml(); // 4.172.0 (M-03)
     if (UI.ace) html += SK ? kidVoiceAce(aceHtml()) : aceHtml(); // 3.73 : Ace, le coach ; 4.28.1 (Yann) : sur le profil de ton enfant, Ace parle de lui à la 3e personne
     else if (parts[0] === "" && S.onboarded && S.matches.length && !S.aceSeen && !UI.sheet && !UI.notesOpen && !UI.qaSheet && !UI.actPlus) html += aceIntroHtml();
     var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen;
@@ -1252,13 +1254,14 @@
     els.forEach(function (el) {
       var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
       var m = /^([+\-−]?)(\d{1,4})(\D.*)?$/.exec(tn.nodeValue); if (!m || +m[2] < 2) return;
-      list.push({ tn: tn, pre: m[1], n: +m[2], post: m[3] || "", txt: tn.nodeValue }); tn.nodeValue = m[1] + "0" + (m[3] || "");
+      var lab = el.hasAttribute("aria-label") ? null : el.textContent; if (lab) el.setAttribute("aria-label", lab); // 4.172 (audit C7) : VoiceOver lit la vraie valeur pendant l'animation
+      list.push({ el: el, lab: lab, tn: tn, pre: m[1], n: +m[2], post: m[3] || "", txt: tn.nodeValue }); tn.nodeValue = m[1] + "0" + (m[3] || "");
     });
     if (!list.length) return;
     var t0 = 0, D = 600;
     var step = function (t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
       list.forEach(function (x) { if (!x.tn.parentNode) return; x.tn.nodeValue = k >= 1 ? x.txt : x.pre + Math.round(x.n * e) + x.post; });
-      if (k < 1) requestAnimationFrame(step); };
+      if (k < 1) requestAnimationFrame(step); else list.forEach(function (x) { if (x.lab) x.el.removeAttribute("aria-label"); }); };
     requestAnimationFrame(step);
   }
   // 3.71 : les métriques s'animent (maquette validée le 22/11/2026 : accueil « ce qui a bougé », Courbes « à l'apparition »)
@@ -6950,14 +6953,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!m || m.result !== "V" || m.wo || !counts(m)) return "";
     var last = null; try { last = coLastPlayed("V", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var c = null; try { c = ctx(); } catch (e) { return ""; } var p = c.proj; if (!p || p.status === "top") return "";
-    var net = 0; try { net = matchNet(m, c); } catch (e) {}
     var open = !PLUS_LOCK(), rows = "";
-    if (p.next && p.next.norme && net > 0) rows += mpRow("Ton bilan pour " + mpRk(p.next.label || lab(Math.min(c.cur + 1, E.MAX_CALC))), (p.next.total - net) + ' <span class="mp-ar">→</span> <span class="mp-up">' + p.next.total + " pts</span> sur " + p.next.norme, false);
+    // 4.172.0 (M-08, maquette validée par Yann le 16/12) : plus de ligne « Ton bilan pour » ni de « plus que N pts » : la carte du score les dit déjà
     var relL = chRelLab(p.release), ah = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead : null;
     // 4.86.2 (test nouveau joueur) : la victoire qui fait monter le dit (avant : Montée te passait déjà au cran suivant et la fiche parlait du bilan d'après)
     if (ah) { var dec = false; try { var off0 = E.idx(S.profile.rank), pr0 = E.project(allMatches().filter(function (x) { return x.id !== m.id; }), off0, S.profile.sex, { today: today(), extra: tenupExtra(E.nextRelease(today()), off0) }); dec = pr0.status !== "montee" || lab(pr0.projected) !== ah.rank; } catch (e) {}
       rows = mpRow("Ta sortie du " + esc(chRelLab(E.parseDate(ah.release))), "Tu montes " + mpRk(ah.rank) + (dec ? " : c'est ce match qui te fait monter !" : ""), false) + rows; }
-    rows += mpRow((ah ? "La sortie d'après, le " : "Ta prochaine sortie, le ") + esc(relL), p.status === "montee" ? "Tu montes " + mpRk(lab(p.projected)) : p.status === "descente" ? "Ton maintien n'est pas encore assuré" : "Tu restes " + mpRk(lab(c.cur < 0 ? 0 : c.cur)) + (p.next && p.next.norme ? ", plus que " + Math.max(0, p.next.norme - p.next.total) + " pts" : ""), false);
+    rows += mpRow((ah ? "La sortie d'après, le " : "Ta prochaine sortie, le ") + esc(relL), p.status === "montee" ? "Tu montes " + mpRk(lab(p.projected)) : p.status === "descente" ? "Ton maintien n'est pas encore assuré" : "Tu restes " + mpRk(lab(c.cur < 0 ? 0 : c.cur)), false);
     var a = null, b = null; try { a = chancesOk(c); if (a && a.up.length) b = chancesOk(c, m.id); } catch (e) {}
     // 4.54.0 (Yann, 1/12) : en gratuit, plus de chiffres flous : une phrase d'Ace, puis un seul « Découvrir »
     if (!open) { var rk1 = a && a.up.length ? lab(a.target) : p.next && p.next.label ? p.next.label : lab(Math.min(c.cur + 1, E.MAX_CALC));
@@ -17415,17 +17417,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (m.result !== "V" || m.wo || !counts(m)) return "";
     var last = null; try { last = coLastPlayed("V", 60); } catch (e) {} if (!last || last.id !== m.id) return "";
     var c = null; try { c = ctx(); } catch (e) { return ""; } var p = c.proj; if (!p || p.status === "top") return "";
-    var o = E.idx(T.normRank(m.oppRank || "")), perf = o != null && c.cur != null && o > c.cur, net = matchNet(m, c);
+    var o = E.idx(T.normRank(m.oppRank || "")), perf = o != null && c.cur != null && o > c.cur;
     if (perf && dGap(m.date) >= -7) reviewWish("p", nameCase(m.opp || "")); // 4.102.0 : seulement après une belle perf
     var t = "<b>" + (perf ? "Belle perf, ça c'est fait !" : "Bien joué !") + "</b>", ah = S.ahead && S.ahead.release >= E.iso(today()) ? S.ahead : null;
     // 4.86.2 : montée déjà acquise pour la sortie qui vient : Ace le dit d'abord (avant : les points du cran d'après, sans un mot sur la montée)
-    if (ah) t += " Tu montes " + esc(ah.rank) + " le " + esc(chRelLab(E.parseDate(ah.release))) + ". On regarde la suite ?";
-    else t += net > 0 ? " +" + net + " pts au bilan." : "";
-    if (ah) {}
-    else if (p.status === "montee") t += " Tu montes " + esc(lab(p.projected)) + " à la sortie. On en parle ?";
+    // 4.172.0 (M-08, maquette validée par Yann le 16/12) : la carte du score et « Ce que ce match change » disent déjà les points et la sortie : Ace propose la suite, sans redire les chiffres
+    if (ah || p.status === "montee") t += " On regarde ensemble qui viser pour la suite ?";
     else if (p.status === "descente" && p.here && p.here.norme) { var kg = Math.max(0, p.here.norme - p.here.total); t += kg ? " Plus que " + plural(kg, "pt") + " pour rester " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". Je te dis qui viser ?" : " Tu restes " + esc(lab(c.cur < 0 ? 0 : c.cur)) + ". On regarde la suite ?"; } // 4.52.0 : en risque de descente, on parle de rester
-    else if (p.next && p.next.norme) { var gap = Math.max(0, p.next.norme - p.next.total), wl = winsLine(c); t += gap ? " Plus que " + gap + " pts pour " + esc(p.next.label) + (wl ? ", soit " + esc(wl) : "") + ". Je te dis qui viser ?" : " On regarde la suite ?"; }
-    else t += " On regarde la suite ?";
+    else t += " On regarde ensemble qui viser pour la suite ?";
     var st0 = []; try { st0 = setsTb(m.score); } catch (e) {}
     var wTb = st0.some(function (x) { return x[0] === 7 && x[1] === 6; }), wRem = st0.length >= 3 && st0[0][0] < st0[0][1];
     var wSt = jkStreak(m);
@@ -18134,7 +18133,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     S.capOk = M; save();
     if (first || !news.length) return;
     toast((news[0].cap ? "" : "Consigne d'Ace remplie : ") + news[0].t.replace(/\.$/, "") + ".");
-    if (NATIVE && LN && S.notif && np("coach")) try { LN.schedule({ notifications: news.slice(0, 2).map(function (o, i) { return { id: 1700 + i, title: o.cap ? "Ton cap est atteint" : "Consigne d'Ace remplie ✓", body: o.cap ? o.t : o.t + " La suivante t'attend chez Ace.", extra: { url: "montee://open/coach" } }; }) }).catch(function () {}); } catch (e) {}
+    if (NATIVE && LN && S.notif && np("coach")) try { LN.schedule({ notifications: news.slice(0, 1).map(function (o, i) { return { id: 1700 + i, title: o.cap ? "Ton cap est atteint" : "Consigne d'Ace remplie ✓", body: (o.cap ? o.t : o.t + " La suivante t'attend chez Ace.") + (news.length > 1 ? " Et aussi : " + news[1].t.replace(/[\s.!]+$/, "") + "." : ""), extra: { url: "montee://open/coach" } }; }) }) /* 4.172 (audit C9) : une seule notif d'Ace à la fois, la 2e en « Et aussi » comme la file du jour */.catch(function () {}); } catch (e) {}
   }
   function capOrdersHtml(list, inner) {
     if (!list.length) return "";
@@ -20380,9 +20379,42 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var Q = qzState(), td = E.iso(today());
     if (!Q.lv || !qzAll().length) return null;
     if (Q.td && Q.td.d === td && qzAll().some(function (x) { return x.id === Q.td.id; }) && (Q.log[td] || qzAll().filter(function (x) { return x.id === Q.td.id; })[0].l === Q.lv)) return Q.td;
+    var pl = (Q.plan || {})[td]; if (pl && qzAll().some(function (x) { return x.id === pl && x.l === Q.lv; })) { Q.td = { d: td, id: pl }; save(); return Q.td; } // 4.172 : la question annoncée par le widget
     var seen = {}; Object.keys(Q.log).forEach(function (d) { seen[Q.log[d].id] = 1; });
     var L = qzAll().filter(function (x) { return x.l === Q.lv; }), fresh = L.filter(function (x) { return !seen[x.id]; }), pool = fresh.length ? fresh : L;
     Q.td = { d: td, id: pool[qzHash(td) % pool.length].id }; save(); return Q.td;
+  }
+  // 4.172 (Yann, 16/12/2026, maquette E3 validée « ok E3 ») : le widget « Quiz du jour » répond sans ouvrir l'app. L'app lui
+  // donne les questions des 7 prochains jours (même choix que qzToday, retenu dans Q.plan) et relit ses réponses à l'ouverture.
+  function qzPlan(n) {
+    var Q = qzState(), t0 = qzToday(); if (!t0) return [];
+    var td = E.iso(today()), keep = {}, used = {}; Object.keys(Q.log).forEach(function (d) { used[Q.log[d].id] = 1; }); used[t0.id] = 1;
+    var L = qzAll().filter(function (x) { return x.l === Q.lv; }), out = [{ d: td, id: t0.id }];
+    for (var i = 1; i < n; i++) {
+      var di = E.iso(new Date(today().getTime() + i * 864e5)), pl = (Q.plan || {})[di];
+      if (!(pl && L.some(function (x) { return x.id === pl; }) && !used[pl])) { var fr = L.filter(function (x) { return !used[x.id]; }), pool = fr.length ? fr : L; pl = pool[qzHash(di) % pool.length].id; }
+      used[pl] = 1; keep[di] = pl; out.push({ d: di, id: pl });
+    }
+    if (JSON.stringify(Q.plan || {}) !== JSON.stringify(keep)) { Q.plan = keep; save(); }
+    return out;
+  }
+  function qzWidget() {
+    var Q = qzState(); if (!Q.lv) return { lv: 0 };
+    var st = qzStreak();
+    return { lv: Q.lv, st: st, days: qzPlan(7).map(function (z) {
+      var x = qzAll().filter(function (y) { return y.id === z.id; })[0]; if (!x) return null;
+      var o = qzOrder(x, z.d), A = Q.log[z.d];
+      return { d: z.d, f: x.f, lvl: QZ_LV[x.l || Q.lv], q: qzTxt(x.q), a: o.map(function (i) { return qzTxt(x.a[i]); }), p: o, w: qzTxt(x.w), done: A && A.id === x.id ? A.p : -1 };
+    }).filter(Boolean) };
+  }
+  function qzTakeWidget() { // réponses données dans le widget, app fermée : comptées comme dans l'app (même journal, même série)
+    if (!NATIVE || !Tenup || !Tenup.qzTake) return;
+    try { Tenup.qzTake().then(function (r) {
+      var L = (r && r.list) || [], Q = qzState(), td = E.iso(today()), ch = false;
+      L.forEach(function (a) { var d = a && a.d, p = a && +a.p; if (!d || d > td || Q.log[d] || !(p >= 0 && p <= 2)) return;
+        var id = d === td ? (qzToday() || {}).id : (Q.plan || {})[d]; if (!id) return; Q.log[d] = { id: id, p: p, wg: 1 }; ch = true; });
+      if (ch) { save(); render(); syncWidgets(); try { rdvSync(); } catch (e) {} }
+    }).catch(function () {}); } catch (e) {}
   }
   function qzOrder(x, d) { var o = [0, 1, 2], k = qzHash(x.id + d); for (var i = 2; i > 0; i--) { var j = k % (i + 1); k = Math.floor(k / 3) + 11; var t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
   // série douce : jours d'affilée avec une réponse (bonne ou pas) ; un jour sauté par tranche de 7 ne la casse pas
@@ -24218,14 +24250,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var solid = pts.slice(Math.max(0, lp + 1), h.length - 1).join(" "), dash = pts.slice(h.length - 2).join(" ");
     var ny = y(h[0].norme).toFixed(1);
     var dots = h.map(function (p, i) { return i === sel ? "" : '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.total).toFixed(1) + '" r="3.2" style="fill:var(--card);stroke:' + (p.partial ? "var(--muted)" : "var(--gazon)") + '" stroke-width="1.8"' + (p.partial ? ' opacity=".6"' : "") + "/>"; }).join("");
-    var hits = h.map(function (p, i) { return '<rect class="hit" data-a="bilanSel" data-v="' + i + '" x="' + (x(i) - 13).toFixed(1) + '" y="0" width="26" height="' + H + '" fill="transparent"/>'; }).join("");
+    var hits = h.map(function (p, i) { return '<rect class="hit" role="button" aria-label="' + (p.projected ? "Prochaine sortie, " : "Sortie du ") + esc(fdate(p.date)) + " : " + p.total + ' points" data-a="bilanSel" data-v="' + i + '" x="' + (x(i) - 13).toFixed(1) + '" y="0" width="26" height="' + H + '" fill="transparent"/>'; }).join("");
     var sx = x(sel), sy = y(sp.total), bx = Math.max(24, Math.min(W - 24, sx));
     var bubble = '<line x1="' + sx.toFixed(1) + '" x2="' + sx.toFixed(1) + '" y1="' + (sy + 6).toFixed(1) + '" y2="' + (H - 8) + '" style="stroke:var(--ink)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>' +
       '<rect x="' + (bx - 22).toFixed(1) + '" y="' + (sy - 30).toFixed(1) + '" width="44" height="20" rx="10" style="fill:var(--panel)"/><text x="' + bx.toFixed(1) + '" y="' + (sy - 16).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--hl)">' + sp.total + "</text>" +
       '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="6.5" style="fill:var(--balle);stroke:var(--ink)" stroke-width="2.2"/>';
     var lbl = h.map(function (p, i) { return '<span class="' + (i === sel ? "on" : "") + '">' + (i % 2 === 0 || i === h.length - 1 || i === sel ? (p.projected ? "→" : MOIS[p.date.getMonth()].replace(".", "")) : "") + "</span>"; }).join("");
     var when = sp.projected ? "Prochaine sortie · " + fdate(sp.date) : "Sortie du " + fdate(sp.date);
-    return '<svg viewBox="0 0 ' + W + " " + H + '" class="tapchart" role="img" aria-label="Bilan de ' + h[0].total + " à " + h[h.length - 1].total + " points sur 12 mois, norme " + h[0].norme + '">' +
+    return '<svg viewBox="0 0 ' + W + " " + H + '" class="tapchart" role="group" aria-label="Bilan de ' + h[0].total + " à " + h[h.length - 1].total + " points sur 12 mois, norme " + h[0].norme + '">' +
       '<line x1="0" x2="' + W + '" y1="' + (H - 8) + '" y2="' + (H - 8) + '" style="stroke:var(--line)"/>' +
       '<line x1="0" x2="' + W + '" y1="' + ny + '" y2="' + ny + '" style="stroke:var(--ink)" stroke-width="1.2" stroke-dasharray="4 4"/>' +
       (grey ? '<polyline points="' + grey + '" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round" opacity=".7"/>' : "") +
@@ -26590,6 +26622,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           next: nx && gp.state !== "atteint" ? nx.rank : "" };
       }
     } catch (e) {}
+    try { d.qz = qzWidget(); } catch (e) {} // 4.172 : widget « Quiz du jour »
     // Prochain adversaire (dernier joueur consulté)
     if (S.lastScout && S.lastScout.name) d.scout = S.lastScout;
     // 4.23.1 (Yann : le widget restait sur un match plus lointain) : le match le plus proche, quel qu'il soit, lu comme « Ce qui arrive »
@@ -27330,8 +27363,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (UI.bgAt && Date.now() - UI.bgAt > 3 * 60000 && route() === "tournoi" && epToi()) render(); UI.bgAt = 0;
     if (SK) { kidAuto(); return; } // 4.15
     if (!NATIVE) return;
-    setTimeout(function () { bkSnap(false).then(function (ok) { if (ok && route() === "donnees") render(); }); }, 6000); // 3.76.0 : copie de la semaine
+    setTimeout(function () { bkSnap(false).then(function (ok) { if (ok && route() === "donnees") render(); }); }, 6000); // 3.76.0 : copie automatique (4.172 : du jour)
     syncWidgets(true); // un widget a pu être ajouté ou redimensionné
+    qzTakeWidget(); // 4.172 : réponses au quiz données dans le widget
     setTimeout(folRefresh, 5000); // nouvelles des joueurs suivis, sans attendre ta prochaine synchro
     setTimeout(paRefresh, 7000); // 4.5.0 : tes prochains adversaires (après la poule et les suivis)
     setTimeout(function () { try { tzWatchWake(); } catch (e) {} }, 15000); // 4.99.0 : les tournois guettés (« Préviens-moi »), une fois par jour
@@ -28266,7 +28300,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.171.0", // 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.172.0", // 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -28285,6 +28319,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.172 (Yann, 16/12/2026, maquette E3 validée « ok E3 ») : le quiz du jour se répond depuis l'écran d'accueil
+      { hero: true, ios: 1, title: "Montée 4.172", head: "Le quiz, sans ouvrir Montée", bub: "10 secondes, chrono\u00a0!", text: "Pose le widget « Quiz du jour » sur ton écran d'accueil : la question du jour, trois réponses, tu touches et c'est compté." },
+      { tag: "Nouveau", tone: "rose", ios: 1, title: "Le widget Quiz du jour", vis: "qw172", text: "Appuie longuement sur l'écran d'accueil, puis « + » et Montée : « Quiz du jour » en taille moyenne. Ta réponse compte dans ta série 🔥 comme dans l'app." },
       // 4.171 (Yann, 16/12/2026, maquettes validées) : Siri, les boutons de l'iPhone et de la montre (iPhone seulement : ios)
       { hero: true, ios: 1, title: "Montée 4.171", head: "Dis Siri, mon classement", bub: "Je réponds sans ouvrir l'app\u00a0!", text: "Demande à Siri ton classement ou ton prochain match, lance un match ou ta séance à la voix, ou d'un bouton du Centre de contrôle, de l'écran verrouillé ou du bouton Action." },
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Siri et les boutons", vis: "sb171", text: "«\u00a0Quel est mon classement de tennis sur Montée\u00a0?\u00a0», «\u00a0Lance un match de tennis sur Montée\u00a0» : Ace répond, ou ta montre s'ouvre prête à compter. Toutes les phrases et les boutons sont dans Réglages › Siri et boutons." },
@@ -28662,7 +28699,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.171 (16/12/2026) : Siri et les boutons (iPhone seulement) ; 4.170 : ["tc170", "cn169", "ia168", "jm167", "fm166"] ; 4.170 (16/12/2026) ; 4.169 : ["cn169", "ia168", "jm167", "fm166", "fd161"] ; 4.169 (16/12/2026) ; 4.168 : ["ia168", "jm167", "fm166", "fd161", "qz160"] ; 4.167 : ["jm167", "fm166", "fd161", "qz160"] ; 4.166 : ["fm166", "fd161", "qz160", "wb160"] ; 4.162 (15/12/2026) : ["fd161", "qz160", "wb160", "kp158"] ; 4.160 : ["qz160", "wb160", "kp158", "cc154"] ; 4.153 : ["cq153", "av153", "br153", "aw153", "th153"] ; 4.145 : ["sh145", "pp145", "tu145", "cc145", "cl145"] ; 4.135 : ["acc134", "cpx130", "lvl133", "ahd135", "rb135"] ; 4.131 : ["jd118", "cc126", "pz128", "tj118", "crb124"] // 4.131 (8/12/2026) : audit accueil / bilan / Courbes + cordage ; avant 4.124 : ["jd118", "tj118", "km117", "pj117", "crb124"] ; avant : ["sj120", "td119", "tf119", "ed119", "wk109"] // 4.121 (8/12/2026) : la séance (4.120), les tendances (4.119) et le plan de la semaine ; le titre parlait des tendances mais les pages restaient celles de la 4.114 ; avant : ["wk109", "db113", "np109", "tb113", "rdv113"] // 4.114 (8/12/2026) : le plan de la semaine, le débrief, Ton prochain pas, le tie-break, le rendez-vous ; avant : ["cq499", "am499", "tz499", "po491", "rt489"] // 4.99.1 (Yann, 4/12 : le gros build part de la 4.42.7 des stores) : les 5 phares depuis, pas seulement la 4.99 ; 4.99 : coup du jour, carnet, Pas encore sur Ten'Up ; 4.97 : ["rt489", "po491", "rg491", "f1491", "sh491"] ; 4.97 : ta routine (Ace) ; 4.91 (4/12) : championnats par équipe ; avant : IOS ? ["deep467", "wy444", "sty459", "cbt458", "ijt458"] : ["deep467", "sty459", "cbt458", "ijt458"]
+      var PHARES = IOS ? ["qw172", "sb171", "tc170", "cn169", "ia168"] : ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.172 (16/12/2026) : le widget quiz (iPhone) en tête ; 4.171 : IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : [...]
     var hero = NOTES_ALL.filter(function (x) { return x.hero && (IOS || !x.ios); })[0]; // 4.171 : une nouveauté iPhone seulement ne fait pas le titre sur Android
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -28693,6 +28730,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.25 : 3 étapes, ta part de la journée, squelette (couleurs fixes, écran sombre, noms génériques)
     // 4.160 : le quiz du jour (la vraie vignette) et la montre façon Bevel (couleurs fixes, écran sombre)
     // 4.161 : chercher partout (couleurs fixes, écran sombre, noms génériques)
+    if (k === "qw172") return nvc('<span style="display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:20px;background:rgba(255,255,255,.07);text-align:left"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:11px;letter-spacing:.06em;color:#D4E64A">QUIZ · RÈGLES · FACILE</b><b style="font-size:14px">Ton service touche le filet et tombe dans le carré : ?</b></span><span style="display:flex;gap:6px">' + ["Let, à rejouer", "Faute", "Point bon"].map(function (t) { return '<span style="flex:1;text-align:center;padding:8px 4px;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;white-space:nowrap">' + t + "</span>"; }).join("") + "</span></span>"); // 4.172 : le widget quiz (couleurs fixes, écran sombre)
     if (k === "tc170") return nvc([["Cette semaine", "Construire", "2 tennis + 1 renfo", "1 / 3"], ["4 → 10 janv.", "Jouer", "1 match + 1 tennis + 1 renfo", ""], ["18 → 22 janv.", "Affûter", "1 tennis court", ""]].map(function (r, i) { return '<span style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (i ? ".06" : ".12") + ');text-align:left"><small style="width:58px;font-size:11px;font-weight:700;' + (i ? "opacity:.7" : "color:#87D3A4") + '">' + r[0] + '</small><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:13.5px">' + r[1] + '</b><span style="font-size:11.5px;opacity:.75">' + r[2] + "</span></span>" + (r[3] ? '<b style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(135,211,164,.2)">' + r[3] + "</b>" : "") + "</span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">J-38 · OPEN D\'HIVER</span>');
     if (k === "cn169") return nvc([["Mon fil rouge", "La 2e balle sous pression", 1], ["À retenir", "1re balle au corps, surtout à 30-30"], ["Ce que tu m'as appris", "Il sert au T à 30-30"]].map(function (r) { return '<span style="display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (r[2] ? ".12" : ".06") + ');text-align:left"><span style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.7">' + r[0] + '</span><b style="font-size:13.5px' + (r[2] ? ";color:#87D3A4" : "") + '">' + r[1] + "</b></span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">NOTÉ DANS MON CARNET</span>');
     if (k === "ia168") return nvc('<span style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:left"><span style="font-size:10.5px;font-weight:800;letter-spacing:.08em;opacity:.75">TON RÉCIT</span><i style="font-size:13px;opacity:.85">« Au 3e set j\'étais cuit, j\'ai voulu abréger. »</i></span><span style="display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.12);text-align:left"><b style="font-size:13.5px;color:#DCEC55">Abréger, c\'est là que tu perds.</b><span style="font-size:12.5px;opacity:.85">35 % sur les échanges courts, 63 % sur les longs.</span></span>');
@@ -29018,7 +29056,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- Données ----------
   function backupTxt() { var copy = JSON.parse(JSON.stringify(SK ? SP : S)); // 4.15 : toujours ta sauvegarde, même sur le profil de ton enfant
     if (copy.tenup) delete copy.tenup.cred; return JSON.stringify(copy, null, 2); }
-  // 3.76.0 (Yann, maquette propositions-23-11 validée) : une copie automatique chaque semaine, les 4 dernières gardées.
+  // 3.76.0 (Yann, maquette propositions-23-11 validée) : copie automatique ; 4.171 : chaque jour si ça a changé, 7 jours + 4 semaines gardés.
   // iPhone : Fichiers › Sur mon iPhone › Montée (et la sauvegarde iCloud du téléphone) ; Android : dossier de l'app (sauvegarde Google du téléphone).
   var BK_DIR = "Sauvegardes Montée", BK_RE = /^montee-auto-(\d{4}-\d\d-\d\d)\.json$/;
   function bkOn() { return !!FSP && !(S.prefs && S.prefs.bkAutoOff); }
@@ -29029,13 +29067,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return ((r && r.files) || []).map(function (f) { return typeof f === "string" ? f : f.name; }).filter(function (n) { return BK_RE.test(n || ""); }).sort().reverse();
     }).catch(function () { return []; });
   }
+  // 4.172 (audit 16/12, C2, Yann : « je valide », 7 + 4) : une copie par jour dès que tes données ont changé (au plus tard
+  // chaque semaine), et on garde les 7 dernières copies quotidiennes puis une par semaine sur les 4 semaines d'avant (11 au plus).
+  var BK_DAYS = 7, BK_WEEKS = 4;
+  function bkSig() { try { return JSON.stringify([S.matches, S.trainings, S.oppNotes, S.rackets, S.plans]).length + ":" + (S.matches || []).length; } catch (e) { return ""; } }
+  function bkKeep(L) { // L : noms du plus récent au plus ancien
+    var keep = L.slice(0, BK_DAYS), wk = {}, nw = 0;
+    L.slice(BK_DAYS).forEach(function (n) {
+      var m = n.match(BK_RE); if (!m || nw >= BK_WEEKS) return;
+      var w = Math.floor((E.parseDate(m[1]).getTime() / 864e5 + 3) / 7); // semaine du lundi au dimanche
+      if (wk[w]) return; wk[w] = 1; nw++; keep.push(n);
+    });
+    return keep;
+  }
   function bkSnap(force) {
     if (!bkOn() || !(S.matches || []).length) return Promise.resolve(false);
-    if (!force && S.bkAutoAt && dGap(S.bkAutoAt) > -7) return Promise.resolve(false);
-    var name = "montee-auto-" + E.iso(today()) + ".json";
+    var sig = bkSig(), td = E.iso(today());
+    if (!force && S.bkAutoAt === td) return Promise.resolve(false);
+    if (!force && S.bkAutoAt && dGap(S.bkAutoAt) > -7 && S.bkAutoSig === sig) return Promise.resolve(false); // rien de neuf : la copie d'il y a moins d'une semaine suffit
+    var name = "montee-auto-" + td + ".json";
     return Promise.resolve().then(function () { return FSP.writeFile({ path: BK_DIR + "/" + name, data: backupTxt(), directory: bkDir(), encoding: "utf8", recursive: true }); })
-      .then(function () { S.bkAutoAt = E.iso(today()); S.bkAutoN = S.matches.length; save(); return bkList(); })
-      .then(function (L) { return Promise.all(L.slice(4).map(function (n) { return FSP.deleteFile({ path: BK_DIR + "/" + n, directory: bkDir() }).catch(function () {}); })).then(function () { UI.bkFiles = L.slice(0, 4); return true; }); })
+      .then(function () { S.bkAutoAt = td; S.bkAutoN = S.matches.length; S.bkAutoSig = sig; save(); return bkList(); })
+      .then(function (L) { var K = bkKeep(L); return Promise.all(L.filter(function (n) { return K.indexOf(n) < 0; }).map(function (n) { return FSP.deleteFile({ path: BK_DIR + "/" + n, directory: bkDir() }).catch(function () {}); })).then(function () { UI.bkFiles = K; return true; }); })
       .catch(function () { return false; });
   }
   function bkRestore(name) {
@@ -29044,6 +29097,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (SK) kidSwitch(null); // 4.15
       S = Object.assign(blank(), d); S.onboarded = true; save(); UI.bkAsk = null; syncWidgets(true); watchSync(true); toast("Copie du " + dm(E.parseDate(name.match(BK_RE)[1])) + " restaurée."); go("");
     }).catch(function () { toast("Cette copie ne peut pas être lue."); });
+  }
+  // 4.172.0 (M-03, maquette validée par Yann le 16/12) : téléphone vide mais une copie automatique est là (purge du système,
+  // téléphone restauré) : on la propose avant la bienvenue. Jamais par-dessus des données : seulement sans aucun match.
+  function bkFoundCheck() {
+    if (UI.bkFoundChk || !FSP || S.onboarded || (S.matches || []).length || S.demo) return; UI.bkFoundChk = 1;
+    bkList().then(function (L) { if (!L.length) return null; var n = L[0];
+      return FSP.readFile({ path: BK_DIR + "/" + n, directory: bkDir(), encoding: "utf8" }).then(function (r) {
+        var d = JSON.parse(r && r.data); if (!d || !Array.isArray(d.matches) || !d.matches.length) return;
+        UI.bkFound = { n: n, d: n.match(BK_RE)[1], m: d.matches.length, t: (d.trainings || []).length, o: !!(d.oppNotes && Object.keys(d.oppNotes).length), r: !!(d.rackets && d.rackets.length) };
+        if (!S.onboarded && !S.matches.length) render();
+      });
+    }).catch(function () {});
+  }
+  function bkFoundHtml() {
+    var F = UI.bkFound, w = [plural(F.m, "match", "matchs")];
+    if (F.t) w.push(plural(F.t, "entraînement")); if (F.o) w.push("tes notes d'adversaires"); if (F.r) w.push("tes raquettes");
+    w.push("tes réglages"); var lst = w.slice(0, -1).join(", ") + " et " + w[w.length - 1];
+    return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="bkFoundNo"></div><div class="sheet ace-intro bkf" role="dialog" aria-modal="true" aria-label="Ta copie est là"><div class="sh-grab"></div>' +
+      '<span class="bkf-ic">' + svg('<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/><path d="M12 8v4l3 2"/>') + '</span><b class="ace-it">Ta copie est là</b>' +
+      '<span class="ace-is">Montée a trouvé ta copie automatique du ' + esc(dm(E.parseDate(F.d))).replace(" ", "\u00a0") + " : " + esc(lst) + ".</span>" +
+      '<span class="small ace-is2">Ensuite, tu reconnectes ton compte Ten\'Up, comme au premier jour.</span>' +
+      '<button class="btn primary" data-a="bkDo" data-v="' + esc(F.n) + '">Reprendre ma copie</button>' +
+      '<span class="pm-two"><label class="btn soft">' + svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>') + 'Autre fichier<input type="file"' + (NATIVE ? "" : ' accept="application/json,.json"') + ' data-a="importFile" hidden></label><button class="btn soft" data-a="bkFoundNo">Partir de zéro</button></span></div>';
   }
   // la dernière mise à l'abri : sauvegarde manuelle ou copie automatique
   function bkLast() { var a = S.lastBackup || "", b = S.bkAutoAt || ""; return a > b ? a : b; }
@@ -29090,9 +29166,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var row = function (attr, ic, t, sub, extra) { return '<' + (extra ? "label" : "button") + ' class="row dn-row" ' + attr + '><span class="dn-ic">' + ic + '</span><span class="grow"><span class="t">' + t + '</span><span class="s">' + sub + "</span></span>" + (extra || I.next) + "</" + (extra ? "label" : "button") + ">"; };
     var s = '<div class="screen">' + topbar("Tes données");
     // État
-    s += '<div class="card dn-state"><div class="dn-top"><span class="badge ' + (old ? "ko" : "ok") + '">' + (old ? I.warn : I.check) + '</span><span class="grow"><b>' + (lb ? (auto ? "Copie automatique " : "Sauvegardé ") + (age === 0 ? "aujourd'hui" : age === 1 ? "hier" : "il y a " + age + " jours") : "Jamais sauvegardé") + '</b><span class="small">' + (auto && !old ? (IOS ? "Dans Fichiers › Montée, et dans la sauvegarde iCloud de ton iPhone." : "Sur ce téléphone, et dans sa sauvegarde Google.") + " " + plural(Math.min(4, (UI.bkFiles || []).length || 1), "copie gardée", "copies gardées") + "." : old ? "Pense à faire une sauvegarde : tes données ne sont que sur ce téléphone." : "Tes données sont à l'abri.") + "</span></span></div>" +
+    s += '<div class="card dn-state"><div class="dn-top"><span class="badge ' + (old ? "ko" : "ok") + '">' + (old ? I.warn : I.check) + '</span><span class="grow"><b>' + (lb ? (auto ? "Copie automatique " : "Sauvegardé ") + (age === 0 ? "aujourd'hui" : age === 1 ? "hier" : "il y a " + age + " jours") : "Jamais sauvegardé") + '</b><span class="small">' + (auto && !old ? (IOS ? "Dans Fichiers › Montée, et dans la sauvegarde iCloud de ton iPhone." : "Sur ce téléphone, et dans sa sauvegarde Google.") + " " + plural(Math.min(BK_DAYS + BK_WEEKS, (UI.bkFiles || []).length || 1), "copie gardée", "copies gardées") + "." : old ? "Pense à faire une sauvegarde : tes données ne sont que sur ce téléphone." : "Tes données sont à l'abri.") + "</span></span></div>" +
       '<div class="dn-stats"><span><b>' + S.matches.length + "</b>match" + (S.matches.length > 1 ? "s" : "") + "</span><span><b>" + S.rackets.length + "</b>raquette" + (S.rackets.length > 1 ? "s" : "") + "</span><span><b>" + nT + "</b>entraînement" + (nT > 1 ? "s" : "") + "</span></div></div>";
-    if (FSP) s += '<div class="card dn-auto"><span class="grow"><b>Copie automatique chaque semaine</b><small>Sans rien faire : Montée garde les 4 dernières' + (IOS ? ", dans Fichiers › Montée." : " sur ce téléphone.") + '</small></span><button class="ce-tg' + (bkOn() ? " on" : "") + '" data-a="bkTg" role="switch" aria-checked="' + bkOn() + '" aria-label="Copie automatique chaque semaine"></button></div>';
+    if (FSP) s += '<div class="card dn-auto"><span class="grow"><b>Copie automatique chaque jour</b><small>Sans rien faire, dès que tu ajoutes ou modifies quelque chose : Montée garde 7 jours de copies, puis une par semaine sur un mois' + (IOS ? ", dans Fichiers › Montée." : ", sur ce téléphone.") + '</small></span><button class="ce-tg' + (bkOn() ? " on" : "") + '" data-a="bkTg" role="switch" aria-checked="' + bkOn() + '" aria-label="Copie automatique chaque jour"></button></div>';
     // Sauvegarder
     s += "<h2>Sauvegarde</h2>";
     if (IOS) s += '<button class="btn primary" data-a="export">' + I.share + " Sauvegarder</button>";
@@ -29280,7 +29356,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.160.0 : le quiz du jour
     qzLvl: function (el) { var Q = qzState(), l = +el.dataset.v; haptic("light"); if (Q.lv !== l && !Q.log[E.iso(today())]) Q.td = null; Q.lv = l; Q.ask = 0; save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
     qzAsk: function () { qzState().ask = 1; render(); },
-    qzPick: function (el) { var Q = qzState(), td = E.iso(today()), qt = qzToday(); if (!qt || Q.log[td]) return; var p = +el.dataset.v; Q.log[td] = { id: qt.id, p: p }; haptic(p === 0 ? "success" : "light"); save(); render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
+    qzPick: function (el) { var Q = qzState(), td = E.iso(today()), qt = qzToday(); if (!qt || Q.log[td]) return; var p = +el.dataset.v; Q.log[td] = { id: qt.id, p: p }; haptic(p === 0 ? "success" : "light"); save(); render(); syncWidgets(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); },
     qzSrc: function (el) { var x = window.QUIZ && QUIZ.SRC[el.dataset.v]; if (x) window.open(x.u, "_system"); },
     sjHide: function () { S.sjHide = E.iso(today()); save(); toast("D'accord, pas de séance aujourd'hui."); go(""); },
     sjQuit: function () { UI.sjStopAsk = false; mmWake(false); back(); }, // 3.62 : on quitte l'écran, la séance continue (pastille pour y revenir)
@@ -31193,6 +31269,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     bkTg: function () { S.prefs = S.prefs || {}; if (bkOn()) S.prefs.bkAutoOff = true; else { delete S.prefs.bkAutoOff; bkSnap(true).then(function () { render(); }); } save(); render(); },
     bkAsk: function (el) { UI.bkAsk = el.dataset.v; render(); },
     bkCancel: function () { UI.bkAsk = null; render(); },
+    bkFoundNo: function () { UI.bkFoundNo = 1; render(); },
     bkDo: function (el) { bkRestore(el.dataset.v); },
     exportShare: function () { backup(true); },
     wipe: function () {
