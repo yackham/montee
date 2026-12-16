@@ -1,15 +1,33 @@
 /* Montée — le match point par point, compté à la montre (4.28.0).
    Un seul calcul pour la fiche du match, la bulle et la conversation d'Ace, la carte « Au service ».
    Entrées : ev (une lettre par touche : m = ton point, l = son point, f = faute de service, a = ace du serveur),
-   srv0 (0 = tu sers en premier), fmt ("full" ou "stb"), evT (secondes depuis le début, une par touche, facultatif).
+   srv0 (0 = tu sers en premier), fmt (un des formats FFT de FMT : "full", "stb", "f3"…"f7"), evT (secondes depuis le début, une par touche, facultatif).
    Rien ne sort du téléphone. Module pur : testé dans tests/point-par-point.test.js. */
 (function (root) {
   "use strict";
 
+  // 4.166.0 (Yann, 16/12 : « couvrir tous les cas, flux simples ») : les 7 formats FFT (Règlements sportifs 2026, art. 9-1).
+  // n = jeux pour gagner un set (2 d'écart), t = jeu décisif à t-t, pd = point décisif à 40-40, sup = 3e set en super jeu décisif à 10.
+  // Mêmes valeurs sur la montre (Engine.swift, MFMTS) : à garder identiques. « 3 » (ancien G.fmt) et « ? » = format 1.
+  var FMT = {
+    f4: { no: 4, n: 6, t: 6, pd: 1, sup: 1, l: "2 sets à 6 jeux · point décisif", s: "Super jeu décisif au 3e" },
+    stb: { no: 2, n: 6, t: 6, pd: 0, sup: 1, l: "2 sets à 6 jeux · avantages", s: "Super jeu décisif au 3e" },
+    full: { no: 1, n: 6, t: 6, pd: 0, sup: 0, l: "3 sets à 6 jeux", s: "Avantages" },
+    f3: { no: 3, n: 4, t: 4, pd: 1, sup: 1, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e" },
+    f6: { no: 6, n: 4, t: 3, pd: 1, sup: 1, l: "2 sets à 4 jeux · point décisif", s: "Jeu décisif à 3-3, super jeu décisif au 3e" },
+    f5: { no: 5, n: 3, t: 2, pd: 1, sup: 1, l: "2 sets à 3 jeux · point décisif", s: "Jeu décisif à 2-2, super jeu décisif au 3e" },
+    f7: { no: 7, n: 5, t: 4, pd: 1, sup: 1, l: "2 sets à 5 jeux · point décisif", s: "Jeu décisif à 4-4, super jeu décisif au 3e" }
+  };
+  var FMT_ORDER = ["full", "stb", "f3", "f4", "f5", "f6", "f7"]; // dans l'ordre de la FFT, le format classique en premier (Yann, 16/12 9 h 46)
+  function fmtId(id) { id = String(id || ""); return FMT[id] ? id : "full"; }
+  function fmtOf(id) { return FMT[fmtId(id)]; }
+  // Le set est-il fini à a-b ? (jeu décisif compris : t+1 à t)
+  function setDone(a, b, F) { return (Math.max(a, b) >= F.n && Math.abs(a - b) >= 2) || (a + b === 2 * F.t + 1 && Math.max(a, b) === F.t + 1); }
+
   // Le match rejoué point par point (doubles fautes, balles de break, jeu gagné par qui)
   // 4.83 (lot 2) : bG = les jeux déjà saisis au téléphone avant que la montre reprenne le match (format G) ; les points repartent de ce score.
   function replay(ev, srv0, fmt, bG) {
-    var B = bG ? baseOf(bG) : null;
+    var B = bG ? baseOf(bG) : null, F = fmtOf(fmt);
     var M = { sets: B ? B.sets : [], games: B ? B.games : [0, 0], pts: [0, 0], inTB: false, sup: false, tbFirst: 0, gi: B ? B.gi : 0, second: false, win: null }, out = [], gameStart = 0;
     var srvFor = function (gi) { return gi % 2 === 0 ? srv0 : 1 - srv0; };
     var cur = function () { if (M.inTB) { var n = M.pts[0] + M.pts[1], k = n === 0 ? 0 : Math.floor((n + 1) / 2); return k % 2 === 0 ? M.tbFirst : 1 - M.tbFirst; } return srvFor(M.gi); };
@@ -18,21 +36,21 @@
     var point = function (w) {
       if (M.inTB) {
         M.pts[w]++; var t = M.sup ? 10 : 7, a = M.pts[0], b = M.pts[1];
-        if (Math.max(a, b) >= t && Math.abs(a - b) >= 2) { M.sets.push(M.sup ? { a: a, b: b } : { a: a > b ? 7 : 6, b: a > b ? 6 : 7 }); M.inTB = false; M.sup = false; M.gi++; M.games = [0, 0]; M.pts = [0, 0]; gameEnd(a > b ? 0 : 1); }
+        if (Math.max(a, b) >= t && Math.abs(a - b) >= 2) { M.sets.push(M.sup ? { a: a, b: b } : { a: a > b ? F.t + 1 : F.t, b: a > b ? F.t : F.t + 1 }); M.inTB = false; M.sup = false; M.gi++; M.games = [0, 0]; M.pts = [0, 0]; gameEnd(a > b ? 0 : 1); }
       } else {
         M.pts[w]++;
-        if (M.pts[w] >= 4 && M.pts[w] - M.pts[1 - w] >= 2) {
+        if (M.pts[w] >= 4 && (M.pts[w] - M.pts[1 - w] >= 2 || F.pd)) { // point décisif : à 40-40, le point suivant fait le jeu
           M.games[w]++; M.gi++; M.pts = [0, 0]; gameEnd(w); var g = M.games;
-          if ((Math.max(g[0], g[1]) >= 6 && Math.abs(g[0] - g[1]) >= 2) || Math.max(g[0], g[1]) === 7) { M.sets.push({ a: g[0], b: g[1] }); M.games = [0, 0]; }
-          else if (g[0] === 6 && g[1] === 6) { M.inTB = true; M.sup = false; M.tbFirst = srvFor(M.gi); }
+          if (setDone(g[0], g[1], F)) { M.sets.push({ a: g[0], b: g[1] }); M.games = [0, 0]; }
+          else if (g[0] === F.t && g[1] === F.t) { M.inTB = true; M.sup = false; M.tbFirst = srvFor(M.gi); }
         }
       }
       var wn = won(); if (wn[0] === 2 || wn[1] === 2) { M.win = wn[0] === 2 ? 0 : 1; return; }
-      if (!M.inTB && wn[0] === 1 && wn[1] === 1 && fmt === "stb" && M.games[0] + M.games[1] === 0 && M.sets.length === 2) { M.inTB = true; M.sup = true; M.tbFirst = srvFor(M.gi); }
+      if (!M.inTB && wn[0] === 1 && wn[1] === 1 && F.sup && M.games[0] + M.games[1] === 0 && M.sets.length === 2) { M.inTB = true; M.sup = true; M.tbFirst = srvFor(M.gi); }
     };
     String(ev || "").split("").forEach(function (e, i) {
       if (M.win != null) return;
-      var sv = cur(), bp = !M.inTB && M.pts[1 - sv] >= 3 && M.pts[1 - sv] > M.pts[sv], set = M.sets.length, g = [M.games[0], M.games[1]], sc = [M.pts[0], M.pts[1]], tb = M.inTB;
+      var sv = cur(), bp = !M.inTB && M.pts[1 - sv] >= 3 && (M.pts[1 - sv] > M.pts[sv] || (F.pd && M.pts[sv] === 3)), set = M.sets.length, g = [M.games[0], M.games[1]], sc = [M.pts[0], M.pts[1]], tb = M.inTB;
       if (e === "f") { if (!M.second) { M.second = true; return; } M.second = false; out.push({ df: true, s: sv, w: 1 - sv, bp: bp, set: set, tb: tb, sup: tb && M.sup, i: i, g: g, sc: sc, sec: true }); point(1 - sv); return; }
       var w = e === "a" ? sv : e === "m" ? 0 : 1, sec = M.second; M.second = false;
       out.push({ s: sv, w: w, bp: bp, set: set, tb: tb, sup: tb && M.sup, i: i, g: g, sc: sc, sec: sec, ace: e === "a" }); point(w);
@@ -200,16 +218,16 @@
   }
 
   // 4.32.0 (Yann, 28/11) : le match saisi sur le téléphone au changement de côté, jeu par jeu.
-  // G = { f: qui sert le 1er jeu (0 toi, 1 lui), fmt: "3" | "stb", s: [{ g: "1011…" (1 = jeu gagné), tb: [toi, lui] }] }
+  // G = { f: qui sert le 1er jeu (0 toi, 1 lui), fmt: un format de FMT (« 3 » = ancien nom du format 1), s: [{ g: "1011…" (1 = jeu gagné), tb: [toi, lui] }] }
   // Le tie-break d'un set compte comme un jeu du set (son score dans tb) ; le super tie-break est un set sans jeux (g "", tb).
   // Le service alterne à chaque jeu, tie-break compris. Un seul calcul pour l'écran en direct, Ace, la fiche et le bilan.
   function games(G) {
     if (!G || !G.s) return null;
-    var srv = G.f ? 1 : 0, L = [], sets = [], cur = 0;
+    var srv = G.f ? 1 : 0, L = [], sets = [], cur = 0, F = fmtOf(G.fmt);
     G.s.forEach(function (st, si) {
       var a = 0, b = 0, g = String(st.g || "");
       for (var i = 0; i < g.length; i++) {
-        var w = g.charAt(i) === "1", tb = a === 6 && b === 6;
+        var w = g.charAt(i) === "1", tb = a === F.t && b === F.t;
         L.push({ set: si, i: i, srv: tb ? -1 : srv, w: w, a: a, b: b, tb: tb });
         if (w) a++; else b++; srv = 1 - srv;
       }
@@ -242,15 +260,15 @@
   }
   // Où en est le match : qui sert le prochain jeu, le score du set en cours, et si le set ou le match est fini
   function gameState(G) {
-    var A = games(G) || { games: [], sets: [] }, fmt = G.fmt === "stb" ? "stb" : "3";
+    var A = games(G) || { games: [], sets: [] }, F = fmtOf(G.fmt);
     var st = G.s[G.s.length - 1] || { g: "" }, a = 0, b = 0, g = String(st.g || "");
     for (var i = 0; i < g.length; i++) { if (g.charAt(i) === "1") a++; else b++; }
-    var setOver = st.tb && !g.length ? true : (a >= 6 || b >= 6) && (Math.abs(a - b) >= 2 || a + b === 13);
+    var setOver = st.tb && !g.length ? true : setDone(a, b, F);
     var sw = 0, sl = 0; A.sets.forEach(function (x, k) { if (k < G.s.length - 1 || setOver) { if (x.me > x.him) sw++; else if (x.him > x.me) sl++; } });
     var over = sw === 2 || sl === 2, next = (G.f ? 1 : 0); A.games.forEach(function () { next = 1 - next; });
     G.s.forEach(function (x) { if (!String(x.g || "").length && x.tb) next = 1 - next; });
-    var stbNext = !over && setOver && fmt === "stb" && sw === 1 && sl === 1;
-    return { a: setOver ? 0 : a, b: setOver ? 0 : b, set: setOver ? G.s.length : G.s.length - 1, setOver: setOver, sw: sw, sl: sl, over: over, next: next, tbNow: !setOver && a === 6 && b === 6, stbNext: stbNext, A: A };
+    var stbNext = !over && setOver && !!F.sup && sw === 1 && sl === 1;
+    return { a: setOver ? 0 : a, b: setOver ? 0 : b, set: setOver ? G.s.length : G.s.length - 1, setOver: setOver, sw: sw, sl: sl, over: over, next: next, tbNow: !setOver && a === F.t && b === F.t, pd: !!F.pd, stbNext: stbNext, A: A };
   }
 
   // 4.76 (Yann, 2/12) : le match compté à la montre, point par point, remis en jeux (G) : il s'ouvre dans la même fin de match
@@ -263,7 +281,7 @@
     return { sets: sets, games: st.setOver ? [0, 0] : [st.a, st.b], gi: gi, n: A.games.length };
   }
   function toGames(ev, srv0, fmt, bG) {
-    var R = replay(ev, srv0, fmt, bG), G = bG ? JSON.parse(JSON.stringify(bG)) : { f: srv0 ? 1 : 0, fmt: fmt === "stb" ? "stb" : "3", s: [] }, cur = null;
+    var R = replay(ev, srv0, fmt, bG), G = bG ? JSON.parse(JSON.stringify(bG)) : { f: srv0 ? 1 : 0, fmt: fmtId(fmt), s: [] }, cur = null;
     var flush = function () {
       if (!cur || cur.w == null) return;
       var st = G.s[cur.set] || (G.s[cur.set] = { g: "" });
@@ -313,7 +331,7 @@
   }
   // Une touche « k|set|a-b » (le score du set au changement ; à la fin d'un set, le score du set fini)
   function feelRead(x) { var p = String(x).split("|"), sc = String(p[2] || "0-0").split("-"); return { k: p[0], set: (+p[1] || 1) - 1, a: +sc[0] || 0, b: +sc[1] || 0, sc: p[2] || "" }; }
-  function setEnd(a, b) { return (a >= 6 || b >= 6) && (Math.abs(a - b) >= 2 || a + b === 13); }
+  function setEnd(a, b, F) { return setDone(a, b, F || FMT.full); }
   // Après le match : chaque touche, ce que tu as gagné juste avant et juste après. Montre : les points des 2 jeux d'avant et d'après ;
   // téléphone (jeux seulement) : les 4 jeux d'avant et d'après. tot = tout le match, pour comparer.
   function feelAfter(fl, m) {
@@ -323,8 +341,9 @@
     else if (m.gl) { u = "jeux"; var A = games(m.gl); if (!A) return null; A.games.forEach(function (g) { if (!g.tb) units.push({ set: g.set, g: g.a + g.b, w: !!g.w }); }); }
     else return null;
     var span = u === "points" ? 2 : 4, cnt = function (f) { var x = units.filter(f); return { won: x.filter(function (y) { return y.w; }).length, n: x.length }; };
+    var Fm = fmtOf(m.wev && m.wev.length ? m.wfmt : m.gl && m.gl.fmt);
     var rows = fl.map(function (x) {
-      var r = feelRead(x), end = setEnd(r.a, r.b), si = end ? r.set + 1 : r.set, g0 = end ? 0 : r.a + r.b;
+      var r = feelRead(x), end = setEnd(r.a, r.b, Fm), si = end ? r.set + 1 : r.set, g0 = end ? 0 : r.a + r.b;
       var aft = cnt(function (y) { return y.set === si && y.g >= g0 && y.g < g0 + span; });
       var bef = end ? cnt(function (y) { return y.set === r.set && y.g >= r.a + r.b - span; }) : cnt(function (y) { return y.set === r.set && y.g >= g0 - span && y.g < g0; });
       return { k: r.k, set: r.set, sc: r.sc, aft: aft, bef: bef };
@@ -365,7 +384,7 @@
     replay(ev, srv0, fmt || "full", bG).pts.forEach(function (p) { if (p.ace && H[p.i]) o[p.s === 0 ? "me" : "him"]++; });
     return o;
   }
-  var api = { replay: replay, read: read, acesOf: acesOf, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, baseOf: baseOf, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
+  var api = { FMT: FMT, FMT_ORDER: FMT_ORDER, fmtId: fmtId, fmtOf: fmtOf, setDone: setDone, replay: replay, read: read, acesOf: acesOf, pressKey: pressKey, games: games, gameState: gameState, toGames: toGames, baseOf: baseOf, feelCue: feelCue, feelFollow: feelFollow, feelRead: feelRead, feelAfter: feelAfter, srvTrend: srvTrend };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePlay = api;
 })(this);

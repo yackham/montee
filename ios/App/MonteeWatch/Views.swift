@@ -1476,17 +1476,51 @@ struct ServeChoice: View {
     }
 }
 
-/// 4.76 : le format envoyé par l'iPhone (« full » 3 sets, « stb » 2 sets + super tie-break), nil s'il n'est pas connu
-func knownFmt(_ f: String?) -> String? { f == "stb" ? "stb" : f == "full" ? "full" : nil }
+/// 4.76 : le format envoyé par l'iPhone, nil s'il n'est pas connu. 4.166 : les 7 formats FFT (MFMTS)
+func knownFmt(_ f: String?) -> String? { MFMTS.contains { $0.id == f } ? f : nil }
 
-/// 4.76 (Yann, 2/12) : le format se choisit avant le match, comme sur le téléphone (celui du match prévu, sinon le dernier choisi)
+/// 4.76 (Yann, 2/12) : le format se choisit avant le match, comme sur le téléphone (celui du match prévu, sinon le dernier choisi).
+/// 4.166 (Yann, 16/12) : tous les formats FFT, une ligne qui ouvre la liste (le plus joué en tête), même liste que sur l'iPhone.
 struct FmtChoice: View {
     @Binding var fmt: String
     var fromPlan = false
+    @State private var open = false
     var body: some View {
+        let F = mfmt(fmt)
         VStack(alignment: .leading, spacing: 3) {
             SectionLabel(t: fromPlan ? "FORMAT · TON MATCH PRÉVU" : "FORMAT DU MATCH")
-            Segmented(a: "3 sets", b: "2 + super TB", first: fmt != "stb") { fmt = $0 ? "full" : "stb"; Draft.shared.fmt = fmt }
+            Button { open = true } label: {
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(F.l).font(.fig(size: 14, weight: .heavy)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text(F.s).font(.fig(size: 11, weight: .bold)).foregroundColor(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 2)
+                    Image(systemName: "chevron.right").font(.fig(size: 11, weight: .heavy)).foregroundColor(.secondary)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 7).frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.card))
+            }.buttonStyle(.plain)
+            .accessibilityLabel("Format du match : \(F.l), \(F.s). Changer")
+        }
+        .sheet(isPresented: $open) { FmtList(fmt: $fmt) }
+    }
+}
+
+/// La liste des formats FFT : un toucher choisit et referme
+struct FmtList: View {
+    @Binding var fmt: String
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                Text("Format du match").font(.fig(size: 17, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
+                ForEach(MFMTS, id: \.id) { F in
+                    ModeOption(icon: "\(F.no).circle.fill", t: F.l, s: F.s, on: mfmt(fmt).id == F.id) {
+                        fmt = F.id; Draft.shared.fmt = F.id; dismiss()
+                    }
+                }
+            }
         }
     }
 }
@@ -1495,7 +1529,7 @@ struct ServerView: View {
     let opp: WOpp
     @ObservedObject var d = Draft.shared
     @State private var srv: Int? = nil
-    @State private var fmt = Draft.shared.fmt == "stb" ? "stb" : "full"
+    @State private var fmt = mfmt(Draft.shared.fmt).id
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
@@ -1929,6 +1963,13 @@ struct ScoreHeader: View {
                     .background(Capsule().fill(Color.balle.opacity(0.16)))
                     .fixedSize()
             }
+            if M.decidingPoint {
+                // Point décisif à 40-40 (formats FFT 3 à 7) : le prochain point fait le jeu
+                Text("POINT DÉCISIF").font(.fig(size: 10, weight: .heavy)).kerning(0.4).foregroundColor(.balle)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(Color.balle.opacity(0.16)))
+                    .fixedSize()
+            }
             Spacer(minLength: 0)
             Text(b > 0 ? "♥ \(b)" : "♥ --").font(.fig(size: 13, weight: .heavy)).monospacedDigit()
                 .foregroundColor(b > 0 ? ZONE_COLORS[zoneOf(b, userThr(w.maxHR))] : .secondary)
@@ -2117,7 +2158,7 @@ struct MatchMenu: View {
                 SettingRow(k: "Comment le point", v: d.howOn ? "Oui" : "Non") { d.howOn.toggle() }
                 // 4.148 (Yann, 10/12) : Ace aux moments clés ; coupé, les rappels discrets reviennent
                 SettingRow(k: "Ace aux moments clés", v: d.aceOn ? "Oui" : "Non") { d.aceOn.toggle() }
-                if vm.thirdReached {
+                if vm.thirdReached, thirdSwitchable(vm.live?.fmt ?? "") { // 4.166 : en point décisif, le 3e set est toujours un super jeu décisif
                     SettingRow(k: "3e set", v: vm.live?.fmt == "stb" ? "Super TB" : "Classique") { showThird = true }
                 }
             }

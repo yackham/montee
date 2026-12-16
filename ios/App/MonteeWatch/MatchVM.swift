@@ -295,7 +295,7 @@ final class MatchVM: ObservableObject {
         guard let l = live else { PhoneLink.shared.sendLive(nil); return }
         let M = state
         let over = l.t1 != nil || l.forced != nil || l.sent || M.winner != nil
-        let fmt = l.fmt == "stb" ? "stb" : "full"
+        let fmt = l.fmt == "?" ? "full" : mfmt(l.fmt).id
         var d: [String: Any] = ["k": l.t0.timeIntervalSince1970 * 1000, "name": l.name, "rank": l.rank, "fmt": fmt, "srv0": l.srv0,
                                 "ev": l.ev.map { $0.rawValue }.joined(), "pts": [M.pointText(0), M.pointText(1)], "srvMe": M.server == 0,
                                 "chg": !over && showChange, "over": over]
@@ -351,7 +351,7 @@ final class MatchVM: ObservableObject {
     func takeOver(_ md: WMd) {
         guard live == nil, warmup == nil else { return }
         let link = PhoneLink.shared
-        var l = Live(oid: md.oid ?? "new", name: md.opp, rank: md.rank, hom: true, fmt: md.G.fmt == "stb" ? "stb" : "full", srv0: md.G.f == 1 ? 1 : 0)
+        var l = Live(oid: md.oid ?? "new", name: md.opp, rank: md.rank, hom: true, fmt: mfmt(md.G.fmt).id, srv0: md.G.f == 1 ? 1 : 0)
         l.base = md.G
         l.from = md.k
         l.sx = md.sx
@@ -503,10 +503,10 @@ final class MatchVM: ObservableObject {
         }.max { $0.1 < $1.1 }
         if let k = feelNow(M) {
             let a = M.games[0], b = M.games[1], me = M.server == 0
-            func closes(_ x: Int, _ y: Int) -> Bool { x + 1 >= 6 && x + 1 - y >= 2 }
+            func closes(_ x: Int, _ y: Int) -> Bool { setDone(x + 1, y, M.F) }
             let r = pointsSince(M, fromGi: M.gi - 2), sw = M.setsWon
             let mins = max(0, Int((Date().timeIntervalSince(l.t0) - (l.pausedTotal ?? 0)) / 60))
-            return feelCue(k, prev: prev?.0, me: me, a: a, b: b, tight: (a >= 4 && b >= 4) || (me && closes(a, b)) || (!me && closes(b, a)) || M.inTB,
+            return feelCue(k, prev: prev?.0, me: me, a: a, b: b, tight: (a >= M.F.n - 2 && b >= M.F.n - 2) || (me && closes(a, b)) || (!me && closes(b, a)) || M.inTB,
                            behind: b > a || (a == b && sw[1] > sw[0]), won: r.won, n: r.n, bpm: Int(Workout.shared.bpm.rounded()), mins: mins, il: her ? "elle" : "il")
         }
         if let p = prev { let r = pointsSince(M, fromGi: p.1); return feelFollow(p.0, won: r.won, n: r.n) }
@@ -601,7 +601,7 @@ final class MatchVM: ObservableObject {
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
         let oid: String? = (l.oid == "new" || l.oid.hasPrefix("n:")) ? nil : l.oid
-        let out = OutMatch(oid: oid, name: l.name, rank: l.rank, hom: l.hom, fmt: l.fmt == "stb" ? "stb" : "full",
+        let out = OutMatch(oid: oid, name: l.name, rank: l.rank, hom: l.hom, fmt: l.fmt == "?" ? "full" : mfmt(l.fmt).id,
                            result: res == 0 ? "V" : "D", score: score,
                            minutes: max(1, Int(playedSeconds() / 60)),
                            date: f.string(from: l.t0),

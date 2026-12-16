@@ -6689,6 +6689,21 @@ span.wk-r > svg { display: none; }
 /* 4.164 (Yann, 15/12 : « pareil partout que dans Réglages ») : mêmes lignes et mêmes traits fins que Réglages (règle commune plus bas) ; sans icône, le trait part du bord du texte */
 .fd-scr .list > .row:not(:has(> .p-ic)) + .row::before { left: 16px; }
 
+/* 4.166.0 : le format du match (7 formats FFT), un seul composant : ligne du format choisi, dépliée en liste à plat */
+.fmp { background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 14px; overflow: hidden; }
+.fmp button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 9px 14px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; }
+.fmp button > span { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fmp button b { font-size: 15px; font-weight: 800; } .fmp button small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.fmp-cur em { font-style: normal; font-size: 13.5px; font-weight: 800; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } /* l'accent passe sous 4,5:1 sur ce fond en Terre/Dur/Moquette : encre */
+.fmp.open .fmp-cur { box-shadow: none; } .fmp.open .fmp-cur b { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.fmp-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 14px; font-weight: 900; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+.fmp-no.on { background: var(--act); color: var(--on-act, #121212); }
+.dx-dock .fmp-l { max-height: 38vh; overflow-y: auto; } /* le dock est fixé en bas : la liste défile sur les petits iPhone */
+.fmp-l { padding: 0 6px 6px; display: flex; flex-direction: column; gap: 4px; }
+.fmp-l button { border-radius: 12px; padding: 8px 10px; }
+.fmp-l button:not(.on) b { font-weight: 700; }
+.fmp-l button.on { background: var(--card); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.fmp-ok { font-style: normal; font-size: 12px; font-weight: 800; color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); border-radius: 99px; padding: 3px 9px; }
 /* 4.2.6 : plus aucun contour sur les pastilles (règle de Yann). Trois tenues selon le moment :
    C (par défaut) pastille teintée = titre en tête de carte ; D .id-dot point de couleur = petites infos en ligne ;
    E .id-tag étiquette sport pleine et penchée = ce qui est en jeu, moments forts. */
