@@ -433,6 +433,7 @@ struct MonteeWidgetBundle2: WidgetBundle {
         FormeWidget()
         SacWidget()
         LiveMatchWidget()
+        DayMatchWidget()
     }
 }
 
@@ -560,4 +561,112 @@ private func liveCur(_ st: MonteeMatchAttributes.ContentState) -> String {
     let i = min(st.cur, max(0, min(st.me.count, st.him.count) - 1))
     guard i < st.me.count, i < st.him.count else { return "0-0" }
     return "\(st.me[i])-\(st.him[i])"
+}
+
+
+// MARK: - 4.167 (Yann, maquette validée le 15/12, écarts validés le 16/12) : le jour de match sur l'écran verrouillé
+// Posée par l'app le jour du match (moins de 8 h avant), elle vit seule : le compte à rebours et la barre tournent sans l'app.
+// À l'heure du match (staleDate), elle passe d'elle-même à « C'est l'heure » ; le score en direct la remplace dès qu'on compte.
+// Même structure que dans AppDelegate.swift : à garder identiques.
+struct MonteeDayAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var tip: String
+    }
+    var opp: String
+    var rank: String
+    var sub: String
+    var hour: String
+    var warm: String
+    var start: Date
+    var match: Date
+}
+
+private struct DayHead: View {
+    let ctx: ActivityViewContext<MonteeDayAttributes>
+    var body: some View {
+        let a = ctx.attributes, now = ctx.isStale
+        HStack(alignment: .center, spacing: 11) {
+            Image("ace-head").resizable().scaledToFit().frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 1) {
+                Text((now ? "C'est l'heure · " : "Jour de match · ") + a.hour)
+                    .font(.system(size: 12, weight: .heavy)).textCase(.uppercase).kerning(0.6).foregroundColor(kLiveBalle).lineLimit(1)
+                Text(a.opp).font(.system(size: 19, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 5) {
+                    if !a.rank.isEmpty {
+                        Circle().fill(kLiveBalle).frame(width: 9, height: 9)
+                        Text(a.rank).font(.system(size: 13.5, weight: .semibold))
+                    }
+                    if !a.sub.isEmpty { Text((a.rank.isEmpty ? "" : "· ") + a.sub).font(.system(size: 13.5, weight: .semibold)).lineLimit(1) }
+                }.opacity(0.75)
+            }
+            Spacer(minLength: 6)
+            if !now {
+                VStack(alignment: .trailing, spacing: 1) {
+                    DayLeft(match: a.match).font(.system(size: 26, weight: .heavy).monospacedDigit()).multilineTextAlignment(.trailing)
+                    Text("avant le match").font(.system(size: 12, weight: .semibold)).opacity(0.7)
+                }.fixedSize()
+            }
+        }
+    }
+}
+
+/// Le temps qui reste, mis à jour par iOS sans l'app (« 2 h 15 min »)
+private struct DayLeft: View {
+    let match: Date
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            Text(.currentDate, format: .reference(to: match, allowedFields: [.hour, .minute], maxFieldCount: 2))
+        } else {
+            Text(timerInterval: Date()...max(Date(), match), countsDown: true, showsHours: true)
+        }
+    }
+}
+
+struct DayMatchWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: MonteeDayAttributes.self) { ctx in
+            let a = ctx.attributes
+            VStack(alignment: .leading, spacing: 0) {
+                DayHead(ctx: ctx)
+                if !ctx.isStale {
+                    ProgressView(timerInterval: a.start...max(a.start.addingTimeInterval(60), a.match), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .progressViewStyle(.linear).tint(kLiveBalle).padding(.top, 13)
+                    HStack {
+                        Text("Maintenant")
+                        Spacer()
+                        if !a.warm.isEmpty { Text("Échauffement " + a.warm); Spacer() }
+                        Text("Match " + a.hour)
+                    }.font(.system(size: 12, weight: .bold)).opacity(0.8).padding(.top, 6)
+                }
+                if !ctx.state.tip.isEmpty {
+                    Divider().overlay(Color.white.opacity(0.1)).padding(.top, 10)
+                    (Text("« " + ctx.state.tip + " »") + Text(" · Ace").foregroundColor(.white.opacity(0.6)))
+                        .font(.system(size: 13.5, weight: .bold)).lineLimit(2).padding(.top, 9)
+                }
+                if ctx.isStale {
+                    Text("Lancer le score ›").font(.system(size: 13.5, weight: .heavy)).foregroundColor(kLiveBalle)
+                        .padding(.horizontal, 13).padding(.vertical, 8)
+                        .background(Capsule().fill(kLiveBalle.opacity(0.16))).padding(.top, 11)
+                }
+            }
+            .padding(15)
+            .foregroundColor(.white)
+            .activityBackgroundTint(Color(red: 14 / 255, green: 16 / 255, blue: 14 / 255).opacity(0.85))
+            .activitySystemActionForegroundColor(.white)
+            .widgetURL(URL(string: ctx.isStale ? "montee://open/direct" : "montee://open/accueil"))
+        } dynamicIsland: { ctx in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) { DayHead(ctx: ctx) }
+            } compactLeading: {
+                Image("ace-head").resizable().scaledToFit().frame(width: 22, height: 22)
+            } compactTrailing: {
+                if ctx.isStale { Text("C'est l'heure").font(.system(size: 14, weight: .heavy)) }
+                else { (Text("Match · ") + Text(timerInterval: Date()...max(Date(), ctx.attributes.match), countsDown: true, showsHours: true)).font(.system(size: 14, weight: .heavy).monospacedDigit()).frame(maxWidth: 120) }
+            } minimal: {
+                Image("ace-head").resizable().scaledToFit().frame(width: 20, height: 20)
+            }
+            .keylineTint(kLiveBalle)
+            .widgetURL(URL(string: ctx.isStale ? "montee://open/direct" : "montee://open/accueil"))
+        }
+    }
 }

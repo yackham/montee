@@ -1045,6 +1045,8 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "liveEnd", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "daySet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dayEnd", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "widgetInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidgetImages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "renderWidgets", returnType: CAPPluginReturnPromise),
@@ -1249,6 +1251,16 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func liveEnd(_ call: CAPPluginCall) {
         if #available(iOS 16.2, *) { LiveMatch.end() }
+        call.resolve()
+    }
+    // 4.167 : le jour de match sur l'écran verrouillé (compte à rebours qui tourne seul, « C'est l'heure » à l'heure du match)
+    @objc func daySet(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? "{}"
+        if #available(iOS 16.2, *) { DayMatch.set(json) }
+        call.resolve()
+    }
+    @objc func dayEnd(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) { DayMatch.end() }
         call.resolve()
     }
     @objc func setWidgets(_ call: CAPPluginCall) {
@@ -2298,6 +2310,7 @@ enum LiveMatch {
         if let a = Activity<MonteeMatchAttributes>.activities.first(where: { $0.activityState == .active }) {
             Task { await a.update(content) }
         } else {
+            DayMatch.end() // 4.167 : le score prend la place du jour de match
             let at = MonteeMatchAttributes(opp: p.opp ?? "", rank: p.rank ?? "", title: p.title ?? "Match en direct")
             _ = try? Activity<MonteeMatchAttributes>.request(attributes: at, content: content, pushType: nil)
         }
@@ -2316,6 +2329,63 @@ enum LiveMatch {
     static func end() {
         Task {
             for a in Activity<MonteeMatchAttributes>.activities {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+}
+
+// MARK: - 4.167 : le jour de match sur l'écran verrouillé
+// Même structure que dans MonteeWidgets.swift : à garder identiques.
+struct MonteeDayAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var tip: String
+    }
+    var opp: String
+    var rank: String
+    var sub: String
+    var hour: String
+    var warm: String
+    var start: Date
+    var match: Date
+}
+
+private struct DayPayload: Decodable {
+    var k: String?
+    var opp: String?
+    var rank: String?
+    var sub: String?
+    var hour: String?
+    var warm: String?
+    var at: Double?
+    var tip: String?
+}
+
+@available(iOS 16.2, *)
+enum DayMatch {
+    static func set(_ json: String) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled,
+              let data = json.data(using: .utf8),
+              let p = try? JSONDecoder().decode(DayPayload.self, from: data), let ms = p.at else { return }
+        let match = Date(timeIntervalSince1970: ms / 1000)
+        // À l'heure du match, iOS redessine la carte d'elle-même en « C'est l'heure »
+        let content = ActivityContent(state: MonteeDayAttributes.ContentState(tip: p.tip ?? ""), staleDate: match)
+        let cur = Activity<MonteeDayAttributes>.activities.filter { $0.activityState == .active }
+        if let a = cur.first, a.attributes.match == match, a.attributes.opp == (p.opp ?? "") {
+            Task { await a.update(content) }
+            return
+        }
+        Task {
+            for a in cur { await a.end(nil, dismissalPolicy: .immediate) } // un autre match (heure ou adversaire changés)
+            if !Activity<MonteeMatchAttributes>.activities.filter({ $0.activityState == .active }).isEmpty { return } // le score est déjà là
+            let at = MonteeDayAttributes(opp: p.opp ?? "", rank: p.rank ?? "", sub: p.sub ?? "", hour: p.hour ?? "", warm: p.warm ?? "",
+                                         start: Date(), match: match)
+            _ = try? Activity<MonteeDayAttributes>.request(attributes: at, content: content, pushType: nil)
+        }
+    }
+    static func end() {
+        Task {
+            for a in Activity<MonteeDayAttributes>.activities {
                 await a.end(nil, dismissalPolicy: .immediate)
             }
         }
