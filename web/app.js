@@ -27753,7 +27753,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["lancer/match", "Lancer un match", "Lance un match de tennis sur Montée"], ["lancer/entrainement", "Lancer un entraînement", "Lance un entraînement sur Montée"], ["lancer/seance", "La séance du jour", "Lance la séance du jour sur Montée"]];
   V.rgSiri = function () {
     var q = function (t) { return "«\u00a0" + t.replace(/ \?$/, "\u00a0?") + "\u00a0»"; };
-    var row = function (t, sub, a) { return '<div class="row"><span class="grow"><span class="t">' + t + '</span><span class="s">' + sub + "</span></span>" + (a ? '<button class="btn soft small" data-a="siriTry" data-v="' + a + '">Essayer</button>' : "") + "</div>"; };
+    var row = function (t, sub, a) { return '<div class="row"><span class="grow"><span class="t">' + t + '</span><span class="s">' + sub + "</span></span>" + (a ? '<button class="btn soft small sb-try" data-a="siriTry" data-v="' + a + '">Essayer</button>' : "") + "</div>"; };
     var s = '<div class="screen">' + topbar("", "Réglages") + rgHead("var(--bleu3)", RG_IC.mic, "Siri et boutons", "Parle à Siri ou appuie sur un bouton\u00a0: Ace répond sans ouvrir Montée.", "blink");
     s += "<h2>Demande à Siri</h2><div class=\"list\">" + SIRI_PH.map(function (x) { return row(x[1], q(x[2]), x[0]); }).join("") + "</div>";
     s += "<h2>Boutons de l'iPhone</h2><div class=\"list\">" + row("Centre de contrôle", "Ajoute «\u00a0Score du match\u00a0» et «\u00a0Mon classement\u00a0»\u00a0: glisse du haut à droite, touche +, cherche Montée.") +
