@@ -6221,7 +6221,9 @@ button.acr, a.acr { cursor: pointer; }
 .screen > .lc-shp { display: flex; }
 .pj-glue { white-space: nowrap; }
 /* 3.90.2 (Yann) : frise de poule, plus de place pour ce qui reste à jouer ; les tranches étroites gardent classement et points lisibles */
-.fq-ax, .fq-r { grid-template-columns: 64px minmax(0, 1fr) 40px; }
+.fq-ax, .fq-r { grid-template-columns: var(--fq-nw, 64px) minmax(0, 1fr) 40px; }
+/* 4.179.1 (Yann) : un prénom tient sur une ligne ; la colonne s'élargit jusqu'à 84 px, au-delà « … » */
+.fq-nm > b:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .fq-s.sm .fq-rk .rk-tag { font-size: 10.5px; }
 .fq-s.sm .fq-rk .rk-tag::before { display: none; }
 .fq-s.sm .fq-pt { font-size: 11.5px; letter-spacing: -.02em; }

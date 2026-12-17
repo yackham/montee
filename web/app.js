@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.179.0",
+    VERSION: "4.179.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3762,6 +3762,10 @@
     var better = fqBetter;
     var say = [], rows = [];
     var btnHtml = function (x, i, cls, lab0, aria) { return '<button class="fq-btn' + cls + '" data-a="plSched" data-i="' + i + '" aria-label="' + esc(aria) + '">' + lab0 + "</button>"; };
+    // 4.179.1 (Yann : « Sébastien » passait à la ligne) : la colonne des prénoms prend la largeur du plus long (64 à 84 px), au-delà « … »
+    var nmW = (function () { var w = 0, g = null; try { g = document.createElement("canvas").getContext("2d"); g.font = '700 14.5px Figtree, system-ui, sans-serif'; } catch (e) {}
+      (t.pool || []).forEach(function (x) { var n = trNm(x.name).split(" ")[0] || "Un joueur"; w = Math.max(w, g ? g.measureText(n).width : n.length * 7.6); });
+      return Math.max(64, Math.min(84, Math.ceil(w) + 2)); })();
     var nmHtml = function (x, rk) { var tap = x.tid ? ' tap" data-a="plOpen" data-v="' + esc(x.tid) + '" role="button' : ""; return '<span class="fq-l' + tap + '"><span class="fq-nm"><b>' + esc(trNm(x.name).split(" ")[0] || "Un joueur") + "</b>" + (rk ? '<b class="rk-tag">' + esc(rk) + "</b>" : "") + "</span></span>"; };
     var lines = function () { return '<i class="fq-past" style="width:' + P2(nowP) + '"></i>' + Object.keys(REL).map(function (d) { return '<b class="fq-rel" style="left:' + P2(pc(d)) + '"></b>'; }).join("") + '<b class="fq-now" style="left:' + P2(nowP) + '"></b>'; };
     P.forEach(function (o) { o.q.cells.forEach(function (c, j) { if (j > 0 && c.dI <= endI) REL[c.dI] = 1; }); });
@@ -3810,7 +3814,7 @@
       rows.push('<div class="fq-r done">' + nmHtml(o.x, o.x.rank) + '<span class="fq-t">' + lines() + '<span class="fq-dn ' + (v ? "v" : "d") + '" style="left:max(14px, ' + P2(p0) + ')">' + (v ? "V" : "D") + '</span><span class="fq-dt" style="left:calc(max(14px, ' + P2(p0) + ') + 18px)">' + (v ? "Gagné" : "Perdu") + (o.sc ? " " + esc(o.sc) : "") + (o.d ? '<span class="sr"> le ' + esc(dm(E.parseDate(o.d))) + "</span>" : "") + '</span></span><span class="fq-b"></span></div>'); });
     var mo = [], m0 = E.parseDate(stI); m0 = new Date(m0.getFullYear(), m0.getMonth() + 1, 1);
     for (var md = m0; E.iso(md) < endI; md = new Date(md.getFullYear(), md.getMonth() + 1, 1)) { var mp = pc(E.iso(md)); if (mp > 4 && mp < 94) mo.push('<em style="left:' + P2(mp) + '">' + MOIS[md.getMonth()] + "</em>"); }
-    var grid = '<div class="fq" role="group" aria-label="Frise de la poule, du ' + esc(dm(E.parseDate(stI))) + " au " + esc(dm(E.parseDate(endI))) + '"><div class="fq-ax" aria-hidden="true"><span></span><span class="fq-t">' + mo.join("") + "</span><span></span></div>" + rows.join("") + "</div>" +
+    var grid = '<div class="fq"' + (nmW > 64 ? ' style="--fq-nw:' + nmW + 'px"' : "") + ' role="group" aria-label="Frise de la poule, du ' + esc(dm(E.parseDate(stI))) + " au " + esc(dm(E.parseDate(endI))) + '"><div class="fq-ax" aria-hidden="true"><span></span><span class="fq-t">' + mo.join("") + "</span><span></span></div>" + rows.join("") + "</div>" +
       '<div class="fq-lg">' + (LG.best ? '<span><i class="best"></i>le meilleur moment</span>' : "") + (LG.ok ? '<span><i class="ok"></i>bon moment</span>' : "") + (LG.poss ? '<span><i class="poss"></i>possible</span>' : "") + (LG.early ? '<span><i class="early"></i>trop tôt</span>' : "") + (LG.lo ? '<span><i class="lo"></i>il vaut moins</span>' : "") +
       (LG.up ? '<span><b class="fq-ar up">↗</b>il monte</span>' : "") + (LG.dn ? '<span><b class="fq-ar dn">↘</b>il descend</span>' : "") + (Object.keys(REL).length ? '<span><b class="fq-rel2"></b>sortie du classement</span>' : "") + '<span><b class="fq-now2"></b>aujourd\'hui</span></div>' +
       poolBonusNote(t) + (say.length ? '<div class="fq-say">' + say.join("") + "</div>" : "");
@@ -4012,6 +4016,7 @@
     var fz = !PLUS_LOCK() && poolTiming(t).length > 0;
     s += poolTimingHtml(t);
     var todo = (t.pool || []).map(function (x, i) { return { x: x, i: i }; }).filter(function (z) { return !z.x.res; });
+    var plM0 = s.length; // 4.179.1 (Yann) : sans résultat ni liste à programmer (la frise les montre), pas de carte vide
     s += '<div class="card pl-m pl-flat">' + (played.length ? '<span class="eyebrow">Les résultats · ' + plural(played.length, "match", "matchs") + "</span>" : "") + (played.length ? played.map(function (gm) {
       if (gm.me && !gm.sc && gm.mid) return '<a class="pl-g me" href="#/match/' + esc(gm.mid) + '">' + lead(gm) + '<span class="pl-nm"><b class="' + (gm.w === "a" ? "w" : "") + '">Toi' + (gm.w === "a" ? " ✓" : "") + '</b><b class="' + (gm.w === "b" ? "w" : "") + '">' + esc(trNm(gm.b)) + (gm.w === "b" ? " ✓" : "") + '</b></span><span class="pl-add-sc">+ score</span></a>';
       // 3.58.1 (testeur) : le score en tableau d'arbitre, comme partout : un joueur par ligne, set par set, le gagnant en gras
@@ -4038,7 +4043,8 @@
       if (open.length) s += '<span class="eyebrow pl-h' + (sched.length ? " pl-sep" : "") + '">À programmer · ' + plural(open.length, "match") + "</span>" + open.map(prow).join("");
     }
     // 3.45 (Yann) : « Modifier la poule » : ajouter, corriger ou retirer un adversaire (forfait, désistement…)
-    s += "</div>"; // 4.26.0 (Yann) : « Modifier » passe à droite du titre « Ta poule » et ouvre la feuille plEdSheet
+    if (s.length === plM0 + '<div class="card pl-m pl-flat">'.length) s = s.slice(0, plM0);
+    else s += "</div>"; // 4.26.0 (Yann) : « Modifier » passe à droite du titre « Ta poule » et ouvre la feuille plEdSheet
     return s;
   }
   // 4.26.0 (Yann) : « Modifier la poule » dans une feuille (gabarit des feuilles : titre, sous-titre, liste, action en bas)
