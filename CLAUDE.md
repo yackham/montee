@@ -36,6 +36,7 @@ App tennis pour compétiteurs (Capacitor iOS + Android, montre Apple en Swift). 
 
 ## Socle commun avec Vitre (E7, 16/12/2026)
 - Les fichiers listés dans `socle/socle.json` sont identiques dans Montée et Vitre ; Montée est la source. Après une modification : `node scripts/socle.js copier ../vitre`, puis une PR dans chaque dépôt (voir `socle/README.md`). `npm test` refuse une copie retouchée d'un seul côté. Propre à Montée : `scripts/contrastes/app.json`, `Workout.reglages` dans `MonteeWatchApp.swift`. Robot d'audit : `npm run robot`.
+- Sentinelle des synchros (17/12) : `npm run sentinelle` vérifie, en lecture seule et sans connexion, que les adresses Ten'Up des synchros répondent et gardent leur forme (voir `scripts/sentinelle/LISEZMOI.md`). Toute nouvelle adresse dans `tenup.js` (Montée ou Vitre) = une ligne dans `scripts/sentinelle/catalogue.js`.
 
 ## Métier
 - Faits (perfs, plus belle victoire) : classement de l'adversaire au jour du match. Saison = 12 mois glissants. Poule individuelle : victoire 2, défaite 1, pas joué 0.
