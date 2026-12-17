@@ -1,0 +1,5 @@
+{
+ "note": "Repères publics pour les adresses à identifiant : un tournoi (numéro public Ten'Up) et une ville. Jamais l'identifiant d'un joueur. Si le tournoi disparaît, en mettre un autre (numéro visible dans l'adresse d'une fiche de tournoi).",
+ "tournoi": 211199,
+ "ville": "Lyon"
+}
