@@ -2,11 +2,11 @@
 // Retour de Yann (17/12) : le bon joueur (même classement, même club que le mail) n'était pas proposé.
 // On teste la vraie fonction de app.js (impRankHits), extraite du fichier. Noms et clubs d'exemple, génériques.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
-const T = require("../web/tenup.js");
+const T = require("../web/tenup.js"), E = require("../web/engine.js");
 const SRC = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const grab = (name) => { const i = SRC.indexOf("  function " + name + "("); assert.ok(i > 0, name); const j = SRC.indexOf("\n  function ", i + 5); return SRC.slice(i, j) + "\n"; };
 const line = (start) => { const i = SRC.indexOf(start); assert.ok(i > 0, start); return SRC.slice(i, SRC.indexOf("\n", i)) + "\n"; };
-const F = new Function("T", line("  var CLUB_STOP =") + grab("clubToks") + grab("impRankHits") + "return impRankHits;")(T);
+const F = new Function("T", "E", line("  var CLUB_STOP =") + grab("clubToks") + grab("impRankHits") + "return impRankHits;")(T, E);
 
 const H = (id, rank, club, ville, age) => ({ id: String(id), prenom: "Julien", nom: "MOREAU", rank, club, ville, age });
 // 9 homonymes, le bon en 9e position (Ten'Up ne range pas par pertinence)
@@ -33,4 +33,17 @@ test("deux homonymes au même classement sans club pour départager : on laisse 
 test("sans info dans le mail, les clubs de la poule départagent comme avant", () => {
   const R = F({}, HITS, { lambda: 2 });
   assert.strictEqual(R.pick.id, "4"); assert.ok(!R.mail);
+});
+
+test("classement de l'inscription dépassé d'un cran : le club passe devant", () => {
+  // le mail dit 15/5 ; le joueur du club est monté 15/4, un homonyme d'un autre club est resté 15/5
+  const hits = [H(1, "15/5", "AS Omega", "", 30), H(2, "15/4", "Tennis Club d'Exempleville", "", 36), H(3, "NC", "", "", 40)];
+  const R = F({ rank: "15/5", club: "TC Exempleville" }, hits, {});
+  assert.strictEqual(R.pick.id, "2"); assert.strictEqual(R.hits.length, 3);
+});
+
+test("sans club dans le mail, un cran d'écart reste un candidat", () => {
+  const hits = [H(1, "NC", "", "", 30), H(2, "15/3", "", "", 36), H(3, "30", "", "", 40)];
+  const R = F({ rank: "15/4", club: "" }, hits, {});
+  assert.strictEqual(R.pick.id, "2"); assert.strictEqual(R.hits[0].id, "2");
 });
