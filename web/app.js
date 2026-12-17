@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.177.1",
+    VERSION: "4.177.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6424,11 +6424,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // n'était pas dans la liste : seuls les 6 premiers étaient gardés, et le club du mail n'aidait pas à choisir.
   // Le classement et le club écrits dans le mail passent d'abord, puis les clubs de la poule ; les homonymes sont rangés, jamais coupés avant.
   function impRankHits(m, hits, bag) {
-    var mr = T.normRank(m.rank || "") || "", mc = clubToks(m.club);
+    // Yann (17/12) : le classement du mail ou du PDF date de l'inscription et a pu bouger d'un cran (15/4 → 15/3) :
+    // le club compte plus que le classement, un cran d'écart compte encore, et personne n'est écarté de la liste.
+    var EC = E.ECHELONS || [], mr = T.normRank(m.rank || "") || "", mc = clubToks(m.club), mi = EC.indexOf(mr);
     var sc = (hits || []).map(function (h, k) {
-      var hc = clubToks([h.club, h.ville].join(" ")), rk = T.normRank(h.rank || "") || "";
-      var club = mc.length && hc.some(function (t) { return mc.indexOf(t) >= 0; }) ? 1 : 0, rank = mr && rk === mr ? 1 : 0;
-      return { h: h, k: k, s: rank * 4 + club * 3, b: hc.reduce(function (a, t) { return a + ((bag || {})[t] || 0); }, 0) };
+      var hc = clubToks([h.club, h.ville].join(" ")), rk = T.normRank(h.rank || "") || "", hi = EC.indexOf(rk);
+      var club = mc.length && hc.some(function (t) { return mc.indexOf(t) >= 0; }) ? 1 : 0, rank = !mr || !rk ? 0 : rk === mr ? 2 : mi >= 0 && hi >= 0 && Math.abs(mi - hi) === 1 ? 1 : 0;
+      return { h: h, k: k, s: club * 4 + rank, b: hc.reduce(function (a, t) { return a + ((bag || {})[t] || 0); }, 0) };
     });
     var best = Math.max.apply(null, sc.map(function (o) { return o.s; }).concat([0])), pick = -1;
     if (best > 0) { var top = sc.filter(function (o) { return o.s === best; }); if (top.length === 1) pick = top[0].k; }
