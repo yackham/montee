@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.178.0",
+    VERSION: "4.178.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15304,6 +15304,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (P && P.F.length) { Lo = Y.filter(function (m) { return P.F.every(function (x) { return x.f(m); }); }); if (!Lo.length) Lo = all.filter(function (m) { return P.F.every(function (x) { return x.f(m); }); });
       F.push("Matchs " + P.F.map(function (x) { return x.l; }).join(", ") + " : " + Lo.filter(isV).length + " victoires sur " + Lo.length + "."); Lo.slice(0, 4).forEach(function (m) { F.push(iaLine(m)); }); }
     else if (lu.adversaire) { var k = AI.norm(lu.adversaire).trim(); if (k.length >= 3) { Lo = all.filter(function (m) { return m.opp && AI.norm(m.opp).indexOf(" " + k.split(" ").pop() + " ") >= 0; }); Lo.slice(0, 4).forEach(function (m) { F.push(iaLine(m)); }); } }
+    if (lu.dernier && all.length) { Lo = [all[0]]; F.unshift("Ton dernier match : " + iaLine(all[0])); } // 4.178.1 : « mon dernier match » = celui-là, pas ta saison
     var notes = Lo.filter(function (m) { return String(m.note || "").trim(); }).slice(0, 2); notes.forEach(function (m) { F.push("Ta note du " + fdate(m.date) + " : « " + String(m.note).trim().slice(0, 200) + " »"); }); if (notes.length) src.push("tes notes");
     var J = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], j = J.indexOf(AI.norm(lu.jour).trim()); if (j < 0) J.forEach(function (x, i) { if (n.indexOf(" " + x + " ") >= 0) j = i; });
     var wd = function (m) { return E.parseDate(m.date).getDay(); };
@@ -15319,7 +15320,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (n3) F.push("Matchs en 3 sets sur 12 mois : " + v3 + " victoires sur " + n3 + ".");
     if (dAll) F.push("Défaites en 3 sets ou au tie-break, sur 12 mois : " + dClose + " sur " + dAll + ".");
     var wm = Lo.filter(function (m) { try { return !!wpOf(m); } catch (e) { return false; } })[0];
-    if (!wm) { var lim = E.iso(new Date(today().getTime() - 45 * 864e5)); wm = Y.filter(function (m) { if (m.date < lim) return false; try { return !!wpOf(m); } catch (e) { return false; } })[0]; }
+    if (!wm && !lu.dernier) { var lim = E.iso(new Date(today().getTime() - 45 * 864e5)); wm = Y.filter(function (m) { if (m.date < lim) return false; try { return !!wpOf(m); } catch (e) { return false; } })[0]; }
     if (wm) { var MF = iaMatchFacts(wm); if (MF.length) { F = F.concat(MF); src.push({ l: "ta montre · " + (wpOf(wm).P.n) + " points", href: "#/match/" + wm.id }); } }
     return { F: F, src: src, miss: miss, opp: P && P.F.filter(function (x) { return /^contre [A-Z]/.test(x.l); }).map(function (x) { return x.l; })[0] };
   }
@@ -15347,12 +15348,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var to = setTimeout(function () { fin(null); }, 25000);
     Tenup.iaRead({ prompt: AI.lirePrompt(text) }).then(function (lu) {
       if (!lu || !lu.ok) throw 0;
+      lu = AI.nettoie(text, lu); if (!AI.precis(lu)) throw 0; // 4.178.1 : seulement ce que la phrase dit vraiment ; rien de précis = la réponse d'avant
       if (cl.kind === "stats" && lu.veut === "chiffre" && !lu.emotion && !lu.cote && !lu.jour && !lu.moment && !lu.score) throw 0; // une vraie question de chiffres : la réponse d'avant est exacte et a sa liste
       var K = iaFacts(c, text, lu), R = AI.regles(text, lu);
       return Tenup.iaAsk({ instructions: AI.TON, prompt: AI.redigerPrompt(text, K.F, R) }).then(function (o) {
         if (!o || !o.ok || !AI.verifie(o.text, K.F.concat([text], R.map(function (r) { return r.t; }))).ok) throw 0;
         var got = AI.compris(lu).map(function (x) { return iaChip(K.opp && /^contre /.test(x.l) ? K.opp : x.l, "n"); }).concat(K.miss.map(function (x) { return iaChip(x, "r"); }));
-        fin({ a: iaParas(AI.parts(o.text)), x: '<div class="acd ia-ans">' + (got.length ? '<div class="ask-chips"><small>J\'ai compris :</small>' + got.join("") + "</div>" : "") + iaSrcHtml(K.src, 1) + IA_LOCK + "</div>", f: cl.f || [], facts: [], mood: "reflexion" });
+        fin({ a: iaParas(AI.consignes(AI.parts(o.text), R)), x: '<div class="acd ia-ans">' + (got.length ? '<div class="ask-chips"><small>J\'ai compris :</small>' + got.join("") + "</div>" : "") + iaSrcHtml(K.src, 1) + IA_LOCK + "</div>", f: cl.f || [], facts: [], mood: "reflexion" });
       });
     }).catch(function () { fin(null); });
   }
@@ -15371,11 +15373,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function iaReciRun(m, W, note, h) {
     var fin = function (o) { var x = S.matches.filter(function (y) { return y.id === m.id; })[0] || m; o.h = h; o.t = Date.now(); x.iaR = o; save(); render(); };
     Tenup.iaRead({ prompt: AI.lirePrompt(note) }).then(function (lu) {
-      lu = lu && lu.ok ? lu : {};
+      lu = lu && lu.ok ? AI.nettoie(note, lu) : {};
       var F = iaMatchFacts(m, W), R = AI.regles(note, lu); if (F.length < 2) throw 0;
       return Tenup.iaAsk({ instructions: AI.TON, prompt: AI.redigerPrompt(note, F, R).replace("Ce que le joueur t'écrit", "Ce que le joueur raconte de ce match") }).then(function (o) {
         if (!o || !o.ok || !AI.verifie(o.text, F.concat([note], R.map(function (r) { return r.t; }))).ok) throw 0;
-        fin({ p: AI.parts(o.text), rc: 1 });
+        fin({ p: AI.consignes(AI.parts(o.text), R), rc: 1 });
       });
     }).catch(function () { fin({ no: 1 }); });
   }

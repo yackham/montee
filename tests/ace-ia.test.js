@@ -48,3 +48,24 @@ test("iPhone : IA locale seulement (jamais les serveurs d'Apple)", () => {
   assert.ok(swift.includes("SystemLanguageModel.default") && swift.includes("@Generable"));
   assert.ok(!/PrivateCloudCompute/.test(swift.replace(/\/\/.*$/gm, "")), "pas de Private Cloud Compute");
 });
+
+// 4.178.1 (Yann, 17/12) : « Tu peux me dire ce que tu penses de moi » donnait « J'ai compris : ton rêvers »
+test("lecture : on ne garde que ce que la phrase dit vraiment", () => {
+  const vague = AI.nettoie("Tu peux me dire ce que tu penses de moi", { ok: true, cote: "rêvers", emotion: "confiant", jour: "lundi" });
+  assert.strictEqual(vague.cote, ""); assert.strictEqual(vague.jour, ""); assert.strictEqual(vague.emotion, "");
+  assert.strictEqual(AI.precis(vague), false, "rien de précis : Ace répond comme avant");
+  const L = AI.nettoie("Samedi j'étais crispé en menant 5-3, mon revers est parti", { ok: true, jour: "Samedi", score: "5-3", emotion: "crispé", cote: "rêvers" });
+  assert.strictEqual(L.jour, "samedi"); assert.strictEqual(L.score, "5-3"); assert.strictEqual(L.emotion, "crispé"); assert.strictEqual(L.cote, "revers");
+  const D = AI.nettoie("Parle moi de mon dernier match", { ok: true, cote: "revers" });
+  assert.strictEqual(D.cote, ""); assert.strictEqual(D.dernier, true); assert.ok(AI.precis(D));
+  assert.deepStrictEqual(AI.compris(D).map(x => x.l), ["ton dernier match"]);
+  assert.strictEqual(AI.parts("CONSTAT: sur 12 mois, 3 victoires.\nACTION: joue.\nTETE: respire.").constat.charAt(0), "S");
+});
+
+test("consignes : la règle de coach mot pour mot, jamais réécrite par l'IA", () => {
+  const R = AI.regles("mon coup droit part à la faute", {});
+  const o = AI.consignes(AI.parts("CONSTAT: 14 victoires sur 29.\nACTION: fais un coup droit qui part à la faute.\nTETE: respire."), R);
+  assert.ok(/^Vise 1 mètre/.test(o.action), o.action);
+  assert.ok(/^Une expiration longue/.test(o.tete), o.tete);
+  assert.strictEqual(o.constat, "14 victoires sur 29.");
+});

@@ -87,12 +87,44 @@
     var m = t.match(/CONSTAT\s*:\s*([\s\S]*?)(?=\n\s*ACTION\s*:|$)/i), a = t.match(/ACTION\s*:\s*([\s\S]*?)(?=\n\s*T[EÊ]TE\s*:|$)/i), h = t.match(/T[EÊ]TE\s*:\s*([\s\S]*)$/i);
     if (m) o.constat = m[1].trim(); if (a) o.action = a[1].trim(); if (h) o.tete = h[1].trim();
     if (!o.constat && !o.action) o.constat = t.replace(/\n+/g, " ");
+    ["constat", "action", "tete"].forEach(function (k) { o[k] = o[k].charAt(0).toUpperCase() + o[k].slice(1); }); // 4.178.1 : jamais une réponse qui commence en minuscule
+    return o;
+  }
+
+  // 4.178.1 (Yann, 17/12 : « Tu peux me dire ce que tu penses de moi » → « J'ai compris : ton rêvers ») : le petit modèle remplit parfois
+  // un champ que la phrase ne contient pas. On ne garde que ce que la phrase dit vraiment, avec les mots de l'app.
+  var COTES = [["revers", /\brevers\b/], ["coup droit", /\bcoup droit\b/], ["service", /\b(service|servir|sers|double faute|doubles fautes|2e balle|deuxieme balle)\b/], ["retour", /\bretour\b/], ["filet", /\b(filet|volee|volees)\b/]];
+  var JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+  function nettoie(text, lu) {
+    var n = norm(text), L = lu || {}, o = { ok: L.ok, sujet: L.sujet || "", veut: L.veut || "" };
+    var c = norm(L.cote).trim(), k = COTES.filter(function (x) { return x[1].test(n) && (!c || norm(x[0]).trim() === c || x[1].test(" " + c + " ")); })[0] || COTES.filter(function (x) { return x[1].test(n); })[0];
+    o.cote = c && k ? k[0] : "";
+    var j = norm(L.jour).trim(); o.jour = j && JOURS.indexOf(j) >= 0 && n.indexOf(" " + j + " ") >= 0 ? j : "";
+    var m = norm(L.moment).trim(); o.moment = m && n.indexOf(" " + m + " ") >= 0 ? m : "";
+    var a = norm(L.adversaire).trim(), al = a.split(" ").pop(); o.adversaire = al && al.length >= 3 && n.indexOf(" " + al + " ") >= 0 ? String(L.adversaire).trim() : "";
+    var sc = String(L.score || "").trim(), sd = sc.match(/\d+/g); o.score = sc && (sd ? sd.every(function (d) { return n.indexOf(d) >= 0; }) : n.indexOf(norm(sc).trim()) >= 0) ? sc : "";
+    var e = norm(L.emotion).trim(), es = e.slice(0, 5); o.emotion = es.length >= 4 && n.indexOf(" " + es) >= 0 ? String(L.emotion).trim().toLowerCase() : "";
+    o.dernier = /\b(dernier|derniere) (match|rencontre)\b/.test(n); // « Parle-moi de mon dernier match »
+    return o;
+  }
+  // La phrase dit-elle quelque chose de précis (un coup, un jour, un score, un adversaire, une émotion) ? Sinon l'IA n'apporte rien :
+  // Ace répond comme avant (« Ce que je pense de toi » a sa vraie réponse, le carnet).
+  function precis(lu) { var L = lu || {}; return !!(L.dernier || L.cote || L.jour || L.moment || L.adversaire || L.score || L.emotion); }
+
+  // 4.178.1 (Yann, 17/12 : « Fais un coup droit qui part à la faute ? Mais what the… ») : le petit modèle déforme les consignes en les
+  // réécrivant. L'IA n'écrit plus que le constat ; « La prochaine fois » et « Dans la tête » sont les règles de coach, mot pour mot.
+  function sansTitre(t) { var i = String(t).indexOf(" : "); return i > 0 && i < 60 ? String(t).slice(i + 3) : String(t); }
+  function consignes(o, R) {
+    var act = (R || []).filter(function (r) { return !r.e; })[0] || DEF, tete = (R || []).filter(function (r) { return r.e; })[0];
+    var x = sansTitre(act.t); o.action = x.charAt(0).toUpperCase() + x.slice(1);
+    if (tete) { var y = sansTitre(tete.t); o.tete = y.charAt(0).toUpperCase() + y.slice(1); }
     return o;
   }
 
   // Les chips « J'ai compris » : ce que l'IA a lu, dit avec les mots de l'app
   function compris(lu) {
     var L = lu || {}, out = [];
+    if (L.dernier) out.push({ l: "ton dernier match" });
     if (L.adversaire) out.push({ l: "contre " + L.adversaire });
     if (L.jour) out.push({ l: "le " + String(L.jour).toLowerCase() });
     if (L.cote) out.push({ l: "ton " + String(L.cote).toLowerCase().replace(/^ton /, "") });
@@ -101,7 +133,7 @@
     return out.slice(0, 4);
   }
 
-  var API = { TON: TON, FORMAT: FORMAT, REGLES: REGLES, norm: norm, regles: regles, lirePrompt: lirePrompt, redigerPrompt: redigerPrompt, nums: nums, verifie: verifie, parts: parts, compris: compris };
+  var API = { TON: TON, FORMAT: FORMAT, REGLES: REGLES, norm: norm, regles: regles, nettoie: nettoie, precis: precis, consignes: consignes, lirePrompt: lirePrompt, redigerPrompt: redigerPrompt, nums: nums, verifie: verifie, parts: parts, compris: compris };
   root.MonteeAceIA = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof window !== "undefined" ? window : this);
