@@ -1,8 +1,7 @@
-version: 4.157
-Ton cordage, vu par un cordeur.
-• Le check-up cordage suit les repères d'un cordeur expérimenté : tension, travers, diamètre et rythme de recordage selon ta raquette et ton jeu.
-• Ace affine son brief contre un gaucher et son quiz de retour.
-• Le rappel du matin suit l'heure de ton match s'il est décalé.
-• Ta fiche : « Toi contre toi », et un niveau réel calculé pareil pour tous.
-• Le club : toute la saison de tes équipes en une seule liste.
-• Montée+ : deux formules simples, Saison et Mensuel.
+version: 4.179
+La grosse mise à jour : Montée t'emmène jusqu'au jour J.
+• Tes équipes : j'y joue, je la gère, je la suis. Avant chaque rencontre, l'avant-match : lieu, correspondants, compo et convocation.
+• Ton tournoi cible, avec un plan semaine par semaine.
+• Ton jour de match sur l'écran verrouillé, Siri, les widgets, et la montre aux formats FFT.
+• Ace lit ce que tu lui écris et tient son carnet sur toi.
+• Cherche partout en tirant l'écran, et le thème Terre de nuit.
