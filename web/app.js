@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.178.1",
+    VERSION: "4.179.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15084,7 +15084,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     [/ (consigne|ce mois ci je|mon objectif)/, "cap"], [/ (genre de|portrait|quel joueur je|quel competiteur)/, "profil"], [/ (ou je perds|me coute|coute des points)/, "leaks"],
     [/ (matchs? (cle|qui (ont )?compte))/, "matchs"], [/ (meilleur|ma meilleure version)/, "best"], [/ (scout|savent de moi)/, "scout"], [/ bilan /, "bilan"], [/ piste/, "piste"],
     [/ (recorder|recordage|cordage|corde )/, "dv-mat"], [/ (dispo).*(habitu)| (habitu).*(dispo)/, "dv-hb"], [/ dispo/, "dv-dz"], [/ (quel tournoi|trouver un tournoi|tournoi pour moi|tournois? pres)/, "dv-tz"],
-    [/ (mon equipe|equipe joue)/, "dv-eq"], [/ (prochain match|je joue quand|je joue qui|je fais quoi|contre qui)/, "next"], [/ (a change|nouveau sur|quoi de neuf)/, "news"], [/ poule/, "poule:"]
+    [/ (mon equipe|equipe joue)/, "dv-eq"], [/ (prochain match|prochain tournoi|mon prochain|je joue quand|je joue qui|je fais quoi|contre qui|je rejoue quand)/, "next"], [/ (a change|nouveau sur|quoi de neuf)/, "news"], [/ poule/, "poule:"]
   ];
   // sur ton dernier match compté à la montre
   var ASK_MX = [[/ (service|double faute|doubles fautes|1re balle|premiere balle|2e balle|deuxieme balle)/, "service"], [/ retour/, "retour"], [/ (bascul|tournant)/, "bascule"],
@@ -15124,7 +15124,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { var yy = n.match(/ (20\d\d) /); if (yy) per = { l: "en " + yy[1], from: yy[1] + "-01-01", to: yy[1] + "-12-31" }; }
     var res = / (gagne|gagnes|gagner|victoires?|battu|bats) /.test(n) && !lost1 ? "V" : / (perdu|perds|perdre|defaites?) /.test(n) && !won1 && !lost1 ? "D" : null;
     var stats = F.length > 0 || / (combien|pourcentage|%|taux|souvent|nombre|quels matchs|mes matchs|record) /.test(n);
-    return { n: n, F: F, per: per, res: res, stats: stats };
+    return { n: n, F: F, per: per, res: res, stats: stats, opp: opp };
   }
   // 4.123.0 (audit G6, validé par Yann le 8/12) : ce qu'on tape à Ace en texte libre et qu'il ne comprenait pas (9 questions sur 20).
   // Chaque intention : le constat avec tes chiffres quand il y en a, un geste concret, un mot pour la tête. Testées AVANT les sujets
@@ -15174,6 +15174,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { a: ["<b>Un revers qui lâche, c'est souvent la préparation, pas le bras.</b>", "Exercice : 50 revers croisés en visant 2 m au-dessus du filet, en ne cherchant que la profondeur. En match, sur les points chauds, slice croisé long : c'est ton coup sûr pendant que tu reconstruis le reste."], f: [AF_FAIB], mood: "reflexion" }; }],
     [/ (mon coup droit|coup droit (est )?(nul|pourri|faible|naze)|je rate mes coups droits)/, function () {
       return { a: ["<b>Un coup droit qui part dans tous les sens, c'est souvent des appuis en retard.</b>", "À l'entraînement : 50 coups droits croisés à 3/4 de puissance, en comptant tes fautes. En match, plus de marge au-dessus du filet et vise le grand côté : la puissance revient avec la confiance."], f: [AF_FAIB], mood: "reflexion" }; }],
+    // 4.179.0 (Yann, 17/12 : « couvre le maximum de cas ») : des phrases courantes qui tombaient sur « je ne sais pas »
+    [/ (il|elle) (fait|joue|me fait|me joue|tente) (que |beaucoup |plein |tout le temps |souvent )?(des |d )?amortis?| ses amortis| contre (un|les) (amortis?|amortisseur)/, function () {
+      return { a: ["<b>Contre un joueur qui amortit, joue long : un amorti se fait sur une balle courte.</b>", "Reste un pas plus près de ta ligne de fond, et pars dès que son tamis s'ouvre. Sur l'amorti, frappe en remontant : long de ligne, ou contre-amorti croisé s'il est resté au fond, puis reste au filet.", "<b>Dans la tête :</b> chaque amorti qu'il rate est un point gratuit. Ne te vexe pas de ceux qu'il réussit."], f: [AF_NEXT], mood: "reflexion" }; }, 1],
+    [/ (trop de fautes|fautes directes|beaucoup de fautes|plein de fautes|je fais des fautes|je fais que des fautes|je rate trop|je rate tout)/, function () {
+      return { a: ["<b>Trop de fautes, c'est rarement un coup : c'est souvent un choix.</b> On frappe fort une balle qui n'est pas faite pour ça.", "La règle : 1 mètre au-dessus du filet, 1 mètre à l'intérieur des lignes, en croisé. Tu n'attaques que sur une balle courte. Compte 3 balles dans l'échange avant de chercher à finir.", "Dis-moi quel coup lâche le plus, et je te donne sa consigne."], x: '<div class="acd"><span class="acd-h">Le coup qui lâche</span>' + ["Mon coup droit", "Mon revers", "Mon service", "Mon retour"].map(function (x) { return '<button class="acr" data-a="aceAskEx" data-v="' + esc(x) + '"><span class="acr-l"><b>' + esc(x) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>", f: [AF_FAIB], mood: "reflexion" }; }, 1],
+    [/ (finir (les|mes|le) points?|conclure (les|mes|le) points?|terminer (les|mes|le) points?|faire le point|tuer le point|j arrive pas a finir|je n arrive pas a finir)/, function () {
+      return { a: ["<b>Un point se finit en deux temps : d'abord la balle courte, ensuite le coup d'après.</b>", "Sur une balle courte, attaque long de ligne et suis au filet, placé sur la bissectrice de ses passings, un pas du côté de ta balle. Sur une balle longue, rejoue croisé et profond : tu attends la courte, tu ne la forces pas.", "<b>Dans la tête :</b> le point gagnant, c'est souvent la volée facile qui suit une bonne approche."], f: [AF_FAIB], mood: "reflexion" }; }, 1],
+    [/ (match (de|d) (2|3|deux|trois) heures|3 heures de jeu|match long|long match|matchs longs|marathon|tenir physiquement|tenir 3 sets|tenir trois sets)/, function () {
+      return { a: ["<b>Un match long se gagne entre les points.</b>", "Bois à chaque changement de côté, même sans soif ; une banane ou une compote au 2e set. Prends tes 25 secondes entre les points, surtout après un long échange.", "<b>Dans la tête :</b> au 3e set, rejoue tes 2 premiers jeux de service comme au début du match, avec ta routine complète."], f: [AF_NEXT], mood: "calme" }; }, 1],
     [/ (ma volee|mes volees|smash|amorti|amortis)/, function () {
       return { a: ["<b>Ces coups-là se gagnent à l'entraînement, pas en match.</b>", "10 minutes à chaque séance, à deux : volées basses, smashs sur lobs faciles, puis amortis depuis le fond. En match, ne les tente que sur une balle courte : sur une balle profonde, l'amorti est un cadeau."], f: [AF_FAIB], mood: "reflexion" }; }],
     [/ (mon retour|mes retours|retour de service|je rate mes retours)/, function () {
@@ -15214,18 +15223,89 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     [/ (les jeunes|contre des jeunes|contre un jeune|les ados|les gamins|les minots)/, function () {
       return { a: ["<b>Contre un jeune, c'est souvent la vitesse contre l'expérience.</b>", "Il frappe fort et aime le rythme : casse-le avec des slices, des balles courtes et des changements de hauteur. Il manque souvent de patience sur les échanges longs, et la pression des points importants pèse plus sur lui que sur toi."], f: [AF_NEXT], mood: "reflexion" }; }]
   ];
+  // ===== 4.179.0 (Yann, 17/12 : « Ace doit être pertinent, pas un gros débile ; ne jamais donner ou inventer une info que tu n'as pas »).
+  // Trois familles de phrases libres répondues SANS IA, avec ce que l'app sait vraiment (mêmes réponses que les tuiles d'Ace) :
+  // 1 · « ce que tu penses de moi » : ton niveau (Je progresse ?), ton portrait, et le lien vers « Mon carnet sur toi » ;
+  // 2 · « mon dernier match », « mon match de samedi », « mon match contre Untel » : le débrief de CE match (montre, sinon score) ;
+  // 3 · un coup (« Droit », « mon revers est nul ») : Ace demande ce qui coince, puis la consigne de coach écrite mot pour mot (ace-ia.js).
+  var ASK_ME = / (penses? de moi|penses? tu de moi|ton avis sur moi|tu me trouves|tu me vois comment|parle moi de moi|qui je suis|quel joueur je suis|quel joueur suis je|mes forces|mes points forts|mes qualites|ce que tu sais de moi|tu sais quoi de moi|tu me connais|je suis bon|je suis comment|que vaux je|je vaux quoi|je vaux combien|mon vrai niveau c est quoi|c est quoi mon niveau|quel est mon niveau|j ai quel niveau) /;
+  var ASK_FAIB = / (mes faiblesses|mes defauts|mes points faibles|ma faiblesse|mon defaut) /;
+  var ASK_MATCH = / (dernier match|derniere rencontre|dernier tournoi|match d hier|match de (hier|ce matin|ce soir|ce week end|la semaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|match du week end|mon match contre|le match contre|debrief|debriefe|debriefer|analyse (mon|le|ce) match|comment (s est passe|c etait|ca s est passe)|parle moi de mon match|j ai joue (hier|samedi|dimanche|ce week end|ce matin)) /;
+  var ASK_OPP = / (parle moi de|tu penses quoi de|que penses tu de|ce que tu penses de|ton avis sur|c etait comment contre|mon match contre|le match contre|debrief|analyse) /;
+  function askCarnetBtn() { return '<div class="acd"><button class="acr" data-a="carnetOpen"><span class="acr-l"><b>Mon carnet sur toi</b><small>ce que je garde en tête pour toi, et d\'où ça vient</small></span>' + WP_GO + "</button></div>"; }
+  function askCoupCh(o) { return '<div class="acd"><span class="acd-h">Ce qui se passe</span>' + AI.coupChoix(o).map(function (x) { return '<button class="acr" data-a="aceAskEx" data-v="' + esc(x.q) + '"><span class="acr-l"><b>' + esc(x.l) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>"; }
+  function askMatchAns(c, m, pre) {
+    var q = wpOf(m) ? "mx:pourquoi:" + m.id : (m.result === "V" ? "win:" : "loss:") + m.id, r = coAnswer(c, q), A = (pre ? [pre] : []).concat(r.a || []);
+    if (!wpOf(m)) { var st = [], sc = ""; try { st = setsTb(m.score); } catch (e) {} // sans montre : ce que dit le score, rien de plus
+      if (st.length >= 3) { var d3 = isSuperTb(st[2], 2) ? "au super tie-break" : "au 3e set", w1 = st[0][0] > st[0][1];
+        sc = m.result === "V" ? (w1 ? "Gagné " + d3 + ", après avoir laissé filer le 2e set." : "Tu l'as renversé : 1er set perdu, puis gagné " + d3 + ".") : (w1 ? "Tu as gagné le 1er set, puis il est revenu et l'a emporté " + d3 + "." : "Perdu " + d3 + ", après être revenu à un set partout."); }
+      if (st.some(function (x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); })) sc += (sc ? " " : "") + "Avec un tie-break.";
+      if (sc) A.splice(pre ? 2 : 1, 0, sc); }
+    return { a: A, x: r.x || "", f: r.f || [], facts: r.facts || [], mood: r.mood, kind: "match" };
+  }
+  function askMe(c, P) {
+    var n = P.n, L = afLast();
+    // 0 · tes points (le même bilan que la carte « Ton bilan », pas une statistique de victoires)
+    if (/ (combien de points|a combien de points|j ai combien de points|mes points|mon nombre de points|mon total) /.test(n) && !/ points? (importants?|cles?|chauds?|decisifs?|gagnants?) /.test(n)) { var bl = coAnswer(c, c.proj && c.proj.next ? "bilan" : "up"); return { a: bl.a, x: bl.x || "", f: bl.f || [], facts: bl.facts || [], mood: bl.mood, kind: "moi" }; }
+    // 2 · un match joué (le dernier, celui d'un jour, celui contre un adversaire nommé)
+    if (ASK_MATCH.test(n) || (P.opp && ASK_OPP.test(n))) {
+      var m = null, pre = "", dj = -1, ago = function (d) { return -dGap(d); };
+      JOURS.forEach(function (j, i) { if (new RegExp(" " + j + " ").test(n)) dj = i; });
+      if (P.opp) { m = L.filter(function (x) { return x.opp && nameKey(x.opp) === P.opp.k; })[0] || null;
+        if (!m) return { a: ["<b>Je n'ai pas de match joué contre " + esc(P.opp.l) + " dans Montée.</b> Si tu l'as joué, ajoute-le et je te dis ce qu'il a donné."], x: "", f: [AF_NEXT], facts: [], mood: "reflexion", kind: "match" }; }
+      else if (/ (hier) /.test(n)) { m = L.filter(function (x) { return ago(x.date) === 1; })[0] || null; if (!m && L[0]) pre = "<b>Je n'ai pas de match joué hier dans Montée.</b> Ton dernier, c'est celui-ci."; }
+      else if (dj >= 0) {
+        m = L.filter(function (x) { var g = ago(x.date); return g >= 0 && g <= 7 && E.parseDate(x.date).getDay() === dj; })[0] || null;
+        if (!m) { var U = []; try { U = coUpMatches(7); } catch (e) {} var u = U.filter(function (o) { return E.parseDate(o.d).getDay() === dj; })[0];
+          if (u) { var ma = coAnswer(c, u.key ? "vs:" + u.key : "next"); return { a: ma.a, x: ma.x, f: ma.f, facts: ma.facts || [], mood: ma.mood, kind: "plan" }; }
+          if (L[0]) pre = "<b>Je n'ai pas de match joué " + JOURS[dj] + " dans Montée.</b> Ton dernier, c'est celui-ci."; }
+      }
+      m = m || L[0];
+      if (!m) return { a: ["<b>Je n'ai encore aucun match joué dans Montée.</b> Dès que ton premier résultat arrive de Ten'Up, ou que tu l'ajoutes, je te le débriefe."], x: "", f: [AF_NEXT], facts: [], mood: "calme", kind: "match" };
+      return askMatchAns(c, m, pre);
+    }
+    // 1 · ce que je pense de toi : ton niveau, ton portrait, ton carnet
+    if (ASK_FAIB.test(n)) { var fb = coAnswer(c, "faible"); return { a: fb.a, x: (fb.x || "") + askCarnetBtn(), f: fb.f || [], facts: fb.facts || [], mood: fb.mood, kind: "moi" }; }
+    if (ASK_ME.test(n)) {
+      var pr = coAnswer(c, "prog"), pf = coAnswer(c, "profil"), A = [];
+      A.push(L.length ? "<b>Ce que je pense de toi, je le tire de tes matchs, pas d'une impression.</b>" : "<b>Je ne te connais pas encore assez :</b> il me faut tes matchs pour te dire quelque chose de juste.");
+      (pr.a || []).slice(0, 2).forEach(function (x) { A.push(x); }); (pf.a || []).forEach(function (x) { A.push(x); });
+      return { a: A, x: (pf.x || "") + askCarnetBtn(), f: (pf.f || []).filter(function (x) { return x[1] !== "prog"; }), facts: [], mood: pf.mood || pr.mood, kind: "moi" };
+    }
+    // 3 · un coup
+    if (!AI || !AI.coupLu) return null;
+    var o = AI.coupLu(P.n); if (!o) return null;
+    var lw = null; try { lw = cxLastW(); } catch (e) {} var W = lw ? wpOf(lw) : null, F = [];
+    var wS = W && W.P && o.id === "srv" && W.P.srv && W.P.srv.n >= 10, wR = W && W.P && o.id === "retour" && W.P.ret && W.P.ret.n >= 10;
+    if (/ (combien|pourcentage|taux|nombre|record|statistiques?|stats|chiffres?) /.test(n)) { // un chiffre sur un coup : seulement ce que la montre a compté
+      if (wS || wR) { var wa = coAnswer(c, "mx:" + (wS ? "service" : "retour") + ":" + lw.id); return { a: wa.a, x: wa.x, f: wa.f, facts: wa.facts || [], mood: wa.mood, kind: "match" }; }
+      return { a: [o.id === "srv" || o.id === "retour" ? "<b>Ce chiffre-là, je ne le compte que sur un match suivi à la montre</b>, et je n'en ai pas encore assez pour te le donner." : "<b>Je ne compte pas les fautes de " + esc(o.l.replace(/^(ton|ta) /, "")) + "</b> : la montre compte les points, pas les coups. Je ne vais pas t'inventer un chiffre.", "Dis-moi plutôt ce qui coince, et je te donne la consigne qui va avec."],
+        x: askCoupCh(o), f: [], facts: [], mood: "reflexion", kind: "coup" };
+    }
+    if (/ (bilan|quels matchs) /.test(n)) return null; // « dehors » est aussi un filtre de askParse (en extérieur) : on ne coupe que sur une vraie question de chiffres
+    if (wS) F.push(["Mon service sur mon dernier match à la montre", "mx:service:" + lw.id]);
+    if (wR) F.push(["Mon retour sur mon dernier match à la montre", "mx:retour:" + lw.id]);
+    if (!o.pb) {
+      return { a: ["<b>" + esc(cap1(o.l)) + " : qu'est-ce qui coince ?</b> Dis-moi ce qui se passe, et je te donne la consigne qui va avec."],
+        x: askCoupCh(o),
+        f: F, facts: [], mood: "reflexion", kind: "relance" };
+    }
+    var t = AI.coupRep(o);
+    return { a: ["<b>" + esc(t.c) + "</b>", esc(t.a), "<b>Dans la tête :</b> " + esc(lc1(t.t))], x: "", f: F.concat([AF_FAIB]), facts: [], mood: "reflexion", kind: "coup" };
+  }
   function askAns(c, q) {
     var text = (UI.aceAsks || {})[q.slice(4)] || "", A = [], XH = "", F = [], P = askParse(text, c);
     // 4.50.0 : le stress avant un match, le doute après des défaites : Ace répond en coach (les faits, un plan, la tête)
     var cxSt = / (combien|pourcentage|taux|nombre|quels matchs|record) /.test(P.n), cxK = null;
+    var me = null; try { me = askMe(c, P); } catch (e) { me = null; } if (me) return me; // 4.179.0 : toi, un match, un coup (sans IA, rien d'inventé)
     if (/ comment (je )?(monte|monter|passe|passer) /.test(P.n) && !/ filet /.test(P.n)) { var au = coAnswer(c, "up"); return { a: au.a, x: au.x, f: au.f, facts: au.facts || [], mood: au.mood }; } // 4.123.0 (G6) : « comment je monte 15/1 ? » n'est pas une statistique
     if (!P.stats) { var afe = null; ASK_FREE.some(function (r) { if (!r[2] || !r[0].test(P.n)) return false; try { afe = r[1](c, P); } catch (e) { afe = null; } return !!afe; }); // 4.123.0 (G6) : avant la tête (« blessé » n'est pas une reprise)
-      if (afe) return { a: afe.a, x: "", f: afe.f || [], facts: [], mood: afe.mood }; }
+      if (afe) return { a: afe.a, x: afe.x || "", f: afe.f || [], facts: [], mood: afe.mood }; }
     CX_RT.some(function (r) { if (r[1].test(P.n) && (!cxSt || /^(stress|doute|colere)$/.test(r[0]))) { cxK = r[0]; return true; } return false; });
     if (cxK) { var cx = null, mem = null; UI.cxK = cxK; try { mem = cxMem(cxK); } catch (e) {} try { cx = cxK === "stress" ? cxStress(c, P) : cxK === "doute" ? cxDoubt(c, P) : cxK === "routine" ? cxRoutine() : CX[cxK](c, P); } catch (e) {} UI.cxK = null;
       if (cx) { if (mem) cx.a.splice(1, 0, mem); return cx; } }
     if (!P.stats) { var afr = null; ASK_FREE.some(function (r) { if (r[2] || !r[0].test(P.n)) return false; try { afr = r[1](c, P); } catch (e) { afr = null; } return !!afr; }); // 4.123.0 (G6)
-      if (afr) return { a: afr.a, x: "", f: afr.f || [], facts: [], mood: afr.mood }; }
+      if (afr) return { a: afr.a, x: afr.x || "", f: afr.f || [], facts: [], mood: afr.mood }; }
     // 4.64.0 (Yann, 1/12) : « dimanche contre Untel, je fais quoi ? » : la préparation de CE match, pas la statistique contre lui
     if (!cxSt && / (je fais quoi|je joue comment|comment je (le )?joue|comment (je )?le battre|comment je le bats|quel plan|ma tactique|mon plan|je dois faire quoi) /.test(P.n)) {
       var U = []; try { U = coUpMatches(30); } catch (e) {}
@@ -15237,7 +15317,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var Q = coQs(c), hit = null;
       var lastW = knownMatches(false).filter(function (m) { return wpOf(m); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
       ASK_TOPICS.some(function (t) { if (!t[0].test(P.n)) return false; var id = t[1] === "loss" && lastW && lastW.result === "D" ? "mx:pourquoi:" + lastW.id : t[1];
-        var x = Q.filter(function (y) { return y[1] === id || (t[1] === "poule:" && y[1].indexOf("poule:") === 0); })[0]; if (x) hit = x; else if (/^mx:/.test(id)) hit = [0, id]; return !!hit; });
+        var x = Q.filter(function (y) { return y[1] === id || (t[1] === "poule:" && y[1].indexOf("poule:") === 0); })[0]; if (x) hit = x; else if (/^mx:/.test(id) || id === "next") hit = [0, id]; return !!hit; }); // 4.179.0 : « je joue qui samedi ? » sans match prévu : comment l'ajouter (avant : « je ne sais pas »)
       if (!hit && lastW) ASK_MX.some(function (t) { if (t[0].test(P.n)) { hit = [0, "mx:" + t[1] + ":" + lastW.id]; return true; } return false; });
       if (hit) { var a = coAnswer(c, hit[1]); return { a: a.a, x: a.x, f: a.f, facts: a.facts || [], mood: a.mood }; }
     }
@@ -15553,7 +15633,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["triche", / (triche|tricheur|fausses? annonces?|annonces? (douteuses?|fausses?)|il annonce faute|conteste|il chambre|me chambre|chambrer|provoc|il fait expres|joue la montre|gagne du temps|mauvaise foi|me deconcentre|il me cherche)/],
     ["regard", / (regard des autres|on me regarde|qu on me regarde|me regardent|ce qu (ils|elles|on|les autres|les gens|mes parents|mon pere|ma mere|le club|mon coach|mon entraineur) (va |vont )?pens|peur de decevoir|decevoir|devant (mes parents|mon club|le club|du monde|les copains|mes potes|mon coach)|jugement des autres|le public)/],
     ["parle", / (je me parle mal|me parle mal|je m insulte|je me traite|je suis (trop )?dur avec moi|je m engueule|je me rabaisse|je me critique|je m en veux|discours interieur|petite voix|negatif avec moi|je me demolis)/],
-    ["intent", / (intention|petit bras sur les (points|moments)|je (deviens|suis) passif|je n ose (pas|plus) (accelerer|frapper|attaquer|jouer mes coups)|(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|serre)[a-z ]{0,30}(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)|(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)[a-z ]{0,30}(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|petit bras|serre))/],
+    ["intent", / (intention|trop passif|trop passive|trop defensif|trop defensive|je subis|je joue petit|petit bras sur les (points|moments)|je (deviens|suis) passif|je n ose (pas|plus) (accelerer|frapper|attaquer|jouer mes coups)|(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|serre)[a-z ]{0,30}(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)|(points|moments|balles) (importants|importantes|cles|chauds|critiques|decisifs)[a-z ]{0,30}(lache|perds|recule|rate|tremble|craque|subis|passif|frileux|petit bras|serre))/],
     ["concentr", / (concentr|je decroche|decrocher|je deconnecte|je pense a autre chose|perds le fil|ma tete part|ma tete s en va|je m eparpille|des absences|trou noir|je suis ailleurs|je gamberge|je rumine|je pars dans ma tete)/],
     ["train", / (pas a mon niveau|pas jouer a mon|joue pas a mon|impression de mal jouer|mon vrai niveau|en dessous de mon niveau|sous mon niveau|pas mon vrai tennis|comme a l entrainement|qu a l entrainement|qu en entrainement|comme en entrainement|a l entrainement (je|j)|petit bras|bras qui tremble|je me crispe|crispe en match|moins bien en match|pas pareil en match|en match je (joue|perds|rate|n arrive))/],
     ["contre", / (contre[ -]?perf|perdu contre (un |une )?(moins|plus faible)|j ai honte)/], ["fav", / (moins bien classe|plus faible que moi|je dois gagner|je suis (le )?favori|pas le droit de perdre|oblige de gagner)/],
@@ -16164,7 +16244,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       A.push(tip ? tip.t : "Ajoute ton prochain tour dans l'épreuve : je te dirai ce qu'il vaut.");
       if (tt) F.push(["Voir le tournoi", "", "#/tournoi/" + tt.id]);
     } else if (k[0] === "loss") {
-      var m = coLastPlayed("D", 60); mood = "decue";
+      var m = k[1] ? knownMatches(false).filter(function (x) { return x.id === k[1] && x.result === "D"; })[0] || null : coLastPlayed("D", 60); mood = "decue"; // 4.179.0 : « loss:<id> » (le débrief de CE match)
       if (m) {
         var o = E.idx(T.normRank(m.oppRank || "")), tightL = tightScore(m.score), Wl0 = wpOf(m);
         A.push("<b>" + (Wl0 ? esc((Wl0.why && Wl0.why.key ? Wl0.why.say : Wl0.turn ? Wl0.turn.head : Wl0.say).replace(/\.$/, "")) : tightL ? "Ça s'est joué à rien" : "Il a été plus solide ce jour-là") + "</b> (" + esc(m.score || "score non noté") + ")" + (o != null ? (o > cur ? ", contre un joueur mieux classé que toi : ce n'est pas une contre-perf." : o === cur ? ", contre un joueur de ton classement." : ", contre un joueur moins bien classé : ça arrive, et une seule ne fait pas une saison.") : "."));
@@ -16200,7 +16280,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         XH += wpAce(w, A); // 4.28.0 : ce que dit ta montre sur cette victoire
         if (wpOf(w)) wpQs(w).filter(function (f) { return f[1].indexOf("mx:travaille:") && f[1].indexOf("mx:rejoue:"); }).slice(0, 4).forEach(function (f) { F.push(f); }); // 4.30.0
         if (ez && p.status !== "montee") F.push(["Comment je monte ?", "up"]);
-      } else A.push("Pas de victoire ces deux derniers mois : la prochaine sera la bonne.");
+      } else if (w) { A.push("<b>Bien joué.</b>"); XH += acCard("Ta victoire", acRow({ sq: "V", l: esc(nameCase(w.opp || "")) + acRk(w.oppRank), s: esc(fdate(w.date)) + (w.score ? " · " + esc(w.score) : ""), href: "#/match/" + w.id })) + wpAce(w, A); }
+      else A.push("Pas de victoire ces deux derniers mois : la prochaine sera la bonne.");
     } else if (k[0] === "prog") {
       var f = null; try { f = levelNow(c); } catch (e) {} mood = "reflexion";
       if (f && f.ms) {

@@ -69,3 +69,20 @@ test("consignes : la règle de coach mot pour mot, jamais réécrite par l'IA", 
   assert.ok(/^Une expiration longue/.test(o.tete), o.tete);
   assert.strictEqual(o.constat, "14 victoires sur 29.");
 });
+
+test("4.179 : un coup sans IA, mot seul = relance, coup + problème = la consigne écrite (Yann, « Droit »)", () => {
+  assert.deepEqual(AI.coupLu("Droit"), { id: "cd", l: "ton coup droit", m: "Mon coup droit", pb: null });
+  assert.equal(AI.coupLu("mon revers est nul").pb, null, "plainte vague : on demande ce qui coince");
+  assert.equal(AI.coupLu("Mon coup droit : part dehors").pb, "dehors");
+  assert.equal(AI.coupLu("Mon service : je fais des doubles fautes").pb, "double");
+  assert.equal(AI.coupLu("Je perds mon service à 30-30").pb, "pression");
+  assert.equal(AI.coupLu("Je rate mes retours").id, "retour");
+  assert.equal(AI.coupLu("Il monte au filet"), null, "pas une question sur MON coup");
+  assert.equal(AI.coupLu("j'ai le droit de jouer deux tournois ?"), null, "« droit » seul seulement dans une phrase courte");
+  assert.equal(AI.coupLu("combien de matchs depuis mon retour"), null);
+  // chaque choix de relance retombe sur une consigne, et chaque consigne a ses 3 parties
+  AI.COUPS.forEach(c => AI.coupChoix({ id: c.id, m: c.m }).forEach(x => {
+    const o = AI.coupLu(x.q); assert.ok(o && o.id === c.id && o.pb, x.q);
+    const r = AI.coupRep(o); assert.ok(r && r.c && r.a && r.t, x.q);
+  }));
+});
