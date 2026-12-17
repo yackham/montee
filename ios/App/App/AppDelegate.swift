@@ -1211,23 +1211,29 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func watchLive(_ call: CAPPluginCall) {
         call.resolve(["json": WatchLink.shared.liveJson ?? "end"])
     }
+    // 4.180.1 : on attend que la liaison avec la montre soit prête (au lancement de l'app, isPaired et isWatchAppInstalled
+    // valent false tant qu'elle ne l'est pas : la séance du jour partait alors sur l'iPhone, ou la montre ne s'ouvrait pas)
     @objc func watchStatus(_ call: CAPPluginCall) {
-        let s = WCSession.isSupported() ? WCSession.default : nil
-        call.resolve(["supported": s != nil, "paired": s?.isPaired ?? false, "installed": s?.isWatchAppInstalled ?? false])
+        WatchLink.shared.ready {
+            let s = WCSession.isSupported() ? WCSession.default : nil
+            call.resolve(["supported": s != nil, "paired": s?.isPaired ?? false, "installed": s?.isWatchAppInstalled ?? false])
+        }
     }
 
     /// 3.55 : échauffement guidé. Ouvre Montée sur la montre (séance tennis) puis lui dit quel adversaire.
     @objc func watchWarm(_ call: CAPPluginCall) {
         let oid = call.getString("oid") ?? ""
-        guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
-            call.resolve(["ok": false]); return
-        }
-        let cfg = HKWorkoutConfiguration()
-        cfg.activityType = .tennis
-        cfg.locationType = .outdoor
-        MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in
-            WatchLink.shared.warm(oid)
-            call.resolve(["ok": ok])
+        WatchLink.shared.ready {
+            guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
+                call.resolve(["ok": false]); return
+            }
+            let cfg = HKWorkoutConfiguration()
+            cfg.activityType = .tennis
+            cfg.locationType = .outdoor
+            MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in
+                WatchLink.shared.warm(oid)
+                call.resolve(["ok": ok])
+            }
         }
     }
 
@@ -1236,29 +1242,33 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     /// longueur de tour 1 m = entraînement, 2 m = match (l'échauffement reste « dehors », la séance du jour « en salle »).
     @objc func watchGo(_ call: CAPPluginCall) {
         let k = call.getString("k") ?? "match"
-        guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
-            call.resolve(["ok": false]); return
+        WatchLink.shared.ready {
+            guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
+                call.resolve(["ok": false]); return
+            }
+            let cfg = HKWorkoutConfiguration()
+            cfg.activityType = .tennis
+            cfg.locationType = .unknown
+            cfg.lapLength = HKQuantity(unit: .meter(), doubleValue: k == "train" ? 1 : 2)
+            MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in call.resolve(["ok": ok]) }
         }
-        let cfg = HKWorkoutConfiguration()
-        cfg.activityType = .tennis
-        cfg.locationType = .unknown
-        cfg.lapLength = HKQuantity(unit: .meter(), doubleValue: k == "train" ? 1 : 2)
-        MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in call.resolve(["ok": ok]) }
     }
 
     /// 3.59 : séance du jour guidée. Ouvre Montée sur la montre (séance tennis « en salle » : c'est le signal
     /// d'une séance, pas d'un échauffement) puis lui envoie les étapes.
     @objc func watchSeance(_ call: CAPPluginCall) {
         let json = call.getString("json") ?? "{}"
-        guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
-            call.resolve(["ok": false]); return
-        }
-        let cfg = HKWorkoutConfiguration()
-        cfg.activityType = .tennis
-        cfg.locationType = .indoor
-        MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in
-            WatchLink.shared.seance(json)
-            call.resolve(["ok": ok])
+        WatchLink.shared.ready {
+            guard WCSession.isSupported(), WCSession.default.isPaired, WCSession.default.isWatchAppInstalled else {
+                call.resolve(["ok": false]); return
+            }
+            let cfg = HKWorkoutConfiguration()
+            cfg.activityType = .tennis
+            cfg.locationType = .indoor
+            MonteeHealth.store.startWatchApp(with: cfg) { ok, _ in
+                WatchLink.shared.seance(json)
+                call.resolve(["ok": ok])
+            }
         }
     }
 
@@ -2275,6 +2285,18 @@ final class WatchLink: NSObject, WCSessionDelegate {
     var liveJson: String? { UserDefaults.standard.string(forKey: liveKey) }
     private let pendingKey = "montee.watch.pending"
     private var lastJson: String?
+    /// 4.180.1 : ce qui attend que la liaison soit prête (au plus 3 s)
+    private var waiting: [() -> Void] = []
+
+    func ready(_ f: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            guard WCSession.isSupported(), WCSession.default.activationState != .activated else { f(); return }
+            self.waiting.append(f)
+            if WCSession.default.delegate == nil { self.start() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.flush() }
+        }
+    }
+    private func flush() { let w = waiting; waiting = []; w.forEach { $0() } }
 
     func start() {
         guard WCSession.isSupported() else { return }
@@ -2346,7 +2368,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        DispatchQueue.main.async { self.send() }
+        DispatchQueue.main.async { self.send(); self.flush() }
     }
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) { WCSession.default.activate() }

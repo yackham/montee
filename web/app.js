@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.180.0",
+    VERSION: "4.180.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -27398,7 +27398,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     Promise.resolve(Tenup.watchStatus()).then(function (r) {
       if (!r) return;
       var st = { paired: !!r.paired, installed: !!r.installed }, old = S.watchSt || {};
-      if (old.paired !== st.paired || old.installed !== st.installed) { S.watchSt = st; save(); var rt = route(); if (rt === "courbes" || rt === "service") render(); }
+      if (old.paired !== st.paired || old.installed !== st.installed) { S.watchSt = st; save(); var rt = route(); if (rt === "courbes" || rt === "service" || rt === "" || rt === "seance") render(); } // 4.180.1 : accueil et séance (bouton montre ou iPhone)
     }).catch(function () {});
   }
   // 3.53.4 (Yann : score compté à la montre, mais le match Ten'Up n'a pas les sets) : un match de la montre en attente
@@ -29718,7 +29718,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     sjGo: function (el) {
       if (S.sjLive && !S.sjLive.watch && Date.now() - S.sjLive.t0 < 6 * 3600e3) { go("seance/live"); return; } // 3.62 : une séance tourne déjà : on la reprend
-      var c = sjCfg(), P = sjBuild(c), v = el.dataset.v || (sjWatchOk() && c.mode !== "grp" ? "watch" : "phone");
+      var c = sjCfg(), P = sjBuild(c);
+      // 4.180.1 (Yann, 17/12 : « la séance lancée sur le tel ne se met plus sur la montre ») : à l'ouverture de l'app, la liaison
+      // avec la montre n'est pas encore prête et la montre passait pour absente : la séance partait sur l'iPhone. On redemande avant de choisir.
+      if (!el.dataset.v && c.mode !== "grp" && !sjWatchOk() && IOS && Tenup && typeof Tenup.watchStatus === "function" && typeof Tenup.watchSeance === "function") {
+        var again = function () { A.sjGo({ dataset: { v: sjWatchOk() ? "watch" : "phone", ok: el.dataset.ok } }); };
+        Promise.resolve(Tenup.watchStatus()).then(function (r) { if (r) { S.watchSt = { paired: !!r.paired, installed: !!r.installed }; save(); } again(); }, again);
+        return;
+      }
+      var v = el.dataset.v || (sjWatchOk() && c.mode !== "grp" ? "watch" : "phone");
       UI.sheet = null;
       if (v === "watch") {
         var fm = E.iso(today()).slice(0, 7);
