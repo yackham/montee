@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.179.1",
+    VERSION: "4.180.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -8862,7 +8862,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var k = nameKey(m.opp); if (k.length < 3) return;
       var x = g[k] = g[k] || { key: k, name: m.opp, rank: m.oppRank, v: 0, d: 0, last: "" };
       if (m.result === "V") x.v++; else x.d++;
-      if ((m.date || "") > x.last) { x.last = m.date || ""; x.rank = m.oppRank; x.name = m.opp; }
+      if ((m.date || "") > x.last) { x.last = m.date || ""; x.rank = m.oppRank; x.name = m.opp; x.lastR = m.result; } // 4.180 : lastR = résultat du dernier match (rangement Ta revanche / Tu les as battus)
       if (m.oid && (!x.oid || (m.date || "") >= (x.oidAt || ""))) { x.oid = m.oid; x.oidAt = m.date || ""; }
       if (m.olic) x.olic = m.olic; if (m.oclub) x.oclub = m.oclub; if (m.oyear) x.oyear = m.oyear;
     });
@@ -8976,15 +8976,27 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     save(); toast("Tu suis " + name + "."); render();
     if (LN && !S.notif && LN.requestPermissions) LN.requestPermissions().then(function (p) { S.notif = p && p.display === "granted"; save(); }).catch(function () {});
   }
+  // Une ligne de « Tes adversaires » (balle + classement, bilan, dernier match, étoile de suivi)
+  function knownRow(x, hl) {
+    var fid = x.oid ? String(x.oid) : "", fon = fid && (S.follow || {})[fid];
+    return '<button class="row" data-a="fafKnown" data-v="' + esc(x.key) + '"><span class="ini">' + esc(initials(x.name)) + '</span><span class="grow"><span class="t">' + hl(x.name) + ' <span class="rk-tag">' + esc(x.rank || "") + '</span></span><span class="s">' + (x.oyear ? (today().getFullYear() - x.oyear) + " ans · " : "") + (x.v ? x.v + " V" : "") + (x.v && x.d ? " · " : "") + (x.d ? x.d + " D" : "") + (x.last ? " · dernier match en " + MOIS[E.parseDate(x.last).getMonth()] : "") + "</span></span>" + (fid && !SK ? folStar(fon, 'data-a="followKnown" data-v="' + esc(x.key) + '"') : I.next) + "</button>";
+  }
+  // 4.180 (Yann 17/12, maquette « premier jour » du 8/12) : sans recherche, deux encarts : « Ta revanche » (le dernier match contre lui est une défaite) puis « Tu les as battus ».
+  // Mêmes lignes, même fiche Face-à-face au toucher ; plus récent en premier. null = liste d'un seul tenant (recherche, profil enfant, résultats Ten'Up affichés).
+  function knownSplitHtml(q) {
+    if (SK || String(q || "").trim() || (UI.fafHits && !UI.fafAll)) return null;
+    var known = oppIndex(); if (!known.length) return null;
+    var rv = known.filter(function (x) { return x.lastR === "D"; }), bt = known.filter(function (x) { return x.lastR !== "D"; });
+    var hl = function (nm) { return esc(nm); };
+    var blk = function (t, cnt, L) { return L.length ? '<div class="blk faf-grp"><div class="blk-h"><span class="eyebrow">' + t + '</span><span class="cnt">' + cnt + "</span></div>" + L.map(function (x) { return knownRow(x, hl); }).join("") + "</div>" : ""; };
+    return blk("Ta revanche", rv.length + (rv.length > 1 ? " t'ont battu" : " t'a battu"), rv) + blk("Tu les as battus", bt.length, bt);
+  }
   function knownRows(q) {
     var known = oppIndex(), k = nameKey(q || ""), qs = String(q || "").trim();
     var list = k ? known.filter(function (x) { return nameKey(x.name).indexOf(k) >= 0 || nameKey(x.name.split(" ").reverse().join(" ")).indexOf(k) >= 0; }) : known;
     var hl = function (nm) { if (!qs) return esc(nm); var i = nm.toLowerCase().indexOf(qs.toLowerCase()); return i < 0 ? esc(nm) : esc(nm.slice(0, i)) + "<mark>" + esc(nm.slice(i, i + qs.length)) + "</mark>" + esc(nm.slice(i + qs.length)); };
     var lim = UI.fafHits && !UI.fafAll && !k ? 5 : 1e9;
-    var rows = list.slice(0, lim).map(function (x) {
-      var fid = x.oid ? String(x.oid) : "", fon = fid && (S.follow || {})[fid];
-      return '<button class="row" data-a="fafKnown" data-v="' + esc(x.key) + '"><span class="ini">' + esc(initials(x.name)) + '</span><span class="grow"><span class="t">' + hl(x.name) + ' <span class="rk-tag">' + esc(x.rank || "") + '</span></span><span class="s">' + (x.oyear ? (today().getFullYear() - x.oyear) + " ans · " : "") + (x.v ? x.v + " V" : "") + (x.v && x.d ? " · " : "") + (x.d ? x.d + " D" : "") + (x.last ? " · dernier match en " + MOIS[E.parseDate(x.last).getMonth()] : "") + "</span></span>" + (fid && !SK ? folStar(fon, 'data-a="followKnown" data-v="' + esc(x.key) + '"') : I.next) + "</button>";
-    }).join("");
+    var rows = list.slice(0, lim).map(function (x) { return knownRow(x, hl); }).join("");
     // 3.44.3 (Yann) : plus de ligne « Chercher … sur Ten'Up » (doublon du bouton) ; la recherche regarde aussi tes suivis et tes récents
     var cta = "";
     if (k) {
@@ -9094,7 +9106,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<div class="vx-ghost" aria-hidden="true">' + [0, 1, 2].map(function () { return '<div class="vx-g"><b></b><span><i></i><i></i></span><em></em></div>'; }).join("") + '</div><p>Ton bilan contre chacun, leur classement qui bouge, ta revanche. La liste se remplit avec tes matchs.</p>' +
         empAdd() +
         (S.tenup.linked || SK ? "" : '<span class="small">Pour chercher un joueur par son nom, Montée lit Ten\'Up avec ta session : connecte ton compte d\'abord.</span>') + "</div>";
-    } else s += (searching ? "" : h2hHtml(true)) + '<div class="blk" id="faf-known">' + knownRows(done ? "" : q.q) + "</div>"; // 3.48.8 (Yann) : les face-à-face quittent les Courbes pour « Tes adversaires »
+    } else s += (searching ? "" : h2hHtml(true)) + ((!searching && knownSplitHtml(done ? "" : q.q)) || '<div class="blk" id="faf-known">' + knownRows(done ? "" : q.q) + "</div>"); // 3.48.8 (Yann) : les face-à-face quittent les Courbes pour « Tes adversaires »
     s += '<p class="small">Montée lit son palmarès sur Ten\'Up avec ta session, comme le site. Rien n\'est publié.</p>';
     return s + "</div>" + tabbar("faf");
   };
@@ -31757,6 +31769,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 3.45.1 (Yann) : champ vidé à la main = même état initial qu'avec la croix
         if (!el.value.trim() && (UI.fafHits || UI.fafErr || UI.faf.searched)) { UI.faf = { q: "" }; UI.fafHits = null; UI.fafErr = null; UI.fafLocal = null; render(); var ci = document.getElementById("ff-q"); if (ci) ci.focus(); return; }
         var kb = document.getElementById("faf-known");
+        if (kb && !el.value.trim() && knownSplitHtml("")) { render(); var ci2 = document.getElementById("ff-q"); if (ci2) ci2.focus(); return; } // 4.180 : champ vidé = retour aux deux encarts
         if (!kb && el.value.trim()) { var pos = el.selectionStart; render(); var ni = document.getElementById("ff-q"); if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch (e) {} } return; }
         if (kb) kb.innerHTML = SK ? kidVoice(knownRows(el.value)) : knownRows(el.value);
         var go2 = el.parentNode && el.parentNode.querySelector(".sb-go"); if (go2) go2.classList.toggle("ready", !!(nameSplits(el.value).length || /^\d{5,}$/.test(el.value.replace(/\s/g, ""))));
