@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.177.0",
+    VERSION: "4.177.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6362,6 +6362,29 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var ta = nameTokens(a), tb = nameTokens(b); if (!ta.length || !tb.length) return false;
     return ta.every(function (t) { return tb.indexOf(t) >= 0; }) || tb.every(function (t) { return ta.indexOf(t) >= 0; });
   }
+  // 4.177.1 (Yann, 17/12) : le comité écrit parfois mal un nom (« Sébastin Weill » dans le mail, « Sébastien Weil » dans le PDF) :
+  // une faute de frappe par mot (deux sur un mot long) ne sépare plus le joueur de son numéro. Prénom ET nom doivent coller.
+  function nameEdit(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) { var c = [i]; for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); p = c; }
+    return p[b.length];
+  }
+  function pdfNearP(a, b) {
+    var ta = nameTokens(a), tb = nameTokens(b); if (ta.length < 2 || ta.length !== tb.length) return false;
+    var used = {};
+    return ta.every(function (t) {
+      var k = tb.map(function (u, j) { var m = Math.min(t.length, u.length) >= 7 ? 2 : Math.min(t.length, u.length) >= 4 ? 1 : 0; return !used[j] && nameEdit(t, u, m) <= m ? j : -1; }).filter(function (j) { return j >= 0; })[0];
+      if (k == null) return false; used[k] = 1; return true;
+    });
+  }
+  // le joueur du mail qui correspond à un joueur du PDF : le nom exact d'abord, sinon à une faute de frappe près (un seul candidat)
+  function pdfMatchP(src, name, taken) {
+    var free = src.filter(function (y) { return !taken || taken.indexOf(y) < 0; });
+    var ex = free.filter(function (y) { return pdfSameP(y.name, name); })[0]; if (ex) return ex;
+    var near = free.filter(function (y) { return pdfNearP(y.name, name); });
+    return near.length === 1 ? near[0] : null;
+  }
   function pdfMeToks() { var me = S.tenup.me || {}; return nameTokens([me.prenom, me.nom].filter(Boolean).join(" ") || S.profile.name || ""); }
   function pdfPick(P0, D) {
     var L = (D && D.poules) || [], mt = pdfMeToks(); if (!L.length) return -1;
@@ -6369,16 +6392,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mine = L.map(function (q, i) { return q.ppl.some(isMe) ? i : -1; }).filter(function (i) { return i >= 0; });
     if (mine.length === 1) return mine[0];
     var names = ((P0 && P0.ppl) || []).map(function (x) { return x.name; });
-    var sc = L.map(function (q) { return q.ppl.filter(function (x) { return names.some(function (n) { return pdfSameP(n, x.name); }); }).length; });
+    var sc = L.map(function (q) { return q.ppl.filter(function (x) { return names.some(function (n) { return pdfSameP(n, x.name) || pdfNearP(n, x.name); }); }).length; });
     var best = Math.max.apply(null, sc), nb = sc.filter(function (v) { return v === best; }).length;
     if (best >= 1 && nb === 1) return sc.indexOf(best);
     return L.length === 1 ? 0 : -1;
   }
   // la poule choisie remplace la liste lue dans le mail ; chaque joueur de la poule est gardé, numéro repris du mail ou du PDF des coordonnées
   function pdfApply(P, D, i) {
-    var q = D.poules[i], mt = pdfMeToks(), src = P.ppl || [];
-    P.ppl = q.ppl.map(function (x) {
-      var c = src.filter(function (y) { return pdfSameP(y.name, x.name); })[0] || {}, tk = nameTokens(x.name);
+    var q = D.poules[i], mt = pdfMeToks(), src = P.ppl || [], taken = [];
+    // les noms exacts d'abord, pour qu'une faute de frappe ne prenne pas le numéro d'un autre
+    var hit = q.ppl.map(function (x) { var c = src.filter(function (y) { return pdfSameP(y.name, x.name); })[0]; if (c) taken.push(c); return c; });
+    hit = hit.map(function (c, k) { if (c) return c; c = pdfMatchP(src, q.ppl[k].name, taken); if (c) taken.push(c); return c; });
+    P.ppl = q.ppl.map(function (x, k) {
+      var c = hit[k] || {}, tk = nameTokens(x.name);
       return { name: x.name, tel: c.tel || "", rank: x.rank ? (T.normRank(x.rank) || x.rank) : c.rank || "", club: x.club || c.club || "", me: mt.length >= 2 && mt.every(function (t) { return tk.indexOf(t) >= 0; }) };
     });
     // qui reçoit : seulement si le mail le dit (« le joueur de gauche reçoit »), d'après l'ordre des matchs du PDF
@@ -6394,19 +6420,35 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.44.4 : une seule ouverture de Ten'Up pour 3 joueurs (plus rapide), puis les homonymes départagés par le club
   var CLUB_STOP = { tennis: 1, club: 1, sports: 1, sport: 1, generaux: 1, association: 1, athletic: 1, sportive: 1, union: 1, olympique: 1, municipal: 1, ville: 1 };
   function clubToks(c) { return String(c || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z]+/).filter(function (t) { return t.length >= 4 && !CLUB_STOP[t]; }); }
+  // 4.177.1 (Yann, 17/12) : un adversaire du mail avec 9 homonymes sur Ten'Up, le bon (même classement, même club que le mail)
+  // n'était pas dans la liste : seuls les 6 premiers étaient gardés, et le club du mail n'aidait pas à choisir.
+  // Le classement et le club écrits dans le mail passent d'abord, puis les clubs de la poule ; les homonymes sont rangés, jamais coupés avant.
+  function impRankHits(m, hits, bag) {
+    var mr = T.normRank(m.rank || "") || "", mc = clubToks(m.club);
+    var sc = (hits || []).map(function (h, k) {
+      var hc = clubToks([h.club, h.ville].join(" ")), rk = T.normRank(h.rank || "") || "";
+      var club = mc.length && hc.some(function (t) { return mc.indexOf(t) >= 0; }) ? 1 : 0, rank = mr && rk === mr ? 1 : 0;
+      return { h: h, k: k, s: rank * 4 + club * 3, b: hc.reduce(function (a, t) { return a + ((bag || {})[t] || 0); }, 0) };
+    });
+    var best = Math.max.apply(null, sc.map(function (o) { return o.s; }).concat([0])), pick = -1;
+    if (best > 0) { var top = sc.filter(function (o) { return o.s === best; }); if (top.length === 1) pick = top[0].k; }
+    else { var bb = Math.max.apply(null, sc.map(function (o) { return o.b; }).concat([0])), tb = sc.filter(function (o) { return o.b === bb; }); if (bb > 0 && tb.length === 1) pick = tb[0].k; }
+    var order = sc.slice().sort(function (a, b) { return b.s - a.s || b.b - a.b || a.k - b.k; }).map(function (o) { return o.h; });
+    return { hits: order, pick: pick < 0 ? null : hits[pick], mail: best > 0 };
+  }
   function impPickHomonyms() {
     var P = UI.trImp && UI.trImp.p; if (!P) return;
     var bag = {}; P.ppl.filter(function (x) { return x.st === "ok" && x.club; }).map(function (x) { return x.club; }).concat([(S.tenup.me || {}).club || ""]).forEach(function (c) { clubToks(c).forEach(function (t) { bag[t] = (bag[t] || 0) + 1; }); });
     P.ppl.forEach(function (x) {
       if (x.st !== "many" || !x.hits) return;
-      var sc = x.hits.map(function (h) { return clubToks([h.club, h.ville].join(" ")).reduce(function (a, t) { return a + (bag[t] || 0); }, 0); }), best = Math.max.apply(null, sc);
-      if (best > 0 && sc.filter(function (v) { return v === best; }).length === 1) { var h = x.hits[sc.indexOf(best)]; Object.assign(x, { st: "ok", auto: 1, name: nameCase([h.prenom, h.nom].join(" ")), rank: T.normRank(h.rank) || h.rank || "", club: h.club || "", tid: String(h.id || ""), hit: h }); }
+      var R = impRankHits(x.m0 || {}, x.hits, bag), h = R.pick; x.hits = R.hits.slice(0, 12);
+      if (h) Object.assign(x, { st: "ok", auto: R.mail ? 2 : 1, name: nameCase([h.prenom, h.nom].join(" ")), rank: T.normRank(h.rank) || h.rank || "", club: h.club || "", tid: String(h.id || ""), hit: h });
     });
   }
   function impLookup() {
     var I0 = UI.trImp; if (!I0 || !I0.p || !NATIVE) return;
     var todo = I0.p.ppl.filter(function (x) { return !x.me && (!x.st || x.st === "busy") && !x.go; });
-    todo.forEach(function (x) { x.st = "busy"; x.go = 1; });
+    todo.forEach(function (x) { x.st = "busy"; x.go = 1; x.m0 = { rank: x.rank || "", club: x.club || "" }; });
     var chain = Promise.resolve();
     for (var g = 0; g < todo.length; g += 3) (function (grp) {
       chain = chain.then(function () {
@@ -6418,7 +6460,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
             var h = it.hits || [];
             if (!h.length) { x.st = it.error ? "err" : "none"; x.err = it.error || null; return; }
             if (h.length === 1) { var a = h[0]; Object.assign(x, { st: "ok", name: nameCase([a.prenom, a.nom].join(" ")), rank: T.normRank(a.rank) || a.rank || "", club: a.club || "", tid: String(a.id || ""), hit: a }); }
-            else { x.st = "many"; x.hits = h.slice(0, 6); }
+            else { x.st = "many"; x.hits = h; }
           });
           impPickHomonyms();
           if (route() === "tournoi/import") render();
@@ -6510,7 +6552,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="card ti-l"><span class="eyebrow">' + plural(ppl.length, "adversaire") + (!NATIVE ? "" : nBusy ? " · recherche sur Ten'Up (" + (ppl.length - nBusy) + "/" + ppl.length + ")" : " · " + nOk + " retrouvé" + (nOk > 1 ? "s" : "") + " sur Ten'Up") + "</span>" + (P.fmt === "poule" ? '<span class="small ti-hint">Touche qui reçoit pour chaque match' + (P.hostLeft ? " : le mail dit que le joueur de " + (P.hostLeft > 0 ? "gauche" : "droite") + " reçoit." : ".") + "</span>" : "") + (NATIVE && nBusy ? '<span class="ti-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + ppl.length + '" aria-valuenow="' + (ppl.length - nBusy) + '"><i style="width:' + Math.max(6, Math.round(100 * (ppl.length - nBusy) / ppl.length)) + '%"></i></span>' : "") + ppl.map(function (x) {
       // 4.21.2 (Yann, maquette validée) : nom, puis classement (balle jaune) et club, puis numéro, puis qui reçoit ; l'action à droite du nom
       var j = P.ppl.indexOf(x), right = x.auto && x.st === "ok" ? '<button class="linkbtn" data-a="trImpOpen" data-v="' + j + '">changer</button>' : x.st === "busy" ? '<span class="ti-busy"><i></i>Ten\'Up…</span>' : x.rank ? "" : x.st === "many" ? '<button class="ti-q" data-a="trImpOpen" data-v="' + j + '">Lequel ? ' + I.next + "</button>" : '<button class="linkbtn ti-w" data-a="trImpOpen" data-v="' + j + '">Choisir ›</button>';
-      var open = I0.open === j, sub = (x.auto && x.club ? clubCase(x.club) + " · d'après le club" : "") || (x.club ? clubCase(x.club) : "") || (x.st === "busy" ? "" : x.st === "err" ? (/connecte/.test(x.err || "") ? "Ta session Ten'Up a expiré" : /maintenance/.test(x.err || "") ? "Ten'Up est en maintenance" : "Ten'Up n'a pas répondu") : x.st === "none" ? "Pas trouvé sur Ten'Up : choisis son classement" : x.st === "many" ? x.hits.length + " joueurs à ce nom sur Ten'Up" : NATIVE || x.rank ? "" : "Classement à choisir");
+      var open = I0.open === j, sub = (x.auto && x.club ? clubCase(x.club) + (x.auto === 2 ? " · d'après le mail" : " · d'après le club") : "") || (x.club ? clubCase(x.club) : "") || (x.st === "busy" ? "" : x.st === "err" ? (/connecte/.test(x.err || "") ? "Ta session Ten'Up a expiré" : /maintenance/.test(x.err || "") ? "Ten'Up est en maintenance" : "Ten'Up n'a pas répondu") : x.st === "none" ? "Pas trouvé sur Ten'Up : choisis son classement" : x.st === "many" ? x.hits.length + " joueurs à ce nom sur Ten'Up" : NATIVE || x.rank ? "" : "Classement à choisir");
       var r = '<div class="ti-r ti-r2"><span class="tq-av">' + esc(initials(x.name)) + '</span><span class="grow"><span class="ti-nm"><b>' + esc(trNm(x.name)) + "</b>" + right + '</span>' + (x.rank || sub ? '<small class="ti-sub">' + (x.rank ? '<b class="rk-tag">' + esc(x.rank) + "</b>" : "") + "<span>" + esc(sub) + "</span></small>" : "") + (x.tel ? "<small>" + esc(telFmt(x.tel)) + "</small>" : "") +
         (P.fmt === "poule" ? '<span class="ti-hp">' + [["me", "Chez toi"], ["him", "Chez lui"]].map(function (h) { return '<button class="tq-pill' + (x.host === h[0] ? " on" : "") + '" data-a="trImpHost" data-v="' + j + '" data-k="' + h[0] + '">' + (h[0] === "me" ? HOME_IC + " " : "") + h[1] + "</button>"; }).join("") + "</span>" : "") + "</span></div>";
       var hmList = x.hits && (x.st === "many" || (x.auto && open)) ? x.hits : null;

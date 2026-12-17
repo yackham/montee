@@ -9,7 +9,7 @@ const line = (start) => { const i = SRC.indexOf(start); assert.ok(i > 0, start);
 function load(me) {
   const code = line("  var MOIS_RX =") + line("  var RK_RX =") + line("  var TEL_RX =") +
     grab("telNorm") + grab("tableParse").replace(/\n  \/\/[^\n]*\n  \/\/[^\n]*\n$/, "\n") + grab("mailParse") + grab("nameTokens") +
-    grab("pdfSameP") + grab("pdfMeToks") + grab("pdfPick") + grab("pdfApply") +
+    grab("pdfSameP") + grab("nameEdit") + grab("pdfNearP") + grab("pdfMatchP") + grab("pdfMeToks") + grab("pdfPick") + grab("pdfApply") +
     "\nreturn { mailParse, pdfPick, pdfApply };";
   const S = { tenup: { me: {} }, profile: { name: me || "" } };
   return new Function("E", "T", "S", "today", "dN", "MOIS", code)(E, T, S, () => new Date(2026, 10, 30), (d) => d.getDate(), ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]);
@@ -97,4 +97,21 @@ test("qui reçoit : d'après l'ordre des matchs, seulement si le mail dit que le
   assert.ok(R.ppl.slice(0, 4).every((x) => x.host === "him"), "Alex est à droite dans tous ses matchs de l'exemple");
   const R2 = F.pdfApply(F.mailParse("Bonjour"), ALL, 0);
   assert.ok(R2.ppl.every((x) => !x.host));
+});
+
+// 4.177.1 (Yann, 17/12) : le comité écrit mal deux noms dans le mail ; le PDF a la bonne orthographe, le numéro doit suivre
+test("un nom mal écrit dans le mail garde son numéro (une faute par mot)", () => {
+  const F = load("Alex Martin"), P = F.mailParse("Alex Martin 06.10.20.30.40\nJulen Moreau 06.11.22.33.44\nThomas Petitt 06.22.33.44.55\nLucas Bernard 06.33.44.55.66\nHugo Durand 06.44.55.66.77");
+  const R = F.pdfApply(P, ALL, F.pdfPick(P, ALL));
+  const tel = (n) => R.ppl.filter((x) => x.name === n)[0].tel;
+  assert.strictEqual(tel("Julien Moreau"), "0611223344");
+  assert.strictEqual(tel("Thomas Petit"), "0622334455");
+  assert.strictEqual(tel("Lucas Bernard"), "0633445566");
+});
+
+test("deux fautes sur un nom court ou un autre prénom : pas de rapprochement hasardeux", () => {
+  const F = load("Alex Martin"), P = F.mailParse("Alex Martin 06.10.20.30.40\nJean Moreau 06.11.22.33.44\nThomas Pitet 06.22.33.44.55");
+  const R = F.pdfApply(P, ALL, 0);
+  const tel = (n) => R.ppl.filter((x) => x.name === n)[0].tel;
+  assert.strictEqual(tel("Julien Moreau"), ""); assert.strictEqual(tel("Thomas Petit"), "");
 });

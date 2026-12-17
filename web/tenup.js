@@ -84,6 +84,13 @@
       })([h.classementTennis, h.rangsParPratique, h.classement], 0, false);
       return best;
     }
+    // 4.177.1 : le club d'un résultat, quelle que soit sa forme (objet club, nomClub, liste clubs), jamais un code ni une ville
+    function hitClub(h) {
+      var pick = function (c) { if (!c) return ""; if (typeof c === "string") return /\D/.test(c) ? c : ""; if (typeof c !== "object") return "";
+        var k = Object.keys(c).filter(function (k) { return /^(nom|libelle|name|intitule|nomClub|libelleClub|nomCourt|libelleCourt)$/i.test(k) && typeof c[k] === "string" && c[k].trim(); })[0];
+        return k ? c[k] : ""; };
+      return pick(h.club) || h.nomClub || h.libelleClub || pick((h.clubs || [])[0]) || pick(h.structure) || "";
+    }
     function step(i) {
       if (i >= combos.length) return firstEmpty ? Promise.resolve(firstEmpty) : Promise.reject(new Error("search " + tried.join(",")));
       var body = Object.assign({ from: 0, size: combos[i]._size || 20 }, combos[i]); delete body._p; delete body._start; delete body._size;
@@ -106,7 +113,7 @@
           var cfg0 = {}; Object.keys(combos[i]).forEach(function (k) { if (k.charAt(0) !== "_") cfg0[k] = combos[i][k]; });
           var out = { cfg: cfg0, total: combos[i]._start ? hits.length : j.total != null ? j.total : hits.length, hits: hits.map(function (h) {
             return { id: String(h.idCrm || h.idPersonne || h.id || ""), idp: String(h.idPersonne || ""), nom: h.nom || "", prenom: h.prenom || "", sexe: h.sexe || "", age: h.age || null,
-              licence: h.licence || h.numeroLicence || "", rank: rk(h), club: (h.club && (h.club.nom || h.club.libelle)) || h.nomClub || h.club || "", ville: h.ville || (h.club && h.club.ville) || "" };
+              licence: h.licence || h.numeroLicence || "", rank: rk(h), club: hitClub(h), ville: h.ville || (h.club && h.club.ville) || "" };
           }) };
           if (out.hits.length) return out;
           if (!firstEmpty) firstEmpty = out;
@@ -124,7 +131,7 @@
     var err = function (e) { var m = String((e && e.message) || e); return "MONTEE-ERR " + (m === "auth" ? "connecte-toi à Ten'Up" : m); };
     var one = function (A) { return v2Search(A.lic ? "" : A.nom, A.lic ? "" : A.prenom, A.cfg, A.lic).then(function (r) {
       // Pour distinguer les homonymes : la fiche de chacun (club, classement), en parallèle
-      return Promise.all(r.hits.slice(0, 8).map(function (h) {
+      return Promise.all(r.hits.slice(0, 12).map(function (h) {
         var u = function (pre) { return fetch(location.origin + pre + h.id + "/profil-joueur", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (x) { if (!x.ok) throw 0; return x.json(); }); };
         return u("/api/back/v1/personnes/").catch(function () { return u("/back/v1/personnes/"); }).then(function (p) {
           var ct = (p && p.classementTennis) || {}, club = "";
