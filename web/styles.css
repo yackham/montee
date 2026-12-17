@@ -1846,6 +1846,38 @@ body:not(:has(.tabbar)) .mm-pill { bottom: calc(16px + var(--sab)); }
 body.has-pill .screen { padding-bottom: calc(190px + var(--sab)); }
 /* 3.24 · Je joue contre lui : maintenant ou plus tard */
 .sheet.jj { display: flex; flex-direction: column; gap: 12px; }
+/* 4.178.0 (Yann, 17/12) : l'avant-match d'une rencontre d'équipe (#/rencontre avant le jour J) */
+.ar-hero { padding: 16px 16px 14px; }
+.ar-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-top: 14px; }
+.ar-vs .t { min-width: 0; }
+.ar-vs .t b { display: block; font-size: 17px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+.ar-vs .t small { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.ar-vs .t.me b { color: var(--gazon); } :root[data-theme="nuit"] .ar-vs .t.me b { color: var(--n-ok, #6FCF97); }
+.ar-vs .t:last-child { text-align: right; }
+.ar-cd { text-align: center; line-height: 1; }
+.ar-cd b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+.ar-cd small { display: block; margin-top: 5px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.card.ar-lk { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+.ar-lk .grow { flex: 1; min-width: 0; }
+.ar-lk .t { display: block; font-weight: 800; font-size: 15.5px; }
+.ar-lk .s { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ar-lk .chev { color: var(--muted); font-size: 20px; }
+.ar-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--lk, var(--gazon)); background: color-mix(in srgb, var(--act, var(--gazon)) 16%, transparent); }
+.ar-ic svg { width: 18px; height: 18px; }
+.ar-acc { color: var(--lk, var(--gazon)); }
+.ar-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.ar-hd small { font-size: 13px; color: var(--muted); }
+.card .ar-hd .linkbtn { padding: 0; margin: 0; min-height: 0; width: auto; font-size: 14px; }
+.ar-hd { align-items: center; }
+.ar-r { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.ar-hd + .ar-r { border-top: 0; }
+.ar-r .grow { flex: 1; min-width: 0; font-size: 15px; }
+.ar-r .grow small, .ar-mut { font-size: 13px; color: var(--muted); }
+.ar-r .n { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ar-r .lb { width: 66px; flex: none; font-size: 13px; color: var(--muted); font-weight: 700; }
+.ar-sm { font-size: 13px; color: var(--muted); line-height: 1.45; display: block; margin-top: 6px; }
+.ar-btn { margin-top: 12px; width: 100%; }
+.ar-foot { font-size: 13px; color: var(--muted); text-align: center; margin: 18px 20px 8px; line-height: 1.45; }
 .jj-opt { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; font: inherit; color: var(--ink); text-align: left; background: var(--card); border-radius: 18px; padding: 14px; }
 .jj-opt i { flex: none; width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--balle-soft); color: var(--acc-ink, var(--ink)); }
 .jj-opt i.now { background: var(--balle); color: var(--on-balle); }

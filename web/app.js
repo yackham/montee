@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.177.0",
+    VERSION: "4.178.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1868,7 +1868,7 @@
   function backLab(def) {
     var prv = stack[stack.length - 2]; if (prv == null || /^tournoi\//.test(prv)) return def;
     var r0 = prv.split("/")[0];
-    return { "": "Accueil", tournoi: "Mes épreuves", tournois: "Tes tournois", palmares: "Activité", courbes: "Courbes", faf: "Joueurs", joueur: "Retour", reglages: "Réglages" }[r0] || def;
+    return { "": "Accueil", tournoi: "Mes épreuves", tournois: "Tes tournois", saison: "Agenda", palmares: "Activité", courbes: "Courbes", faf: "Joueurs", joueur: "Retour", reglages: "Réglages" }[r0] || def;
   }
   function topbar(title, sub, right) {
     return '<div class="topbar"><button class="iconbtn" data-a="back" aria-label="Retour">' + I.back + "</button>" +
@@ -5412,6 +5412,7 @@
     if (!sel) { sel = UI.kpSel = { id: String(c.id), on: {}, role: UI.kpRoleNext || (K && K.role) || (kpPlaysAuto(c) ? "joue" : "gere") }; UI.kpRoleNext = null; (K && K.pl ? K.pl : A.filter(function (x) { return x.on; })).forEach(function (p) { sel.on[p.id] = { n: p.n, r: p.r }; }); if (sel.role === "gere" && pid && !(K && K.pl)) delete sel.on[pid]; } // 4.176.0 : tu la gères sans y jouer : tu n'es pas coché
     Object.keys(sel.add || {}).forEach(function (k) { var o = sel.add[k]; put(A, k, o.n, o.r, "ajouté par toi", true); }); // 4.175.0 : un joueur ajouté se voit tout de suite
     var byRk = function (a, b) { return kpIdx(b) - kpIdx(a); };
+    if (sel.role === "gere" && pid) A = A.filter(function (x) { return x.id !== String(pid); }); // 4.178.0 (Yann, 17/12) : tu la gères seulement : ton nom n'est pas dans l'effectif
     A.sort(byRk); B.sort(byRk);
     var row = function (x) { var on = !!sel.on[x.id]; return '<button class="kp-r" data-a="kpCk" data-v="' + esc(x.id) + '" data-n="' + esc(x.n) + '" data-r="' + esc(x.r) + '" aria-pressed="' + on + '"><span class="kp-ck' + (on ? " on" : "") + '" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + kpRkTag(x) + '<span class="grow"><b>' + esc(kpNm(x)) + "</b><small>" + esc(x.sub) + "</small></span></button>"; };
     var n = Object.keys(sel.on).length, ms = R.map(function (r) { return E.parseDate(String(r.d).slice(0, 10)).getMonth(); });
@@ -5421,7 +5422,7 @@
       '<div class="kp-st">' + (prev ? "Ont joué dans cette équipe l'an passé" : "Dans cette équipe") + " <small>" + plural(A.filter(function (x) { return sel.on[x.id]; }).length, "coché", "cochés") + "</small></div>" + (A.length ? A.map(row).join("") : '<p class="kp-note">' + (UI.kpBusy ? "…" : "Aucune feuille de match de cette équipe pour l'instant.") + "</p>") +
       (B.length ? '<div class="kp-st">Autres joueurs du club <small>vus sur les feuilles</small></div>' + B.map(row).join("") : "") +
       '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Chercher sur Ten\'Up">+</button></div>' + kpFindHtml() +
-      '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + (n ? "" : " disabled") + ">C'est mon équipe : " + plural(n, "joueur") + "</button>" +
+      '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + ">" + (sel.role === "gere" ? "Je gère cette équipe" : "C'est mon équipe") + (n ? " · " + plural(n, "joueur") : "") + "</button>" + // 4.178.0 (Yann, 17/12) : actif sans joueur coché, texte selon ton rôle
       '<p class="kp-note">La liste vient des feuilles de match Ten\'Up de la saison passée et de celle-ci. Tu peux la changer à tout moment.</p>';
     return { title: "Qui joue ce championnat ?", sub: [tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ") + (R.length ? " · " + plural(R.length, "rencontre") + (ms.length > 1 && ms[0] !== ms[ms.length - 1] ? " de " + MOIS[ms[0]] + " à " + MOIS[ms[ms.length - 1]] : "") : ""), body: body };
   }
@@ -5957,13 +5958,61 @@
       return o;
     });
   }
+  // 4.178.0 (Yann, 17/12 : « un visuel plus sympa les jours qui précèdent une rencontre ») : l'avant-match d'une rencontre d'équipe.
+  // Que des briques existantes : « Je joue » (kpJjHtml), lieu et correspondant (S.tmInfo, comme Infos pratiques), RDV et compo (kpCv,
+  // kpPropose, comme la convocation), leurs joueurs alignés (kpRost, comme le message WhatsApp).
+  var AR_CH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16V9M12 16V4M17 16v-5"/></svg>';
+  function arHtml(c, r, chLk) {
+    var me = c.me.mine, o = kpOpp(c, r), day = String(r.d).slice(0, 10), g = dGap(day), hm = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), hr = hm && hm[1] + hm[2] !== "0000" ? kpHm(hm[1] + ":" + hm[2]) : "", jn = kpJ(c, r);
+    var side = function (t, nm, mine) { t = t || {}; return '<span class="t' + (mine ? " me" : "") + '"><b>' + esc(nm) + "</b>" + (t.j && t.cl ? "<small>" + tmOrd(t.cl) + " · " + plural(t.pts || 0, "pt") + "</small>" : "") + "</span>"; };
+    var s = '<div class="card ar-hero"><div class="tm-jh"><span class="eyebrow">' + esc([jn ? "Journée " + jn : "", kpDay(day), hr].filter(Boolean).join(" · ")) + '</span><span class="tm-where ' + (o.home ? "h" : "a") + '" role="img" aria-label="' + esc(o.home ? "À domicile" : "Déplacement chez " + o.nm) + '">' + (o.home ? TM_HOME : TM_CAR) + "</span></div>" +
+      '<div class="ar-vs">' + side(tmOf(c, me), tmNm((tmOf(c, me) || {}).nom || c.nom), true) + '<span class="ar-cd"><b>' + (g <= 0 ? "Jour J" : g === 1 ? "Demain" : "J-" + g) + "</b><small>" + (o.home ? "À domicile" : "Chez eux") + "</small></span>" + side(o.t, o.nm, false) + "</div>" + kpJjHtml(c, r) + "</div>" + chLk;
+    // le jour J : lieu, RDV (si tu gères), correspondant d'en face
+    tmInfoLoad(c);
+    var I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, mng = kpMng(c);
+    if (I0) {
+      var cv = mng ? kpCv(c, r) : null;
+      s += '<h2 class="tm-gh">Le jour J</h2><div class="blk tz-blk tz-c">' + tmLieuLine((T0[r.dom] || T0[o.home ? me : o.id] || {}).lieu, o.home ? "Lieu · à domicile" : "Lieu · chez " + esc(o.nm)) +
+        (cv ? tzLine1("Rendez-vous", '<b class="ar-acc">' + esc(kpHm(cv.rdv) + (o.home || cv.dep ? " au club" : " sur place")) + '</b><small class="tz-sub">' + esc((cv.dep && cv.rt != null ? "≈ " + kpRtLab(cv.rt) + " de route, " : "") + "début " + kpHm(cv.deb)) + "</small>", "") : "") +
+        tmCorLine(T0[o.id]).replace("Correspondant</span>", "Correspondant de " + esc(o.nm) + "</span>") + "</div>";
+    } else if (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]]) s += skList("Montée lit le lieu de la rencontre sur Ten'Up…", 2);
+    // ta composition, quand tu gères l'équipe : le seul bouton principal de l'écran, la convocation
+    if (mng) {
+      var X = null; try { X = kpPropose(c, r); } catch (e) { X = null; }
+      if (X && X.f && X.f.ns) {
+        var v = esc(c.id + "|" + r.id), ok = kpCompoOk(c, r), row = function (lb, h) { return '<div class="ar-r"><span class="lb">' + lb + '</span><span class="grow">' + h + "</span></div>"; };
+        s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Proposée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
+          X.slots.map(function (sl, i) { return row("Simple " + (i + 1), sl.p ? kpRkTag(sl.p) + " " + esc(kpNmS(sl.p)) : sl.alt ? esc(kpNmS(sl.alt[0]) + " ou " + kpNmS(sl.alt[1])) : '<span class="ar-mut">à trouver</span>'); }).join("") +
+          X.D.map(function (pr, i) { return row("Double" + (X.D.length > 1 ? " " + (i + 1) : ""), esc(kpNmS(pr[0]) + " + " + kpNmS(pr[1]))); }).join("") +
+          '<span class="ar-sm">' + (ok ? "Règles FFT respectées (ordre des classements, joueurs brûlés)." : "Une règle FFT est à régler : touche « Modifier ».") + "</span>" +
+          '<button class="btn primary ar-btn" data-a="sheet" data-k="kpConv" data-v="' + v + '">Envoyer la convocation</button></div>';
+      }
+    }
+    // en face : les joueurs qu'ils ont alignés cette saison (leurs feuilles de match Ten'Up)
+    try { kpLoad([[c, [o.id]]]); } catch (e) {}
+    var R = kpRost(c, o.id), oP = Object.keys(R.P).map(function (k) { return R.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; });
+    s += '<h2 class="tm-gh">En face</h2><div class="card ar-fc">';
+    if (oP.length) s += '<div class="ar-hd"><span class="eyebrow">Ils ont aligné</span><small>' + (R.nR > 1 ? "sur " + R.nR + " rencontres" : "à leur 1re rencontre") + "</small></div>" +
+      oP.slice(0, 8).map(function (q) { return '<div class="ar-r"><span class="grow">' + (q.r ? '<b class="rk-tag">' + esc(T.normRank(q.r)) + "</b> " : "") + esc(kpShort(q.n) || nameCase(q.n)) + "</span>" + (R.nR > 1 ? '<span class="n">' + (q.nR > 1 ? q.nR + " fois" : "1 fois") + "</span>" : "") + "</div>"; }).join("") +
+      (oP.length > 8 ? '<span class="ar-sm">Et ' + plural(oP.length - 8, "autre") + ".</span>" : "") + '<span class="ar-sm">Lu sur leurs feuilles de match Ten\'Up de la saison.</span>';
+    else if (kpRenc(c, o.id).some(tmDone)) s += '<span class="ar-sm">' + (UI.kpBusy ? "Montée lit leurs feuilles de match sur Ten'Up…" : "Leurs feuilles de match ne sont pas lisibles pour l'instant.") + "</span>";
+    else s += "<b>Première journée</b><span class=\"ar-sm\">Leurs joueurs s'afficheront ici après leur première rencontre : Montée les lit sur les feuilles de match Ten'Up.</span>";
+    return s + "</div><p class=\"ar-foot\">La feuille de match s'affichera ici après la rencontre.</p>";
+  }
   V.rencontre = function (cid, rid) {
     var c = tmFind(cid), r = c && (c.renc || []).filter(function (x) { return String(x.id) === String(rid); })[0];
-    var s = '<div class="screen tm-scr">' + topbar("", backLab(c ? tmNm((tmOf(c, c.me.mine) || {}).nom || "Ton équipe") : "Ton équipe"), syPill("team")); setTimeout(function () { try { teamsRefresh(); } catch (e) {} }, 0);
+    // 4.178.0 (Yann, 17/12 : « la flèche semble dire le contraire, ça ramène à l'accueil ») : le retour dit où il mène (le nom de l'équipe
+    // seulement quand on arrive de sa page), et une ligne « Le championnat » ouvre la page de l'équipe quand on arrive d'ailleurs
+    var prv = stack[stack.length - 2], tnm = c ? tmNm((tmOf(c, c.me.mine) || {}).nom || "Ton équipe") : "Ton équipe", fromT = !!c && prv === "equipe/" + c.id;
+    var s = '<div class="screen tm-scr">' + topbar("", fromT ? tnm : backLab(prv == null ? "Accueil" : /^equipe\//.test(prv) ? tnm : "Retour"), syPill("team")); setTimeout(function () { try { teamsRefresh(); } catch (e) {} }, 0);
     if (!c || !r) return s + '<div class="card"><b>Rencontre introuvable</b></div></div>';
+    var chLk = fromT ? "" : '<a class="card ar-lk" href="#/equipe/' + esc(c.id) + '"><span class="ar-ic">' + AR_CH + '</span><span class="grow"><span class="t">Le championnat</span><span class="s">Classement et toutes les rencontres</span></span><span class="chev">›</span></a>';
+    // 4.178.0 (Yann, 17/12, maquette avant-rencontre) : avant la rencontre, plus de feuille vide mais l'avant-match
+    if (!tmDone(r) && !(tmLive(r) && (r.c1 || r.c2))) return s + arHtml(c, r, chLk) + "</div>";
     var me = c.me.mine, mySide = r.b === me ? 2 : 1, lv = tmLive(r), sc = tmScore(r), jn = (c.cal || []).filter(function (x) { return x.d === r.d; })[0];
     var short = function (n) { return tmNm(n).replace(/\s+\d+$/, function (x) { return x; }); };
     s += '<div class="tm-vs"><b class="' + (r.a === me ? "me" : "") + '">' + esc(short(r.an)) + '</b><span class="sc' + (lv ? " lv" : "") + '">' + (sc ? esc(sc) : "–") + '</span><b class="' + (r.b === me ? "me" : "") + '">' + esc(short(r.bn)) + '</b></div><p class="tm-sub" style="text-align:center;margin:0">' + esc([jn ? "Journée " + jn.j : "", (r.dom === me ? "à domicile" : "à l'extérieur"), dayLab(r.d)].filter(Boolean).join(" · ")) + (lv ? ' <span class="tm-live">En direct</span>' : "") + "</p>";
+    s += chLk;
     var jjR = kpJjHtml(c, r); if (jjR) s += '<div class="card jj-c">' + jjR + "</div>"; // 4.177.0 : répondre depuis l'agenda
     if (r.st === "T" && !lv && r.w === me) s += jkLine("e-win", "Victoire de l'équipe. La buvette est au courant.");
     // 4.11.4 (Davy) : rencontre gagnée par forfait : pas de feuille de match sur Ten'Up, le score (4–0) est celui donné par le barème
@@ -30845,7 +30894,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       K = kpGet(c); K.role = nx; if (!K.pl) K.pl = []; save(); render();
     },
     kpRoleSet: function (el) { var q = UI.kpSel; if (!q) return; q.role = el.dataset.v === "joue" ? "joue" : "gere"; var pid = kpPid(); if (q.role === "joue" && pid && !q.on[pid]) q.on[pid] = { n: S.profile.name || "", r: "" }; if (q.role === "gere" && pid) delete q.on[pid]; haptic("light"); render(); },
-    kpSave: function (el) { var c = tmFind(el.dataset.v), q = UI.kpSel; if (!c || !q) return; var K = kpGet(c); K.pl = Object.keys(q.on).map(function (id) { return { id: id, n: q.on[id].n, r: q.on[id].r }; }); if (q.role) K.role = q.role; save(); UI.kpSel = null; haptic("medium"); UI.sheet = kpUp(c).length ? { k: "kpDz", v: String(c.id) } : null; render(); },
+    kpSave: function (el) { var c = tmFind(el.dataset.v), q = UI.kpSel; if (!c || !q) return; var K = kpGet(c); K.pl = Object.keys(q.on).map(function (id) { return { id: id, n: q.on[id].n, r: q.on[id].r }; }); if (q.role) K.role = q.role; save(); UI.kpSel = null; haptic("medium"); UI.sheet = K.pl.length && kpUp(c).length ? { k: "kpDz", v: String(c.id) } : null; render(); },
     kpAv: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}), v = a[x[2]]; if (v === 1) a[x[2]] = 0; else if (v === 0) delete a[x[2]]; else a[x[2]] = 1; save(); haptic("light"); render(); },
     kpAvSet: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), a = K.av[x[1]] || (K.av[x[1]] = {}); if (x[3] === "q") delete a[x[2]]; else a[x[2]] = +x[3]; save(); haptic("light"); render(); },
     kpJj: function (el) { var x = String(el.dataset.v || "").split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c), v = +x[2]; K.nj = K.nj || {}; if (K.nj[x[1]] === v) delete K.nj[x[1]]; else K.nj[x[1]] = v; save(); render(); }, // 4.177.0 : re-toucher le même bouton efface la réponse
