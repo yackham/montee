@@ -65,7 +65,7 @@ module.exports = {
     return this.ecrans;
   },
   // Boutons qu'on ne touche pas en exploration : ils quittent l'app ou effacent tout
-  passer: it => /^(resetAll|wipe|delAll|kidDel|tenupOut|logout)$/.test(it.a) || /Effacer toutes|Supprimer mon compte|Se déconnecter/i.test(it.txt),
+  passer: it => /^(resetAll|wipe|delAll|kidDel|tenupOut|logout|verTap)$/.test(it.a) || /Effacer toutes|Supprimer mon compte|Se déconnecter/i.test(it.txt),
   // Ouvre une page de l'app : chaque retour à un écran repart des données de la situation (rien de ce qu'un toucher a changé ne reste)
   async ouvrir(sit, theme, largeur) {
     const st = etatDemo(sit); if (st) { st.prefs = st.prefs || {}; st.prefs.theme = theme || "nuit"; }

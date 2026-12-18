@@ -67,6 +67,7 @@ class Session {
     p.on("pageerror", e => { if (!(this.app.bruit || []).some(x => x.test(e.message))) this.errs.push(e.message.slice(0, 160)); });
     p.on("dialog", d => { this.dlg = d.message().slice(0, 80); d.dismiss().catch(() => {}); });
     this.ctx.on("page", pg => { this.pop = pg.url(); pg.close().catch(() => {}); });
+    p.on("request", r => { if (/^(mailto|tel|sms):/.test(r.url())) this.pop = r.url().split("?")[0]; }); // location.href = "mailto:…" (le mail d'avis) : une sortie, pas un bouton mort
     return this;
   }
   // Les appels au téléphone faits sans toucher (au chargement : widgets, synchro) ne comptent pas comme l'effet d'un bouton
