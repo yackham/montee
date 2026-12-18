@@ -2441,6 +2441,13 @@ enum LiveMatch {
         let st = MonteeMatchAttributes.ContentState(me: p.me ?? [], him: p.him ?? [], cur: p.cur ?? 0, serveMe: p.serveMe ?? true,
                                                     setLab: p.setLab ?? "", tip: p.tip ?? "", over: p.over ?? false)
         let content = ActivityContent(state: st, staleDate: Date().addingTimeInterval(4 * 3600))
+        // 4.182.3 (Yann, 18/12 : « un match terminé et même supprimé laisse une activité en direct dans ma dynamic island ») :
+        // match fini = la carte garde le score final 15 min puis iOS la retire, sans attendre que l'app ou la montre l'arrête ;
+        // et un score final ne pose jamais de nouvelle carte.
+        if st.over {
+            Task { for a in Activity<MonteeMatchAttributes>.activities where a.activityState == .active { await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(15 * 60))) } }
+            return
+        }
         if let a = Activity<MonteeMatchAttributes>.activities.first(where: { $0.activityState == .active }) {
             Task { await a.update(content) }
         } else {
