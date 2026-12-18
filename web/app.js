@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.0",
+    VERSION: "4.182.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -20339,7 +20339,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ttLoad(ctx, names) {
     return Promise.all(names.map(function (n) {
-      return fetch("tete/" + n + ".mp3").then(function (r) { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+      // 4.182.1 : sur iPhone, Capacitor sert les .mp3 sans statut HTTP (status 0, ok faux) : seul un vrai code d'erreur compte, et le XHR prend le relais
+      return fetch("tete/" + n + ".mp3").then(function (r) { if (r.status >= 400) throw new Error(n); return r.arrayBuffer(); })
+        .then(function (b) { if (!b || !b.byteLength) throw new Error(n); return b; })
+        .catch(function () { return new Promise(function (ok, ko) { var x = new XMLHttpRequest(); x.open("GET", "tete/" + n + ".mp3"); x.responseType = "arraybuffer"; x.onload = function () { x.response && x.response.byteLength ? ok(x.response) : ko(new Error(n)); }; x.onerror = function () { ko(new Error(n)); }; x.send(); }); })
         .then(function (b) { return new Promise(function (ok, ko) { var p = ctx.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); }); })
         .then(function (buf) { return [n, buf]; });
     })).then(function (L) { var o = {}; L.forEach(function (x) { o[x[0]] = x[1]; }); return o; });
