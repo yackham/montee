@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.4",
+    VERSION: "4.182.5",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1040,6 +1040,7 @@
     UI.shTop = nx;
   }
   function shPop() { var L = UI.shStack || [], ok = UI.sheet && UI.sheet === UI.shTop && L.length; var p = ok ? L.pop() : null; UI.shTop = p; if (!p) UI.shStack = []; return p; }
+  var BAR_BAS = /class="(savebar|gw-b|sup-bar|dx-dock|tz-cta|sjb-dock)[ "]/; // pages qui ont leur barre d'action fixée en bas : ni pastille du match, ni barre d'Ace par-dessus
   function render() {
     var now = Date.now();
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
@@ -1186,7 +1187,7 @@
     var kvFrom = html.length; // 4.18.1 : les feuilles ouvertes sur son profil sont aussi à la 3e personne (pas « Profils », ni la conversation d'Ace)
     if (UI.mmOv) { html += UI.mmOv; UI.mmOv = null; }
     // 4.76.1 (Yann, 2/12 : « le toast arrive sur le bouton final ») : la pastille du match ne vient jamais sur un écran qui a son bouton fixé en bas (formulaire du match, Enregistrer, Partager…)
-    else if (!(parts[0] === "match" && parts[1] === "new") && !/class="(savebar|gw-b|sup-bar|dx-dock|tz-cta)[ "]/.test(html)) html += mmPill() || mdPill() || sjPill();
+    else if (!(parts[0] === "match" && parts[1] === "new") && !BAR_BAS.test(html)) html += mmPill() || mdPill() || sjPill();
     if (UI.menu) html += menuHtml();
     if (UI.leaveAsk) html += leaveSheet();
     if (UI.sheet) html += sheetHtml();
@@ -1202,13 +1203,15 @@
     if (!S.onboarded && !S.matches.length && UI.bkFound && !UI.bkFoundNo && !UI.sheet && !UI.ace) html += bkFoundHtml(); // 4.172.0 (M-03)
     if (UI.ace) html += SK ? kidVoiceAce(aceHtml()) : aceHtml(); // 3.73 : Ace, le coach ; 4.28.1 (Yann) : sur le profil de ton enfant, Ace parle de lui à la 3e personne
     else if (parts[0] === "" && S.onboarded && S.matches.length && !S.aceSeen && !UI.sheet && !UI.notesOpen && !UI.qaSheet && !UI.actPlus) html += aceIntroHtml();
-    var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen;
+    // 4.182.5 (Yann, 18/12, écran « Ton match ») : jamais la barre « Continuer avec Ace » sur une page qui a sa barre d'action fixée en bas
+    // (même liste que pour la pastille du match en cours) : elle couvrait « Choisis qui sert » et sa marge décollait le panneau du bas.
+    var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen && !BAR_BAS.test(html);
     // 4.42.1 (Yann : « blinks ») : la barre « Continuer avec Ace » monte seulement quand elle apparaît, pas à chaque changement de page
     if (acOn) { var acH = aceContHtml(); if (!UI.acOn) acH = acH.replace('class="ace-cont"', 'class="ace-cont ace-cont-in"'); html += SK ? kidVoiceAce(acH) : acH; } // 4.21 : la conversation avec Ace reste ouverte
     UI.acOn = !!acOn;
     if (!UI.sheet && !UI.leaveAsk && notesDue()) html += notesHtml();
     document.body.classList.toggle("has-pill", html.indexOf('class="mm-pill"') >= 0);
-    document.body.classList.toggle("has-acec", html.indexOf('class="ace-cont"') >= 0);
+    document.body.classList.toggle("has-acec", /class="ace-cont[ "]/.test(html)); // 4.182.5 : aussi au 1er affichage (classe « ace-cont ace-cont-in »)
     document.body.classList.toggle("glow", parts[0] !== "bienvenue");
     document.body.classList.toggle("locked", !!(UI.ace || UI.menu || UI.rkMenu || UI.sheet || UI.actPlus || UI.qaSheet || UI.jj || UI.leaveAsk || UI.notesOpen));
     // 3.49.1 (Yann : l'accueil « clignote » au lancement) : chaque synchro (Ten'Up, montre, joueurs suivis, widgets…) refaisait
