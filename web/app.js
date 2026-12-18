@@ -4903,7 +4903,7 @@
   function kpJjHtml(c, r) { // « Je joue / Pas cette fois », seulement quand tu joues sans gérer
     if (kpRole(c) !== "j" || tmDone(r) || !(r.a === c.me.mine || r.b === c.me.mine)) return "";
     var v = kpIPlay(c, r), k = esc(c.id) + "|" + esc(r.id);
-    return '<div class="jj"><span>' + (v === 1 ? "Tu joues cette rencontre" : v === 0 ? "Tu ne joues pas" : "Tu joues ?") + '</span><button class="' + (v === 1 ? "on" : "") + '" data-a="kpJj" data-v="' + k + '|1" aria-pressed="' + (v === 1) + '">' + (v === 1 ? I.check : "") + 'Je joue</button><button class="no' + (v === 0 ? " on" : "") + '" data-a="kpJj" data-v="' + k + '|0" aria-pressed="' + (v === 0) + '">Pas cette fois</button></div>';
+    return '<div class="kp-jj"><span>' + (v === 1 ? "Tu joues cette rencontre" : v === 0 ? "Tu ne joues pas" : "Tu joues ?") + '</span><button class="' + (v === 1 ? "on" : "") + '" data-a="kpJj" data-v="' + k + '|1" aria-pressed="' + (v === 1) + '">' + (v === 1 ? I.check : "") + 'Je joue</button><button class="no' + (v === 0 ? " on" : "") + '" data-a="kpJj" data-v="' + k + '|0" aria-pressed="' + (v === 0) + '">Pas cette fois</button></div>';
   }
   function kpNk(x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
   // la saison d'un championnat (2027 = 2026-27), d'après ses dates
@@ -6022,7 +6022,7 @@
     var short = function (n) { return tmNm(n).replace(/\s+\d+$/, function (x) { return x; }); };
     s += '<div class="tm-vs"><b class="' + (r.a === me ? "me" : "") + '">' + esc(short(r.an)) + '</b><span class="sc' + (lv ? " lv" : "") + '">' + (sc ? esc(sc) : "–") + '</span><b class="' + (r.b === me ? "me" : "") + '">' + esc(short(r.bn)) + '</b></div><p class="tm-sub" style="text-align:center;margin:0">' + esc([jn ? "Journée " + jn.j : "", (r.dom === me ? "à domicile" : "à l'extérieur"), dayLab(r.d)].filter(Boolean).join(" · ")) + (lv ? ' <span class="tm-live">En direct</span>' : "") + "</p>";
     s += chLk;
-    var jjR = kpJjHtml(c, r); if (jjR) s += '<div class="card jj-c">' + jjR + "</div>"; // 4.177.0 : répondre depuis l'agenda
+    var jjR = kpJjHtml(c, r); if (jjR) s += '<div class="card kp-jj-c">' + jjR + "</div>"; // 4.177.0 : répondre depuis l'agenda
     if (r.st === "T" && !lv && r.w === me) s += jkLine("e-win", "Victoire de l'équipe. La buvette est au courant.");
     // 4.11.4 (Davy) : rencontre gagnée par forfait : pas de feuille de match sur Ten'Up, le score (4–0) est celui donné par le barème
     if (r.f) return s + '<div class="card"><b>Forfait de ' + esc(tmNm(r.f === r.a ? r.an : r.bn)) + '</b><span class="small">Pas de feuille de match : la rencontre n\'a pas été jouée. Ten\'Up donne le score ' + esc(sc || "") + " au vainqueur et la compte dans le classement.</span></div></div>";
@@ -20339,7 +20339,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ttLoad(ctx, names) {
     return Promise.all(names.map(function (n) {
-      // 4.182.1 : sur iPhone, Capacitor sert les .mp3 sans statut HTTP (status 0, ok faux) : seul un vrai code d'erreur compte, et le XHR prend le relais
+      // 4.182.2 : sur iPhone, Capacitor sert les .mp3 sans statut HTTP (status 0, ok faux) : seul un vrai code d'erreur compte, et le XHR prend le relais
       return fetch("tete/" + n + ".mp3").then(function (r) { if (r.status >= 400) throw new Error(n); return r.arrayBuffer(); })
         .then(function (b) { if (!b || !b.byteLength) throw new Error(n); return b; })
         .catch(function () { return new Promise(function (ok, ko) { var x = new XMLHttpRequest(); x.open("GET", "tete/" + n + ".mp3"); x.responseType = "arraybuffer"; x.onload = function () { x.response && x.response.byteLength ? ok(x.response) : ko(new Error(n)); }; x.onerror = function () { ko(new Error(n)); }; x.send(); }); })
