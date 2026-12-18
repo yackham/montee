@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.8",
+    VERSION: "4.182.9",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11324,8 +11324,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (dGap(o.d) > 0) return '<div class="ff-prog"><button class="ff-jjb" data-a="progOpen" data-v="' + esc(progRef(o)) + '">' + CAL + "Ton match · " + esc(dayLab(o.d)) + (o.time ? " · " + esc(coHour(o.time)) : "") + '</button><span class="small ff-prog-s">' + esc(where) + (o.k === "plan" ? "" : " · le plan, ta routine, l'itinéraire") + "</span></div>";
     // 4.182.8 (Yann, 18/12 : « je ne peux plus décaler un match officiel programmé ») : le jour J, « Prévu · Modifier » laisse la place à cette carte ;
     // un match programmé (Je joue contre lui › Plus tard) garde son « Décaler » DANS la ligne du match (jamais deux liens empilés sous le bouton, Yann 9/12 et 18/12)
-    var dec = o.k === "plan" ? ' <button class="ff-prog-d" data-a="jjEdit" data-id="' + esc(o.tid) + '">' + JJ_CAL + "Décaler</button>" : "";
-    return '<div class="ff-prog"><span class="small ff-prog-s">Ton match ' + esc(progWhen(o)) + (where ? " · " + esc(where.toLowerCase()) : "") + dec + '</span><button class="ff-jjb" data-a="jjNowFf">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + 'Le jouer en direct</button><button class="linkbtn lk-ic" data-a="progScore" data-v="' + esc(progRef(o)) + '">' + PEN_IC + "Déjà joué ? Saisir le score</button></div>";
+    if (o.k === "plan") where = where.replace(/^match /i, ""); // « Aujourd'hui · homologué · Décaler » tient sur une ligne, même en 320 px
+    var dec = o.k === "plan" ? '<button class="ff-prog-d" data-a="jjEdit" data-id="' + esc(o.tid) + '">' + JJ_CAL + "Décaler</button>" : "";
+    return '<div class="ff-prog"><span class="small ff-prog-s">' + esc(dec ? (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(progWhen(o).replace(/^d'/, "").replace(/^de ce /, "ce ").replace(/^de /, "à ").replace(/^du /, "")) : "Ton match " + progWhen(o)) + (where ? " · " + esc(where.toLowerCase()) : "") + (dec ? " ·" + dec : "") + '</span><button class="ff-jjb" data-a="jjNowFf">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + 'Le jouer en direct</button><button class="linkbtn lk-ic" data-a="progScore" data-v="' + esc(progRef(o)) + '">' + PEN_IC + "Déjà joué ? Saisir le score</button></div>";
   }
   function ffPlanTab(D, extra) {
     var od = D.od, R = reperesOf(D); D.reperes = R.list; D.sitH = R.H; D.sitM = R.M;

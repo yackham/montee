@@ -9125,7 +9125,7 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.105.0 : face-à-face d'un adversaire déjà programmé : « Ton match · date », puis le jour J « Le jouer en direct » et « Saisir le score » */
 .ff-prog { display: flex; flex-direction: column; gap: 10px; }
 .ff-prog .ff-prog-s { text-align: center; color: var(--muted); }
-.ff-prog-d { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--gazon); font-weight: 700; white-space: nowrap; vertical-align: middle; } /* 4.182.8 : « Décaler » dans la ligne du match, pas sous le bouton */
+.ff-prog-d { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--gazon); font-weight: 700; white-space: nowrap; vertical-align: middle; } /* 4.182.8 : « Décaler » dans la ligne du match, pas sous le bouton */
 .ff-prog-d svg { width: 14px; height: 14px; flex: none; }
 .ff-prog .btn.soft { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ff-prog .btn.soft svg { width: 16px; height: 16px; }
