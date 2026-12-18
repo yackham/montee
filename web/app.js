@@ -4054,7 +4054,7 @@
   function plEdSheet(t) {
     var n = (t.pool || []).length;
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="plEdit"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Modifier la poule"><span class="sheet-grab"></span>' +
-      '<div class="sh-head tq-hd"><b>Modifier la poule</b></div><span class="tq-rs-who">' + esc(t.name || "") + " · " + plural(n, "adversaire", "adversaires") + "</span>" +
+      '<div class="sh-head tq-hd"><b>Modifier la poule</b><button class="iconbtn sm" data-a="plEdit" aria-label="Fermer">' + I.cross + '</button></div><span class="tq-rs-who">' + esc(t.name || "") + " · " + plural(n, "adversaire", "adversaires") + "</span>" +
       '<div class="blk pl-ed">' + (t.pool || []).map(function (x, i) {
         return '<div class="pl-er"><span class="grow"><b>' + esc(trNm(x.name) || "Un " + (x.rank || "joueur")) + (x.rank ? ' <span class="muted">·</span> ' + rkTag(x.rank) : "") + "</b>" + (x.res ? "<small>match joué (" + (x.res === "V" ? "victoire" : "défaite") + ")</small>" : "") + '</span><button class="pl-ic" data-a="trRound" data-k="pool" data-i="' + i + '" aria-label="Modifier">' + svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 2) + '</button><button class="pl-ic pl-del" data-a="plDel" data-i="' + i + '" aria-label="Retirer de la poule">' + svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', 2) + "</button></div>";
       }).join("") + "</div>" +
@@ -6533,7 +6533,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function pdfChooseHtml(I0) {
     var L = I0.choose.poules;
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="trImpChoose"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Laquelle est ta poule ?"><span class="sheet-grab"></span>' +
-      '<div class="sh-head tq-hd"><b>Laquelle est ta poule ?</b></div><span class="tq-rs-who">Le PDF contient ' + plural(L.length, "poule") + " et Montée n'y trouve pas ton nom.</span>" +
+      '<div class="sh-head tq-hd"><b>Laquelle est ta poule ?</b><button class="iconbtn sm" data-a="trImpChoose" aria-label="Fermer">' + I.cross + '</button></div><span class="tq-rs-who">Le PDF contient ' + plural(L.length, "poule") + " et Montée n'y trouve pas ton nom.</span>" +
       '<div class="tq-enc ti-pch">' + L.map(function (q, i) {
         return '<button class="tq-er" data-a="trImpChoose" data-v="' + i + '"><b>' + esc(q.n ? "Poule " + q.n : "Poule " + (i + 1)) + "</b><small>" + esc(q.ppl.map(function (x) { return (x.prenom || "").charAt(0) + ". " + (x.nom || x.name); }).join(", ")) + "</small></button>";
       }).join("") + "</div>" + '<small class="muted ti-pcn">Seuls les joueurs de la poule choisie entrent dans ta poule.</small></div>';
@@ -6742,7 +6742,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (p != null ? tqRow("Tes chances", '<span class="obq-i">' + oddsBall(p / 100, 26) + "</span>") : "") + (g > 0 ? tqRow("Si tu gagnes", "<b>+" + g + " pts</b>") : "");
     var scB = function (cls, lab) { return '<button class="' + cls + '" data-a="trSc" data-t="' + esc(t.id) + '" data-k="pool" data-i="' + i + '">' + PEN_IC + lab + "</button>"; };
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="pmClose"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Ton match de poule"><span class="sheet-grab"></span>' +
-      '<div class="sh-head tq-hd"><b>Contre ' + esc(nm) + '</b><button class="linkbtn tq-hm" data-a="plSched" data-t="' + esc(t.id) + '" data-i="' + i + '" aria-label="Changer le jour, l\'heure ou qui reçoit">' + PEN_IC + "Modifier</button></div>" +
+      '<div class="sh-head tq-hd"><b>Contre ' + esc(nm) + '</b><button class="iconbtn sm tq-hm tq-hmi" data-a="plSched" data-t="' + esc(t.id) + '" data-i="' + i + '" aria-label="Changer le jour, l\'heure ou qui reçoit">' + PEN_IC + "</button>" + '<button class="iconbtn sm" data-a="pmClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       '<span class="tq-rs-who">' + (rk ? '<span class="rk-tag">' + esc(rk) + "</span> · " : "") + esc(t.name || "Ta poule") + "</span>" +
       '<div class="tq-enc">' + rows + "</div>" +
       (plan.length ? '<div class="tq-enc pm-plan"><span class="eyebrow">Ton plan en ' + plural(plan.length, "point", "points") + "</span>" + plan.map(function (z, j) { return '<div class="dx-pl' + (j ? "" : " f") + '"><i>' + (j + 1) + "</i><span><b>" + esc(z.t) + "</b>" + (z.s ? "<small>" + esc(z.s) + "</small>" : "") + "</span></div>"; }).join("") + "</div>" : "") +
@@ -6772,7 +6772,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var RES_V = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
     var RES_D = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="trScClose"></div><div class="sheet big tq-sheet" role="dialog" aria-modal="true" aria-label="Ton résultat"><span class="sheet-grab"></span>' +
-      '<div class="sh-head tq-hd"><b>' + (pool ? "Ton résultat" : "Ton " + esc(trLab(R.i).toLowerCase())) + '</b><button class="linkbtn tq-hm" data-a="trScRound" aria-label="Changer l\'adversaire, le jour ou l\'heure">' + PEN_IC + "Modifier</button></div>" +
+      '<div class="sh-head tq-hd"><b>' + (pool ? "Ton résultat" : "Ton " + esc(trLab(R.i).toLowerCase())) + '</b><button class="iconbtn sm tq-hm tq-hmi" data-a="trScRound" aria-label="Changer l\'adversaire, le jour ou l\'heure">' + PEN_IC + "</button>" + '<button class="iconbtn sm" data-a="trScClose" aria-label="Fermer">' + I.cross + "</button></div>" +
       '<span class="tq-rs-who">Contre ' + esc(who || trWho(r)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") + (r.day ? " · " + esc(dayLab(r.day)) : "") + "</span>" +
       '<div class="field"><div class="seg res" aria-label="Résultat"><button data-a="dset" data-k="result" data-v="V" class="rv' + (d.result === "V" ? " on" : "") + '">' + RES_V + 'Victoire</button><button data-a="dset" data-k="result" data-v="D" class="rd' + (d.result === "D" ? " on" : "") + '">' + RES_D + "Défaite</button></div></div>" +
       (d.result ? '<label class="check tq-wo"><input type="checkbox" data-d="wo"' + (d.wo ? " checked" : "") + "> Par forfait (WO)</label>" : "") + // 4.181.0 (Davy) : la même case que Nouveau match
@@ -30232,7 +30232,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     folPzOpen: function (el) { var f = (S.folPause || {})[el.dataset.id]; if (f && f.hit) openScout(f.hit); },
     folPzBack: function (el) { var id = el.dataset.id, f = (S.folPause || {})[id]; if (!f) return; if (folFull()) return;
       S.follow = S.follow || {}; S.follow[id] = f; delete S.folPause[id]; if (!Object.keys(S.folPause).length) delete S.folPause; save(); syncNative(); toast("Tu suis à nouveau " + nameCase(f.name) + "."); render(); },
-    folOpen: function (el) { var f = (S.follow || {})[el.dataset.id]; if (f && f.hit) openScout(f.hit); },
+    // 4.182.6 (robot de recette) : un joueur suivi ne reste plus muet : fiche déjà lue (l'exemple n'a pas de recherche Ten'Up) ou message hors ligne
+    folOpen: function (el) { var id = el.dataset.id, f = (S.follow || {})[id], sc = (S.scout || {})[id]; if (!f) return;
+      if (!f.hit && sc) { go("joueur/" + id); return; }
+      if (offline() && !sc) { toast("Pas de réseau. Sa fiche s'ouvrira dès que tu seras en ligne."); return; }
+      if (f.hit) openScout(f.hit); },
     folSug: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); folAdd({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }, o.name, o.rank, o.club); },
     folSugOpen: function (el) { var o = (UI.folSugL || [])[+el.dataset.v]; if (!o) return; var pr = o.name.split(" "); openScout({ id: o.id, nom: pr.slice(1).join(" "), prenom: pr[0], rank: o.rank, club: o.club || "" }); },
     recOpen: function (el) { var sc = (S.scout || {})[el.dataset.id]; if (sc && sc.hit) openScout(sc.hit); },

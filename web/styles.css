@@ -7766,6 +7766,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .tq-sheet .seg { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 /* 4.22.0 (Yann) : dans la feuille, le rail et « Annuler » restent neutres dans tous les thèmes (pas la couleur de carte du thème) */
 :root:root:root .tq-sheet .seg { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+:root:root:root .tq-sheet .sh-head .iconbtn { background: color-mix(in srgb, var(--ink) 9%, transparent); } /* 4.182.6 (Yann) : la croix des feuilles de saisie dans son cercle, comme partout (la feuille a la teinte de --card) */
 :root:root:root .tq-sheet .tq-rs-b .btn.soft { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
 .tq-sheet .field:has(> .seg.res) { margin-bottom: 12px; }
 /* 4.22.0 (Yann) : sous-titre collé au titre, de l'air avant Victoire/Défaite ; tableau d'arbitre lisible sur le fond de la feuille (fond doux, sans contour) */
@@ -10329,3 +10330,4 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 
 /* 4.167 : « Essayer » des phrases de Siri (Réglages › Siri et boutons) : petit bouton calé à droite de la ligne, fond doux, sans contour */
 .row > .btn.sb-try { flex: none; width: auto; min-height: 34px; padding: 0 14px; font-size: 14px; border-radius: 17px; background: var(--chip); }
+.sh-head .tq-hmi { margin: 0 8px 0 auto; padding: 0; min-height: 0; color: var(--lk); } /* 4.182.6 (Yann) : « Modifier » devient un crayon rond à côté de la croix : le titre garde au moins la place d'avant */
