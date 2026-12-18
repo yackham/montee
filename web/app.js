@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.180.1",
+    VERSION: "4.181.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3340,8 +3340,9 @@
         return x.tid && m.oid ? String(m.oid) === String(x.tid) : !!(m.opp && !isAnon(m.opp) && nameTokens(m.opp).length >= 2 && samePerson(m.opp, trNm(x.name)));
       }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0];
       if (!m) return;
-      used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date;
-      if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank, TR_KIND) || 0; } catch (e) {} }
+      used[m.id] = 1; x.res = m.result; x.twin = m.id; x.mx = 1; x.auto = 1; if (!x.day) x.day = m.date; if (m.wo) x.wo = 1; else delete x.wo;
+      if (m.result === "V" && m.wo) x.pts = 0; // 4.181.0 : une victoire par forfait ne rapporte aucun point
+      else if (m.result === "V") { try { TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; x.pts = trGain(x.rank || m.oppRank, TR_KIND) || 0; } catch (e) {} }
       // 4.48.0 : ta victoire saisie dans Montée (pas importée de Ten'Up, donc pas encore homologuée) depuis cette version : à envoyer au comité
       if (m.result === "V" && t.resUrl && m.source === "manual" && S.rsFrom && m.date >= S.rsFrom) x.rs = 1;
       ch = true;
@@ -3352,7 +3353,7 @@
     if (poolAutoLink(t)) { try { save(); } catch (e) {} }
     var g = [];
     // 3.47 : le score saisi dans la fiche du match (« Ajouter le score ») sert au départage
-    (t.pool || []).forEach(function (x) { if (x.res) { var mm = poolMyMatch(t, x); g.push({ a: "Toi", b: x.name, ai: "toi", bi: x.id, w: x.res === "V" ? "a" : "b", sc: x.score || (mm && mm.score) || poolScoreFromHim(t, x) || "", me: true, mid: mm ? mm.id : "", date: (mm && mm.date) || x.day || "" }); } });
+    (t.pool || []).forEach(function (x) { if (x.res) { var mm = poolMyMatch(t, x); g.push({ a: "Toi", b: x.name, ai: "toi", bi: x.id, w: x.res === "V" ? "a" : "b", sc: x.wo || (mm && mm.wo) ? "WO" : x.score || (mm && mm.score) || poolScoreFromHim(t, x) || "", me: true, mid: mm ? mm.id : "", date: (mm && mm.date) || x.day || "" }); } });
     (t.poolX || []).forEach(function (x) { g.push(x); });
     return g;
   }
@@ -3582,7 +3583,7 @@
           if (!o) return;
           // 4.26.0 (Yann : deux anonymes dans la poule) : rangé par joueur (id), plus par nom : deux joueurs au même nom restent distincts
           var k = [x.id || x.name, o.id || o.name].sort().join("|") + "|" + row.date; if (found[k]) return;
-          found[k] = { a: nameCase(x.name), b: nameCase(o.name), ai: x.id || "", bi: o.id || "", w: row.result === "V" ? "a" : "b", sc: row.score || "", date: row.date };
+          found[k] = { a: nameCase(x.name), b: nameCase(o.name), ai: x.id || "", bi: o.id || "", w: row.result === "V" ? "a" : "b", sc: row.wo ? "WO" : row.score || "", date: row.date };
         });
       });
       t.poolX = Object.keys(found).map(function (k) { return found[k]; }); save(); try { scheduleTimingNotif(); } catch (e) {} try { syncNative(); } catch (e) {} show();
@@ -3998,7 +3999,9 @@
         ss.forEach(function (x) { var q = x.split(/[-\/]/).map(function (y) { return +y; }), a = side === 0 ? q[0] : q[1], b2 = side === 0 ? q[1] : q[0]; if (a > b2) sd++; else if (b2 > a) sd--; if (Math.max(a, b2) <= 7) gd += a - b2; }); });
       // 3.55 (retour testeur : un joueur à 0-0 classé devant ceux à 0-1) : classement aux points, victoire 2, défaite 1 ; qui n'a pas joué a 0 point
       var d = res.filter(function (x) { return x === "D"; }).length;
-      return { m: m, res: res, v: v, d: d, p: 2 * v + d, sd: sd, gd: gd, scN: scN };
+      // 4.181.0 : une défaite par forfait (WO) vaut 0 point, pas 1
+      var dw = games.filter(function (gm) { return gm.sc === "WO" && ((on(gm, "a", m) && gm.w === "b") || (on(gm, "b", m) && gm.w === "a")); }).length;
+      return { m: m, res: res, v: v, d: d, p: 2 * v + d - dw, sd: sd, gd: gd, scN: scN };
     }).sort(function (a, b) { return (b.p - a.p) || (b.v - a.v) || (b.sd - a.sd) || (b.gd - a.gd); });
     return { mem: mem, games: games, n: n, st: st, key: key };
   }
@@ -6750,9 +6753,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function trScScore(d, who, played) {
     var st = d.sets || [], w = st.filter(function (x) { return x[0] > x[1]; }).length, l = st.length - w;
     // 4.22.0 (Yann) : en modifiant le score d'un match déjà saisi, on peut aussi le remettre en « pas encore joué »
+    d._who = who; // 4.181.0 : l'encart de l'abandon nomme l'adversaire
     if (UI.scoreManual || UI.scoreEdit != null || !(w === 2 || l === 2)) return scoreHtml(d) + (played ? '<button class="linkbtn sbd-nj" data-a="trScDel">Le match n\'a pas encore été joué</button>' : "");
     // 4.22.0 (Yann : « réutilise ») : le tableau d'arbitre de la fiche match (sbHtml), « Modifier » sur la ligne de son titre
     return '<div class="field tq-sbf">' + sbHtml({ opp: who || "Adversaire" }, setsTb(d.score), w === 2).replace("</small>", '</small><button class="linkbtn sbd-ed" data-a="trScRe">Modifier</button>') + "</div>";
+  }
+  // 4.181.0 (Davy, Yann : « des flux justes, propres et limpides ») : ce que compte un forfait, dit là où on le coche
+  function woNoteHtml(res, who, pool) {
+    var nm = who ? esc(String(who).split(" ")[0]) : "Ton adversaire";
+    var t = res === "V" ? "<b>" + nm + " a déclaré forfait</b> : pas de score." + (pool ? "<br><b>Dans ta poule : 2 points</b>, comme une victoire." : "") + "<br><b>Pour ton classement : 0 point</b>, une victoire par forfait ne compte pas (règle FFT)."
+      : "<b>Tu as déclaré forfait</b> : pas de score." + (pool ? "<br><b>Dans ta poule : 0 point</b>, une défaite jouée en vaut 1." : "");
+    return '<div class="tq-enc wo-enc"><span class="wo-t">' + t + '<span class="small">Rien à annoter. Ten\'Up le confirmera à l\'homologation.</span></span></div>';
   }
   function trScSheet(t) {
     // 4.105.0 (Davy, Yann : « un flux s'est perdu en route ») : la même feuille sert au match de poule (Victoire / Défaite puis le score set par set)
@@ -6764,7 +6775,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="sh-head tq-hd"><b>' + (pool ? "Ton résultat" : "Ton " + esc(trLab(R.i).toLowerCase())) + '</b><button class="linkbtn tq-hm" data-a="trScRound" aria-label="Changer l\'adversaire, le jour ou l\'heure">' + PEN_IC + "Modifier</button></div>" +
       '<span class="tq-rs-who">Contre ' + esc(who || trWho(r)) + (rk ? ' <span class="rk-tag">' + esc(rk) + "</span>" : "") + (r.day ? " · " + esc(dayLab(r.day)) : "") + "</span>" +
       '<div class="field"><div class="seg res" aria-label="Résultat"><button data-a="dset" data-k="result" data-v="V" class="rv' + (d.result === "V" ? " on" : "") + '">' + RES_V + 'Victoire</button><button data-a="dset" data-k="result" data-v="D" class="rd' + (d.result === "D" ? " on" : "") + '">' + RES_D + "Défaite</button></div></div>" +
-      (d.result ? trScScore(d, who, !!r.res) : "") +
+      (d.result ? '<label class="check tq-wo"><input type="checkbox" data-d="wo"' + (d.wo ? " checked" : "") + "> Par forfait (WO)</label>" : "") + // 4.181.0 (Davy) : la même case que Nouveau match
+      (d.result ? (d.wo ? woNoteHtml(d.result, who, pool) : trScScore(d, who, !!r.res)) : "") +
       '<div class="tq-rs-b"><button class="btn soft" data-a="trScClose">Annuler</button><button class="btn primary" data-a="trScSave"' + (d.result ? "" : " disabled") + ">Enregistrer</button></div>" +
       "</div>";
   }
@@ -6840,7 +6852,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.47 (doublons) : ce match est déjà dans ton palmarès (saisi à la main, à la montre ou venu de Ten'Up) : on ne le recrée pas
     if (i < 0 && o.name) { var d0 = r.day && dGap(r.day) <= 0 ? r.day : E.iso(today()); var tw = S.matches.filter(function (x) { return !/^tr/.test(x.id) && x.date && Math.abs(E.parseDate(x.date) - E.parseDate(d0)) <= 2 * 864e5 && x.opp && samePerson(x.opp, trNm(o.name)); })[0]; if (tw) { r.mx = 1; r.twin = tw.id; return; } }
     var m = i >= 0 ? S.matches[i] : { id: id, surface: "", indoor: null, racketId: "", string: "", tension: null, tensionCross: null, feel: null, note: "", score: "" };
-    Object.assign(m, { date: r.day && dGap(r.day) <= 0 ? r.day : E.iso(today()), opp: o.name ? trNm(o.name) : "", oppRank: (function () { var d = r.day && dGap(r.day) <= 0 ? r.day : E.iso(today()), k = (o.tid || o.oid) && Math.abs(dGap(d)) <= 3 ? rkOn(o, d) : ""; return T.normRank(k || o.rank) || k || o.rank; })(), result: r.res, wo: false, kind: t.kind === "champ" ? "champ" : "tournoi", comp: t.name || "", source: "tournoi", oid: o.tid || "", oclub: o.club || "" });
+    Object.assign(m, { date: r.day && dGap(r.day) <= 0 ? r.day : E.iso(today()), opp: o.name ? trNm(o.name) : "", oppRank: (function () { var d = r.day && dGap(r.day) <= 0 ? r.day : E.iso(today()), k = (o.tid || o.oid) && Math.abs(dGap(d)) <= 3 ? rkOn(o, d) : ""; return T.normRank(k || o.rank) || k || o.rank; })(), result: r.res, wo: !!r.wo, kind: t.kind === "champ" ? "champ" : "tournoi", comp: t.name || "", source: "tournoi", oid: o.tid || "", oclub: o.club || "" });
+    if (r.wo) { m.score = ""; m.sets = []; m.minutes = null; delete m.hid; } // 4.181.0 (Davy) : un forfait ne s'est pas joué : ni score, ni durée, ni séance de la montre
     if (i < 0) { var tc2 = tourCond(t); if (tc2.surface) m.surface = tc2.surface; if (tc2.indoor != null) m.indoor = tc2.indoor; S.matches.push(m); } // 4.26.5 : conditions de la fiche Ten'Up
     r.mx = 1;
   }
@@ -17249,14 +17262,36 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="sc-cols">' + col("w", win, stb ? "Tu gagnes le super TB" : "Tu gagnes le set") + col("l", lose, stb ? "Tu perds le super TB" : "Tu perds le set") + "</div>" +
       (stb ? '<span class="small">Au-delà de 10-8, ça se gagne avec 2 points d\'écart : règle la dernière ligne avec − et +.</span>' : "");
   }
+  // 4.181.0 (Yann : « comment le mec est supposé écrire le format du score ») : l'abandon se saisit sans texte libre :
+  // les sets finis au choix rapide, puis le set à l'arrêt avec − / +. Qui a abandonné se lit dans le résultat (le vainqueur ne l'a pas fait).
+  function abState(m) {
+    var A = UI.scoreAb; if (A && A.d === m) return A.on ? A : null;
+    if (!/(^|\s)ab\.?\s*$/i.test(String(m.score || "").trim())) return null;
+    var ss = setsOf(m.score), last = ss.length ? ss.pop() : [0, 0]; m.sets = ss; UI.scoreAb = { d: m, on: true, g: last }; return UI.scoreAb;
+  }
+  function abApply(m) {
+    var A = UI.scoreAb && UI.scoreAb.d === m && UI.scoreAb.on ? UI.scoreAb : null, sets = m.sets || [];
+    var w = sets.filter(function (x) { return x[0] > x[1]; }).length, l = sets.length - w, fin = sets.map(function (st) { return st[0] + "-" + st[1]; }).join(" ");
+    m.score = A && w < 2 && l < 2 ? (fin + " " + A.g[0] + "-" + A.g[1] + " ab.").trim() : fin;
+  }
+  function abHtml(m, A, n) {
+    var who = String(m.opp || m._who || "").trim(), nm = who && !isAnon(who) ? esc(nameCase(who).split(" ")[0]) : "Lui", at = esc(String(m.score || "").replace(/\s*ab\.?\s*$/i, ""));
+    var stp = function (lab, i) { return '<span class="ab-c"><span class="small">' + lab + '</span><span class="ab-st"><button data-a="scoreAbG" data-i="' + i + '" data-v="-1" aria-label="Un jeu de moins">−</button><b>' + A.g[i] + '</b><button data-a="scoreAbG" data-i="' + i + '" data-v="1" aria-label="Un jeu de plus">+</button></span></span>'; };
+    var t = m.result === "V" ? "<b>" + (nm === "Lui" ? "Ton adversaire" : nm) + " a abandonné</b> à " + at + ".<br>Ta victoire compte pour ton classement comme une autre (règle FFT)."
+      : m.result === "D" ? "<b>Tu as abandonné</b> à " + at + ".<br>Elle compte comme une défaite jouée."
+      : "Choisis Victoire si c'est ton adversaire qui a abandonné, Défaite si c'est toi.";
+    return '<div class="setpick ab-pk"><div class="ab-h"><b>Set ' + (n + 1) + " · à l'arrêt</b><button class=\"linkbtn\" data-a=\"scoreAbOff\">Retirer</button></div><div class=\"ab-g\">" + stp("Toi", 0) + stp(nm, 1) + "</div></div>" +
+      '<div class="tq-enc wo-enc"><span class="wo-t">' + t + "</span></div>";
+  }
   function scoreHtml(m) {
-    if (UI.scoreManual) return '<div class="field"><label for="m-score">Score</label><input id="m-score" type="text" data-d="score" value="' + esc(m.score) + '" placeholder="6-4 3-6 7-5 ab."><button class="linkbtn" data-a="scoreManual" style="align-self:flex-start;padding:0">Revenir à la saisie rapide</button></div>';
+    if (UI.scoreManual) return '<div class="field"><label for="m-score">Score · autre format</label><input id="m-score" type="text" data-d="score" value="' + esc(m.score) + '" placeholder="4-2 4-1"><span class="small">Set par set, de ton point de vue : tes jeux d\'abord.</span><button class="linkbtn" data-a="scoreManual" style="align-self:flex-start;padding:0">Revenir à la saisie rapide</button></div>';
     // 3.42.1 : score compté à la montre : verrouillé, on le corrige seulement si on le demande
     if ((m._wid || m.watch || m.serve) && m.score && !UI.scoreOpen) return '<div class="field"><span class="lbl">Score <span class="small">· compté à ta montre</span></span><div class="sc-lock"><b>' + (m.sets || setsOf(m.score)).map(function (st) { return '<span class="' + (st[0] > st[1] ? "w" : "l") + '">' + st[0] + "-" + st[1] + "</span>"; }).join(" ") + '</b><button class="linkbtn" data-a="scoreOpen">Corriger</button></div></div>';
-    var sets = m.sets || [], w = 0, l = 0, s = '<div class="field"><span class="lbl">Score <span class="small">· de ton point de vue</span></span><div class="sets">';
+    var AB = abState(m), sets = m.sets || [], w = 0, l = 0, s = '<div class="field"><span class="lbl">Score <span class="small">· de ton point de vue</span></span><div class="sets">';
     for (var i = 0; i < 3; i++) {
       var st = sets[i];
       if (!st && (w === 2 || l === 2 || i > sets.length)) break;
+      if (!st && AB && w < 2 && l < 2) { s += abHtml(m, AB, i); break; } // 4.181.0 : le set à l'arrêt
       var editing = !st || UI.scoreEdit === i;
       if (!editing) {
         s += '<button class="setrow" data-a="scoreEdit" data-v="' + i + '"><span class="small">' + (isSuperTb(st, i) ? "Super tie-break" : "Set " + (i + 1)) + '</span><b class="' + (st[0] > st[1] ? "w" : "l") + '">' + st[0] + "-" + st[1] + '</b><span class="small">modifier</span></button>';
@@ -17270,7 +17305,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (st[0] > st[1]) w++; else l++;
     }
     s += "</div>";
-    s += '<div class="sc-more"><button class="linkbtn" data-a="scoreManual">Abandon ou score spécial</button>' + (sets.length ? '<button class="linkbtn sc-clr" data-a="scoreClear">Effacer</button>' : "") + "</div></div>";
+    var over = w === 2 || l === 2;
+    s += '<div class="sc-more">' + (AB || over ? "" : '<button class="linkbtn" data-a="scoreAb">Arrêté avant la fin (abandon)</button>') + '<button class="linkbtn" data-a="scoreManual">Autre format</button>' + (sets.length ? '<button class="linkbtn sc-clr" data-a="scoreClear">Effacer</button>' : "") + "</div></div>";
     return s;
   }
   function applySets(m, sets) {
@@ -30153,9 +30189,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     dmin: function (el) { var d = UI.draft, isM = d.opp != null; d.minEdited = true; d.minutes = Math.max(15, Math.min(300, (d.minutes || (isM ? estMinutes(d) : 60)) + (+el.dataset.v))); render(); },
     dminReset: function () { UI.draft.minutes = null; render(); },
-    scorePick: function (el) { var d = UI.draft, sets = (d.sets || []).slice(); sets[+el.dataset.i] = el.dataset.v.split("-").map(Number); UI.scoreEdit = null; applySets(d, sets); render(); },
+    scorePick: function (el) { var d = UI.draft, sets = (d.sets || []).slice(); sets[+el.dataset.i] = el.dataset.v.split("-").map(Number); UI.scoreEdit = null; applySets(d, sets); abApply(d); render(); },
+    scoreAb: function () { var d = UI.draft; if (!d) return; UI.scoreAb = { d: d, on: true, g: [0, 0] }; UI.scoreEdit = null; abApply(d); haptic("light"); render(); },
+    scoreAbOff: function () { var d = UI.draft; if (!d) return; UI.scoreAb = { d: d, on: false }; abApply(d); render(); },
+    scoreAbG: function (el) { var d = UI.draft, A = UI.scoreAb; if (!d || !A || A.d !== d) return; var i = +el.dataset.i; A.g[i] = Math.max(0, Math.min(7, A.g[i] + (+el.dataset.v))); abApply(d); haptic("light"); render(); },
     scoreEdit: function (el) { UI.scoreEdit = +el.dataset.v; render(); },
-    scoreClear: function () { if ((UI.draft.sets || []).length && !askOk("Effacer tout le score de ce match ?")) return; UI.draft.sets = []; UI.draft.score = ""; UI.scoreEdit = null; UI.stb = false; render(); },
+    scoreClear: function () { if ((UI.draft.sets || []).length && !askOk("Effacer tout le score de ce match ?")) return; UI.draft.sets = []; UI.draft.score = ""; UI.scoreEdit = null; UI.stb = false; UI.scoreAb = null; render(); },
     scoreOpen: function () { UI.scoreOpen = true; render(); },
     fcAn: function () { UI.fcAn = !UI.fcAn; render(); },
     abOk: function (el) { S.abOk = (S.abOk || []).concat([el.dataset.v]).slice(-20); save(); render(); },
@@ -30163,7 +30202,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     mEdit: function () { UI.mEdit = true; render(); setTimeout(function () { var h = document.querySelector(".screen h2"); if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }, 60); },
     scoreStb: function (el) { UI.stb = el.dataset.v === "1"; render(); },
     stbExt: function (el) { UI.stbExt = Math.max(11, Math.min(40, (UI.stbExt || 11) + (+el.dataset.v))); render(); },
-    scoreManual: function () { UI.scoreManual = !UI.scoreManual; if (!UI.scoreManual) { UI.draft.sets = setsOf(UI.draft.score); } render(); },
+    scoreManual: function () { UI.scoreManual = !UI.scoreManual; UI.scoreAb = null; if (!UI.scoreManual) { UI.draft.sets = setsOf(UI.draft.score); } render(); }, // 4.181.0 : un « ab. » tapé à la main revient en set à l'arrêt
     qaRacket: function (el) { UI.qa.racketId = el.dataset.v; UI.qa.rkOpen = false; render(); },
     qaSurface: function (el) { UI.qa.surface = el.dataset.v; UI.qa.more = false; render(); },
     qaMore: function () { UI.qa.more = true; render(); },
@@ -30531,7 +30570,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trSc: function (el) {
       var id = el.dataset.t || route().split("/")[1], t = tourOf(id), pool = el.dataset.k === "pool", i = +el.dataset.i, r = t && ((pool ? t.pool : t.rounds) || [])[i]; if (!r) return;
       var mx = r.res ? (pool ? poolMyMatch(t, r) : trMx(r)) : null; UI.trSc = { id: id, i: i, k: pool ? "pool" : "" }; UI.scoreEdit = null; UI.scoreManual = false; UI.stb = false; UI.plSched = null; UI.pmS = null;
-      UI.draft = { result: r.res || el.dataset.v || null, score: mx ? mx.score || "" : "", sets: mx && mx.score ? setsOf(mx.score) : [] }; // 4.105.0 : « J'ai gagné / J'ai perdu » ouvrent la feuille déjà sur le bon résultat
+      UI.draft = { result: r.res || el.dataset.v || null, wo: !!(r.res && (r.wo || (mx && mx.wo))), score: mx && !mx.wo ? mx.score || "" : "", sets: mx && mx.score && !mx.wo ? setsOf(mx.score).slice(0, /(^|\s)ab\.?\s*$/i.test(mx.score.trim()) ? -1 : 99) : [] }; UI.scoreAb = null; // 4.105.0 : « J'ai gagné / J'ai perdu » ouvrent la feuille déjà sur le bon résultat
       if (el.dataset.t && route() !== "tournoi/" + id) { go("tournoi/" + id); return; } render();
     },
     trScRe: function () { var d = UI.draft; if (!d) return; d.sets = []; d.score = ""; UI.scoreEdit = null; UI.stb = false; render(); },
@@ -30541,18 +30580,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var t = tourOf(route().split("/")[1]), R = UI.trSc, d = UI.draft, inp = document.getElementById("m-score"); if (!t || !R || !d || !d.result) return;
       if (inp) d.score = inp.value.trim();
       var i = R.i, k = R.k || "", r = (k === "pool" ? t.pool : t.rounds)[i]; if (!r) return;
-      var sc = d.score || "";
-      if (r.res && r.res !== d.result) { A.trUndo({ dataset: { i: String(i), k: k } }, true); r = (k === "pool" ? t.pool : t.rounds)[i]; }
+      var sc = d.wo ? "" : d.score || "";
+      if (r.res && (r.res !== d.result || !!r.wo !== !!d.wo)) { A.trUndo({ dataset: { i: String(i), k: k } }, true); r = (k === "pool" ? t.pool : t.rounds)[i]; }
+      if (d.wo) r.wo = 1; else delete r.wo; // 4.181.0 (Davy) : « Par forfait (WO) », la même case que Nouveau match
       if (!r.res) A.trRes({ dataset: { i: String(i), v: d.result, k: k } }, true);
       var m = S.matches.filter(function (x) { return x.id === "tr" + r.id; })[0]; // le match saisi dans Montée (jamais celui venu de Ten'Up)
-      if (m) { m.score = sc; m.sets = setsOf(sc); }
+      if (m) { m.score = sc; m.sets = setsOf(sc); m.wo = !!d.wo; }
       UI.trSc = null; UI.draft = null; UI.scoreEdit = null; UI.scoreManual = false; save(); render();
     },
     trScDel: function () { var R = UI.trSc; if (!R) return; UI.trSc = null; UI.draft = null; A.trUndo({ dataset: { i: String(R.i), k: R.k || "" } }); },
     trUndo: function (el, quiet) {
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", list = pool ? t.pool : t.rounds, i = +el.dataset.i, r = (list || [])[i]; if (!r || !r.res) return;
-      var was = r.res; r.res = null; r.pts = null; if (pool) { r.noAuto = 1; delete r.rs; } trMatchSync(t, r, pool);
+      var was = r.res; r.res = null; r.pts = null; delete r.wo; if (pool) { r.noAuto = 1; delete r.rs; } trMatchSync(t, r, pool);
       if (pool) { UI.trR = null; }
       else if (was === "D") { if (i === t.rounds.length - 1 && t.cut && t.cut.length) { t.rounds = t.rounds.concat(t.cut); t.cut.forEach(function (x) { if (x.opp) trPlan(t, x.opp.tid, x.opp.name, x.opp.rank, x.day); }); } t.cut = null; t.endedAt = null; }
       else if (i === t.rounds.length - 2 && !t.rounds[i + 1].res && !t.rounds[i + 1].opp && !(t.rounds[i + 1].alt || []).length) t.rounds.pop();
@@ -30563,7 +30603,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var t = tourOf(route().split("/")[1]); if (!t) return;
       var pool = el.dataset.k === "pool", r = (pool ? t.pool : t.rounds)[+el.dataset.i]; if (!r) return;
       var rk = pool ? (r.rankNow || r.rank) : trRk(r); // 4.21.1 : son classement officiel du jour du match
-      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = trGain(rk, TR_KIND) || 0; // les points, mesurés avant que le match n'entre dans le bilan
+      TR_KIND = t.kind === "champ" ? "champ" : "tournoi"; TR_COMP = t.name || ""; if (el.dataset.v === "V" && rk) r.pts = r.wo ? 0 : trGain(rk, TR_KIND) || 0; // les points, mesurés avant que le match n'entre dans le bilan
       r.res = el.dataset.v; trMatchSync(t, r, pool); save(); haptic(r.res === "V" ? "success" : "light");
       var tid = pool ? r.tid : r.opp && r.opp.tid; if (tid) S.plans = (S.plans || []).filter(function (x) { return x.id !== String(tid); });
       var mx = trMatchOf(r);
@@ -31336,7 +31376,28 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!m.oppRank) return toast("Indique le classement de l'adversaire.");
       if (!m.date && m.source !== "tenup-pdf") return toast("Indique la date du match.");
       var clean = Object.assign({}, m); delete clean._for; delete clean._pre; delete clean._tuName; delete clean._tuInfo; delete clean.sets; delete clean._auto; delete clean._wid; delete clean._live; delete clean._plId;
-      if (S.matches.some(function (x) { return x.id === clean.id; })) clean.noted = true; // 3.60.1 : enregistrer un match déjà là = il est annoté
+      var i0 = S.matches.findIndex(function (x) { return x.id === clean.id; });
+      if (i0 >= 0) clean.noted = true; // 3.60.1 : enregistrer un match déjà là = il est annoté
+      // 4.181.0 (Davy, « je suis dans une boucle sans fin ») : un match suivi en direct ou compté à la montre, déjà saisi (dans ta poule, ton tournoi
+      // ou à la main) : même adversaire à un jour près, même résultat. C'est ce match-là : le suivi s'y ajoute, au lieu d'un doublon ou d'un « non » qui
+      // laissait le match en direct en attente pour toujours.
+      if ((m._live || m._wid) && !S.matches.some(function (x) { return x.id === clean.id; }) && clean.opp && !isAnon(clean.opp) && clean.date) {
+        var tw0 = S.matches.filter(function (x) { return x.date && !x.wo && x.result === clean.result && Math.abs(E.parseDate(x.date) - E.parseDate(clean.date)) <= 864e5 && x.opp && samePerson(x.opp, clean.opp); })[0];
+        if (tw0) {
+          ["gl", "wev", "wsrv", "wfmt", "wbase", "wevT", "wt0", "wmax", "wfeel", "whow", "serve", "hr", "kcal", "minutes", "feel", "felt", "note", "racketId", "string", "tension", "tensionCross", "watch", "hid", "hat", "hend", "hw", "surface", "indoor"].forEach(function (k) {
+            var v = clean[k]; if (v == null || v === "" || (Array.isArray(v) && !v.length)) return; if (tw0[k] == null || tw0[k] === "" || (Array.isArray(tw0[k]) && !tw0[k].length)) tw0[k] = v; });
+          if (!tw0.score && clean.score) { tw0.score = clean.score; tw0.sets = setsOf(clean.score); }
+          if (m._wid) S.watchIn = (S.watchIn || []).filter(function (x) { return x.wid !== m._wid; });
+          if (m._live === "md") S.mdLive = null; else if (m._live === "mm") S.mmLive = null;
+          if (m._live && m._plId) S.plans = (S.plans || []).filter(function (x) { return x.id !== m._plId; });
+          if (tw0.wt0) try { watchAnnApply(); } catch (e) {}
+          UI.draft = null; UI.scoreAb = null; save(); haptic("success"); toast("Ce match était déjà dans Montée : ton suivi y est ajouté.", true); go("match/" + tw0.id); return;
+        }
+      }
+      if (i0 < 0 && clean.opp && !isAnon(clean.opp) && clean.date) { // 3.47 : la question du doublon AVANT d'effacer quoi que ce soit (4.181.0 : un « non » ne perd plus le match en direct)
+        var tw = S.matches.filter(function (x) { return x.date && Math.abs(E.parseDate(x.date) - E.parseDate(clean.date)) <= 864e5 && x.opp && samePerson(x.opp, clean.opp); })[0];
+        if (tw && !askOk("Tu as déjà un match contre " + nameCase(tw.opp) + " le " + fdate(tw.date).replace(/\.$/, "") + (tw.wo ? " (forfait)" : tw.score ? " (" + tw.score + ")" : "") + ". L'enregistrer quand même ?")) return;
+      }
       if (m._wid) S.watchIn = (S.watchIn || []).filter(function (x) { return x.wid !== m._wid; });
       if (m._live === "md") S.mdLive = null; else if (m._live === "mm") S.mmLive = null; // le match en direct n'est effacé qu'une fois la fiche enregistrée
       if (m._live && m._plId) S.plans = (S.plans || []).filter(function (x) { return x.id !== m._plId; });
@@ -31344,11 +31405,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.57 (audit parcours P3) : un vrai match saisi pendant l'exemple efface l'exemple (avant : il se mélangeait aux matchs d'Alex)
       var wasDemo = false;
       if (S.demo && i < 0) { wasDemo = demoPurge(); if (/^r[12]$/.test(clean.racketId || "")) { clean.racketId = ""; clean.string = ""; clean.tension = null; } }
-      // 3.47 (retour testeur : doublons) : un nouveau match qui ressemble à un match déjà là (même adversaire, à un jour près)
-      if (i < 0 && clean.opp && !isAnon(clean.opp) && clean.date) {
-        var tw = S.matches.filter(function (x) { return x.date && Math.abs(E.parseDate(x.date) - E.parseDate(clean.date)) <= 864e5 && x.opp && samePerson(x.opp, clean.opp); })[0];
-        if (tw && !askOk("Tu as déjà un match contre " + nameCase(tw.opp) + " le " + fdate(tw.date).replace(/\.$/, "") + (tw.score ? " (" + tw.score + ")" : "") + ". L'enregistrer quand même ?")) return;
-      }
+      // 3.47 (retour testeur : doublons) : la question du doublon est posée plus haut, avant d'effacer le match en direct
       // Adversaire anonyme sur Ten'Up renommé : on garde la version Ten'Up pour reconnaître le match aux synchros
       if (i >= 0 && clean.source === "tenup" && clean.oppTenup == null && isAnon(S.matches[i].opp) && !isAnon(clean.opp)) clean.oppTenup = S.matches[i].opp;
       if (i >= 0 && clean.oppTenup != null && isAnon(clean.opp)) { clean.opp = clean.oppTenup; delete clean.oppTenup; }
@@ -31794,7 +31851,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (el.dataset.kp === "rdv" || el.dataset.kp === "deb") { var kx2 = el.dataset.v.split("|"), kc = tmFind(kx2[0]); if (kc) { var KK = kpGet(kc), cv0 = kpCv(kc, (kc.renc || []).filter(function (y) { return String(y.id) === kx2[1]; })[0] || { id: kx2[1], d: "" }); KK.cv = KK.cv || {}; KK.cv[kx2[1]] = Object.assign({}, KK.cv[kx2[1]] || {}, { rdv: cv0.rdv, deb: cv0.deb }); KK.cv[kx2[1]][el.dataset.kp] = el.value; save(); if (UI.kpTxt) delete UI.kpTxt[el.dataset.v]; render(); } return; }
     if ((el.id === "dza-f" || el.id === "dza-t") && UI.dza) { UI.dza[el.id === "dza-f" ? "from" : "to"] = String(el.value || "").slice(0, 5); render(); return; } // 4.10
     if (el.dataset.f === "profile.rank" && !(S.tenupRank || (S.tenup && S.tenup.lastImport))) { S.profile.rank = el.value; save(); render(); }
-    else if (el.dataset.d === "wo") UI.draft.wo = el.checked;
+    else if (el.dataset.d === "wo") { UI.draft.wo = el.checked; if (el.checked) { UI.scoreAb = null; UI.scoreManual = false; } render(); } // 4.181.0 : coché, le score s'efface
     else if (el.dataset.d === "newString") UI.draft.newString = el.checked;
     else if (el.dataset.d === "opp" && UI.draft) {
       // Adversaire choisi dans les suggestions : on reprend son classement s'il n'est pas encore saisi
