@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.7",
+    VERSION: "4.182.8",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5731,8 +5731,8 @@
       (X.ov ? '<button class="kp-lk" data-a="kpReset" data-v="' + esc(cid) + '">Revenir à la compo d\'Ace</button>' : "") +
       '<div class="kp-st">Qui est dispo ? <small>tu coches, rien n\'est envoyé</small></div>' +
       P.map(function (p) { return '<div class="kp-r"><span class="grow"><b>' + esc(kpNmS(p)) + "</b><small>" + mvs(p) + '</small></span><span class="kp-dz" role="group" aria-label="' + esc(kpNmS(p)) + '">' + chip(p, "1", "Dispo") + chip(p, "q", "?") + chip(p, "0", "Non") + "</span></div>"; }).join("") +
-      (Qn.length ? '<button class="kp-ask" data-a="kpRelance" data-v="' + esc(cid) + '">Relancer ' + esc(Qn.slice(0, 3).map(kpPre).join(", ").replace(/, ([^,]*)$/, " et $1")) + (Qn.length > 3 ? " et les autres" : "") + "</button>" : "") +
-      '<button class="kp-share" data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">Convoquer sur WhatsApp</button>' +
+      '<div class="kp-acts">' + (Qn.length ? '<button class="btn soft kp-cpy" data-a="kpRelance" data-v="' + esc(cid) + '">Relancer ' + esc(Qn.slice(0, 3).map(kpPre).join(", ").replace(/, ([^,]*)$/, " et $1")) + (Qn.length > 3 ? " et les autres" : "") + "</button>" : "") +
+      '<button class="kp-cta" data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">Convoquer sur WhatsApp</button></div>' +
       '<p class="kp-note">Ace propose, tu décides : touche un joueur pour le changer. « Convoquer » prépare le message pour le groupe.</p>';
     return { title: "Rencontre du " + kpDay(r.d), sub: [j ? "Journée " + j : "", (o.home ? "contre " : "chez ") + o.nm, o.home ? "à domicile" : "à l'extérieur", X.f.ns ? plural(X.f.ns, "simple") + (X.f.nd ? ", " + plural(X.f.nd, "double") : "") : ""].filter(Boolean).join(" · "), body: body };
   }

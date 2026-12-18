@@ -7534,7 +7534,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-dz button.on.y { color: var(--gazon); box-shadow: inset 0 0 0 1.5px var(--gazon); }
 .kp-dz button.on.n { color: var(--terre); box-shadow: inset 0 0 0 1.5px var(--terre); }
 .kp-dz button.on.q { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--muted); }
-.kp-share { display: block; width: 100%; margin: 14px 0 0; font: inherit; font-size: 15px; font-weight: 800; color: var(--on-balle, #121212); background: var(--balle); border: 0; border-radius: 99px; padding: 12px 22px; }
 .kp-opt { display: flex; flex-wrap: wrap; gap: 8px; }
 .kp-opt > span, .kp-hr { position: relative; font-size: 15px; font-weight: 700; padding: 7px 12px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); }
 .kp-opt > span.on, .kp-hr.on { box-shadow: inset 0 0 0 1.8px var(--gazon); color: var(--gazon); }
@@ -10128,6 +10127,9 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-cpy { display: flex; font: inherit; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 0; margin: 10px 0 0; padding: 13px; border-radius: 99px; font-size: 15px; font-weight: 800; }
 .kp-cpy svg { width: 18px; height: 18px; }
 .sh-dock .kp-cta, .sh-dock .kp-cpy { margin: 0; }
+/* 4.182.8 : Relancer + Convoquer de la feuille de compo = même paire que le bas de « Convoquer » (même hauteur, 8 px entre). */
+.kp-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.kp-acts .kp-cta, .kp-acts .kp-cpy { margin: 0; }
 .kp-help { margin: -4px 2px 4px; }
 /* 4.177.0 : trois rôles dans une équipe (fiche : encart « Toi dans cette équipe », pastille sous le titre) */
 .kp-r3 .kp-r3l { display: flex; flex-wrap: wrap; gap: 8px; }
