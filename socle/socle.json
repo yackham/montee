@@ -11,7 +11,7 @@
     },
     {
       "chemin": "socle/README.md",
-      "empreinte": "d37917af6a39a034"
+      "empreinte": "dadabf2cadd970d9"
     },
     {
       "chemin": {
@@ -62,6 +62,26 @@
     {
       "chemin": "tests/outils.test.js",
       "empreinte": "d9df20219e4e0ef9"
+    },
+    {
+      "chemin": "scripts/recette/moteur.js",
+      "empreinte": "79edad1dbe5ff620"
+    },
+    {
+      "chemin": "scripts/recette/regles.js",
+      "empreinte": "f63cd571cbd5748d"
+    },
+    {
+      "chemin": "scripts/recette/rapport.js",
+      "empreinte": "32c8c214d86e0f71"
+    },
+    {
+      "chemin": "scripts/recette/recette.js",
+      "empreinte": "4016e295831e7fc7"
+    },
+    {
+      "chemin": "scripts/recette/LISEZMOI.md",
+      "empreinte": "8a6ea2ad7af6730a"
     }
   ]
 }

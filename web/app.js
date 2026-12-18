@@ -16858,7 +16858,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.45.2 (Yann) : deux tuiles en haut d'Activité : ce qui arrive (épreuves, matchs prévus) et tes tournois
     if (!chips.length && act !== "t") s += actStatsHtml() + (SK ? "" : euCardHtml()); // 3.94 : ta saison en euros
     if (!list.length && !dbl.length) {
-      s += '<div class="card empty">' + (all.length ? empIll("court", "surpris") : "") + '<b>' + (all.length ? "Rien ici" : "Pas encore de match") + '</b><span class="small">' + (all.length ? "Aucun match pour ce filtre." : "Récupère ton palmarès Ten'Up ou ajoute un match.") + "</span>" (all.length ? "" : jkY("vide", "m")) +
+      s += '<div class="card empty">' + (all.length ? empIll("court", "surpris") : "") + '<b>' + (all.length ? "Rien ici" : "Pas encore de match") + '</b><span class="small">' + (all.length ? "Aucun match pour ce filtre." : "Récupère ton palmarès Ten'Up ou ajoute un match.") + "</span>" + (all.length ? "" : jkY("vide", "m")) +
         (all.length ? "" : empAdd()) + "</div>"; // 3.57 (audit parcours P5)
     }
     // Doubles mêlés aux simples, par date
