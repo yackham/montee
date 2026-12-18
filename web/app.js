@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.181.0",
+    VERSION: "4.182.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -20231,8 +20231,234 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<div class="card jj-card jd2"><a class="jd2-h" href="#/' + (tr ? "tournoi/" + esc(pl.tour) : "joueur/" + esc(pl.id)) + '"><span class="eyebrow">' + esc(["Jour de match", hTx(tm), host].filter(Boolean).join(" · ")) + '</span><span class="jd2-t"><b>' + esc(pl.name || "Ton adversaire") + "</b>" + (pl.rank ? rkTag(pl.rank) : "") + (pl.p != null ? '<span class="small">' + chBall(pl.p) + (tr ? " · " + esc(tr.name) : "") + "</span>" : "") + "</span></a>" +
         (am ? row(esc("Avec Ace · " + (am.done ? "ton plan est prêt" : plural(am.ids.length, "situation"))), "Ton plan pour ce match", 'data-a="sheet" data-k="am"', '<button class="sj1-go" data-a="sheet" data-k="am" aria-label="Voir ton plan pour ce match">' + eye + "</button>") : "") +
         (wu ? row(esc((wt ? "Vers " + wt : "15 min avant") + " · 8 min") + (isSup() ? "" : ' <span class="ch-plus">Montée+</span>'), "Échauffement guidé", 'data-a="sheet" data-k="warm" data-v="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="warmGo" data-id="' + esc(pl.id) + '" aria-label="' + (ws.installed ? "Lancer l'échauffement sur la montre" : "Lancer l'échauffement") + '">' + play + "</button>") : "") +
+        (SK ? "" : row(esc("Avant d'entrer · 1 min 20"), ttRecoRow(pl), 'data-a="ttOpen" data-id="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="ttOpen" data-id="' + esc(pl.id) + '" aria-label="Dans ta tête avec Ace, avant d\'entrer">' + play + "</button>")) + // 4.182 : « Dans ta tête »
         row(esc((tm ? "À " + hTx(tm) + " · " : "") + "point par point"), "Lancer le match", 'data-a="planGo" data-id="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="planGo" data-id="' + esc(pl.id) + '" aria-label="Lancer le match">' + play + "</button>") + "</div>";
     }).join("");
+  }
+  // =====================================================================
+  // 4.182 (Yann, 18/12/2026, maquettes v1 et v2 « Ace Guerrier » : « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace
+  // Le jour du match, 1 min 20 avec Ace avant d'entrer sur le court. 4 coachs dessinés (Guerrier orange, Patron or, Stratège bleu, Zen violet) :
+  // Ace conseille selon tes chances (planP, le même calcul que la carte) et le classement, tu peux en choisir un autre.
+  // 6 blocs de préparation mentale : respiration, tes contrôlables, la visualisation de ton entrée de match, si ça part mal (ta routine et ton mot, rtOf),
+  // ton chantier de tête (cxMindTop) et ton signal. Voix d'Ace enregistrées dans web/tete/ : rien en ligne.
+  // Yann : « quand tu passes de la respiration au coaching, une mini transition » (la musique remonte en 3 s, un souffle monte, l'anneau devient des ondes) ;
+  // fin = un seul bouton « Lancer le match » (18/12 8 h 56).
+  // =====================================================================
+  var TT_CO = {
+    guerrier: { n: "Ace Guerrier", c: "#FF7A1A", bg: "#160B05", t: "Tu entres fort et tu vas le chercher.", i: "i_guerrier", f: "f_guerrier", m: "fort", end: "Va le chercher.",
+      say: "Écoute-moi. Ce match, il va se jouer serré. Alors on y entre ensemble, maintenant.", fin: "C'est ton match. Va le chercher !" },
+    patron: { n: "Ace Patron", c: "#F5B81C", bg: "#141006", t: "Joue pour gagner, pas pour ne pas perdre.", i: "i_gagner", f: "f_gagner", m: "fort", end: "Ferme-le.",
+      say: "Écoute-moi. Sur le papier, c'est toi. Lui va tout tenter. Toi, tu joues pour gagner, pas pour ne pas perdre.", fin: "Tu prends l'initiative dès le premier point. Ferme-le !" },
+    stratege: { n: "Ace Stratège", c: "#4C8DFF", bg: "#070D1C", t: "La pression est sur lui : reste dans tes points.", i: "i_points", f: "f_points", m: "fort", end: "Une balle de plus.",
+      say: "Écoute-moi. Il est mieux classé : la pression, c'est lui qui l'a. Toi, tu n'as qu'un boulot : rester dans tes points.", fin: "Une balle de plus que lui. Fais-le douter. Va le chercher !" },
+    zen: { n: "Ace Zen", c: "#A98BFF", bg: "#0F0B1C", t: "Le cœur tape ? On en fait de l'énergie.", i: "i_trac", f: "f_trac", m: "calme", end: "Simple et long.",
+      say: "Écoute-moi. Le cœur tape ? C'est normal : ton corps se prépare. Ce n'est pas de la peur, c'est de l'énergie.", fin: "Tu es prêt. Le premier point, tu le joues simple et long. Allez." }
+  };
+  var TT_ORD = ["guerrier", "patron", "stratege", "zen"];
+  // ton chantier de tête (même clé que cxMindTop) : ce que dit Ace, et la phrase courte à garder
+  var TT_CX = {
+    intent: ["Ton chantier, aujourd'hui : les points clés. Sur un point clé, tu gardes ton intention de 15-0. Plus de marge, pas moins de vitesse.", "Comme à\u00a015\u20110."],
+    concentr: ["Ton chantier, aujourd'hui : les séries. Deux points perdus, c'est ton signal. Ta routine, en entier. Pas à moitié.", "Ta routine, en entier."],
+    devant: ["Ton chantier, aujourd'hui : confirmer. Tu prends son service ? Le jeu d'après, tu le joues comme une balle de break.", "Comme une balle de break."],
+    perdre: ["Ton chantier, aujourd'hui : jouer libéré. Mené, tu lâches le bras. À égalité, tu gardes ce bras-là.", "Lâche le bras."],
+    gagner: ["Ton chantier, aujourd'hui : finir. Devant, tu gardes la tactique qui t'a mis devant. Jusqu'au dernier point.", "Jusqu'au dernier point."],
+    fav: ["Ton chantier, aujourd'hui : jouer pour gagner. Tu avances sur la balle courte dès le premier jeu. C'est à lui de s'adapter.", "Joue pour gagner."],
+    none: ["Aujourd'hui, une seule chose : une balle de plus que lui. Toujours.", "Une balle de plus."]
+  };
+  var TT_BL = ["Respire", "Tes contrôlables", "Vois-le", "Si ça part mal", "Ton chantier", "Ton signal"];
+  var TT = null;
+  // Ace conseille : favori (≥ 60 %) = Patron ; moins de 40 % contre mieux classé = Stratège ; sinon Guerrier. Zen (le trac) se choisit.
+  function ttReco(pl) {
+    var p = pl ? planP(pl) : null, up = false;
+    try { var oi = pl && pl.rank ? E.idx(pl.rank) : null; up = oi != null && oi > curIdx(); } catch (e) {}
+    if (p == null) return { k: "guerrier", why: "Ace te conseille le guerrier pour entrer dans ton match." };
+    if (p >= 60) return { k: "patron", why: "Tu es favori : " + p + " % de chances." };
+    if (p < 40 && up) return { k: "stratege", why: "Il est mieux classé : " + p + " % de chances." };
+    return { k: "guerrier", why: p + " % de chances : ça va se jouer serré." };
+  }
+  // les 4 tenues d'Ace, posées sur la Balle (Guerrier = la tenue commando déjà validée)
+  function ttDress(w, k) {
+    var s = w.querySelector("svg"), N = "http://www.w3.org/2000/svg"; if (!s) return w;
+    var add = function (sel, h) { var g = document.createElementNS(N, "g"); g.setAttribute("class", "tt-dr"); g.innerHTML = h; s.querySelector(sel).appendChild(g); };
+    if (k === "guerrier" && Balle.commando) Balle.commando(w);
+    if (k === "patron") { // lunettes de soleil à monture dorée, reflet
+      add(".face", '<path d="M54 98 Q78 92 96 98 Q98 116 86 121 Q66 124 58 114 Z M104 98 Q122 92 146 98 Q142 114 134 121 Q114 124 104 116 Z" fill="#141810" stroke="#E2A812" stroke-width="4" stroke-linejoin="round"/><path d="M96 100 Q100 96 104 100" stroke="#E2A812" stroke-width="4" fill="none"/><path d="M54 98 L30 92 M146 98 L170 92" stroke="#E2A812" stroke-width="4" stroke-linecap="round"/><path d="M64 104 L74 100 M112 104 L122 100" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".75"/>');
+      s.querySelector(".eo").style.visibility = "hidden";
+    }
+    if (k === "stratege") { // casquette bleue, visière
+      add(".body", '<path d="M26 92 Q24 30 100 28 Q176 30 174 92 Q100 70 26 92 Z" fill="#2F6BE0"/><path d="M100 28 Q96 60 100 76 M58 40 Q70 60 74 80 M142 40 Q130 60 126 80" stroke="#1E4FB5" stroke-width="2.5" fill="none" opacity=".8"/><circle cx="100" cy="29" r="6" fill="#1E4FB5"/><path d="M28 90 Q100 66 172 90 Q176 102 164 104 Q100 84 36 104 Q24 102 28 90 Z" fill="#1E4FB5"/>');
+    }
+    if (k === "zen") { // auréole violette, petite feuille
+      add(".body", '<ellipse cx="100" cy="18" rx="44" ry="10" fill="none" stroke="#C7B3FF" stroke-width="5" opacity=".9"/><path d="M150 52 Q166 34 184 40 Q176 60 154 60 Z" fill="#8FD18B"/><path d="M152 58 Q166 48 178 44" stroke="#5FA35B" stroke-width="2" fill="none"/>');
+    }
+    return w;
+  }
+  function ttAce(k, size) { var w = Balle.make(size); ttDress(w, k); w._k = k; w.pose(ttBase(k, {})); return w; }
+  function ttBase(k, o) {
+    var b = k === "patron" ? { smile: 34, cheek: .3 } : k === "stratege" ? { smile: 18, brow: 1, browA: 1 } : k === "zen" ? { smile: 28, open: .08, cheek: .5 } : { smile: 16 };
+    return Object.assign({}, b, o);
+  }
+  // le match du jour et ce qu'on en tire (un seul calcul : planP, rtOf, cxMindTop, cxEntryOf)
+  function ttData(pl, k) {
+    var R = null, c = null, one = "1re balle au corps sur tes 2 premiers jeux de service";
+    try { R = rtOf(); } catch (e) {} try { c = cxMindTop({ cur: curIdx() }); } catch (e) {} try { one = cxEntryOf({}).one; } catch (e) {}
+    var w = R && RT_M.indexOf(R.m) >= 0 ? R.m : null, cx = c && TT_CX[c.k] ? c.k : "none";
+    return { pl: pl, k: k, co: TT_CO[k], R: R, w: w, c: c, cx: cx, one: one, who: "Contre " + (pl.name ? nameCase(pl.name) : "ton adversaire") + (coHour(pl.time) ? " · " + coHour(pl.time) : "") };
+  }
+  function ttRecoRow(pl) { var r = ttReco(pl); return TT_CO[r.k].n; }
+  // l'écran de choix : la reco d'Ace en grand, les 3 autres coachs dessous
+  function ttOpen(id) {
+    var pl = planOf(id); if (!pl) return; ttClose();
+    var r = ttReco(pl), d = document.createElement("div"); d.id = "dtt"; d.className = "dtt-pick"; d.style.setProperty("--da", TT_CO[r.k].c); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Dans ta tête avec Ace");
+    var ks = [r.k].concat(TT_ORD.filter(function (x) { return x !== r.k; }));
+    d.innerHTML = '<div class="dtt-glow"></div><button class="dtt-x" data-tt="x" aria-label="Fermer">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.4) + "</button>" +
+      '<div class="dtt-pk"><span class="dtt-eb">Avant d\'entrer · 1 min 20</span><b class="dtt-h">Dans ta tête</b><span class="dtt-sub">' + esc(ttData(pl, r.k).who) + " · avec tes écouteurs, c'est mieux</span>" +
+      ks.map(function (k, i) { var co = TT_CO[k];
+        return (i === 1 ? '<span class="dtt-or">Ou choisis ton coach</span>' : "") + '<button class="dtt-co' + (i ? "" : " dtt-co1") + '" data-tt="go" data-k="' + k + '" style="--da:' + co.c + '"><span class="dtt-coA" data-k="' + k + '"></span><span class="dtt-coT">' +
+          (i ? "" : '<span class="dtt-rec">Ace te conseille</span>') + "<b>" + esc(co.n) + "</b><span>" + esc(i ? co.t : r.why + " " + co.t) + '</span></span><span class="dtt-play" aria-hidden="true">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + "</span></button>";
+      }).join("") + "</div>";
+    document.body.appendChild(d);
+    [].forEach.call(d.querySelectorAll(".dtt-coA"), function (el, i) { var w = ttAce(el.dataset.k, i ? 58 : 84); el.appendChild(w); if (Balle.live) Balle.live(w, ttBase(el.dataset.k, {})); });
+    d.addEventListener("click", ttClick);
+    TT = { el: d, id: pl.id, on: false };
+    haptic("light");
+  }
+  function ttClick(ev) {
+    var b = ev.target.closest && ev.target.closest("[data-tt]"); if (!b || !TT) return; ev.preventDefault();
+    var a = b.dataset.tt;
+    if (a === "x") { ttClose(); return; }
+    if (a === "go") { haptic("medium"); ttStart(b.dataset.k); return; }
+    if (a === "match") { var id = TT.id; haptic("success"); ttClose(true); UI.sheet = null; A.planGo({ dataset: { id: id } }); }
+  }
+  function ttClose(keepWake) {
+    if (!TT) return; var T = TT; TT = null; T.on = false;
+    try { (T.src || []).forEach(function (s) { try { s.stop(); } catch (e) {} }); } catch (e) {}
+    try { if (T.ctx && T.ctx.close) T.ctx.close(); } catch (e) {}
+    if (T.el && T.el.parentNode) T.el.parentNode.removeChild(T.el);
+    if (!keepWake && T.ctx) mmWake(false);
+  }
+  function ttLoad(ctx, names) {
+    return Promise.all(names.map(function (n) {
+      return fetch("tete/" + n + ".mp3").then(function (r) { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+        .then(function (b) { return new Promise(function (ok, ko) { var p = ctx.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); }); })
+        .then(function (buf) { return [n, buf]; });
+    })).then(function (L) { var o = {}; L.forEach(function (x) { o[x[0]] = x[1]; }); return o; });
+  }
+  // la minute d'Ace, à la seconde près : voix, musique (montées et descentes), respiration, repères des mots
+  function ttPlan(D, B) {
+    var V = [], K = [], M = [[0, 0], [1.6, .16]], g = .7, d = function (n) { return B[n].duration; };
+    var say = function (n, at) { V.push({ n: n, t: at }); return at + d(n); };
+    K.push({ b: -1, t: 0 });
+    var e = say(D.co.i, 1.2), t0 = e + 1, tt = t0, BR = [];
+    K.push({ b: 0, t: t0 }); M.push([e, .16], [t0 + 1, .05]);
+    [[4, 2, 6], [4, 2, 5]].forEach(function (c, i) { // 1er cycle guidé, 2e en silence ; on souffle plus long qu'on inspire
+      BR.push({ ph: 0, t: tt, d: c[0] }); BR.push({ ph: 1, t: tt + c[0], d: c[1] }); BR.push({ ph: 2, t: tt + c[0] + c[1], d: c[2] });
+      if (!i) { say("r_in", tt + .1); say("r_hold", tt + c[0] + .05); say("r_out", tt + c[0] + c[1] + .05); }
+      tt += c[0] + c[1] + c[2];
+    });
+    var tr = tt; M.push([tr, .05], [tr + 3, .32]);
+    var t = tr + 3.2; K.push({ b: 1, t: t }); e = say("s_ctrl", t); var chips = [t + 4.45, t + 5.25, t + 6.13];
+    t = e + g; K.push({ b: 2, t: t }); var big2 = t + 3; e = say("s_vis", t); M.push([e, .32], [e + 1.2, .14]); var dim = [t + .3, e + 4];
+    e = say("s_vis2", e + 4); M.push([e, .14], [e + 1.2, .32]);
+    t = e + g; K.push({ b: 3, t: t }); var wt;
+    if (D.w) { e = say("s_mal", t); wt = e + .3; e = say("m_" + D.w.toLowerCase(), wt); } else { e = say("s_mal0", t); wt = t + 4.8; }
+    t = e + g; K.push({ b: 4, t: t }); var big4 = t + (D.cx === "none" ? 1.2 : 2.6); e = say("c_" + D.cx, t);
+    t = e + g; K.push({ b: 5, t: t }); var fist = [t + .33, t + .95]; e = say("s_signal", t);
+    t = e + g; K.push({ b: 6, t: t }); M.push([t - .3, .32], [t + .6, .5]); e = say(D.co.f, t);
+    var end = e + .7; K.push({ b: 7, t: end }); M.push([end + 1.5, .45], [end + 8, 0]);
+    return { V: V, K: K, M: M, BR: BR, tr: tr, chips: chips, big2: big2, dim: dim, wt: wt, big4: big4, fist: fist, end: end, stop: end + 8.5 };
+  }
+  // la transition (Yann : « pas de pop ») : un souffle filtré qui monte pendant que la musique revient
+  function ttRiser(ctx, out, at) {
+    try {
+      var n = Math.floor(ctx.sampleRate * 3.2), buf = ctx.createBuffer(1, n, ctx.sampleRate), x = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = buf; f.type = "bandpass"; f.Q.value = 1.2;
+      f.frequency.setValueAtTime(300, at); f.frequency.exponentialRampToValueAtTime(3200, at + 2.9);
+      gn.gain.setValueAtTime(0, at); gn.gain.linearRampToValueAtTime(.05, at + 2.6); gn.gain.linearRampToValueAtTime(0, at + 3.15);
+      s.connect(f); f.connect(gn); gn.connect(out); s.start(at); s.stop(at + 3.2); return s;
+    } catch (e) { return null; }
+  }
+  function ttStart(k) {
+    if (!TT) return; var pl = planOf(TT.id); if (!pl) { ttClose(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) { toast("Le son ne démarre pas sur ce téléphone."); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} // l'interrupteur silencieux de l'iPhone ne coupe pas Ace
+    var ctx = new C(); try { ctx.resume(); } catch (e) {}
+    var D = ttData(pl, k), d = TT.el; TT.ctx = ctx; TT.D = D; TT.src = []; TT.b = -2; TT.hx = {};
+    d.className = "dtt-play"; d.style.setProperty("--da", D.co.c); d.style.setProperty("--dbg", D.co.bg);
+    d.innerHTML = '<div class="dtt-glow"></div><div class="dtt-court" aria-hidden="true"><div></div></div><div class="dtt-dim"></div>' +
+      '<button class="dtt-x" data-tt="x" aria-label="Fermer">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.4) + "</button>" +
+      '<div class="dtt-segs" aria-hidden="true">' + TT_BL.map(function () { return "<i><b></b></i>"; }).join("") + '</div><div class="dtt-who">' + esc(D.who) + "</div>" +
+      '<div class="dtt-ring" aria-hidden="true"><div class="dtt-wv"></div><div class="dtt-wv"></div><div class="dtt-br"></div><div class="dtt-ace"></div></div><div class="dtt-blk" aria-live="polite"></div><div class="dtt-end"></div>';
+    var w = ttAce(k, 132); d.querySelector(".dtt-ace").appendChild(w); TT.w = w;
+    ttBlock(-1);
+    mmWake(true);
+    var need = [D.co.i, D.co.f, "r_in", "r_hold", "r_out", "s_ctrl", "s_vis", "s_vis2", D.w ? "s_mal" : "s_mal0", "c_" + D.cx, "s_signal", D.co.m].concat(D.w ? ["m_" + D.w.toLowerCase()] : []);
+    ttLoad(ctx, need).then(function (B) { if (!TT || TT.ctx !== ctx) return; ttRun(B); }).catch(function () { if (TT && TT.ctx === ctx) { ttClose(); toast("Le son d'Ace n'a pas pu se charger."); } });
+  }
+  function ttRun(B) {
+    var T = TT, ctx = T.ctx, D = T.D, P = ttPlan(D, B), T0 = ctx.currentTime + .2, mk = D.co.m === "calme" ? 1.7 : 1;
+    T.P = P; T.T0 = T0; T.on = true;
+    var vb = ctx.createGain(), av = ctx.createAnalyser(); av.fftSize = 512; vb.connect(ctx.destination); vb.connect(av);
+    P.V.forEach(function (x) { var s = ctx.createBufferSource(); s.buffer = B[x.n]; s.connect(vb); s.start(T0 + x.t); T.src.push(s); });
+    var mg = ctx.createGain(), am = ctx.createAnalyser(); am.fftSize = 512; mg.connect(ctx.destination); mg.connect(am);
+    mg.gain.setValueAtTime(0, T0); P.M.forEach(function (p) { mg.gain.linearRampToValueAtTime(p[1] * mk, T0 + p[0]); });
+    var ms = ctx.createBufferSource(); ms.buffer = B[D.co.m]; ms.loop = true; ms.connect(mg); ms.start(T0); ms.stop(T0 + P.stop); T.src.push(ms);
+    var rs = ttRiser(ctx, ctx.destination, T0 + P.tr); if (rs) T.src.push(rs);
+    T.av = av; T.am = am; T.buf = new Uint8Array(512);
+    requestAnimationFrame(ttTick);
+  }
+  function ttLvl(an, buf) { an.getByteTimeDomainData(buf); var s = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; s += v * v; } return Math.sqrt(s / buf.length); }
+  var ttCl = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; }, ttEo = function (u) { return 1 - Math.pow(1 - u, 3); };
+  // le contenu d'un bloc : ce que dit Ace, le mot à garder, d'où ça vient
+  function ttBlock(b) {
+    var T = TT, D = T.D, el = T.el.querySelector(".dtt-blk"), R = D.R, h = "", bk = function (t) { return '<span class="dtt-bk">' + t + "</span>"; }, why = function (x, src) { return '<div class="dtt-why">' + x + (src ? '<span class="dtt-src">' + esc(src) + "</span>" : "") + "</div>"; };
+    if (b === -1) h = bk(esc(D.co.n)) + '<div class="dtt-say">' + esc(D.co.say) + "</div>";
+    if (b === 0) h = bk("1 · Respire") + '<div class="dtt-say">Inspire 4 secondes. Bloque. Souffle, long.</div><div class="dtt-big" data-br>Inspire.</div>' + why("<b>Souffle plus long que tu inspires</b> : le cœur redescend, la tête revient.");
+    if (b === 1) h = bk("2 · Tes contrôlables") + '<div class="dtt-say">Le score, son jeu : ça, tu ne le contrôles pas. Trois choses, si :</div><div class="dtt-chips"><span>Tes jambes</span><span>Ton intention</span><span>Ta routine</span></div>';
+    if (b === 2) h = bk("3 · Vois-le") + '<div class="dtt-say">Ferme les yeux. Ton premier jeu de service. Tu vois ta cible, tu sers, et tu attaques la suivante.</div><div class="dtt-big dtt-cue">Au corps.</div>' + why("<b>Ton entrée de match</b> : " + esc(D.one) + ".", "Ton plan pour ce match");
+    if (b === 3) h = bk("4 · Si ça part mal") + '<div class="dtt-say">Deux points perdus d\'affilée ? Dos au filet, une longue expiration' + (D.w ? ", et ton mot :" : ", et la balle jusqu'aux cordes.") + '</div><div class="dtt-big dtt-cue">' + esc(D.w ? D.w + "." : "Jusqu'aux cordes.") + "</div>" +
+      (R ? why("<b>Ta routine</b> : " + rtLine(R) + ".", "Toi et Ace › Ta routine") : "");
+    if (b === 4) h = bk("5 · Ton chantier") + '<div class="dtt-say">' + esc(cap1(TT_CX[D.cx][0].replace(/^Ton chantier, aujourd'hui : /, ""))) + '</div><div class="dtt-big dtt-cue">' + esc(TT_CX[D.cx][1]) + "</div>" +
+      (D.c ? why("<b>" + esc(D.c.h) + "</b> : " + esc(D.c.d), "Tes matchs comptés à la montre · 12 mois") : "");
+    if (b === 5) h = bk("6 · Ton signal") + '<div class="dtt-say">Serre le poing. Fort. C\'est ton signal : sur le court, quand ça chauffe, tu le refais, et tout revient.</div><div class="dtt-big">Serre le poing.</div>';
+    if (b === 6) h = bk(esc(D.co.n)) + '<div class="dtt-say">' + esc(D.co.fin) + '</div><div class="dtt-big">' + esc(D.co.end) + "</div>";
+    if (b === 7) {
+      h = bk("Prêt") + '<div class="dtt-say">Ta phrase pour ce match</div><div class="dtt-big">' + (D.w ? esc(D.w) + ".<br>" : "") + esc(TT_CX[D.cx][1]) + "</div>";
+      T.el.querySelector(".dtt-end").innerHTML = '<button class="dtt-go" data-tt="match">' + svg('<path d="M8 5v14l11-7z"/>', 2.4) + "Lancer le match</button>";
+      T.el.classList.add("dtt-fin");
+    }
+    el.innerHTML = h; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  }
+  function ttTick() {
+    var T = TT; if (!T || !T.on) return;
+    var P = T.P, t = T.ctx.currentTime - T.T0, d = T.el, red = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var b = -1; P.K.forEach(function (k) { if (t >= k.t) b = k.b; });
+    if (b !== T.b) { T.b = b; ttBlock(b); }
+    // barre des 6 blocs
+    var seg = d.querySelectorAll(".dtt-segs b");
+    for (var i = 0; i < 6; i++) { var a = P.K.filter(function (k) { return k.b === i; })[0], z = P.K.filter(function (k) { return k.b === i + 1; })[0]; seg[i].style.width = (a && z ? ttCl((t - a.t) / (z.t - a.t)) * 100 : 0) + "%"; }
+    var vl = ttCl(ttLvl(T.av, T.buf) * 5), ml = ttCl(ttLvl(T.am, T.buf) * 4);
+    // respiration : le disque gonfle et dégonfle ; la transition : il s'efface, les ondes arrivent
+    var br = d.querySelector(".dtt-br"), wv = d.querySelectorAll(".dtt-wv"), sc = .78, ph = null;
+    P.BR.forEach(function (x) { if (t >= x.t && t < x.t + x.d) { ph = x; } });
+    if (ph) { var u = ttEo(ttCl((t - ph.t) / ph.d)); sc = ph.ph === 0 ? .7 + .3 * u : ph.ph === 1 ? 1 : 1 - .3 * u; var bw = d.querySelector("[data-br]"); if (bw) bw.textContent = ["Inspire.", "Bloque.", "Souffle."][ph.ph]; }
+    var m = ttCl((t - P.tr) / 3); // 0 → 1 pendant la transition
+    br.style.transform = "scale(" + (sc * (1 + .25 * m)) + ")"; br.style.opacity = String(t < P.K[1].t ? .55 + .45 * ttCl(t / 1.5) : 1 - m);
+    [].forEach.call(wv, function (x, j) { var s = 1.25 + j * .55 + (red ? 0 : ml * (.35 + .2 * j)) + (1 - m) * .3; x.style.transform = "scale(" + s + ")"; x.style.opacity = String(m * (j ? .2 : .38) + (red ? 0 : ml * .25 * m)); });
+    // les repères : mots-clés qui tombent pile sur la voix, les yeux fermés, le poing
+    [].forEach.call(d.querySelectorAll(".dtt-chips span"), function (x, j) { x.classList.toggle("on", t >= P.chips[j]); });
+    var cue = d.querySelector(".dtt-cue"); if (cue) cue.classList.toggle("on", t >= (b === 2 ? P.big2 : b === 3 ? P.wt : P.big4));
+    var dm = t >= P.dim[0] && t < P.dim[1]; d.querySelector(".dtt-dim").style.opacity = dm ? "1" : "0";
+    P.fist.forEach(function (ft, j) { if (t >= ft && !T.hx[j]) { T.hx[j] = 1; haptic(j ? "medium" : "light"); } });
+    if (b === 7 && !T.hx.e) { T.hx.e = 1; haptic("success"); }
+    // Ace parle avec sa voix, bouge avec la musique ; yeux fermés quand tu visualises
+    var k = T.D.k, o = ttBase(k, {});
+    o.smile = (o.smile || 22) + 10 * vl; o.y = -4 * vl - (red ? 0 : 3 * ml); o.sy = 1 + .03 * vl; o.sx = 1 - .02 * vl;
+    if (k === "zen") o.open = b <= 0 || dm ? .08 : .9; else if (dm) o.open = .08;
+    if (!red && k === "guerrier" && b >= 6) o.fx = (Math.random() - .5) * 4 * ml;
+    T.w.pose(o);
+    if (t < P.stop) requestAnimationFrame(ttTick); else { T.on = false; try { T.ctx.close(); } catch (e) {} T.ctx = null; mmWake(false); }
   }
   // =====================================================================
   // 3.59 (Yann, maquettes validées le 20/11) : la séance du jour
@@ -21161,6 +21387,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     var mine = ((me.f || []).length ? amLi("+", "Tes forces : " + esc(lab(me.f)), "") : "") + ((me.w || []).length ? amLi("−", "Ce que tu travailles : " + esc(lab(me.w)), "") : "");
     b += A.known ? cqEnc("Ce que je sais de toi", "", mine || '<p class="cq-p">Je ne connais pas encore ton jeu. <a class="sj1-lnk" style="margin:0" href="#/jeu/me">Décris-le en 30 s ›</a></p>') : "";
+    var tpl = SK || dGap(A.day) !== 0 ? null : plans().filter(function (x) { return dGap(x.day) === 0 && x.name && nameKey(x.name) === A.k; })[0]; // 4.182 : le jour J, « Dans ta tête » juste avant d'y aller
+    if (tpl) b += cqEnc("Avant d'entrer", "1 min 20", '<a class="am-li" role="button" tabindex="0" data-a="ttOpen" data-id="' + esc(tpl.id) + '"><span class="am-n">' + svg('<path d="M8 5v14l11-7z"/>', 2.4) + "</span><span><b>Dans ta tête avec " + esc(ttRecoRow(tpl)) + "</b><small>Respiration, ton mot, ton chantier, puis tu entres sur le court.</small></span></a>");
     b += '<button class="kp-cta" data-a="amGo" data-v="1">C\'est parti · situation 1 sur ' + A.ids.length + "</button>";
     return { title: "Ton avant-match", sub: "Contre " + him + " · " + amDayLab(A) + (dGap(A.day) > 1 ? " " + fdate(A.day) : ""), body: b };
   }
@@ -26483,7 +26711,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var d = E.parseDate(r.d); if (!d) return null; var at = new Date(d.getTime()), hm = /^(\d{1,2})[:h](\d{2})?/.exec(r.time || "");
       if (hm) at.setHours(Math.max(0, +hm[1] - 2), +(hm[2] || 0), 0, 0); else at.setHours(8, 30, 0, 0);
       if (at <= now) return null;
-      return { id: 2100 + i, title: "Aujourd'hui" + (coHour(r.time) ? " à " + coHour(r.time) : "") + " contre " + (r.name || "un " + r.rank), body: "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face.", schedule: { at: at }, extra: { url: "montee://open/ace/next" } };
+      return { id: 2100 + i, title: "Aujourd'hui" + (coHour(r.time) ? " à " + coHour(r.time) : "") + " contre " + (r.name || "un " + r.rank), body: "Ton match est prêt : tes chances, ce qu'il rapporte et votre face-à-face. Avant d'entrer : 1 min dans ta tête avec Ace.", schedule: { at: at }, extra: { url: "montee://open/ace/next" } };
     }).filter(Boolean);
     if (ch) save();
     var key = JSON.stringify(list.map(function (n) { return [n.id, n.title, n.schedule.at.getTime()]; }));
@@ -28716,7 +28944,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.177.0", // 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.182.0", // 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -28735,6 +28963,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.182 (Yann, 18/12/2026, « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace en 4 coachs
+      { hero: true, title: "Montée 4.182", head: "Dans ta tête, avant d'entrer", bub: "Mets tes écouteurs\u00a0!", text: "Le jour de ton match, sur la carte de l'accueil : 1 min 20 avec Ace dans les oreilles. On respire, tu revois ton entrée de match, ton mot, ton chantier, et tu entres sur le court." },
+      { tag: "Nouveau", tone: "rose", title: "4 coachs, Ace te conseille", text: "Ace Guerrier pour un match serré, Ace Patron quand tu es favori, Ace Stratège contre mieux classé, Ace Zen quand le trac monte. Ace choisit selon tes chances, tu peux en prendre un autre." },
       // 4.177 (Yann, 16/12/2026, maquettes et planche des couleurs validées) : 3 rôles par équipe, compo suivante, couleurs par thème
       { hero: true, title: "Montée 4.177", head: "Tes équipes, à ta façon", bub: "Tu joues, tu gères ou tu suis\u00a0?", text: "Pour chaque équipe, dis si tu y joues, si tu la gères, ou si tu la suis seulement : Montée ne te montre que ce qui te sert." },
       { tag: "Nouveau", tone: "vert", title: "J'y joue, je la gère, je la suis", text: "Tu la gères : dispos, compo et convocation, et la compo de la rencontre suivante s'ouvre dès que la première est valide. Tu la suis : ses résultats et ses rencontres dans ton agenda. Chaque type a sa couleur, accordée à ton thème." },
@@ -29637,6 +29868,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="card"><b>Pas lié à la FFT</b><span style="font-size:15px;line-height:1.5">Montée est une application indépendante. Elle n\'est ni éditée ni approuvée par la Fédération Française de Tennis. Ten\'Up est un service de la FFT. Le calcul est indicatif : seul le classement officiel fait foi.</span></div>' +
       (PLUS ? '<div class="card"><b>' + (isSup() ? "Merci d\'être sur Montée+" : "Gratuite et sans pub") + '</b><span style="font-size:15px;line-height:1.5">' + (isSup() ? "Ton abonnement fait tourner Montée. Parle-en aussi à ton club, c\'est la meilleure pub." : (IOS ? "Le classement reste gratuit. Montée+ ajoute Ace sur l\'Apple Watch, ton profil de compétiteur, le bon moment pour jouer tes indivs et des habillages." : "Le classement reste gratuit. Montée+ ajoute ton profil de compétiteur, le bon moment pour jouer tes indivs, tes stats de tournois et des habillages.")) + '</span><button class="btn balle small" data-a="goSoutenir">' + I.heart + (isSup() ? " Montée+" : " Découvrir Montée+") + "</button></div>" : '<div class="card"><b>Gratuite et sans pub</b><span style="font-size:15px;line-height:1.5">Parle de Montée à ton club, c\'est la meilleure façon de l\'aider.</span></div>') +
       '<div class="card ded-c"><span class="ded-ace">' + coBall("ded:tambouil", "joie", "xl") + '<i class="ded-h">' + I.heart + '</i></span><span class="ded-t"><b>Merci à tambouil</b><span>Les conseils cordage de Montée viennent de tambouil, cordeur et pilier du forum Tennis-Classim : 20 ans de conseils matos, donnés sans compter. Il a relu et validé nos repères. Merci à lui\u00a0!</span></span></div>' +
+      '<div class="card"><b>Musique</b><span style="font-size:15px;line-height:1.5">« Dans ta tête » avec Ace Guerrier, Patron et Stratège : « Unstoppable Force » de Universfield, licence CC BY 4.0.</span></div>' + // 4.182
       '<a class="row" href="#/methode" style="background:var(--card);border-radius:20px"><span class="grow"><span class="t">Comment c\'est calculé</span><span class="s">Barème, normes, V − E − 2I − 5G</span></span>' + I.next + "</a>" +
       '<a class="row" href="#/donnees" style="background:var(--card);border-radius:20px"><span class="grow"><span class="t">Sauvegarder mes données</span><span class="s">Créer ou restaurer une sauvegarde</span></span>' + I.next + "</a>" +
       '<p class="small">Version ' + CONFIG.VERSION + "</p></div>";
@@ -30840,6 +31072,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!askOk("Supprimer ce match compté à la montre ? Il ne sera pas enregistré.")) return;
       S.watchIn = (S.watchIn || []).filter(function (x) { return x.wid !== el.dataset.id; }); save(); render();
     },
+    ttOpen: function (el) { ttOpen(el.dataset.id); }, // 4.182 : « Dans ta tête »
     planGo: function (el) { var pl = planOf(el.dataset.id); if (!pl) return; UI.plTab = "plan"; UI.mmFmt = pl.fmt; UI.mmOpen = pl.id; UI.mmEnd = false; go("joueur/" + pl.id); mmWake(true); mmTickOn(); },
     mmClose: function () { UI.mmOpen = null; UI.mmEnd = false; mmWake(false); render(); },
     mmFmt: function (el) { UI.mmFmt = el.dataset.v; render(); },
@@ -32091,6 +32324,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Bouton retour du téléphone : mêmes règles que la flèche (garde-fou si modifications en cours)
     try {
       var bl = AppP && AppP.addListener("backButton", function () {
+        if (TT) { ttClose(); return; } // 4.182 : « Dans ta tête » (posé sur <body>, hors des feuilles)
         if (UI.leaveAsk) { UI.leaveAsk = false; render(); return; }
         if (UI.ace && !UI.sheet) { aceBackKey(); render(); return; } // 4.21 : retour = on range le fil dans la bulle (rien ne se perd)
         if (!S.aceSeen && document.querySelector(".ace-intro")) { S.aceSeen = 1; save(); render(); return; }

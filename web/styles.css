@@ -10167,6 +10167,62 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .evr.ag-off .evr-et { color: var(--x); }
 .evr.ag-off .ob-d { border-radius: 12px; padding: 6px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--x) 26%, transparent) 0 4px, transparent 4px 9px); }
 .evr.ag-off .ob-d b { color: var(--x); }
+/* 4.182 (Yann, 18/12/2026) : « Dans ta tête », l'avant-match d'Ace. Toujours sombre (on se met dans sa bulle), teinté par la couleur du coach. */
+#dtt { position: fixed; inset: 0; z-index: 9000; overflow: hidden; color: #fff; background: var(--dbg, #0E0F12); font-family: Figtree, system-ui, sans-serif; -webkit-user-select: none; user-select: none; animation: dtt-in .25s ease-out; }
+@keyframes dtt-in { from { opacity: 0; } to { opacity: 1; } }
+#dtt .dtt-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--da, #D4E64A) 34%, transparent), transparent 60%); }
+#dtt.dtt-pick { --da: #D4E64A; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#dtt .dtt-x { position: absolute; right: 16px; top: calc(var(--sat) + 12px); z-index: 3; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: rgba(255,255,255,.9); display: grid; place-items: center; padding: 0; }
+#dtt .dtt-x svg { width: 18px; height: 18px; }
+#dtt .dtt-pk { position: relative; padding: calc(var(--sat) + 64px) 20px calc(var(--sab) + 28px); display: flex; flex-direction: column; gap: 10px; max-width: 520px; margin: 0 auto; }
+#dtt .dtt-eb { font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.62); }
+#dtt .dtt-h { font-size: 30px; font-weight: 800; line-height: 1.1; margin-top: -4px; }
+#dtt .dtt-sub { font-size: 14.5px; color: rgba(255,255,255,.68); margin-bottom: 8px; }
+#dtt .dtt-or { font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.62); margin: 12px 0 0; }
+#dtt .dtt-co { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 20px; padding: 10px 12px 10px 8px; background: color-mix(in srgb, var(--da) 9%, rgba(255,255,255,.06)); color: #fff; font: inherit; }
+#dtt .dtt-co1 { padding: 16px 14px 16px 10px; background: color-mix(in srgb, var(--da) 16%, rgba(255,255,255,.06)); }
+#dtt .dtt-coA { flex: none; display: grid; place-items: center; width: 72px; }
+#dtt .dtt-co1 .dtt-coA { width: 96px; }
+#dtt .dtt-coA svg { overflow: visible; }
+#dtt .dtt-coT { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#dtt .dtt-coT b { font-size: 17px; font-weight: 800; color: color-mix(in srgb, var(--da) 68%, #fff); }
+#dtt .dtt-co1 .dtt-coT b { font-size: 21px; }
+#dtt .dtt-coT > span { font-size: 14px; line-height: 1.35; color: rgba(255,255,255,.78); }
+#dtt .dtt-coT .dtt-rec { align-self: flex-start; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: color-mix(in srgb, var(--da) 30%, #0B0B0F); border-radius: 99px; padding: 3px 9px; }
+#dtt .dtt-play { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--da); color: #111; }
+#dtt .dtt-play svg { width: 20px; height: 20px; fill: currentColor; }
+#dtt .dtt-court { position: absolute; left: 0; right: 0; bottom: 0; height: 420px; perspective: 420px; opacity: .1; pointer-events: none; }
+#dtt .dtt-court div { position: absolute; left: 50%; bottom: -90px; width: 420px; height: 600px; margin-left: -210px; border: 2.5px solid #fff; transform: rotateX(62deg); transform-origin: bottom; }
+#dtt .dtt-court div:before { content: ""; position: absolute; left: 12%; right: 12%; top: 0; bottom: 0; border-left: 2.5px solid #fff; border-right: 2.5px solid #fff; }
+#dtt .dtt-court div:after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; border-top: 2.5px solid #fff; }
+#dtt .dtt-dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; z-index: 1; }
+#dtt .dtt-segs { position: absolute; top: calc(var(--sat) + 26px); left: 20px; right: 66px; display: flex; gap: 5px; }
+#dtt .dtt-segs i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.16); overflow: hidden; }
+#dtt .dtt-segs b { display: block; height: 100%; width: 0; background: var(--da); }
+#dtt .dtt-who { position: absolute; top: calc(var(--sat) + 40px); left: 20px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.66); }
+#dtt .dtt-ring { position: absolute; left: 50%; top: calc(var(--sat) + min(25vh, 205px)); width: 0; height: 0; }
+#dtt .dtt-br { position: absolute; width: 220px; height: 220px; left: -110px; top: -110px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--da) 30%, transparent), color-mix(in srgb, var(--da) 6%, transparent) 70%); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--da) 70%, transparent); will-change: transform, opacity; }
+#dtt .dtt-wv { position: absolute; width: 150px; height: 150px; left: -75px; top: -75px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--da); opacity: 0; will-change: transform, opacity; }
+#dtt .dtt-ace { position: absolute; left: -66px; top: -78px; width: 132px; z-index: 2; }
+#dtt .dtt-ace svg { overflow: visible; }
+#dtt .dtt-blk { position: absolute; z-index: 2; top: calc(var(--sat) + min(25vh, 205px) + 128px); left: 22px; right: 22px; text-align: center; }
+#dtt .dtt-blk.in { animation: dtt-blk .5s ease-out; }
+@keyframes dtt-blk { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#dtt .dtt-bk { display: inline-block; font-size: 12.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--da) 68%, #fff); }
+#dtt .dtt-say { font-size: 19px; font-weight: 700; line-height: 1.3; margin-top: 10px; }
+#dtt .dtt-big { font-size: clamp(38px, 12vw, 50px); font-weight: 800; line-height: 1; color: var(--da); text-transform: uppercase; letter-spacing: -.02em; margin-top: 12px; }
+#dtt .dtt-cue { opacity: 0; transform: scale(.85); transition: opacity .35s ease, transform .35s cubic-bezier(.2,1.6,.4,1); }
+#dtt .dtt-cue.on { opacity: 1; transform: none; }
+#dtt .dtt-chips { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+#dtt .dtt-chips span { font-size: 15px; font-weight: 800; padding: 9px 14px; border-radius: 999px; background: color-mix(in srgb, var(--da) 20%, transparent); color: var(--da); opacity: 0; transform: translateY(8px) scale(.9); transition: opacity .3s ease, transform .35s cubic-bezier(.2,1.6,.4,1); }
+#dtt .dtt-chips span.on { opacity: 1; transform: none; }
+#dtt .dtt-why { margin-top: 16px; font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.76); background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 14px; text-align: left; }
+#dtt .dtt-why b { color: #fff; }
+#dtt .dtt-src { display: block; margin-top: 4px; font-size: 12.5px; color: rgba(255,255,255,.58); }
+#dtt .dtt-end { position: absolute; z-index: 3; left: 20px; right: 20px; bottom: calc(var(--sab) + 24px); }
+#dtt .dtt-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; height: 56px; border: 0; border-radius: 28px; background: var(--da); color: #111; font: inherit; font-weight: 800; font-size: 17px; animation: dtt-blk .5s ease-out; }
+#dtt .dtt-go svg { width: 18px; height: 18px; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { #dtt, #dtt .dtt-blk.in, #dtt .dtt-go { animation: none; } #dtt .dtt-cue, #dtt .dtt-chips span { transition: none; } }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
