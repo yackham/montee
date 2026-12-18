@@ -52,7 +52,11 @@ jobs:
           PLATEFORMES: ${{ github.event.client_payload.plateformes || inputs.plateformes || 'defaut' }}
           # Même compte Codemagic et même jeton pour les apps du studio (Vitre : app « vitre » dans Codemagic, workflows ios-testflight et android-beta)
           CODEMAGIC_REPO: ${{ github.event.client_payload.app || inputs.app || 'montee' }}
+          # Plafond relevé pour un lancement, SEULEMENT quand Yann accepte de payer le dépassement (client_payload.limite_min, ex. 530)
+          CODEMAGIC_FREE_MIN: ${{ github.event.client_payload.limite_min || '' }}
         run: |
+          case "$CODEMAGIC_FREE_MIN" in ""|[0-9]|[0-9][0-9]|[0-9][0-9][0-9]) ;; *) echo "Plafond inconnu : $CODEMAGIC_FREE_MIN"; exit 1;; esac
+          if [ -n "$CODEMAGIC_FREE_MIN" ]; then echo "Plafond relevé à $CODEMAGIC_FREE_MIN min pour ce lancement (dépassement accepté par Yann)."; fi
           case "$CODEMAGIC_REPO" in montee|vitre) ;; *) echo "App inconnue : $CODEMAGIC_REPO"; exit 1;; esac
           case "$QUOI" in beta|prod|minutes|aab) ;; *) echo "Demande inconnue : $QUOI"; exit 1;; esac
           case "$PLATEFORMES" in defaut|tout|ios|android) ;; *) echo "Plateformes inconnues : $PLATEFORMES"; exit 1;; esac
