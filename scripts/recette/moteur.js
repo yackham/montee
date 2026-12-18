@@ -35,7 +35,7 @@ function releve(cfg) {
   const f = [...document.querySelectorAll(cfg.feuille)].filter(vis).pop();
   const te = f && f.querySelector(cfg.titreFeuilleComplet || cfg.titreFeuille), tf = f ? (te ? (te.innerText || "").split("\n")[0].trim().slice(0, 50) : f.getAttribute("aria-label") || "") : null;
   const t = document.querySelector(cfg.toast);
-  return { ecran: (new Function("return " + cfg.ici))(), feuille: f ? tf || "(sans titre)" : null, page: h(document.body.innerHTML.replace(/\s(style|aria-[a-z]+)="[^"]*"/g, "")),
+  return { ecran: (new Function("return " + cfg.ici))(), feuille: f ? tf || "(sans titre)" : null, page: h(document.body.innerHTML.replace(/\s(style|aria-(label|hidden|live|describedby))="[^"]*"/g, "") + [...document.querySelectorAll("input, textarea, select")].map(e => e.value + e.checked).join("|")), // un choix marqué (aria-pressed, valeur d'un champ) compte comme un effet
     natif: (window.__natif || []).slice(), ext: (window.__ext || []).slice(-1)[0] || "", nExt: (window.__ext || []).length,
     toast: t && vis(t) ? (t.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40) : "", erreur: cfg.erreur ? new RegExp(cfg.erreur).test(document.body.innerText) : false };
 }
