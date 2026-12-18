@@ -10330,4 +10330,4 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 
 /* 4.167 : « Essayer » des phrases de Siri (Réglages › Siri et boutons) : petit bouton calé à droite de la ligne, fond doux, sans contour */
 .row > .btn.sb-try { flex: none; width: auto; min-height: 34px; padding: 0 14px; font-size: 14px; border-radius: 17px; background: var(--chip); }
-.sh-head .tq-hmi { margin: 0 8px 0 auto; padding: 0; min-height: 0; color: var(--lk); } /* 4.182.6 (Yann) : « Modifier » devient un crayon rond à côté de la croix : le titre garde au moins la place d'avant */
+.sh-head .tq-hmi { margin: 0 -2px 0 auto; padding: 0; min-height: 0; color: var(--lk); } /* 4.182.6 (Yann) : « Modifier » devient un crayon rond à côté de la croix : le titre garde au moins la place d'avant */
