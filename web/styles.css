@@ -10167,7 +10167,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .evr.ag-off .evr-et { color: var(--x); }
 .evr.ag-off .ob-d { border-radius: 12px; padding: 6px 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--x) 26%, transparent) 0 4px, transparent 4px 9px); }
 .evr.ag-off .ob-d b { color: var(--x); }
-/* 4.181 (Yann, 18/12/2026) : « Dans ta tête », l'avant-match d'Ace. Toujours sombre (on se met dans sa bulle), teinté par la couleur du coach. */
+/* 4.182 (Yann, 18/12/2026) : « Dans ta tête », l'avant-match d'Ace. Toujours sombre (on se met dans sa bulle), teinté par la couleur du coach. */
 #dtt { position: fixed; inset: 0; z-index: 9000; overflow: hidden; color: #fff; background: var(--dbg, #0E0F12); font-family: Figtree, system-ui, sans-serif; -webkit-user-select: none; user-select: none; animation: dtt-in .25s ease-out; }
 @keyframes dtt-in { from { opacity: 0; } to { opacity: 1; } }
 #dtt .dtt-glow { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--da, #D4E64A) 34%, transparent), transparent 60%); }
