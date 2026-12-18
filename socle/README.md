@@ -16,4 +16,4 @@ Modifier un fichier du socle :
 
 Puis une PR dans chaque dépôt. Un fichier qui ne diffère que par un nom (paquet Android) déclare ce nom dans « noms ».
 
-Ce qui reste propre à chaque app : `scripts/contrastes/app.json` (thèmes, exclusions), `cap.js` (écrans capturés).
+Ce qui reste propre à chaque app : `scripts/contrastes/app.json` (thèmes, exclusions), `cap.js` (écrans capturés), et pour le robot de recette `scripts/recette/app.js` (ouverture, situations, écrans), `parcours.js` (les flux de A à Z), `carte.json` (destinations de référence).
