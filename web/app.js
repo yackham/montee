@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.4",
+    VERSION: "4.182.5",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1203,7 +1203,7 @@
     if (!S.onboarded && !S.matches.length && UI.bkFound && !UI.bkFoundNo && !UI.sheet && !UI.ace) html += bkFoundHtml(); // 4.172.0 (M-03)
     if (UI.ace) html += SK ? kidVoiceAce(aceHtml()) : aceHtml(); // 3.73 : Ace, le coach ; 4.28.1 (Yann) : sur le profil de ton enfant, Ace parle de lui à la 3e personne
     else if (parts[0] === "" && S.onboarded && S.matches.length && !S.aceSeen && !UI.sheet && !UI.notesOpen && !UI.qaSheet && !UI.actPlus) html += aceIntroHtml();
-    // 4.182.4 (Yann, 18/12, écran « Ton match ») : jamais la barre « Continuer avec Ace » sur une page qui a sa barre d'action fixée en bas
+    // 4.182.5 (Yann, 18/12, écran « Ton match ») : jamais la barre « Continuer avec Ace » sur une page qui a sa barre d'action fixée en bas
     // (même liste que pour la pastille du match en cours) : elle couvrait « Choisis qui sert » et sa marge décollait le panneau du bas.
     var acOn = !UI.ace && UI.aceT && UI.aceT.t.length && !UI.sheet && !UI.notesOpen && !BAR_BAS.test(html);
     // 4.42.1 (Yann : « blinks ») : la barre « Continuer avec Ace » monte seulement quand elle apparaît, pas à chaque changement de page
@@ -1211,7 +1211,7 @@
     UI.acOn = !!acOn;
     if (!UI.sheet && !UI.leaveAsk && notesDue()) html += notesHtml();
     document.body.classList.toggle("has-pill", html.indexOf('class="mm-pill"') >= 0);
-    document.body.classList.toggle("has-acec", /class="ace-cont[ "]/.test(html)); // 4.182.4 : aussi au 1er affichage (classe « ace-cont ace-cont-in »)
+    document.body.classList.toggle("has-acec", /class="ace-cont[ "]/.test(html)); // 4.182.5 : aussi au 1er affichage (classe « ace-cont ace-cont-in »)
     document.body.classList.toggle("glow", parts[0] !== "bienvenue");
     document.body.classList.toggle("locked", !!(UI.ace || UI.menu || UI.rkMenu || UI.sheet || UI.actPlus || UI.qaSheet || UI.jj || UI.leaveAsk || UI.notesOpen));
     // 3.49.1 (Yann : l'accueil « clignote » au lancement) : chaque synchro (Ten'Up, montre, joueurs suivis, widgets…) refaisait
