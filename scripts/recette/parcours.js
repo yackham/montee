@@ -2,6 +2,8 @@
 // Un parcours passe dans chacune de ses situations (app.js : plus, gratuit, vide, premier, enfant, horsligne). La formule rapide ne joue que la première.
 // Règle : chaque flux codé a son parcours ; un flux ajouté ou changé = son parcours ajouté ou mis à jour dans la même PR.
 const a = (x, v, k) => ({ touche: { sel: '[data-a="' + x + '"]' + (v != null ? '[data-v="' + v + '"]' : "") + (k != null ? '[data-k="' + k + '"]' : "") } });
+// Mail de poule d'exemple (le même que tests/mail-poule.test.js : noms et numéros génériques)
+const MAIL = "CHAMPIONNATS INDIVIDUELS SENIORS 3ème Série  2027\nCD 90\n\nSimples Messieurs - Poule 6\n\nPour chaque rencontre dans le fichier joint, le joueur de gauche reçoit celui de droite.\n\nLes coordonnées de vos adversaires sont ci-dessous :\n\nJulien Moreau - 06.12.34.56.78\nThomas Martin - +3.36.11.22.33.44 / thomas.martin@exemple.fr\nLucas Bernard - 06.23.45.67.89\nHugo Petit - 06.34.56.78.90\nPaul Durand - 07.45.67.89.01\n\nATTENTION  : la date limite pour envoyer les résultats est le 18 Janvier 2027\n\nhttps://tally.so/r/EXEMPLE";
 const TOUS = ["plus", "gratuit", "vide", "enfant", "horsligne"], REMPLI = ["plus", "gratuit", "enfant", "horsligne"];
 
 module.exports = [
@@ -70,8 +72,57 @@ module.exports = [
     { aller: "equipe/301" }, { touche: { sel: '[data-a="sheet"][data-k="kpWho"]' } }, { attend: { feuille: "." } }, { ferme: true },
     { touche: { sel: '[data-a="sheet"][data-k="kpDz"]' } }, { attend: { feuille: "." } }, { ferme: true },
     { touche: { sel: '[data-a="sheet"][data-k="kpInv"]' } }, { attend: { feuille: "." } }, { ferme: true }, { attend: { feuille: null } }] },
+  // lot 2 : le capitaine de A à Z (joueurs ajoutés à la main, dispos, sondage, compo, relance, convocation)
+  { nom: "Équipe : le capitaine ajoute ses joueurs, fait le sondage, la compo et convoque", situations: ["plus", "gratuit"], etapes: [
+    { aller: "equipe/301" }, { touche: { sel: '[data-a="sheet"][data-k="kpWho"]' } }, { attend: { feuille: "Qui joue" } },
+    ...["Paul Durand", "Hugo Petit", "Lucas Bernard"].flatMap(n => [{ saisit: [".sheet input[type=text]", n] }, a("kpAdd"), a("kpMan")]),
+    { attend: { texte: "4 joueurs" } }, a("kpSave"), { attend: { feuille: "Les dispos" } }, { touche: { sel: '[data-a="kpAv"]', rang: 1 } },
+    { touche: { sel: '[data-a="sheet"][data-k="kpPoll"]' } }, { attend: { feuille: "Ton sondage" } }, { touche: { sel: '[data-a="kpPollCp"]', rang: 0 } }, a("kpPollGo"),
+    { aller: "equipe/301" }, { attend: { texte: "Paul D." } }, { touche: { sel: '[data-a="sheet"][data-k="kpCompo"]' } }, { attend: { feuille: "Rencontre du" } }, a("kpRelance"),
+    { touche: { sel: '[data-a="kpAvSet"]', rang: 3 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 6 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 9 } },
+    { choisit: [".sheet select >> nth=0", "1"] }, { choisit: [".sheet select >> nth=1", "m:pauldurand"] },
+    { touche: { sel: '.sheet [data-a="sheet"][data-k="kpConv"]' } }, { attend: { feuille: "." } }, { touche: { sel: '[data-a="kpWa"]' }, si: true },
+    { etat: "s => JSON.stringify(s).includes('pauldurand')" }] },
   { nom: "Équipe : rencontre à venir, retour à l'équipe", situations: ["plus"], etapes: [
     { aller: "rencontre/301/30101" }, { touche: { sel: '[data-a="back"]' } }, { attend: { pas: "Balle dehors" } }] },
+
+  // ——— Mail de poule (lot 2) : le mail du comité collé, lu, corrigé, la poule créée
+  { nom: "Poule : coller le mail du comité, choisir un classement, qui reçoit, créer la poule", situations: ["plus", "gratuit", "horsligne"], etapes: [
+    { aller: "tournoi/import" }, { saisit: ["[data-ti=text]", MAIL] }, a("trImpRead"), { attend: { texte: "Créer ma poule" } },
+    { touche: { sel: '[data-a="trImpOpen"]', rang: 0 } }, { touche: { sel: '[data-a="trImpRk"]', rang: 7 } },
+    { touche: { sel: '[data-a="trImpHost"]', rang: 0 } }, { touche: { sel: '[data-a="trImpHost"]', rang: 3 } },
+    a("trImpBack"), { attend: { texte: "Lire le mail" } }, a("trImpRead"), { attend: { texte: "Créer ma poule" } }, a("trImpCreate"),
+    { attend: { pas: "#/tournoi/import" } }, { etat: "s => s.tours.some(t => (t.pool || []).length >= 4 && /Poule 6|3ème Série|Individuels/i.test(JSON.stringify(t)))" }] },
+
+  // ——— Santé (lot 2, situation « sante » : Apple Santé autorisée, séances de la montre d'exemple)
+  { nom: "Santé : connecter Apple Santé, revoir les séances, ajouter un entraînement de la montre", situations: ["sante"], etapes: [
+    { aller: "sante" }, a("hcConnect"), { attend: { ecran: "#/sante/revue" } }, { attend: { texte: "Apple Watch" } }, a("hcOthers"), a("hcIsTennis"), { touche: { sel: '[data-a="hcRk"]', rang: 0 } },
+    { touche: { sel: '[data-a="hcTick"]', rang: 0 } }, { touche: { sel: '[data-a="hcTick"]', rang: 0 } }, { touche: { sel: '[data-a="hcAddAll"]' } },
+    { etat: "s => (s.trainings || []).some(t => t.src === 'sante')" }, { aller: "sante" }, { attend: { texte: "Santé connectée" } },
+    { touche: { sel: '[data-a="hcNotify"]' }, si: true }, { touche: { sel: '[data-a="hcOff"]' }, si: true }] },
+  { nom: "Santé : une séance de la montre était un match", situations: ["sante"], etapes: [
+    { aller: "sante" }, a("hcConnect"), { attend: { ecran: "#/sante/revue" } }, { attend: { texte: "Apple Watch" } }, { touche: { sel: '[data-a="hcMatch"]', rang: 0 } }, { attend: { ecran: "#/match/new" } },
+    a("dset", "V"), a("mOpp", "0"), a("mStep", "2"), a("scorePick", "6-3"), a("scorePick", "6-4"), a("mStep", "3"), a("saveMatch"), { attend: { pas: "#/match/new" } }] },
+  { nom: "Santé : ouvrir une séance de la montre en entraînement", situations: ["sante"], etapes: [
+    { aller: "sante" }, a("hcConnect"), { attend: { ecran: "#/sante/revue" } }, { attend: { texte: "Apple Watch" } }, { touche: { sel: '[data-a="hcDetail"]', rang: 0 } }, { attend: { ecran: "#/entrainement/new" } }] },
+
+  // ——— Séance de groupe (lot 2 : jamais touchée par le 1er tour du robot)
+  { nom: "Séance de groupe : créer le groupe, les présents, un invité, la faire jusqu'au bout", situations: ["plus", "gratuit"], etapes: [
+    { aller: "seance" }, a("sheet", "1", "sjSet"), { attend: { feuille: "Ta séance" } }, a("sjSetMode", "grp"), a("sjGOpen"), { attend: { feuille: "Ton groupe" } },
+    { saisit: ["#sjg-add", "Thomas"] }, a("sjGAdd"), { saisit: ["#sjg-add", "Léa"] }, a("sjGAdd"), { saisit: ["#sjg-add", "Hugo"] }, a("sjGAdd"),
+    { attend: { texte: "Hugo" } }, { touche: { sel: '[data-a="sjGLv"]', rang: 0 } }, { saisit: ['.sheet input[placeholder="15/2"]', "15/3"] }, a("sjGLvOk"),
+    a("sheetClose"), { attend: { feuille: "Ta séance" } }, { touche: { sel: '[data-a="sjPres"][data-v="Hugo"]' } },
+    a("sjInvAdd"), { saisit: ["#sjg-inv", "Nina"] }, a("sjInvOk"), { attend: { texte: "Nina" } }, a("sjSetOk"), { attend: { feuille: null } },
+    { etat: "s => s.sjGrp || (s.sjGrps || []).length || JSON.stringify(s).includes('Thomas')" },
+    a("sjRotM", "6"), { touche: { sel: '[data-a="sjGo"]' } }, { attend: { ecran: "#/seance/live" } },
+    a("sjPause"), a("sjPause"), a("sjNext"), a("sjCnt", "1"), a("sjCnt", "1"), a("sjCnt", "-1"),
+    ...[1, 2, 3, 4, 5, 6].map(() => ({ touche: { sel: '[data-a="sjNext"]' }, si: true })),
+    { touche: { sel: '[data-a="sjMtPick"]', rang: 0 }, si: true }, { touche: { sel: '[data-a="sjMtPick"]', rang: 1 }, si: true }, { touche: { sel: '[data-a="sjMtOk"]' }, si: true },
+    ...[1, 2, 3, 4].map(() => ({ touche: { sel: '[data-a="sjNext"]' }, si: true })), { attend: { ecran: "#/seance/fin" } }, a("sjDone"), { attend: { ecran: "#/" } }] },
+  { nom: "Séance de groupe : quitter en cours puis reprendre, puis arrêter", situations: ["plus"], etapes: [
+    { aller: "seance" }, a("sheet", "1", "sjSet"), a("sjSetMode", "grp"), a("sjSetOk"), { attend: { feuille: null } }, { touche: { sel: '[data-a="sjGo"]' } },
+    { attend: { ecran: "#/seance/live" } }, a("sjNext"), a("sjQuit"), { attend: { pas: "#/seance/live" } }, { aller: "seance/live" }, { attend: { ecran: "#/seance/live" } },
+    a("sjStopAsk"), { touche: { sel: '[data-a="sjStopNo"]' }, si: true }, a("sjStopAsk"), { touche: { sel: '[data-a="sjStop"]' }, si: true }] },
 
   // ——— Séance
   { nom: "Séance du jour : commencer puis arrêter", situations: ["plus", "gratuit"], etapes: [

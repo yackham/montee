@@ -67,6 +67,7 @@ class Session {
     p.on("pageerror", e => { if (!(this.app.bruit || []).some(x => x.test(e.message))) this.errs.push(e.message.slice(0, 160)); });
     p.on("dialog", d => { this.dlg = d.message().slice(0, 80); d.dismiss().catch(() => {}); });
     this.ctx.on("page", pg => { this.pop = pg.url(); pg.close().catch(() => {}); });
+    p.on("request", r => { if (/^(mailto|tel|sms):/.test(r.url())) this.pop = r.url().split("?")[0]; }); // location.href = "mailto:…" (le mail d'avis) : une sortie, pas un bouton mort
     return this;
   }
   // Les appels au téléphone faits sans toucher (au chargement : widgets, synchro) ne comptent pas comme l'effet d'un bouton
@@ -117,7 +118,7 @@ class Journal {
 
 // ——— Étage 1 : tous les boutons de tous les écrans ———
 async function explorer(app, sit, opts, J, carte, log) {
-  const S = await new Session(app, sit, opts).ouvrir(), faitBarre = new Set(), faitFeuille = new Set();
+  const S = await new Session(app, sit, opts).ouvrir(), faitBarre = new Set(), faitFeuille = new Set(), faitDev = new Set();
   const ecrans = (opts.liste || (app.ecransDe ? app.ecransDe(sit) : app.ecrans)).filter(e => !opts.ecrans || opts.ecrans.some(f => (e || "accueil").includes(f)));
   const n0 = Date.now(); let n = 0;
   const essai = async (ecran, chemin, it, niveau) => {
@@ -142,6 +143,12 @@ async function explorer(app, sit, opts, J, carte, log) {
     const dern = J.constats[J.constats.length - 1];
     if (dern && dern.via === via && !dern.img) { await S.frais(ecran); for (const c of chemin) { await S.touche(c); await S.attendre(); }
       dern.img = "img/" + J.id(dern.id + "p") + ".jpg"; await S.p.screenshot({ path: path.join(J.dir, dern.img), type: "jpeg", quality: 62 }).catch(() => {}); }
+    // « dévoile » (lot 2) : un toucher qui change la page sur place (onglet, mode, case) et fait apparaître des actions encore jamais
+    // touchées : on les essaie une fois chacune, chemin compris, jusqu'à 5 touchers de profondeur
+    if (e === "change" && !opts.niveau1 && niveau < 5) {
+      const neuves = (await S.liste()).filter(x => x.a && x.zone !== "barre" && !J.actions.has(x.a) && !faitDev.has(x.a) && !(app.passer && app.passer(x)));
+      for (const x of neuves.slice(0, opts.max2 || 30)) { if (faitDev.has(x.a) || J.actions.has(x.a)) continue; faitDev.add(x.a); await essai(ecran, chemin.concat([it]), x, niveau + 1); }
+    }
     return { e, s1 };
   };
   for (const ecran of ecrans) {

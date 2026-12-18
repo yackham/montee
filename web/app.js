@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.6",
+    VERSION: "4.182.7",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -24190,12 +24190,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   DET.off = function () { // une indispo ou d'autres horaires, sur une période
     var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: E.iso(today()), days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });
-    if (o.k === "hr") { if (!UI.hbd || !UI.hbd.ag) UI.hbd = { ag: 1, play: true, slots: o.slots, also: {} }; o.slots = UI.hbd.slots; if (!o.slots.length) { o.slots = UI.hbd.slots = [{ from: "18:00", to: "22:00" }]; UI.hbd.play = true; } }
+    if (o.k === "hr") { if (!UI.hbd || !UI.hbd.ag) UI.hbd = { ag: 1, play: true, slots: o.slots, also: {} }; o.slots = UI.hbd.slots; if (!o.slots.length) { o.slots = UI.hbd.slots = [{ from: "18:00", to: "22:00" }]; UI.hbd.play = true; } } // 4.182.7 (robot de recette) : « Autres horaires » garde au moins un créneau : la croix n'apparaît qu'à partir de deux (elle ne faisait rien sur le dernier)
     var b = '<div class="seg hb-seg2"><button data-a="agKind" data-v="off" class="' + (o.k === "off" ? "on" : "") + '">Je ne joue pas</button><button data-a="agKind" data-v="hr" class="' + (o.k === "hr" ? "on" : "") + '">Autres horaires</button></div>' +
       // 4.42.2 (Yann : « réutilise les composants qui fonctionnent ») : même champ date que la saisie d'un match (tqDateRow, encart .tq-enc)
       '<div class="tq-enc">' + tqDateRow(null, o.from, 'data-off="from" data-fx="1"', "Du", E.iso(today())) + tqDateRow(null, o.to, 'data-off="to" data-fx="1"', "Au", o.from || E.iso(today())) + "</div>";
     if (o.k === "hr") b += '<div class="ag-blk"><span class="ag-lbl">Quels jours</span><div class="hb-days">' + [1, 2, 3, 4, 5, 6, 7].map(function (k) { var on = o.days.indexOf(k) >= 0; return '<button class="chip hb-dc' + (on ? " on" : "") + '" data-a="agWd" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + hbDayName(k) + '">' + "LMMJVSD"[k - 1] + "</button>"; }).join("") + "</div></div>" +
-      '<div class="ag-blk"><span class="ag-lbl">Ces jours-là, je peux jouer</span><div class="tz-sh dz-sh hb-day ag-day">' + hbFrise(o.slots, true) + hbChrono(o.slots, true) + '<button class="dz-add" data-a="hbAdd">+ Ajouter un créneau</button></div></div>';
+      '<div class="ag-blk"><span class="ag-lbl">Ces jours-là, je peux jouer</span><div class="tz-sh dz-sh hb-day ag-day">' + hbFrise(o.slots, true) + hbChrono(o.slots, o.slots.length > 1) + '<button class="dz-add" data-a="hbAdd">+ Ajouter un créneau</button></div></div>';
     return { title: "Une indispo ou d'autres horaires", sub: "Sur une période. Tes tournois de ces dates suivent d'un coup.", body: '<div class="ag-f">' + b + '</div><div class="ob-btns col"><button class="btn balle" data-a="agNext">Voir ce que ça change</button></div>' };
   };
   function agCtx(v) { // les périodes et les tournois d'une feuille « Ce que ça change »
@@ -31536,7 +31536,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.56 : objectifs de jeu, plan vérifié, enjeu replié
     goalT: function (el) { var g = UI.goalPick || (UI.goalPick = goalsCur().map(function (x) { return x.id; })), i = g.indexOf(el.dataset.v); if (i >= 0) g.splice(i, 1); else if (g.length < 3) g.push(el.dataset.v); else { toast("3 objectifs au plus : retires-en un d'abord."); return; } haptic("light"); render(); },
     goalCat: function (el) { var inp = document.getElementById("gp-t"); if (inp) UI.gpT = inp.value; UI.goalCat = el.dataset.v; render(); }, // 3.61.3 : le texte tapé reste
-    goalAdd: function () { var inp = document.getElementById("gp-t"), t = inp && inp.value.trim(); if (!t) return; UI.gpT = ""; S.goals = S.goals || { ids: [] }; var c = S.goals.custom = S.goals.custom || [], id = "c" + Date.now().toString(36); c.push({ id: id, t: t.slice(0, 40), cat: UI.goalCat || "tac" }); var g = UI.goalPick || (UI.goalPick = goalsCur().map(function (x) { return x.id; })); if (g.length < 3) g.push(id); save(); render(); },
+    goalAdd: function () { var inp = document.getElementById("gp-t"), t = inp && inp.value.trim(); if (!t) { if (inp) inp.focus(); toast("Écris d'abord ton objectif, par exemple « rester bas sur les jambes »."); return; } /* 4.182.7 (robot de recette) : « Ajouter » sans texte ne reste plus muet */ UI.gpT = ""; S.goals = S.goals || { ids: [] }; var c = S.goals.custom = S.goals.custom || [], id = "c" + Date.now().toString(36); c.push({ id: id, t: t.slice(0, 40), cat: UI.goalCat || "tac" }); var g = UI.goalPick || (UI.goalPick = goalsCur().map(function (x) { return x.id; })); if (g.length < 3) g.push(id); save(); render(); },
     goalsSave: function () { var g = UI.goalPick || [], sg = goalSuggest(); S.goals = S.goals || {}; S.goals.ids = g.slice(0, 3); S.goals.since = E.iso(today()); S.goals.why = {}; g.forEach(function (id) { if (sg.why[id]) S.goals.why[id] = sg.why[id]; }); UI.goalPick = null; UI.sheet = null; save(); toast(g.length ? "Tes objectifs sont prêts" + (IOS ? ", aussi sur ta montre." : ".") : "Objectifs retirés."); try { watchSync(); } catch (e) {} render(); },
     goalR: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!m) return; m.goalRes = m.goalRes || {}; var v = +el.dataset.v; if (m.goalRes[el.dataset.k] === v) delete m.goalRes[el.dataset.k]; else m.goalRes[el.dataset.k] = v; haptic("light"); save(); render(); },
     // 4.28.0 : « Ton avant-match, vérifié » : un choix clair pour ton plan, et corriger d'un toucher ce qui est coché
