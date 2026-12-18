@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.7",
+    VERSION: "4.182.8",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -11322,7 +11322,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var CAL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
     var where = [o.k === "pool" ? "Poule" : o.k === "round" ? trLab(o.i) : o.comp, o.x ? hostLab(o.x) : ""].filter(Boolean).join(" · ");
     if (dGap(o.d) > 0) return '<div class="ff-prog"><button class="ff-jjb" data-a="progOpen" data-v="' + esc(progRef(o)) + '">' + CAL + "Ton match · " + esc(dayLab(o.d)) + (o.time ? " · " + esc(coHour(o.time)) : "") + '</button><span class="small ff-prog-s">' + esc(where) + (o.k === "plan" ? "" : " · le plan, ta routine, l'itinéraire") + "</span></div>";
-    return '<div class="ff-prog"><span class="small ff-prog-s">Ton match ' + esc(progWhen(o)) + (where ? " · " + esc(where.toLowerCase()) : "") + '</span><button class="ff-jjb" data-a="jjNowFf">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + 'Le jouer en direct</button><button class="linkbtn lk-ic" data-a="progScore" data-v="' + esc(progRef(o)) + '">' + PEN_IC + "Déjà joué ? Saisir le score</button></div>";
+    return '<div class="ff-prog"><span class="small ff-prog-s">Ton match ' + esc(progWhen(o)) + (where ? " · " + esc(where.toLowerCase()) : "") + '</span><button class="ff-jjb" data-a="jjNowFf">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + 'Le jouer en direct</button>' +
+      // 4.182.8 (Yann, 18/12 : « je ne peux plus décaler un match officiel programmé ») : le jour J, « Prévu · Modifier » est remplacé par cette carte ;
+      // un match programmé (Je joue contre lui › Plus tard) garde donc ici son « Décaler », qui ouvre la même feuille (jjEdit)
+      (o.k === "plan" ? '<span class="ff-prog-l"><button class="linkbtn lk-ic" data-a="jjEdit" data-id="' + esc(o.tid) + '">' + JJ_CAL + "Décaler</button>" : "") +
+      '<button class="linkbtn lk-ic" data-a="progScore" data-v="' + esc(progRef(o)) + '">' + PEN_IC + "Déjà joué ? Saisir le score</button>" + (o.k === "plan" ? "</span>" : "") + "</div>";
   }
   function ffPlanTab(D, extra) {
     var od = D.od, R = reperesOf(D); D.reperes = R.list; D.sitH = R.H; D.sitM = R.M;

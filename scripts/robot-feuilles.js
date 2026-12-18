@@ -3,14 +3,15 @@
 //   1. la croix (fermer) est en haut à droite, sur la ligne du titre, jamais collée au titre au milieu ;
 //   2. le titre part de la marge de gauche (pas centré dans un bloc) ;
 //   3. rien ne touche les bords : chaque bloc de la feuille garde une marge d'au moins 8 px de chaque côté ;
-//   4. pas de bandeau sous le titre : la couleur du fond juste au-dessus et juste au-dessous du bas du titre est la même.
+//   4. pas de bandeau sous le titre : la couleur du fond juste au-dessus et juste au-dessous du bas du titre est la même ;
+//   5. aucun bloc tassé : un bloc qui coupe son contenu (overflow caché) parce que la feuille l a écrasé au lieu de défiler (la feuille doit défiler, pas l'écraser).
 // Usage : npm run feuilles [-- <thème> <largeur> <dossier de captures>]. Échoue (code 1) sur la moindre faute ou erreur JavaScript.
 const L = require("./contrastes/lib.js"), fs = require("fs");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390), OUT = process.argv[4];
 const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("../package.json").version; st.prefs.theme = th;
 const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "rencontre/301/30100", "semaine"];
 // Feuilles ouvertes par une action à elles (pas par data-a="sheet")
-const SPECIALES = [{ nom: "kpCompo", route: "rencontre/301/30101", k: "kpCompo", v: "301|30101" }, { nom: "jj:ask", route: "faf", a: "jjAsk" }, { nom: "jj:plan", route: "faf", a: "jjAsk", puis: "jjLater" }];
+const SPECIALES = [{ nom: "kpCompo", route: "rencontre/301/30101", k: "kpCompo", v: "301|30101" }, { nom: "jj:ask", route: "faf", a: "jjAsk" }, { nom: "jj:plan", route: "faf", a: "jjAsk", puis: "jjLater" }, { nom: "jj:formats", route: "faf", a: "jjAsk", puis: "jjLater", fmt: "jj" }];
 
 async function mesurer(p) {
   return p.evaluate(() => {
@@ -30,6 +31,8 @@ async function mesurer(p) {
     const blocs = [...s.children].concat(...[...s.querySelectorAll(":scope > .sh-body")].map(b => [...b.children]))
       .filter(e => !e.matches(".sh-head, .sh-body, .sh-dock, .sh-grab, style, script") && e.offsetParent !== null);
     blocs.forEach(e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return;
+      // 5. aucun bloc tassé (18/12, « Match contre » : la liste des formats coupée et la feuille qui ne défile plus)
+      const cs = getComputedStyle(e); if (/hidden|clip/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 2) fautes.push("bloc tassé, contenu coupé : ." + String(e.className).split(" ").slice(0, 2).join(".") + " (" + e.clientHeight + " px sur " + e.scrollHeight + ")");
       if (r.left - R.left < 8 || R.right - r.right < 8) fautes.push("bloc collé au bord : ." + String(e.className).split(" ").slice(0, 2).join(".") + " (" + Math.round(r.left - R.left) + " / " + Math.round(R.right - r.right) + " px)"); });
     return { fautes: [...new Set(fautes)].slice(0, 5), y: h ? Math.round(h.getBoundingClientRect().bottom) : null, x: Math.round(R.left + 3), titre: h ? (h.innerText || "").split("\n")[0].slice(0, 40) : "" };
   });
@@ -60,6 +63,7 @@ async function bandeau(p, m) {
       el.style.display = "none"; document.querySelector("#app").appendChild(el); el.click(); }, c);
     await p.waitForTimeout(500);
     if (c.puis) { await p.evaluate(a => { const x = document.querySelector('[data-a="' + a + '"]'); if (x) x.click(); }, c.puis); await p.waitForTimeout(500); }
+    if (c.fmt) { await p.evaluate(v => { const x = document.querySelector('[data-a="fmtOpen"][data-v="' + v + '"]'); if (x) x.click(); }, c.fmt); await p.waitForTimeout(500); }
     const m = await mesurer(p); if (m.absente) continue; n++;
     const f = m.fautes.slice(); const bd = await bandeau(p, m); if (bd) f.push(bd);
     const errs = p.errs.filter(e => !/sessionStorage' property/.test(e)); if (errs.length) f.push("erreur JS : " + errs[0].slice(0, 80));
