@@ -1,6 +1,6 @@
 // Robot de recette, partie propre à Montée : comment ouvrir l'app, les situations de données, les écrans, les sélecteurs.
 // Le moteur (moteur.js, regles.js, rapport.js, recette.js) est le socle commun avec Vitre.
-const L = require("../contrastes/lib.js"), fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path");
 const URL0 = "http://montee.test/", CLE = "montee.v1";
 
 // Fonctions du téléphone simulées, et chaque appel noté (window.__natif) : un bouton qui appelle le téléphone n'est pas un bouton mort
@@ -64,7 +64,7 @@ module.exports = {
   // Ouvre une page de l'app : chaque retour à un écran repart des données de la situation (rien de ce qu'un toucher a changé ne reste)
   async ouvrir(sit, theme, largeur) {
     const st = etatDemo(sit); if (st) { st.prefs = st.prefs || {}; st.prefs.theme = theme || "nuit"; }
-    const { b, ctx, p } = await L.open({ plus: sit !== "gratuit" });
+    const { b, ctx, p } = await require("../contrastes/lib.js").open({ plus: sit !== "gratuit" });
     await ctx.route(/^http:\/\/montee\.test\/vendor\/capacitor\.js/, r => r.fulfill({ contentType: "application/javascript", body: CAP.replace("PLUSIDS", sit !== "gratuit" ? "['plus_vie']" : "[]") }));
     await ctx.addInitScript(([k, s, off]) => {
       try { if (location.protocol !== "http:") return; if (sessionStorage.getItem("__rz") !== "0") { localStorage.clear(); if (s) localStorage.setItem(k, s); sessionStorage.setItem("__rz", "0"); }
