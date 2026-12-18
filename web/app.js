@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.3",
+    VERSION: "4.182.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -23109,7 +23109,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
-  var LIVE_K = null; // 4.182.3 : null = pas encore su (app relancée) : une carte restée d'avant est retirée au premier passage
+  var LIVE_K = null; // 4.182.4 : null = pas encore su (app relancée) : une carte restée d'avant est retirée au premier passage
   function liveSync() {
     if (!IOS || !Tenup || !Tenup.liveSet) return; if (wlOn()) return; /* 4.83 : c'est la montre qui tient l'écran verrouillé */ var L = S.mdLive, k = "";
     if (!L || !L.G) { if (LIVE_K !== "") { LIVE_K = ""; try { var r0 = Tenup.liveEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
@@ -23126,7 +23126,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // iOS ne pose la carte qu'app ouverte (pas de serveur) et la retire au bout de 8 h : on la pose le jour du match, à moins de 8 h.
   // Le compte à rebours, la barre et « C'est l'heure » tournent ensuite sans l'app ; le score en direct la remplace (natif + ici).
   // Le match : le même que l'accueil (« Jour de match »), avec son heure ; la consigne : la même que la montre (dernier plan d'Ace sur lui).
-  var DAY_K = null; // 4.182.3 : null = pas encore su, comme LIVE_K
+  var DAY_K = null; // 4.182.4 : null = pas encore su, comme LIVE_K
   function dayMatch() {
     var tdj = E.iso(today()), jm = friseItems().filter(function (z) { return z.d === tdj && z.time && !z.todo && !z.rel && !z.dim && !z.team && !z.bd && (z.pl || (z.t && z.oid) || z.k); })[0];
     if (!jm) return null;
@@ -23143,7 +23143,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!IOS || !Tenup || !Tenup.daySet || SK) return;
     var D = null, L = S.mdLive, k = "";
     try { D = dayMatch(); } catch (e) { D = null; }
-    // 4.182.3 : une fois le match joué en direct (téléphone ou montre), sa carte « jour de match » ne revient plus, même match fini ou supprimé
+    // 4.182.4 : une fois le match joué en direct (téléphone ou montre), sa carte « jour de match » ne revient plus, même match fini ou supprimé
     if (D && ((L && L.G) || wlOn())) { if (S.dayDone !== D.k) { S.dayDone = D.k; save(); } D = null; }
     if (D && S.dayDone === D.k) D = null;
     // à moins de 8 h et jusqu'à 2 h après l'heure : au-delà, l'accueil demande le score
