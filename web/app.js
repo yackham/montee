@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.2",
+    VERSION: "4.182.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -23109,24 +23109,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.62 : le score sur l'écran verrouillé et dans l'île (activité en direct iPhone). Même calcul que l'écran en direct (gameState, mdCue) ;
   // mis à jour à chaque enregistrement, arrêté quand le match est enregistré ou abandonné. Pas de serveur : le score bouge quand tu le saisis.
-  var LIVE_K = "";
+  var LIVE_K = null; // 4.182.3 : null = pas encore su (app relancée) : une carte restée d'avant est retirée au premier passage
   function liveSync() {
     if (!IOS || !Tenup || !Tenup.liveSet) return; if (wlOn()) return; /* 4.83 : c'est la montre qui tient l'écran verrouillé */ var L = S.mdLive, k = "";
-    if (!L || !L.G) { if (LIVE_K) { LIVE_K = ""; try { var r0 = Tenup.liveEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
+    if (!L || !L.G) { if (LIVE_K !== "") { LIVE_K = ""; try { var r0 = Tenup.liveEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
     var st = MonteePlay.gameState(L.G), me = [], him = [];
     st.A.sets.forEach(function (x, i) { if (i < L.G.s.length - 1 || st.setOver) { me.push(x.stb ? x.tb[0] : x.me); him.push(x.stb ? x.tb[1] : x.him); } });
     if (!st.over && !st.setOver) { me.push(st.a); him.push(st.b); }
     var cue = L.cue || (st.over ? null : mdCue(L)), P = { opp: L.opp && !isAnon(L.opp) ? nameCase(L.opp) : "Ton adversaire", rank: L.rank || "", title: "Match en direct",
       me: me, him: him, cur: Math.max(0, me.length - 1), serveMe: st.next === 0, setLab: st.over ? (st.sw > st.sl ? "Match gagné" : "Match terminé") : st.stbNext ? "Super tie-break" : wpSetN(st.set), tip: cue ? cue.tag + " : " + cue.t : "", over: st.over };
     k = JSON.stringify(P); if (k === LIVE_K) return; LIVE_K = k;
-    if (DAY_K) { DAY_K = ""; try { var rd = Tenup.dayEnd && Tenup.dayEnd(); if (rd && rd.catch) rd.catch(function () {}); } catch (e) {} } // 4.167 : le score prend la place du jour de match
+    if (DAY_K !== "") { DAY_K = ""; try { var rd = Tenup.dayEnd && Tenup.dayEnd(); if (rd && rd.catch) rd.catch(function () {}); } catch (e) {} } // 4.167 : le score prend la place du jour de match
     try { var r = Tenup.liveSet({ json: k }); if (r && r.catch) r.catch(function () {}); } catch (e) {}
   }
   // 4.167.0 (Yann, maquette validée le 15/12, écarts validés le 16/12) : le jour de match sur l'écran verrouillé.
   // iOS ne pose la carte qu'app ouverte (pas de serveur) et la retire au bout de 8 h : on la pose le jour du match, à moins de 8 h.
   // Le compte à rebours, la barre et « C'est l'heure » tournent ensuite sans l'app ; le score en direct la remplace (natif + ici).
   // Le match : le même que l'accueil (« Jour de match »), avec son heure ; la consigne : la même que la montre (dernier plan d'Ace sur lui).
-  var DAY_K = "";
+  var DAY_K = null; // 4.182.3 : null = pas encore su, comme LIVE_K
   function dayMatch() {
     var tdj = E.iso(today()), jm = friseItems().filter(function (z) { return z.d === tdj && z.time && !z.todo && !z.rel && !z.dim && !z.team && !z.bd && (z.pl || (z.t && z.oid) || z.k); })[0];
     if (!jm) return null;
@@ -23142,10 +23142,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function daySync() {
     if (!IOS || !Tenup || !Tenup.daySet || SK) return;
     var D = null, L = S.mdLive, k = "";
-    if (!(L && L.G) && !wlOn()) { try { D = dayMatch(); } catch (e) { D = null; } }
+    try { D = dayMatch(); } catch (e) { D = null; }
+    // 4.182.3 : une fois le match joué en direct (téléphone ou montre), sa carte « jour de match » ne revient plus, même match fini ou supprimé
+    if (D && ((L && L.G) || wlOn())) { if (S.dayDone !== D.k) { S.dayDone = D.k; save(); } D = null; }
+    if (D && S.dayDone === D.k) D = null;
     // à moins de 8 h et jusqu'à 2 h après l'heure : au-delà, l'accueil demande le score
     if (D && (D.at - Date.now() > 8 * 3600e3 || Date.now() - D.at > 2 * 3600e3)) D = null;
-    if (!D) { if (DAY_K) { DAY_K = ""; try { var r0 = Tenup.dayEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
+    if (!D) { if (DAY_K !== "") { DAY_K = ""; try { var r0 = Tenup.dayEnd(); if (r0 && r0.catch) r0.catch(function () {}); } catch (e) {} } return; }
     k = JSON.stringify(D); if (k === DAY_K) return; DAY_K = k;
     try { var r = Tenup.daySet({ json: k }); if (r && r.catch) r.catch(function () {}); } catch (e) {}
   }
