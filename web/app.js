@@ -14384,6 +14384,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var rem = (S.aceRem || []).some(function (r) { return r.d === o.d && r.name === (o.name || ""); }), planOk = o.pl && S.notif && np("avant");
       acts += planOk ? '<span class="acd-f">Je te le rappelle le matin du match.</span>' : rem ? '<span class="acd-f">' + I.check + "Rappel prévu le jour J</span>" : '<button class="btn soft small acd-btn" data-a="aceRemind" data-v="' + esc([o.d, o.time || "", o.name || "", o.rank || ""].join("|")) + '">Le jour J, rappelle-moi</button>';
     }
+    if (o.d && dGap(o.d) === 0 && !SK) acts = '<button class="btn soft small acd-btn" data-a="ttOpen" data-id="' + esc(o.pl && o.pl.id || "") + '" data-n="' + esc(o.name || "") + '" data-r="' + esc(o.rank || "") + '" data-pc="' + (pc != null ? pc : "") + '">Dans ta tête · 1 min 20</button>' + acts; // 4.182.4 (Yann : « il peut aussi être proposé dans la conversation avec Ace »)
     if (acts) XH += '<div class="acd-acts">' + acts + "</div>";
     if (o.t && o.t.fmt === "poule") F.push(["Mes autres matchs de poule", "poule:" + o.t.id]);
     if (o.t) F.push(["Voir le tournoi", "", o.href]); // 4.25.2 : aussi pour une poule (« Plan » de l'accueil arrive ici)
@@ -20225,6 +20226,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hTx = function (t) { return Outils.heure(t); };
     var eye = svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 2.2), play = svg('<path d="M8 5v14l11-7z"/>', 2.2);
     var A = null; try { A = amOf(); } catch (e) {}
+    var row0 = function (eb, t, a, btn) { return '<div class="jd2-r"><a class="grow sj1-a" role="button" tabindex="0" ' + a + '><span class="sj1-eb">' + eb + '</span><b class="sj1-t">' + esc(t) + "</b></a>" + btn + "</div>"; };
     return plans().filter(function (x) { return dGap(x.day) === 0; }).slice(0, 4).map(function (pl) {
       var tr = pl.tour && tourOf(pl.tour), px = tr ? (tr.pool || []).filter(function (x) { return String(x.tid) === String(pl.id); })[0] : null;
       var tm = (px && px.time) || pl.time || "", host = hostLab(px), wu = IOS || !NATIVE, ws = S.watchSt || {};
@@ -20236,7 +20238,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         (wu ? row(esc((wt ? "Vers " + wt : "15 min avant") + " · 8 min") + (isSup() ? "" : ' <span class="ch-plus">Montée+</span>'), "Échauffement guidé", 'data-a="sheet" data-k="warm" data-v="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="warmGo" data-id="' + esc(pl.id) + '" aria-label="' + (ws.installed ? "Lancer l'échauffement sur la montre" : "Lancer l'échauffement") + '">' + play + "</button>") : "") +
         (SK ? "" : row(esc("Avant d'entrer · 1 min 20"), ttRecoRow(pl), 'data-a="ttOpen" data-id="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="ttOpen" data-id="' + esc(pl.id) + '" aria-label="Dans ta tête avec Ace, avant d\'entrer">' + play + "</button>")) + // 4.182 : « Dans ta tête »
         row(esc((tm ? "À " + hTx(tm) + " · " : "") + "point par point"), "Lancer le match", 'data-a="planGo" data-id="' + esc(pl.id) + '"', '<button class="sj1-go" data-a="planGo" data-id="' + esc(pl.id) + '" aria-label="Lancer le match">' + play + "</button>") + "</div>";
-    }).join("");
+    }).join("") || ttHomeHtml(row0, play);
+  }
+  // 4.182.4 (Yann, 18/12 : « je l'ai reprogrammé aujourd'hui exprès […] j'ai pas l'entrée ») : un match du jour qui n'est pas un plan
+  // (adversaire de poule sans fiche Ten'Up, match déjà compté ou retiré des plans) garde sa carte du jour : Dans ta tête + Lancer le match (écran « Ton match »)
+  function ttHomeHtml(row, play) {
+    if (SK) return ""; var z = null; try { z = friseItems().filter(function (x) { return !x.dim && !x.todo && !x.team && (x.k === "pool" || x.k === "round") && !x.pl && dGap(x.d) === 0; })[0]; } catch (e) {}
+    if (!z) return ""; var nm = htmlTxt(z.title).split(" · "), pc = /(\d+) %/.exec(z.st || ""), hT = z.time ? Outils.heure(z.time) : "", go = z.oid ? "#/direct" : esc(z.href || "#/"); // sans fiche Ten'Up, « Ton match » ne le connaît pas : sa page de tournoi
+    if (!nm[0] || /^(\d+ match|ta poule)/i.test(nm[0])) return "";
+    return '<div class="card jj-card jd2"><a class="jd2-h" href="' + esc(z.href || "#/") + '"><span class="eyebrow">' + esc(["Jour de match", hT].filter(Boolean).join(" · ")) + '</span><span class="jd2-t"><b>' + esc(nameCase(nm[0])) + "</b>" + (nm[1] ? rkTag(nm[1]) : "") + "</span></a>" +
+      row(esc("Avant d'entrer · 1 min 20"), ttRecoRow({ id: "", name: nm[0], rank: nm[1] || "", pc: pc ? +pc[1] : null }), 'data-a="ttOpen" data-id="" data-n="' + esc(nm[0]) + '" data-r="' + esc(nm[1] || "") + '" data-pc="' + (pc ? pc[1] : "") + '"', '<button class="sj1-go" data-a="ttOpen" data-id="" data-n="' + esc(nm[0]) + '" data-r="' + esc(nm[1] || "") + '" data-pc="' + (pc ? pc[1] : "") + '" aria-label="Dans ta tête avec Ace, avant d\'entrer">' + play + "</button>") +
+      row(esc((hT ? "À " + hT + " · " : "") + "point par point"), "Lancer le match", 'href="' + go + '"', '<a class="sj1-go" href="' + go + '" aria-label="Lancer le match">' + play + "</a>") + "</div>";
   }
   // =====================================================================
   // 4.182 (Yann, 18/12/2026, maquettes v1 et v2 « Ace Guerrier » : « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace
@@ -20272,7 +20284,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var TT = null;
   // Ace conseille : favori (≥ 60 %) = Patron ; moins de 40 % contre mieux classé = Stratège ; sinon Guerrier. Zen (le trac) se choisit.
   function ttReco(pl) {
-    var p = pl ? planP(pl) : null, up = false;
+    var p = pl ? (pl.pc != null ? pl.pc : planP(pl)) : null, up = false; // 4.182.4 : pc = chances déjà calculées par l'écran « Ton match » (mdOdds, même calcul)
     try { var oi = pl && pl.rank ? E.idx(pl.rank) : null; up = oi != null && oi > curIdx(); } catch (e) {}
     if (p == null) return { k: "guerrier", why: "Ace te conseille le guerrier pour entrer dans ton match." };
     if (p >= 60) return { k: "patron", why: "Tu es favori : " + p + " % de chances." };
@@ -20310,8 +20322,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ttRecoRow(pl) { var r = ttReco(pl); return TT_CO[r.k].n; }
   // l'écran de choix : la reco d'Ace en grand, les 3 autres coachs dessous
+  // 4.182.4 (Yann, 18/12 : « je ne le vois nulle part ») : aussi depuis l'écran « Ton match » (match en direct), même pour un match qui n'est pas programmé
+  function ttMdPl() { var D = UI.mdNew || {}, od = null; try { od = mdOdds(D); } catch (e) {} var pc = od && od.p != null ? Math.round(od.p <= 1 ? od.p * 100 : od.p) : null;
+    return D.oid && planOf(D.oid) ? planOf(D.oid) : { id: "", md: 1, name: D.opp || "", rank: D.rank || "", pc: pc }; }
   function ttOpen(id) {
-    var pl = planOf(id); if (!pl) return; ttClose();
+    var pl = id && typeof id === "object" ? id : id === "md" ? ttMdPl() : planOf(id); if (!pl) return; ttClose();
     var r = ttReco(pl), d = document.createElement("div"); d.id = "dtt"; d.className = "dtt-pick"; d.style.setProperty("--da", TT_CO[r.k].c); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Dans ta tête avec Ace");
     var ks = [r.k].concat(TT_ORD.filter(function (x) { return x !== r.k; }));
     d.innerHTML = '<div class="dtt-glow"></div><button class="dtt-x" data-tt="x" aria-label="Fermer">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.4) + "</button>" +
@@ -20323,7 +20338,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     document.body.appendChild(d);
     [].forEach.call(d.querySelectorAll(".dtt-coA"), function (el, i) { var w = ttAce(el.dataset.k, i ? 58 : 84); el.appendChild(w); if (Balle.live) Balle.live(w, ttBase(el.dataset.k, {})); });
     d.addEventListener("click", ttClick);
-    TT = { el: d, id: pl.id, on: false };
+    TT = { el: d, id: pl.id, pl: pl, md: id === "md" || !planOf(pl.id), on: false };
     haptic("light");
   }
   function ttClick(ev) {
@@ -20331,7 +20346,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var a = b.dataset.tt;
     if (a === "x") { ttClose(); return; }
     if (a === "go") { haptic("medium"); ttStart(b.dataset.k); return; }
-    if (a === "match") { var id = TT.id; haptic("success"); ttClose(true); UI.sheet = null; A.planGo({ dataset: { id: id } }); }
+    if (a === "match") { var id = TT.id, md = TT.md; haptic("success"); ttClose(true); UI.sheet = null; if (md) { if (route() !== "direct") location.hash = "#/direct"; else render(); } else A.planGo({ dataset: { id: id } }); } // depuis « Ton match » : on y revient, prêt à choisir qui sert
   }
   function ttClose(keepWake) {
     if (!TT) return; var T = TT; TT = null; T.on = false;
@@ -20386,7 +20401,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } catch (e) { return null; }
   }
   function ttStart(k) {
-    if (!TT) return; var pl = planOf(TT.id); if (!pl) { ttClose(); return; }
+    if (!TT) return; var pl = TT.pl; if (!pl) { ttClose(); return; }
     var C = window.AudioContext || window.webkitAudioContext; if (!C) { toast("Le son ne démarre pas sur ce téléphone."); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} // l'interrupteur silencieux de l'iPhone ne coupe pas Ace
     var ctx = new C(); try { ctx.resume(); } catch (e) {}
@@ -22946,7 +22961,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var dock = '<div class="dx-dock"><div class="dx-mini"><small>Format du match</small>' + fmtPickHtml(D.fmt, "md") + "</div>" +
         '<div class="dx-mini"><small>Qui sert en premier ?</small>' + mdSeg("mdSet", [{ l: "Toi", v: "f:0", on: D.f === 0 }, { l: him, v: "f:1", on: D.f === 1 }]) + "</div>" +
         (D.f == null ? '<button class="dx-go dx-wait" data-a="mdStart" aria-disabled="true">Choisis qui sert pour lancer le match</button>' : '<button class="dx-go" data-a="mdStart">C\'est parti · ' + (D.f === 0 ? "tu sers" : (D.opp ? esc(him) : "ton adversaire") + " sert") + "</button>") + "</div>";
-      return '<div class="screen md dx">' + top("Ton match") + hero + say + planC + rout + '<button class="md-lnk" data-a="mdPast">Déjà joué ? Saisir le résultat</button>' + dock + "</div>";
+      var tteN = SK ? "" : '<a class="md-card md-tt" role="button" tabindex="0" data-a="ttOpen" data-id="md"><span class="grow"><span class="md-eb">Avant d\'entrer · 1 min 20</span><b>Dans ta tête avec ' + esc(ttRecoRow(ttMdPl())) + '</b></span><span class="sj1-go" aria-hidden="true">' + svg('<path d="M8 5v14l11-7z"/>', 2.2) + "</span></a>"; // 4.182.4
+      return '<div class="screen md dx">' + top("Ton match") + hero + say + tteN + planC + rout + '<button class="md-lnk" data-a="mdPast">Déjà joué ? Saisir le résultat</button>' + dock + "</div>";
     }
     var st = mdState();
     if (st.over || L.ab) { /* 4.77 : un abandon termine le match au score du moment */
@@ -31081,7 +31097,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!askOk("Supprimer ce match compté à la montre ? Il ne sera pas enregistré.")) return;
       S.watchIn = (S.watchIn || []).filter(function (x) { return x.wid !== el.dataset.id; }); save(); render();
     },
-    ttOpen: function (el) { ttOpen(el.dataset.id); }, // 4.182 : « Dans ta tête »
+    ttOpen: function (el) { var v = el.dataset; ttOpen(v.n != null ? (planOf(v.id) || { id: "", name: v.n, rank: v.r || "", pc: v.pc ? +v.pc : null }) : v.id); }, // 4.182.4 : aussi depuis la conversation d'Ace // 4.182 : « Dans ta tête »
     planGo: function (el) { var pl = planOf(el.dataset.id); if (!pl) return; UI.plTab = "plan"; UI.mmFmt = pl.fmt; UI.mmOpen = pl.id; UI.mmEnd = false; go("joueur/" + pl.id); mmWake(true); mmTickOn(); },
     mmClose: function () { UI.mmOpen = null; UI.mmEnd = false; mmWake(false); render(); },
     mmFmt: function (el) { UI.mmFmt = el.dataset.v; render(); },
