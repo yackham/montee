@@ -2525,7 +2525,7 @@ a.rr:hover { color: var(--rr-ink); }
 
 /* 3.38 : fiches qui montent du bas — on distingue mieux la fiche du fond dans les thèmes sombres */
 :root[data-theme="nuit"] .sheet-bg, :root[data-theme="nuit"] .overlay { background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-:root[data-theme="nuit"] .sheet { background: linear-gradient(180deg, #2A2C33 0, #1E2025 120px); box-shadow: 0 -1px 0 rgba(255,255,255,.10), 0 -18px 40px rgba(0,0,0,.55); }
+:root[data-theme="nuit"] .sheet { background: linear-gradient(180deg, #2A2C33 0, #2A2C33 96px, #1E2025 216px); box-shadow: 0 -1px 0 rgba(255,255,255,.10), 0 -18px 40px rgba(0,0,0,.55); }
 :root[data-theme="nuit"] .sheet .card, :root[data-theme="nuit"] .sheet .kvs, :root[data-theme="nuit"] .sheet .row { background: #30333B; }
 
 .sheet { box-shadow: 0 -12px 32px rgba(0,0,0,.18); }
@@ -2756,7 +2756,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 
 /* 3.42.4 : contrastes des thèmes Montée+ (Yann) */
 /* Feuilles : Indoor et Nocturne gardent leurs couleurs (plus le gris de Nuit) */
-:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, var(--bg) 140px); }
+:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, color-mix(in srgb, var(--card) 85%, #fff 6%) 96px, var(--bg) 236px); }
 :root[data-theme="nuit"][data-skin] .sheet .card { background: color-mix(in srgb, var(--card) 80%, #fff 8%); }
 :root[data-skin="nocturne"] .sheet { --muted: #B0B7DE; } /* 4.49.0 : le gris des lignes (détail d'un mois) reste lisible sur la carte plus claire des feuilles (AA) */
 /* Rétro : le chiffre de l'objectif sur le panneau vert */
@@ -10086,6 +10086,8 @@ body:has(.fd-scr) .mm-pill { display: none; }
    la croix en haut quand on fait défiler, et, clavier ouvert, la feuille tient dans la partie visible, juste au-dessus du clavier */
 .sheet > .sh-head { position: sticky; top: 0; z-index: 4; margin: 0 -18px; padding: 10px 18px 8px; background: inherit; }
 .sheet > .sh-head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; background: inherit; pointer-events: none; } /* le haut de la feuille (sa marge intérieure) reste couvert quand la liste passe dessous */
+/* 4.182.1 (Yann, 18/12 : « arrière-plan foireux derrière ») : le titre collant reprend le dégradé de la feuille dans sa propre boîte ; en Nuit le haut
+   des feuilles reste donc uni sur 96 px (titre + croix toujours dedans) avant de foncer, sinon un bandeau plus clair se voyait sous le titre */
 body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(--vvh, 100vh) - 12px); }
 /* 4.176.0 (Yann, 16/12) : fiche équipe, « À venir » : ta rencontre a son badge dans le titre de la journée (maison verte = à domicile,
    voiture bleue = déplacement), icône seule pour que la date tienne sur une ligne ; fond doux teinté, sans contour */
