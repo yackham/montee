@@ -8,7 +8,7 @@
     "test": "node --test tests/*.test.js",
     "contrastes": "rm -rf /tmp/montee-contrastes && bash scripts/contrastes/runall.sh /tmp/montee-contrastes && python3 scripts/contrastes/ana.py /tmp/montee-contrastes && python3 scripts/contrastes/verif.py /tmp/montee-contrastes",
     "robot": "node scripts/robot.js",
-    "feuilles": "node scripts/robot-feuilles.js nuit 390 && node scripts/robot-feuilles.js lin 390 && node scripts/robot-feuilles.js nuit 320",
+    "feuilles": "node scripts/robot-feuilles.js nuit 390 && node scripts/robot-feuilles.js lin 390 && node scripts/robot-feuilles.js nuit 320 && node scripts/robot-bas.js nuit 390 && node scripts/robot-bas.js nuit 320",
     "sentinelle": "node scripts/sentinelle.js",
     "recette": "node scripts/recette/recette.js"
   },
