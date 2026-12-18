@@ -3007,6 +3007,19 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 .tq-chg { flex: none; align-self: center; }
 .tq-sheet .vdl { margin-top: 8px; }
 .tq-enc { display: flex; flex-direction: column; background: var(--chip); border-radius: 16px; padding: 0 14px; }
+/* 4.181.0 : forfait (WO) dans « Ton résultat » */
+.tq-wo { margin-top: -6px; }
+.wo-enc .wo-t { display: block; padding: 12px 0; font-size: 14.5px; line-height: 1.45; }
+.wo-enc .wo-t .small { display: block; margin-top: 6px; }
+.wo-enc .wo-t b, .ab-pk .ab-h b { font-size: inherit; font-weight: 700; }
+.ab-pk .ab-h b { font-size: 15px; }
+.ab-pk .ab-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+.ab-g { display: flex; gap: 12px; padding: 8px 0 2px; }
+.ab-c { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ab-st { display: flex; align-items: center; gap: 12px; }
+.ab-st b { font-size: 26px; min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+.ab-st button { width: 44px; height: 44px; border-radius: 22px; border: 0; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+.ab-pk + .wo-enc { margin-top: 10px; }
 .tq-er { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .tq-er:last-child { border-bottom: 0; }
 /* 4.26.4 : ligne à pastilles (jours d'une épreuve courte) : libellé au-dessus, pastilles en pleine largeur */
