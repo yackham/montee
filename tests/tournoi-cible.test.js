@@ -33,3 +33,20 @@ test("jamais « joueurs inscrits »", () => {
   const i = app.indexOf("function cibleData("), j = app.indexOf("// ——— fin du tournoi cible");
   assert.ok(i > 0 && j > i); assert.ok(!/inscrits/i.test(app.slice(i, j)));
 });
+// 4.185.0 (Yann, 19/12/2026) : ton rythme (1 ou 2 tennis) et des séances remplacées, pas ajoutées, dans l'agenda
+test("rythme à 1 tennis : plus de 2e tennis dans aucune semaine", () => {
+  const p = E.ciblePlan("2026-12-16", "2027-01-23", 1);
+  p.weeks.forEach(w => assert.ok(w.it.indexOf("t2") < 0, w.ph));
+  assert.deepStrictEqual(p.weeks[0].it, ["t1", "r"]);
+  assert.deepStrictEqual(E.ciblePlan("2026-12-16", "2027-01-23").weeks[0].it, ["t1", "t2", "r"], "2 tennis par défaut");
+});
+test("agenda : on ne retire que les séances du plan mises par Montée, anciennes comprises", () => {
+  const m = /var CB_CAL_RE = "(.*)";/.exec(app); assert.ok(m);
+  const re = new RegExp(JSON.parse('"' + m[1] + '"'));
+  const T = " · ajouté par Montée";
+  ["2 tennis + 1 renfo · ta 1re balle sur les points clés" + T, "1 match + 1 tennis + 1 renfo · le match contre un 15/4" + T, "20 min chez toi : gainage 3 × 30 s" + T, "15 min, léger : gainage" + T,
+   "1 tennis court · intense · ton tournoi cible" + T].forEach(n => assert.ok(re.test(n), n));
+  ["contre Julien Moreau" + T, "Tournoi · jusqu'au 12 janv." + T, "2 tennis + 1 renfo", "Entraînement du mardi"].forEach(n => assert.ok(!re.test(n), n));
+  const g = app.slice(app.indexOf("cibleGo: function"), app.indexOf("cibleGo: function") + 2000);
+  assert.ok(/cibleClear\(prev, c\)/.test(g), "un changement de tournoi remplace les séances");
+});

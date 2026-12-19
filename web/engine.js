@@ -417,7 +417,8 @@
     construire: { l: "Construire", it: ["t1", "t2", "r"] }, fetes: { l: "Les fêtes", it: ["t1", "r"] },
     jouer: { l: "Jouer", it: ["m", "t1", "r"] }, preparer: { l: "Préparer", it: ["t1", "t2", "r"] }, affuter: { l: "Affûter", it: ["t1"] }
   };
-  function ciblePlan(todayIso, dayIso) {
+  // 4.185 (Yann, 19/12 : « 2 tennis par semaine alors que j'en ai qu'un, voire 2 de temps en temps ») : nT = ton rythme, 1 ou 2 tennis par semaine
+  function ciblePlan(todayIso, dayIso, nT) {
     var t = d(todayIso), J = d(dayIso), mon = function (x) { var y = new Date(x.getFullYear(), x.getMonth(), x.getDate()); y.setDate(y.getDate() - ((y.getDay() + 6) % 7)); return y; };
     var m0 = mon(t), mJ = mon(J), dJ = (J.getDay() + 6) % 7, shift = dJ <= 1 ? 1 : 0, wd = Math.round((mJ - m0) / (7 * 864e5)), days = Math.round((J - t) / 864e5);
     if (days < 0) return { weeks: [], days: days, wait: null, over: true };
@@ -430,7 +431,7 @@
       if (!start) start = iso(a);
       var ph = r === 0 ? "affuter" : r === 1 ? "preparer" : r === 2 ? "jouer" : "construire";
       if (ph === "construire") { var n = new Date(a.getFullYear(), 11, 25); if (n >= a && n <= new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6)) ph = "fetes"; }
-      weeks.push({ from: iso(a), to: iso(e), ph: ph, l: CIBLE_PH[ph].l, it: CIBLE_PH[ph].it.slice(), now: t >= a && t <= new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6) });
+      weeks.push({ from: iso(a), to: iso(e), ph: ph, l: CIBLE_PH[ph].l, it: CIBLE_PH[ph].it.filter(function (k) { return !(nT === 1 && k === "t2"); }), now: t >= a && t <= new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6) });
     }
     return { weeks: weeks, days: days, start: start, wait: start && start > iso(t) ? start : null, over: false };
   }

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.184.0",
+    VERSION: "4.185.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -3304,8 +3304,7 @@
     if (/\.\.$/.test(say)) say = say.slice(0, -1); // « 6 avr.. » : la date abrégée porte déjà son point
     b += '<div class="tzv-ace" role="button" tabindex="0" data-a="ace" data-v="tz:' + esc(t.id) + '">' + coBall("tzv" + t.id, v.clash.length ? "concentree" : "repos", "sm") + '<span class="tzv-bub">' + (v.clash.length ? esc(say) : say) + "</span></div>";
     // 4.167 (Yann, 16/12) : viser ce tournoi (un seul à la fois) ; Ace cale le plan sur le temps qu'il reste
-    if (e && !SK && t.from && dGap(t.from) >= 0) { var isC = S.cible && S.cible.id === t.id;
-      b += '<div class="tzv-h">Ton objectif</div><div class="tz-sh blk tz-blk tz-c"><button class="tz-r tcb-vis" data-a="' + (isC ? "cibleSee" : "sheet") + '" data-k="cibleGo" data-v="' + esc(t.id) + '">' + pIc("var(--act)", P_TARGET) + '<span class="grow"><span class="t">' + (isC ? "Ton tournoi cible" : "Viser ce tournoi") + '</span><span class="s">' + (isC ? "Voir ton plan semaine par semaine" : cibleOn() ? "Il remplace " + esc(S.cible.name) : "Ace cale ton plan sur le temps qu'il reste") + "</span></span>" + I.next + "</button></div>"; }
+    if (e && !SK && t.from && dGap(t.from) >= 0) b += cibleVisRow(t.id);
     var soon = v.ins && v.ins.k === "soon" && e && e.open ? fdate(e.open).replace(/ \d{4}$/, "") : "", ouv = soon && tzOuvOn(t.id);
     // 4.43.0 (demande d'un testeur, maquette validée par Yann le 29/11) : le rappel de l'ouverture des inscriptions, pour les favoris
     var pr = (ouv ? tzRow("Rappel", esc("La veille au soir, puis le " + soon + (e.openH ? " à " + coHour(e.openH) : " à l'ouverture")), "")
@@ -6355,6 +6354,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.45.6 (Yann) : en indivs, la suite de la poule est une autre épreuve Ten'Up (poule suivante ou tableau) : pas de « phase finale » ici
       if (!over && !poule && t.kind === "champ" && !rs.length) s += '<button class="btn" data-a="trImportInto">' + PASTE_IC + " Coller le mail du comité</button>"; // 3.46.3 : indivs en tableau : le mail donne ton 1er adversaire
       if (!over && !(poule && t.kind === "champ" && !rs.length)) s += '<button class="btn ' + (poule && !rs.length ? "" : "primary") + '" data-a="trRound" data-i="new">' + I.plus + " " + (poule && !rs.length ? "Ajouter un tour de la phase finale" : "Ajouter le " + trLab(rs.length)) + "</button>";
+      s += cibleTourRow(t); // 4.185 (Yann, 19/12) : viser aussi un tournoi où tu es inscrit, depuis sa fiche de l'Agenda
       }
     }
     // 3.45.6 (Yann) : une épreuve venue de Ten'Up existe tant que tu y es inscrit : on ne la supprime pas, on peut vider ce que tu as saisi
@@ -8513,15 +8513,36 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cibleOn() { var c = S.cible; return c && c.from && dGap(c.from) >= 0 ? c : null; }
   function cibleShort(c) { return String(c.name || "ton tournoi").replace(/\s+du\s+.*$/i, "").replace(/\s+de\s+[A-Z].*$/, "") || c.name; }
   function cibleDays(c) { var t = tzFind(c.id); return t || null; }
+  // 4.185 (Yann, 19/12) : tes créneaux viennent de ta semaine type d'abord, puis des jours où tu joues vraiment (12 dernières semaines).
+  // Un jour n'est jamais proposé deux fois, et le 2e tennis n'est prévu que si tu joues 2 fois la plupart des semaines (ou si ta semaine type a 2 créneaux).
   function cibleSlotsDef() {
-    var sl = (S.slots || []).filter(function (x) { return x.label !== "Cours"; }).sort(function (a, b) { return a.dow - b.dow; })[0] || (S.slots || [])[0], cnt = [0, 0, 0, 0, 0, 0, 0], lim = E.iso(new Date(today().getTime() - 84 * 864e5));
-    (S.trainings || []).forEach(function (t) { if (t.date && t.date >= lim) cnt[(E.parseDate(t.date).getDay() + 6) % 7]++; });
-    var t1 = sl ? { dow: sl.dow, time: sl.time || "18:30", st: 1 } : null, best = -1;
-    cnt.forEach(function (n, i) { if (n && (!t1 || i !== t1.dow) && (best < 0 || n > cnt[best])) best = i; });
-    if (!t1) t1 = best >= 0 ? { dow: best, time: "18:30", fq: 1 } : { dow: 2, time: "18:30" };
-    var t2 = best >= 0 && best !== t1.dow ? { dow: best, time: best >= 5 ? "10:00" : "18:30", fq: 1 } : { dow: t1.dow === 5 ? 6 : 5, time: "10:00" };
+    var cnt = [0, 0, 0, 0, 0, 0, 0], wk = {}, lim = E.iso(new Date(today().getTime() - 84 * 864e5));
+    (S.trainings || []).forEach(function (t) {
+      if (!t.date || t.date < lim) return; var th = trThemes(t); if (th.length && th.every(function (x) { return x === "physique"; })) return;
+      var x = E.parseDate(t.date), dw = (x.getDay() + 6) % 7; cnt[dw]++; x.setDate(x.getDate() - dw); var k = E.iso(x); wk[k] = (wk[k] || 0) + 1;
+    });
+    var seen = {}, list = [];
+    (S.slots || []).slice().sort(function (a, b) { return cnt[b.dow] - cnt[a.dow] || a.dow - b.dow || (a.time < b.time ? -1 : 1); }).forEach(function (x) { if (seen[x.dow]) return; seen[x.dow] = 1; list.push({ dow: x.dow, time: x.time || "18:30", st: 1 }); });
+    cnt.map(function (n, i) { return { n: n, i: i }; }).filter(function (o) { return o.n && !seen[o.i]; }).sort(function (a, b) { return b.n - a.n || a.i - b.i; })
+      .forEach(function (o) { seen[o.i] = 1; list.push({ dow: o.i, time: o.i >= 5 ? "10:00" : "18:30", fq: 1 }); });
+    var W = Object.keys(wk).map(function (k) { return wk[k]; }), two = W.length >= 3 ? W.filter(function (n) { return n >= 2; }).length * 2 > W.length : list.filter(function (o) { return o.st; }).length >= 2;
+    var t1 = list[0] || { dow: 2, time: "18:30" }, t2 = list[1] || { dow: t1.dow === 5 ? 6 : 5, time: "10:00" };
     var r = [0, 3, 4, 1].filter(function (i) { return i !== t1.dow && i !== t2.dow; })[0];
-    return { t1: t1, t2: t2, r: { dow: r, time: "19:00" } };
+    return { t1: t1, t2: two ? t2 : null, t2x: two ? null : t2, r: { dow: r, time: "19:00" } };
+  }
+  // La ligne « Ton objectif » : la même sur la fiche d'un tournoi trouvé (DET_TZ) et sur celle d'un tournoi où tu es inscrit (V.tournoi)
+  function cibleVisRow(id) {
+    var isC = cibleIs(id);
+    return '<div class="tzv-h">Ton objectif</div><div class="tz-sh blk tz-blk tz-c"><button class="tz-r tcb-vis" data-a="' + (isC ? "cibleSee" : "sheet") + '" data-k="cibleGo" data-v="' + esc(id) + '">' + pIc("var(--act)", P_TARGET) + '<span class="grow"><span class="t">' + (isC ? "Ton tournoi cible" : "Viser ce tournoi") + '</span><span class="s">' + (isC ? "Voir ton plan semaine par semaine" : cibleOn() ? "Il remplace " + esc(S.cible.name) : "Ace cale ton plan sur le temps qu'il reste") + "</span></span>" + I.next + "</button></div>";
+  }
+  function cibleTourRow(t) { return !SK && t && t.tuid && t.kind !== "champ" && t.fmt !== "poule" && t.from && dGap(t.from) >= 0 && !tourOver(t) ? cibleVisRow(t.tuid) : ""; }
+  function cibleNT(c) { return c && c.slots && !c.slots.t2 ? 1 : 2; }
+  function cibleIs(id) { return !!(S.cible && tuNum(S.cible.id) === tuNum(id)); }
+  // Le tournoi à viser : ta recherche, tes favoris, ou un tournoi où tu es inscrit (sa fiche ouverte depuis l'Agenda)
+  function cibleSrc(id) {
+    var t = tzFind(id) || (tzFavOf(id) && tzFavT(tzFavOf(id))); if (t) return t;
+    var r = tzMine(id); if (!r || !r.from) return null; var i = r.ins || {};
+    return { id: r.tuid, name: r.name, from: r.from, to: r.to || r.from, club: i.club || "", city: i.city || "", cat: i.cat || "", mine: 1 };
   }
   function cibleSlotTxt(k, o) { return o.st ? "Ta semaine type" : o.fq ? "Le jour où tu t'entraînes le plus souvent" : k === "r" ? "Chez toi : gainage, appuis, épaule à l'élastique" : "Proposé : change-le si tu veux"; }
   function cibleKind(k) { return k === "r" ? "renfo" : k === "m" ? "match" : "tennis"; }
@@ -8529,7 +8550,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Le plan, ses semaines, et ce qui est fait : une seule fonction pour la page, la feuille, l'accueil, la notification et le calendrier
   function cibleData(c) {
     c = c || cibleOn(); if (!c) return null;
-    var P = E.ciblePlan(E.iso(today()), c.from), td = E.iso(today()), F = null, cp = null; try { F = filRouge(); } catch (e) {} try { cp = capData(ctx()); } catch (e) {}
+    var P = E.ciblePlan(E.iso(today()), c.from, cibleNT(c)), td = E.iso(today()), F = null, cp = null; try { F = filRouge(); } catch (e) {} try { cp = capData(ctx()); } catch (e) {}
     var lock = PLUS_LOCK(), first = P.weeks[0] ? P.weeks[0].from : "";
     var weeks = P.weeks.map(function (w, wi) {
       var pl = [], done = { tennis: 0, renfo: 0, match: 0 };
@@ -8550,11 +8571,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     var mainR = bag().filter(function (r) { return r.main; })[0] || bag()[0], cord = null;
     if (mainR) { try { var mn = matNeed(mainR), st = mn.st; if (st.known) { var wk = Math.max(0, (E.parseDate(c.from) - today()) / (7 * 864e5)), at = st.min + mn.rate * wk; cord = { at: at, ref: mn.ref, now: mn.now, need: mn.now || at >= mn.ref - 120 }; } else cord = { unk: 1 }; } catch (e) {} }
-    var t = tzFind(c.id), mine = t ? tzIn(t) : null;
+    var t = tzFind(c.id), mine = (t ? tzIn(t) : null) || tzMine(c.id);
     return { c: c, P: P, weeks: weeks, F: F, cp: cp && !cp.done ? cp : null, lock: lock, cord: cord, t: t, ins: !!mine, close: c.close || "" };
   }
   function cibleWkLab(w) { var a = E.parseDate(w.from), b = E.parseDate(w.to); return w.now ? "Cette semaine" : dN(a) + (a.getMonth() !== b.getMonth() ? " " + MOIS[a.getMonth()] : "") + " → " + dN(b) + " " + MOIS[b.getMonth()]; }
-  function cibleWkComp(w) { return { construire: "2 tennis + 1 renfo", fetes: "1 tennis + 1 renfo", jouer: "1 match + 1 tennis + 1 renfo", preparer: "2 tennis + 1 renfo léger", affuter: "1 tennis court" }[w.ph]; }
+  function cibleWkComp(w) { // 4.185 : lu sur les séances de la semaine (ton rythme : 1 ou 2 tennis)
+    var nt = w.it.filter(function (k) { return k.charAt(0) === "t"; }).length;
+    return [w.it.indexOf("m") >= 0 ? "1 match" : "", nt ? nt + " tennis" + (w.ph === "affuter" ? " court" : "") : "", w.it.indexOf("r") >= 0 ? "1 renfo" + (w.ph === "preparer" ? " léger" : "") : ""].filter(Boolean).join(" + ");
+  }
   function cibleWkTitle(w) { return w.l + " · " + cibleWkComp(w); }
   function cibleTheme(D) { return D.F ? D.F.t : "Ta régularité de fond de court"; }
   function cibleOppTxt() { var c = ctx(), cur = c.cur < 0 ? 0 : c.cur; return "contre un " + lab(cur) + " ou un " + lab(Math.min(cur + 1, E.MAX_CALC)); }
@@ -8608,7 +8632,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var why = [];
     if (D.F) why.push(['Tes matchs', cap1(D.F.t) + " d'abord", "Ton fil rouge : " + D.F.g.l, 'data-a="ahGo" data-v="sheet:chx:' + esc(D.F.m.id) + '"']);
     var sl = c.slots || {}, nT = D.weeks.length ? 2 : 0;
-    if (nT) why.push(["Ton rythme", "2 tennis + 1 renfo par semaine", [sl.t1, sl.t2].filter(Boolean).map(function (o) { return CB_DOW[o.dow] + " " + coHour(o.time); }).join(" et ") + (sl.t1 && sl.t1.st ? " · ta semaine type" : ""), 'data-a="sheet" data-k="cibleGo" data-v="' + esc(c.id) + '"']);
+    if (nT) why.push(["Ton rythme", cibleNT(c) + " tennis + 1 renfo par semaine", [sl.t1, sl.t2].filter(Boolean).map(function (o) { return CB_DOW[o.dow] + " " + coHour(o.time); }).join(" et ") + (sl.t1 && sl.t1.st ? " · ta semaine type" : ""), 'data-a="sheet" data-k="cibleGo" data-v="' + esc(c.id) + '"']);
     why.push(["Ton corps", "1 renfo par semaine", "Appuis et gainage pour tenir au 3e set, épaule protégée", ""]);
     var ef = null; try { ef = trEffect(); } catch (e) {}
     if (ef && ef.hi && ef.d > 0.05) why.push(["Chez toi", Math.round(ef.hi.v * 100 / ef.hi.n) + " % de victoires", "Après une semaine à plus de " + fmtHours(ef.T) + " d'entraînement, " + Math.round(ef.lo.v * 100 / ef.lo.n) + " % sinon", 'href="#/entrainements"']);
@@ -8624,14 +8648,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   // La feuille de départ : tes créneaux, l'agenda, le lundi
   var DET_CIBLEGO = function (id) {
-    var c0 = S.cible && S.cible.id === id ? S.cible : null, t = tzFind(id) || (tzFavOf(id) && tzFavT(tzFavOf(id)));
+    var c0 = cibleIs(id) ? S.cible : null, t = cibleSrc(id);
     if (!t && !c0) return null;
     var from = c0 ? c0.from : t.from, P = E.ciblePlan(E.iso(today()), from), J = E.parseDate(from);
     var U = UI.cbGo = UI.cbGo && UI.cbGo.id === id ? UI.cbGo : { id: id, slots: c0 && c0.slots ? JSON.parse(JSON.stringify(c0.slots)) : cibleSlotsDef(), cal: c0 ? !!c0.cal : true, mon: c0 ? c0.mon !== false : true };
-    var row = function (k) { var o = U.slots[k]; return '<div class="tz-r"><span class="grow"><span class="t">' + (k === "r" ? "Renfo 20 min" : "Tennis") + " · " + esc(CB_DOW[o.dow]) + " " + esc(coHour(o.time)) + '</span><span class="s">' + esc(cibleSlotTxt(k, o)) + '</span></span><span class="tz-acts"><button class="tz-act" data-a="cibleSlot" data-v="' + k + '">Changer</button></span></div>'; };
+    var row = function (k) { var o = U.slots[k]; if (!o) return '<div class="tz-r"><span class="grow"><span class="t">Un 2e tennis ?</span><span class="s">Ton rythme : 1 tennis par semaine. Ajoute-le si tu peux jouer 2 fois.</span></span><span class="tz-acts"><button class="tz-act" data-a="cibleT2" data-v="1">Ajouter</button></span></div>';
+      return '<div class="tz-r"><span class="grow"><span class="t">' + (k === "r" ? "Renfo 20 min" : "Tennis") + " · " + esc(CB_DOW[o.dow]) + " " + esc(coHour(o.time)) + '</span><span class="s">' + esc(cibleSlotTxt(k, o)) + '</span></span><span class="tz-acts">' + (k === "t2" ? '<button class="tz-act" data-a="cibleT2" data-v="0">Retirer</button>' : "") + '<button class="tz-act" data-a="cibleSlot" data-v="' + k + '">Changer</button></span></div>'; };
     var nm = c0 ? c0.name : t.name, wk = P.weeks.length;
     return { title: c0 ? "Tes créneaux" : "Viser ce tournoi", sub: esc(nm) + " · " + esc(CB_DOW[(J.getDay() + 6) % 7] + " " + dN(J) + " " + MOIS[J.getMonth()]) + " · J-" + Math.max(0, P.days) + (wk ? " · un plan de " + plural(wk, "semaine") : ""),
-      body: '<div class="tzv-h tcb-sh">Tes créneaux<span>3 par semaine</span></div><div class="tz-sh blk tz-blk tz-c">' + row("t1") + row("t2") + row("r") + "</div>" +
+      body: '<div class="tzv-h tcb-sh">Tes créneaux<span>' + (U.slots.t2 ? 3 : 2) + ' par semaine</span></div><div class="tz-sh blk tz-blk tz-c">' + row("t1") + row("t2") + row("r") + "</div>" +
         '<div class="tzv-h">Avec ton plan</div><div class="tz-sh blk tz-blk tz-c">' +
         '<label class="tz-r"><span class="grow"><span class="t">Dans ton agenda</span><span class="s">Chaque séance, avec un rappel 1 h avant</span></span><input type="checkbox" role="switch" data-a="cibleTg" data-v="cal"' + (U.cal ? " checked" : "") + "></label>" +
         '<label class="tz-r"><span class="grow"><span class="t">Ta semaine, le lundi à 8 h 30</span><span class="s">Une notification : quoi faire et quand</span></span><input type="checkbox" role="switch" data-a="cibleTg" data-v="mon"' + (U.mon ? " checked" : "") + "></label></div>" +
@@ -8671,14 +8696,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var L = [], td = E.iso(today());
     D.weeks.forEach(function (w) { if (!w.open) return; w.items.forEach(function (it) {
       if (!it.d || it.d < td || it.done || (keys && keys.indexOf(it.key) < 0)) return;
-      L.push({ k: "cb" + it.key, d: it.d, time: it.time, title: cibleItemLab(D, w, it), ttl: (it.kind === "renfo" ? "Renfo " + it.dur + " min" : cibleItemLab(D, w, it)) + " · " + cibleShort(D.c), sub: it.kind === "renfo" ? CB_RENFO[w.ph] || "" : cibleWkSub(D, w), dur: it.dur, al: 60 });
+      L.push({ k: "cb" + it.key, d: it.d, time: it.time, title: cibleItemLab(D, w, it), ttl: (it.kind === "renfo" ? "Renfo " + it.dur + " min" : cibleItemLab(D, w, it)) + " · " + cibleShort(D.c), sub: (it.kind === "renfo" ? CB_RENFO[w.ph] || "" : cibleWkSub(D, w)) + " · ton tournoi cible", dur: it.dur, al: 60 });
     }); });
     return L;
   }
-  function cibleCal(L, quiet) {
-    if (!L.length) return;
+  // 4.185 (Yann, 19/12) : une séance du plan porte « ton tournoi cible » dans ses notes ; avant d'en remettre, Montée retire de l'agenda celles
+  // qu'il y avait mises (notes « … · ajouté par Montée »), y compris celles d'avant la 4.185 (notes qui commencent par la semaine : « 2 tennis + 1 renfo… »,
+  // ou par le renfo). Les autres rendez-vous du calendrier, et les matchs ajoutés par Montée, ne correspondent pas : ils ne bougent jamais.
+  var CB_CAL_RE = "(· ton tournoi cible|^([12] tennis|1 match \\+|20 min chez toi|20 min, explosif|15 min, léger)).* · ajouté par Montée$";
+  function cibleStart(it) { var hm = obHm(it.time), x = E.parseDate(it.d); if (hm) x.setHours(hm.h, hm.m, 0, 0); else x.setHours(0, 0, 0, 0); return x.getTime(); }
+  function cibleClear(a, b) { // de maintenant au lendemain du plus lointain des deux tournois
+    var far = [a, b].filter(Boolean).reduce(function (m, c) { return c.from > m ? c.from : m; }, E.iso(today())), x = E.parseDate(far); x.setDate(x.getDate() + 1);
+    return { from: Date.now(), to: x.getTime(), match: CB_CAL_RE };
+  }
+  function cibleUncal(clr) { if (clr && NATIVE && Tenup && Tenup.removeEvents) Promise.resolve().then(function () { return Tenup.removeEvents(clr); }).catch(function () {}); }
+  function cibleCal(L, quiet, clr) {
+    if (!L.length) { cibleUncal(clr); return; }
     if (NATIVE && Tenup && Tenup.addEvents) {
-      Promise.resolve().then(function () { return Tenup.addEvents({ events: calEvents(L) }); }).then(function (r) {
+      Promise.resolve().then(function () { return Tenup.addEvents(clr ? { events: calEvents(L), clear: clr } : { events: calEvents(L) }); }).then(function (r) {
         if (!r || r.cancelled || !r.added) return; S.calX = S.calX || {}; L.forEach(function (z) { S.calX[z.k] = calSig(z); }); save(); haptic("success");
         if (!quiet) toast(r.added > 1 ? r.added + " séances dans " + (r.calendar ? "« " + r.calendar + " »" : "ton agenda") + "." : "C'est dans ton agenda, avec un rappel 1 h avant.");
       }).catch(function () {});
@@ -24161,6 +24196,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="ch-acts"><a class="ch-act" href="#/trouver"><span class="ch-aic">' + DV_PIN + '</span><span><b>Trouver un tournoi</b><small>Près de chez toi</small></span></a>' +
       '<button class="ch-act" data-a="psOpen"><span class="ch-aic">' + JJ_CAL + '</span><span><b>Programmer un match</b><small>Contre qui tu veux</small></span></button></div></div>';
     // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
+    // 4.185 (Yann, 19/12 : « sur l'accueil je le vois bien mais pas sur la vue agenda ») : ton tournoi cible, la même ligne que dans Ce qui arrive
+    var CB = cibleRowHtml(); if (CB) s += '<div class="ob-mo"><span>Ton objectif</span><span></span></div><div class="card ob-c ob-cl">' + CB + "</div>";
     var WL = frWait(); if (WL.length) s += '<div class="ob-mo"><span>En attente</span><span>' + plural(WL.length, "épreuve", "épreuves") + '</span></div><div class="card ob-c ob-cl evl">' + WL.map(wtRowHtml).join("") + "</div>";
     var nM = 0;
     for (var k = 0; k < 6; k++) {
@@ -31925,14 +31962,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       natAsk({ m: "datetime", min: E.iso(today()), rg: [7 * 60, 22 * 60], t: k === "r" ? "Ton renfo" : "Ton créneau de tennis" }, E.iso(d), o.time, function (dv, tv) {
         if (!dv) return; U.slots[k] = { dow: (E.parseDate(dv).getDay() + 6) % 7, time: tv || o.time }; render(); });
     },
+    // 4.185 : le 2e tennis de la semaine, seulement si tu joues 2 fois
+    cibleT2: function (el) { var U = UI.cbGo; if (!U) return; if (el.dataset.v === "1") { U.slots.t2 = U.slots.t2x || cibleSlotsDef().t2x || { dow: 5, time: "10:00" }; U.slots.t2x = null; } else { U.slots.t2x = U.slots.t2; U.slots.t2 = null; } render(); },
     cibleGo: function (el) {
-      var id = el.dataset.v, U = UI.cbGo || {}, old = S.cible && S.cible.id === id ? S.cible : null, t = tzFind(id) || (tzFavOf(id) && tzFavT(tzFavOf(id)));
+      var id = el.dataset.v, U = UI.cbGo || {}, old = cibleIs(id) ? S.cible : null, prev = S.cible, t = cibleSrc(id);
       if (!old && !t) return;
-      var e = t ? tzEp(t) : null, c = old ? Object.assign({}, old) : { id: id, name: t.name, from: t.from, to: t.to || t.from, club: t.club || "", city: t.city || "", rg: e ? tzRange(e) : "", ep: e && e.name ? cap1(e.name.replace(/\s*\(.*\)$/, "").toLowerCase()) : "", close: (e && tzClose(e)) || t.closing || "", at: E.iso(today()), sched: {}, tick: {} };
+      var e = t && !t.mine ? tzEp(t) : null, c = old ? Object.assign({}, old) : { id: id, name: t.name, from: t.from, to: t.to || t.from, club: t.club || "", city: t.city || "", rg: e ? tzRange(e) : "", ep: e && e.name ? cap1(e.name.replace(/\s*\(.*\)$/, "").toLowerCase()) : t.cat || "", close: (e && tzClose(e)) || t.closing || "", at: E.iso(today()), sched: {}, tick: {} };
       c.slots = U.slots || cibleSlotsDef(); c.cal = U.cal !== false; c.mon = U.mon !== false;
       S.cible = c; save(); UI.cbGo = null; UI.sheet = null; UI.shStack = [];
       try { scheduleCoachNotif(true); } catch (x) {}
-      if (c.cal) { var D = cibleData(c); if (D) cibleCal(cibleCalItems(D), !!old); }
+      // 4.185 (Yann, 19/12 : deux séances le même jour après un changement de tournoi) : les séances déjà mises par Montée sont REMPLACÉES
+      if (c.cal) { var D = cibleData(c); if (D) cibleCal(cibleCalItems(D), !!old, cibleClear(prev, c)); }
+      else if (prev && prev.cal) cibleUncal(cibleClear(prev, c));
       if (!old) { haptic("success"); toast("Ton plan est prêt. Je t'accompagne jusqu'au jour J."); }
       go("cible");
     },
@@ -31940,13 +31981,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var D = cibleData(); if (!D) return; var key = el.dataset.v, w = D.weeks.filter(function (x) { return key.indexOf(x.from + "|") === 0; })[0]; if (!w) return;
       var it = w.items.filter(function (x) { return x.key === key; })[0], td = E.iso(today()), mn = w.from > td ? w.from : td;
       natAsk({ m: "datetime", min: mn, max: w.to, rg: [7 * 60, 22 * 60], t: cibleItemLab(D, w, it) }, it.d && it.d >= mn ? it.d : mn, it.time || (S.cible.slots[it.k] || {}).time || "18:30", function (dv, tv) {
-        if (!dv) return; S.cible.sched = S.cible.sched || {}; S.cible.sched[key] = { d: dv, time: tv || "" }; save(); render();
-        if (S.cible.cal) { var D2 = cibleData(); if (D2) cibleCal(cibleCalItems(D2, [key])); } else toast("C'est noté pour " + cibleWhen({ d: dv, time: tv }).toLowerCase() + ".");
+        if (!dv) return; var was = it.d ? cibleStart(it) : 0; S.cible.sched = S.cible.sched || {}; S.cible.sched[key] = { d: dv, time: tv || "" }; save(); render();
+        if (S.cible.cal) { var D2 = cibleData(); if (D2) cibleCal(cibleCalItems(D2, [key]), false, was ? { from: was - 6e4, to: was + 6e4, match: CB_CAL_RE } : null); } else toast("C'est noté pour " + cibleWhen({ d: dv, time: tv }).toLowerCase() + ".");
       });
     },
     cibleTick: function (el) { S.cible.tick = S.cible.tick || {}; S.cible.tick[el.dataset.v] = 1; save(); haptic("success"); render(); },
-    cibleOff: function () { UI.cbOld = S.cible; S.cible = null; save(); try { scheduleCoachNotif(true); } catch (x) {} go(""); toastUndo("Tu ne vises plus ce tournoi.", "cibleUndo"); },
-    cibleUndo: function () { if (UI.cbOld) { S.cible = UI.cbOld; UI.cbOld = null; save(); try { scheduleCoachNotif(true); } catch (x) {} go("cible"); } },
+    cibleOff: function () { UI.cbOld = S.cible; if (S.cible && S.cible.cal) cibleUncal(cibleClear(S.cible)); S.cible = null; save(); try { scheduleCoachNotif(true); } catch (x) {} go(""); toastUndo("Tu ne vises plus ce tournoi.", "cibleUndo"); },
+    cibleUndo: function () { if (UI.cbOld) { S.cible = UI.cbOld; UI.cbOld = null; save(); try { scheduleCoachNotif(true); } catch (x) {} if (S.cible.cal) { var D = cibleData(); if (D) cibleCal(cibleCalItems(D), true); } go("cible"); } },
     tzTab: function (el) { if (el.dataset.v === "rec" && !isSup()) { UI.supFrom = "trouver"; UI.sheet = { k: "plusPrev", v: "cap" }; render(); return; } UI.tzTab = el.dataset.v; render(); },
     tzCp: function () { var v = (document.getElementById("tz-cp") || {}).value; tzHome(v).then(function (P) { if (!P) { toast(P === false ? "Pas de connexion : réessaie dans un instant." : "Code postal introuvable."); return; } if (!UI.sheet) tzSearch(true); render(); }); },
     dzDay: function (el) { UI.hbd = null; UI.sheet = { k: "dz", v: location.hash.split("/")[2] + "|" + el.dataset.v }; render(); },
