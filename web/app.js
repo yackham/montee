@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.183.3",
+    VERSION: "4.184.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4766,17 +4766,57 @@
       (C.tel ? tzIc("tel", "Appeler " + htmlTxt(nm), 'href="tel:' + esc(String(C.tel).replace(/\s/g, "")) + '"') + '<a class="tz-ic" aria-label="SMS à ' + esc(htmlTxt(nm)) + '" href="sms:' + esc(String(C.tel).replace(/\s/g, "")) + '">' + SMS_IC + "</a>" : "") +
       (C.mail ? tzIc("mail", "Écrire à " + htmlTxt(nm), 'href="mailto:' + esc(C.mail) + '"') : ""));
   }
+  // 4.184.0 (Yann, 19/12) : le règlement du championnat, en PDF reçu par mail, lu sur le téléphone (MonteePdf.regParse).
+  // S.tmReg[championnat] = { nom, at, r }. Ce qui n'y est pas écrit n'est pas affiché.
+  function tmRegKey(c) { return String(c.cid || c.id).split("~")[0]; }
+  function tmRegOf(c) { var x = (S.tmReg || {})[tmRegKey(c)]; return x && x.r ? x : null; }
+  function tmRegDates(D) {
+    var by = [], h = D[0].h, same = D.every(function (x) { return x.h === h; });
+    D.forEach(function (x) { var d = E.parseDate(x.d), k = d.getFullYear() * 12 + d.getMonth(), g = by[by.length - 1]; if (!g || g.k !== k) by.push(g = { k: k, m: MOIS[d.getMonth()], j: [] }); g.j.push(dN(d)); });
+    var t = by.map(function (g) { return g.j.join(", ") + " " + g.m; });
+    return (t.length > 1 ? t.slice(0, -1).join(", ") + " et " + t[t.length - 1] : t[0]) + (same && h ? " à " + kpHm(h) : "");
+  }
+  function tmRegParties(P) { return P && P.sets ? P.sets + " sets à " + P.jeux + " jeux" + (P.sjd ? ", super jeu décisif à " + P.sjd + " points au " + (P.sets + 1) + "e set" : "") : P && P.f ? "Format " + P.f : ""; }
+  function tmRegPick(c, cls, lbl) {
+    var k = esc(tmRegKey(c)), busy = UI.tmRegBusy === tmRegKey(c);
+    return '<label class="' + cls + '" style="cursor:pointer">' + (busy ? RALLY + " Lecture du PDF…" : lbl) + '<input type="file" accept="application/pdf,.pdf" data-a="tmRegFile" data-v="' + k + '" hidden></label>';
+  }
+  function tmRegHtml(c) {
+    var X = tmRegOf(c);
+    if (!X) return '<h2 class="tm-gh">Le règlement</h2><div class="card"><b>Format, ordre des matchs, dates</b><span class="small">' + (c.ns ? "" : "Ten'Up ne donne pas le format de ce championnat. ") +
+      "Ajoute le règlement reçu par mail (PDF) : Montée y lit le nombre de simples, l'ordre des matchs, le format des parties et les dates. Tout reste sur ton téléphone.</span>" +
+      tmRegPick(c, "btn primary tm-reg-b", '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>Ajouter le règlement (PDF)') + "</div>";
+    var R = X.r, L = [];
+    if (R.ns) L.push(tzLine1("Rencontre", plural(R.ns, "simple") + (R.nd ? " et " + plural(R.nd, "double") : "") + (R.sd ? '<small class="tz-sub">Les joueurs de simple peuvent jouer le double</small>' : "")));
+    if (R.ordre) L.push(tzLine1("Ordre des matchs", esc(R.ordre.join(", "))));
+    var pa = tmRegParties(R.parties); if (pa) L.push(tzLine1("Format des parties", esc(pa) + (R.parties.sets && R.parties.f ? '<small class="tz-sub">Format ' + R.parties.f + "</small>" : "")));
+    if (R.ptsMatch) L.push(tzLine1("Points", plural(R.ptsMatch, "point") + " par match"));
+    var co = [R.cjour ? "Classement du jour de la rencontre" : "", R.min ? R.min + " joueurs au moins" : ""].filter(Boolean).join(", ");
+    if (co) L.push(tzLine1("Composition", co + (R.sup ? '<small class="tz-sub">Pas mieux classé que le moins bien classé de l\'équipe au-dessus</small>' : "")));
+    if (R.dates && R.dates.length) L.push(tzLine1("Dates", esc(tmRegDates(R.dates)) + (R.report ? '<small class="tz-sub">Report possible jusqu\'au ' + esc(kpDay(R.report).replace(/^\S+ /, "")) + (R.cap2 ? ", accord des 2 capitaines" : "") + "</small>" : "")));
+    return '<h2 class="tm-gh">Le règlement</h2><div class="blk tz-blk tz-c">' + L.join("") + '</div><p class="kp-note kp-pn">Lu dans « ' + esc(X.nom || "ton PDF") + " », ajouté " + esc(agoLab(X.at)) + ". " + tmRegPick(c, "lnk", "Remplacer le PDF") + "</p>";
+  }
+  function tmRegFile(key, file) {
+    if (!file || !window.MonteePdf) return;
+    UI.tmRegBusy = key; render();
+    window.MonteePdf.linesFromFile(file).then(function (lines) {
+      UI.tmRegBusy = null; var r = window.MonteePdf.regParse(lines);
+      if (!window.MonteePdf.regOk(r)) { render(); return toast("Je ne trouve ni format ni dates dans ce PDF. C'est bien le règlement du championnat ?"); }
+      S.tmReg = S.tmReg || {}; S.tmReg[key] = { nom: String(file.name || "").slice(0, 80), at: Date.now(), r: r }; save(); render(); haptic("success"); toast("Règlement lu : c'est dans Infos pratiques.");
+    }).catch(function () { UI.tmRegBusy = null; render(); toast("Ce PDF ne s'ouvre pas. Réessaie avec le fichier reçu par mail."); });
+  }
   function tmPratHtml(c) {
     tmInfoLoad(c);
     var I0 = tmInfoOf(c), T = (I0 && I0.T) || {}, me = c.me.mine, td = E.iso(today()), busy = UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]];
     if (!I0) return busy || (NATIVE && S.tenup.linked && !offline()) ? skList("Montée lit les fiches des équipes sur Ten'Up…", 4)
-      : '<div class="card"><b>Infos pratiques</b><span class="small">' + (UI.tmInfoErr ? esc(UI.tmInfoErr) + ". " : "") + "Connecte Ten'Up : Montée y lit le lieu des rencontres et le correspondant de chaque équipe.</span></div>";
+      : '<div class="card"><b>Infos pratiques</b><span class="small">' + (UI.tmInfoErr ? esc(UI.tmInfoErr) + ". " : "") + "Connecte Ten'Up : Montée y lit le lieu des rencontres et le correspondant de chaque équipe.</span></div>" + tmRegHtml(c);
     var s = "", nx = kpRenc(c, me).filter(function (r) { return !tmDone(r) && String(r.d).slice(0, 10) >= td; })[0];
     if (nx) {
       var opp = nx.a === me ? nx.b : nx.a, oN = nx.a === me ? nx.bn : nx.an, dom = nx.dom === me;
       s += '<h2 class="tm-gh">' + esc(cap1(dayLab(String(nx.d).slice(0, 10))) + " · contre " + tmNm(oN)) + '</h2><div class="blk tz-blk tz-c">' +
         tmLieuLine((T[nx.dom] || T[dom ? me : opp] || {}).lieu, dom ? "Lieu · à domicile" : "Lieu · chez " + esc(tmNm(oN))) + tmCorLine(T[opp]) + "</div>";
     }
+    s += tmRegHtml(c);
     var O = (c.teams || []).filter(function (t) { return t.id !== me; });
     s += '<h2 class="tm-gh">Les correspondants de la poule</h2><div class="card ctc"><span class="eyebrow">' + plural(O.length, "équipe") + "</span>" + O.map(function (t) {
       var o = T[t.id] || {}, C = o.cor, v = esc(String(c.id) + "|" + t.id), tel = C && C.tel ? esc(String(C.tel).replace(/\s/g, "")) : "";
@@ -4784,6 +4824,15 @@
         (tel ? '<a class="ct-b" href="sms:' + tel + '" aria-label="SMS au correspondant de ' + esc(tmNm(t.nom)) + '">' + SMS_IC + '</a><a class="ct-b" href="tel:' + tel + '" aria-label="Appeler le correspondant de ' + esc(tmNm(t.nom)) + '">' + CALL_IC + "</a>" : "") + "</div>";
     }).join("") + "</div>";
     return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>";
+  }
+  // 4.183.4 : barème d'un championnat par équipe (« Victoire 3 pts, nul 2, défaite 1. »). Ten'Up peut ne pas le donner :
+  // on n'écrit alors que ce qu'on connaît, jamais « undefined ».
+  function tmPtsTxt(p) {
+    p = p || {};
+    var L = [["Victoire", p.v], ["nul", p.n], ["défaite", p.d]].filter(function (x) { return x[1] != null && x[1] !== ""; });
+    if (!L.length) return "";
+    var t = L.map(function (x, k) { return x[0] + " " + x[1] + (k ? "" : " pts"); }).join(", ");
+    return t.charAt(0).toUpperCase() + t.slice(1) + ". ";
   }
   function tmCoSheet(v) {
     var x = String(v || "").split("|"), c = tmFind(x[0]); if (!c) return null;
@@ -4813,7 +4862,7 @@
       '<table><tr><th></th><th>Équipe</th><th>V-N-D</th><th>Pts</th></tr>' + T2.map(function (t) {
         return '<tr class="' + (t.id === me ? "me" : "") + '"><td>' + (t.cl || "") + "</td><td>" + esc(tmNm(t.nom)) + (t.id === me && t.cl === 1 ? TM_CUP : "") + '</td><td class="vnd">' + (t.v || 0) + "-" + (t.n || 0) + "-" + (t.d || 0) + '</td><td class="pt"><b>' + (t.pts != null ? t.pts : "") + "</b></td></tr>";
       }).join("") + "</table>" +
-      '<span class="small">Victoire ' + c.pts.v + " pts, nul " + c.pts.n + ", défaite " + c.pts.d + ". " + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>";
+      '<span class="small">' + tmPtsTxt(c.pts) + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>";
     // 3.50.4 (Yann) : ton impact sur l'équipe : avec toi / sans toi, tes matchs, ta part des matchs gagnés
     if (!c.cl) s += teamImpactHtml(c);
     else s += lcHill(c) + '<button class="go-pill lc-shp" data-a="lcShare" data-k="team" data-v="' + esc(c.id) + '">' + I.share + "Partager le bilan de l'équipe</button>"; // 3.81 : équipe du club : sa place journée après journée, partage
@@ -5040,11 +5089,16 @@
     return '<span class="kp-cl ' + k + '" aria-label="' + (k === "s" ? "Simples" : "Doubles") + " : " + esc(rs.length ? rs.map(lab).join(", ") : "aucun") + '">' + (rs.length ? rs.map(function (x) { return '<i class="' + x + '"></i>'; }).join("") : '<span class="z" aria-hidden="true">–</span>') + "</span>"; }
   // Format de la division : simples et doubles (Ten'Up), sinon le plus grand nombre de simples vus sur les feuilles
   function kpFmt(c) {
-    var ns = +c.ns || 0, nd = c.nd != null ? +c.nd || 0 : null;
+    var ns = +c.ns || 0, nd = c.nd != null ? +c.nd || 0 : null, RG = tmRegOf(c);
+    // 4.184.0 : sans format Ten'Up, le règlement en PDF ajouté par le joueur fait foi (avant les feuilles de match)
+    if (!ns && RG && RG.r.ns) return { ns: RG.r.ns, nd: RG.r.nd || 0, need: Math.max(RG.r.ns, RG.r.nd ? 2 : 0), reg: true };
     if (!ns) kpRenc(c, c.me.mine).forEach(function (r) { var L = kpF(r.id); if (L) { ns = Math.max(ns, L.filter(function (m) { return !m.dbl; }).length); if (nd == null) nd = L.filter(function (m) { return m.dbl; }).length; } });
+    // 4.183.4 (Yann, 19/12 : « si t'arrives pas à retrouver sur Ten'Up tu mets de base 3 simples + 1 double ») : format le plus courant
+    // des interclubs (règlement hiver 2027 reçu par mail : « 3 simples et 1 double »), dit comme pris par défaut, jamais comme lu sur Ten'Up.
+    if (!ns) return { ns: 3, nd: 1, need: 3, def: true };
     return { ns: ns, nd: nd || 0, need: Math.max(ns, nd ? 2 : 0) };
   }
-  function kpFmtLab(f) { return f.ns ? plural(f.ns, "simple") + (f.nd ? ", " + plural(f.nd, "double") : "") + " : " + f.need + " joueurs par rencontre" : ""; }
+  function kpFmtLab(f) { return f.ns ? plural(f.ns, "simple") + (f.nd ? ", " + plural(f.nd, "double") : "") + " : " + f.need + " joueurs par rencontre" + (f.def ? " (par défaut)" : "") : ""; }
   function kpAv(c, rid) { var K = kpOf(c); return (K && K.av && K.av[rid]) || {}; }
   function kpDay(iso) { var d = E.parseDate(String(iso).slice(0, 10)); return JOURS[d.getDay()].slice(0, 3) + ". " + dN(d) + " " + MOIS[d.getMonth()]; }
   function kpOpp(c, r) { var me = c.me.mine, o = r.a === me ? r.b : r.a; return { id: o, t: tmOf(c, o) || {}, nm: tmNm(r.a === me ? r.bn : r.an), home: r.dom === me }; }
@@ -5703,6 +5757,7 @@
     if (ov) ace.push("Tu as changé la compo : l'ordre suit le classement au jour de la rencontre.");
     else if (!alt && !wt.length && !nn && need) ace.push("Assez de joueurs ont dit oui : la compo est prête.");
     if (!need) ace = ["Ten'Up ne donne pas encore le format de cette division (nombre de simples)."];
+    else if (f.def) ace.push("Ten'Up ne donne pas le format de cette division : je pars sur 3 simples et 1 double, le format habituel.");
     return { day: day, slots: slots, D: D, ace: ace, rest: rest, o: o, oR: oR, f: f, P: P, ov: !!ov, at: at };
   }
   function kpCompoSheet(v) {
@@ -5824,8 +5879,14 @@
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
     var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
       "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble" + (cv.rt != null ? " (≈ " + kpRtLab(cv.rt) + " de route)" : "") : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
-    t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
+    // 4.183.4 (Yann, 19/12 : « pk j'ai plus la liste des simples ? ») : format de la division inconnu (aucun simple à remplir) :
+    // jamais de « *Simples* » vide, on donne les joueurs qui ont dit oui, du mieux classé au moins bien classé.
+    if (!X.slots.length) { var avM = kpAv(c, r.id), okM = X.P.filter(function (p) { return avM[p.id] === 1; }).sort(function (u, w) { return X.at(w) - X.at(u); });
+      t += "*Joueurs dispo*\n" + (okM.length ? okM.map(function (p, i) { return (i + 1) + ". " + kpNmMsg(p) + " · " + lab0(p); }).join("\n") : "à confirmer"); }
+    else t += "*Simples*\n" + X.slots.map(function (s, i) { return (i + 1) + ". " + (s.p ? kpNmMsg(s.p) + (s.wait ? "" : " · " + lab0(s.p)) : s.alt ? kpNmMsg(s.alt[0]) + " ou " + kpNmMsg(s.alt[1]) : "à trouver"); }).join("\n");
     if (X.D.length) t += "\n\n*Double" + (X.D.length > 1 ? "s" : "") + "*\n" + X.D.map(function (pr) { return kpNmMsg(pr[0]) + " + " + kpNmMsg(pr[1]); }).join("\n");
+    // 4.184.0 : l'ordre des matchs et le format des parties du règlement ajouté (PDF), pour ne plus se poser la question sur place
+    var RGm = tmRegOf(c); if (RGm && (RGm.r.ordre || RGm.r.parties)) t += "\n\n" + [RGm.r.ordre ? "Ordre : " + RGm.r.ordre.join(", ") : "", RGm.r.parties ? "Parties : " + tmRegParties(RGm.r.parties) : ""].filter(Boolean).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
     // leurs joueurs déjà alignés (feuilles Ten'Up de la saison) : nom, classement, nombre de rencontres ; les plus forts d'abord
     var oP = Object.keys(X.oR.P).map(function (k) { return X.oR.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; });
@@ -32198,6 +32259,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (el.checked) { delete S.notifOff; askNotif(); } else { S.notif = false; S.notifOff = 1; save(); if (LN) LN.cancel({ notifications: [1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1200, 1201, 1202, 1400].map(function (i) { return { id: i }; }) }).catch(function () {}); lastPlanKey = ""; lastTimingKey = ""; lastCoachKey = ""; try { syncNative(); } catch (e) {} render(); }
     } else if (el.dataset.a === "pdfFile" && el.files && el.files[0]) { importPdfFile(el.files[0]);
     } else if (el.dataset.a === "kpVoFile" && el.files && el.files.length) { kpVoFiles(el.dataset.v, el.files); el.value = "";
+    } else if (el.dataset.a === "tmRegFile" && el.files && el.files[0]) { tmRegFile(el.dataset.v, el.files[0]); el.value = "";
     } else if (el.dataset.a === "trImpPdf" && el.files && el.files.length) { impPdfFiles(el.files); el.value = "";
     } else if (el.dataset.a === "importFile" && el.files && el.files[0]) {
       var fr = new FileReader();
