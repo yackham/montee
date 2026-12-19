@@ -202,7 +202,41 @@
     return out;
   }
 
-  var api = { linesFromFile: linesFromFile, itemsFromFile: itemsFromFile, parse: parse, frDate: frDate, pouleParse: pouleParse };
+  // 4.184.0 (Yann, 19/12 : « tu me permets de fournir le pdf du règlement qu'on reçoit par mail ») : règlement d'un championnat
+  // par équipes (comité, ligue). On n'en garde que ce qui est écrit noir sur blanc : format de la rencontre, ordre des matchs,
+  // format des parties, points, composition, dates. Ce qui n'est pas trouvé reste vide (jamais deviné).
+  var NB = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6 };
+  function nb(w) { w = strip(String(w || "").toLowerCase()); return /^\d+$/.test(w) ? +w : NB[w] || null; }
+  function regParse(lines) {
+    var L = (lines || []).map(function (l) { return String(l).replace(/[➢•▪●◦\uf0d8\uf0b7]/g, " ").replace(/\s+/g, " ").trim(); }).filter(Boolean);
+    var T = L.join("\n"), F = strip(T.toLowerCase()).replace(/[’']/g, "'"), G = F.replace(/\n/g, " "), r = {};
+    var W = "(\\d+|une?|deux|trois|quatre|cinq|six)";
+    var m = F.match(new RegExp(W + "\\s+simples?\\s+et\\s+" + W + "\\s+doubles?"));
+    if (m) { r.ns = nb(m[1]); r.nd = nb(m[2]); }
+    else { m = F.match(new RegExp(W + "\\s+simples?\\b")); if (m && /rencontre/.test(F)) r.ns = nb(m[1]); }
+    if (/joueurs? de simples? peuvent (participer au|jouer le) double/.test(F)) r.sd = 1;
+    m = F.match(/ordre suivant\s*:?\s*([^\n]+)/);
+    if (m && /simple|double/.test(m[1])) r.ordre = m[1].replace(/[.;]\s*$/, "").split(/\s*,\s*/).map(function (x) { var y = x.trim().match(/^(simple|double)\s*(\d*)$/); return y ? (y[1] === "simple" ? "Simple" : "Double") + (y[2] ? " " + y[2] : "") : null; }).filter(Boolean);
+    if (r.ordre && !r.ordre.length) delete r.ordre;
+    var pi = F.indexOf("format des parties");
+    if (pi >= 0) { var seg = F.slice(pi, pi + 400), fm = seg.match(/format\s+(\d)/), st = seg.match(/(\d)\s*sets?\s*a\s*(\d+)\s*jeux/), sj = seg.match(/super\s*jeu\s*decisif\s*a\s*(\d+)/);
+      if (st || fm) r.parties = { f: fm ? +fm[1] : null, sets: st ? +st[1] : null, jeux: st ? +st[2] : null, sjd: sj ? +sj[1] : null }; }
+    m = F.match(/tous les match(?:e)?s rapportent\s*(\d+)\s*points?/); if (m) r.ptsMatch = +m[1];
+    if (/classement[^.]*(du|au) jour de la rencontre/.test(G)) r.cjour = 1;
+    m = G.match(/composees? de\s*(\d+)\s*joueurs?\s*minimum/) || F.match(/(\d+)\s*joueurs?\s*(au\s*)?minimum/); if (m) r.min = +m[1];
+    if (/moins bien classe de l'equipe superieure/.test(G)) r.sup = 1;
+    // pdf.js coupe parfois les mots et les nombres (« 1 0 ja nvier 202 7 ») : les dates se lisent sur le texte sans espaces
+    var Z = F.replace(/\s+/g, ""), MO = "(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)";
+    var re = new RegExp("(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(\\d{1,2})(?:er)?" + MO + "(\\d{4})(?:a(\\d{1,2})h(\\d{2})?)?", "g"), D = [], x;
+    while ((x = re.exec(Z))) { var iso = x[3] + "-" + pad(MOIS[x[2]]) + "-" + pad(x[1]); if (!D.some(function (d) { return d.d === iso; })) D.push({ d: iso, h: x[4] ? pad(x[4]) + ":" + (x[5] || "00") : "" }); }
+    if (D.length) r.dates = D.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    m = Z.match(new RegExp("reportnepeutdepasserladatedu(\\d{1,2})(?:er)?" + MO + "(\\d{4})")); if (m) r.report = m[3] + "-" + pad(MOIS[m[2]]) + "-" + pad(m[1]);
+    if (/accord des (2|deux) capitaines/.test(G)) r.cap2 = 1;
+    return r;
+  }
+  function regOk(r) { return !!(r && (r.ns || r.ordre || r.parties || (r.dates && r.dates.length))); }
+
+  var api = { linesFromFile: linesFromFile, itemsFromFile: itemsFromFile, parse: parse, frDate: frDate, pouleParse: pouleParse, regParse: regParse, regOk: regOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteePdf = api;
 })(this);
