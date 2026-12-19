@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.183.1",
+    VERSION: "4.183.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5463,15 +5463,18 @@
     if (!U.length) return { title: "Les dispos", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
     var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNmS(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
     var tot = U.map(function (r) { var a = kpAv(c, r.id); return P.filter(function (p) { return a[p.id] === 1; }).length; });
+    // 4.183.2 (Yann, 19/12 : « ça prend pas le classement de janvier ») : la flèche de l'effectif aussi ici, quand la sortie tombe avant une des rencontres
+    var anyMv = null, mvDay = function (mv) { var r = U.filter(function (r) { return String(r.d).slice(0, 10) >= mv.relI; })[0]; if (!r) return ""; var d = E.parseDate(String(r.d).slice(0, 10)); return dN(d) + " " + MOIS[d.getMonth()]; };
     var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
-      P.map(function (p) { return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
+      P.map(function (p) { var mv = kpMv(p); if (mv && mvDay(mv)) anyMv = mv; else mv = null; return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + kpMvi(mv) + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
       '<span class="n"><small>Dispos</small></span>' + tot.map(function (t) { return '<span class="t ' + (f.need && t < f.need ? "ko" : f.need && t > f.need ? "ok" : "") + '">' + t + "</span>"; }).join("") + "</div></div>";
     var short = U.map(function (r, i) { return { r: r, k: f.need - tot[i] }; }).filter(function (o) { return f.need && o.k > 0 && P.length >= f.need; }).slice(0, 2).map(function (o) { var j = kpJ(c, o.r); return (j ? "J" + j : cap1(kpDay(o.r.d))) + " : " + plural(o.k, "joueur manque", "joueurs manquent") + " pour l'instant."; }).join(" ");
     return { title: "Les dispos", sub: [plural(P.length, "joueur"), plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "),
       body: grid + '<button class="kp-cta" data-a="sheet" data-k="kpPoll" data-v="' + esc(c.id) + '">Préparer le sondage WhatsApp</button>' +
         '<button class="kp-ask" data-a="sheet" data-k="kpVotes" data-v="' + esc(c.id) + '">Reporter les votes du sondage</button>' +
         '<button class="kp-lk" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">Changer les joueurs</button>' +
-        '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" };
+        '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" +
+        (anyMv ? '<p class="kp-note">Flèche : son classement à la sortie du ' + JOURS[anyMv.rel.getDay()] + " " + dN(anyMv.rel) + " " + MOIS[anyMv.rel.getMonth()] + " (simulation Ten'Up). Il compte dès la rencontre du " + mvDay(anyMv) + ", la compo le prend déjà.</p>" : "") };
   }
 
   // 4.89.0 · M2 : les dispos par sondage WhatsApp (Yann, 4/12). WhatsApp ne laisse pas une app créer le sondage : Montée prépare la question et
