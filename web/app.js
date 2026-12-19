@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.183.2",
+    VERSION: "4.183.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5463,7 +5463,7 @@
     if (!U.length) return { title: "Les dispos", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
     var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNmS(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
     var tot = U.map(function (r) { var a = kpAv(c, r.id); return P.filter(function (p) { return a[p.id] === 1; }).length; });
-    // 4.183.2 (Yann, 19/12 : « ça prend pas le classement de janvier ») : la flèche de l'effectif aussi ici, quand la sortie tombe avant une des rencontres
+    // 4.183.3 (Yann, 19/12 : « ça prend pas le classement de janvier ») : la flèche de l'effectif aussi ici, quand la sortie tombe avant une des rencontres
     var anyMv = null, mvDay = function (mv) { var r = U.filter(function (r) { return String(r.d).slice(0, 10) >= mv.relI; })[0]; if (!r) return ""; var d = E.parseDate(String(r.d).slice(0, 10)); return dN(d) + " " + MOIS[d.getMonth()]; };
     var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
       P.map(function (p) { var mv = kpMv(p); if (mv && mvDay(mv)) anyMv = mv; else mv = null; return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + kpMvi(mv) + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
