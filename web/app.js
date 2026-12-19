@@ -5051,9 +5051,12 @@
   function kpFmt(c) {
     var ns = +c.ns || 0, nd = c.nd != null ? +c.nd || 0 : null;
     if (!ns) kpRenc(c, c.me.mine).forEach(function (r) { var L = kpF(r.id); if (L) { ns = Math.max(ns, L.filter(function (m) { return !m.dbl; }).length); if (nd == null) nd = L.filter(function (m) { return m.dbl; }).length; } });
+    // 4.183.2 (Yann, 19/12 : « si t'arrives pas à retrouver sur Ten'Up tu mets de base 3 simples + 1 double ») : format le plus courant
+    // des interclubs (règlement hiver 2027 reçu par mail : « 3 simples et 1 double »), dit comme pris par défaut, jamais comme lu sur Ten'Up.
+    if (!ns) return { ns: 3, nd: 1, need: 3, def: true };
     return { ns: ns, nd: nd || 0, need: Math.max(ns, nd ? 2 : 0) };
   }
-  function kpFmtLab(f) { return f.ns ? plural(f.ns, "simple") + (f.nd ? ", " + plural(f.nd, "double") : "") + " : " + f.need + " joueurs par rencontre" : ""; }
+  function kpFmtLab(f) { return f.ns ? plural(f.ns, "simple") + (f.nd ? ", " + plural(f.nd, "double") : "") + " : " + f.need + " joueurs par rencontre" + (f.def ? " (par défaut)" : "") : ""; }
   function kpAv(c, rid) { var K = kpOf(c); return (K && K.av && K.av[rid]) || {}; }
   function kpDay(iso) { var d = E.parseDate(String(iso).slice(0, 10)); return JOURS[d.getDay()].slice(0, 3) + ". " + dN(d) + " " + MOIS[d.getMonth()]; }
   function kpOpp(c, r) { var me = c.me.mine, o = r.a === me ? r.b : r.a; return { id: o, t: tmOf(c, o) || {}, nm: tmNm(r.a === me ? r.bn : r.an), home: r.dom === me }; }
@@ -5709,6 +5712,7 @@
     if (ov) ace.push("Tu as changé la compo : l'ordre suit le classement au jour de la rencontre.");
     else if (!alt && !wt.length && !nn && need) ace.push("Assez de joueurs ont dit oui : la compo est prête.");
     if (!need) ace = ["Ten'Up ne donne pas encore le format de cette division (nombre de simples)."];
+    else if (f.def) ace.push("Ten'Up ne donne pas le format de cette division : je pars sur 3 simples et 1 double, le format habituel.");
     return { day: day, slots: slots, D: D, ace: ace, rest: rest, o: o, oR: oR, f: f, P: P, ov: !!ov, at: at };
   }
   function kpCompoSheet(v) {
