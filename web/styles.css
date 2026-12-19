@@ -10127,7 +10127,7 @@ body.kb .sheet:not(.menu-sheet) { bottom: var(--kbh, 0px); max-height: calc(var(
 .kp-cpy { display: flex; font: inherit; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 0; margin: 10px 0 0; padding: 13px; border-radius: 99px; font-size: 15px; font-weight: 800; }
 .kp-cpy svg { width: 18px; height: 18px; }
 .sh-dock .kp-cta, .sh-dock .kp-cpy { margin: 0; }
-/* 4.182.8 : Relancer + Convoquer de la feuille de compo = même paire que le bas de « Convoquer » (même hauteur, 8 px entre). */
+/* 4.182.9 : Relancer + Convoquer de la feuille de compo = même paire que le bas de « Convoquer » (même hauteur, 8 px entre). */
 .kp-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .kp-acts .kp-cta, .kp-acts .kp-cpy { margin: 0; }
 .kp-help { margin: -4px 2px 4px; }

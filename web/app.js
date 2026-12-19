@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.8",
+    VERSION: "4.182.9",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -30381,6 +30381,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var h0 = (b.hist || [])[0] || {}, MS = (h0.ids || []).map(function (id) { return S.matches.filter(function (m) { return m.id === id; })[0]; }).filter(Boolean);
       if (!MS.length && b.m && b.m.id) MS = [b.m];
       MS = MS.slice().sort(byDateDesc); var ser = b.k === "serie" && MS.length > 1;
+      // 4.182.9 (Yann, 19/12 : « je ne comprends pas le lien entre le badge Record de points et le dernier match ») : ce badge se gagne à une sortie de classement, pas sur un match ;
+      // le match retenu (dernière victoire avant la sortie) ne sert qu'à le placer dans la timeline d'Activité. Le visuel montre donc les sorties records, comme la feuille du badge.
+      if (b.k === "record") { var RS = []; try { RS = recordSorties().slice().sort(function (a, c) { return a.R < c.R ? 1 : -1; }); } catch (e) {} if (!RS.length) return;
+        shareVisual({ key: "badge-record", eb: "Badge Montée", col: "#E8B64A", title: b.t, medal: RS.length > 1 ? "×" + RS.length : "", noNum: true,
+          line: "Mon meilleur bilan à une sortie de classement : " + RS[0].pts + " pts. " + plural(G.got, "badge") + " à mon actif.", foot: "saison " + seasonY(),
+          rows: RS.map(function (r, i) { return ["Saison " + seasonLab(r.y), r.pts + " pts", i === 0, "Sortie du " + dN(r.R) + " " + MOIS[r.R.getMonth()] + " · avant " + r.prev + " pts"]; }), say: "Un badge de plus dans la vitrine.",
+          text: "Badge Montée : « " + b.t + " » : " + RS[0].pts + " pts à la sortie du " + dN(RS[0].R) + " " + MOIS[RS[0].R.getMonth()] + ", mon meilleur bilan à une sortie (avant : " + RS[0].prev + " pts). " + plural(G.got, "badge") + " à mon actif." }); return; }
       shareVisual({ key: "badge-" + b.k, eb: "Badge Montée", col: "#E8B64A", title: ser ? "Série de " + MS.length : b.t, medal: ser ? MS.length : b.x > 1 ? "×" + b.x : "", big: b.x > 1 && !MS.length ? [["×" + b.x, "#E8B64A"]] : null,
         line: (ser ? MS.length + " victoires de suite. " : b.x > 1 ? "Obtenu " + b.x + " fois. " : "") + plural(G.got, "badge") + " à mon actif.", foot: "saison " + seasonY(),
         rows: MS.map(shvMRow), say: ser ? "Je ne lâche plus rien." : "Un badge de plus dans la vitrine.",
