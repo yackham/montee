@@ -3991,6 +3991,9 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tm-cl tr.me td:nth-child(2) { font-weight: 800; color: var(--gazon); }
 /* 4.135 (audit personas G6) : ton équipe en texte d'accent, sans fond */
 .tm-gh { margin: 8px 4px -4px; }
+/* 4.184.0 : bouton « Ajouter le règlement (PDF) » de l'onglet Infos pratiques d'une équipe */
+.tm-reg-b { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }
+.tm-reg-b svg { width: 20px; height: 20px; flex: none; }
 .tm-j { gap: 2px; }
 
 .tm-dom { font-style: normal; color: var(--muted); font-size: 11px; margin: 0 4px; }
