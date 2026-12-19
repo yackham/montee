@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.182.9",
+    VERSION: "4.183.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2510,9 +2510,13 @@
   function tuPage(path, title) {
     var url = /^https?:/.test(path) ? path : "https://tenup.fft.fr" + path;
     if (NATIVE && Tenup && typeof Tenup.openPage === "function") {
-      return Promise.resolve().then(function () { return Tenup.openPage({ url: url, title: title || "Ten'Up" }); })
-        .then(function () { if (!(S.tenup && S.tenup.linked)) return; var had = {}; (S.tours || []).forEach(function (t) { if (t.tuid) had[t.tuid] = 1; });
-          return insRefresh(true).then(function () { var nw = (S.tours || []).filter(function (t) { return t.tuid && !had[t.tuid]; })[0];
+      // 4.183.0 (Yann, 19/12) : la page « Félicitations » de Ten'Up ferme la fenêtre toute seule (done = vu par insDoneCheck)
+      return Promise.resolve().then(function () { return Tenup.openPage({ url: url, title: title || "Ten'Up", done: T.insDoneCheck() }); })
+        .then(function (r) { if (!(S.tenup && S.tenup.linked)) return; var had = {}; (S.tours || []).forEach(function (t) { if (t.tuid) had[t.tuid] = 1; });
+          var look = function () { return (S.tours || []).filter(function (t) { return t.tuid && !had[t.tuid]; })[0]; };
+          return insRefresh(true).then(function () { // inscription vue mais pas encore dans Mes inscriptions de Ten'Up : un 2e essai 4 s plus tard
+            return look() || !(r && r.done) ? 0 : new Promise(function (ok) { setTimeout(ok, 4000); }).then(function () { return insRefresh(true); }); })
+            .then(function () { var nw = look();
             if (nw) { toast("Inscription ajoutée : " + nw.name + "." + ((function (x) { return x ? " " + x : ""; })(jkYTxt("insc", nw.id))), true); location.hash = "#/tournoi/" + nw.id; } }); }, function () { window.open(url, "_blank"); });
     }
     try { window.open(url, "_blank"); } catch (e) {}

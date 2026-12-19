@@ -972,11 +972,17 @@ final class TenupPageViewController: UIViewController, WKNavigationDelegate, WKU
     private let url: URL
     private let titleText: String
     private var web: WKWebView!
-    var onClose: (() -> Void)?
+    var onClose: ((Bool) -> Void)?
+    /// 4.183.0 (Yann, 19/12) : petite vérification « page Félicitations ? » (insDoneCheck), toutes les 2 s et à chaque page.
+    private let doneScript: String?
+    private var timer: Timer?
+    private var done = false
+    private let sub = UILabel()
 
-    init(url: URL, title: String) {
+    init(url: URL, title: String, doneScript: String? = nil) {
         self.url = url
         self.titleText = title
+        self.doneScript = doneScript
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) non utilisé") }
@@ -1000,7 +1006,6 @@ final class TenupPageViewController: UIViewController, WKNavigationDelegate, WKU
         title.text = titleText
         title.font = .systemFont(ofSize: 17, weight: .semibold)
         title.textColor = UIColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
-        let sub = UILabel()
         sub.text = "Sur Ten'Up, avec ta connexion. Montée ne voit pas ton paiement."
         sub.font = .systemFont(ofSize: 13)
         sub.textColor = UIColor(red: 0.38, green: 0.36, blue: 0.33, alpha: 1)
@@ -1031,6 +1036,33 @@ final class TenupPageViewController: UIViewController, WKNavigationDelegate, WKU
             web.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         web.load(URLRequest(url: url))
+        if doneScript != nil {
+            // La page « Félicitations » peut arriver sans rechargement complet : on revérifie toutes les 2 s.
+            timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkDone() }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { checkDone() }
+
+    private func checkDone() {
+        guard let js = doneScript, !done, web != nil else { return }
+        web.evaluateJavaScript(js) { [weak self] res, _ in
+            if let t = res as? String, t.hasPrefix("MONTEE-INS") { self?.didRegister() }
+        }
+    }
+
+    /// Inscription validée sur Ten'Up : on le dit, puis on revient dans Montée (qui relit tes inscriptions).
+    private func didRegister() {
+        if done { return }
+        done = true
+        timer?.invalidate()
+        timer = nil
+        sub.text = "C'est bon, tu es inscrit. Je reviens dans Montée…"
+        sub.font = .systemFont(ofSize: 13, weight: .semibold)
+        sub.textColor = UIColor(red: 0.12, green: 0.36, blue: 0.25, alpha: 1)
+        web.isUserInteractionEnabled = false
+        UIView.animate(withDuration: 0.25) { self.web.alpha = 0.5 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.closeTapped() }
     }
 
     // tel:, mailto:, appli de la banque (3-D Secure)… : hors de la page
@@ -1049,13 +1081,18 @@ final class TenupPageViewController: UIViewController, WKNavigationDelegate, WKU
     }
 
     @objc private func closeTapped() {
+        timer?.invalidate()
+        timer = nil
         let cb = onClose
         onClose = nil
-        dismiss(animated: true) { cb?() }
+        let d = done
+        dismiss(animated: true) { cb?(d) }
     }
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        if let cb = onClose { onClose = nil; cb() }   // fermée d'un glissé vers le bas
+        timer?.invalidate()
+        timer = nil
+        if let cb = onClose { onClose = nil; cb(done) }   // fermée d'un glissé vers le bas
     }
 }
 
@@ -1593,9 +1630,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let s = call.getString("url"), let u = URL(string: s), u.scheme == "https", let h = u.host, h.hasSuffix("fft.fr") else { call.reject("adresse refusée"); return }
         let title = call.getString("title") ?? "Ten'Up"
         DispatchQueue.main.async {
-            let vc = TenupPageViewController(url: u, title: title)
+            let vc = TenupPageViewController(url: u, title: title, doneScript: call.getString("done"))
             vc.modalPresentationStyle = .pageSheet
-            vc.onClose = { call.resolve(["closed": true]) }
+            vc.onClose = { done in call.resolve(["closed": true, "done": done]) }
             self.bridge?.viewController?.present(vc, animated: true)
         }
     }
