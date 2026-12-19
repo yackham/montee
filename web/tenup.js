@@ -391,7 +391,7 @@
         var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("palmarès illisible (" + r.status + ")"); return r.json(); }).then(function (j) { if (!j || typeof j !== "object") throw new Error("palmarès illisible"); return j; }); };
         return Promise.all([one(0), one(y0 - 1)]).then(function (L) { var ms = []; L.forEach(function (p) { ms = ms.concat((p && (p.matchs || p.matches)) || []); }); return ms; });
       };
-      // 4.183.2 (capture de Yann 19/12 : « Victoire undefined pts, nul undefined… ») : le barème d'un championnat
+      // 4.183.4 (capture de Yann 19/12 : « Victoire undefined pts, nul undefined… ») : le barème d'un championnat
       // n'est pas toujours posé sur le championnat. Ten'Up le met aussi sur la division ou la phase : on prend
       // le plus précis (phase, puis division, puis championnat), champ par champ.
       // Idem pour le format (nombre de simples et de doubles) : la compo disait « Ten'Up ne donne pas encore le format ».

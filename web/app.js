@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.183.2",
+    VERSION: "4.183.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -4785,7 +4785,7 @@
     }).join("") + "</div>";
     return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>";
   }
-  // 4.183.2 : barème d'un championnat par équipe (« Victoire 3 pts, nul 2, défaite 1. »). Ten'Up peut ne pas le donner :
+  // 4.183.4 : barème d'un championnat par équipe (« Victoire 3 pts, nul 2, défaite 1. »). Ten'Up peut ne pas le donner :
   // on n'écrit alors que ce qu'on connaît, jamais « undefined ».
   function tmPtsTxt(p) {
     p = p || {};
@@ -5051,7 +5051,7 @@
   function kpFmt(c) {
     var ns = +c.ns || 0, nd = c.nd != null ? +c.nd || 0 : null;
     if (!ns) kpRenc(c, c.me.mine).forEach(function (r) { var L = kpF(r.id); if (L) { ns = Math.max(ns, L.filter(function (m) { return !m.dbl; }).length); if (nd == null) nd = L.filter(function (m) { return m.dbl; }).length; } });
-    // 4.183.2 (Yann, 19/12 : « si t'arrives pas à retrouver sur Ten'Up tu mets de base 3 simples + 1 double ») : format le plus courant
+    // 4.183.4 (Yann, 19/12 : « si t'arrives pas à retrouver sur Ten'Up tu mets de base 3 simples + 1 double ») : format le plus courant
     // des interclubs (règlement hiver 2027 reçu par mail : « 3 simples et 1 double »), dit comme pris par défaut, jamais comme lu sur Ten'Up.
     if (!ns) return { ns: 3, nd: 1, need: 3, def: true };
     return { ns: ns, nd: nd || 0, need: Math.max(ns, nd ? 2 : 0) };
@@ -5475,15 +5475,18 @@
     if (!U.length) return { title: "Les dispos", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
     var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNmS(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
     var tot = U.map(function (r) { var a = kpAv(c, r.id); return P.filter(function (p) { return a[p.id] === 1; }).length; });
+    // 4.183.3 (Yann, 19/12 : « ça prend pas le classement de janvier ») : la flèche de l'effectif aussi ici, quand la sortie tombe avant une des rencontres
+    var anyMv = null, mvDay = function (mv) { var r = U.filter(function (r) { return String(r.d).slice(0, 10) >= mv.relI; })[0]; if (!r) return ""; var d = E.parseDate(String(r.d).slice(0, 10)); return dN(d) + " " + MOIS[d.getMonth()]; };
     var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
-      P.map(function (p) { return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
+      P.map(function (p) { var mv = kpMv(p); if (mv && mvDay(mv)) anyMv = mv; else mv = null; return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(kpRk(p) || "?") + kpMvi(mv) + "</small></span>" + U.map(function (r) { return cell(r, p); }).join(""); }).join("") +
       '<span class="n"><small>Dispos</small></span>' + tot.map(function (t) { return '<span class="t ' + (f.need && t < f.need ? "ko" : f.need && t > f.need ? "ok" : "") + '">' + t + "</span>"; }).join("") + "</div></div>";
     var short = U.map(function (r, i) { return { r: r, k: f.need - tot[i] }; }).filter(function (o) { return f.need && o.k > 0 && P.length >= f.need; }).slice(0, 2).map(function (o) { var j = kpJ(c, o.r); return (j ? "J" + j : cap1(kpDay(o.r.d))) + " : " + plural(o.k, "joueur manque", "joueurs manquent") + " pour l'instant."; }).join(" ");
     return { title: "Les dispos", sub: [plural(P.length, "joueur"), plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "),
       body: grid + '<button class="kp-cta" data-a="sheet" data-k="kpPoll" data-v="' + esc(c.id) + '">Préparer le sondage WhatsApp</button>' +
         '<button class="kp-ask" data-a="sheet" data-k="kpVotes" data-v="' + esc(c.id) + '">Reporter les votes du sondage</button>' +
         '<button class="kp-lk" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">Changer les joueurs</button>' +
-        '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" };
+        '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" +
+        (anyMv ? '<p class="kp-note">Flèche : son classement à la sortie du ' + JOURS[anyMv.rel.getDay()] + " " + dN(anyMv.rel) + " " + MOIS[anyMv.rel.getMonth()] + " (simulation Ten'Up). Il compte dès la rencontre du " + mvDay(anyMv) + ", la compo le prend déjà.</p>" : "") };
   }
 
   // 4.89.0 · M2 : les dispos par sondage WhatsApp (Yann, 4/12). WhatsApp ne laisse pas une app créer le sondage : Montée prépare la question et
@@ -5834,7 +5837,7 @@
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
     var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
       "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble" + (cv.rt != null ? " (≈ " + kpRtLab(cv.rt) + " de route)" : "") : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
-    // 4.183.2 (Yann, 19/12 : « pk j'ai plus la liste des simples ? ») : format de la division inconnu (aucun simple à remplir) :
+    // 4.183.4 (Yann, 19/12 : « pk j'ai plus la liste des simples ? ») : format de la division inconnu (aucun simple à remplir) :
     // jamais de « *Simples* » vide, on donne les joueurs qui ont dit oui, du mieux classé au moins bien classé.
     if (!X.slots.length) { var avM = kpAv(c, r.id), okM = X.P.filter(function (p) { return avM[p.id] === 1; }).sort(function (u, w) { return X.at(w) - X.at(u); });
       t += "*Joueurs dispo*\n" + (okM.length ? okM.map(function (p, i) { return (i + 1) + ". " + kpNmMsg(p) + " · " + lab0(p); }).join("\n") : "à confirmer"); }
