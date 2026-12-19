@@ -944,6 +944,9 @@ final class CalAdder: NSObject, EKCalendarChooserDelegate {
     func calendarChooserDidFinish(_ calendarChooser: EKCalendarChooser) {
         guard let cal = calendarChooser.selectedCalendars.first ?? store.defaultCalendarForNewEvents else { return }
         nav?.dismiss(animated: true)
+        // 4.185 : remplacer plutôt qu'ajouter (séances du tournoi cible déjà mises par Montée), seulement une fois le calendrier choisi
+        var removed = 0
+        if let clr = call.getObject("clear") { removed = CalAdder.removeMatching(store: store, clear: clr) }
         var added = 0
         for e in events {
             let ev = EKEvent(eventStore: store)
@@ -961,7 +964,25 @@ final class CalAdder: NSObject, EKCalendarChooserDelegate {
         }
         do { try store.commit() } catch { added = 0 }
         CalAdder.current = nil
-        call.resolve(["added": added, "calendar": cal.title])
+        call.resolve(["added": added, "removed": removed, "calendar": cal.title])
+    }
+
+    /// 4.185 : retire les événements de [from, to] (ms) dont les notes correspondent à « match » (expression régulière), dans tous les calendriers.
+    /// Seuls les événements mis par Montée portent ces notes : les autres rendez-vous ne bougent pas.
+    static func removeMatching(store: EKEventStore, clear: [String: Any]) -> Int {
+        let from = Date(timeIntervalSince1970: ((clear["from"] as? NSNumber)?.doubleValue ?? 0) / 1000)
+        let to = Date(timeIntervalSince1970: ((clear["to"] as? NSNumber)?.doubleValue ?? 0) / 1000)
+        guard let pat = clear["match"] as? String, !pat.isEmpty, to > from,
+              let re = try? NSRegularExpression(pattern: pat) else { return 0 }
+        var n = 0
+        for ev in store.events(matching: store.predicateForEvents(withStart: from, end: to, calendars: nil)) {
+            let notes = ev.notes ?? ""
+            if notes.isEmpty || ev.startDate < from || ev.startDate > to { continue }
+            if re.firstMatch(in: notes, range: NSRange(notes.startIndex..., in: notes)) == nil { continue }
+            do { try store.remove(ev, span: .thisEvent, commit: false); n += 1 } catch {}
+        }
+        if n > 0 { do { try store.commit() } catch { n = 0 } }
+        return n
     }
 }
 
@@ -1121,6 +1142,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "renderWidgets", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "addEvents", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "removeEvents", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareVideo", returnType: CAPPluginReturnPromise),
@@ -1476,6 +1498,20 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
             let a = CalAdder(events: list, call: call)
             CalAdder.current = a
             a.start(from: vc)
+        }
+    }
+
+    /// 4.185 : retirer les séances du tournoi cible mises par Montée (ne plus viser ce tournoi). Sans accès au calendrier : rien.
+    @objc func removeEvents(_ call: CAPPluginCall) {
+        let clr: [String: Any] = ["from": call.getDouble("from") ?? 0, "to": call.getDouble("to") ?? 0, "match": call.getString("match") ?? ""]
+        let store = EKEventStore()
+        let go: (Bool) -> Void = { ok in
+            DispatchQueue.main.async { call.resolve(["removed": ok ? CalAdder.removeMatching(store: store, clear: clr) : 0]) }
+        }
+        if #available(iOS 17.0, *) {
+            if EKEventStore.authorizationStatus(for: .event) == .fullAccess { go(true) } else { go(false) }
+        } else {
+            go(EKEventStore.authorizationStatus(for: .event) == .authorized)
         }
     }
 

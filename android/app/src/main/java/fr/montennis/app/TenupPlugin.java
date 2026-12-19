@@ -391,6 +391,9 @@ public class TenupPlugin extends Plugin {
 
     private void insertEvents(final PluginCall call, long calId, String calName) {
         JSArray list = call.getArray("events");
+        // 4.185 : remplacer plutôt qu'ajouter (séances du tournoi cible déjà mises par Montée), une fois le calendrier choisi
+        JSObject clr = call.getObject("clear");
+        int removed = clr == null ? 0 : removeMatching(clr.optLong("from", 0), clr.optLong("to", 0), clr.optString("match", ""));
         int added = 0;
         try {
             for (int k = 0; k < list.length(); k++) {
@@ -431,7 +434,37 @@ public class TenupPlugin extends Plugin {
         } catch (Exception e) {
             if (added == 0) { call.reject("Impossible d'ajouter : " + e.getMessage()); return; }
         }
-        JSObject r = new JSObject(); r.put("added", added); r.put("calendar", calName); call.resolve(r);
+        JSObject r = new JSObject(); r.put("added", added); r.put("removed", removed); r.put("calendar", calName); call.resolve(r);
+    }
+
+    /** 4.185 : retire les événements de [from, to] (ms) dont la description correspond à « match » (expression régulière). Seuls ceux mis par Montée la portent. */
+    private int removeMatching(long from, long to, String match) {
+        if (match == null || match.isEmpty() || to <= from) return 0;
+        java.util.regex.Pattern re;
+        try { re = java.util.regex.Pattern.compile(match); } catch (Exception e) { return 0; }
+        int n = 0;
+        String[] cols = { CalendarContract.Events._ID, CalendarContract.Events.DESCRIPTION };
+        String sel = CalendarContract.Events.DTSTART + " >= ? AND " + CalendarContract.Events.DTSTART + " <= ? AND " + CalendarContract.Events.DELETED + " = 0";
+        ArrayList<Long> ids = new ArrayList<>();
+        try (Cursor c = getContext().getContentResolver().query(CalendarContract.Events.CONTENT_URI, cols, sel, new String[] { String.valueOf(from), String.valueOf(to) }, null)) {
+            while (c != null && c.moveToNext()) {
+                String d = c.getString(1);
+                if (d != null && re.matcher(d).find()) ids.add(c.getLong(0));
+            }
+        } catch (Exception e) { return 0; }
+        for (Long id : ids) {
+            try { if (getContext().getContentResolver().delete(android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id), null, null) > 0) n++; } catch (Exception ignored) {}
+        }
+        return n;
+    }
+
+    /** 4.185 : retirer les séances du tournoi cible mises par Montée (ne plus viser ce tournoi). Sans accès au calendrier : rien. */
+    @PluginMethod
+    public void removeEvents(final PluginCall call) {
+        JSObject r = new JSObject();
+        if (getPermissionState("calendar") != PermissionState.GRANTED) { r.put("removed", 0); call.resolve(r); return; }
+        r.put("removed", removeMatching(call.getLong("from", 0L), call.getLong("to", 0L), call.getString("match", "")));
+        call.resolve(r);
     }
 
     private static long toUtcMidnight(long localMs) {
