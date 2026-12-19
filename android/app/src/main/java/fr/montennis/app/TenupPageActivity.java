@@ -30,14 +30,20 @@ import androidx.core.view.WindowInsetsCompat;
  * Montée ne lit ni ne remplit rien sur cette page. Téléphone, mail, appli bancaire : ouverts à part.
  */
 public class TenupPageActivity extends AppCompatActivity {
-    interface Callback { void closed(); }
+    interface Callback { void closed(boolean done); }
 
     static String url;
     static String title;
+    /** 4.183.0 (Yann, 19/12) : petite vérification « page Félicitations ? » (insDoneCheck), toutes les 2 s et à chaque page. */
+    static String doneScript;
     static Callback callback;
 
     private WebView web;
-    private boolean closed = false;
+    private TextView sub;
+    private String check;
+    private boolean closed = false, done = false;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable tick;
 
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
@@ -65,7 +71,7 @@ public class TenupPageActivity extends AppCompatActivity {
         t.setTextColor(Color.rgb(18, 18, 18));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-        TextView sub = new TextView(this);
+        sub = new TextView(this);
         sub.setText("Sur Ten'Up, avec ta connexion. Montée ne voit pas ton paiement.");
         sub.setTextColor(Color.rgb(98, 91, 85));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -106,6 +112,7 @@ public class TenupPageActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String u) {
                 CookieManager.getInstance().flush();
+                checkDone();
             }
 
             /** 4.108.1 : moteur web arrêté par Android : on ferme la page Ten'Up au lieu de laisser arrêter toute l'application. */
@@ -131,16 +138,49 @@ public class TenupPageActivity extends AppCompatActivity {
                 else close();
             }
         });
+        check = doneScript;
         web.loadUrl(url);
+        if (check != null) {
+            // La page « Félicitations » peut arriver sans rechargement complet : on revérifie toutes les 2 s.
+            tick = new Runnable() {
+                @Override
+                public void run() {
+                    if (closed || done) return;
+                    checkDone();
+                    main.postDelayed(this, 2000);
+                }
+            };
+            main.postDelayed(tick, 2000);
+        }
+    }
+
+    private void checkDone() {
+        if (check == null || done || closed || web == null) return;
+        web.evaluateJavascript(check, v -> { if (v != null && v.contains("MONTEE-INS")) didRegister(); });
+    }
+
+    /** Inscription validée sur Ten'Up : on le dit, puis on revient dans Montée (qui relit tes inscriptions). */
+    private void didRegister() {
+        if (done || closed) return;
+        done = true;
+        if (tick != null) main.removeCallbacks(tick);
+        sub.setText("C'est bon, tu es inscrit. Je reviens dans Montée…");
+        sub.setTextColor(Color.rgb(31, 92, 63));
+        sub.setTypeface(sub.getTypeface(), android.graphics.Typeface.BOLD);
+        web.setAlpha(0.5f);
+        web.setEnabled(false);
+        main.postDelayed(this::close, 1200);
     }
 
     private void close() {
         if (closed) return;
         closed = true;
+        if (tick != null) main.removeCallbacks(tick);
         Callback c = callback;
         callback = null;
         url = null;
-        if (c != null) c.closed();
+        doneScript = null;
+        if (c != null) c.closed(done);
         finish();
     }
 
@@ -148,9 +188,10 @@ public class TenupPageActivity extends AppCompatActivity {
     protected void onDestroy() {
         if (!closed) {
             closed = true;
+            if (tick != null) main.removeCallbacks(tick);
             Callback c = callback;
             callback = null;
-            if (c != null) c.closed();
+            if (c != null) c.closed(done);
         }
         if (web != null) {
             try {

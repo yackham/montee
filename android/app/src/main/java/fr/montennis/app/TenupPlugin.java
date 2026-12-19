@@ -94,9 +94,11 @@ public class TenupPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             TenupPageActivity.url = u;
             TenupPageActivity.title = call.getString("title", "Ten'Up");
-            TenupPageActivity.callback = () -> {
+            TenupPageActivity.doneScript = call.getString("done");
+            TenupPageActivity.callback = (done) -> {
                 JSObject r = new JSObject();
                 r.put("closed", true);
+                r.put("done", done);
                 call.resolve(r);
             };
             getActivity().startActivity(new Intent(getActivity(), TenupPageActivity.class));
