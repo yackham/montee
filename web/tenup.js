@@ -391,10 +391,19 @@
         var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("palmarès illisible (" + r.status + ")"); return r.json(); }).then(function (j) { if (!j || typeof j !== "object") throw new Error("palmarès illisible"); return j; }); };
         return Promise.all([one(0), one(y0 - 1)]).then(function (L) { var ms = []; L.forEach(function (p) { ms = ms.concat((p && (p.matchs || p.matches)) || []); }); return ms; });
       };
+      // 4.183.2 (capture de Yann 19/12 : « Victoire undefined pts, nul undefined… ») : le barème d'un championnat
+      // n'est pas toujours posé sur le championnat. Ten'Up le met aussi sur la division ou la phase : on prend
+      // le plus précis (phase, puis division, puis championnat), champ par champ.
+      // Idem pour le format (nombre de simples et de doubles) : la compo disait « Ten'Up ne donne pas encore le format ».
+      var pick1 = function (L, k) { for (var i = 0; i < L.length; i++) if (L[i] && L[i][k] != null) return L[i][k]; return undefined; };
+      var ptsOf = function (ph, dv, ch) {
+        var L = [ph, dv, ch];
+        return { v: pick1(L, "pointsVictoire"), n: pick1(L, "pointsNul"), d: pick1(L, "pointsDefaite"), f: pick1(L, "pointsForfait") };
+      };
       var slim = function (det, id, me) {
         var po = det.poule || {}, ph = det.phase || {}, ch = det.championnat || {};
         return { id: String(id), nom: ch.nom || "", cloture: !!ch.cloture, div: (det.division || {}).nom || "", phase: ph.nom || "", poule: po.nom || "",
-          path: { d: (det.division || {}).id, p: ph.id, q: po.id }, pts: { v: ch.pointsVictoire, n: ch.pointsNul, d: ch.pointsDefaite, f: ch.pointsForfait }, ns: ch.nombreSimples, nd: ch.nombreDoubles,
+          path: { d: (det.division || {}).id, p: ph.id, q: po.id }, pts: ptsOf(ph, det.division, ch), ns: pick1([ph, det.division, ch], "nombreSimples"), nd: pick1([ph, det.division, ch], "nombreDoubles"),
           cal: (ph.calendrier || []).map(function (c) { return { j: c.numeroJournee, d: c.dateJournee }; }), me: me,
           teams: (po.equipes || []).map(function (e) { return { id: e.id, nom: e.nom, cl: e.classement, pts: e.points, j: e.rencontres, v: e.rencontresGagnees, n: e.rencontresNulles, d: e.rencontresPerdues, mg: e.matchsGagnes, mp: e.matchsPerdus, pen: e.pointsPenalites || 0, ex: !!e.exclus }; }),
           renc: (po.rencontres || []).map(function (r) { return { id: r.id, d: r.dateReelle || r.dateTheorique || "", dt: String(r.dateTheorique || "").slice(0, 10), a: r.idEquipe1, b: r.idEquipe2, an: r.nomEquipe1, bn: r.nomEquipe2, dom: r.idEquipeDomicileReelle || r.idEquipeDomicileTheorique, w: r.idEquipeGagnante, f: r.idEquipeForfait, s1: r.scoreEquipe1 != null ? r.scoreEquipe1 : r.scoreEnCoursEquipe1, s2: r.scoreEquipe2 != null ? r.scoreEquipe2 : r.scoreEnCoursEquipe2, c1: r.scoreEnCoursEquipe1, c2: r.scoreEnCoursEquipe2, st: r.statutFdm || "", rep: !!r.reportee }; }) };
@@ -537,7 +546,7 @@
         var run = function (tk) {
           if (tk.k === "root") return jg("v1/" + base).then(function (det0) {
             var ch = det0.championnat || {};
-            cs.d0 = { nom: ch.nom || cs.nom, cloture: !!ch.cloture, pts: { v: ch.pointsVictoire, n: ch.pointsNul, d: ch.pointsDefaite, f: ch.pointsForfait }, divs: (ch.divisions || []).map(function (d) { return { id: d.id, nom: d.nom }; }) };
+            cs.d0 = { nom: ch.nom || cs.nom, cloture: !!ch.cloture, pts: ptsOf(null, null, ch), divs: (ch.divisions || []).map(function (d) { return { id: d.id, nom: d.nom }; }) };
             var p = grow(det0, {});
             (ch.divisions || []).forEach(function (d) { if (d.id !== (det0.division || {}).id) cs.q.push({ k: "div", d: d.id, dn: d.nom }); });
             return p;
