@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.183.0",
+    VERSION: "4.183.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5494,6 +5494,7 @@
   function kpCopy(t, ok) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (ok) ok(); }, function () { toast("Copie impossible sur ce téléphone."); }); else toast("Copie impossible sur ce téléphone."); }
   // Lecture des lignes de la capture (triées de haut en bas, plusieurs captures à la suite) : une ligne d'option ouvre sa section, les noms qui
   // suivent ont voté pour elle. Ignorés : nombre de votes, heures, dates de vote, la question, les boutons de WhatsApp.
+  var KP_VO_STAMP = /\s+(?:(?:aujourd[\u2019']?hui|hier|today|yesterday|(?:lun|mar|mer|jeu|ven|sam|dim)\.?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}\s+\S+\.?)\s*,?\s*)?(?:\u00e0\s*)?\d{1,2}[:h]\d{2}\s*$/i;
   function kpVoParse(c, shots) {
     var U = kpPollU(c), seen = {}, cur = null, more = false, q = kpNk(kpPollQ(c)), labs = U.map(function (r) { return kpNk(kpPollOpt(c, r)); });
     var MO = ["janv", "fevr", "mars", "avr", "mai", "juin", "juil", "aout", "sept", "oct", "nov", "dec"];
@@ -5506,7 +5507,9 @@
     };
     shots.forEach(function (L) {
       (L || []).slice().sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); }).forEach(function (l) {
-        var t = String(l.t || "").trim(), k = kpNk(t); if (k.length < 2) return;
+        // 4.183.1 (Yann, 19/12 : « j'arrive pas à les intégrer ») : sur iPhone, la lecture rend souvent le nom ET l'heure du vote sur une seule ligne
+        // (« Prénom Nom… aujourd'hui 09:58 ») ; la ligne entière était écartée comme une heure, donc aucun vote. On retire l'heure, on garde le nom.
+        var t = String(l.t || "").trim().replace(KP_VO_STAMP, "").replace(/\s*(\u2026|\.{2,})\s*$/, "").trim(), k = kpNk(t); if (k.length < 2) return;
         if (/^(voir tout|see all|tout afficher|show all)/i.test(t)) { more = true; return; }
         var o = optOf(t); if (o) { cur = o; return; }
         if (k === q || (q.length > 8 && q.indexOf(k) === 0) || k.indexOf("quiestdispo") >= 0) return;
@@ -5524,7 +5527,7 @@
     if (key === "@me") return kpPid() || null;
     var K = kpGet(c), w = (K.wa || {})[key]; if (w) return w === "x" ? "x" : w;
     var P = kpPl(c), tk = String(nm).split(/\s+/).map(kpNk).filter(function (x) { return x.length > 1; }); if (!tk.length) return null;
-    var sc = P.map(function (p) { var pt = String(p.n || "").split(/\s+/).map(kpNk).filter(Boolean), hit = tk.filter(function (x) { return pt.indexOf(x) >= 0; }).length; return { p: p, s: hit >= 2 ? 3 : hit && tk.length === 1 ? 1 : hit ? 2 : 0 }; }).filter(function (x) { return x.s; });
+    var sc = P.map(function (p) { var pt = String(p.n || "").split(/\s+/).map(kpNk).filter(Boolean), hit = tk.filter(function (x) { return pt.indexOf(x) >= 0 || (x.length >= 4 && pt.some(function (y) { return y.indexOf(x) === 0; })); }).length; /* 4.183.1 : nom coupé par WhatsApp (« ALLAM-NDO… ») */ return { p: p, s: hit >= 2 ? 3 : hit && tk.length === 1 ? 1 : hit ? 2 : 0 }; }).filter(function (x) { return x.s; });
     var best = Math.max.apply(null, sc.map(function (x) { return x.s; }).concat([0])), top = sc.filter(function (x) { return x.s === best; });
     return top.length === 1 ? String(top[0].p.id) : null;
   }
