@@ -1846,6 +1846,7 @@ body:not(:has(.tabbar)) .mm-pill { bottom: calc(16px + var(--sab)); }
 body.has-pill .screen { padding-bottom: calc(190px + var(--sab)); }
 /* 3.24 · Je joue contre lui : maintenant ou plus tard */
 .sheet.jj { display: flex; flex-direction: column; gap: 12px; }
+.sheet.jj > * { flex-shrink: 0; } /* 4.182.8 (Yann, 18/12) : dans une feuille en colonne flexible, les blocs se tassaient au lieu de faire défiler la feuille : la liste des formats ouverte était coupée et rien ne défilait */
 /* 4.178.0 (Yann, 17/12) : l'avant-match d'une rencontre d'équipe (#/rencontre avant le jour J) */
 .ar-hero { padding: 16px 16px 14px; }
 .ar-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-top: 14px; }
@@ -9124,6 +9125,8 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 /* 4.105.0 : face-à-face d'un adversaire déjà programmé : « Ton match · date », puis le jour J « Le jouer en direct » et « Saisir le score » */
 .ff-prog { display: flex; flex-direction: column; gap: 10px; }
 .ff-prog .ff-prog-s { text-align: center; color: var(--muted); }
+.ff-prog-d { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; color: var(--gazon); font-weight: 700; white-space: nowrap; vertical-align: middle; } /* 4.182.8 : « Décaler » dans la ligne du match, pas sous le bouton */
+.ff-prog-d svg { width: 14px; height: 14px; flex: none; }
 .ff-prog .btn.soft { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ff-prog .btn.soft svg { width: 16px; height: 16px; }
 /* 4.106.0 (Yann, 5/12, maquette E) : Agenda en deux onglets, calendrier du téléphone en bas des dates */
