@@ -132,7 +132,7 @@ button.row, a.row { border: none; background: none; width: 100%; text-align: lef
 .chip { min-height: 40px; padding: 0 14px; border-radius: 14px; border: none; background: var(--chip); cursor: pointer; font-size: 14px; font-weight: 500; color: var(--ink); }
 .chip.on { background: var(--gazon); color: var(--on-gazon); }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; background: var(--seg); border-radius: 16px; padding: 4px; }
-.seg button { min-height: 40px; border: none; border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; }
+.seg button { min-height: 40px; border: none; border-radius: 12px; background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; overflow-wrap: normal; }
 .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; }
 
 .form { background: var(--card); border-radius: var(--radius); display: flex; flex-direction: column; }
@@ -627,7 +627,7 @@ body.kb-open .tabbar { display: none; }
 .off-res.d { background: var(--terre-soft); color: var(--terre-dark); }
 .off-opp { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .off-name { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-.off-rank { font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: var(--chip); }
+.off-rank { font-size: 15px; font-weight: 700; white-space: nowrap; }
 
 .off-score { font-size: 16px; font-weight: 600; }
 
@@ -1675,7 +1675,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 details.ff-bdd { border-top: 1px solid var(--line); padding-top: 10px; }
 details.ff-bdd > summary { list-style: none; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--acc-ink); display: flex; justify-content: space-between; align-items: center; }
 details.ff-bdd > summary::-webkit-details-marker { display: none; }
-details.ff-bdd > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .2s; }
+details.ff-bdd > summary::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .2s; }
 details.ff-bdd[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
 details.ff-bdd .ff-bd { margin-top: 10px; }
 
@@ -2088,7 +2088,7 @@ a.card.ws3 { color: var(--ink); text-decoration: none; gap: 12px; }
 .ws-st p { margin: 2px 0 0; font-size: 15px; line-height: 1.35; }
 .card.sv-hero { flex-direction: row; align-items: center; gap: 14px; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--hacc3) 22%, transparent), transparent 60%), var(--card); }
 .sv-hv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.sv-hv > b { font-size: clamp(38px, 13vw, 50px); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.sv-hv > b { white-space: nowrap; font-size: clamp(38px, 13vw, 50px); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .sv-hv .pill { border-radius: 99px; padding: 3px 9px; font-size: 12px; font-weight: 800; }
 .sv-sec { font-size: 17px; margin: 14px 2px 8px; display: flex; justify-content: space-between; align-items: baseline; } .sv-sec .small { font-weight: 700; }
 .sv-vsc { gap: 2px; }
@@ -2326,7 +2326,7 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 .sm-d i { width: 26px; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .sm-d.on i { background: var(--gazon); box-shadow: none; }
 .sm-d.on b { color: var(--gazon); }
-.sm-t { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; }
+.sm-t { flex: none; width: 58px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; }
 .sm-t b { font-size: 11.5px; color: var(--gazon); letter-spacing: .06em; }
 .sm-t span { font-size: 15px; font-weight: 800; }
 /* 3.36 : fiche raquette */
@@ -2598,7 +2598,7 @@ b .g, .tr-r .g { color: var(--gazon); } b .w, .tr-r .w { color: var(--terre); }
 .sj2 .eyebrow, .wf2 .eyebrow { color: var(--terre); } .tj2 .eyebrow { color: var(--gazon); }
 .sj2-s b { font-size: 16px; } .sj2-s .small { display: block; }
 .sj2-n { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; line-height: 1.45; }
-.sj2.empty b, .tj2.empty b { font-size: 16px; }
+.sj2.empty b, .tj2.empty b { font-size: 16px; } .tj2.empty .go-pill.right { align-self: center; }
 .tj2-c { display: flex; gap: 6px; flex-wrap: wrap; } .tj2-p { display: inline-flex; gap: 6px; align-items: center; padding: 7px 11px; border-radius: 14px; background: color-mix(in srgb, var(--gazon) 15%, transparent); color: var(--gazon); font-weight: 700; font-size: 13.5px; }
 .tj2-i { border-top: 1px solid var(--line); padding-top: 10px; } .tj2-i b { display: block; font-size: 15px; }
 .cp2 .eyebrow { color: var(--hl, var(--balle)); } .cp2-t { font-size: 18px; line-height: 1.3; letter-spacing: -.01em; }
@@ -3938,7 +3938,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .sz-row .grow { display: flex; flex-direction: column; min-width: 0; flex: 1; } .sz-row b { font-size: 14.5px; } .sz-row small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sz-r { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 11.5px; font-weight: 900; color: #fff; } .sz-r.v { background: var(--gazon); } .sz-r.d { background: var(--terre); }
 :root[data-theme="nuit"] .sz-r.v { background: var(--n-ok, #6FCF97); color: #121212; } :root[data-theme="nuit"] .sz-r.d { background: var(--n-ko, #EE6F55); color: #121212; }
-.sz-c { padding: 0; gap: 0; } .sz-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 18px; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.card.sz-c { padding: 0; gap: 0; } .sz-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 18px; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
 .sz-h b { font-size: 16px; font-weight: 800; } .sz-sum { flex: 1; font-size: 13.5px; color: var(--muted); font-weight: 700; } .sz-sum em { font-style: normal; } .sz-sum .g { color: var(--gazon); } .sz-sum .r { color: var(--terre); }
 :root[data-theme="nuit"] .sz-sum .g { color: var(--n-ok, #6FCF97); } :root[data-theme="nuit"] .sz-sum .r { color: var(--n-ko, #EE6F55); }
 .sz-h .chev { color: var(--muted); display: inline-flex; } .sz-h .chev svg { width: 18px; height: 18px; }
@@ -4102,7 +4102,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 :root[data-theme="nuit"] .tm-rk.r b { color: var(--n-ko, #EE6F55); }
 .tm-cup { width: 20px; height: 20px; color: var(--balle); align-self: center; margin-right: 4px; }
 :root:not([data-theme="nuit"]) .tm-cup { color: #C9A227; }
-.tm-cl td.pt b { font-size: 17px; } .tm-cl th:last-child { color: var(--ink); }
+.tm-cl td.pt { display: table-cell; } .tm-cl td.pt b { font-size: 17px; } .tm-cl th:last-child { color: var(--ink); }
 .tm-cl td.vnd { color: var(--muted); }
 .ti-t { font-size: 16px; line-height: 1.45; }
 /* 3.51.0 : Android (WebView) : l'apparition en fondu de l'écran se voit comme un clignotement ; on garde un glissé sans fondu */
@@ -4396,7 +4396,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .rk-other label { font-size: 14px; color: var(--sub); }
 .cond-ed { color: var(--gazon); font-weight: 600; font-size: 15px; flex: none; }
 .cond-min { flex-direction: row; align-items: center; gap: 12px; text-align: left; cursor: pointer; border: none; width: 100%; font: inherit; color: inherit; }
-.cond-min .grow { display: flex; flex-direction: column; gap: 3px; }
+.cond-min .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cond-min small { color: var(--sub); font-size: 13px; }
 .rk-other select { width: auto; max-width: 55%; flex: none; }
 
@@ -7889,7 +7889,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-theme="nuit"] .mt-c.hot .mt-st { background: rgba(0,0,0,.2); color: var(--ink); }
 
 /* 4.26.0 (Yann) : l'action d'une section sur la ligne de son titre, calée à droite (comme « Modifier » des feuilles) */
-h2.h2-act { display: flex; align-items: center; gap: 8px; }
+h2.h2-act { display: flex; align-items: center; gap: 8px; } h2.h2-act::before { margin-right: 0; }
 .h2-ed { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; min-height: 36px; font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .h2-ed svg { width: 15px; height: 15px; }
 
@@ -9390,8 +9390,8 @@ body.glow:has(.edm-scr)::before { display: none; }
 .cc-foot { text-align: center; line-height: 1.45; }
 /* 4.142 (Yann, 9/12, maquettes validées) : check-up v2. Pourquoi (« Tu m'as dit »), Aujourd'hui → Pour toi, plan en étapes, familles + références, Écrire à Yann */
 .cc-qi > b small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.cc-ask { display: flex; gap: 8px; }
-.cc-ask .btn { flex: 1; text-align: center; text-decoration: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.cc-ask { display: flex; flex-wrap: wrap; gap: 8px; }
+.cc-ask .btn { flex: 1; min-width: max-content; text-align: center; text-decoration: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 .cc-ask .btn.soft { background: var(--chip); }
 .cc-lk { text-align: center; }
 .cc-ya { gap: 10px; }
@@ -10180,7 +10180,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .evr.ag-off .ob-d b { color: var(--x); }
 /* 4.182.4 : « Dans ta tête » depuis l'écran « Ton match » */
 .md-tt { flex-direction: row; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
-.md-tt .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.md-tt .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .md-tt b { font-size: 16px; font-weight: 800; }
 /* 4.182 (Yann, 18/12/2026) : « Dans ta tête », l'avant-match d'Ace. Toujours sombre (on se met dans sa bulle), teinté par la couleur du coach. */
 #dtt { position: fixed; inset: 0; z-index: 9000; overflow: hidden; color: #fff; background: var(--dbg, #0E0F12); font-family: Figtree, system-ui, sans-serif; -webkit-user-select: none; user-select: none; animation: dtt-in .25s ease-out; }
@@ -10238,6 +10238,24 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 #dtt .dtt-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; height: 56px; border: 0; border-radius: 28px; background: var(--da); color: #111; font: inherit; font-weight: 800; font-size: 17px; animation: dtt-blk .5s ease-out; }
 #dtt .dtt-go svg { width: 18px; height: 18px; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { #dtt, #dtt .dtt-blk.in, #dtt .dtt-go { animation: none; } #dtt .dtt-cue, #dtt .dtt-chips span { transition: none; } }
+/* 4.189 : petits écrans (iPhone SE, 320 px) : aucun mot coupé, aucune tuile qui sort de sa carte */
+@media (max-width: 360px) {
+  .seg { grid-auto-columns: minmax(min-content, 1fr); }
+  .seg button { font-size: 13.5px; padding: 0 4px; }
+  .ob-big small { display: block; margin: 4px 0 0; }
+  .bd-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 2px; }
+  .card.pj-reps { gap: 6px; padding: 12px; }
+  .pj-rep { padding: 10px 8px; }
+  .pj-rep small { font-size: 11.5px; letter-spacing: -.01em; }
+  .pj-rep b { font-size: 16px; } .pj-rep b i { font-size: 11.5px; margin-left: 2px; }
+  .rr-v { font-size: 62px; } .rr-v em { font-size: 28px; } .rr-p { margin-top: 6px; padding: 4px 10px; font-size: 12.5px; }
+  .card.sv-hero { gap: 10px; padding: 16px 14px; } .sv-hero > svg { flex: none; width: 140px; height: auto; } .sv-hv > b { font-size: 36px; }
+  .hd-ft:not(.hd-ft3) { grid-template-columns: .82fr 1.18fr; }
+  .cr3-c > svg { width: 76px; height: 76px; }
+  .rf-act .btn { padding: 0 10px; font-size: 15px; white-space: nowrap; } .rf-act .btn.balle { flex: 1 1 auto; }
+  .row .t { white-space: normal; line-height: 1.25; }
+}
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
