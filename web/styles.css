@@ -10167,7 +10167,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .tm-j.jn > :not(.kp-jj) { opacity: .45; }
 .kp-jj-c .kp-jj { border-top: 0; margin-top: 0; padding-top: 0; }
 .jj-n { font-size: 13px; color: var(--muted); margin: -4px 2px 10px; }
-.evr-nj { --c: var(--ft-su); } .ft-nj .ft-m em { color: var(--ft-su); }
+
 .tm-role { align-self: flex-start; width: fit-content; }
 .evr.ag-off { --x: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .03) 25) calc(100% - var(--ag-mx)), var(--act)); } /* rouge doux, même système que les types */
 .evr.ag-off .evr-et { color: var(--x); }
@@ -10233,6 +10233,13 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 #dtt .dtt-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; height: 56px; border: 0; border-radius: 28px; background: var(--da); color: #111; font: inherit; font-weight: 800; font-size: 17px; animation: dtt-blk .5s ease-out; }
 #dtt .dtt-go svg { width: 18px; height: 18px; fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { #dtt, #dtt .dtt-blk.in, #dtt .dtt-go { animation: none; } #dtt .dtt-cue, #dtt .dtt-chips span { transition: none; } }
+/* 4.187.0 (Yann, 21/12) : la compo dit qui est dispo, sur chaque ligne */
+.kp-avp { flex: none; margin-left: auto; padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 800; white-space: nowrap; color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.kp-avp.y { color: var(--n-ok, var(--gazon)); background: color-mix(in srgb, var(--gazon) 14%, transparent); }
+.kp-avp.n { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--terre) 14%, transparent); }
+.kp-ko, .kp-ace p .kp-ko { display: inline; font-size: inherit; font-weight: 700; color: var(--n-ko, var(--terre)); }
+.kp-swp { margin-top: 10px; min-height: 36px; padding: 0 14px; }
+
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
