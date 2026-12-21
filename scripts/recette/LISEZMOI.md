@@ -26,7 +26,7 @@ Le robot ne consomme aucun token : il tourne seul dans Playwright. Seule la lect
    contour, liseré, croix et titre des feuilles, marges, bandeau sous le titre, bouton principal en pleine largeur ;
    à revoir : zones à toucher sous 44 px, textes sous 11 px, boutons sans nom.
    Depuis le 21/12 : mot coupé en deux, texte ou bouton qui sort de sa carte, textes l'un sur l'autre, deux points de suite
-   (« déc.. »), police du navigateur ; et, à relire seulement, les textes coupés par « … ».
+   (« déc.. »), police du navigateur ; et, à relire seulement, les textes coupés par « … » et les heures écrites « 18:30 ».
 
 ## Les situations (`app.js`)
 

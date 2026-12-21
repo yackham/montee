@@ -80,8 +80,12 @@ async function regles(page, cfg) {
         if (parseFloat(s.borderTopLeftRadius) >= 6 && (alpha(s.backgroundColor) > 0.02 || s.backgroundImage !== "none") && getComputedStyle(x).display !== "inline") { carte = x; break; } }
       if (libre && carte) { const C = carte.getBoundingClientRect(), d = Math.max(...rs.map(r => Math.max(r.right - C.right, C.left - r.left))); if (d > (C.width > 200 ? -3 : 1) && getComputedStyle(e).position !== "absolute") une("texte-hors-carte", "bloquant", "texte collé au bord de sa carte, ou qui en sort (" + Math.round(d) + " px)", e); }
       let pose = false; for (let x = e; x && x !== racine; x = x.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(x).position)) { pose = true; break; }
-      if (!pose) rs.forEach(r => pleins.push({ r, e }));
+      // un texte coupé par « … » s'arrête au bord de sa boîte, pas à sa longueur écrite
+      const bo = (() => { for (let x = e; x && x !== racine; x = x.parentElement) if (getComputedStyle(x).textOverflow === "ellipsis") return x.getBoundingClientRect(); return null; })();
+      if (!pose) rs.forEach(r => pleins.push({ r: bo ? { top: r.top, bottom: r.bottom, height: r.height, left: Math.max(r.left, bo.left), right: Math.min(r.right, bo.right) } : r, e }));
     }
+    // une heure écrite « 18:30 » au lieu de « 18 h 30 » (les chronos, sous 7:00, sont permis)
+    tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /(^|\D)(0[7-9]|1\d|2[0-3]):[0-5]\d(\D|$)/.test(n.textContent))).forEach(e => une("heure", "a-revoir", "heure écrite avec deux points : « " + txt(e).slice(0, 40) + " »", e));
     // un texte resté dans la police du navigateur (un bouton n'hérite pas de la police de la page tout seul)
     const fam = e => getComputedStyle(e).fontFamily.split(",")[0].replace(/["']/g, "").trim(), police = fam(document.body);
     tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /\p{L}/u.test(n.textContent)) && /^(arial|helvetica|times|system-ui|-apple-system|sans-serif|serif|-webkit-)/i.test(fam(e)) && fam(e) !== police).forEach(e => une("police", "bloquant", "police du navigateur (" + fam(e) + ") au lieu de " + police, e));

@@ -13502,7 +13502,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var list = pendingSlots(); if (!list.length) return "";
     var x = list[0], d = E.parseDate(x.date);
     var when = x.back === 0 ? "Aujourd'hui" : x.back === 1 ? "Hier" : DAYS_L[x.sl.dow].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + d.getDate();
-    return '<div class="card" style="gap:10px"><span class="eyebrow" style="color:var(--gazon)">Ta semaine type</span><span style="font-size:20px;font-weight:600;letter-spacing:-.02em">' + esc(when) + " " + esc(x.sl.time || "") + " : t'as joué ?</span>" +
+    return '<div class="card" style="gap:10px"><span class="eyebrow" style="color:var(--gazon)">Ta semaine type</span><span style="font-size:20px;font-weight:600;letter-spacing:-.02em">' + esc(when) + (x.sl.time ? ", " + esc(coHour(x.sl.time)) : "") + "\u00a0: t'as joué\u00a0?</span>" +
       '<span class="small">' + esc(x.sl.label || "Entraînement") + " · " + fmtDur(x.sl.minutes) + ". Ça s'ajoute aux heures de ton cordage.</span>" +
       '<div class="grid2"><button class="btn primary small" data-a="slotYes" data-id="' + x.sl.id + '" data-d="' + x.date + '">Oui, j\'ai joué</button><button class="btn soft small" style="background:var(--chip)" data-a="slotNo" data-id="' + x.sl.id + '" data-d="' + x.date + '">Non</button></div>' +
       (list.length > 1 ? '<span class="small">encore ' + (list.length - 1) + " à confirmer</span>" : "") + "</div>";

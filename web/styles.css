@@ -2105,7 +2105,7 @@ a.card.ws3 { color: var(--ink); text-decoration: none; gap: 12px; }
 .sv-dfb a b { font-size: 12px; } .sv-dfb i { width: 100%; border-radius: 6px; display: block; } .sv-dfb small { font-size: 11px; color: var(--muted); font-weight: 700; }
 .sv-rcs { display: flex; gap: 10px; } .card.sv-rc { flex: 1; align-items: center; gap: 6px; } .sv-rc b { font-size: 14px; }
 .sv-ml .row b { font-size: 13px; }
-.ws3-bl span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .ws3-bl b { white-space: nowrap; }
+.ws3-bl { align-items: flex-end; } .ws3-bl span { line-height: 1.2; min-width: 0; } .ws3-bl b { white-space: nowrap; }
 .sv-hv .pill { white-space: nowrap; }
 .ws3-eb .btn { white-space: nowrap; padding-left: 16px; padding-right: 16px; }
 .ws3.wse .eyebrow { text-align: left; }
@@ -6135,7 +6135,7 @@ button.acr, a.acr { cursor: pointer; }
 
 /* 3.82.1 (maquette M4) : « À faire » montre 2 tâches, le reste derrière une ligne */
 .td3-more { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 12px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); text-align: left; cursor: pointer; }
-.td3-more span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td3-more span { min-width: 0; line-height: 1.25; text-align: left; }
 .td3-more b { flex: none; color: var(--acc-ink); }
 
 /* 3.82.1 (maquette M3) : Ace accueille à l'inscription */
@@ -10253,7 +10253,8 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
   .hd-ft:not(.hd-ft3) { grid-template-columns: .82fr 1.18fr; }
   .cr3-c > svg { width: 76px; height: 76px; }
   .rf-act .btn { padding: 0 10px; font-size: 15px; white-space: nowrap; } .rf-act .btn.balle { flex: 1 1 auto; }
-  .row .t { white-space: normal; line-height: 1.25; }
+  .grid2 > .btn.small { padding: 0 8px; white-space: nowrap; }
+  .row .t { white-space: normal; line-height: 1.25; } .row .t .fol-news { margin-left: 0; }
 }
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
