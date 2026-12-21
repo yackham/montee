@@ -30,10 +30,8 @@ test("correspondants : la 2e équipe du club dans le même championnat est lue, 
   assert.strictEqual(S.tmInfo[50].T[11].cor.n, "Marc Girard", "session expirée : on garde celui qu'on connaît"); assert.strictEqual(A.tmCorHid(c2), false);
 });
 
-test("sondage : une date absente ou coupée sur la capture reste « ? »", () => {
-  const U = [{ id: "a" }, { id: "b" }, { id: "c" }], UI = { kpVo: { id: "1", n: 1, seen: { p1: { nm: "x", o: { a: true } }, p2: { nm: "y", o: { none: true } }, p3: { nm: "z", o: { b: true } } }, opts: { a: { n: 1, ok: true }, b: { n: 3, ok: false } } } };
-  const kpPollU = () => U, kpVoWho = (c, k) => k, R = eval(fn("kpVoRes") + ";kpVoRes")({ id: 1 });
-  assert.deepStrictEqual(R.out.p1.v, { a: 1 }); assert.deepStrictEqual(R.out.p2.v, { a: 0, b: 0, c: 0 }); assert.deepStrictEqual(R.out.p3.v, { a: 0, b: 1 });
+test("sondage : le report par capture est retiré, le sondage reste", () => {
+  assert.ok(!/kpVo/.test(src)); assert.ok(/data-k="kpPoll"/.test(src));
 });
 
 test("mois offert : la réponse du store passe devant, et plus jamais à un ancien abonné", () => {
