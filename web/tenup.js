@@ -360,7 +360,7 @@
       return (A.ids || []).slice(0, 16).reduce(function (ch, id) { return ch.then(function () {
         return fetch(Be + encodeURIComponent(id), { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
           if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) return null; return r.json(); }).then(function (j) {
-          if (!j || typeof j !== "object") return; var ins = j.installation || {}, co = j.correspondant || {};
+          if (!j || typeof j !== "object" || j.error) return; var ins = j.installation || {}, co = j.correspondant || {};
           outE[id] = { lieu: { nom: sE(ins.nom || ins.libelle), adr: [sE(ins.adresse), sE(ins.adresse2)].filter(Boolean).join(", "), cp: sE(ins.codePostal), ville: sE(ins.ville), lat: ins.latitude || null, lng: ins.longitude || null },
             cor: co && (co.nom || co.tel || co.email) ? { n: [sE(co.prenom), sE(co.nom)].filter(Boolean).join(" "), tel: sE(co.tel), mail: sE(co.email) } : null };
         });
