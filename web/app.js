@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.187.0",
+    VERSION: "4.188.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7351,24 +7351,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var t = today(); if (t.getDay() !== 1 || !S.matches.length || S.demo || isRelDay()) return "";
     if ((S.wkSeen || "") === E.iso(t)) return "";
     var D = wkData(c), W = D.W, open = !PLUS_LOCK(), cp = D.cp;
-    var s = '<div class="card mp-c mp-wk"><div class="mp-wk-top">' + coBall("wk" + E.iso(t), D.mood, "sm") +
-      '<div class="mp-wk-tx"><span class="eyebrow">Ton lundi avec Ace</span><b class="mp-t mp-t2">' + (open && D.title ? D.title : W.h) + "</b></div>" +
-      '<button class="iconbtn sm" data-a="wkHide" aria-label="Masquer jusqu\'à lundi prochain">' + I.cross + "</button></div>";
-    s += wkStrip(D);
-    if (!open) { var lw = wkLast(t); return s + (lw ? '<div class="mp-sep"></div>' + lw : "") + mpPill("week") + "</div>"; } // 4.54.0 : en gratuit, rien de flouté
-    var tl = [], L = D.past;
-    if (L.length) { var v = L.filter(function (m) { return m.result === "V"; }).length; tl.push('<a class="wk-t" href="#/' + (L.length === 1 ? "match/" + encodeURIComponent(L[0].id) : "palmares") + '"><b>' + v + "–" + (L.length - v) + "</b><span>La semaine dernière</span></a>"); }
-    else tl.push('<button class="wk-t" data-a="sheet" data-k="wkRest"><b>Repos</b><span>La semaine dernière</span></button>'); // 4.114.3 (Yann) : la case Repos s'ouvre aussi
-    if (cp && !cp.done) tl.push('<button class="wk-t" data-a="sheet" data-k="capm" data-v="1"><b>' + cp.won.length + "<small>/" + cp.n + "</small></b><span>Ton cap " + mpRk(lab(cp.tgt)) + "</span></button>");
-    else if (W.r && !W.r.down) tl.push('<button class="wk-t" data-a="sheet" data-k="wkPlan"><b>' + Math.round(W.r.p * 100) + "<small> %</small></b><span>Chances de monter " + mpRk(lab(W.r.target)) + "</span></button>");
-    var ch = D.ch;
-    if (ch && ch.v != null) tl.push('<a class="wk-t" href="#/match/' + encodeURIComponent(ch.mid) + '"><b>' + ch.v + "<small> %</small></b><span>" + esc(ch.sh) + '</span><span class="wk-bar" role="img" aria-label="' + ch.v + " %, objectif " + ch.ref + ' %"><i style="width:' + Math.min(100, ch.v) + '%"></i><u style="left:' + ch.ref + '%"></u></span></a>');
-    s += '<div class="wk-tiles">' + tl.join("") + "</div>";
+    // 4.188.0 (Yann, 21/12 : « il manque de waouh », maquette validée) : Ace en grand sur le court, un seul titre, la frise, un constat, un seul
+    // grand bouton. Les repères (semaine dernière, cap, chances, chantier) sont dans « Le plan de ma semaine ». Remplace le conseil du jour le lundi.
+    var s = '<div class="card wkh"><div class="wkh-sc">' + CT_ILL + '<span class="cbl-b" data-s="116" data-k="wkh" data-id="wk' + E.iso(t) + '" data-m="joie" aria-hidden="true"></span></div>' +
+      '<button class="iconbtn sm wkh-x" data-a="wkHide" aria-label="Masquer jusqu\'à lundi prochain">' + I.cross + "</button>" +
+      '<div class="wkh-b"><span class="eyebrow">Ton lundi avec Ace</span><h3>' + (open && D.title ? D.title : W.h) + "</h3>" + wkStrip(D);
+    if (!open) { var lw = wkLast(t); return s + (lw ? '<div class="mp-sep"></div>' + lw : "") + mpPill("week") + "</div></div>"; } // 4.54.0 : en gratuit, rien de flouté
     if (D.ace) s += '<p class="wk-ace">' + D.ace + "</p>";
     var k = D.key && D.key.o, ph = k ? (k.tid ? "joueur/" + encodeURIComponent(k.tid) : k.trid ? "tournoi/" + encodeURIComponent(k.trid) : "") : "";
-    var prep = ph ? '<a class="go-pill mp-go" href="#/' + ph + '">Préparer ' + (k.name && k.name !== "Ton adversaire" ? esc(k.name) : esc(JOURS[E.parseDate(k.day).getDay()])) + " " + I.next + "</a>" : "";
-    return s + '<div class="mp-acts"><button class="go-pill" data-a="sheet" data-k="wkPlan">Le plan de ma semaine ' + I.next + "</button>" + prep + "</div></div>";
+    if (!ph) return s + '<button class="btn balle" data-a="sheet" data-k="wkPlan">Le plan de ma semaine</button></div></div>';
+    return s + '<a class="btn balle" href="#/' + ph + '">On prépare ' + (k.name && k.name !== "Ton adversaire" ? esc(k.name) : "ton match de " + esc(JOURS[E.parseDate(k.day).getDay()])) + ' ?</a><button class="linkbtn" data-a="sheet" data-k="wkPlan">Le plan de ma semaine ›</button></div></div>';
   }
+  var CT_ILL = '<svg class="ct" viewBox="0 0 420 170" fill="none" stroke-width="2" aria-hidden="true" focusable="false"><path d="M120 18h180l90 140H30z"/><path d="M150 18L95 158M270 18l55 140M140 56h140M210 56v70M108 126h204"/><path d="M62 104h296" stroke-width="3"/></svg>';
   // Les données de la semaine, calculées une fois pour la carte et pour sa feuille (mêmes chances, même cap, même chantier)
   function wkData(c) {
     var t = today(), td = E.iso(t), end = E.iso(new Date(t.getTime() + 6 * 864e5)), W = weekInfo(c), cp = null; try { cp = capData(c); } catch (e) {}
@@ -7695,10 +7689,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s += '<div class="card ink"><span class="eyebrow" style="color:var(--hl)">Joueur numéroté</span><span style="font-size:20px;font-weight:600">Ton classement se joue au concours des meilleurs bilans : Montée ne peut pas le simuler.</span><span style="font-size:14px;color:#E6E0D8">Tes stats, tes courbes et ton matériel restent disponibles.</span></div>';
     } else if (SK) s += relDayHtml(c) + freshHtml(c) + courbesRings(c) + planHomeHtml() + heroHtml(c); // 4.17 (Yann) : son profil, simplifié : ses points, sa sortie, son prochain match
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
-      var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); sjH = fr1 ? "" : sjHomeHtml(); var cqH = fr1 ? "" : cqHomeHtml(), sj2 = !!(sjH && cqH); sjH += cqH; var qzH = fr1 ? "" : qzHomeHtml(); // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
+      var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); var amQ = false, cqH = fr1 ? "" : cqHomeHtml(); amQ = cqH.indexOf('data-k="am"') >= 0; sjH = fr1 ? "" : tdTiles(amQ ? "" : cqH, sjHomeHtml()); if (amQ) sjH = '<div class="card td3 tdy">' + cqH + "</div>" + sjH; sjH = (fr1 ? "" : tbHomeHtml()) + sjH; var qzH = fr1 ? "" : qzHomeHtml(); // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
-      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U--><!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U--><!--U:today--><!--TODAY--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c, !!wkH0)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      // 4.188.0 (Yann, 21/12, maquette validée) : « Aujourd'hui » juste sous les anneaux ; le jour d'un match, « Ce qui arrive » garde la 1re place
+      var jdm = plans().some(function (x) { return dGap(x.day) === 0; }), secA = "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U-->", secT = "<!--U:today--><!--TODAY--><!--/U-->";
+      s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + (jdm ? secA + secT : secT + secA) + "<!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
     } // 3.44.2 (Yann) : ton prochain match et tes épreuves juste sous les anneaux ; 3.40 : un match de la montre à enregistrer passe avant tout
     var X = { verify: verifyHtml(), hc: hcHomeCard(), an: anHomeCard() };
     if (S.syncRecap && S.syncRecap.length && !UI.sheet && !UI.notesOpen) UI.sheet = { k: "recap" }; // récapitulatif après une synchro
@@ -7841,8 +7837,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!SK) { // 4.41 (Yann, 28/11) : les sections de l'accueil
       var hidH = prefsOf("home").hidden;
       s = s.replace("<!--DEF-->", hidH.indexOf("defendAl") < 0 ? B.defendAl || "" : ""); B.defendAl = "";
-      var tdy = sjH && todayTd ? todayTd.replace('<div class="card td3">', '<div class="card td3 tdy">' + sjH) : sj2 ? '<div class="card td3 tdy">' + sjH + "</div>" : sjH || todayTd;
-      s = s.replace("<!--TODAY-->", tdy || qzH ? '<h2 class="h3sec">Aujourd\'hui</h2>' + qzH + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
+      var tdy = sjH + todayTd; // 4.188.0 : quiz, tie-break le dimanche, coup du jour et séance illustrés, puis À faire
+      s = s.replace("<!--TODAY-->", tdy || qzH ? '<h2 class="h3sec">Aujourd\'hui' + tdStreak() + "</h2>" + qzH + tdy : fr1 && B.annoter ? '<h2 class="h3sec">Aujourd\'hui</h2>' : ""); // 4.93.0 : au 1er jour, « Annote ton dernier match » garde son titre de section
       B.tiles = ""; // l'objectif est suivi par Ace (bilan après chaque sortie), la simulation Ten'Up reste dans le détail des points
       var sm4 = hidH.indexOf("semaine") < 0 ? semaineHtml() : "", wk4 = hidH.indexOf("week") < 0 && playWeeks() >= 3 ? tempsHtml(1) : "";
       if (hidH.indexOf("u:today") >= 0) s = s.replace("<!--TODAY-->", ""); // 4.116 : section retirée en mode édition
@@ -13766,7 +13762,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.119 (Yann, maquette Bevel validée le 8/12) : modifier l'accueil et les Courbes EN DIRECT, sur les vraies cartes.
   // Les anneaux et Ace restent en haut ; « − » retire, ≡ se glisse, « À ajouter » remet ; ✓ garde, ✕ annule.
   // =====================================================================================
-  var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Séance, coup du jour, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"] };
+  var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Quiz, coup du jour, séance, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"] };
   var EDM_ALERTS = ["cordage", "sync", "drops", "slot"];
   var EDM_DESC = { charge: "Ton volume des 4 dernières semaines", essayer: "Les fonctions à découvrir, cochées une fois vues", slot: "Rappel quand ta semaine type passe sans match", carte: "Partager ton mois en story, après chaque sortie",
     goal: "Ce que tu vises cette saison", annoter: "Tes matchs à annoter", todo: "Tes matchs à annoter", rate: "Noter tes séances", defendAl: "Dans Ton classement : ce qui sort et quand", week: "Dans Cette semaine : ton temps de jeu", semaine: "Dans Cette semaine : ta semaine en un coup d'œil" };
@@ -14188,7 +14184,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.88.0 (Yann, maquette M6 validée le 3/12) : sur l'accueil, Ace parle en haut (barre) : les cartes de classement (Tu montes, la sortie) n'ont plus sa tête, leur texte reste
     if (sc.querySelector(".ace-hd .cbl-b")) Array.prototype.forEach.call(sc.querySelectorAll(".card.hero .h3-ace, .card.hero .ace-peek"), function (el) { el.classList.add("ace-off"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ded-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".wkh-sc, .tbh-s, .mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ded-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }
@@ -16262,11 +16258,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return { k: "Ta tête", h: w[0], t: w[0], d: w[1], j: "semaine " + (wk + 1) + " de pause", v: "sheet:pause" };
   }
   function ahAll(c) { if (pauseOn()) return [pauseWord()]; var L = []; try { L = ahOrder(ahList(c)); } catch (e) {} var fr = null; try { var nm = coUpMatches(7)[0]; fr = filRougeItem(nm); } catch (e) {} return fr ? [fr].concat(L) : L; } // le fil rouge reste en tête
-  function ahHome(c) {
+  function ahHome(c, mon) { // mon : le lundi, la carte d'Ace remplace le conseil du jour (la carte rebond, elle, reste)
     var L = ahAll(c), rb = pauseOn() ? "" : rebondHtml(c);
     // 4.135 (audit personas B3) : pendant un passage à vide, la carte rebond prend la place du conseil du jour ; le fil rouge et les conseils restent derrière « N conseils »
     if (rb) return '<div class="ahc-w' + (L.length ? " pile" : "") + '">' + rb + (L.length ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (L.length > 1 ? L.length + " conseils" : "Un conseil") + " d'Ace aujourd'hui</button>" : "") + "</div>";
-    if (!L.length) return "";
+    if (!L.length || mon) return "";
     var n = L.length - 1;
     return '<div class="ahc-w' + (n ? " pile" : "") + '"><div class="card ahc">' + ahItem(L[0]) + "</div>" + (n ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (n > 1 ? n + " autres conseils" : "Un autre conseil") + " aujourd'hui</button>" : "") + "</div>";
   }
@@ -21068,15 +21064,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var c = sjCfg(), P = sjBuild(c), grp = c.mode === "grp", sl = c.sl, when = "";
     var tv0 = sjTime(c); // 4.120 : l'heure choisie sur l'écran de la séance, sinon ton créneau habituel
     if (tv0) { var hh = Outils.heure(tv0), h0 = +tv0.split(":")[0]; when = (h0 >= 17 ? "Ce soir " : h0 >= 12 ? "Cet après-midi " : "Ce matin ") + hh + (sl ? " · " + (sl.label === "Collectif" ? "ton collectif" : sl.label === "Partenaire" ? "avec ton partenaire" : "ton créneau") : ""); }
-    var eb = when || "Séance du jour";
+    var eb = when || "Séance";
     // 3.63 (Yann, 21/11) : la carte tient sur une ligne. Vignette, titre, une pastille par axe et « Détail ». ▶ lance tout de suite ;
     // le reste de la carte ouvre la séance (durée, exercices, partenaire) avant de lancer.
     var nb = P.blocks.length, w = sjWatchOk() && !grp;
     var eb2 = eb + " · " + fmtDur(P.min) + (grp ? " · " + P.grp.n + " joueurs" : c.mode === "solo" ? " · seul" : " · à deux");
-    var dots = P.ax.map(function (id) { var g = goalOf(id); return '<i class="gcat-d" style="background:' + gcol(g ? g.cat : "tac") + '" title="' + esc(g ? g.t : SJ_EX[id].t) + '"></i>'; }).join("");
     var axTxt = P.ax.map(function (id) { var g = goalOf(id); return g ? g.t : SJ_EX[id].t; }).join(", ");
-    return '<div class="card sj sj1"><a class="sj-vig" href="#/seance" aria-hidden="true" tabindex="-1">' + sjVig(P) + '</a><a class="grow sj1-a" href="#/seance" aria-label="' + esc(P.title + ". " + nb + " étapes : " + axTxt + ". Voir le détail") + '"><span class="sj1-eb">' + esc(eb2) + '</span><b class="sj1-t">' + esc(P.title) + '</b><span class="sj1-ds">' + dots + '<span class="sj1-lnk">Détail ' + I.next + "</span></span></a>" +
-      '<button class="sj1-go" data-a="sjGo" aria-label="' + (w ? "Lancer la séance sur la montre" : grp ? "Lancer le minuteur du groupe" : "Lancer la séance") + '">' + svg(w ? SJ_WATCH : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
+    return tdTile("séance", ' href="#/seance"', sjVig(P), eb2, P.title, P.title + ". " + nb + " étapes : " + axTxt + ". Voir le détail",
+      ' data-a="sjGo" aria-label="' + (w ? "Lancer la séance sur la montre" : grp ? "Lancer le minuteur du groupe" : "Lancer la séance") + '"', svg(w ? SJ_WATCH : '<path d="M8 5v14l11-7z"/>', 2.2));
   }
   // ——— 4.99.0 (Yann, maquettes validées le 4/12/2026) : LE COUP DU JOUR. Une situation de match en 30 secondes, tirée de ton prochain
   // adversaire (gaucher, revers à une main, ses points forts, tes notes sur lui), de tes points à travailler ou de la saison.
@@ -21182,6 +21177,30 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return n;
   }
+  // 4.188.0 (Yann, 21/12, maquette validée) : « Aujourd'hui » donne envie de revenir : tes 7 derniers jours à côté du titre, le coup du jour et
+  // la séance en deux tuiles illustrées, et le dimanche le tie-break contre Ace en grand.
+  function tdStreak() {
+    var n = qzStreak(); if (!n) return ""; var L = qzState().log, h = "";
+    for (var i = 6; i >= 0; i--) h += L[E.iso(new Date(today().getTime() - i * 864e5))] ? "<i></i>" : '<i class="o"></i>';
+    return '<button class="tdx" data-a="sheet" data-k="qzSr" aria-label="Ta série du quiz : ' + plural(n, "jour") + '">' + h + "<b>" + plural(n, "jour") + "</b></button>";
+  }
+  DET.qzSr = function () {
+    var n = qzStreak(), L = qzState().log, K = Object.keys(L), ok = K.filter(function (d) { return L[d].p === 0; }).length, td = E.iso(today()), h = "";
+    for (var i = 0; i < 7; i++) { var iso = E.iso(new Date(today().getTime() - i * 864e5)), A = L[iso], dl = i === 0 ? "aujourd'hui" : i === 1 ? "hier" : JOURS[E.parseDate(iso).getDay()] + " " + E.parseDate(iso).getDate();
+      h += '<div class="wk-r"><span class="grow"><b>' + dl.charAt(0).toUpperCase() + dl.slice(1) + '</b></span><span class="wk-v">' + (A ? (A.p === 0 ? "Bonne réponse" : "Répondu") : iso === td ? "À jouer" : "–") + "</span></div>"; }
+    return { title: "Ta série du quiz", sub: plural(n, "jour") + " d'affilée avec une réponse, bonne ou pas.", body: '<div class="kp-enc wk-enc"><div class="kp-eh"><span>Tes 7 derniers jours</span><b>' + ok + " bonne" + (ok > 1 ? "s" : "") + " sur " + K.length + ' en tout</b></div>' + h + '</div><p class="cq-hint">Un jour manqué par semaine ne casse pas ta série.</p>' };
+  };
+  function tdTile(k, go, vig, eb, t, al, btn, ic) {
+    var tag = go.indexOf("href") >= 0 ? "a" : "button";
+    return '<div class="card tdt"><' + (tag === "a" ? "a" : 'div') + ' class="tdt-a"' + go + ' tabindex="0" aria-label="' + esc(al) + '"><span class="tdt-im">' + vig + '</span><span class="tdt-tx"><span class="tdt-eb">' + esc(eb) + "</span><b>" + esc(t) + "</b></span></" + (tag === "a" ? "a" : "div") + '><button class="tdt-go"' + btn + ">" + ic + "</button></div>";
+  }
+  function tdTiles(a, b) { return a || b ? '<div class="tdg' + (a && b ? "" : " one") + '">' + a + b + "</div>" : ""; }
+  function tbHomeHtml() {
+    if (!window.COUPS || !S.matches.length || !tbSun()) return "";
+    var T = tbOf(false), on = T && T.a.length, best = tbBestTx(); if (on && COUPS.tbEnd(T.me, T.ace, T.a.length)) return "";
+    return '<div class="card tbh"><div class="tbh-s">' + CT_ILL + '<div class="tbh-p">' + kidMeAv("tbh-av") + 'Toi</div><span class="tbh-n">' + (on ? T.me + " – " + T.ace : "0 – 0") + '</span><div class="tbh-p"><span class="cbl-b" data-s="58" data-k="tbh" data-id="tbh" data-m="concentree" aria-hidden="true"></span>Ace</div></div>' +
+      '<div class="tbh-t"><div class="grow"><span class="tdt-eb">Le tie-break du dimanche</span><b>7 points contre Ace.' + (best ? " Ton record : " + esc(best) + "." : "") + '</b></div><button class="btn balle" data-a="tbGo">' + (on ? "Reprendre" : "Jouer") + "</button></div></div>";
+  }
   function qzHomeHtml() {
     var Q = qzState(), td = E.iso(today()), ill = '<span class="qz-ill" aria-hidden="true">' + QZ_ILL + "</span>";
     if (!Q.lv || Q.ask) {
@@ -21189,14 +21208,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<div class="qz-ch">' + [1, 2, 3].map(function (l) { return '<button data-a="qzLvl" data-v="' + l + '"' + (Q.lv === l ? ' class="on"' : "") + ">" + QZ_LV[l] + "</button>"; }).join("") + "</div>" +
         '<p class="qz-ans">Règles, histoire du jeu, grands champions. Tu changes de niveau quand tu veux en touchant « Quiz du jour ».</p></div>';
     }
-    var qt = qzToday(); if (!qt) return ""; var x = qzAll().filter(function (z) { return z.id === qt.id; })[0], A = Q.log[td], st = qzStreak();
+    var qt = qzToday(); if (!qt) return ""; var x = qzAll().filter(function (z) { return z.id === qt.id; })[0], A = Q.log[td];
     var o = qzOrder(x, td), src = QUIZ.SRC[x.s];
     var ch = o.map(function (i) {
       var cl = A ? (i === 0 ? "ok" : i === A.p ? "ko" : "off") : "";
       return '<button data-a="qzPick" data-v="' + i + '"' + (cl ? ' class="' + cl + '"' : "") + (A ? " disabled" : "") + ">" + (A && i === 0 ? "✓ " : "") + esc(qzTxt(x.a[i])) + "</button>";
     }).join("");
     return '<div class="card qz">' + '<div class="qz-top">' + ill + '<div class="grow"><button class="qz-eb" data-a="qzAsk" aria-label="Changer le niveau du quiz">Quiz · ' + esc(x.f) + " · " + QZ_LV[x.l || Q.lv] /* 4.165.2 (audit 16/12) : le niveau de CETTE question, même après un changement de niveau */ +
-      (st >= 2 ? '<span class="qz-ser">🔥 ' + st + "</span>" : "") + '</button><b class="qz-q">' + esc(qzTxt(x.q)) + "</b></div></div>" +
+      '</button><b class="qz-q">' + esc(qzTxt(x.q)) + "</b></div></div>" +
       '<div class="qz-ch' + (o.some(function (i) { return qzTxt(x.a[i]).length > 11; }) ? " lg" : "") + '" data-fit="1">' + ch + "</div>" +
       (A ? '<p class="qz-ans">' + (A.p === 0 ? "" : "Raté, ce sera pour demain. ") + esc(qzTxt(x.w)) + ' <button class="qz-src" data-a="qzSrc" data-v="' + x.s + '">Source : ' + esc(src.t + (x.r ? ", " + x.r : "")) + "</button></p>" : "") + "</div>";
   }
@@ -21204,13 +21223,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cqHomeHtml() {
     var A = null; try { A = amOf(); } catch (e) {} if (A && !A.done && dGap(A.day) === 0 && plans().some(function (x) { return dGap(x.day) === 0 && x.name && nameKey(x.name) === A.k; })) return ""; /* 4.118 : le jour J, ton plan est dans la carte du jour de match (une seule fois Ace) */ if (A && !A.done) return amHomeHtml(A); // 4.99.0 : l'avant-match passe devant le coup du jour
     var C = null; try { C = cqToday(); } catch (e) {} if (!C) return "";
-    var s = C.s, th = CQ_TH[s.th] || "", n = cqLearnt();
-    var eb = (C.t.rv ? "À revoir · " : "Coup du jour · ") + th + (C.a ? " ✓" : ""); // 4.110 : un coup raté qui revient // court : l'étiquette tient sur une ligne à 390 px
-    var t = C.a ? s.rule : s.q, lnk = n ? "Ton carnet : " + n + " coup" + (n > 1 ? "s" : "") : "Ton carnet tactique";
-    return '<div class="card sj sj1 cq1"><a class="sj-vig" role="button" tabindex="-1" aria-hidden="true" data-a="sheet" data-k="cq">' + cqvVig(s) + '</a>' +
-      '<a class="grow sj1-a" role="button" tabindex="0" data-a="sheet" data-k="cq" aria-label="' + esc(eb + ". " + t) + '"><span class="sj1-eb">' + esc(eb) + '</span><b class="sj1-t cq1-t">' + esc(t) + '</b>' +
-      '<span class="sj1-ds"><span class="sj1-lnk cq1-l">' + esc(lnk) + "</span></span></a>" +
-      '<button class="sj1-go" data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '">' + svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2) + "</button></div>";
+    var s = C.s, th = CQ_TH[s.th] || "";
+    var eb = (C.t.rv ? "Coup à revoir" : "Coup du jour") + (C.a ? " ✓" : ""); // 4.110 : un coup raté qui revient // court : l'étiquette tient sur une ligne à 390 px
+    var t = C.a ? s.rule : s.q;
+    return tdTile("coup", ' role="button" data-a="sheet" data-k="cq"', cqvVig(s), eb, t, eb + ", " + th + ". " + t,
+      ' data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '"', svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2));
   }
   // 4.153.0 (Yann, 11/12/2026, vidéo validée : « c'est parfait vas-y ») : LE POINT ANIMÉ. Le court prend la couleur de la surface,
   // l'adversaire est vu de dessus (raquette côté coup droit), Ace est à ta place. Le point se joue (sc.k), se fige au moment de décider (sc.fz),
@@ -22211,6 +22228,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (D.ch && D.ch.v != null) L.push(row("a", 'href="#/match/' + encodeURIComponent(D.ch.mid) + '"', esc(D.ch.sh) + ", ton dernier match", "Ton chantier, objectif " + D.ch.ref + " %", "", D.ch.v + " %"));
     if (L.length) b += enc("Ce qu'Ace a lu", "sur " + plural(D.played.length, "match", "matchs"), L.join(""));
     var lw = wkLast(t); if (lw) b += enc("La semaine dernière", "", lw.replace("<small>La semaine dernière</small>", ""));
+    else b += enc("La semaine dernière", "", row("button", 'data-a="sheet" data-k="wkRest"', "Aucun match", "Repos", "", "")); // 4.188.0 : la case « Repos » de l'ancienne carte du lundi
     return { title: "Ta semaine avec Ace", sub: "Du " + t.getDate() + (t.getMonth() !== t2.getMonth() ? " " + MOIS[t.getMonth()] : "") + " au " + t2.getDate() + " " + MOIS[t2.getMonth()] + (nM || nS ? " · " + [nM ? plural(nM, "match", "matchs") : "", nS ? plural(nS, "séance", "séances") : ""].filter(Boolean).join(", ") : ""), body: b };
   };
   // 4.114.3 (Yann, 8/12 : « tu peux l'ouvrir en disant que c'était une semaine de repos ») : la case « Repos » du lundi
@@ -29064,7 +29082,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.182.0", // 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.188.0", // 4.188 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29083,6 +29101,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.164 (Yann, 15/12/2026) : « Cherche partout » réécrit (barre en bas, tirer pour chercher)
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
+      // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
+      { hero: true, title: "Montée 4.188", head: "Ton accueil se réveille", bub: "On se voit lundi\u00a0!", text: "Le lundi, je t'accueille en grand avec ta semaine. « Aujourd'hui » passe juste sous tes anneaux : le quiz et ta série, le coup du jour, ta séance, et le tie-break contre moi le dimanche." },
+      { tag: "Nouveau", tone: "vert", title: "Ta compo sait qui est dispo", text: "Sur chaque ligne : dispo, pas dispo ou pas répondu. Si un joueur a dit non, Ace te propose son remplaçant. Et avant la 1re journée, « En face » montre les joueurs de la saison dernière quand Ten'Up les a gardés." },
       // 4.182 (Yann, 18/12/2026, « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace en 4 coachs
       { hero: true, title: "Montée 4.182", head: "Dans ta tête, avant d'entrer", bub: "Mets tes écouteurs\u00a0!", text: "Le jour de ton match, sur la carte de l'accueil : 1 min 20 avec Ace dans les oreilles. On respire, tu revois ton entrée de match, ton mot, ton chantier, et tu entres sur le court." },
       { tag: "Nouveau", tone: "rose", title: "4 coachs, Ace te conseille", text: "Ace Guerrier pour un match serré, Ace Patron quand tu es favori, Ace Stratège contre mieux classé, Ace Zen quand le trac monte. Ace choisit selon tes chances, tu peux en prendre un autre." },
