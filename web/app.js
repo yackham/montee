@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.200.0",
+    VERSION: "4.201.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7866,7 +7866,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var kB = { tiles: 1, week: 1, defendAl: 1, drops: 1 }; Object.keys(B).forEach(function (k) { if (!kB[k]) B[k] = ""; }); X = {};
       s += homeLayout(B, X).replace(/<a class="linkbtn perso-btn3[^>]*>[\s\S]*?<\/a>/, "");
     } else if (fr1) s += homeLayout(B, X); // 4.134.0 (Yann, 8/12, flux « Ton accueil, à ta façon » validé) : « Modifier l'accueil » dès le 1er jour
-    else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3"', (B.weekEnd ? "<!--U:semaine-->" + B.weekEnd + "<!--/U-->" : "") + '<a class="linkbtn perso-btn3"');
+    else s += homeLayout(B, X).replace('<a class="linkbtn perso-btn3 ', (B.weekEnd ? "<!--U:semaine-->" + B.weekEnd + "<!--/U-->" : "") + "<!--U:apm-->" + apmHtml(c) + "<!--/U-->" + '<a class="linkbtn perso-btn3 ');
     if (!SK) s = homeUnits(s);
     if (UI.edm === "home") return s + "</div>";
     s += '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>';
@@ -13826,6 +13826,42 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // ---------- Accueil qui hiérarchise : la carte la plus urgente, le reste replié ----------
   var HOME_URG = ["rebond", "verify", "hc", "cordage", "carte", "defendAl", "charge", "an", "annoter", "slot", "rate", "sync", "essayer"];
+  // (Yann, 22/12, maquette « mosaïque de tailles variées » validée) : « À portée de main », tout en bas de l'accueil.
+  // Des fonctions peu visibles, chacune avec son dessin et son chiffre. Jamais ce qui est déjà plus haut (match, séance, coup du jour, équipe).
+  // Chaque chiffre vient du calcul de l'écran que la tuile ouvre. Une tuile sans rien à dire invite, ou s'efface (budget vide, simulateur d'un joueur numéroté).
+  var APM_TZ = null;
+  function apmTz() { // la liste déjà lue par « Trouver un tournoi » (jamais de recherche lancée d'ici) ; le tri complet n'est refait que si elle change
+    var P = tzPrefs(), L = S.tzr && S.tzr.list; if (!P.lat || !L) return null;
+    var k = [S.tzr.at, S.tzr.q, L.length, P.km, P.wk, P.kind || "all", E.iso(today()), toursAll().length].join("|");
+    if (!APM_TZ || APM_TZ.k !== k || APM_TZ.L !== L) { var A = tzShown(), N = A.filter(function (v) { return v.km != null; }).sort(function (a, b) { return a.km - b.km; })[0]; APM_TZ = { k: k, L: L, n: A.length, near: N ? { km: Math.round(N.km), from: N.t.from } : null }; }
+    return APM_TZ;
+  }
+  function apmMedals(G) { // trois badges obtenus, de familles et de dessins différents si possible
+    var L = [].concat(G.mois, G.saison, G.rec), got = L.filter(function (b) { return b.p >= 1; }), O = [];
+    var add = function (list, ok) { list.forEach(function (b) { if (O.length < 3 && O.indexOf(b) < 0 && O.every(function (o) { return ok(o, b); })) O.push(b); }); };
+    add(got, function (o, b) { return o.fam !== b.fam && o.ic !== b.ic; }); add(got, function (o, b) { return o.ic !== b.ic; }); add(got, function () { return true; }); if (!O.length) add(L, function (o, b) { return o.fam !== b.fam; });
+    return '<span class="apm-v apm-md" aria-hidden="true">' + O.map(function (b) { return bdMedal(b.fam, b.ic, b.p, 62); }).join("") + "</span>";
+  }
+  function apmHtml(c) {
+    var IL = (window.MonteeIll || {}).apm; if (!IL) return "";
+    var tile = function (cls, at, vis, eb, v, sub) { var a = at.indexOf("href=") === 0; return { cls: cls, h: function (x) { return "<" + (a ? "a" : "button") + ' class="card apm-c ' + cls + x + '" ' + at + ">" + vis + '<span class="apm-t"><span class="apm-eb">' + eb + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span></" + (a ? "a" : "button") + ">"; } }; };
+    var r = bag().filter(function (x) { return x.main; })[0] || bag()[0], T = [];
+    if (!r) T.push(tile("apm-tall apm-say", 'href="#/raquette/new"', IL.cordes(), "Ton matériel", "Ajoute ta raquette", ""));
+    else {
+      var st = racketStatus(r), lim = st.type === "mono" || st.breakAvg ? wearRef(st) : 0;
+      var w = st.level === "broken" ? ["Cassé", "Dis-le quand c'est recordé"] : !st.known ? ["À dater", "Quand l'as-tu recordée ?"] : [fmtHours(st.min), st.level === "change" ? "de jeu. À recorder" : lim && st.min < lim ? "de jeu. À changer vers " + fmtHours(lim) : "de jeu sur ce cordage"];
+      T.push(tile("apm-tall", 'href="#/raquette/' + r.id + '"', IL.cordes(st.known ? Math.min(1, st.min / wearRef(st)) : 0), "Ton cordage", w[0], w[1]));
+    }
+    if (window.COUPS) { var n = cqLearnt(); T.push(tile("", 'data-a="sheet" data-k="cqc"', IL.carnet(), "Ton carnet", n ? plural(n, "coup") : "Tactique", n ? "appris" : "")); }
+    var G = badgesData(); T.push(tile("", 'href="#/badges"', apmMedals(G), "Badges", G.sDone + " sur " + G.sN, "cette saison"));
+    var Z = apmTz(); T.push(!Z ? tile("apm-wide apm-say", 'href="#/trouver"', IL.carte(), "Tournois", "Trouve le prochain", "Près de chez toi, calé sur ta saison") :
+      tile("apm-wide", 'href="#/trouver"', IL.carte(), "Tournois", Z.n ? Z.n + (tzPrefs().km <= 60 ? " près de toi" : " pour toi") : "Rien d'ouvert", Z.n ? (Z.near ? (Z.n > 1 ? "Le plus proche à " : "À ") + Z.near.km + " km, " + esc(fdate(Z.near.from).replace(/ \d{4}$/, "")) : "") : "Élargis la distance ou les dates"));
+    if (c.proj.status !== "top") { var k0 = Math.min(Math.max(c.cur, 0), E.MAX_CALC - 2); T.push(tile("", 'data-a="goSimu"', IL.marches([k0, k0 + 1, k0 + 2].map(function (i) { return esc(lab(i)); })), "Simulateur", "Et si…", "")); }
+    var D = euData(); if (D.tot) T.push(tile("", 'data-a="sheet" data-k="eu" data-v="1"', IL.pieces(), "Ton budget", (D.approx ? "≈ " : "") + D.tot + "&nbsp;€", "sur 12 mois"));
+    // une petite tuile seule sur sa ligne prend toute la largeur : jamais de trou dans la mosaïque
+    var iw = T.map(function (x) { return x.cls.indexOf("apm-wide") >= 0; }).indexOf(true), odd = (T.length - 1 - iw) % 2, noBk = iw < 3;
+    return '<h2 class="h3sec">À portée de main</h2><div class="apm-g">' + T.map(function (x, i) { return x.h((odd && i === T.length - 1 ? " apm-wide" : "") + (noBk && i === 1 ? " apm-tall" : "")); }).join("") + "</div>";
+  }
   function homeLayout(B, X) {
     var pr = prefsOf("home"), names = {}; BLOCKS.home.forEach(function (x) { names[x[0]] = x[1]; });
     var all = {}; Object.keys(X).forEach(function (k) { if (X[k]) all[k] = X[k]; });
@@ -13847,7 +13883,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.119 (Yann, maquette Bevel validée le 8/12) : modifier l'accueil et les Courbes EN DIRECT, sur les vraies cartes.
   // Les anneaux et Ace restent en haut ; « − » retire, ≡ se glisse, « À ajouter » remet ; ✓ garde, ✕ annule.
   // =====================================================================================
-  var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Quiz, coup du jour, séance, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"] };
+  var EDM_SEC = { arrive: ["Ce qui arrive", "Tes matchs et tournois à venir"], classement: ["Ton classement", "Sortie, points, points à défendre"], today: ["Aujourd'hui", "Quiz, coup du jour, séance, à faire"], semaine: ["Cette semaine", "Ton temps de jeu"], apm: ["À portée de main", "Cordage, badges, tournois, simulateur"] };
   var EDM_ALERTS = ["cordage", "sync", "drops", "slot"];
   var EDM_DESC = { charge: "Ton volume des 4 dernières semaines", essayer: "Les fonctions à découvrir, cochées une fois vues", slot: "Rappel quand ta semaine type passe sans match", carte: "Partager ton mois en story, après chaque sortie",
     goal: "Ce que tu vises cette saison", annoter: "Tes matchs à annoter", todo: "Tes matchs à annoter", rate: "Noter tes séances", defendAl: "Dans Ton classement : ce qui sort et quand", week: "Dans Cette semaine : ton temps de jeu", semaine: "Dans Cette semaine : ta semaine en un coup d'œil" };

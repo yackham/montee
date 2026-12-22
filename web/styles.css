@@ -10363,7 +10363,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .tdt-im { display: block; height: 138px; overflow: hidden; line-height: 0; }
 .tdt-im > svg { width: 100%; height: 100%; display: block; }
 .tdt-tx { display: block; padding: 12px 14px 15px; }
-.tdt-eb { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.25; }
+.tdt-eb, .apm-eb { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.25; }
 .tdt-tx > b { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-top: 5px; font-size: 16px; line-height: 1.22; font-weight: 700; }
 .tdt-go { position: absolute; right: 10px; top: 86px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #16181d; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .28); cursor: pointer; }
 .tdt-go svg { width: 18px; height: 18px; }
@@ -10426,6 +10426,29 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 @keyframes cptN { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cpt-r.in > *, .cpt-n, .cpt-o { animation: none; } }
 .sheet.cpt .sh-body > :is(.cpt-c, .cpt-r) { animation: none; } /* le court ne refait pas son arrivée quand le point part */
+
+/* (Yann, 22/12, maquette « mosaïque » validée) : « À portée de main », en bas de l'accueil : des tuiles illustrées de tailles variées.
+   Cartes neutres comme les autres : la couleur est dans le dessin, posé derrière le texte. */
+.apm-g { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 152px; gap: 10px; }
+.card.apm-c { position: relative; display: block; width: auto; min-width: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.apm-t { position: absolute; left: 15px; right: 12px; top: 14px; display: block; }
+.apm-t b { display: block; margin-top: 3px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.apm-t small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.apm-tall { grid-row: span 2; } .apm-tall .apm-t b { font-size: 30px; }
+.apm-wide { grid-column: span 2; } .apm-wide .apm-t { right: 47%; } .apm-wide .apm-t b { font-size: 24px; }
+.apm-say .apm-t b { font-size: 21px; }
+.apm-v { position: absolute; display: block; }
+.apm-rk { width: 100%; right: 0; bottom: 0; } .apm-ct { width: 84%; right: 0; bottom: 0; }
+.apm-st { width: 138px; max-width: 92%; right: 10px; bottom: 0; } .apm-eu { width: 122px; max-width: 92%; right: 4px; bottom: 2px; }
+.apm-md { right: 10px; bottom: 12px; display: flex; } .apm-md svg { width: 58px; height: 58px; margin-left: -13px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .28)); } .apm-md svg:nth-child(2) { transform: translateY(-7px); }
+.apm-map { width: 60%; height: 100%; right: 0; top: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%); mask-image: linear-gradient(90deg, transparent, #000 42%); }
+.apm-l0 { fill: color-mix(in srgb, #5B9E78 20%, var(--card)); } .apm-l1 { fill: color-mix(in srgb, #5B9E78 38%, var(--card)); }
+.apm-l2 { fill: none; stroke: color-mix(in srgb, #5B9BD6 60%, var(--card)); stroke-width: 9; } .apm-l3 { fill: none; stroke: color-mix(in srgb, var(--ink) 16%, var(--card)); stroke-width: 2.4; }
+.apm-r1 { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1; stroke-dasharray: 3 4; }
+.apm-tx { font: 800 12.5px var(--font); fill: #fff; text-anchor: middle; }
+.apm-arc { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
+@media (max-width: 350px) { .apm-wide .apm-t { right: 44%; } .apm-wide .apm-t b { font-size: 21px; } .apm-map { width: 46%; } .apm-md { right: 8px; } .apm-md svg { width: 50px; height: 50px; } }
+
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
