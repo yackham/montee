@@ -74,6 +74,39 @@
     raquette: function () { return vb("q", "#2B7350", "#16432E", '<g transform="translate(14 4) scale(.38) rotate(28 30 62)">' + ILL.racket("noir").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</g>" + vball("q", 41, 42, 6)); },
     revanche: function () { return vb("v", "#F7E3D8", "#EBC7B2", '<rect x="12" y="9" width="28" height="36" rx="3" fill="#FFFDF8" stroke="#121212" stroke-width="2"/><path d="M17 18h18M17 24h18M17 30h12" stroke="#121212" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M12 9h28v6H12z" fill="#B04A22"/>' + vball("v", 40, 41, 8)); }
   };
+  // (Yann, 22/12, maquette « mosaïque » validée) : les dessins des tuiles « À portée de main » (bas de l'accueil).
+  // Couleurs qui suivent le thème : classes .apm-* dans styles.css. Chaque dessin a ses propres dégradés (id unique).
+  var APM_N = 0;
+  function apm(cls, box, draw, slice) {
+    var k = "apm" + (++APM_N), u = function (x) { return "url(#" + k + x + ")"; };
+    var gr = function (id, dir, stops) { return '<linearGradient id="' + k + id + '" x1="0" y1="0" ' + dir + ">" + stops.map(function (x) { return '<stop offset="' + x[0] + '" stop-color="' + x[1] + '"/>'; }).join("") + "</linearGradient>"; };
+    var defs = '<defs><radialGradient id="' + k + 'b" cx="35%" cy="28%" r="78%"><stop offset="0" stop-color="#F1F8AE"/><stop offset=".55" stop-color="#D4E64A"/><stop offset="1" stop-color="#9DB02C"/></radialGradient>' +
+      gr("g", 'x2="0" y2="1"', [[0, "#FFE9A6"], [1, "#D9A22F"]]) + gr("s", 'x2="0" y2="1"', [[0, "#B8572D"], [1, "#963C18"]]) + "</defs>";
+    var ball = function (x, y, r) { return '<g transform="translate(' + x + " " + y + ") scale(" + r / 10 + ')"><circle r="10" fill="' + u("b") + '"/><path d="M-7.6 -6.3c4.6 2 5.4 8.6 1.6 13.8M7.6 6.3c-4.6-2-5.4-8.6-1.6-13.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>'; };
+    return '<svg class="apm-v ' + cls + '" viewBox="' + box + '"' + (slice ? ' preserveAspectRatio="xMaxYMid slice"' : "") + ' aria-hidden="true" focusable="false">' + defs + draw(ball, u) + "</svg>";
+  }
+  ILL.apm = {
+    // le cordage : les cordes, tendues à neuf, se creusent sous la balle à mesure des heures de jeu (pc : part de sa vie déjà jouée)
+    cordes: function (pc) { return apm("apm-rk", "0 0 174 200", function (ball) {
+      var sag = 8 + 52 * (pc || 0), o = "", j;
+      for (j = 6; j >= 0; j--) {
+        var y = 64 + j * 21, c = y + sag * (1 - j * .1);
+        o += '<path d="M-6 ' + y + "C52 " + y + " 62 " + c + " 92 " + c + "S132 " + y + " 180 " + y + '" fill="none" stroke="' + (j ? "#E58A57" : "#EF9A5B") + '" stroke-opacity="' + (1 - j * .125).toFixed(2) + '" stroke-width="' + (6 - j * .45).toFixed(1) + '" stroke-linecap="round"/>';
+      }
+      return o + ball(92, 64 + sag - 33, 30); }); },
+    carte: function () { return apm("apm-map", "0 0 210 150", function (ball) {
+      return '<path d="M0 0h210v150H0z" class="apm-l0"/><path d="M120 0c10 30 50 34 90 26V0zM0 104c40-14 62 12 96 46H0z" class="apm-l1"/><path d="M-6 66C40 40 74 82 112 66S176 92 216 74" class="apm-l2"/><path d="M58-6c6 40-14 70 12 162M150-6c-14 50 22 92 6 162M-6 24C60 34 120 14 216 46M-6 128c70-16 130 10 222-14" class="apm-l3"/><circle cx="104" cy="82" r="50" class="apm-r1"/><circle cx="104" cy="82" r="27" class="apm-r1"/><circle cx="104" cy="82" r="9" fill="#fff"/><circle cx="104" cy="82" r="5.5" fill="#3E7FD0"/>' +
+        [[146, 48, 15], [72, 38, 9], [170, 106, 12], [84, 122, 9]].map(function (p) { return '<ellipse cx="' + p[0] + '" cy="' + (p[1] + p[2] + 3) + '" rx="' + p[2] * .7 + '" ry="2.6" fill="#000" opacity=".22"/>' + ball(p[0], p[1], p[2]); }).join(""); }, true); },
+    carnet: function () { return apm("apm-ct", "0 0 174 104", function (ball) { // un court en perspective : la balle sort l'adversaire du court
+      return '<path d="M52 20H150L196 112H2z" fill="#2E68A0"/><path d="M68 28H134L160 112H36z" fill="#3E7FBE"/><path d="M68 28H134L160 112H36zM60.500 53H141.500M101 53V112" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M44 74H160V59H44z" fill="#fff" opacity=".2"/><path d="M42 59H162" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M44 58V78M160 58V78" stroke="#1D2C40" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M60 98C70 52 104 26 128 39" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="1 5.500" stroke-linecap="round"/><ellipse cx="129" cy="47" rx="7" ry="2" fill="#000" opacity=".25"/><circle cx="60" cy="97" r="6.500" fill="#EF9A5B" stroke="#fff" stroke-width="2"/>' + ball(129, 38, 8); }); },
+    marches: function (ranks) { return apm("apm-st", "0 0 146 96", function (ball, u) {
+      var x = [6, 52, 98], h = [24, 44, 64];
+      return ranks.map(function (r, i) { return '<path d="M' + x[i] + " " + (96 - h[i]) + "a7 7 0 0 1 7-7h28a7 7 0 0 1 7 7v" + h[i] + 'h-42z" fill="' + u("s") + '"/><text x="' + (x[i] + 21) + '" y="' + (109 - h[i]) + '" class="apm-tx">' + r + "</text>"; }).join("") + '<path d="M27 60C34 34 60 28 72 42M72 42C82 14 104 4 119 12" class="apm-arc"/>' + ball(119, 14, 9); }); },
+    pieces: function () { return apm("apm-eu", "0 0 130 90", function (ball, u) {
+      var pile = function (x, y, n) { var o = "", i, t = y - (n - 1) * 7; for (i = 0; i < n; i++) o += '<path d="M' + (x - 17) + " " + (y - i * 7) + 'v5a17 6 0 0 0 34 0v-5z" fill="#B8811C"/><ellipse cx="' + x + '" cy="' + (y - i * 7) + '" rx="17" ry="6" fill="' + u("g") + '"/>'; return o + '<ellipse cx="' + x + '" cy="' + t + '" rx="11.5" ry="3.7" fill="none" stroke="#B8811C" stroke-width="1.3"/>'; };
+      return pile(96, 74, 7) + pile(62, 78, 4) + ball(27, 72, 14); }); }
+  };
   ILL.vig = function (k) { return V[k] ? V[k]() : ""; };
   root.MonteeIll = ILL;
 })(this);
