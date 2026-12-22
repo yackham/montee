@@ -15672,7 +15672,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var obH = ob && (acDeep() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
     if (obH && UI.cxK && CX_OBJ[UI.cxK]) cxObjSet(UI.cxK, ob);
     var lk = more || (ob && !obH) ? acDeepBox(lkT || "<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".") : "";
-    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>"; }
+    // 4.190.0 (Yann, 22/12) : l'encart de limite sort de la carte de réponse (pas de carte dans la carte), posé juste après
+    var out = lk.indexOf("acq-bv") >= 0 ? lk : ""; if (out) lk = "";
+    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>" + out; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
   function cxTag(m) { var st = setsTb(m.score), v = m.result === "V", t = st.length >= 3 ? "3 sets" : st.some(cxTb) ? "tie-break" : "net"; return '<span class="wpt ' + (v ? "g" : t === "net" ? "r" : "y") + '">' + t + "</span>"; }

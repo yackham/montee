@@ -4654,7 +4654,7 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 .tp-lock { position: relative; }
 .tp-veil { pointer-events: none; user-select: none; }
 .tp-veil :is(.tp-do, .tp-why, .tp-mo, .tp-b) { filter: blur(5px); opacity: .6; }
-.tp-mdm { display: flex; flex-direction: column; gap: 9px; align-items: center; text-align: center; padding: 16px 14px; margin-top: 10px; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.tp-mdm { display: flex; flex-direction: column; gap: 9px; align-items: center; text-align: center; padding: 16px 14px; margin-top: 10px; border-radius: 18px; background: color-mix(in srgb, var(--balle) 12%, transparent); } /* 4.190.0 : fond doux, plus de contour (règle du 24/11) */
 .tp-mdm > b { font-size: 17px; line-height: 1.3; }
 .tp-mdm .eyebrow { color: var(--acc-ink, var(--ink)); }
 .tp-mdm .btn { width: 100%; }
@@ -8393,7 +8393,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .acq-r small, .acq-ft small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .acq .acl-mini { margin-top: 10px; }
 /* 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair et centré, un seul bouton */
-.acq-bv { border-top: 0; margin-top: 14px; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--balle) 24%, var(--card)), var(--card) 72%); }
+/* 4.190.0 (Yann, 22/12) : carte de la couleur des autres, mise en évidence par une ombre colorée, sans dégradé */
+.acq-bv { border-top: 0; margin: 14px 0 0; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--card); box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--act) 50%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--act) 20%, transparent); }
 .acq-chip { display: inline-flex; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .acq-h { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .acq-bv p { font-size: 14px; color: var(--muted); }
