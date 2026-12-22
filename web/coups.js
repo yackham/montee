@@ -304,5 +304,17 @@
   }
   // Fin du tie-break : 7 points et 2 d'écart (au plus 16 points ; au-delà, le premier devant gagne)
   function tbEnd(me, ace, n) { return (Math.max(me, ace) >= 7 && Math.abs(me - ace) >= 2) || (n >= 16 && me !== ace); }
-  root.COUPS = { TH: TH, LIST: L, BY: BY, pick: pick, month: month, plan: plan, review: review, tb: tb, tbEnd: tbEnd, MASTER: 4, BADGE: 20 };
+  // 4.191.0 : « Ton jeu contre Ace ». Chaque coup du jour vaut un point : juste, il est pour toi ; faux, pour Ace. Compté comme un vrai jeu (15, 30, 40,
+  // égalité, avantage, 2 points d'écart). Un jour sans réponse n'existe pas dans le compte : rien à perdre. Tie-break et avant-match à part.
+  // Renvoie le score affiché (me, ace), le jeu fini par le dernier point (won), la balle de jeu (gp) et les jeux gagnés dans le mois (gm, ga).
+  function game(log, ym) {
+    var a = 0, b = 0, gm = 0, ga = 0, won = "", last = "";
+    (log || []).forEach(function (x) {
+      if (x.tb || x.am || x.d === last) return; last = x.d; won = ""; if (x.ok) a++; else b++;
+      if (Math.max(a, b) >= 4 && Math.abs(a - b) >= 2) { won = a > b ? "me" : "ace"; if (String(x.d).slice(0, 7) === ym) { if (a > b) gm++; else ga++; } a = b = 0; }
+    });
+    var P = ["0", "15", "30", "40"], adv = a >= 3 && b >= 3, sc = function (x, y) { return adv ? (x > y ? "Av." : "40") : P[x]; };
+    return { me: sc(a, b), ace: sc(b, a), won: won, gp: a >= 3 && a > b ? "me" : b >= 3 && b > a ? "ace" : "", gm: gm, ga: ga };
+  }
+  root.COUPS = { game: game, TH: TH, LIST: L, BY: BY, pick: pick, month: month, plan: plan, review: review, tb: tb, tbEnd: tbEnd, MASTER: 4, BADGE: 20 };
 })(typeof window !== "undefined" ? window : globalThis);
