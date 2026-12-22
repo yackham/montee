@@ -185,6 +185,22 @@
     var par = BAREME.champ(calc).par;
     return /s[ée]niors?\s*\+|seniors?\s*plus|\+\s*\d{2}\s*ans/i.test(m.comp || "") ? Math.min(par, 15) : par;
   }
+  // Un « WO » tapé comme score (avant la case « Par forfait » de la 4.181) = un vrai forfait : ni score, ni durée, ni points, ni bonus ;
+  // la ligne de poule ou de tableau reliée suit. Rend le nombre de matchs corrigés.
+  var WO_RE = /^\s*(?:(?:par\s+|victoire\s+par\s+)?(?:w\s*\.?\s*[o0]\s*\.?|forfait|walk\s*-?\s*over))\s*$/i;
+  function woFix(S) {
+    var ids = {}, n = 0;
+    [S.matches, S.histMatches, S.doubles].forEach(function (L) { (L || []).forEach(function (m) {
+      if (!m || m.wo || !WO_RE.test(m.score || "")) return;
+      m.wo = true; m.score = ""; m.sets = []; m.minutes = null; delete m.hid; ids[m.id] = 1; n++;
+    }); });
+    (S.tours || []).forEach(function (t) { (t.pool || []).concat(t.rounds || []).forEach(function (r) {
+      if (!r || !r.res || r.wo) return; var typed = WO_RE.test(r.score || "");
+      if (!typed && !ids[r.twin] && !ids["tr" + r.id]) return;
+      r.wo = 1; if (typed) r.score = ""; if (r.res === "V" || r.pts) r.pts = 0; n += typed ? 1 : 0;
+    }); });
+    return n;
+  }
   // Les bonus championnat de chaque victoire d'indivs (simple, hors WO), dans l'ordre chronologique : val = valeur du bonus
   // (15 en seniors+), on = parmi les meilleurs retenus par le bilan (à valeur égale, les plus anciennes d'abord), pts = ce qui compte.
   // Seule source pour le bilan ET les écrans (Tes bonus, tournois) : jamais de calcul en double.
@@ -441,7 +457,7 @@
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,
-    history: history, nextRelease: nextRelease, windowMatches: windowMatches, doublesBonus: doublesBonus, champBonuses: champBonuses,
+    history: history, nextRelease: nextRelease, windowMatches: windowMatches, doublesBonus: doublesBonus, champBonuses: champBonuses, woFix: woFix,
     parseScore: parseScore, iso: iso, parseDate: d, plus12Months: plus12Months, leaveDate: leaveDate, lastDay: lastDay, releaseDiff: releaseDiff, ciblePlan: ciblePlan, CIBLE_PH: CIBLE_PH
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

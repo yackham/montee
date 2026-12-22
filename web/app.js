@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.189.0",
+    VERSION: "4.189.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -108,6 +108,7 @@
     var b0 = blank(); b0.fresh0 = new Date().toISOString().slice(0, 10); return b0; // 4.136.0 : appareil neuf (arrDue)
   }
   var S = load();
+  try { E.woFix(S); } catch (e) {} // 4.186.0 (Davy) : « WO » tapé comme score avant la case « Par forfait » = un vrai WO (ni points, ni bonus)
   // 4.48.0 : les victoires de poule saisies à partir de cette version deviennent « à envoyer » (celles d'avant sont déjà envoyées)
   if (!S.rsFrom) S.rsFrom = new Date().toISOString().slice(0, 10);
   if (S.prefs && S.prefs.epTab) delete S.prefs.epTab; // 4.16.7 (Yann) : Mes épreuves se rouvre toujours sur « Toi »
@@ -125,13 +126,13 @@
   // sans une ligne de calcul en plus. Ce qui est à toi (réglages, Montée+, fiches lues, suivis, notifications) reste partagé.
   // Pas de bascule de compte Ten'Up, aucun mot de passe : rien n'est écrit sur Ten'Up depuis son profil.
   var KID_PFX = "montee.kid.", KID_FREE = 1, KID_MAX = 4;
-  var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
+  var KID_SHARED = { kids: 1, kidOn: 1, prefs: 1, sup: 1, supEver: 1, supTri: 1, trial: 1, plusMom: 1, notif: 1, notifP: 1, notifAsk: 1, notifOff: 1, notifAsked: 1, scout: 1, follow: 1, oppNames: 1, oppGame: 1, oppNotes: 1,
     demo: 1, revAt: 1, revN: 1, revDone: 1, lastBackup: 1, bkAutoAt: 1, bkAutoN: 1, bkAutoSig: 1, syncedVersion: 1, pages: 1, seenNotes: 1, owDone: 1, tzCfg: 1, aceSeen: 1, v: 1 };
   var SP = S, SK = null; // SP : ton profil ; SK : le profil de l'enfant affiché (null = le tien)
   function kidBlank(k) { var b = blank(); b.onboarded = true; b.kid = { id: k.id }; b.profile.name = k.prenom || ""; b.profile.rank = k.rank || ""; b.profile.sex = k.sexe === "F" ? "F" : "H"; b.scoreV2 = 1; b.surfV2 = 1; b.teV1 = 1; b.amicalV1 = 1; b.arrSeen = 1; b.tuMet = 1; return b; }
   function kidOf(id) { return (SP.kids || []).filter(function (k) { return String(k.id) === String(id); })[0] || null; }
   function kidCur() { return SK ? kidOf(SK.kid.id) : null; }
-  function kidLoad(k) { var o = null; try { var raw = localStorage.getItem(KID_PFX + k.id); if (raw) o = Object.assign(kidBlank(k), JSON.parse(raw)); } catch (e) {} return o || kidBlank(k); }
+  function kidLoad(k) { var o = null; try { var raw = localStorage.getItem(KID_PFX + k.id); if (raw) { o = Object.assign(kidBlank(k), JSON.parse(raw)); E.woFix(o); } } catch (e) {} return o || kidBlank(k); }
   function kidProxy() {
     var tg = function (k) { return KID_SHARED[k] ? SP : SK; };
     return new Proxy({}, {
@@ -154,6 +155,7 @@
   }
   function save() {
     CTX_M = null;
+    try { E.woFix(S); } catch (e) {} // 4.186.0 : aussi pour un score tapé, un match fusionné ou une sauvegarde restaurée
     if (CTX_ON) { TRP_M = {}; PAL_IX = null; SAVE_PEND = true; return; } // 4.116.0 (perf) : pendant le dessin d'un écran, une seule écriture à la fin (la fiche joueur en faisait 6)
     TRP_M = {}; PAL_IX = null; // 4.2.3 : les chances se recalculent dès que tes données changent
     if (!SK) SP = S; // une restauration remplace S : ton profil suit
@@ -1898,13 +1900,14 @@
     // 3.44 : 3 gros boutons, l'événement en cours, puis une liste d'une ligne (Yann)
     var big = function (a, ic, t, hi) { return '<button class="mb' + (hi ? " hi" : "") + '" data-a="' + a + '"><span class="mb-i">' + ic + "</span><span>" + t + "</span></button>"; };
     var ln = function (a, ic, t, r, cls) { return '<button class="ml ' + (cls || "") + '" data-a="' + a + '"><span class="ml-i">' + ic + '</span><span class="ml-t">' + t + "</span>" + (r ? '<span class="ml-r">' + r + "</span>" : "") + "</button>"; };
+    var lnPlus = ln("goSoutenir", I.heart, "<b>Montée+</b>" + (moisOffert() ? ' <span class="ml-s">· 1 mois offert</span>' : ""), moisOffert() ? "Essayer ›" : "Découvrir ›", "mlp");
     var now = ""; // 3.44.2 : l'épreuve en cours est sur l'accueil (carte), plus dans le menu
     var kk = SK && kidCur();
     if (kk) return '<div class="overlay" data-a="closeMenu"></div><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="sheet-inner"><span class="grab"></span>' + // 4.17 (Yann) : le + sur son profil
       '<div class="m-big">' + big("newMatch", I.plus, "Match de " + esc(kk.prenom), true) + big("kidBack", '<span class="ms-me">' + kidMeAv("kd-me ms-av") + "</span>", "Revenir à mon profil") + "</div>" +
       '<div class="m-list">' + ln("goSimu", I.spark, "Et si… Simuler un tournoi pour " + esc(kk.prenom)) + ln("goCarte", I.share, "Sa carte du mois") +
       ln("kidRead", I.tenup, "Actualiser " + esc(kk.prenom) + " depuis Ten'Up", S.tenup.lastImport ? fdate(S.tenup.lastImport) : "") +
-      (PLUS ? (isSup() ? ln("goSoutenir", I.heart, "Montée+", "actif") : ln("goSoutenir", I.heart, "<b>Montée+</b> <span class=\"ml-s\">· 1 mois offert</span>", "Essayer ›", "mlp")) : "") +
+      (PLUS ? (isSup() ? ln("goSoutenir", I.heart, "Montée+", "actif") : lnPlus) : "") +
       ln("share", I.share, "Partager Montée") + (CONFIG.CONTACT_EMAIL ? ln("contact", I.mail, "Donner mon avis") : "") +
       '</div><div class="menu-foot"><button class="linkbtn mf-set" data-a="goReglages">' + I.gear + 'Réglages</button><i>·</i><button class="linkbtn" data-a="goApropos">À propos et calcul</button><i>·</i><span data-a="verTap">v' + esc(CONFIG.VERSION) + "</span></div></div></div>";
     return '<div class="overlay" data-a="closeMenu"></div><div class="sheet menu-sheet" role="dialog" aria-modal="true" aria-label="Menu"><div class="sheet-inner"><span class="grab"></span>' +
@@ -1913,7 +1916,7 @@
       ln("goSimu", I.spark, "Et si…") +
       ln("goCarte", I.share, "Ta carte du mois") +
       ln("goTenup", I.tenup, "Actualiser depuis Ten'Up", S.tenup.lastImport ? fdate(S.tenup.lastImport) : "") +
-      (PLUS ? (isSup() ? ln("goSoutenir", I.heart, "Montée+", "actif") : ln("goSoutenir", I.heart, "<b>Montée+</b> <span class=\"ml-s\">· 1 mois offert</span>", "Essayer ›", "mlp")) : "") +
+      (PLUS ? (isSup() ? ln("goSoutenir", I.heart, "Montée+", "actif") : lnPlus) : "") +
       (isStandalone() || NATIVE ? "" : ln("install", I.phone, "Installer l'application")) +
       ln("share", I.share, "Partager Montée") +
       (CONFIG.CONTACT_EMAIL ? ln("contact", I.mail, "Donner mon avis") : "") +
@@ -4741,25 +4744,43 @@
   }
   // 4.175.0 : les fiches Ten'Up des équipes d'une poule (lieu, correspondant), gardées sur le téléphone 7 jours. S.tmInfo[championnat] = { at, T: { équipe: { lieu, cor } } }
   function tmInfoOf(c) { return ((S.tmInfo || {})[String(c.cid || c.id).split("~")[0]]) || null; }
+  // 4.186.0 (Yann, 21/12 : « Sur Ten'Up j'ai bien des correspondants ») : le relevé se juge ÉQUIPE PAR ÉQUIPE. Avant, une seule date par
+  // championnat : avec deux équipes du club dans le même championnat, la 2e poule trouvait un relevé récent, sans ses équipes, et
+  // écrivait « Pas de correspondant » partout. Une fiche sans correspondant n'est gardée qu'une heure : sans connexion, Ten'Up le cache.
+  function tmInfoOld(o, now) { return !o || !o.at || now - o.at > (o.cor ? 7 * 864e5 : 36e5); }
   function tmInfoLoad(c, force) {
-    var k = String(c.cid || c.id).split("~")[0], I0 = tmInfoOf(c), B = UI.tmInfoBusy || (UI.tmInfoBusy = {});
+    var k = String(c.cid || c.id).split("~")[0], B = UI.tmInfoBusy || (UI.tmInfoBusy = {}), Y = UI.tmInfoTry || (UI.tmInfoTry = {}), now = Date.now();
     if (B[k] || !NATIVE || !S.tenup || !S.tenup.linked || offline()) return;
-    if (!force && I0 && Date.now() - I0.at < 7 * 864e5) return;
+    var T0 = (tmInfoOf(c) || {}).T || {}, ids = (c.teams || []).map(function (t) { return t.id; }).filter(function (id) { return force || (tmInfoOld(T0[id], now) && !(now - (Y[k + "|" + id] || 0) < 12e4)); });
+    if (!ids.length) return;
+    ids.forEach(function (id) { Y[k + "|" + id] = now; }); // une équipe que Ten'Up ne rend pas n'est pas redemandée en boucle
     B[k] = 1; var rt = route();
-    tenupQuery("eqFiches", { c: k, ids: (c.teams || []).map(function (t) { return t.id; }) }).then(function (x) {
-      B[k] = 0;
-      if (x && !x.error && x.T) { S.tmInfo = S.tmInfo || {}; S.tmInfo[k] = { at: x.at || Date.now(), T: x.T }; save(); } else UI.tmInfoErr = (x && x.error) || "Ten'Up n'a pas répondu";
+    tenupQuery("eqFiches", { c: k, ids: ids }).then(function (x) {
+      B[k] = 0; UI.tmInfoErr = null;
+      if (x && !x.error && x.T) {
+        var I = (S.tmInfo = S.tmInfo || {})[k] || { T: {} }, at = x.at || Date.now(); I.T = I.T || {};
+        // une lecture sans correspondant (session expirée) n'efface pas celui qu'on connaît
+        Object.keys(x.T).forEach(function (id) { var n = x.T[id], o = I.T[id]; if (!n) return; I.T[id] = { lieu: n.lieu, cor: n.cor || (o && o.cor) || null, at: at }; });
+        if (Object.keys(x.T).length) { I.at = at; S.tmInfo[k] = I; save(); } else UI.tmInfoErr = "Ten'Up n'a pas rendu les fiches des équipes";
+      } else UI.tmInfoErr = (x && x.error) || "Ten'Up n'a pas répondu";
       if (route() === rt) render();
-    }, function () { B[k] = 0; if (route() === rt) render(); });
+    }, function () { B[k] = 0; UI.tmInfoErr = "Ten'Up n'a pas répondu"; if (route() === rt) render(); });
   }
+  // Ce qu'on écrit pour une équipe sans correspondant connu : pas encore lue, lecture en cours, ou vraiment rien sur Ten'Up
+  function tmCorNo(c, o) {
+    var k = String(c.cid || c.id).split("~")[0]; if (UI.tmInfoBusy && UI.tmInfoBusy[k]) return "Lecture sur Ten'Up…";
+    if (!o) return "Pas encore lu sur Ten'Up"; return tmCorHid(c) ? "Visible une fois connecté à Ten'Up" : "Pas de correspondant sur Ten'Up";
+  }
+  // Aucun correspondant dans toute la poule = Ten'Up ne nous les montre pas (session expirée), pas « il n'y en a pas »
+  function tmCorHid(c) { var T = (tmInfoOf(c) || {}).T || {}, L = (c.teams || []).filter(function (t) { return T[t.id]; }); return L.length > 1 && L.every(function (t) { return !T[t.id].cor; }); }
   function tmTel(n) { var d = String(n || "").replace(/\D/g, ""); return d.length === 10 ? d.replace(/(\d\d)(?=\d)/g, "$1 ") : String(n || ""); }
   function tmAddr(L) { return L ? [L.adr, [L.cp, tmNm(L.ville)].filter(Boolean).join(" ")].filter(Boolean).join(", ") : ""; }
   function tmLieuLine(L, lbl) {
     var a = tmAddr(L); if (!a) return tzLine1(lbl, "Pas indiqué sur Ten'Up", "", "tz-mute");
     return tzLine1(lbl, L.nom ? esc(nameCase(L.nom)) + '<small class="tz-sub">' + esc(a) + "</small>" : esc(L.adr || a) + (L.adr ? '<small class="tz-sub">' + esc([L.cp, tmNm(L.ville)].filter(Boolean).join(" ")) + "</small>" : ""), itinIc(a, L.lat, L.lng));
   }
-  function tmCorLine(o) {
-    if (!o || !o.cor) return tzLine1("Correspondant", "Pas indiqué sur Ten'Up", "", "tz-mute");
+  function tmCorLine(o, c) {
+    if (!o || !o.cor) return tzLine1("Correspondant", c ? tmCorNo(c, o) : "Pas indiqué sur Ten'Up", "", "tz-mute");
     var C = o.cor, nm = esc(nameCase(C.n || "") || "Le correspondant");
     return tzLine1("Correspondant", nm + (C.tel ? '<small class="tz-sub">' + esc(tmTel(C.tel)) + "</small>" : ""),
       (C.tel ? tzIc("tel", "Appeler " + htmlTxt(nm), 'href="tel:' + esc(String(C.tel).replace(/\s/g, "")) + '"') + '<a class="tz-ic" aria-label="SMS à ' + esc(htmlTxt(nm)) + '" href="sms:' + esc(String(C.tel).replace(/\s/g, "")) + '">' + SMS_IC + "</a>" : "") +
@@ -4793,8 +4814,10 @@
     var co = [R.cjour ? "Classement du jour de la rencontre" : "", R.min ? R.min + " joueurs au moins" : ""].filter(Boolean).join(", ");
     if (co) L.push(tzLine1("Composition", co + (R.sup ? '<small class="tz-sub">Pas mieux classé que le moins bien classé de l\'équipe au-dessus</small>' : "")));
     if (R.dates && R.dates.length) L.push(tzLine1("Dates", esc(tmRegDates(R.dates)) + (R.report ? '<small class="tz-sub">Report possible jusqu\'au ' + esc(kpDay(R.report).replace(/^\S+ /, "")) + (R.cap2 ? ", accord des 2 capitaines" : "") + "</small>" : "")));
-    return '<h2 class="tm-gh">Le règlement</h2><div class="blk tz-blk tz-c">' + L.join("") + '</div><p class="kp-note kp-pn">Lu dans « ' + esc(X.nom || "ton PDF") + " », ajouté " + esc(agoLab(X.at)) + ". " + tmRegPick(c, "lnk", "Remplacer le PDF") + "</p>";
+    return '<h2 class="tm-gh">Le règlement</h2><div class="blk tz-blk tz-c">' + L.join("") + '</div><p class="kp-note kp-pn">Lu dans « ' + esc(tmFileNm(X.nom) || "ton PDF") + " », ajouté " + esc(agoLab(X.at)) + ". " + tmRegPick(c, "lnk", "Remplacer le PDF") + "</p>";
   }
+  // 4.186.0 : « RÃ¨glement » (accents du nom de fichier relus de travers par le téléphone) → « Règlement »
+  function tmFileNm(n) { n = String(n || ""); if (/[\u00c2\u00c3][\u0080-\u00bf]/.test(n)) try { n = decodeURIComponent(escape(n)); } catch (e) {} return n.normalize ? n.normalize("NFC") : n; }
   function tmRegFile(key, file) {
     if (!file || !window.MonteePdf) return;
     UI.tmRegBusy = key; render();
@@ -4813,15 +4836,16 @@
     if (nx) {
       var opp = nx.a === me ? nx.b : nx.a, oN = nx.a === me ? nx.bn : nx.an, dom = nx.dom === me;
       s += '<h2 class="tm-gh">' + esc(cap1(dayLab(String(nx.d).slice(0, 10))) + " · contre " + tmNm(oN)) + '</h2><div class="blk tz-blk tz-c">' +
-        tmLieuLine((T[nx.dom] || T[dom ? me : opp] || {}).lieu, dom ? "Lieu · à domicile" : "Lieu · chez " + esc(tmNm(oN))) + tmCorLine(T[opp]) + "</div>";
+        tmLieuLine((T[nx.dom] || T[dom ? me : opp] || {}).lieu, dom ? "Lieu · à domicile" : "Lieu · chez " + esc(tmNm(oN))) + tmCorLine(T[opp], c) + "</div>";
     }
     s += tmRegHtml(c);
     var O = (c.teams || []).filter(function (t) { return t.id !== me; });
     s += '<h2 class="tm-gh">Les correspondants de la poule</h2><div class="card ctc"><span class="eyebrow">' + plural(O.length, "équipe") + "</span>" + O.map(function (t) {
       var o = T[t.id] || {}, C = o.cor, v = esc(String(c.id) + "|" + t.id), tel = C && C.tel ? esc(String(C.tel).replace(/\s/g, "")) : "";
-      return '<div class="ct-r"><button class="ct-n" data-a="sheet" data-k="tmCo" data-v="' + v + '"><b>' + esc(tmNm(t.nom)) + "</b><small>" + esc([C && C.n ? nameCase(C.n) : "Pas de correspondant sur Ten'Up", o.lieu && o.lieu.ville ? tmNm(o.lieu.ville) : ""].filter(Boolean).join(" · ")) + "</small></button>" +
-        (tel ? '<a class="ct-b" href="sms:' + tel + '" aria-label="SMS au correspondant de ' + esc(tmNm(t.nom)) + '">' + SMS_IC + '</a><a class="ct-b" href="tel:' + tel + '" aria-label="Appeler le correspondant de ' + esc(tmNm(t.nom)) + '">' + CALL_IC + "</a>" : "") + "</div>";
+      return '<div class="ct-r"><button class="ct-n" data-a="sheet" data-k="tmCo" data-v="' + v + '"><b>' + esc(tmNm(t.nom)) + "</b><small>" + esc([C ? nameCase(C.n || "") || "Correspondant" : tmCorNo(c, T[t.id]), C && !tel && C.mail ? "mail seulement" : o.lieu && o.lieu.ville ? tmNm(o.lieu.ville) : ""].filter(Boolean).join(" · ")) + "</small></button>" +
+        (tel ? '<a class="ct-b" href="sms:' + tel + '" aria-label="SMS au correspondant de ' + esc(tmNm(t.nom)) + '">' + SMS_IC + '</a><a class="ct-b" href="tel:' + tel + '" aria-label="Appeler le correspondant de ' + esc(tmNm(t.nom)) + '">' + CALL_IC + "</a>" : C && C.mail ? '<a class="ct-b" href="mailto:' + esc(C.mail) + '" aria-label="Écrire au correspondant de ' + esc(tmNm(t.nom)) + '">' + I.mail + "</a>" : "") + "</div>";
     }).join("") + "</div>";
+    if (!busy && NATIVE && tmCorHid(c)) s += '<button class="btn soft" data-a="nativeConnect">' + I.link + " Me reconnecter à Ten'Up</button>";
     return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>";
   }
   // 4.183.4 : barème d'un championnat par équipe (« Victoire 3 pts, nul 2, défaite 1. »). Ten'Up peut ne pas le donner :
@@ -5524,15 +5548,14 @@
     var short = U.map(function (r, i) { return { r: r, k: f.need - tot[i] }; }).filter(function (o) { return f.need && o.k > 0 && P.length >= f.need; }).slice(0, 2).map(function (o) { var j = kpJ(c, o.r); return (j ? "J" + j : cap1(kpDay(o.r.d))) + " : " + plural(o.k, "joueur manque", "joueurs manquent") + " pour l'instant."; }).join(" ");
     return { title: "Les dispos", sub: [plural(P.length, "joueur"), plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "),
       body: grid + '<button class="kp-cta" data-a="sheet" data-k="kpPoll" data-v="' + esc(c.id) + '">Préparer le sondage WhatsApp</button>' +
-        '<button class="kp-ask" data-a="sheet" data-k="kpVotes" data-v="' + esc(c.id) + '">Reporter les votes du sondage</button>' +
         '<button class="kp-lk" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">Changer les joueurs</button>' +
         '<p class="kp-note">Un toucher change la case : dispo, pas dispo, sans réponse. Les joueurs répondent sur ton groupe, tu reportes ici : rien n\'est envoyé sans toi.' + (short ? " " + esc(short) : "") + "</p>" +
         (anyMv ? '<p class="kp-note">Flèche : son classement à la sortie du ' + JOURS[anyMv.rel.getDay()] + " " + dN(anyMv.rel) + " " + MOIS[anyMv.rel.getMonth()] + " (simulation Ten'Up). Il compte dès la rencontre du " + mvDay(anyMv) + ", la compo le prend déjà.</p>" : "") };
   }
 
   // 4.89.0 · M2 : les dispos par sondage WhatsApp (Yann, 4/12). WhatsApp ne laisse pas une app créer le sondage : Montée prépare la question et
-  // une option par rencontre (11 au plus : WhatsApp en accepte 12, la dernière est « Aucune de ces dates »), puis lit sur le téléphone la capture
-  // de « Voir les votes » (Vision sur iPhone, ML Kit sur Android, rien n'est envoyé). Rien n'est reporté sans le toucher « Reporter dans les dispos ».
+  // une option par rencontre (11 au plus : WhatsApp en accepte 12, la dernière est « Aucune de ces dates »). Les réponses se reportent
+  // à la main dans la grille des dispos (Yann, 22/12 : la lecture de la capture des votes est retirée).
   function kpPollU(c) { return kpUp(c).slice(0, 11); }
   function kpPollQ(c) { return tmNm(kpTeamNm(c)) + " : qui est dispo ?"; }
   function kpPollOpt(c, r) { var j = kpJ(c, r), o = kpOpp(c, r); return (j ? "J" + j + " · " : "") + kpDay(r.d) + " · " + (o.home ? "à domicile" : "chez " + o.nm); }
@@ -5545,100 +5568,9 @@
       body: '<div class="kp-blk kp-pq"><b class="q">' + esc(kpPollQ(c)) + '</b><small>Plusieurs réponses possibles</small>' + U.map(function (r, i) { return opt(kpPollOpt(c, r), i); }).join("") + opt("Aucune de ces dates", U.length) + "</div>" +
         '<button class="kp-cta" data-a="kpPollGo" data-v="' + esc(c.id) + '">Copier la question et ouvrir WhatsApp</button>' +
         '<ol class="kp-steps"><li>Dans le groupe : <b>+</b> puis <b>Sondage</b>.</li><li>Colle la question, puis touche <b>Copier</b> sur chaque option et colle-la.</li><li>Active <b>Plusieurs réponses</b>.</li></ol>' +
-        '<p class="kp-note">WhatsApp ne laisse pas une app créer le sondage à ta place : Montée te prépare le texte, tu le poses en 20 secondes. Quand l\'équipe a voté : « Voir les votes », une capture d\'écran, puis « Reporter les votes du sondage » dans les dispos.</p>' };
+        '<p class="kp-note">WhatsApp ne laisse pas une app créer le sondage à ta place : Montée te prépare le texte, tu le poses en 20 secondes. Quand l\'équipe a voté, reporte les réponses d\'un toucher dans les dispos.</p>' };
   }
   function kpCopy(t, ok) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (ok) ok(); }, function () { toast("Copie impossible sur ce téléphone."); }); else toast("Copie impossible sur ce téléphone."); }
-  // Lecture des lignes de la capture (triées de haut en bas, plusieurs captures à la suite) : une ligne d'option ouvre sa section, les noms qui
-  // suivent ont voté pour elle. Ignorés : nombre de votes, heures, dates de vote, la question, les boutons de WhatsApp.
-  var KP_VO_STAMP = /\s+(?:(?:aujourd[\u2019']?hui|hier|today|yesterday|(?:lun|mar|mer|jeu|ven|sam|dim)\.?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}\s+\S+\.?)\s*,?\s*)?(?:\u00e0\s*)?\d{1,2}[:h]\d{2}\s*$/i;
-  function kpVoParse(c, shots) {
-    var U = kpPollU(c), seen = {}, cur = null, more = false, q = kpNk(kpPollQ(c)), labs = U.map(function (r) { return kpNk(kpPollOpt(c, r)); });
-    var MO = ["janv", "fevr", "mars", "avr", "mai", "juin", "juil", "aout", "sept", "oct", "nov", "dec"];
-    var optOf = function (t) {
-      var k = kpNk(t); if (/^aucune/.test(k) || /^none/.test(k)) return "none";
-      var m = /^J\s?(\d{1,2})\b/i.exec(String(t).trim()); if (m) { var r = U.filter(function (x) { return String(kpJ(c, x)) === m[1]; })[0]; if (r) return r.id; }
-      var d = /\b(\d{1,2})\s*(janv|f[ée]vr|mars|avr|mai|juin|juil|ao[uû]t|sept|oct|nov|d[ée]c)/i.exec(t);
-      if (d) { var mo = MO.indexOf(kpNk(d[2]).slice(0, 4).replace(/^(mai|mar|jui|aou|sep|nov|dec|oct|avr|jan|fev)./, "$1")); var r2 = U.filter(function (x) { var y = E.parseDate(String(x.d).slice(0, 10)); return y.getDate() === +d[1] && (mo < 0 || MO[y.getMonth()].slice(0, 3) === kpNk(d[2]).slice(0, 3)); })[0]; if (r2) return r2.id; }
-      return null;
-    };
-    shots.forEach(function (L) {
-      (L || []).slice().sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); }).forEach(function (l) {
-        // 4.183.1 (Yann, 19/12 : « j'arrive pas à les intégrer ») : sur iPhone, la lecture rend souvent le nom ET l'heure du vote sur une seule ligne
-        // (« Prénom Nom… aujourd'hui 09:58 ») ; la ligne entière était écartée comme une heure, donc aucun vote. On retire l'heure, on garde le nom.
-        var t = String(l.t || "").trim().replace(KP_VO_STAMP, "").replace(/\s*(\u2026|\.{2,})\s*$/, "").trim(), k = kpNk(t); if (k.length < 2) return;
-        if (/^(voir tout|see all|tout afficher|show all)/i.test(t)) { more = true; return; }
-        var o = optOf(t); if (o) { cur = o; return; }
-        if (k === q || (q.length > 8 && q.indexOf(k) === 0) || k.indexOf("quiestdispo") >= 0) return;
-        if (k.length > 2 && labs.some(function (x) { return x.indexOf(k) >= 0; })) return; // option coupée sur 2 lignes (« chez » / « AS Vallon 1 »)
-        if (/\bvotes?\b|^\d+$|\d{1,2}[:h]\d{2}|aujourd|^hier|today|yesterday|sondage|^poll|plusieurs r|details|détails|^(lun|mar|mer|jeu|ven|sam|dim)\.?\s*\d|^\d{1,2}\/\d{1,2}|a domicile|^chez |^\W+$/i.test(t)) return;
-        if (!cur) return;
-        var me = /^(vous|you|moi)$/i.test(t), key = me ? "@me" : k, s = seen[key] || (seen[key] = { nm: me ? "Toi" : t, o: {} });
-        s.o[cur] = true;
-      });
-    });
-    return { seen: seen, more: more };
-  }
-  // À qui est ce nom WhatsApp : d'abord ce que tu as choisi une fois (mémorisé), puis prénom + nom, puis le nom seul, puis le prénom s'il est unique.
-  function kpVoWho(c, key, nm) {
-    if (key === "@me") return kpPid() || null;
-    var K = kpGet(c), w = (K.wa || {})[key]; if (w) return w === "x" ? "x" : w;
-    var P = kpPl(c), tk = String(nm).split(/\s+/).map(kpNk).filter(function (x) { return x.length > 1; }); if (!tk.length) return null;
-    var sc = P.map(function (p) { var pt = String(p.n || "").split(/\s+/).map(kpNk).filter(Boolean), hit = tk.filter(function (x) { return pt.indexOf(x) >= 0 || (x.length >= 4 && pt.some(function (y) { return y.indexOf(x) === 0; })); }).length; /* 4.183.1 : nom coupé par WhatsApp (« ALLAM-NDO… ») */ return { p: p, s: hit >= 2 ? 3 : hit && tk.length === 1 ? 1 : hit ? 2 : 0 }; }).filter(function (x) { return x.s; });
-    var best = Math.max.apply(null, sc.map(function (x) { return x.s; }).concat([0])), top = sc.filter(function (x) { return x.s === best; });
-    return top.length === 1 ? String(top[0].p.id) : null;
-  }
-  function kpVoRes(c) {
-    var V = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null; if (!V) return null;
-    var U = kpPollU(c), out = {}, unk = [];
-    Object.keys(V.seen).forEach(function (key) {
-      var s = V.seen[key], pid = kpVoWho(c, key, s.nm);
-      if (pid === "x") return; if (!pid) { unk.push({ key: key, nm: s.nm }); return; }
-      var a = out[pid] || (out[pid] = { wa: s.nm, v: {} });
-      U.forEach(function (r) { if (s.o[r.id]) a.v[r.id] = 1; else if (a.v[r.id] == null) a.v[r.id] = 0; });
-    });
-    return { U: U, out: out, unk: unk, more: V.more, n: V.n };
-  }
-  function kpVotesSheet(id) {
-    var c = tmFind(id); if (!c || !c.me) return null;
-    var V = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null, P = kpPl(c);
-    var pick = '<label class="kp-' + (V ? "ask" : "cta") + '" style="cursor:pointer;text-align:center">' + (UI.kpVoBusy ? RALLY + " Lecture de la capture…" : V ? "Ajouter une capture" : "Choisir la capture des votes") + '<input type="file" accept="image/*" multiple data-a="kpVoFile" data-v="' + esc(c.id) + '" hidden></label>';
-    var how = '<ol class="kp-steps"><li>Dans WhatsApp, ouvre le sondage et touche <b>Voir les votes</b>.</li><li>Fais une capture d\'écran, et une 2e si la liste est longue.</li><li>Choisis-les ici : Montée les lit sur ton téléphone.</li></ol>';
-    if (!V) return { title: "Les votes du sondage", sub: "Lus sur ta capture, sur ton téléphone. Rien n'est envoyé.", body: how + pick };
-    var R = kpVoRes(c), U = R.U, nIn = Object.keys(R.out).length;
-    var rowsP = P.filter(function (p) { return R.out[String(p.id)]; }).concat(P.filter(function (p) { return !R.out[String(p.id)]; }));
-    var cell = function (v) { return '<span class="kp-c" aria-hidden="true"><i class="' + (v === 1 ? "y" : v === 0 ? "n" : "") + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></span>"; };
-    var grid = '<div class="kp-gw"><div class="kp-grid" style="grid-template-columns:minmax(92px,1fr) repeat(' + U.length + ',40px)"><span></span>' + U.map(function (r) { var j = kpJ(c, r), d = E.parseDate(String(r.d).slice(0, 10)); return '<span class="h">' + (j ? "J" + j : "") + "<small>" + dN(d) + " " + MOIS[d.getMonth()] + "</small></span>"; }).join("") +
-      rowsP.map(function (p) { var o = R.out[String(p.id)], sub = !o ? "pas voté" : kpNk(o.wa) && kpNk(o.wa) !== kpNk(kpNmS(p)) && !kpMe(p) ? "« " + o.wa + " » sur WhatsApp" : kpRk(p) || ""; return '<span class="n"><b>' + esc(kpNmS(p)) + "</b><small>" + esc(sub) + "</small></span>" + U.map(function (r) { return cell(o ? o.v[r.id] : null); }).join(""); }).join("") + "</div></div>";
-    var opts = '<option value="">À qui est ce nom ?</option>' + P.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(kpNm(p)) + "</option>"; }).join("") + '<option value="x">Personne de l\'équipe</option>';
-    var unk = R.unk.length ? '<div class="kp-st">Noms à reconnaître <small>une seule fois</small></div><div class="kp-blk">' + R.unk.map(function (u) { return '<div class="kp-wa"><b>' + esc(u.nm) + '</b><select data-kp="wa" data-v="' + esc(c.id) + '" data-w="' + esc(u.key) + '" aria-label="' + esc("À qui est « " + u.nm + " » ?") + '">' + opts + "</select></div>"; }).join("") + "</div>" : "";
-    var none = !nIn && !R.unk.length;
-    return { title: "Les votes du sondage", sub: "Lus sur ta capture, sur ton téléphone. Rien n'est envoyé.",
-      body: (none ? '<p class="kp-note">Je n\'ai pas trouvé de vote sur cette capture. Vérifie que c\'est bien l\'écran « Voir les votes », avec les dates du sondage préparé par Montée.</p>' :
-        '<div class="kp-st">Ce que j\'ai lu <small>' + nIn + " joueur" + (nIn > 1 ? "s" : "") + " sur " + P.length + "</small></div>" + grid) + unk +
-        (R.more ? '<p class="kp-note">WhatsApp a replié une liste (« Voir tout ») : ouvre-la et ajoute sa capture pour ne rater personne.</p>' : "") +
-        (nIn ? '<button class="kp-cta" data-a="kpVoApply" data-v="' + esc(c.id) + '">Reporter dans les dispos</button>' : "") + pick +
-        '<p class="kp-note">« Aucune de ces dates » = pas dispo partout. Ne pas avoir coché une date = pas dispo ce jour-là. Qui n\'a pas voté garde ses cases. Un nom que je ne reconnais pas, je te demande à qui il est, une seule fois.</p>' };
-  }
-  function kpVoFiles(cid, files) {
-    var c = tmFind(cid); if (!c) return;
-    if (!(Tenup && NATIVE && Tenup.readText)) { toast("La lecture de capture marche dans l'app Montée, sur ton téléphone."); return; }
-    UI.kpVoBusy = true; render();
-    var F = [].slice.call(files || []), shots = [];
-    var next = function (i) {
-      if (i >= F.length) {
-        UI.kpVoBusy = false;
-        var prev = UI.kpVo && UI.kpVo.id === String(c.id) ? UI.kpVo : null, all = (prev ? prev.shots : []).concat(shots), P = kpVoParse(c, all);
-        UI.kpVo = { id: String(c.id), shots: all, seen: P.seen, more: P.more, n: all.length };
-        haptic("light"); render(); return;
-      }
-      var fr = new FileReader();
-      fr.onload = function () { var b = String(fr.result || "").split(",")[1] || ""; Tenup.readText({ base64: b }).then(function (r) { shots.push((r && r.lines) || []); next(i + 1); }, function () { next(i + 1); }); };
-      fr.onerror = function () { next(i + 1); };
-      fr.readAsDataURL(F[i]);
-    };
-    next(0);
-  }
-
   // ——— L'effectif, sur la fiche de l'équipe
   function kpEffHtml(c) {
     var P = kpPl(c), R = kpRost(c, c.me.mine), U = !c.cloture ? kpUp(c) : [];
@@ -7220,7 +7152,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="pmo-paid"><div class="pmo-ph"><b>' + esc(o.pt) + '</b><span class="cp-plus">Montée+</span></div>' +
       o.lines.slice(0, 1).map(function (l, i) { return '<div class="pmo-l"><span class="pmo-n">' + (i + 1) + "</span><span>" + l + "</span></div>"; }).join("") + // 4.54.0 : la 1re ligne en clair, plus de lignes floutées
       '<span class="pmo-foot">' + o.foot + "</span></div>" +
-      '<div class="pmo-cta"><button class="btn balle pmo-go" data-a="plusMomGo" data-t="' + o.type + '">' + esc(o.cta) + ' · 1 mois offert</button><button class="linkbtn pmo-later" data-a="plusMomLater" data-t="' + o.type + '">Plus tard</button></div></div>';
+      '<div class="pmo-cta"><button class="btn balle pmo-go" data-a="plusMomGo" data-t="' + o.type + '">' + esc(o.cta) + (moisOffert() ? " · 1 mois offert" : "") + '</button><button class="linkbtn pmo-later" data-a="plusMomLater" data-t="' + o.type + '">Plus tard</button></div></div>';
   }
   function pmoVeille(c) {
     var pl = plans().filter(function (x) { return dGap(x.day) === 1 && x.name; })[0]; if (!pl) return null;
@@ -12568,15 +12500,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return ids;
     }).catch(function () { return null; });
   }
-  function supTrial(id) { return id !== "plus_vie" && !(UI.supNoTrial && UI.supNoTrial[id]); }
+  // 4.186.0 (Davy) : le store dit si ce joueur a droit au mois offert (retenu dans S.supTri d'une ouverture à l'autre) ; sans sa réponse, jamais à quelqu'un déjà passé par Montée+
+  function supTrial(id) { if (id === "plus_vie") return false; var T = S.supTri || {}; return typeof T[id] === "boolean" ? T[id] : !S.supEver; }
+  function moisOffert() { return supTrial("plus_saison"); }
   function supPrices() {
     if (!STORE || UI.supPrices) return;
     UI.supPrices = {};
     Promise.resolve(Tenup.storeProducts({ ids: CONFIG.PRODUCTS.map(function (p) { return p.id; }) })).then(function (r) {
-      UI.supNoTrial = {};
+      var was = moisOffert(), tri = Object.assign({}, S.supTri);
       // 4.80.0 : le store dit si ce joueur a VRAIMENT droit à un essai (offre configurée + jamais abonné) ; sinon on n'écrit pas « 1 mois offert »
-      (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; if (p.trial === false) UI.supNoTrial[p.id] = 1; });
-      UI.supReady = true; if (route() === "soutenir") render();
+      (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; if (typeof p.trial === "boolean") tri[p.id] = p.trial; });
+      if (JSON.stringify(tri) !== JSON.stringify(S.supTri || {})) { S.supTri = tri; save(); }
+      UI.supReady = true; if (route() === "soutenir" || was !== moisOffert()) render();
     }).catch(function () {});
   }
   // ---------- 3.57 (Yann, offre Montée+ P4) : l'essai accompagné ----------
@@ -18498,7 +18433,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var pr = (UI.supPrices && UI.supPrices[p.id]) || p.price, n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", "."));
     // 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : une phrase simple, le prix facturé, puis ramené au mois
     // Le prix facturé reste le plus visible (règle des stores) : le prix au mois vient entre parenthèses
-    return "1 mois offert, puis " + pr.replace(/\s/g, " ") + " par an" + (n ? " (" + (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " € par mois)" : "") + ". Sans engagement.";
+    return (moisOffert() ? "1 mois offert, puis " : "") + pr.replace(/\s/g, " ") + " par an" + (n ? " (" + (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " € par mois)" : "") + ". Sans engagement.";
   }
   // 3.57 (Yann, offre Montée+ P2) : un seul bouton d'essai partout, à la couleur de la balle
   function plusCta(label) {
@@ -19803,7 +19738,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpWho: function (v) { return kpWhoSheet(v); },
     kpDz: function (v) { return kpDzSheet(v); },
     kpPoll: function (v) { return kpPollSheet(v); },
-    kpVotes: function (v) { return kpVotesSheet(v); },
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
@@ -26960,7 +26894,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         for (var k = 0; k < 7; k++) {
           var d = new Date(now2.getFullYear(), now2.getMonth(), now2.getDate() + k, Math.floor(qm / 60), qm % 60), di = E.iso(d);
           if (d <= now2 || QZs.log[di] || sjMatchDay(di)) continue;
-          qn.push({ id: 2610 + k, title: "Le quiz du jour", body: di === tdq && x0 ? qzTxt(x0.q) + " 10 secondes." : "Ta question du jour t'attend. 10 secondes.", schedule: { at: d }, extra: { url: "montee://open/accueil" } });
+          qn.push({ id: 2610 + k, title: "Le quiz du jour", body: di === tdq && x0 ? qzTxt(x0.q) + " 10 secondes." : "Ta question du jour t'attend. 10 secondes.", schedule: { at: d }, extra: { url: "montee://open/quiz" } });
         }
       }
     } catch (e) {}
@@ -28092,6 +28026,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     switch (sg[0]) {
       case "cible": go(cibleOn() ? "cible" : ""); return true; // 4.167 : la notification du lundi de ton tournoi cible
       case "": case "accueil": case "lundi": go(""); return true; // 3.93 : ton lundi avec Ace ; 4.61 : le lendemain d'une défaite
+      case "quiz": location.hash = "#/?qz=1"; return true; // 4.186.0 (Yann) : la notification du quiz ouvre la question, pas le haut de l'accueil
       case "annoter": UI.annWant = { at: Date.now(), was: qaList().map(function (x) { return x.id; }) }; go(""); setTimeout(function () { annTry(true); }, 3000); return true; // nouveau match de Ten'Up : « Raconte-le en 20 s »
       case "joueur": if (!id) { go("faf"); return true; } var h = linkHit(id); if (h) openScout(h); else go("joueur/" + id); return true; // joueur suivi, prochain adversaire
       case "tournoi":
@@ -29223,7 +29158,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { tag: "Nouveau", tone: "rose", title: "Le jeu de fin", text: "15 min pour finir : la vache, la tournante, le roi du filet ou le relais, un différent à chaque séance. Et ta séance part en image, le tirage dessiné dessus." },
       // 4.91 (Yann, 4/12/2026, maquettes M1 à M4 validées) : les championnats par équipe de janvier
       { hero: true, title: "Montée 4.95", text: "Les championnats par équipe arrivent : tes dispos par sondage, ta compo vérifiée, ta poule à jouer et ta rencontre à partager." },
-      { tag: "Nouveau", tone: "rose", title: "Les dispos par sondage", vis: "po491", text: "Montée prépare ton sondage WhatsApp, une option par rencontre. Quand l'équipe a voté : une capture de « Voir les votes », et les dispos se remplissent. Lue sur ton téléphone, rien n'est envoyé." },
+      { tag: "Nouveau", tone: "rose", title: "Les dispos par sondage", vis: "po491", text: "Montée prépare ton sondage WhatsApp, une option par rencontre. Quand l'équipe a voté, tu reportes les réponses d'un toucher dans les dispos." },
       { tag: "Nouveau", tone: "rose", title: "Ta compo, vérifiée", vis: "rg491", text: "Avant de convoquer : l'ordre du classement, l'équipe complète, un joueur déjà dans une autre équipe du club le même week-end, les brûlés. Les règles FFT, sans les lire." },
       { tag: "Nouveau", tone: "rose", title: "Pour finir 1er", vis: "f1491", text: "Sous le classement de ta poule : ce qu'il te faut gagner pour finir 1er, recalculé après chaque rencontre. Et tes rencontres dans ton calendrier en un toucher." },
       { tag: "Amélioré", tone: "bleu", title: "Partage ta rencontre", vis: "sh491", text: "Après la rencontre, l'image du score et de chaque match, au même format que tes autres partages. La feuille de match fait foi pour tes victoires et ton impact." }
@@ -29830,7 +29765,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     h += items.map(function (x, i) { var vis = x.vis ? notesVis(x.vis) : "";
       return '<section class="qn-it" data-qn="' + i + '" style="--tone:' + TONE[x.tone || "rose"] + '">' + (vis ? '<div class="qn-vis">' + lit(vis) + "</div>" : "") +
         '<div class="qn-row"><span class="qn-ic">' + qnIc(x.vis) + '</span><span class="qn-tag">' + esc(x.tag) + '</span></div><h2 class="qn-t">' + esc(x.title) + '</h2><p class="qn-p">' + esc(x.text) + "</p>" +
-        (x.cta ? '<button class="btn qn-cta" data-a="notesPlus">Essayer 1 mois offert</button>' : "") + "</section>"; }).join("");
+        (x.cta ? '<button class="btn qn-cta" data-a="notesPlus">' + (moisOffert() ? "Essayer 1 mois offert" : "Découvrir Montée+") + "</button>" : "") + "</section>"; }).join("");
     h += '<div class="qn-end"><b>C\'est tout pour cette fois</b>Tout est déjà dans ton app. Bons matchs !</div></div>';
     return h + '<div class="qn-fade"></div><button class="qn-next" data-a="notesNext">' + (items.length ? "Suivant " + I.arrow : "C'est parti") + "</button></div>";
   }
@@ -31038,7 +30973,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       UI.supBusy = true; render();
       Promise.resolve(Tenup.storeBuy({ id: UI.supPick })).then(function (r) {
         UI.supBusy = false; r = r || {};
-        if (r.state === "ok") { var first = !S.supEver, pk = UI.supPick; supSet((r.ids && r.ids.length) ? r.ids : [pk]); if (first && supTrial(pk) && !IOS) trialSet({ id: pk, start: Date.now(), end: Date.now() + 30 * 864e5 }, "local"); supCheck(); haptic("success"); render(); window.scrollTo(0, 0); }
+        if (r.state === "ok") { var pk = UI.supPick, first = !S.supEver && supTrial(pk); supSet((r.ids && r.ids.length) ? r.ids : [pk]); if (first && !IOS) trialSet({ id: pk, start: Date.now(), end: Date.now() + 30 * 864e5 }, "local"); supCheck(); haptic("success"); render(); window.scrollTo(0, 0); }
         else if (r.state === "pending") { render(); toast("Achat en attente de validation : Montée+ s'activera dès qu'il sera confirmé."); }
         else if (r.state === "cancel") render();
         else { render(); toast(buyErr(r.state)); }
@@ -31476,7 +31411,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpReset: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c); if (K.cp) delete K.cp[x[1]]; delete (UI.kpTxt || {})[el.dataset.v]; save(); render(); },
     kpPollCp: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var U = kpPollU(c), i = +x[1], t = i < U.length ? kpPollOpt(c, U[i]) : "Aucune de ces dates"; kpCopy(t, function () { UI.kpCp = { id: String(c.id), i: i }; haptic("light"); render(); }); },
     kpPollGo: function (el) { var c = tmFind(el.dataset.v); if (!c) return; kpCopy(kpPollQ(c), function () { toast("Question copiée : colle-la dans le sondage."); setTimeout(function () { window.open(NATIVE ? "whatsapp://" : "https://web.whatsapp.com/", "_system"); }, 400); }); },
-    kpVoApply: function (el) { var c = tmFind(el.dataset.v); if (!c) return; var R = kpVoRes(c); if (!R) return; var K = kpGet(c), n = 0; Object.keys(R.out).forEach(function (pid) { R.U.forEach(function (r) { var v = R.out[pid].v[r.id]; if (v == null) return; var a = K.av[r.id] || (K.av[r.id] = {}); a[pid] = v; }); n++; }); save(); delete UI.kpVo; haptic("success"); toast(plural(n, "joueur") + " reporté" + (n > 1 ? "s" : "") + " dans les dispos."); UI.sheet = { k: "kpDz", v: String(c.id) }; render(); },
     kpRelance: function (el) {
       var x = el.dataset.v.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!r) return;
       var av = kpAv(c, r.id), Q = kpPl(c).filter(function (p) { return av[p.id] == null && !kpMe(p); }), o = kpOpp(c, r);
@@ -32300,7 +32234,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     } else if (el.dataset.a === "notifSwitch") {
       if (el.checked) { delete S.notifOff; askNotif(); } else { S.notif = false; S.notifOff = 1; save(); if (LN) LN.cancel({ notifications: [1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1200, 1201, 1202, 1400].map(function (i) { return { id: i }; }) }).catch(function () {}); lastPlanKey = ""; lastTimingKey = ""; lastCoachKey = ""; try { syncNative(); } catch (e) {} render(); }
     } else if (el.dataset.a === "pdfFile" && el.files && el.files[0]) { importPdfFile(el.files[0]);
-    } else if (el.dataset.a === "kpVoFile" && el.files && el.files.length) { kpVoFiles(el.dataset.v, el.files); el.value = "";
     } else if (el.dataset.a === "tmRegFile" && el.files && el.files[0]) { tmRegFile(el.dataset.v, el.files[0]); el.value = "";
     } else if (el.dataset.a === "trImpPdf" && el.files && el.files.length) { impPdfFiles(el.files); el.value = "";
     } else if (el.dataset.a === "importFile" && el.files && el.files[0]) {
