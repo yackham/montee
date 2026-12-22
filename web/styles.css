@@ -10413,6 +10413,34 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .bvl-in .ff-rvp { border-top: 1px solid var(--line); padding-top: 14px; }
 /* accueil : la balle des chances et les trois ronds de la carte Sortie */
 .bvl-ball { flex: none; display: inline-flex; margin-left: auto; }
+/* 4.194.0 (Yann, 22/12) : la fiche d'équipe en lignes ; .eqd = le détail d'une ligne, à plat dans sa feuille */
+.eqd { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+:root:root:root .sheet .eqd :is(.card, .kp-eff) { background: transparent; box-shadow: none; padding: 0; border-radius: 0; margin: 0; }
+:root:root:root .sheet .eqd > .ob-cl { padding: 0; background: transparent; }
+.eqd .tm-oh { padding: 14px 0; }
+.eqd .tm-oth { border-top: 1px solid var(--line); }
+.eqd .tm-ob { padding: 12px 0; }
+.eqd-b { width: 100%; }
+.eqd .tm-imp > .eyebrow { display: none; }
+.eqd .ob-ev.eqd-j { border-bottom: 0; }
+.eqd-j + .kp-jj { border-top: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 0 0 12px; }
+.eqd-go { display: block; color: inherit; text-decoration: none; }
+.eqd-r .eqd-me { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.eqd-sc { flex: none; font-size: 17px; font-weight: 800; color: var(--muted); }
+.eqd-sc.V { color: var(--gazon); }
+.eqd-sc.D { color: var(--terre); }
+.tl-r .eqd-nx { color: var(--ink); font-weight: 600; }
+.eqd-rk { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.eqd-rk small { font-size: inherit; }
+.eqd-rk b { color: var(--ink); font-weight: 800; }
+.eqd-fl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.eqd-ff { margin-top: 12px; }
+.tm-role { position: relative; border: 0; font-family: inherit; cursor: pointer; }
+.tm-role::after { content: ""; position: absolute; inset: -9px 0; }
+.tq-bb { margin: 14px 4px 0 6px; }
+.pl-u3 { display: flex; align-items: center; gap: 12px; }
+.pl-u3 > .pl-u2 { flex: 1; min-width: 0; }
+.pl-u3 + .pl-u3 { border-top: 1px solid var(--line); }
 .bvl-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .bvl-3 > span { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
 .bvl-3 > span[data-a] { cursor: pointer; }

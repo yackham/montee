@@ -30,3 +30,26 @@ test("ton rôle se dit avec les mêmes mots partout", () => {
   assert.ok(!/Je joue et je gère|Je gère seulement/.test(app));
   assert.ok(/Tu y joues et tu la gères"/.test(app));
 });
+// Les écrans d'équipe façon Bevel (maquettes validées le 22/12)
+test("fiche d'équipe : la prochaine rencontre d'abord, puis les lignes communes et leur détail", () => {
+  const v = (app.match(/  V\.equipe = function \(id\) \{[\s\S]*?\n  \};\n/) || [""])[0];
+  assert.ok(v.indexOf("Prochaine rencontre") > 0 && v.indexOf("Prochaine rencontre") < v.indexOf('lab: "Classement"'));
+  ["Classement", "Calendrier", "Ton impact", "Effectif", "Dispos"].forEach(l => assert.ok(v.includes('lab: "' + l + '"'), l));
+  assert.ok(/arHero\(c, nx\)/.test(v) && /arHero\(c, r\)/.test(fn("arHtml")), "une seule affiche de rencontre");
+  assert.ok(/bvGroup\(pre, G\)/.test(v) && /kpDzSheet\(c\.id\)/.test(v) && /kpEffHtml\(c\)/.test(v));
+});
+test("champShort retire ce que le titre dit déjà, jamais le reste", () => {
+  const g = new Function("champNm", "cap1", app.match(/  function champShort\(c\).*\n/)[0] + "; return champShort;")(c => c.nom, t => t.charAt(0).toUpperCase() + t.slice(1));
+  assert.equal(g({ nom: "Hiver seniors messieurs 2027" }), "Hiver 2027");
+  assert.equal(g({ nom: "+35 ans dames" }), "+35 ans");
+  assert.equal(g({ nom: "Seniors messieurs" }), "Seniors messieurs", "jamais vide");
+});
+test("tournoi : la balle à droite, le bilan reste dans la carte d'Ace", () => {
+  assert.ok(/bvl-ball tq-bb/.test(fn("trPath")) && !/de chances<\/span>/.test(fn("trPath")));
+  assert.ok(/tq-bil/.test(app));
+});
+test("agenda : le filtre ne cache jamais les alertes, les mois vides se regroupent", () => {
+  const v = (app.match(/  V\.saison = function \(\) \{[\s\S]*?\n  \};\n/) || [""])[0];
+  assert.ok(v.indexOf("saisonAlerts(L, offs)") < v.indexOf("if (aF) L = L.filter"));
+  assert.ok(/flush\(\)/.test(v) && /data-a="agF"/.test(v));
+});
