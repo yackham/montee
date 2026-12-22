@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.201.0",
+    VERSION: "4.202.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1037,6 +1037,7 @@
   function shPush(nx) {
     var cur = UI.sheet, L = UI.shStack = cur && cur === UI.shTop ? UI.shStack || [] : [];
     if (!cur || cur.lock || shKey(cur) === shKey(nx)) { if (!cur) UI.shStack = []; UI.shTop = nx; return; }
+    var ga = cur.k === "tp" && nx.k === "tp" && (TP_DET[cur.v] || {}).g; if (ga && (TP_DET[nx.v] || {}).g === ga) { UI.shTop = nx; return; } // 4.202.0 : les puces d'un même groupe se remplacent, la croix ferme d'un seul geste
     var i = -1; L.forEach(function (x, j) { if (shKey(x) === shKey(nx)) i = j; });
     if (i >= 0) UI.shStack = L.slice(0, i); else L.push(cur);
     UI.shTop = nx;
@@ -1770,8 +1771,7 @@
     }
     var deal = scr.querySelector(".ff-deal");
     if (deal) { var db = mxQ(".ff-deal-r > div", deal); db.forEach(function (b, i) { b.style.setProperty("--i", i); b.classList.add("mx-in2"); }); mxIo([deal], function () { db.forEach(function (b) { mxRe(b, "mx-on"); }); }, 0.3); }
-    // Ton plan de match : les barres « Toi / Lui » partent du centre ; les objectifs du jour arrivent un à un
-    var tug = mxQ(".tp-card .tug-r"); if (tug.length) { tug.forEach(function (r, i) { r.style.setProperty("--d", (150 + i * 90) + "ms"); }); grow(tug); }
+    // Les objectifs du jour arrivent un à un
     mxQ(".ff-goals, .ff-fe").forEach(function (c) { var it = mxQ(".ff-g, .ff-pl, .it", c); it.forEach(function (x, i) { x.style.setProperty("--i", Math.min(i, 8)); x.classList.add("mx-in2"); }); mxIo([c], function () { it.forEach(function (x) { mxRe(x, "mx-on"); }); }, 0.3); });
     // Statistiques : « Toi » et « lui » glissent l'un vers l'autre, le VS claque, la corde se tend depuis les deux bouts
     var vs = scr.querySelector(".ff-vs");
@@ -2178,7 +2178,7 @@
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
-      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + OB_NX + "</a>";
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : OB_NX) + "</a>"; // 4.202.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
   // La sortie du classement qui vient (même calcul que la carte Sortie) : « Projection 15/2 » et les points du bilan visé
   function evRelItem() {
@@ -2199,7 +2199,8 @@
     var sub = z.todo ? (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") : parts.join(" · ");
     if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
     if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
-    return evRowHtml({ d: z.d, ty: ty, eye: eye, title: z.title, rk: z.rk, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
+    var pz = !z.team && !z.todo && !z.wait && /(?:^| )(\d+) %$/.exec(z.st || ""); // tes chances, déjà calculées par la frise
+    return evRowHtml({ d: z.d, p: pz ? +pz[1] : null, ty: ty, eye: eye, title: z.title, rk: z.rk, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
   }
   // 4.106.4 (Yann, 6/12, maquette A) : ce qui n'a pas encore de date (poule pas reçue, matchs à programmer, tour à noter) ne se date plus du jour :
   // une partie « En attente » à part, en bas de Ce qui arrive et en tête de Ta saison. Le nom de l'épreuve en titre, ce qui manque dessous.
@@ -9882,7 +9883,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function ffRec(ms, test) { var q = ms.filter(test); return { v: q.filter(function (m) { return m.result === "V"; }).length, n: q.length }; }
   function ffRange(a, b) { return a === b ? "les " + ffRk(a) : "les " + ffRk(a) + " à " + ffRk(b); }
   // Tableau : vos bilans contre les mêmes classements d'adversaires
-  function ffSameTable(D) {
+  function ffSameData(D) {
     var me = D.me, hi = D.hi, lo = Math.max(-1, Math.min(me, hi) - 2), up = Math.min(E.MAX_CALC, Math.max(me, hi) + 1), rows = [], wsum = 0, dsum = 0;
     for (var L = up; L >= lo; L--) {
       var a = ffRec(D.myMs, function (m) { return E.idx(m.oppRank) === L; }), b = ffRec(D.hp, function (m) { return E.idx(m.oppRank) === L; });
@@ -9890,9 +9891,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (a.n && b.n) { var w = Math.min(a.n, b.n); wsum += w; dsum += w * (a.v / a.n - b.v / b.n); }
       rows.push({ L: L, a: a, b: b });
     }
+    return { rows: rows, d: wsum ? dsum / wsum : null, w: wsum };
+  }
+  function ffSameTable(D) {
+    var me = D.me, hi = D.hi, Z = ffSameData(D), rows = Z.rows, wsum = Z.w;
     if (rows.length < 2) return "";
     var cell = function (x, who) { return x.n ? ffVD(x) : '<span class="na">' + (who === "him" ? "jamais joué" : "aucun") + "</span>"; };
-    var d = wsum ? dsum / wsum : null, xh = D.xHim, xm = D.xMe, txt = "";
+    var d = Z.d, xh = D.xHim, xm = D.xMe, txt = "";
     if (d != null && wsum >= 3) txt = d >= 0.15 ? "<b>Contre les mêmes adversaires, tu gagnes plus.</b>" : d <= -0.15 ? "<b>Contre les mêmes adversaires, il gagne plus.</b>" : "<b>Contre les mêmes adversaires, vous faites jeu égal.</b>";
     if (me > hi && !xh.n) txt += " Il n'a jamais affronté de " + ffRk(me) + " cette saison.";
     else if (xh.n >= 2) txt += " Contre ton classement, il est " + ffVD(xh) + ".";
@@ -10009,48 +10014,93 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var head = all.slice(0, 4).map(row).join(""), rest = all.slice(4);
     return '<div class="fps">' + head + (rest.length ? '<details class="ff-bdd fp-more"><summary>' + plural(rest.length, "autre point") + "</summary>" + rest.map(row).join("") + "</details>" : "") + "</div>";
   }
-  function ffStatsTab(D) {
-    var fc = ffForceCard(D);
-    // 3.55 (maquette A-Statistiques validée) : « Toi contre lui » tient en une ligne quand vous n'avez jamais joué
-    if (fc && !(D.mine || []).length) fc = fc.replace(/<\/div>$/, '<div class="ff-never"><span>Toi contre lui</span><b>Jamais joué</b></div></div>');
-    var s = fc + ffLevelsCard(D) + ffRisenCard(D);
-    if (D.few) {
-      s += '<div class="card"><span class="eyebrow">À adversité égale</span><span class="p">Dès qu\'il aura joué 3 matchs cette saison, tu verras ici vos bilans contre les mêmes adversaires et ce qui joue pour qui.</span></div>';
-    } else {
-      s += ffSameTable(D);
-      // 4.116 (K2, un seul calcul) : toi et lui sur la MÊME période. Ses matchs viennent de son palmarès Ten'Up (millésime en cours),
-      // les tiens de tes 12 mois : on coupe les deux à la plus courte des deux périodes, et on la dit une seule fois.
-      var y12 = E.iso(new Date(today().getTime() - 365 * 864e5)), hd = (D.rows || []).map(function (m) { return m.date || ""; }).filter(Boolean).sort()[0] || y12, since = hd > y12 ? hd : y12;
-      var inW = function (m) { return (m.date || "") >= since; }, perL = since === y12 ? "12 mois" : "depuis " + fdate(since);
-      var A = ffStats(D.myMs.filter(inW), D.me), B = ffStats((D.rows || []).filter(inW), D.hi), first = D.first;
-      // 4. Vos repères, en miroir : toi à gauche, lui à droite, le meilleur en couleur
-      var sub = function (m) { return m ? [m.score, ffMonth(m.date)].filter(Boolean).join(" · ") : "aucune"; };
-      var rowM = function (lab0, lv, ls, rv, rs, l, r, better) {
-        var mx = Math.max(l || 0, r || 0) || 1, win = better == null || l == null || r == null || l === r ? "" : (better === "hi" ? (l > r ? "l" : "r") : (l < r ? "l" : "r"));
-        return '<div class="dl"><div class="vals"><span class="v' + (win === "l" ? " good" : "") + '">' + lv + "<small>" + esc(ls) + '</small></span><span class="lab2">' + lab0 + '</span><span class="v r' + (win === "r" ? " bad" : "") + '">' + rv + "<small>" + esc(rs) + "</small></span></div>" +
-          '<div class="bars"><span><i class="' + (win === "l" ? "w" : "") + '" style="width:' + Math.round((l || 0) / mx * 100) + '%"></i></span><span><i class="' + (win === "r" ? "w" : "") + '" style="width:' + Math.round((r || 0) / mx * 100) + '%"></i></span></div></div>';
-      };
-      var idx0 = function (m) { var x = m ? E.idx(T.normRank(m.oppRank0 || m.oppRank)) : null; return x == null ? null : x; };
-      // 4.10.1 : « → 15/4 depuis » seulement si l'adversaire est VRAIMENT monté au classement (oppRose), jamais pour un niveau réel estimé.
-      // Tes matchs (effMs) mélangent les deux : on relit son classement actuel ; ses matchs à lui (hisEffRows) ne portent que des montées réelles.
-      var wLab = function (m, mine) {
-        if (!m) return "–";
-        var r0 = m.oppRank0 || m.oppRank, now = !m.oppRank0 ? null : mine ? (oppRose(m) ? lab(oppNowIdx(m).r) : null) : m.oppRank;
-        return esc(r0) + (now && now !== r0 ? '<small class="ff-up">→ ' + esc(now) + " depuis</small>" : "");
-      };
-      var bA = idx0(A.best), bB = idx0(B.best), wA = idx0(A.worst), wB = idx0(B.worst), pA = A.n ? A.v / A.n : 0, pB = B.n ? B.v / B.n : 0;
-      s += '<div class="card ff-duo"><span class="eyebrow">Vos repères</span><div class="dh"><span class="me">Toi</span><span class="him">' + esc(first) + '</span></div><div class="duo">' +
-        rowM("Meilleure victoire", A.best ? esc(A.best.oppRank0 || A.best.oppRank) : "–", sub(A.best), B.best ? esc(B.best.oppRank0 || B.best.oppRank) : "–", sub(B.best), bA != null ? bA + 2 : 0, bB != null ? bB + 2 : 0, "hi") +
-        rowM("Pire défaite", wLab(A.worst, true), sub(A.worst), wLab(B.worst, false), sub(B.worst), wA != null ? wA + 2 : 0, wB != null ? wB + 2 : 0, A.worst && B.worst ? "hi" : null) +
-        rowM("Victoires", Math.round(pA * 100) + " %", A.v + " V · " + (A.n - A.v) + " D", Math.round(pB * 100) + " %", B.v + " V · " + (B.n - B.v) + " D", pA, pB, A.n >= 3 && B.n >= 3 && Math.abs(pA - pB) >= 0.05 ? "hi" : null) +
-        rowM("Matchs joués", String(A.n), perL, String(B.n), perL, A.n, B.n, null) + "</div>" +
-        (function () { var dots = function (L) { return formOf(L).ms.slice().reverse().map(function (m) { return '<span class="vd ' + m.result + '">' + m.result + "</span>"; }).join(""); }, a = dots(A.last), b = dots(B.last);
-          return a || b ? '<div class="ff-fm"><span class="form-dots">' + a + '</span><span class="lab2">Forme</span><span class="form-dots">' + b + "</span></div>" : ""; })() + "</div>";
-    }
-    if (D.common.length) s += ffCrossCard(D);
-    if (!D.few) s += ffBandCard(D); // 3.55 : « Contre des joueurs comme toi » finit l'onglet
-    return s;
+  // Vos repères, en miroir (toi à gauche, lui à droite) : la carte et les deux bilans qu'elle compare
+  function ffMarks(D) {
+    // 4.116 (K2, un seul calcul) : toi et lui sur la MÊME période. Ses matchs viennent de son palmarès Ten'Up (millésime en cours),
+    // les tiens de tes 12 mois : on coupe les deux à la plus courte des deux périodes, et on la dit une seule fois.
+    var y12 = E.iso(new Date(today().getTime() - 365 * 864e5)), hd = (D.rows || []).map(function (m) { return m.date || ""; }).filter(Boolean).sort()[0] || y12, since = hd > y12 ? hd : y12;
+    var inW = function (m) { return (m.date || "") >= since; }, perL = since === y12 ? "12 mois" : "depuis " + fdate(since);
+    var A = ffStats(D.myMs.filter(inW), D.me), B = ffStats((D.rows || []).filter(inW), D.hi), first = D.first;
+    // 4. Vos repères, en miroir : toi à gauche, lui à droite, le meilleur en couleur
+    var sub = function (m) { return m ? [m.score, ffMonth(m.date)].filter(Boolean).join(" · ") : "aucune"; };
+    var rowM = function (lab0, lv, ls, rv, rs, l, r, better) {
+      var mx = Math.max(l || 0, r || 0) || 1, win = better == null || l == null || r == null || l === r ? "" : (better === "hi" ? (l > r ? "l" : "r") : (l < r ? "l" : "r"));
+      return '<div class="dl"><div class="vals"><span class="v' + (win === "l" ? " good" : "") + '">' + lv + "<small>" + esc(ls) + '</small></span><span class="lab2">' + lab0 + '</span><span class="v r' + (win === "r" ? " bad" : "") + '">' + rv + "<small>" + esc(rs) + "</small></span></div>" +
+        '<div class="bars"><span><i class="' + (win === "l" ? "w" : "") + '" style="width:' + Math.round((l || 0) / mx * 100) + '%"></i></span><span><i class="' + (win === "r" ? "w" : "") + '" style="width:' + Math.round((r || 0) / mx * 100) + '%"></i></span></div></div>';
+    };
+    var idx0 = function (m) { var x = m ? E.idx(T.normRank(m.oppRank0 || m.oppRank)) : null; return x == null ? null : x; };
+    // 4.10.1 : « → 15/4 depuis » seulement si l'adversaire est VRAIMENT monté au classement (oppRose), jamais pour un niveau réel estimé.
+    // Tes matchs (effMs) mélangent les deux : on relit son classement actuel ; ses matchs à lui (hisEffRows) ne portent que des montées réelles.
+    var wLab = function (m, mine) {
+      if (!m) return "–";
+      var r0 = m.oppRank0 || m.oppRank, now = !m.oppRank0 ? null : mine ? (oppRose(m) ? lab(oppNowIdx(m).r) : null) : m.oppRank;
+      return esc(r0) + (now && now !== r0 ? '<small class="ff-up">→ ' + esc(now) + " depuis</small>" : "");
+    };
+    var bA = idx0(A.best), bB = idx0(B.best), wA = idx0(A.worst), wB = idx0(B.worst), pA = A.n ? A.v / A.n : 0, pB = B.n ? B.v / B.n : 0;
+    var s = '<div class="card ff-duo"><span class="eyebrow">Vos repères</span><div class="dh"><span class="me">Toi</span><span class="him">' + esc(first) + '</span></div><div class="duo">' +
+      rowM("Meilleure victoire", A.best ? esc(A.best.oppRank0 || A.best.oppRank) : "–", sub(A.best), B.best ? esc(B.best.oppRank0 || B.best.oppRank) : "–", sub(B.best), bA != null ? bA + 2 : 0, bB != null ? bB + 2 : 0, "hi") +
+      rowM("Pire défaite", wLab(A.worst, true), sub(A.worst), wLab(B.worst, false), sub(B.worst), wA != null ? wA + 2 : 0, wB != null ? wB + 2 : 0, A.worst && B.worst ? "hi" : null) +
+      rowM("Victoires", Math.round(pA * 100) + " %", A.v + " V · " + (A.n - A.v) + " D", Math.round(pB * 100) + " %", B.v + " V · " + (B.n - B.v) + " D", pA, pB, A.n >= 3 && B.n >= 3 && Math.abs(pA - pB) >= 0.05 ? "hi" : null) +
+      rowM("Matchs joués", String(A.n), perL, String(B.n), perL, A.n, B.n, null) + "</div>" +
+      (function () { var dots = function (L) { return formOf(L).ms.slice().reverse().map(function (m) { return '<span class="vd ' + m.result + '">' + m.result + "</span>"; }).join(""); }, a = dots(A.last), b = dots(B.last);
+        return a || b ? '<div class="ff-fm"><span class="form-dots">' + a + '</span><span class="lab2">Forme</span><span class="form-dots">' + b + "</span></div>" : ""; })() + "</div>";
+    return { A: A, B: B, html: s, y12: since === y12, since: fdate(since) };
   }
+  // 4.202.0 (Yann, 22/12, maquette « façon Bevel » validée) : deux cartes de lignes ; chaque ligne ouvre SA carte de détail (la même qu'avant)
+  function ffStatsTab(D) {
+    var her = D.her, lui = her ? "elle" : "lui", G = [], r1 = "", r2 = "", mine = D.mine || [], pre = "st-";
+    var row = function (id, chip, body, o) { G.push({ id: id, title: o.title || o.lab, chip: chip, sub: D.name, body: body }); o.at = bvAt(pre, id); return bvRow(o); };
+    var P100 = function (x) { return x.n ? Math.round(x.v * 100 / x.n) : 0; };
+    // --- Toi contre lui
+    if (mine.length) {
+      var mv = mine.filter(function (m) { return m.result === "V"; }).length, l0 = mine[0];
+      r1 += row("h2h", "Rencontres", fcCourt(mv, mine.length - mv, String(D.name || "").split(" ")[0] || cap1(lui)) + '<div class="h2h-rows">' + mine.map(function (m) { return mItemHtml(m, { cls: "flat", extra: esc(m.comp || "") }); }).join("") + "</div>",
+        // Yann, 22/12 : le bilan est déjà dans les cases de droite ; à gauche, le score de la dernière rencontre
+        { lab: "Votre dernière rencontre", title: "Vos rencontres", big: bvBig(l0.score ? esc(l0.score) : l0.result === "V" ? "Gagnée" : "Perdue"), sub: (l0.score ? (l0.result === "V" ? "Gagnée" : "Perdue") : "") + (l0.date ? (l0.score ? " le " : "Le ") + esc(fdate(l0.date)) : ""), vis: bvTiles(mv, mine.length - mv) });
+    } else r1 += bvRow({ lab: "Vos rencontres", big: bvBig("Jamais joué"), sub: D.common.length ? "Vous avez des adversaires en commun" : "Pas encore d'adversaire en commun cette saison" });
+    var fc = ffForceCard(D);
+    if (fc) {
+      var f = D.few ? null : ffForWho(D, true), sum = function (L) { return L.reduce(function (a, x) { return a + x.w; }, 0); }, wp = f ? sum(f.pro) : D.me > D.hi ? 1 : 0, wc = f ? sum(f.con) : D.hi > D.me ? 1 : 0, sh = wp + wc ? wp / (wp + wc) : .5;
+      var np = f ? f.pro.length : wp, nc = f ? f.con.length : wc, fill = function (n, c) { var a = []; for (var i = 0; i < Math.max(3, Math.min(6, Math.max(np, nc))); i++) a.push(i < n ? c : ""); return a; };
+      r1 += row("rf", "Rapport de force", fc, { lab: "Le rapport de force", big: bvBig(sh >= .58 ? "Tu as l'avantage" : sh <= .42 ? "Il a l'avantage" : "Très équilibré"), sub: D.few ? "Sur vos classements seulement" : np + nc ? (np >= nc ? plural(np, "atout") + " à " + nc : plural(nc, "atout") + " à " + np + (sh > .42 ? " pour lui" : "")) : "Aucun point ne fait pencher la balance", vis: np + nc ? bvDots2(fill(np, "V"), fill(nc, "D")) : "" });
+    }
+    if (!D.mixed) {
+      var lv = ffLevelsCard(D), a = Math.round(D.myL), b = Math.round(D.hisL), up1 = D.myL - D.me >= .5, up2 = D.hisL - D.hi >= .5, dn1 = D.myL - D.me <= -.5, dn2 = D.hisL - D.hi <= -.5;
+      r1 += row("lv", "Vrais niveaux", lv, D.few ? { lab: "Vos vrais niveaux", big: bvBig("Trop tôt pour lui"), sub: D.hp.length ? "Seulement " + plural(D.hp.length, "match", "matchs") + " cette saison" : "Aucun match cette saison" } :
+        { lab: "Vos vrais niveaux", big: bvBig(a === b ? "Tous les deux " + esc(ffRk(a)) : "Toi " + esc(ffRk(a)) + ", lui " + esc(ffRk(b))), sub: up1 && up2 ? "Mieux que vos classements" : dn1 && dn2 ? "Sous vos classements" : up1 ? "Tu joues mieux que ton classement" : up2 ? "Il joue mieux que son classement" : dn1 ? "Tu joues sous ton classement" : dn2 ? "Il joue sous son classement" : "Fidèles à vos classements", vis: bvAxis(D.myL, D.hisL, ffRk(a), ffRk(b)) });
+    }
+    var rz = ffRisenCard(D);
+    if (rz) { var rn = (D.rows || []).filter(function (m) { return m.risen && !m.wo && (m.result === "V" || m.result === "D"); }), rv = rn.filter(function (m) { return m.result === "V"; }).length;
+      r1 += row("rz", "Faux classements", rz, { lab: "Faux classements", big: bvNum(rn.length, rn.length > 1 ? "adversaires montés" : "adversaire monté"), sub: rv ? plural(rv, "de ses victoires vaut", "de ses victoires valent") + " plus que prévu" : plural(rn.length, "de ses défaites pèse", "de ses défaites pèsent") + " moins lourd" }); }
+    if (D.common.length) { var cw = D.common.filter(function (x) { return x.mine.result === "V"; }).length, ch = D.common.filter(function (x) { return x.his.result === "V"; }).length, L5 = D.common.slice(0, 6);
+      r1 += row("cx", "Matchs croisés", ffCrossCard(D), { lab: "Vos matchs croisés", big: bvNum(D.common.length, D.common.length > 1 ? "adversaires communs" : "adversaire commun"), sub: "Battus : toi " + cw + ", lui " + ch, vis: bvDots2(L5.map(function (x) { return x.mine.result; }), L5.map(function (x) { return x.his.result; })) }); }
+    // --- Vos saisons
+    if (D.few) r2 += bvRow({ lab: "Vos saisons", big: bvBig("Trop tôt pour comparer"), sub: "Il faut 3 matchs de sa part cette saison" });
+    else {
+      var K = ffMarks(D), A = K.A, B = K.B, pa = P100(A), pb = P100(B);
+      r2 += row("vic", "Victoires", K.html, { lab: "Victoires", big: bvNum(pa, "%"), sub: A.v + " V, " + (A.n - A.v) + " D " + (K.y12 ? "sur 12 mois" : "depuis le " + esc(K.since)), vis: bvBars([["Toi", pa, BV_OK], ["Lui", pb, BV_KO]]) });
+      var fa = formOf(A.last), fb = formOf(B.last), rv0 = function (q) { return q.ms.slice().reverse().map(function (m) { return m.result; }); };
+      if (fa.n || fb.n) r2 += row("fm", "Forme", [["Toi", fa], [D.first, fb]].map(function (q) { return '<div class="td-sec"><b>' + esc(q[0]) + '</b><span class="small">' + q[1].v + " sur " + q[1].n + "</span></div>" + (q[1].ms.length ? '<div class="h2h-rows">' + q[1].ms.map(function (m) { return mItemHtml(m, Object.assign({ cls: "flat" }, q[0] === "Toi" ? {} : { href: false })); }).join("") + "</div>" : '<span class="small">Aucun match.</span>'); }).join(""),
+        { lab: "Forme", big: bvNum(fa.v, "sur " + fa.n), sub: fa.n === fb.n && fa.v === fb.v ? "Pareil pour lui" : "Lui : " + fb.v + " sur " + fb.n, vis: bvDots2(rv0(fa), rv0(fb)) });
+      var sm = ffSameData(D);
+      if (sm.rows.length >= 2) { var xh = D.xHim, both = sm.rows.slice(); while (both.length > 5) { var far = Math.abs(both[0].L - D.me) >= Math.abs(both[both.length - 1].L - D.me); if (far) both.shift(); else both.pop(); }
+        r2 += row("sm", "Mêmes classements", ffSameTable(D), { lab: "Contre les mêmes classements", big: bvBig(sm.d == null || sm.w < 3 ? "Peu de points communs" : sm.d >= .15 ? "Tu gagnes plus" : sm.d <= -.15 ? "Il gagne plus" : "Vous faites jeu égal"), sub: xh.n >= 2 ? "Contre les " + esc(ffRk(D.me)) + ", il est " + xh.v + " V, " + (xh.n - xh.v) + " D" : D.me > D.hi && !xh.n ? "Il n'a jamais joué de " + esc(ffRk(D.me)) : "Sur vos saisons",
+          vis: bvCols(both.map(function (q) { return [bvRkS(ffRk(q.L)), [[q.a.n ? q.a.v / q.a.n : 0, q.a.n ? BV_OK : BV_MUT], [q.b.n ? q.b.v / q.b.n : 0, q.b.n ? BV_KO : BV_MUT]]]; })) }); }
+      var bd = ffBandCard(D);
+      if (bd) { var bm = D.hp.filter(function (m) { var o = E.idx(m.oppRank); return o >= D.me - 1 && o <= D.me + 1; }), bv = bm.filter(function (m) { return m.result === "V"; }).length, bp = Math.round(bv * 100 / bm.length);
+        r2 += row("bd", "Joueurs comme toi", bd, { lab: "Lui contre des joueurs comme toi", big: bvNum(bv, "V – " + (bm.length - bv) + " D"), sub: bp >= 60 ? "À l'aise contre ton niveau" : bp <= 35 ? "Ton niveau lui pose problème" : "Bilan partagé", vis: bvRing(bp, bp > 50 ? BV_KO : BV_OK, bp + "%") }); }
+    }
+    bvGroup(pre, G, her ? feminize : null);
+    return bvCard("Toi contre " + lui, r1) + bvCard(D.few ? "" : "Vos saisons", r2);
+  }
+  // Deux niveaux sur un même axe, leurs étiquettes jamais l'une sur l'autre
+  function bvAxis(a, b, la, lb) {
+    var lo = Math.min(a, b) - 1.2, up = Math.max(a, b) + 1.2, X = function (v) { return 8 + (v - lo) / (up - lo) * 96; }, xa = X(a), xb = X(b), near = Math.abs(xa - xb), ta = xa, tb = xb, w = 36;
+    if (near < w) { var mid = (xa + xb) / 2, s = xa <= xb ? 1 : -1; ta = mid - s * w / 2; tb = mid + s * w / 2; }
+    return '<svg class="bvl-g" width="112" height="40" viewBox="0 0 112 40"><path d="M5 12H107" stroke="' + BV_MUT + '" stroke-width="6" stroke-linecap="round"/><circle cx="' + xa.toFixed(1) + '" cy="12" r="' + (near < 3 ? 9 : 7.5) + '" fill="' + BV_OK + '"/><circle cx="' + xb.toFixed(1) + '" cy="12" r="' + (near < 3 ? 5 : 7.5) + '" fill="' + BV_KO + '"/>' +
+      (la === lb ? '<text x="' + ((xa + xb) / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + "</text>" : '<text x="' + ta.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + '</text><text x="' + tb.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(lb) + "</text>") + "</svg>";
+  }
+  function bvRkS(l) { return String(l).replace(/^15\//, "/"); } // « 15/2 » → « /2 » sous une colonne
   function ffCrossCard(D) {
     return '<div class="card ff-cx"><span class="eyebrow">Vos matchs croisés</span><span class="small">Les mêmes adversaires, joués par vous deux. Touche une ligne pour les scores.</span>' + D.common.slice(0, 5).map(function (x) {
       var a = x.mine.result === "V", b = x.his.result === "V", sym = a && !b ? "+" : !a && b ? "−" : "=", cls = a && !b ? "g" : !a && b ? "o" : "n";
@@ -11100,11 +11150,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     long: ["Une balle de plus : profondeur au centre, pas de risque avant le 5e coup.", "Une balle de plus", "court"],
     lift: ["Lifte haut et lourd sur son revers : à hauteur d'épaule, il ne peut que bloquer.", "Haut et lourd", "long"]
   };
-  // Plan B : si tu es mené de 3 jeux dans un set, on change de rythme (la montre le propose)
-  var PLAN_B = {
-    long: "Change le rythme : slice bas et lent au centre, et monte derrière.",
-    court: "Prends-lui le temps : un pas dans le court, et finis sur la 1re balle courte."
-  };
   // Couleurs (Yann, 20/11) : celles du profil du compétiteur quand la catégorie y correspond (Solidité, Mental, Endurance)
   var GOAL_CAT = { tac: ["Tactique", null, "tac"], sol: ["Solidité", null, "solid"], cor: ["Corps", null, "endu"], tet: ["Tête", null, "mental"] };
   function gcol(k) { var c = GOAL_CAT[k] || GOAL_CAT.tac; return c[2] === "tac" ? (cpDark() ? "#F2C14E" : "#B98A12") : cpCol(c[2]); }
@@ -11227,39 +11272,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Le plan lui-même
   function tacPlan(D, P, hisT) {
-    var me = myTraitsEff(), my = myGame(), pat = (S.profile.game || {}).pat || [], his = { hand: hisT.hand, backhand: hisT.backhand, style: hisT.style };
     var known = !!(hisT.f.length || hisT.w.length || hisT.hand || hisT.backhand || hisT.style || (D.noteDer || []).length);
     var w = watchOn(D.mine || []), hs = { secPts: 0, secWon: 0, firstIn: 0, firstWon: 0, pts: 0, n: 0 };
     (D.mine || []).forEach(function (m) { var h = m.serve && m.serve.him; if (!h || !h.pts) return; hs.n++; hs.secPts += h.secPts || 0; hs.secWon += h.secWon || 0; hs.firstIn += h.firstIn || 0; hs.firstWon += h.firstWon || 0; hs.pts += h.pts || 0; });
-    var P0 = { sec: [], foot: [] }, id = String(D.gkey || "x");
-    // --- Dans l'échange
-    var rally = null, nd = (D.noteDer || []).filter(function (x) { return x.p && !x.own && ["srv+", "srv-", "ret", "tri", "men", "phy", "phy+", "dsl", "fst", "age"].indexOf(x.k) < 0; })[0];
-    if (nd) rally = { src: "Tes notes", t: nd.p.t + ". " + nd.p.s, kw: nd.p.t, why: "Tu avais noté : « " + nd.q + " »" + (nd.d ? " · " + fdate(nd.d) : ""), b: /mur|tmp|net-|mob|age|phy\b/.test(nd.k) ? "long" : "court" };
-    if (!rally && (his.style || his.backhand || his.hand)) {
-      var lib = []; try { lib = coachLib(his, my).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
-      if (lib[0]) rally = { src: "Sa fiche", t: lib[0].plan.t + ". " + lib[0].plan.s, kw: lib[0].fais ? lib[0].fais.t : lib[0].plan.t, why: [his.hand ? gameLabel("hand", his.hand) : "", his.backhand ? "revers " + gameLabel("backhand", his.backhand).toLowerCase() : "", his.style ? (STY_HIS[his.style] || "").toLowerCase() : ""].filter(Boolean).join(", "), b: his.style === "defense" ? "long" : his.style === "fond" || his.style === "contre" ? "court" : "long" };
-    }
-    var myPat = pat.filter(function (k) { return PAT_TXT[k]; })[0];
-    if (!rally && myPat) rally = { src: "Ta fiche", t: PAT_TXT[myPat][0], kw: PAT_TXT[myPat][1], why: "Ton schéma préféré : " + PAT_LAB[myPat].toLowerCase(), b: PAT_TXT[myPat][2], mine: 1 };
-    if (!rally && traitVal(me, "cd") > 0) rally = { src: "Règle de coach", t: PAT_TXT.dcd[0], kw: PAT_TXT.dcd[1], why: "Ton coup droit est un point fort (ta fiche « Ton jeu »)", b: "long", mine: 1 };
-    if (!rally && traitVal(me, "regul") > 0) rally = { src: "Règle de coach", t: PAT_TXT.long[0], kw: PAT_TXT.long[1], why: "Ta régularité est un point fort (ta fiche « Ton jeu »)", b: "court", mine: 1 };
-    if (!rally) rally = { src: "Règle de coach", t: "Joue long au centre, et attaque la première balle courte.", kw: "Long, puis la courte", why: "Remplis « Ton jeu » pour un plan bâti sur tes armes", b: "long", mine: 1 };
-    if (known && myPat && rally.src !== "Ta fiche") rally.mineAlso = "Et ton schéma : " + PAT_LAB[myPat].toLowerCase() + ".";
-    // --- Ton service
-    var srv, F = tpFirst(), aim = "Vise 65 % de 1res";
-    if (traitVal(hisT, "retour") < 0) srv = { src: "Sa fiche", t: "Sers fort et cherche le point gratuit : son retour est fragile.", kw: "1re appuyée" };
-    else if (hisT.backhand === "1") srv = { src: "Sa fiche", t: "1re au corps, 2e liftée haute sur son revers à une main.", kw: "2e liftée revers" };
-    else if (traitVal(hisT, "revers") < 0) srv = { src: "Sa fiche", t: "Sers sur son revers, 1re comme 2e.", kw: "Service revers" };
-    else if (traitVal(me, "service") > 0) srv = { src: "Ta fiche", t: "Appuie-toi sur ta 1re : au corps et au T.", kw: "1re au corps" };
-    else srv = { src: "Règle de coach", t: "1re au corps, sans forcer. 2e avec effet, au centre du carré.", kw: "1re au corps" };
-    if (F.n >= 3 && F.hi.length >= 2) { srv.src = srv.src === "Règle de coach" ? "Ta montre" : srv.src + " · ta montre"; srv.why = aim + " : au-dessus, tu gagnes " + tpNum(id + "-f", F.vh + " matchs sur " + F.hi.length, { title: "Ta 1re balle, à 65 % et plus", sub: "Tes matchs suivis à la montre (au moins 20 points de service).", body: tpMatchRows(F.hi, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) + (F.lo.length ? '<h3>En dessous de 65 %</h3><span class="small">' + F.vl + " victoire" + (F.vl > 1 ? "s" : "") + " sur " + F.lo.length + " match" + (F.lo.length > 1 ? "s" : "") + ".</span>" + tpMatchRows(F.lo, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) : "") + '<span class="small">Fiabilité ' + (F.n >= 8 ? "bonne" : F.n >= 4 ? "moyenne" : "faible") + " : " + plural(F.n, "match suivi", "matchs suivis") + ".</span>" }) + "."; }
-    else srv.why = aim + (hasWatch() ? " : ta montre le comptera." : " : note-le à la fin du match en 10 s."); // 3.57 (audit parcours W1) : pas de montre, pas de promesse de montre
+    var id = String(D.gkey || "x"), pc = D.od && D.od.p != null ? Math.round(D.od.p * 100) : null;
+    // 4.202.0 (UN SEUL PLAN) : service, échange et plan B viennent du brief d'Ace (cxBrief). Ici on n'ajoute que ce qu'il ne calcule pas : son service et les moments
+    var Br = cxBrief({ key: D.gkey, name: D.name, rank: lab(D.hi), tid: D.tid, his: hisT, noteDer: D.noteDer }, pc);
+    var part = function (x) { return { kw: x.kw || x.lab, t: x.t + " " + x.s, tt: x.t, ts: x.s, z: x.z, whyL: x.why }; };
+    var srv = part(Br.tiles[0]), rally = part(Br.tiles[1]), B = Object.assign(part(Br.tiles[2]), { trig: "Si tu es mené de 3 jeux" });
+    // --- Ton service : le repère de la montre en plus
+    var F = tpFirst(), aim = "Vise 65 % de 1res";
+    if (F.n >= 3 && F.hi.length >= 2) srv.aim = aim + " : au-dessus, tu gagnes " + tpNum(id + "-f", F.vh + " matchs sur " + F.hi.length, { title: "Ta 1re balle, à 65 % et plus", sub: "Tes matchs suivis à la montre (au moins 20 points de service).", body: tpMatchRows(F.hi, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) + (F.lo.length ? '<h3>En dessous de 65 %</h3><span class="small">' + F.vl + " victoire" + (F.vl > 1 ? "s" : "") + " sur " + F.lo.length + " match" + (F.lo.length > 1 ? "s" : "") + ".</span>" + tpMatchRows(F.lo, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) : "") + '<span class="small">Fiabilité ' + (F.n >= 8 ? "bonne" : F.n >= 4 ? "moyenne" : "faible") + " : " + plural(F.n, "match suivi", "matchs suivis") + ".</span>" }) + ".";
+    else srv.aim = aim + (hasWatch() ? " : ta montre le comptera." : " : note-le à la fin du match en 10 s."); // 3.57 (audit parcours W1) : pas de montre, pas de promesse de montre
     // --- Son service
     var ret;
     if (hs.n && hs.secPts >= 8 && hs.secWon / hs.secPts < 0.5) {
-      var pc = Math.round(hs.secWon * 100 / hs.secPts);
+      var p2 = Math.round(hs.secWon * 100 / hs.secPts);
       ret = { src: "Ta montre", t: "Un pas dans le court sur sa 2e, retour long au centre.", kw: "Sa 2e : un pas devant", auto: "att2",
-        why: "Il ne gagne que " + tpNum(id + "-s2", pc + " % derrière sa 2e", { title: "Il gagne " + pc + " % derrière sa 2e", sub: "Points joués sur sa 2e balle, comptés par ta montre.", body: tpMatchRows((D.mine || []).filter(function (m) { return m.serve && m.serve.him && m.serve.him.secPts; }), function (m) { return m.serve.him.secWon + " sur " + m.serve.him.secPts; }) + '<span class="small">Total : ' + hs.secWon + " points gagnés sur " + hs.secPts + ". Fiabilité " + (hs.n >= 3 ? "bonne" : "moyenne") + " : " + plural(hs.n, "match", "matchs") + ".</span>" }) + " (tes " + plural(hs.n, "match", "matchs") + " contre lui)." };
+        why: "Il ne gagne que " + tpNum(id + "-s2", p2 + " % derrière sa 2e", { title: "Il gagne " + p2 + " % derrière sa 2e", sub: "Points joués sur sa 2e balle, comptés par ta montre.", body: tpMatchRows((D.mine || []).filter(function (m) { return m.serve && m.serve.him && m.serve.him.secPts; }), function (m) { return m.serve.him.secWon + " sur " + m.serve.him.secPts; }) + '<span class="small">Total : ' + hs.secWon + " points gagnés sur " + hs.secPts + ". Fiabilité " + (hs.n >= 3 ? "bonne" : "moyenne") + " : " + plural(hs.n, "match", "matchs") + ".</span>" }) + " (tes " + plural(hs.n, "match", "matchs") + " contre lui)." };
     } else if (hs.n && hs.firstIn >= 15 && hs.firstWon / hs.firstIn >= 0.72) {
       ret = { src: "Ta montre", t: "Recule d'un mètre sur sa 1re, bloque le retour long au centre.", kw: "Recule sur sa 1re", why: "Il gagne " + Math.round(hs.firstWon * 100 / hs.firstIn) + " % derrière sa 1re (tes " + plural(hs.n, "match", "matchs") + " contre lui)." };
     } else if (traitVal(hisT, "service") > 0) ret = { src: "Sa fiche", t: "Recule en retour et bloque : remettre la balle d'abord, le point se gagne après.", kw: "Recule et bloque", why: "Son service est une force (sa fiche)." };
@@ -11269,45 +11299,131 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var MLAB = { start: "Début", mental: "Set serré", physique: "3e set" }, mo = [], seenTh = {};
     (D.reperes || []).forEach(function (x) { var c = REP_CONS[x.id]; if (!c || seenTh[c[1]] || mo.length >= 3) return; seenTh[c[1]] = 1; mo.push({ id: "t-" + x.id, th: c[1], lab: x.id === "back" ? "1er set gagné" : MLAB[c[1]] || "Moment", t: c[0], s: (HOW["r-" + x.id] || "").replace(/\.$/, ""), why: x.st || x.t || "" }); });
     try { var CP = compSkills(today()).R; if (!seenTh.mental && CP.mental && CP.mental.st === "faible") mo.push({ id: "t-c-mental", th: "mental", lab: "Set perdu", t: "Repars de zéro", s: "après un set perdu, change une chose : cible, rythme ou 1re balle", why: "Ton profil de compétiteur" }); } catch (e) {}
-    // --- Plan B
-    var bk = rally.b === "court" ? "court" : "long";
-    var B = { t: PLAN_B[bk], trig: "Si tu es mené de 3 jeux dans un set" };
-    // --- L'idée et les 3 mots
-    var idea = known ? rally.kw + (ret.auto === "att2" ? ", et la pression sur sa 2e." : ". " + srv.kw + ".") : "Tu ne le connais pas : joue ton match. " + rally.kw + ", " + srv.kw.toLowerCase() + ".";
+    // --- Les 3 mots
     var kw = [rally.kw, ret.auto === "att2" ? ret.kw : srv.kw, mo[0] ? mo[0].t : ret.kw].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 3);
-    return { known: known, idea: idea, kw: kw, srv: srv, ret: ret, rally: rally, mo: mo, B: B, hs: hs, F: F };
+    return { known: known, kw: kw, srv: srv, ret: ret, rally: rally, mo: mo, B: B, hs: hs, F: F };
   }
-  var TP_IC = { srv: '<path d="M4 20C8 14 11 11 15 9"/><circle cx="18" cy="6.5" r="3"/>', ret: '<path d="M20 12H6M11 7l-5 5 5 5"/>', rally: '<path d="M4 18c4-10 12-10 16 0"/><circle cx="20" cy="18" r="1.5"/>', time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', b: '<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8"/><path d="M4 3v5h5"/>' };
-  function tpSec(ic, h, src, body) { return '<div class="tp-sec"><span class="tp-ic">' + svg(TP_IC[ic], 2) + '</span><div class="grow"><div class="tp-h"><small>' + esc(h) + '</small><span class="tp-src">' + esc(src) + "</span></div>" + body + "</div></div>"; }
-  function tacPlanCard(D, T, tug, reps) {
-    var key = D.gkey || "";
-    // 4.190.0 : ouvert depuis la carte de la veille (« Ouvrir mon plan complet ») : le match offert du mois est pris pour lui
+  // ===== 4.202.0 (Yann, 22/12, maquettes « façon Bevel » validées) : la ligne d'info commune à toute l'app.
+  // Un libellé, l'info en grand, une phrase courte, un petit visuel calé à droite ; toucher ouvre le détail. Même ligne que les tendances de Courbes (.cb-r.cbk).
+  // Tout écran qui veut ce format passe par bvRow (dans une carte bvCard) et les visuels bvRing, bvDots, bvBars, bvTiles, bvCols : jamais de ligne maison.
+  var BV_OK = "var(--gazon)", BV_KO = "var(--terre)", BV_MUT = "color-mix(in srgb,var(--ink) 16%,transparent)";
+  function bvBig(t) { return '<b class="bvl-b">' + t + "</b>"; }
+  function bvNum(n, u) { return '<span class="cbk-n">' + n + (u ? '<span class="cbk-u">' + u + "</span>" : "") + "</span>"; }
+  // o : lab (texte), big (bvBig / bvNum), sub (HTML), tone (HTML), vis (HTML), at (attributs du bouton), href, plus (pastille Montée+), id, cls
+  function bvRow(o) {
+    var tag = o.href ? "a" : o.at ? "button" : "div", go = o.href || o.at;
+    return "<" + tag + ' class="cb-r cbk bvl-r' + (go ? "" : " bvl-fix") + (o.cls ? " " + o.cls : "") + '"' + (o.id ? ' id="' + o.id + '"' : "") + (o.href ? ' href="' + esc(o.href) + '"' : "") + (o.at ? " " + o.at : "") + '><span class="cb-l"><small>' + esc(o.lab) + (o.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small>" + o.big + (o.tone || (o.sub ? '<span class="bvl-s">' + o.sub + "</span>" : "")) + "</span>" +
+      (o.vis ? '<span class="bvl-v" aria-hidden="true">' + o.vis + "</span>" : go ? '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span>" : "") + "</" + tag + ">";
+  }
+  function bvCard(title, rows) { return '<div class="card bvl-c">' + (title ? '<span class="eyebrow id-pill c-mut">' + esc(title) + "</span>" : "") + rows + "</div>"; }
+  function bvTone(i, c, html) { return cbkToneHtml([i, c, "@@"]).replace("@@", html); }
+  function bvRing(pc, col, tx, S) {
+    var q = Math.max(0, Math.min(100, pc)), C = 119.4;
+    return '<svg class="bvl-g" width="' + (S || 46) + '" height="' + (S || 46) + '" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="' + BV_MUT + '" stroke-width="6"/>' + (q ? '<circle cx="23" cy="23" r="19" fill="none" stroke="' + col + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (q >= 99 ? C : q * C / 100).toFixed(1) + ' 200" transform="rotate(-90 23 23)"/>' : "") +
+      '<text x="23" y="27.2" text-anchor="middle" font-size="' + (String(tx).length > 3 ? 11 : 12.5) + '">' + tx + "</text></svg>";
+  }
+  // une suite de résultats (V / D) ou de repères (" " = vide)
+  function bvDots(L) { return '<span class="bvl-dots">' + L.map(function (x) { return '<i class="' + (x === "V" ? "g" : x === "D" ? "r" : "") + '"></i>'; }).join("") + "</span>"; }
+  function bvDots2(a, b) { return '<span class="bvl-2"><span>Toi</span>' + bvDots(a) + "<span>Lui</span>" + bvDots(b) + "</span>"; }
+  // barres comparées : [[libellé, %, couleur ou ""], …]
+  function bvBars(L, wide) { return '<span class="bvl-duo' + (wide ? " big" : "") + (L.some(function (x) { return String(x[0]).length > 3; }) ? " lg" : "") + '">' + L.map(function (x) { return '<span class="bvl-d' + (x[2] ? " on" : "") + '"' + (x[2] ? ' style="--c:' + x[2] + '"' : "") + "><em>" + esc(x[0]) + '</em><i><u style="width:' + Math.max(4, x[1]) + '%"></u></i><b>' + x[1] + "<small>%</small></b></span>"; }).join("") + "</span>"; }
+  function bvTiles(a, b) { return '<span class="bvl-sc"><span><em>Toi</em><b>' + a + "</b></span><span><em>Lui</em><b>" + b + "</b></span></span>"; }
+  // colonnes : [[libellé, [[part 0-1, couleur], …]], …]
+  function bvCols(L, bw, H) {
+    var n = L.length, k = L[0] ? L[0][1].length : 1, W = 112, st = Math.min(34, W / Math.max(1, n)), x0 = W - st * n; bw = bw || 7; H = H || 34;
+    return '<svg class="bvl-g" width="' + W + '" height="' + (H + 14) + '" viewBox="0 0 ' + W + " " + (H + 14) + '">' + L.map(function (q, i) { var cx = x0 + st * i + st / 2, w0 = k * bw + (k - 1);
+      return q[1].map(function (z, j) { var h = Math.max(3, z[0] * H); return '<rect x="' + (cx - w0 / 2 + j * (bw + 1)).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" rx="' + Math.min(3, bw / 3) + '" fill="' + z[1] + '"/>'; }).join("") + '<text x="' + cx.toFixed(1) + '" y="' + (H + 13) + '" text-anchor="middle" font-size="' + (n > 4 ? 10 : 11) + '">' + esc(q[0]) + "</text>"; }).join("") + "</svg>";
+  }
+  // Un groupe de détails : une feuille par ligne, des puces en haut pour passer de l'une à l'autre. L : [{ id, title, chip, sub, body }]
+  function bvGroup(pre, L, fz) {
+    fz = fz || function (x) { return x; };
+    L.forEach(function (q) {
+      var chips = L.length > 1 ? '<div class="td-chips">' + L.map(function (z) { return '<button class="td-chip' + (z === q ? " on" : "") + '" data-a="sheet" data-k="tp" data-v="' + pre + z.id + '"' + (z === q ? ' aria-current="true"' : "") + ">" + esc(z.chip || z.title) + "</button>"; }).join("") + "</div>" : "";
+      TP_DET[pre + q.id] = { title: fz(q.title), sub: fz(q.sub || ""), body: fz(chips + (q.raw || '<div class="bvl-in">' + q.body + "</div>")), g: pre };
+    });
+  }
+  function bvAt(pre, id) { return 'data-a="sheet" data-k="tp" data-v="' + pre + id + '"'; }
+
+  // L'offre du plan (gratuit) : ton analyse offerte du jour, ou Montée+
+  function tacOffer(D) {
+    var key = D.gkey || "", M = mdmOf(), nm = D.name || D.first || "";
+    return '<div class="tp-lock">' + (!M && key && acDeepUsed() < AC_DEEP_N ? '<div class="tp-mdm"><span class="eyebrow">Ton analyse du jour</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Chaque jour, Ace t\'offre une analyse complète : ce plan, ou l\'analyse d\'un de tes matchs' + (IOS ? ". Ta montre garde son match offert du mois" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
+      : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (key ? "Ton analyse offerte du jour est prise" + (M && M.n ? " (le plan contre " + esc(M.n) + ")" : "") + ". La prochaine : demain." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>") + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
+  }
+  // 4.202.0 (Yann, 22/12 : « assez chargé et coloré », « inspire-toi à fond de Bevel ») : l'onglet Plan de jeu. Une carte « Ton plan de match »,
+  // une carte « Avant le match » ; chaque ligne ouvre son détail, rien n'est perdu.
+  function tacPlanRows(D, T, x) {
+    var key = D.gkey || "", fz = D.her ? feminize : null, who = D.first && D.first !== "Lui" ? D.first : "lui";
+    // 4.190.0 : ouvert depuis la carte de la veille (« Ouvrir mon plan complet ») : le match offert est pris pour lui
     if (PLUS_LOCK() && key && UI.mdmAuto && acDeepUsed() < AC_DEEP_N && route() === "joueur/" + UI.mdmAuto) { S.mdm = { m: monthKey(), d: E.iso(today()), k: key, n: D.name || D.first || "", at: E.iso(today()) }; UI.mdmAuto = null; save(); }
-    var mdm = PLUS_LOCK() && mdmOpen(key), lock = PLUS_LOCK() && !mdm; // 3.57 (P3) : le match Montée+ du mois ouvre le plan
+    var mdm = PLUS_LOCK() && mdmOpen(key), lock = PLUS_LOCK() && !mdm; // 3.57 (P3) : le match offert ouvre le plan
     if (!lock && isSup()) trialSeen("plan", key);
-    var s = '<div class="card tp-card"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton plan de match</span><span class="ch-plus">' + (mdm ? "Ton match du mois" : "Montée+") + "</span></div>" + (tug || "") +
-      '<b class="tp-idea">' + esc(T.idea) + '</b><div class="tp-kw">' + T.kw.map(function (k) { return "<span>" + esc(k) + "</span>"; }).join("") + "</div>";
-    var body = tpSec("srv", "Ton service", T.srv.src, '<b class="tp-do">' + esc(T.srv.t) + '</b><span class="tp-why">' + T.srv.why + "</span>") +
-      tpSec("ret", "Son service", T.ret.src, '<b class="tp-do">' + esc(T.ret.t) + '</b><span class="tp-why">' + (T.ret.why.indexOf("<button") >= 0 ? T.ret.why : esc(T.ret.why)) + "</span>") +
-      tpSec("rally", "Dans l'échange", T.rally.src, '<b class="tp-do">' + esc(T.rally.t) + '</b><span class="tp-why">' + esc(T.rally.why) + (T.rally.mineAlso ? " " + esc(T.rally.mineAlso) : "") + (T.rally.src === "Règle de coach" || T.rally.mine ? ' <a class="lnk" href="#/jeu/me">Ton jeu ›</a>' : "") + "</span>") +
-      (T.mo.length ? tpSec("time", "Les moments", T.known ? "Ses scores Ten'Up" : "Tes scores · ses scores", '<div class="tp-mo">' + T.mo.map(function (m) { return "<span>" + esc(m.lab) + "</span><div><b>" + esc(m.t) + "</b>" + (m.s ? " : " + esc(m.s) + "." : ".") + (m.why ? '<small>' + esc(m.why) + "</small>" : "") + "</div>"; }).join("") + "</div>") : "") +
-      tpSec("b", "Plan B", hasWatch() ? "Ta montre te prévient" : "Règle de coach", '<div class="tp-b"><small>' + esc(T.B.trig) + "</small><b>" + esc(T.B.t) + "</b></div>");
-    if (lock) {
-      // 3.57 (P2) : on lit les rubriques, seul le contenu est flou ; (P3) le match du mois s'ouvre d'un geste
-      var M = mdmOf(), nm = D.name || D.first || "", nx = esc(fdate(mdmNext()));
-      var off = !M && key && acDeepUsed() < AC_DEEP_N ? '<div class="tp-mdm"><span class="eyebrow">Ton analyse du jour</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Chaque jour, Ace t\'offre une analyse complète : ce plan, ou l\'analyse d\'un de tes matchs' + (IOS ? ". Ta montre garde son match offert du mois" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
-        : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (key ? "Ton analyse offerte du jour est prise" + (M && M.n ? " (le plan contre " + esc(M.n) + ")" : "") + ". La prochaine : demain." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
-      s += '<div class="tp-lock">' + off + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
-    }
-    else s += body;
-    var src = [];
+    var P100 = function (v) { return Math.round(v * 100); }, why = function (L) { return cxWhyHtml(L); };
+    var duo = function (rp, w) { var a = P100(rp.mval), b = P100(rp.val); return bvBars([["Toi", a, a >= b ? BV_OK : ""], ["Lui", b, b > a ? BV_KO : ""]], w); };
+    var st = [
+      { id: "srv", lab: "Ton service", chip: "Ton service", big: T.srv.kw, sub: "Vise 65 % de 1res", vis: cxbCourt(T.srv.z), t: T.srv.t, why: why(T.srv.whyL) + '<p class="bvl-p">' + T.srv.aim + "</p>" },
+      { id: "ret", lab: "Son service", chip: "Son service", big: T.ret.kw, sub: T.ret.src === "Règle de coach" ? (T.known ? "Rien de net sur son service" : "Son service est inconnu") : T.ret.auto === "att2" ? "Sa 2e balle est prenable" : "Son service est une force", vis: cxbCourt("ret"), t: T.ret.t, why: '<p class="bvl-p">' + (T.ret.why.indexOf("<button") >= 0 ? T.ret.why : esc(T.ret.why)) + "</p>", src: T.ret.src },
+      { id: "ral", lab: "Dans l'échange", chip: "Échange", big: T.rally.kw, sub: esc(bvShort(T.rally)), vis: cxbCourt(T.rally.z), t: T.rally.t, why: why(T.rally.whyL) }];
+    T.mo.forEach(function (m) {
+      var rp = (D.reperes || []).filter(function (q) { return "t-" + q.id === m.id; })[0], two = rp && rp.mval != null && rp.val != null, w = /lui (\d+) sur (\d+)/.exec(m.why || "");
+      var tx = { back: "Il renverse", long: "Il gagne", lets: "Il conclut" }[(rp || {}).id];
+      st.push({ id: m.id, lab: m.lab, chip: m.lab, big: m.t, sub: w ? (tx ? tx + " " : "Lui : ") + w[1] + (tx ? " " + (+w[1] > 1 ? "matchs" : "match") : "") + " sur " + w[2] : rp ? "D'après ses scores" : "Ton profil de compétiteur", vis: two ? duo(rp) : "", hero: two ? duo(rp, 1) : "", t: m.s ? cap1(m.s) + "." : "", why: '<p class="bvl-p">' + esc(m.why) + "</p>", src: rp ? "ses scores Ten'Up et les tiens" : "" });
+    });
+    st.push({ id: "b", lab: T.B.trig, chip: "Mené", big: T.B.kw, sub: "Ton plan B" + (IOS && hasWatch() && !lock ? ", rappelé sur ta montre" : ""), vis: bvTiles(1, 4), hero: cxbCourt(T.B.z), t: T.B.t, why: why(T.B.whyL) });
+    var show = lock ? [st[0], st[2]].concat(st.length > 4 ? [st[3]] : []) : st;
+    // en gratuit : les 3 mots clés seulement ; le détail d'une consigne est dans l'offre du jour ou Montée+
+    if (!lock) bvGroup("pj-", st.map(function (q, i) { return { id: q.id, title: q.lab, chip: q.chip, sub: "Contre " + who + " · consigne " + (i + 1) + " sur " + st.length,
+      raw: (q.hero || q.vis ? '<div class="bvl-h">' + (q.hero || q.vis) + "</div>" : "") + '<b class="bvl-t">' + esc(q.big) + "</b>" + (q.t ? '<p class="bvl-p">' + esc(q.t) + "</p>" : "") + '<div class="td-sec"><b>Pourquoi</b></div>' + q.why + (q.src ? '<span class="small">D\'après : ' + esc(lc1(q.src)) + "</span>" : "") }; }), fz);
+    var src = []; // ce qui nourrit le plan, dit une fois
     if ((D.notes || []).length) src.push(D.notes.length + " de tes notes");
     if (T.hs.n) src.push(plural(T.hs.n, "match montre", "matchs montre") + " contre lui");
-    if ((D.hp || []).length) src.push("ses " + plural(D.hp.length, "match", "matchs") + " Ten'Up");
-    if (T.F.n) src.push("tes " + plural(T.F.n, "match suivi", "matchs suivis"));
-    s += '<div class="tp-foot">' + (src.length ? "D'après " + esc(src.join(", ").replace(/, ([^,]*)$/, " et $1")) + ". " : "") + '<a class="lnk" href="#/jeu/' + encodeURIComponent(key) + '">' + (T.known ? "Son jeu" : "Noter son jeu") + " ›</a>" + (IOS && !lock ? '<span class="gl-w">' + I.check + " Sur ta montre au début du match</span>" : "") + "</div>";
-    if (reps && reps.length && !lock) s += '<details class="ff-bdd ff-rps"><summary>Ses repères chiffrés · ' + reps.length + "</summary>" + reps.map(repCard).join("") + "</details>";
-    return s + "</div>";
+    if ((D.hp || []).length) src.push(D.hp.length > 1 ? "ses " + D.hp.length + " matchs Ten'Up" : "son match Ten'Up");
+    if (T.F.n) src.push(T.F.n > 1 ? "tes " + T.F.n + " matchs suivis" : "ton match suivi");
+    var s = '<div class="card bvl-c" id="pj-plan"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton plan de match</span>' + (lock || mdm ? '<span class="ch-plus">' + (mdm ? "Ton analyse du jour" : "Montée+") + "</span>" : "") + "</div>" +
+      show.map(function (q) { return bvRow({ lab: q.lab, big: bvBig(esc(q.big)), sub: lock ? "" : q.sub, vis: q.vis, at: lock ? "" : bvAt("pj-", q.id) }); }).join("") + (lock ? tacOffer(D) : "") +
+      '<div class="tp-foot bvl-f">' + (src.length ? "D'après " + esc(src.join(", ").replace(/, ([^,]*)$/, " et $1")) + "." : "") + (IOS && !lock ? '<span class="gl-w">' + I.check + " Sur ta montre au début du match</span>" : "") + "</div></div>";
+    // --- Avant le match
+    var li = "", G = [], W = null; try { W = x.stk ? stakeWL(D.hi) : null; } catch (e) {}
+    if (x.stk && W) {
+      var nx = W.b.next, a0 = nx.total, a1 = W.w.next.total, mx = Math.max(a1, nx.norme) * 1.06, X = function (v) { return Math.max(0, Math.min(110, v / mx * 110)); }, xn = 2 + X(nx.norme);
+      G.push({ id: "stk", title: "Ce qui se joue", chip: "Enjeu", sub: "Contre " + who, body: x.stk });
+      // le jour du match, l'enjeu se replie : on joue le point, pas le classement
+      li += x.day ? bvRow({ lab: "Ce qui se joue", big: bvBig("Les points attendront"), sub: "Aujourd'hui, on pense au jeu", at: bvAt("pa-", "stk") }) :
+        bvRow({ lab: "Si tu gagnes", big: bvNum(W.g > 0 ? "+" + W.g : "0", Math.abs(W.g) > 1 ? "pts" : "pt"), tone: W.up1 ? bvTone("up", BV_OK, "Tu montes " + rkTag(nx.label)) : "", sub: a1 >= nx.norme ? "Tu gardes la norme " + rkTag(nx.label) : "Il manquera " + plural(nx.norme - a1, "pt") + " pour " + rkTag(nx.label), at: bvAt("pa-", "stk"),
+          vis: '<svg class="bvl-g" width="114" height="40" viewBox="0 0 114 40"><rect x="2" y="20" width="110" height="9" rx="4.5" fill="' + BV_MUT + '"/><rect x="2" y="20" width="' + X(a1).toFixed(1) + '" height="9" rx="4.5" fill="' + BV_OK + '" opacity=".45"/><rect x="2" y="20" width="' + X(a0).toFixed(1) + '" height="9" rx="4.5" fill="' + BV_OK + '"/><path d="M' + xn.toFixed(1) + ' 14V35" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><text x="' + Math.max(14, Math.min(100, xn)).toFixed(1) + '" y="10" text-anchor="middle" font-size="11">' + nx.norme + "</text></svg>" });
+    }
+    var secs = D.few ? [] : sectorsOf({ H: D.sitH, M: D.sitM }), my = secs.filter(function (q) { return q.d >= .08; }).sort(function (a, b) { return b.d - a.d; }), hisS = secs.filter(function (q) { return q.d <= -.08; });
+    if (x.tg) {
+      G.push({ id: "tug", title: "Vos points forts", chip: "Points forts", sub: "Toi et " + who, body: x.tg + (lock ? "" : (x.reps || []).map(repCard).join("")) });
+      li += bvRow({ lab: "Ton point fort face à lui", big: bvBig(my.length ? esc(my[0].lab) : hisS.length ? "Il a l'avantage" : "Rien de net"), sub: hisS.length ? "Lui : " + esc(hisS.map(function (q) { return lc1(q.lab); }).join(", ")) : my.length > 1 ? "Aussi : " + esc(my.slice(1).map(function (q) { return lc1(q.lab); }).join(", ")) : "Ailleurs, c'est équilibré", at: bvAt("pa-", "tug"),
+        vis: '<svg class="bvl-g" width="112" height="' + (secs.length * 9.4 + 4).toFixed(0) + '" viewBox="0 0 112 ' + (secs.length * 9.4 + 4).toFixed(0) + '">' + secs.map(function (q, i) { var w = Math.max(2, Math.abs(q.d) / .4 * 54), y = 4 + i * 9.4; return '<rect x="2" y="' + y.toFixed(1) + '" width="108" height="5" rx="2.5" fill="' + BV_MUT + '"/><rect x="' + (q.d > 0 ? 56 - w : 56).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="5" rx="2.5" fill="' + (q.d > 0 ? BV_OK : BV_KO) + '"/>'; }).join("") + '<path d="M56 1V' + (secs.length * 9.4 + 3).toFixed(0) + '" stroke="var(--ink)" stroke-opacity=".5" stroke-width="1.4"/></svg>' });
+    }
+    var lm = (D.mine || [])[0];
+    if (lm) {
+      G.push({ id: "last", title: "La dernière fois", chip: "La dernière fois", sub: lm.date ? fdate(lm.date) : "", body: lastTimeCard(lm, x.P) + (x.rvP ? '<div class="ff-rvp">' + x.rvP + "</div>" : "") });
+      li += bvRow({ lab: "La dernière fois" + (lm.date ? " · " + fdate(lm.date) : ""), big: bvBig(esc(lm.score || "Sans score")), tone: lm.result === "V" ? bvTone("up", BV_OK, "Victoire") : bvTone("dn", BV_KO, "Défaite"), vis: bvSets(lm.score), at: bvAt("pa-", "last") });
+    }
+    if (!SK) { // 4.17 : pas d'objectifs de jeu sur le profil de ton enfant
+      var gl = goalsCur().length; G.push({ id: "gl", title: x.day ? "Ton match du jour" : "Tes objectifs de jeu", chip: "Objectifs", sub: "", body: goalsCard(D, x.day) });
+      li += bvRow({ lab: x.day ? "Ton match du jour" : "Tes objectifs de jeu", big: bvBig(gl ? plural(gl, "objectif choisi", "objectifs choisis") : "Choisis-en 3"), sub: gl ? "Ton match se juge là-dessus" : "", at: bvAt("pa-", "gl") });
+    }
+    bvGroup("pa-", G, fz);
+    li += bvRow({ lab: "Son jeu", big: bvBig(T.known ? "Ce que tu sais de lui" : "Tu l'as déjà vu jouer ?"), sub: T.known ? "" : "3 réponses pour un plan plus précis", href: "#/jeu/" + encodeURIComponent(key) });
+    return s + bvCard("Avant le match", li);
+  }
+  // Ce qui fonde la consigne d'échange, en quelques mots (la preuve entière est dans le détail)
+  function bvShort(r) {
+    var w = (r.whyL || [])[0] || ["", ""], f = w[1].split(" · ")[0];
+    if (w[0] === "Réflexe de coach") return w[0];
+    if (/^«/.test(f)) return "D'après ta note";
+    if (/^classé/.test(f)) return / il joue plutôt /.test(f) ? "Il joue sous son classement" : "Il vaut mieux que son classement";
+    return f.length <= 44 ? cap1(f) : w[0] === "Lui" ? "D'après son jeu" : "D'après ton jeu";
+  }
+  // Un score en petites colonnes, un duo par set (toi, lui)
+  function bvSets(score) {
+    var L = setsOf(score || ""); if (!L.length) return "";
+    return '<svg class="bvl-g" width="' + (L.length * 36 - 9) + '" height="46" viewBox="0 0 ' + (L.length * 36 - 9) + ' 46">' + L.map(function (q, i) { var h = function (v) { return Math.max(3, Math.min(7, v) / 7 * 44); }, w = q[0] > q[1], g = "color-mix(in srgb,var(--ink) 34%,transparent)";
+      return '<rect x="' + i * 36 + '" y="' + (45 - h(q[0])).toFixed(1) + '" width="12" height="' + h(q[0]).toFixed(1) + '" rx="3" fill="' + (w ? BV_OK : g) + '"/><rect x="' + (i * 36 + 15) + '" y="' + (45 - h(q[1])).toFixed(1) + '" width="12" height="' + h(q[1]).toFixed(1) + '" rx="3" fill="' + (w ? g : BV_KO) + '"/>'; }).join("") + "</svg>";
   }
   // Ce que le plan devient pour la montre et pour « Ton plan, vérifié »
   function tacSteps(T) {
@@ -11445,7 +11561,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var lm0 = (D.mine || [])[0], rvP = lm0 && lm0.result === "D" ? revPlanHtml(route().split("/")[1], lm0) : "";
       var aceR = '<button class="ff-ace" data-a="ace" data-v="' + esc(D.name ? "vs:" + nameKey(D.name) : "") + '" aria-label="Demander à Ace">' + coBall("ff:row", od.p >= 0.4 ? "joie" : "concentree", "sm") + "<span>" + esc(D.ffWhy || ffAceLine(D)) + "</span>" + I.next + "</button>";
       oc = oc.replace("<!--FFACE-->", aceR);
-      if (rvP) oc = oc.replace(/<\/div>$/, '<div class="ff-rvp">' + rvP + "</div></div>");
       var pgO = jjB ? progFor(route().split("/")[1], D.name) : null; // 4.105.0 : déjà programmé ? Plus de « Je joue contre lui »
     if (jjB) oc = oc.replace(/<\/div>$/, (pgO ? ffProgHtml(pgO) : '<button class="ff-jjb" data-a="jjAsk">' + JJ_BOLT + "Je joue contre lui</button>") + "</div>");
     } else if (jjB) oc = oc.replace('<span class="eyebrow id-pill c-dur">Le match</span>', '<div class="ff-oh"><span class="eyebrow id-pill c-dur">Le match</span>' + jjB + "</div>");
@@ -11485,14 +11600,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.41 : la dernière fois, ton plan (expliqué, GARDÉ / NOUVEAU), son jeu ; puis ses repères chiffrés en détail
     var hisT = D.hisT || { f: [], w: [], src: {} }, P = coachPlan(D, hisT, D.measured || {});
     D.planPicked = P.steps; planRemember(D.gkey, P.steps);
-    // Widget « Prochain adversaire » et montre : la consigne n°1 du plan
-    var lsx = S.lastScout; if (lsx && P.steps[0] && String(lsx.id) === String(route().split("/")[1]) && lsx.tip !== P.steps[0].t) { lsx.tip = P.steps[0].t; lsx.tipS = P.steps[0].why; save(); }
+    var T3 = tacPlan(D, P, hisT);
+    // Widget « Prochain adversaire » et montre : la consigne n°1 du plan (4.202.0 : celle de l'échange, comme à l'écran et chez Ace)
+    var lsx = S.lastScout; if (lsx && String(lsx.id) === String(route().split("/")[1]) && (lsx.tip !== T3.rally.kw || lsx.tipS !== T3.rally.t)) { lsx.tip = T3.rally.kw; lsx.tipS = T3.rally.t; save(); }
     // 3.55 (maquette A) : Le match › Ce qui se joue pour toi › Comment le battre › Lui en ce moment
     // 3.56 (maquettes 1-10) : Ton match du jour (objectifs), puis Ton plan de match ; le jour du match, l'enjeu se replie
-    var mDay = pl0 && dGap(pl0.day) === 0, T3 = tacPlan(D, P, hisT), stk = od ? ffMyStake(D) : "";
+    var mDay = pl0 && dGap(pl0.day) === 0, stk = od ? ffMyStake(D) : "";
     D.tacSteps = tacSteps(T3); tacRemember(D.gkey, D.tacSteps, T3);
-    if (stk && mDay && !UI.stakeOpen) stk = '<div class="card stk-fold"><div class="grow"><span class="eyebrow">Ce qui se joue pour toi</span><span class="small">Replié le jour du match. Les points attendront.</span></div><button class="go-pill" data-a="stakeOpen">Voir ›</button></div>';
-    s += stk + lastTimeCard(D.mine[0], P) + goalsCard(D, mDay) + tacPlanCard(D, T3, plain ? tg : "", R.list);
+    s += tacPlanRows(D, T3, { stk: stk, day: mDay, tg: plain || !od ? tg : "", reps: R.list, P: P, rvP: rvP || "" });
     return s + extra;
   }
 
@@ -11598,7 +11713,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         return '<a class="rv-i" href="#/match/' + x.m.id + '">' + noteHtml(x.text) + '<span class="small">' + (x.m.result === "V" ? "Victoire" : "Défaite") + (x.date ? " le " + esc(fdate(x.date)) : "") + (x.m.score ? " · " + esc(x.m.score) : "") + "</span></a>";
       }).join("") : (mine.length ? '<span class="small">Pas encore de retour sur vos matchs : ajoute-en un depuis la fiche du match.</span>' : "")) + "</div>";
     var gEmpty = !(hisG.hand || hisG.backhand || hisG.style) || UI.gEdit === gkey;
-    if (D) { D.gkey = fkey || gkey; D.hisT = hisTraits([D.gkey, gkey, k1, k2], p.fiche); D.measured = mergeSig(watchSignals(mine), scoreSignals(sitStats(rows, D.hi)), "montre", "scores"); }
+    if (D) { D.gkey = fkey || gkey; D.tid = String(id); D.her = her; D.hisT = hisTraits([D.gkey, gkey, k1, k2], p.fiche); D.measured = mergeSig(watchSignals(mine), scoreSignals(sitStats(rows, D.hi)), "montre", "scores"); }
     if (D) { D.gamePrompt = gEmpty ? '<div class="card ff-ask"><span class="eyebrow">Rends ce plan plus précis</span><span class="p">Tu connais un peu son jeu ? <b>3 réponses suffisent</b> : ton plan passe des chiffres à une vraie tactique (où servir, quoi attaquer, quand monter).</span>' + oppGameHtml(gkey, hisG, true) + '<span class="small">Tu pourras compléter après le match : tes notes de match nourrissent aussi le plan.</span></div>' : ""; s += ffPlanTab(D, ""); }
     else {
       s += notesHtml;
@@ -11628,7 +11743,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // toi contre lui + adversaires communs
     // 4.16.5 (Yann, maquette validée le 26/11/2026) : « Toi contre lui » en tête de Statistiques, le court du face-à-face, vos rencontres en dépliant
     if (!D && !mine.length) s += "<h2>Toi contre lui</h2>";
-    if (mine.length) {
+    if (mine.length && !D) { // avec ses chiffres, « Vos rencontres » est une ligne de Statistiques (ffStatsTab)
       var mv = mine.filter(function (m) { return m.result === "V"; }).length, lui = her ? "elle" : "lui";
       var h2c = '<div class="card opp-head h2h-c"><span class="grow"><span class="eyebrow id-pill c-dur">Toi contre ' + lui + "</span>" + fcCourt(mv, mine.length - mv, String(name || "").split(" ")[0] || cap1(lui)) +
         '<span class="small fc-sub">' + plural(mine.length, "match", "matchs") + " contre " + lui + (mine.length > 1 ? " · le dernier le " + esc(fdate(mine[0].date)) : "") + "</span>" +
@@ -13300,7 +13415,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var T = tempsWeeks(); if (!T.avg) return null;
     var W7 = T.W.slice(0, 7), v = W7[6].m + W7[6].t, r = v / T.avg;
     var tone = r >= 1.3 ? ["up", "var(--gazon)", "Au-dessus de ton rythme"] : r >= 0.85 ? ["ok", "var(--gazon)", "Dans ton rythme"] : ["dn", "var(--bleu3)", "Un peu en dessous"];
-    return (UI.cbK.temps = { big: fmtHours(v).replace(/ h$/, ""), unit: "h", tone: tone, roll: W7.map(function (a) { return a.m + a.t; }), dates: W7.map(function (a) { return E.iso(a.mon); }), lo: T.avg * .85, hi: T.avg * 1.3, mid: T.avg, cap: Infinity, pad: 15,
+    return (UI.cbK.temps = { big: fmtHours(v).replace(/\s*h$/, ""), unit: "h", tone: tone, roll: W7.map(function (a) { return a.m + a.t; }), dates: W7.map(function (a) { return E.iso(a.mon); }), lo: T.avg * .85, hi: T.avg * 1.3, mid: T.avg, cap: Infinity, pad: 15,
       fmt: function (x) { return fmtHours(x); }, dfmt: function (x) { return (x < 0 ? "−" : "+") + fmtHours(Math.abs(x)); }, sub: "la semaine dernière · d'habitude " + fmtDur(Math.round(T.avg)), unitN: "semaine", unitP: "semaines" });
   }
   // Ton service : jeux de service tenus, tous tes matchs à la montre (le même chiffre que la carte), et l'allure de tes 3 derniers
@@ -13360,6 +13475,42 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<p class="small td-cap">La bande = là où tu te tiens d\'habitude ; pointillés : ta moyenne.</p>';
   }
 
+  // 4.202.0 (Yann, 22/12, maquettes « OUIIIIII ») : les lignes de Courbes qui n'avaient qu'une phrase ont leur chiffre et leur visuel (mêmes calculs que leur carte)
+  function cbViz(c, win, GP, stg, wkg, B) {
+    var V = {}, on = function (k, f) { if (!B[k]) return; try { var z = f(); if (z) V[k] = z; } catch (e) {} };
+    on("defend", function () {
+      if (c.cur <= 0) return { big: bvBig("Rien à défendre"), sub: "À 40, pas de descente possible" };
+      var P = defendPts(c), n = P[0], l = P[P.length - 1], drop = Math.max(0, n.total - l.total), pu = c.opts.protectUntil, low = function (x) { return x.total < x.norme && !(pu && x.rel < pu); }, F = P.filter(function (x) { return !x.now; }), u = F.filter(low)[0], mx = Math.max.apply(null, F.map(function (x) { return Math.max(x.total, x.norme); })) || 1;
+      return { big: bvNum(drop, drop > 1 ? "pts" : "pt"), sub: low(n) ? "Sous la norme : il te manque " + plural(n.norme - n.total, "pt") : u ? "Sous la norme en " + MOIS_L[u.rel.getMonth()] + " sans victoire" : drop ? "d'ici " + MOIS_L[l.rel.getMonth()] + ", tu restes au-dessus" : "Rien ne sort d'ici 6 mois",
+        vis: bvCols(F.map(function (x) { return [MOIS_L[x.rel.getMonth()].charAt(0).toUpperCase(), [[x.total / mx, low(x) ? BV_KO : BV_OK]]]; }), 11, 30) };
+    });
+    on("plafond", function () {
+      var K = GP.filter(function (x) { return x.r.v + x.r.d; }); if (!K.length || !K.some(function (x) { return x.g.vd !== "few"; })) return null;
+      var sel = [stg, wkg].filter(Boolean); K.slice().sort(function (p, q) { return (q.r.v + q.r.d) - (p.r.v + p.r.d); }).forEach(function (x) { if (sel.length < 4 && sel.indexOf(x) < 0) sel.push(x); });
+      sel.sort(function (p, q) { return q.r.o - p.r.o; }); var n = sel.length, st = Math.min(36, 112 / n), x0 = 112 - st * n;
+      return { big: bvBig(stg && (!wkg || stg.r.o > c.cur) ? "Tu bats les " + esc(lab(stg.r.o)) : wkg ? "Tu perds trop contre les " + esc(lab(wkg.r.o)) : "Comme prévu partout"), sub: stg && (!wkg || stg.r.o > c.cur) ? plural(stg.g.b, "victoire") + " de plus que prévu" : wkg ? plural(wkg.g.t, "victoire") + " de moins que prévu" : "Ni mieux ni moins bien que la moyenne",
+        vis: '<svg class="bvl-g" width="112" height="52" viewBox="0 0 112 52"><path d="M' + (x0 + 2) + ' 20H112" stroke="' + BV_MUT + '" stroke-width="2"/>' + sel.map(function (x, i) { var cx = x0 + st * i + st / 2, h = Math.min(18, 6 + 5 * (x.g.b || x.g.t)); return '<rect x="' + (cx - 9).toFixed(1) + '" y="' + (x.g.b ? 20 - h : x.g.t ? 20 : 18) + '" width="18" height="' + (x.g.b || x.g.t ? h : 4) + '" rx="' + (x.g.b || x.g.t ? 4 : 2) + '" fill="' + (x.g.b ? BV_OK : x.g.t ? BV_KO : "var(--muted)") + '"/><text x="' + cx.toFixed(1) + '" y="50" text-anchor="middle" font-size="11">' + esc(n > 3 ? bvRkS(lab(x.r.o)) : lab(x.r.o)) + "</text>"; }).join("") + "</svg>" };
+    });
+    on("records", function () {
+      var R = recData(win, c.cur); if (!R || !R.best) return null; var m = R.best, n = Math.min(6, R.bestRun);
+      return { big: '<span class="bvl-rk">' + rkTagOf(m) + "</span>", sub: "Plus belle victoire : " + esc(m.opp && !isAnon(m.opp) ? nameCase(m.opp) : "un " + m.oppRank) + (m.date ? ", le " + esc(fdate(m.date)) : ""), vis: R.bestRun > 1 ? '<span class="bvl-run">' + bvDots("VVVVVV".slice(0, n).split("")) + "<em>" + R.bestRun + " de suite</em></span>" : "" };
+    });
+    on("double", function () {
+      var D = dblData(), n = D.L.length; if (!n) return null; var p = Math.round(D.v * 100 / n), x = D.P[0];
+      return { big: bvNum(D.v, (D.v > 1 ? "gagnés" : "gagné") + " sur " + n), sub: "Avec " + esc(x.n) + (D.P.length > 1 ? " et " + plural(D.P.length - 1, "autre") : ""), vis: bvRing(p, p >= 50 ? BV_OK : BV_KO, p + "%") };
+    });
+    on("where", function () {
+      var pl = win.filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D"); }), g = groupStats(pl, function (m) { return m.kind || "tournoi"; }).sort(function (p, q) { return q.n - p.n; }), x = g[0]; if (!x) return null;
+      var IN = { tournoi: ["en tournoi", "Tournoi"], champ: ["en championnat individuel", "Indiv."], equipes: ["par équipes", "Équipe"], libre: ["en match libre", "Libre"], amical: ["à l'entraînement", "Entr."] }, nm = function (l) { return IN[l] || IN.tournoi; }, two = g.slice(0, 2);
+      return { big: bvNum(x.pct, "%"), sub: nm(x.label)[0] + ", " + x.v + " V, " + x.d + " D", vis: two.length > 1 ? bvBars(two.map(function (z, i) { return [nm(z.label)[1], z.pct, i ? "" : z.pct >= 50 ? BV_OK : BV_KO]; })) : bvRing(x.pct, x.pct >= 50 ? BV_OK : BV_KO, x.pct + "%") };
+    });
+    on("raquette", function () {
+      var s = gearGroups(gearMatches()).solid; if (!s.length) return null; var b = s[0], w = s[s.length - 1], tt = b.x.t && w.x.t && b.x.t !== w.x.t, sh = function (z, t) { return tt ? String(z.x.t).replace(/ /g, "\u00a0") : t; };
+      return { big: bvNum(b.x.pct, "%"), sub: esc(b.x.k), vis: w !== b ? bvBars([[sh(b, "Celui-ci"), b.x.pct, b.x.pct >= 50 ? BV_OK : BV_KO], [sh(w, "Autre"), w.x.pct, ""]]) : bvRing(b.x.pct, b.x.pct >= 50 ? BV_OK : BV_KO, b.x.pct + "%") };
+    });
+    return V;
+  }
+
   function layout(page, B, anchors) {
     var pr = prefsOf(page), ks = pr.order.filter(function (k) { return pr.hidden.indexOf(k) < 0 && B[k]; });
     if (page === "courbes") {
@@ -13378,6 +13529,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         // 4.4.3 (Yann, B3) : ton bilan et tes chances gardent leur carte ; les autres courbes en lignes (titre, conclusion), la carte complète s'ouvre par-dessus
         var K = !UI.cbRaw && TD_KEYS.indexOf(k) >= 0 && UI.cbK && UI.cbK[k];
         if (K && (K.roll || K.tone)) { fam += EW(k, cbKpi(k, K)); return; } // 4.116 : forme, mental, temps de jeu, service en tuiles tendance
+        var Z = !UI.cbRaw && UI.cbV && UI.cbV[k];
+        if (Z) { fam += EW(k, bvRow(Object.assign({ lab: cbName(k), id: "cb-" + k, at: 'data-a="sheet" data-k="cbCard" data-v="' + k + '"' }, Z))); return; } // 4.202.0 (Yann, 22/12) : un chiffre et un petit visuel
         var r = UI.cbRaw || k === "bilan" || k === "chances" ? null : cbSum(k, B[k]);
         if (!r) { flush(); out += ED ? '<div class="edm-list" data-edm="courbes">' + EW(k, '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>", 1) + "</div>" : '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>"; return; }
         fam += EW(k, '<button class="cb-r" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '"><span class="cb-l"><small>' + esc(cbName(k)) + (r.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small><b>" + esc(r.c) + "</b></span>" + (r.v ? '<span class="cb-v">' + r.v + "</span>" : "") + '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>");
@@ -14716,8 +14869,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (b.length >= 2) out.st = { v: b.filter(function (m) { return m.result === "V"; }).length, n: b.length }; }
     return out;
   }
+  // 4.202.0 (Yann, 22/12) : UN SEUL plan de match. L'écran, la montre et Ace lisent tous cxBrief ; ce qu'on sait de lui est relevé ici, pareil partout
+  // (o.his et o.noteDer sont fournis par sa fiche ; sinon on les retrouve par son nom et sa fiche Ten'Up lue).
+  function cxKnow(o) {
+    if (o.his) return { his: o.his, der: o.noteDer || [] };
+    var sc = o.tid && (S.scout || {})[String(o.tid)], pr = sc && sc.profil || {}, full = [pr.prenom, pr.nom].filter(Boolean).join(" "), alt = [pr.nom, pr.prenom].filter(Boolean).join(" ");
+    var names = [o.name, full, alt].filter(Boolean), keys = [o.key].concat(names.map(nameKey)).filter(function (k, i, L) { return k && L.indexOf(k) === i; }), notes = [], seen = {};
+    names.forEach(function (n) { revNotes(n).forEach(function (x) { var k = (x.date || "") + x.text; if (!seen[k]) { seen[k] = 1; notes.push(x); } }); });
+    return { his: hisTraits(keys, sc ? sc.fiche : null), der: ffNoteDeriv(notes) };
+  }
+  // La note qui donne une consigne d'échange (service, retour, mental, physique et démarrage ont leur place ailleurs)
+  function cxNoteRally(der) { return (der || []).filter(function (x) { return x.p && !x.own && ["srv+", "srv-", "ret", "tri", "men", "phy", "phy+", "dsl", "fst", "age"].indexOf(x.k) < 0; })[0] || null; }
   function cxBrief(o, pc) {
-    var his = o.key ? hisTraits([o.key], null) : { f: [], w: [], hand: "", backhand: "", style: "", note: "" }, my = myGame(), R = cxbRep(o), Mi = cxbMine(o, his), c0 = ctx();
+    var K0 = cxKnow(o), his = K0.his, nd = cxNoteRally(K0.der), me = myTraitsEff(), my = myGame(), R = cxbRep(o), Mi = cxbMine(o, his), c0 = ctx();
     var Mx = R ? R.M : sitStats(playedOf(effMs(c0.proj.matches)), c0.cur < 0 ? 0 : c0.cur), Hx = R ? R.H : null, fo = coForm(o.tid), fl = fo ? fo.rows.filter(function (r) { return r.result === "D"; }).length : 0;
     // ses tendances brutes (fiche Ten'Up lue) quand reperesOf n'a rien d'assez net : 4 matchs au moins, 15 points d'écart à la norme d'un joueur de club
     var rate = function (q) { return q && q.n >= 4 ? q.v / q.n : null; }, hxs = [];
@@ -14742,23 +14906,32 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       : { lab: "Sur son retour", t: "1re balle sur son revers.", s: "Son retour est son point faible : fais-le jouer dès le 1er coup.", z: "srvT", why: [["Lui", "retour fragile · " + src]] };
     else if (hv("retour") > 0) s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Il retourne bien : le corps lui enlève les angles et le temps.", z: "srvB", why: [["Lui", "bon retour · " + src]] };
     else if (his.style === "filet") s = { lab: "Au corps", t: "Au corps, puis passing.", s: "Il veut monter sur ton service : au corps, il ne peut pas attaquer son retour.", z: "srvB", why: [["Lui", lc1(STY_HIS.filet) + " · " + src]] };
-    else if (arm("service")) s = { lab: "Au T", t: "Ta 1re au T.", s: "Ton service est ton arme : le T, c'est la cible la plus rapide et l'angle le plus court pour lui.", z: "srvT", why: [["Réflexe de coach", "je ne connais pas son retour : je pars de ta force"]] };
+    else if (his.backhand === "1") s = { lab: "2e sur son revers", t: "1re au corps, 2e liftée haute sur son revers.", s: "À une main, une balle au-dessus de l'épaule est la plus dure à tenir.", z: "srvB", why: [["Lui", "revers à une main · " + src]] };
+    else if (hv("revers") < 0) s = { lab: "Sur son revers", t: "Sers sur son revers, 1re comme 2e.", s: gau ? "Côté égalité, à l'extérieur ; côté avantage, au T." : "Côté égalité, au T ; côté avantage, à l'extérieur.", z: gau ? "srvWE" : "srvT", why: [["Lui", "revers fragile · " + src]] };
+    else if (arm("service") || traitVal(me, "service") > 0) s = { lab: "Au T", t: "Ta 1re au T.", s: "Ton service est ton arme : le T, c'est la cible la plus rapide et l'angle le plus court pour lui.", z: "srvT", why: [["Réflexe de coach", "je ne connais pas son retour : je pars de ta force"]] };
     else s = { lab: "Au corps", t: "Au corps, 1re et 2e.", s: "Pendant 2 jeux, tu n'as rien à décider. Le corps enlève les angles à un retour qu'on ne connaît pas.", z: "srvB", why: [["Réflexe de coach", "son retour est inconnu : le corps est la cible la plus sûre"]] };
     if (arm("service") && s.why[0][0] === "Lui") s.why.push(["Toi", "ton service, ton arme · ton profil de jeu"]);
+    s.kw = { "Au corps": "1re au corps", "Au T": "1re au T", "Sur son retour": "1re sur son revers" }[s.lab] || s.lab; // le mot du plan (écran, montre) : on sait que c'est ta 1re balle
     T3.push(Object.assign({ k: "Service" }, s));
     // 2. Échange
     var lib = []; if (his.hand || his.style || his.backhand) try { lib = coachLib({ hand: his.hand, backhand: his.backhand, style: his.style }, my).sort(function (a, b) { return b.sc - a.sc; }); } catch (e) {}
     lib = lib.filter(function (x) { return !/^(slice extérieur|service au corps)/i.test(x.fais && x.fais.t || ""); }); // le service a sa tuile
     var bh = gau ? "bhG" : "bhD", e = null, L0 = lib[0], tsrc = "sa fiche Ten'Up";
-    if (L0) { var zt = { rev: bh, rythme: "ctr", mur: "short", net: "feet", srv: "ctr" }[L0.tg] || (his.backhand ? bh : "ctr");
+    var myPat = ((S.profile.game || {}).pat || []).filter(function (k) { return PAT_TXT[k]; })[0], ownK = myPat || (traitVal(me, "cd") > 0 ? "dcd" : traitVal(me, "regul") > 0 ? "long" : "");
+    if (nd) { e = { lab: nd.p.t, t: nd.p.t + ".", s: nd.p.s, z: /^(rev-|hgt)$/.test(nd.k) ? bh : /^(cd-|rev\+)$/.test(nd.k) ? (gau ? "bhD" : "bhG") : nd.k === "net-" ? "short" : nd.k === "net+" ? "feet" : "ctr",
+      why: [["Lui", "« " + nd.q + " » · ta note" + (nd.d ? " du " + fdate(nd.d) : "")]] }; if (toiArm) e.why.push(["Toi", toiArm]); }
+    else if (L0) { var zt = { rev: bh, rythme: "ctr", mur: "short", net: "feet", srv: "ctr" }[L0.tg] || (his.backhand ? bh : "ctr");
       e = { lab: L0.fais ? L0.fais.t : L0.plan.t, t: L0.plan.t + ".", s: L0.plan.s, z: zt, why: [["Lui", hisG + " · " + src]] }; if (toiArm) e.why.push(["Toi", toiArm]); }
     else if (rl && rl.gap >= 1) e = { lab: "Prends la balle tôt", t: "Joue-le comme un " + lab(rl.i) + ".", s: "Ses résultats valent mieux que son classement : prends la balle tôt et raccourcis les points, ne lui laisse pas le temps de s'installer.", z: bh, why: [["Lui", "classé " + T.normRank(o.rank) + ", il joue " + lab(rl.i) + " · ses 12 mois, le même calcul que sa fiche"]] };
     else if (fl >= 2) e = { lab: "Une balle de plus", t: "Fais-le jouer une balle de plus.", s: "Un joueur qui doute veut des points faciles : retour long au centre, pas de cadeau, c'est lui qui finira par forcer.", z: "ctr", why: [["Lui", fl + " défaites sur ses 3 derniers matchs · " + tsrc]] };
     else if (rl && rl.gap <= -1 && pc != null && pc >= 50) e = { lab: "Impose ton jeu", t: "Impose ton jeu dès le début.", s: "Il joue en dessous de son classement ces derniers mois : prends l'initiative, c'est le moment.", z: bh, why: [["Lui", "classé " + T.normRank(o.rank) + ", il joue plutôt " + lab(rl.i) + " · ses 12 mois"]] };
+    else if (ownK) { var pt = PAT_TXT[ownK][0].split(" : "); // ses matchs ne disent rien de net : ton jeu d'abord
+      e = { lab: PAT_TXT[ownK][1], t: pt.length > 1 ? pt[0] + "." : pt[0], s: pt.length > 1 ? cap1(pt.slice(1).join(" : ")) : "C'est ton schéma : fais-le jouer dessus.", z: ownK === "lift" ? bh : ownK === "amo" ? "short" : "ctr",
+        why: [["Toi", (myPat ? "ton schéma préféré : " + PAT_LAB[myPat].toLowerCase() : ownK === "dcd" ? "ton coup droit est un point fort" : "ta régularité est un point fort") + " · ton profil de jeu"]] }; }
     else if (dog) e = { lab: "Prends la balle tôt", t: "Prends la balle tôt, raccourcis.", s: "Dans les longs échanges, c'est son classement qui parle. Avance sur chaque balle courte.", z: bh, why: [["Réflexe de coach", "il part favori : on lui vole le temps"]] };
     else if (fav) e = { lab: "Long au centre", t: "Long et au centre, la courte pour toi.", s: "C'est à lui de prendre les risques : de la marge, pas de coup gagnant avant d'avoir la balle pour.", z: "ctr", why: [["Réflexe de coach", "tu pars favori : la marge d'abord"]] };
     else e = { lab: "Sur son revers", t: "Sur son revers, et lis-le.", s: "Le revers tient moins que le coup droit chez la plupart des joueurs de club. Les 3 premiers jeux te diront s'il est l'exception.", z: bh, why: [["Réflexe de coach", "je ne connais pas son jeu : on teste son revers"]] };
-    if (!L0 && toiArm) e.why.push(["Toi", toiArm]);
+    if (!nd && !L0 && toiArm && e.why[0][0] !== "Toi") e.why.push(["Toi", toiArm]);
     if (Mi.st) e.why.push(["Tes matchs", "contre les " + CXB_PL[his.style] + " : " + plural(Mi.st.v, "victoire") + " sur " + Mi.st.n]);
     else if (Mi.rk) e.why.push(["Tes matchs", "contre les " + Mi.rk.l + " : " + Mi.rk.v + " V – " + (Mi.rk.n - Mi.rk.v) + " D"]);
     T3.push(Object.assign({ k: "Échange" }, e));
@@ -14793,7 +14966,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // un mini terrain vu de ta place : la cible (zone), le trajet, toi en bas, lui en haut
   var CXB_Z = { srvB: [[36, 50, 16, 20], [70, 138, 60, 100, 44, 60], [42, 38]], srvT: [[50, 50, 10, 22], [70, 138, 64, 104, 56, 60], [42, 38]], srvWE: [[30, 50, 12, 22], [70, 138, 58, 104, 35, 60], [40, 38]],
     bhD: [[60, 16, 30, 28], [52, 122, 62, 80, 76, 28], [60, 24]], bhG: [[30, 16, 30, 28], [68, 122, 58, 80, 44, 28], [60, 24]], ctr: [[42, 16, 36, 22], [60, 124, 56, 80, 60, 26], [60, 22]],
-    short: [[38, 46, 44, 20], [60, 124, 56, 96, 60, 56], [60, 24]], feet: [[44, 54, 32, 14], [60, 124, 58, 96, 60, 62], [60, 50]], pb: [[42, 16, 36, 20], [60, 124, 56, 80, 60, 24], [60, 22]] };
+    short: [[38, 46, 44, 20], [60, 124, 56, 96, 60, 56], [60, 24]], feet: [[44, 54, 32, 14], [60, 124, 58, 96, 60, 62], [60, 50]], pb: [[42, 16, 36, 20], [60, 124, 56, 80, 60, 24], [60, 22]],
+    ret: [[42, 16, 36, 22], [77, 130, 70, 84, 60, 27], [50, 12]] };
   function cxbCourt(zk) {
     var Z = CXB_Z[zk] || CXB_Z.ctr, r = Z[0], a = Z[1], hp = Z[2], pb = zk === "pb", col = pb ? "var(--terre)" : "var(--balle)", me = zk.indexOf("srv") === 0 ? [a[0], a[1]] : [a[0], a[1] + 4];
     return '<svg class="cxb-c" viewBox="0 0 120 150" aria-hidden="true"><rect x="4" y="4" width="112" height="142" rx="10" class="cxb-bg"/><path class="cxb-l" d="M16 14H104V136H16ZM30 14V136M90 14V136M30 44H90M30 106H90M60 44V106"/><path class="cxb-n" d="M10 75H110"/>' +
@@ -14801,11 +14975,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<path d="M' + a[0] + " " + a[1] + " Q " + a[2] + " " + a[3] + " " + a[4] + " " + a[5] + '" stroke="' + col + '" class="cxb-a"/><circle cx="' + a[4] + '" cy="' + a[5] + '" r="4.5" fill="' + col + '"/>' +
       '<circle cx="' + hp[0] + '" cy="' + hp[1] + '" r="6" class="cxb-h"/><circle cx="' + me[0] + '" cy="' + me[1] + '" r="6.5" class="cxb-m"/></svg>';
   }
+  // Les preuves d'une consigne (Ace et le plan de match) : qui, le fait, sa source
+  function cxWhyRows(L) {
+    return L.map(function (w) { var k = w[1].lastIndexOf(" · "), fa = k > 0 ? w[1].slice(0, k) : w[1], so = k > 0 ? w[1].slice(k + 3) : ""; // 4.147.0 (Yann : « on distingue pas le texte de la source ») : le fait en clair, la source à part
+      return '<div class="cxb-wl"><em class="cxb-p ' + ({ "Lui": "lui", "Toi": "toi", "Tes matchs": "ms" }[w[0]] || "co") + '">' + esc(w[0]) + "</em><span>" + esc(cap1(fa)) + (so ? "<small>D'après " + esc(so) + "</small>" : "") + "</span></div>"; }).join("");
+  }
+  function cxWhyHtml(L) { return '<div class="cxb-w bvl-w">' + cxWhyRows(L) + "</div>"; }
   function cxBriefHtml(o, B) {
     var ti = (UI.cxTile || {})[o.id], i = Math.max(0, Math.min(2, ti == null ? 1 : ti)), x = B.tiles[i];
     var tiles = '<div class="cxb-r" role="tablist">' + B.tiles.map(function (t, j) { return '<button class="cxb-t' + (j === i ? " on" : "") + '" role="tab" aria-selected="' + (j === i) + '" data-a="cxTile" data-v="' + esc(o.id + "|" + j) + '"><span class="cxb-k">' + esc(t.k) + "</span>" + cxbCourt(t.z) + "<b>" + esc(t.lab) + "</b></button>"; }).join("") + "</div>";
-    var det = '<div class="acd cxb-d" style="--cxb-x:' + ["calc(16.66% - 5px)", "50%", "calc(83.33% + 5px)"][i] + '"><p><b>' + esc(x.t) + "</b> " + esc(x.s) + '</p><div class="cxb-w"><span class="cxb-wh">Pourquoi</span>' + x.why.map(function (w) { var k = w[1].lastIndexOf(" · "), fa = k > 0 ? w[1].slice(0, k) : w[1], so = k > 0 ? w[1].slice(k + 3) : ""; // 4.147.0 (Yann : « on distingue pas le texte de la source ») : le fait en clair, la source à part
-      return '<div class="cxb-wl"><em class="cxb-p ' + ({ "Lui": "lui", "Toi": "toi", "Tes matchs": "ms" }[w[0]] || "co") + '">' + esc(w[0]) + "</em><span>" + esc(cap1(fa)) + (so ? "<small>D'après " + esc(so) + "</small>" : "") + "</span></div>"; }).join("") + '</div></div>';
+    var det = '<div class="acd cxb-d" style="--cxb-x:' + ["calc(16.66% - 5px)", "50%", "calc(83.33% + 5px)"][i] + '"><p><b>' + esc(x.t) + "</b> " + esc(x.s) + '</p><div class="cxb-w"><span class="cxb-wh">Pourquoi</span>' + cxWhyRows(x.why) + '</div></div>';
     var one = '<div class="acd cxb-one"><span class="cxb-ace" data-ace="lunettes" aria-hidden="true"></span><div><span class="acd-h">Retiens une seule chose</span><p>' + esc(B.one.t) + ".</p><small>" + esc(B.one.s) + "</small></div></div>";
     return tiles + det + one;
   }
@@ -18126,6 +18305,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["d", "df", ".screen > .card.dfc", ""], ["d", "rs", ".screen > .card.rs-card", ""], ["d", "nm", ".screen > .card.nm2", "Tes chiffres"],
     ["s", "chx", ".screen > .card.chx", ""], ["s", "avm", ".screen > .card.avm", ""], ["s", "wf", ".screen > .card.wf2", ""], ["s", "h2h", ".screen > a.h2h2", "Face-à-face"]
   ];
+  // Une ligne de « Pour creuser » : le chiffre, une phrase, un petit visuel (mêmes calculs que la carte qu'elle ouvre) ; null = la ligne simple
+  function mxViz(k, m) {
+    var W = k === "kwpc" || k === "wp" ? wpOf(m) : null;
+    if (k === "kwpc" && W && W.P.key) { var K = W.P.key; return { lab: "Points clés", big: bvNum(K.all.pct, "%"), sub: K.all.won + " gagnés sur " + K.all.n, vis: bvBars([["Clés", K.all.pct, K.all.pct >= K.ord.pct ? BV_OK : BV_KO], ["Autres", K.ord.pct, ""]]) }; }
+    if (k === "wp" && W) { var g = wpCurve(W.P), t = W.P.turn, q = /<defs>[\s\S]*?<\/defs>/.exec(g), L = g.match(/<path [^>]*class="wcv-(?:up|dn|l)"[^>]*\/>/g); if (!q || !L) return null;
+      return { lab: "Point par point", big: bvNum(W.P.n, "points"), sub: t ? "Bascule au " + wpSetN(t.set) : W.P.sets.length > 1 ? "Set après set" : "Du premier au dernier", vis: '<svg class="bvl-g bvl-wc" width="112" height="48" viewBox="4 4 292 112" preserveAspectRatio="none">' + q[0] + L.join("") + "</svg>" }; }
+    if (k === "sv" && m.serve && m.serve.me && m.serve.me.games) { var A = m.serve.me, dx = null, p = Math.round(A.held * 100 / A.games), lost = A.games - A.held; try { dx = dfImpact(m); } catch (e) {}
+      return { lab: "Au service", big: bvNum(A.held, (A.held > 1 ? "jeux tenus" : "jeu tenu") + " sur " + A.games), sub: dx && dx.cost ? plural(dx.cost, "perdu", "perdus") + " sur double faute" : lost ? plural(lost, "break concédé", "breaks concédés") : "Aucun break concédé", vis: bvRing(p, p >= 60 ? BV_OK : BV_KO, p + "%") }; }
+    if (k === "rs" && m.wfeel && m.wfeel.length) { var R = MonteePlay.feelAfter(m.wfeel, m); if (!R) return null;
+      var tp = R.tot.n ? R.tot.won / R.tot.n : .5, by = {}, say = "Rien de net à retenir", top = .1; R.rows.forEach(function (r) { var o = by[r.k] = by[r.k] || { w: 0, n: 0 }; o.w += r.aft.won; o.n += r.aft.n; });
+      var TX = { t: ["Après un « dur », tu te relèves", "Après un « dur », tu lâches"], f: ["Même à plat, tu tiens", "« À plat » te coûte des " + R.u], b: ["Quand c'est bien, tu enchaînes", "Quand c'est bien, tu relâches"] };
+      Object.keys(by).forEach(function (j) { var o = by[j], d = o.n >= 4 ? o.w / o.n - tp : 0; if (Math.abs(d) >= top && TX[j]) { top = Math.abs(d); say = TX[j][d > 0 ? 0 : 1]; } });
+      return { lab: "Tes sensations", big: bvNum(R.rows.length, R.rows.length > 1 ? "notées" : "notée"), sub: say, vis: bvCols(R.rows.slice(-4).map(function (r) { var v = r.aft.won / r.aft.n; return [lc1(FL_W[r.k]), [[v, v >= tp ? BV_OK : BV_KO]]]; }), 15) }; }
+    return null;
+  }
   function mxFold(html, m) {
     try {
       var box = document.createElement("div"); box.innerHTML = html;
@@ -18134,9 +18328,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.119 (audit G8, Yann OK 8/12) : quand « Au service » dit déjà les jeux perdus sur double faute, pas de 2e ligne « Doubles fautes » qui redit la même chose
       var svx = found.filter(function (x) { return x.f[1] === "sv"; })[0]; if (svx && /double faute/.test((svx.el.querySelector(".sv2-h") || {}).textContent || "")) found = found.filter(function (x) { if (x.f[1] !== "df") return true; x.el.remove(); return false; });
       if (found.filter(function (x) { return x.f[0] === "d"; }).length < 3) return html; // un match simple garde sa fiche telle quelle
+      // 4.202.0 : « Tes moments clés » et « Points clés » disent le même chiffre : une seule ligne, qui ouvre les deux cartes
+      var kpx = found.filter(function (x) { return x.f[1] === "kwpc"; })[0], mox = found.filter(function (x) { return x.f[1] === "mo"; })[0];
+      if (kpx && mox) { kpx.el2 = mox.el; found = found.filter(function (x) { return x !== mox; }); }
       var open = (UI.mxOpen || {})[m.id] || {}, tx = function (e, sel) { var x = e && (sel ? e.querySelector(sel) : e); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
       var cut = function (t) { return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, "") + "…" : t; };
       var rowOf = function (x) {
+        var V0 = null; try { V0 = mxViz(x.f[1], m); } catch (e0) { V0 = null; }
+        if (V0) { V0.cls = "mx-r" + (open[x.f[1]] ? " on" : ""); V0.at = 'data-a="mxOpen" data-v="' + esc(m.id) + ":" + x.f[1] + '" aria-expanded="' + !!open[x.f[1]] + '"'; return bvRow(V0); }
         var f = x.f, e = x.el, lab = f[3] || tx(e, ".eyebrow").replace(/ · compté à la montre$/, ""), sum = "", val = "";
         if (e.getAttribute("data-sum")) sum = e.getAttribute("data-sum");
         else if (f[1] === "kwpc") { sum = cap1(tx(e, ".kp-h small, .eyebrow + small, small") || ""); var pc = /Points clés[^%]*?(\d+)\s*%/.exec(tx(e)); val = pc ? pc[1] + " %" : ""; if (!sum && pc) sum = "Tu en gagnes " + pc[1] + " %"; }
@@ -18158,12 +18357,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var out = '<h2 class="h3sec cb-h">' + title + "</h2>", fam = "";
         xs.forEach(function (x) {
           fam += rowOf(x);
-          if (open[x.f[1]]) { out += '<div class="card cb-fam">' + fam + "</div>"; fam = ""; var h = x.el.outerHTML; out += /\bcard\b/.test(x.el.className) ? h.replace(/^<(div|a) class="/, '<$1 class="mx-open ') : '<div class="card mx-open">' + h + "</div>"; }
+          if (open[x.f[1]]) { out += '<div class="card cb-fam">' + fam + "</div>"; fam = ""; var h = x.el.outerHTML; out += /\bcard\b/.test(x.el.className) ? h.replace(/^<(div|a) class="/, '<$1 class="mx-open ') : '<div class="card mx-open">' + h + "</div>"; if (x.el2) out += x.el2.outerHTML.replace(/^<(div|a) class="/, '<$1 class="mx-open '); }
         });
         return out + (fam ? '<div class="card cb-fam">' + fam + "</div>" : "");
       };
       var det = group("d", "Pour creuser"), sui = group("s", "Pour la suite");
-      found.forEach(function (x) { x.el.remove(); });
+      found.forEach(function (x) { x.el.remove(); if (x.el2) x.el2.remove(); });
       // les cartes de la suite (prochaine occasion, à compléter) restent dans l'essentiel ; les deux groupes viennent après elles
       var anchor = scr.querySelector(".card.hx-todo") || scr.querySelector(".card.hx-next") || scr.querySelector(".card.an.insight") || scr.querySelector(".card.off-card");
       var frag = document.createElement("div"); frag.innerHTML = det + sui;
@@ -19364,6 +19563,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     B.saisons = saisonsHtml();
     B.forces = ""; // 3.29 : tes forces sont en tête de Courbes, en 3 anneaux
     B.double = dblCardHtml(); // 3.94 : ton double, partenaire par partenaire
+    UI.cbV = cbViz(c, win, GP, stg, wkg, B);
     B.service = watchStatsHtml(); // 3.38 : ton service rejoint le groupe « Ton jeu »
     if (B.service) tdServiceK(); else if (UI.cbK) delete UI.cbK.service; // 4.116 : tuile tendance « jeux de service tenus »
     var bdS = ""; if (!SK) try { bdS = badgesStripHtml(); } catch (e) {} // 3.59 (Yann, maquette B1) : tes badges en tête des Courbes ; 4.17 : pas sur son profil
@@ -25224,19 +25424,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function usureBucket(m) { var a = stringAge(m); if (a == null) return null; a = a / 60; return a < 5 ? USURE[0] : a < 10 ? USURE[1] : a < 15 ? USURE[2] : USURE[3]; }
   // 3.37 : « Réglage » regroupé par raquette, trié par nombre de matchs, comparé à ta moyenne ; titre honnête s'il n'y a pas d'écart
   function strFix(x) { var map = S.strAlias || {}; return x && map[x] ? map[x] : x; }
-  function gearSetupHtml(ms) {
-    var IL = window.MonteeIll, all = playedOf(ctx().proj.matches || []), avg = all.length ? Math.round(all.filter(function (m) { return m.result === "V"; }).length * 100 / all.length) : 50;
+  // Tes réglages (raquette, cordage, tension), et ceux qui ont au moins 3 matchs, du meilleur au moins bon
+  function gearGroups(ms) {
     var by = {};
     ms.forEach(function (m) {
       var r = racket(racketOf(m)); if (!r) return;
       var st = strFix(m.string || "") || "Cordage ?", t = fmtTension(m), k = st + (t ? " · " + t : "");
       by[r.id] = by[r.id] || { r: r, n: 0, rows: {} }; by[r.id].n++;
-      var x = by[r.id].rows[k] = by[r.id].rows[k] || { k: k, v: 0, d: 0 }; if (m.result === "V") x.v++; else x.d++;
+      var x = by[r.id].rows[k] = by[r.id].rows[k] || { k: k, st: st, t: t, v: 0, d: 0 }; if (m.result === "V") x.v++; else x.d++;
     });
     var groups = Object.keys(by).map(function (k) { var g = by[k]; g.list = Object.keys(g.rows).map(function (j) { var x = g.rows[j]; x.n = x.v + x.d; x.pct = Math.round(x.v * 100 / x.n); return x; }).sort(function (a, b) { return b.n - a.n || b.pct - a.pct; }); return g; }).sort(function (a, b) { return (b.r.main ? 1 : 0) - (a.r.main ? 1 : 0) || b.n - a.n; });
-    if (!groups.length) return '<div class="card"><b>Pas encore de matchs annotés</b><span class="small">Indique ta raquette sur tes matchs depuis le palmarès : Montée te dira avec quel réglage tu gagnes.</span></div>';
     var solid = []; groups.forEach(function (g) { g.list.forEach(function (x) { if (x.n >= 3) solid.push({ g: g, x: x }); }); });
     solid.sort(function (a, b) { return b.x.pct - a.x.pct || b.x.n - a.x.n; });
+    return { groups: groups, solid: solid };
+  }
+  function gearSetupHtml(ms) {
+    var IL = window.MonteeIll, all = playedOf(ctx().proj.matches || []), avg = all.length ? Math.round(all.filter(function (m) { return m.result === "V"; }).length * 100 / all.length) : 50;
+    var GG = gearGroups(ms), groups = GG.groups, solid = GG.solid;
+    if (!groups.length) return '<div class="card"><b>Pas encore de matchs annotés</b><span class="small">Indique ta raquette sur tes matchs depuis le palmarès : Montée te dira avec quel réglage tu gagnes.</span></div>';
     var head, sub = "", bestX = null;
     if (solid.length >= 2 && solid[0].x.pct - solid[solid.length - 1].x.pct >= 15) { var b0 = solid[0], w0 = solid[solid.length - 1]; head = "Ton meilleur réglage : " + b0.x.k + (groups.length > 1 ? " (" + b0.g.r.name + ")" : ""); sub = b0.x.pct + " % de victoires avec (" + b0.x.v + " sur " + b0.x.n + "), contre " + w0.x.pct + " % avec " + (w0.g === b0.g ? w0.x.k : w0.g.r.name + " · " + w0.x.k) + "."; bestX = b0.x; }
     else { head = "Pas encore d'écart net entre tes réglages"; if (solid[0]) sub = "Le plus solide : " + solid[0].g.r.name + " · " + solid[0].x.k + ", " + solid[0].x.v + " sur " + solid[0].x.n + "."; }
@@ -25313,8 +25518,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
     return o + '<span class="m2-leg"><u></u>ton ressenti moyen · matchs et entraînements · en clair : moins de 3 séances</span></div>';
   }
+  function gearMatches() { return S.matches.filter(function (m) { return annotated(m) && !m.wo && (m.result === "V" || m.result === "D"); }); }
   function gearAnalysisHtml() {
-    var ms = S.matches.filter(function (m) { return annotated(m) && !m.wo && (m.result === "V" || m.result === "D"); });
+    var ms = gearMatches();
     var tab = UI.matTab; if (["setup", "usure", "feel"].indexOf(tab) < 0) tab = UI.matTab = "setup";
     var s = '<div class="sec-head">' + chead("raquette", "Avec quoi tu gagnes", "D'après tes " + plural(ms.length, "match annoté", "matchs annotés")) + "</div>";
     s += '<div class="seg" role="group" aria-label="Regrouper par">' + [["setup", "Réglage"], ["usure", "Usure"], ["feel", "Ressenti"]].map(function (t) {
@@ -27950,7 +28156,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (ps && ps.steps && ps.steps.length) out.plan = ps.steps.slice(0, 3).map(function (x) { return { id: x.id, t: x.t, s: x.s || "", k: x.kind || "att", th: x.theme || "" }; });
     // 3.56 : tes objectifs de jeu (th « obj », k = catégorie) : avant le 1er point, puis un par changement de côté
     // 4.68.0 : le plan d'Ace préparé pour ce match (30 jours), après celui de sa fiche
-    var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { return !(out.plan || []).some(function (y) { return y.t === x.t; }); }));
+    var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { var tw = { "a-lui": "t-rally", "a-planb": "t-b" }[x.id]; // 4.202.0 : même plan des deux côtés, dit une fois
+      return !(out.plan || []).some(function (y) { return y.t === x.t || (tw && y.id === tw); }); }));
     if (out.plan) { var j1 = out.plan.filter(function (x) { return x.id === "a-jeu1"; }); if (j1.length) out.plan = j1.concat(out.plan.filter(function (x) { return x.id !== "a-jeu1"; })); } // 4.92.0
     // 4.107.0 (Yann, 6/12 : « 1re au corps » deux fois sur la montre) : une consigne qui commence comme une autre déjà dans le plan n'y revient pas
     if (out.plan) { var k3 = function (x) { return String(x.t || "").toLowerCase().replace(/[^a-z0-9àâçéèêëîïôûùüÿœ' ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 3).join(" "); }, sk = {};
@@ -29423,7 +29630,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.200.0", // 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.202.0", // 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29443,6 +29650,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
+      // 4.202 (Yann, 22/12/2026, « Tout coder ensemble ») : les lignes façon Bevel, un seul plan de match partout
+      { hero: true, title: "Montée 4.202", head: "Ton plan de jeu d'un coup d'œil", bub: "Touche une ligne, je t'explique\u00a0!", text: "Une ligne par consigne : l'essentiel en grand, un petit dessin, et tout le détail quand tu la touches. Même lecture dans les statistiques d'un face-à-face, la fiche d'un match et Courbes." },
+      { tag: "Mieux", tone: "vert", title: "Un seul plan, partout", text: "L'écran, Ace et ta montre te donnent maintenant exactement les mêmes consignes contre le même adversaire." },
       { hero: true, title: "Montée 4.200", head: "Tes partages, en plus beau", bub: "Tu partages\u00a0?", text: "Fais glisser pour choisir : posé sur ta photo, en story ou en carré. Et si tu ne veux pas afficher ton adversaire, touche « Masquer son nom »." },
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Une capture ? Ace t'en fait une image", text: "Tu captures ton match, tes anneaux ou ta courbe : Ace te propose une belle image à partager. Jamais après une défaite, et ça se coupe dans Réglages › Affichage." },
       { hero: true, title: "Montée 4.189", head: "Ton accueil se réveille", bub: "On se voit lundi\u00a0!", text: "Le lundi, je t'accueille en grand avec ta semaine. « Aujourd'hui » passe juste sous tes anneaux : le quiz et ta série, le coup du jour, ta séance, et le tie-break contre moi le dimanche." },
@@ -30798,7 +31008,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; }, // 4.176.2 (Yann) : une feuille s'ouvre en haut, même ouverte depuis une autre
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); var sh = document.querySelector(".sheet"); if (sh) { sh.scrollTop = 0; var ch = sh.querySelector(".td-chips > .on"); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - (ch.parentNode.clientWidth - ch.offsetWidth) / 2; } }, // 4.202.0 : la puce choisie reste visible ; 4.176.2 (Yann) : une feuille s'ouvre en haut, même ouverte depuis une autre
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
@@ -31398,7 +31608,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trialHide: function () { if (S.trial) { S.trial.hide = 1; save(); } render(); },
     trialPlus: function () { UI.sheet = null; go("soutenir"); },
     mdmVeille: function (el) { UI.mdmAuto = el.dataset.v || ""; if (!UI.mdmAuto) return; go("joueur/" + encodeURIComponent(UI.mdmAuto));
-      var n = 0, f = function () { var e = document.querySelector(".tp-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++n < 12) setTimeout(f, 400); }; setTimeout(f, 500); },
+      var n = 0, f = function () { var e = document.getElementById("pj-plan"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++n < 12) setTimeout(f, 400); }; setTimeout(f, 500); },
     mdmUse: function (el) { S.mdm = { m: monthKey(), d: E.iso(today()), k: el.dataset.k || "", n: el.dataset.n || "", at: E.iso(today()) }; save(); haptic("success"); var y = window.scrollY; render(); window.scrollTo(0, y); toast("Ton plan complet est ouvert pour ce match."); },
     plusManage: function () { if (Tenup && Tenup.storeManage) Promise.resolve(Tenup.storeManage()).catch(function () {}); },
     supRestore: function () {
@@ -32025,7 +32235,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       haptic("light"); save(); render();
     },
     tacT: function (el) { var m = S.matches.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!m) return; m.tacRes = m.tacRes || {}; var k = el.dataset.v, cur = m.tacRes[k]; m.tacRes[k] = cur === 1 ? 0 : cur === 0 ? null : 1; if (m.tacRes[k] == null) delete m.tacRes[k]; haptic("light"); save(); render(); },
-    stakeOpen: function () { UI.stakeOpen = true; render(); },
     gwS: function (el) { var g = UI.gw; if (!g) return; g[el.dataset.k] = g[el.dataset.k] === el.dataset.v ? "" : el.dataset.v; render(); },
     gwBack: function () { var g = UI.gw; if (g && g.step > 0) { g.step--; render(); window.scrollTo(0, 0); } else { UI.gw = null; back(); } },
     gwNext: function () {
