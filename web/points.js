@@ -13,7 +13,7 @@
   var ACE = "Service gagnant", NET = "Dans le filet", OUT = "Dehors";
   var P = {
     // ---------- Service ----------
-    s1: { pz: ["30-40", "Égalité", "Break"], c: [
+    s1: { pz: ["15-40", "30-40", "Break"], c: [
       { z: "ext", p: "À l'extérieur, sur son revers : il sort du court et tu finis dans le trou.", s: [["m", [.07, .37], [-.13, 0], "srv"], ["h", [.5, .67], [.62, .82], "h"], ["m", [.92, .13], 0, "v"]] },
       { z: "corps", t: "Break pour lui", p: "Sur le corps, il s'écarte d'un pas et joue son coup droit.", s: [["m", [.25, .35], [.2, -.01], "srv"], ["h", [.95, .86], 0, "v"]] },
       { z: "t", t: "Break pour lui", p: "Au T, tu sers sur son coup droit de gaucher. Il n'attendait que ça.", s: [["m", [.43, .31], [.4, -.01], "srv"], ["h", [.05, .88], 0, "v"]] }] },
@@ -42,7 +42,7 @@
       { p: "Un pas de plus derrière, tu as le temps : ton retour est profond, son service ne lui a rien rapporté.", s: [["m", [.5, .11], [.5, -.04], "n"], ["h", [.58, .79], [.62, .98], "n"], ["m", [.07, .14], 0, "v"]] },
       { t: OUT, p: "Dans le court, face à une grosse 1re, tu n'as pas le temps de préparer ta frappe.", s: [["m", [1.04, -.07], 0, "v"]] },
       { p: "Un retour court lui donne l'angle : il entre dans le court et finit le long de la ligne.", s: [["m", [.13, .35], [.05, .2], "n"], ["h", [.06, .84], 0, "v"]] }] },
-    r2: { pz: ["30-30", "30-40", "40-30"], c: [
+    r2: { pz: ["15-30", "15-40", "30-30"], c: [
       { p: "Bloqué au centre, sa 2e molle devient un échange normal. Et c'est lui qui prend la main.", s: [["m", [.5, .14], [.5, -.02], "n"], ["h", [.93, .86], 0, "v"]] },
       { p: "Ton coup droit part sur son revers : il remet court et le côté libre est grand ouvert.", s: [["m", [.88, .1], [.98, -.04], "v"], ["h", [.5, .67], [.45, .78], "s"], ["m", [.08, .16], 0, "v"]] },
       { p: "Le chip le long de la ligne arrive sur son coup droit : il a le temps de te passer.", s: [["m", [.12, .12], [.1, -.02], "s", [.36, .62]], ["h", [.95, .8], 0, "v"]] }] },
