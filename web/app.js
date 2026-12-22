@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.203.0",
+    VERSION: "4.204.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2143,7 +2143,7 @@
     });
     // 3.50 : la prochaine rencontre de ton équipe (ou celle qui se joue), avec un picto équipe
     if (teamsOn()) myTeamsK().concat(clubTeams().filter(function (c) { return clubFol(c.id) && !c.cloture; })).forEach(function (c) { var nx = tmNext(c); if (!nx) return; var me = c.me.mine, mt = tmOf(c, me) || {}, lv = tmLive(nx) && (nx.c1 || nx.c2);
-      var adp = !c.cl || !!kpOf(c); out.push({ d: nx.d, team: 1, mine: !adp ? 2 : kpPlays(c) ? 0 : kpFol(c) ? 2 : 1, gere: adp && !kpPlays(c) && !kpFol(c), lab: adp ? kpRencLab(c, nx).lab : "Équipe suivie", rl: adp ? kpRencLab(c, nx).rl : "s", live: lv, href: "#/equipe/" + c.id, title: kpRencTx(c, nx).t, sub: kpRencTx(c, nx).s, st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
+      var adp = !c.cl || !!kpOf(c); out.push({ d: nx.d, team: 1, mine: !adp ? 2 : kpPlays(c) ? 0 : kpFol(c) ? 2 : 1, gere: adp && !kpPlays(c) && !kpFol(c), lab: adp ? kpRencLab(c, nx).lab : "Équipe suivie", rl: adp ? kpRencLab(c, nx).rl : "s", live: lv, href: "#/rencontre/" + c.id + "/" + nx.id, title: kpRencTx(c, nx).t, sub: kpRencTx(c, nx).s, st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
     plans().filter(function (x) { return dGap(x.day) >= 0 && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
       out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), rk: pl.rank || "", sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
     });
@@ -2177,9 +2177,9 @@
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
-      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : OB_NX) + "</a>"; // 4.202.0 (Yann, 22/12) : tes chances à la place de la flèche
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.dis ? '<span class="bvl-ball" role="img" aria-label="' + o.dis[0] + " dispos sur " + o.dis[1] + '">' + bvRing(100 * o.dis[0] / o.dis[1], BV_OK, o.dis[0] + "/" + o.dis[1]) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
-  // 4.203.0 (Yann, 22/12, maquette validée) : le prochain rendez-vous de Ce qui arrive, quand il tombe en grand
+  // 4.204.0 (Yann, 22/12, maquette validée) : le prochain rendez-vous de Ce qui arrive, quand il tombe en grand
   function evBigHtml(o) {
     var g = dGap(o.d), x = E.parseDate(o.d), big = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : cap1(JOURS[x.getDay()]) + " " + dN(x) + " " + MOIS[x.getMonth()];
     return '<a class="evr evr-' + o.ty + " bvh-n" + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + '><span class="bvh-l"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + '</span></span><span class="bvh-b">' + big + '</span><span class="bvh-t">' + evTitle(o) + "</span>" + (o.sub ? '<span class="bvl-s">' + esc(o.sub) + "</span>" : "") + "</span>" +
@@ -2197,10 +2197,12 @@
   function evRel(d, R, big) { return (big ? evBigHtml : evRowHtml)({ d: d, ty: "so", eye: "Sortie du classement", title: R && R.d === d ? R.title : "Nouveau classement", bar: R && R.d === d ? R.bar : null, href: "#/projection" }); }
   // Un rendez-vous de la frise (friseItems) en ligne
   function c0Lab(z) { return /^Suivie/.test(z.sub || "") ? "Équipe" : "Ton équipe"; } // 4.176.0 : une équipe du club suivie reste « Équipe »
+  // Les dispos d'une rencontre que tu gères [dispos, joueurs], dès que quelqu'un a répondu
+  function evDispos(c, r) { if (!kpMng(c)) return null; var a = kpAv(c, r.id), P = kpPl(c); return P.some(function (p) { return a[p.id] != null; }) ? [P.filter(function (p) { return a[p.id] === 1; }).length, P.length] : null; }
   function evFromFrise(z, big) {
     var parts = String(z.sub || "").split(" · "), ty = z.team ? evTeamTy(z.rl) : z.t ? ((/^Poule/.test(z.sub || "") || (z.t.fmt === "poule" && z.todo)) ? "po" : "to") : "li";
     var eye = z.team ? (z.lab || (z.gere ? "Équipe que tu gères" : c0Lab(z))) : z.todo ? (ty === "po" ? "Poule · " : "") + (z.sub || "") : ty === "to" ? "Tournoi · " + parts.shift() : ty === "po" ? (parts.shift(), "Poule") : cap1(parts.shift() || "Match");
-    if (z.team) parts.shift();
+    // 4.203.0 (Yann, 22/12) : le titre dit ton équipe, le détail garde l'adversaire (« reçoit X · Division 3 »), comme l'agenda
     var sub = z.todo ? (/à programmer$/.test(z.title || "") ? "Propose-leur une date" : /arrive$/.test(z.title || "") ? "Colle le mail du comité dès qu'il arrive" : "Note ton adversaire et l'heure") : parts.join(" · ");
     if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
     if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
@@ -2262,7 +2264,7 @@
       var R = evRelItem(), W = L.filter(function (z) { return z.todo; }), D = L.filter(function (z) { return !z.bd && !z.todo; }).slice(0, 3);
       var wtA = W.length ? '<div class="evl-wt">En attente</div>' + W.map(wtRowHtml).join("") : ""; // sans nombre à droite (Yann, 6/12)
       return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' +
-        (function () { evMo = 1; try { return D.map(function (z, i) { return z.rel ? evRel(z.d, R && (!i || prefsOf("home").hidden.indexOf("tiles") < 0) ? Object.assign({}, R, { bar: null }) : R, !i) : evFromFrise(z, !i); }).join(""); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + CB + paLineHtml() + wtA + /* 4.203.0 : le prochain rendez-vous d'abord, le tournoi cible (plus loin) ensuite */ "</div></div>"; // 4.106.4 : tes adversaires suivent les dates, ce qui attend vient en dernier
+        (function () { evMo = 1; try { return D.map(function (z, i) { return z.rel ? evRel(z.d, R && (!i || prefsOf("home").hidden.indexOf("tiles") < 0) ? Object.assign({}, R, { bar: null }) : R, !i) : evFromFrise(z, !i); }).join(""); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + CB + paLineHtml() + wtA + /* 4.204.0 : le prochain rendez-vous d'abord, le tournoi cible (plus loin) ensuite */ "</div></div>"; // 4.106.4 : tes adversaires suivent les dates, ce qui attend vient en dernier
     }
     return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><span class="ob-frt"><button class="ob-calb' + (calChanged().length ? " dot" : "") + '" data-a="calOpen" aria-label="Ajouter tes dates à l\'agenda du téléphone">' + P_CAL_ADD + '<span>Agenda</span></button></span></div><div class="fr-s">' + L.map(FR_TICKETS ? tick : col).join("") + "</div>" + paLineHtml() + "</div>"; // 4.5.0 : « Tes prochains adversaires » sous la frise // 4.4.6 : « Mes épreuves » est dans la carte profil
   }
@@ -4048,13 +4050,13 @@
     var CAL_IC = svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2);
     var prow = function (z) {
       var wt = oppWait(z.x.tid), p = wt ? null : trP(z.x.rankNow || z.x.rank, z.x.tid, z.x.name), g = trGain(z.x.rankNow || z.x.rank), past = z.x.day && dGap(z.x.day) <= 0;
-      var sub = [p != null ? '<span class="obq-i">' + oddsBall(p / 100, 26) + "</span>" : wt ? WAIT_P : "", g > 0 ? "+" + g + " pts" : "", hostLab(z.x)].filter(Boolean).join(" · ");
+      var sub = [wt ? WAIT_P : "", g > 0 ? "+" + g + " pts" : "", hostLab(z.x)].filter(Boolean).join(" · ");
       var when = z.x.day ? '<button class="pl-when' + (past ? " past" : "") + '" data-a="plSched" data-i="' + z.i + '">' + CAL_IC + esc(trWhen(z.x)) + "</button>" : "";
-      return '<div class="pl-u2"><button class="pl-ub" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(z.x.name)) + (z.x.rank ? ' <span class="muted">·</span> ' + rkTag(z.x.rank) : "") + "</b><small>" + sub + "</small></button>" +
+      return '<div class="pl-u3"><div class="pl-u2"><button class="pl-ub" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(z.x.name)) + (z.x.rank ? ' <span class="muted">·</span> ' + rkTag(z.x.rank) : "") + "</b><small>" + sub + "</small></button>" +
         '<span class="pl-tel">' + (z.x.day ? "" : '<button class="pl-ic pl-cal" data-a="plSched" data-i="' + z.i + '" aria-label="Programmer le match">' + CAL_IC + "</button>") +
         (z.x.tel ? '<button class="pl-ic" data-a="trSms" data-v="' + z.i + '" aria-label="Lui envoyer un SMS">' + SMS_IC + '</button><button class="pl-ic" data-a="trCall" data-v="' + z.i + '" aria-label="L\'appeler">' + CALL_IC + "</button>" : "") + "</span>" +
         (when || !past ? '<span class="pl-wl">' + when + (past ? "" : '<button class="pl-when pl-scb" data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button>") + "</span>" : "") + // 4.105.0 (Yann) : le score se saisit d'ici, set par set, sans tout ressaisir
-        (past ? '<span class="tq-res pl-rs"><button class="chip" data-a="trSc" data-k="pool" data-v="V" data-i="' + z.i + '">J\'ai gagné</button><button class="chip" data-a="trSc" data-k="pool" data-v="D" data-i="' + z.i + '">J\'ai perdu</button></span>' : "") + "</div>";
+        (past ? '<span class="tq-res pl-rs"><button class="chip" data-a="trSc" data-k="pool" data-v="V" data-i="' + z.i + '">J\'ai gagné</button><button class="chip" data-a="trSc" data-k="pool" data-v="D" data-i="' + z.i + '">J\'ai perdu</button></span>' : "") + "</div>" + (p != null ? '<span class="bvl-ball" role="img" aria-label="' + p + ' % de chances">' + oddsBall(p / 100, 50) + "</span>" : "") + "</div>";
     };
     if (!fz) {
       var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
@@ -4129,7 +4131,7 @@
       var mx = r.res ? trMx(r) : null, sc = mx && !mx.wo ? msbHtml(mx) : "", rkS = r.opp && !r.res ? rkShow(r.opp, r.day) : rk;
       var nm = r.opp && r.opp.name ? esc(trNm(r.opp.name)) : r.opp || A2 ? "Adversaire à venir" : esc(trWho(r));
       var meta = [rkS ? '<span class="rk-tag">' + esc(rkS) + "</span>" : "", r.res ? esc(fdate(mx && mx.date || r.day || "")) : "", r.res === "V" && r.pts ? '<b class="pts-in">+' + r.pts + " pts</b>" : r.res === "V" && r.pts === 0 ? "hors quota" : "",
-        !r.res && p != null ? '<span class="tq-ch">' + oddsBall(p / 100, 28) + " de chances</span>" : "", r.res === "D" && p != null ? "tu avais " + p + " %" : ""].filter(Boolean).join(" · ");
+        r.res === "D" && p != null ? "tu avais " + p + " %" : ""].filter(Boolean).join(" · ");
       s += '<div class="tg-r tq-tr ' + (r.res || "") + (nx ? " nx" : fut ? " fut" : "") + (i === rs.length - 1 ? " last" : "") + '"><span class="tg-n"><span class="vd ' + (r.res || "") + '">' + (r.res || i + 1) + "</span></span>" +
         '<span class="grow"><span class="tg-k">' + esc(trLab(i) + (r.res ? "" : " · " + trWhen(r))) + "</span>" +
         '<span class="t t2">' + (r.opp && r.opp.tid ? '<a href="#/joueur/' + esc(r.opp.tid) + '">' + nm + '<span class="tq-gt" aria-hidden="true">›</span></a>' : nm) + "</span>" +
@@ -4141,7 +4143,7 @@
         (g != null ? '<span class="tq-gn' + (g > 0 ? "" : " z") + '">' + (g > 0 ? "+" + g + " pts si tu gagnes" : "Une victoire ne changerait pas ton bilan") + "</span>" : "") +
         "</span>" +
         (r.res ? '<span class="tq-sc">' + sc + (!done ? '<button class="tq-pen" data-a="trSc" data-i="' + i + '" aria-label="Corriger le résultat">' + PEN_IC + "</button>" : "") + "</span>"
-          : !done ? '<span class="tq-rc">' + (nx && past ? '<button class="tq-rb" data-a="trSc" data-i="' + i + '">' + PEN_IC + "Résultat</button>" : '<button class="tq-pen" data-a="trRound" data-i="' + i + '" aria-label="Changer l\'adversaire, le jour ou l\'heure">' + PEN_IC + "</button>") + "</span>" : "") +
+          : (p != null ? '<span class="bvl-ball tq-bb" role="img" aria-label="' + p + ' % de chances">' + oddsBall(p / 100, 50) + "</span>" /* 4.203.0 (Yann, 22/12) : « ok pour la jauge en plus grand » */ : "") + (!done ? '<span class="tq-rc">' + (nx && past ? '<button class="tq-rb" data-a="trSc" data-i="' + i + '">' + PEN_IC + "Résultat</button>" : '<button class="tq-pen" data-a="trRound" data-i="' + i + '" aria-label="Changer l\'adversaire, le jour ou l\'heure">' + PEN_IC + "</button>") + "</span>" : "")) +
         "</div>";
     });
     return s;
@@ -4221,11 +4223,11 @@
     };
     go(null);
   }
-  function teamRow(c, plays) {
-    var me = tmOf(c, c.me.mine) || {}, nx = !c.cloture && tmNext(c), n = (c.teams || []).length;
-    var vs = nx ? (nx.a === me.id ? nx.bn : nx.an) : "", sub = [tmNm(me.nom), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (nx ? " · " + (tmLive(nx) ? "en ce moment" : dayLab(nx.d)) + " contre " + tmNm(vs) : c.cloture ? " · terminé (" + tmSeason(c) + ")" : "");
-    return '<a class="row tl-r' + (c.cloture ? " tm-off" : "") + '" href="#/equipe/' + esc(c.id) + '"><span class="tk tk-e">' + TEAM_IC + '</span><span class="grow"><span class="t">' + esc(champNm(c)) + '</span><span class="s">' + (plays ? '<span class="tm-plays">Tu joues</span>' : "") + esc(sub) + "</span></span>" +
-      (me.cl ? '<span class="tl-vd tm-rk ' + tmRkC(me.cl, n) + '"><b>' + (me.cl === 1 ? TM_CUP : "") + me.cl + "<sup>" + (me.cl === 1 ? "er" : "e") + "</sup></b><small>sur " + n + "</small></span>" : "") + I.next + "</a>";
+  function teamRow(c) { // 4.203.0 (Yann, 22/12) : le nom de l'équipe en titre, comme l'accueil, puis le championnat et la prochaine rencontre
+    var me = tmOf(c, c.me.mine) || {}, nx = !c.cloture && tmNext(c), T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), on = T2.some(function (t) { return t.j || t.v || t.d || t.n; }), o = nx && kpOpp(c, nx);
+    return '<a class="row tl-r' + (c.cloture ? " tm-off" : "") + '" href="#/equipe/' + esc(c.id) + '"><span class="tk tk-e">' + TEAM_IC + '</span><span class="grow"><span class="t">' + esc(tmTitle(c)) + '</span><span class="s">' + esc([champShort(c), tmDiv(c.div), c.cloture ? "terminé (" + tmSeason(c) + ")" : ""].filter(Boolean).join(" · ")) + "</span>" +
+      (nx ? '<span class="s eqd-nx">' + esc((tmLive(nx) ? "aujourd'hui" : dayLab(nx.d)) + " · " + (o.home ? "reçoit " : "chez ") + o.nm) + "</span>" : "") + "</span>" +
+      (me.cl && on ? '<span class="eqd-rk">' + eqBars(T2, me.id, 50, 22) + "<small><b>" + tmOrd(me.cl) + "</b> sur " + T2.length + "</small></span>" : "") + I.next + "</a>";
   }
   // 3.51.0 (Yann) : la place en couleur sémantique : 2 premiers vert, 2 derniers rouge, milieu bleu ; trophée quand on est 1er
   // 4.176.0 (Yann, 16/12 : « à peine plus joli ») : maison et voiture en deux tons (forme pleine à 25 %, trait par-dessus), badges « À venir »
@@ -4371,9 +4373,9 @@
     // 4.176.0 : quand tu gères des équipes où tu ne joues pas, la tienne d'abord (« Ton équipe », pastille « Tu joues »), puis celles que tu gères
     // 4.177.0 : puis celles que tu suis
     var onP = on.filter(kpPlays), onS = on.filter(kpFol), onG = on.filter(function (c) { return !kpPlays(c) && !kpFol(c); });
-    var grp = function (t, L, pl) { return L.length ? '<h2 class="tm-gh">' + t + '</h2><div class="blk">' + L.map(function (c) { return teamRow(c, pl); }).join("") + "</div>" : ""; };
+    var grp = function (t, L) { return L.length ? '<h2 class="tm-gh">' + t + '</h2><div class="blk">' + L.map(function (c) { return teamRow(c); }).join("") + "</div>" : ""; };
     if (on.length && !onS.length && (!onG.length || !onP.length && !on.some(function (c) { var K = kpOf(c); return K && K.role === "gere"; }))) s += grp("Tes équipes", on);
-    else if (on.length) s += grp(onP.length > 1 ? "Tes équipes" : "Ton équipe", onP, onG.length > 0) + grp("Les équipes que tu gères", onG) + grp("Les équipes que tu suis", onS);
+    else if (on.length) s += grp(onP.length > 1 ? "Tes équipes" : "Ton équipe", onP) + grp("Les équipes que tu gères", onG) + grp("Les équipes que tu suis", onS);
     s += kpSoonHtml(); // 4.13 : les championnats à venir du club (4.158 : même sans équipe en cours)
     if (ent.length) s += '<h2 class="tm-gh">Tennis entreprise</h2><div class="blk">' + ent.map(function (c) { return teamRow(c); }).join("") + "</div>";
     if (off.length) s += '<h2 class="tm-gh">Tes championnats terminés</h2><div class="blk">' + off.map(function (c) { return teamRow(c); }).join("") + "</div>";
@@ -4687,9 +4689,9 @@
     render();
   });
   // 3.50.4 (Yann) : ton impact dans un championnat : l'équipe avec toi / sans toi, tes matchs, ta part des matchs gagnés
-  function teamImpactHtml(c) {
+  function teamImpactHtml(c, num) { // num : seulement les chiffres de la ligne « Ton impact » { v, t, k }
     var me = c.me.mine, R = (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && tmDone(r); });
-    if (!R.length) return "";
+    if (!R.length) return num ? null : "";
     var mS = S.matches.filter(function (m) { return !m.dbl && (m.result === "V" || m.result === "D"); }), mD = (S.doubles || []).filter(function (m) { return m.result === "V" || m.result === "D"; });
     var W = { v: 0, n: 0, d: 0, k: 0 }, Wo = { v: 0, n: 0, d: 0, k: 0 }, myV = 0, myN = 0, sV = 0, sN = 0, dV = 0, dblN = 0, teamWon = 0;
     R.forEach(function (r) {
@@ -4699,6 +4701,7 @@
       s1.forEach(function (m) { sN++; if (m.result === "V") sV++; }); d1.forEach(function (m) { dblN++; if (m.result === "V") dV++; });
     });
     myV = sV + dV; myN = sN + dblN;
+    if (num) return W.k ? { v: myV, t: teamWon, k: W.k } : null;
     if (!W.k) return ""; // 4.135 (audit personas G6) : rien à dire tant que tu n'as pas joué : « À venir » remonte sous le classement
     var pc = function (B) { return B.k ? Math.round((B.v + B.n * 0.5) / B.k * 100) : 0; };
     var bar = function (lab, B, on) { return '<div class="tim-cl"><span class="tim-l' + (on ? " on" : "") + '">' + lab + '</span><span class="tim-tr">' + (B.k ? '<i class="v" style="width:' + B.v / B.k * 100 + '%"></i><i class="n" style="width:' + B.n / B.k * 100 + '%"></i><i class="d" style="width:' + B.d / B.k * 100 + '%"></i>' : "") + '</span><b class="' + (on && B.k ? "on" : "") + '">' + (B.k ? pc(B) + " %" : "–") + "</b></div>"; };
@@ -4870,6 +4873,31 @@
     var o = ((tmInfoOf(c) || {}).T || {})[t.id] || {};
     return { title: tmNm(t.nom), sub: [champNm(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · "), body: '<div class="blk tz-blk tz-c">' + tmLieuLine(o.lieu, "Lieu des rencontres") + tmCorLine(o) + "</div>" };
   }
+  // Le nom d'une équipe, partout pareil : « TC Exemple 1 · messieurs » (kpRencTx dit aussi l'adversaire)
+  function tmTitle(c) { var sx = kpSx(c); return tmNm(kpTeamNm(c) || c.nom) + (sx ? " · " + (sx === "F" ? "dames" : "messieurs") : ""); }
+  // Le championnat sans ce que le titre dit déjà : « Hiver seniors messieurs 2027 » devient « Hiver 2027 »
+  function champShort(c) { var n = champNm(c), t = n.replace(/(^|\s)(seniors?|messieurs|dames|hommes|femmes|masculins?|f[ée]minins?|f[ée]minines?)(?=\s|$)/gi, "$1").replace(/\s+/g, " ").trim(); return cap1(t || n); }
+  function eqDay(d) { var x = E.parseDate(String(d).slice(0, 10)); return dN(x) + " " + MOIS[x.getMonth()]; }
+  function eqRes(c, r) { var me = c.me.mine, a = r.a === me ? r.s1 : r.s2, b = r.a === me ? r.s2 : r.s1; return r.f ? (r.f === me ? "D" : "V") : a > b ? "V" : a < b ? "D" : "N"; }
+  // Les petits visuels de la fiche d'équipe : points de la poule, calendrier, éventail des classements, dispos des 3 prochaines rencontres
+  function eqBars(T2, me, w, h) { var n = T2.length || 1, st = w / n, bw = Math.min(12, st * .62), mx = Math.max.apply(null, T2.map(function (t) { return t.pts || 0; }).concat([1])); return '<svg class="bvl-g" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' + T2.map(function (t, i) { var y = Math.max(3, (t.pts || 0) / mx * h); return '<rect x="' + (st * (i + 1) - bw).toFixed(1) + '" y="' + (h - y).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + y.toFixed(1) + '" rx="' + Math.min(3.5, bw / 3).toFixed(1) + '" fill="' + (t.id === me ? BV_OK : BV_MUT) + '"/>'; }).join("") + "</svg>"; }
+  function eqCal(c, L) {
+    var i0 = L.findIndex(function (r) { return !tmDone(r); }), k = Math.max(0, Math.min(L.length - 5, (i0 < 0 ? L.length : i0) - 2)), Q = L.slice(k, k + 5), x0 = 112 - Q.length * 23 + 6;
+    return '<svg class="bvl-g" width="112" height="46" viewBox="0 0 112 46">' + Q.map(function (r, i) { var x = x0 + i * 23, z = tmDone(r) ? eqRes(c, r) : "", ic = z === "V" ? "M4.5 12l3 3 5-6" : z === "D" ? "M5 8.5l7 7M12 8.5l-7 7" : z ? "M4.5 12h8" : "";
+      return '<g transform="translate(' + x + ' 4)"><rect width="17" height="24" rx="6" fill="' + (z === "V" ? BV_OK : z === "D" ? BV_KO : BV_MUT) + '"/>' + (ic ? '<path d="' + ic + '" stroke="var(--card)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : "") + '<text x="8.5" y="40" text-anchor="middle" font-size="11">' + E.parseDate(String(r.d).slice(0, 10)).getDate() + "</text></g>"; }).join("") + "</svg>";
+  }
+  function eqEff(n, rk) { var k = Math.min(6, n), st = 96 / (k - 1); return '<svg class="bvl-g" width="112" height="40" viewBox="0 0 112 40"><path d="M8 13H104" stroke="' + BV_MUT + '" stroke-width="5" stroke-linecap="round"/>' + Array.from({ length: k }, function (_, i) { return '<circle cx="' + (8 + i * st).toFixed(1) + '" cy="13" r="6.5" fill="' + BV_OK + '"/>'; }).join("") + (rk.length > 1 ? '<text x="1" y="38" font-size="11">' + esc(rk[0]) + '</text><text x="111" y="38" text-anchor="end" font-size="11">' + esc(rk[rk.length - 1]) + "</text>" : "") + "</svg>"; }
+  function eqDis(c, U, P) {
+    var x0 = 112 - U.length * 38 + 6;
+    return '<svg class="bvl-g" width="112" height="54" viewBox="0 0 112 54">' + U.map(function (r, j) { var a = kpAv(c, r.id), x = x0 + j * 38; return P.slice(0, 9).map(function (p, i) { var v = a[p.id]; return '<circle cx="' + (x + 5 + (i % 3) * 11) + '" cy="' + (6 + Math.floor(i / 3) * 12) + '" r="4" fill="' + (v === 1 ? BV_OK : v === 0 ? BV_KO : BV_MUT) + '"/>'; }).join("") + '<text x="' + (x + 16) + '" y="' + (18 + Math.ceil(Math.min(9, P.length) / 3) * 12) + '" text-anchor="middle" font-size="11">' + E.parseDate(String(r.d).slice(0, 10)).getDate() + "</text>"; }).join("") + "</svg>";
+  }
+  // Une rencontre dans le calendrier de l'équipe : le jour, l'adversaire, la journée, tes matchs, le score
+  function eqRow(c, r, jj) {
+    var me = c.me.mine, o = kpOpp(c, r), j = kpJ(c, r), dn = tmDone(r), z = dn ? eqRes(c, r) : "", t = dn ? tmMine(c, r) : { s: [], d: [] }, l = function (ms) { return ms.map(function (m) { return m.result === "V" ? "v" : m.result === "D" ? "d" : "n"; }); }, x = E.parseDate(String(r.d).slice(0, 10));
+    var late = !dn && dGap(String(r.d).slice(0, 10)) < 0, sc = dn ? (r.f ? "forfait" : r.a === me ? r.s1 + "–" + r.s2 : r.s2 + "–" + r.s1) : "", tag = r.f ? "div" : "a";
+    return "<" + tag + ' class="ob-ev eqd-r' + (jj ? " eqd-j" : "") + '"' + (r.f ? "" : ' href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"') + '><span class="ob-d">' + JOURS[x.getDay()].slice(0, 3) + ".<b>" + x.getDate() + "</b><small>" + MOIS[x.getMonth()] + '</small></span><span class="grow"><b>' + esc(o.nm) + "</b><small>" + esc([j ? "Journée " + j : "", o.home ? "à domicile" : "déplacement", late ? "en attente du score" : r.rep && !dn ? "reportée" : ""].filter(Boolean).join(" · ")) + "</small>" +
+      (t.s.length + t.d.length ? '<span class="eqd-me"><small>Toi</small>' + (t.s.length ? kpRes(l(t.s), "s") : "") + (t.d.length ? kpRes(l(t.d), "d") : "") + "</span>" : "") + "</span>" + (sc ? '<b class="eqd-sc ' + z + '">' + sc + "</b>" : "") + (r.f ? "" : OB_NX) + "</" + tag + ">";
+  }
   V.equipe = function (id) {
     var c = tmFind(id);
     teamsRefresh();
@@ -4877,7 +4905,8 @@
     if (!c || !c.teams) return s + '<div class="card"><b>Équipe introuvable</b><span class="small">Montée relit tes championnats sur Ten\'Up : reviens dans un instant.</span></div></div>';
     var me = c.me.mine, mt = tmOf(c, me) || {}, td = E.iso(today()), cal = c.cal || [], jDone = cal.filter(function (x) { return x.d <= td; }).length;
     var live = (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && tmLive(r) && (r.c1 || r.c2); })[0];
-    s += '<h1 class="tm-h">' + esc(tmNm(mt.nom || c.nom)) + "</h1>" + (c.cloture || !kpOf(c) && kpPlays(c) ? "" : '<span class="tm-plays tm-role">' + (kpPlays(c) ? "Tu y joues" : kpFol(c) ? "Équipe suivie" : "Tu la gères") + "</span>") + '<p class="tm-sub">' + esc([champNm(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (cal.length ? " · journée " + Math.max(1, Math.min(jDone, cal.length)) + " sur " + cal.length : "")) + "</p>";
+    var rolOk = !c.cloture && !!(c.me && c.me.mine) && !(c.cl && !kpOf(c)), rol = kpRole(c) === "joue" ? "Tu y joues et tu la gères" : kpPlays(c) ? "Tu y joues" : kpFol(c) ? "Équipe suivie" : "Tu la gères";
+    s += '<h1 class="tm-h">' + esc(tmTitle(c)) + "</h1>" + (rolOk ? '<button class="tm-plays tm-role" data-a="sheet" data-k="kpRoleS" data-v="' + esc(c.id) + '">' + rol + ' <span aria-hidden="true">›</span></button>' : "") + '<p class="tm-sub">' + esc([champShort(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (cal.length ? " · journée " + Math.max(1, Math.min(jDone, cal.length)) + " sur " + cal.length : "")) + "</p>";
     if (c.cl && !kpOf(c)) { var fo = clubFol(c.id); s += '<div class="ce-tags"><span class="ce-pill">Équipe du club · tu n\'y joues pas</span><button class="ce-fl' + (fo ? " on" : "") + '" data-a="ceFol" data-id="' + esc(c.id) + '" aria-pressed="' + fo + '">' + (fo ? "★ Suivie" : "☆ Suivre") + "</button></div>"; }
     // 4.175.0 (Yann, maquette choisie le 16/12) : deux onglets comme la page d'un tournoi, « Mon équipe » et « Infos pratiques »
     // (lieu de la prochaine rencontre, correspondants des équipes de la poule, lus sur la fiche Ten'Up de chaque équipe)
@@ -4886,16 +4915,6 @@
       s += '<div class="seg pl-tabs tq-tabs" role="tablist"><button data-a="tmTab" data-id="' + esc(c.id) + '" data-v="jeu" class="' + (tq === "jeu" ? "on" : "") + '" aria-pressed="' + (tq === "jeu") + '">' + (kpPlays(c) ? "Mon équipe" : "L'équipe") + '</button><button data-a="tmTab" data-id="' + esc(c.id) + '" data-v="prat" class="' + (tq === "prat" ? "on" : "") + '" aria-pressed="' + (tq === "prat") + '">Infos pratiques</button></div>';
       if (tq === "prat") return s + tmPratHtml(c) + "</div>";
     }
-    // Le classement (ton équipe en évidence)
-    var T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); });
-    s += '<div class="card tm-cl"><div class="tm-ch"><span class="eyebrow">Classement</span>' + (live ? '<span class="tm-live">En direct</span>' : "") + "</div>" +
-      '<table><tr><th></th><th>Équipe</th><th>V-N-D</th><th>Pts</th></tr>' + T2.map(function (t) {
-        return '<tr class="' + (t.id === me ? "me" : "") + '"><td>' + (t.cl || "") + "</td><td>" + esc(tmNm(t.nom)) + (t.id === me && t.cl === 1 ? TM_CUP : "") + '</td><td class="vnd">' + (t.v || 0) + "-" + (t.n || 0) + "-" + (t.d || 0) + '</td><td class="pt"><b>' + (t.pts != null ? t.pts : "") + "</b></td></tr>";
-      }).join("") + "</table>" +
-      '<span class="small">' + tmPtsTxt(c.pts) + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>";
-    // 3.50.4 (Yann) : ton impact sur l'équipe : avec toi / sans toi, tes matchs, ta part des matchs gagnés
-    if (!c.cl) s += teamImpactHtml(c);
-    else s += lcHill(c) + '<button class="go-pill lc-shp" data-a="lcShare" data-k="team" data-v="' + esc(c.id) + '">' + I.share + "Partager le bilan de l'équipe</button>"; // 3.81 : équipe du club : sa place journée après journée, partage
     // Les rencontres par JOURNÉE (date prévue par la FFT), avec la date réelle quand elle a été décalée ; lecture en deux lignes
     // 4.13 : la compo de la prochaine rencontre ; 4.177.0 (Yann, 16/12) : dès qu'une compo est valide (aucune règle FFT en rouge), celle de la rencontre d'après s'ouvre aussi
     var kxL = []; if (kpMng(c) && !c.cloture) kpUp(c).some(function (r) { kxL.push(r); return !kpCompoOk(c, r); });
@@ -4903,18 +4922,9 @@
     var tm = function (r, fold) { // fold (4.176.0, dépliant) : sans « à domicile », toujours touchable vers la rencontre
       var sc1 = tmScore(r) ? (tmLive(r) && (r.c1 || r.c2) ? r.c1 : r.s1) : null, sc2 = sc1 != null ? (tmLive(r) && (r.c1 || r.c2) ? r.c2 : r.s2) : null, lv = tmLive(r) && (r.c1 || r.c2), mine = r.a === me || r.b === me;
       var ln = function (id, nm, x, y) { var win = x != null && y != null && x > y; return '<span class="ln' + (id === me ? " me" : "") + (win ? " w" : "") + '"><span class="nm">' + esc(tmNm(nm)) + (r.dom === id && !mine && !fold ? '<small class="tm-dom-t"> · à domicile</small>' : "") + (r.f && r.f === id ? ' <span class="tm-ff">forfait</span>' : "") + '</span><b class="sc">' + (x != null ? x : "") + "</b></span>"; };
-      var moved = r.dt && r.d && r.dt !== r.d, lk = (tmDone(r) && !r.f) || lv || !!fold, tg = lk ? "a" : "div";
+      var moved = r.dt && r.d && r.dt !== r.d, lk = (tmDone(r) ? !r.f : mine) || lv || !!fold /* 4.203.0 : tes rencontres à venir s'ouvrent aussi (avant-match) */, tg = lk ? "a" : "div";
       return "<" + tg + ' class="tm-m' + (mine ? " mine" : "") + (lv ? " lv" : "") + '"' + (lk ? ' href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"' : "") + ">" + ln(r.a, r.an, sc1, sc2) + ln(r.b, r.bn, sc2, sc1) +
         (!r.f && (moved || r.rep || lv || tmSaisie(r)) ? '<small class="mv">' + [lv ? "en cours" : moved ? "jouée " + dayLab(r.d) : r.rep ? "reportée" : "", tmSaisie(r) ? "feuille pas encore validée" : ""].filter(Boolean).join(" · ") + "</small>" : "") + "</" + tg + ">";
-    };
-    var groups = function (L, desc) {
-      var by = {}; L.forEach(function (r) { var j = jOf(r), k = j != null ? "j" + (100 + j) : "d" + r.d; (by[k] = by[k] || { j: j, d: r.dt || r.d, L: [] }).L.push(r); });
-      return Object.keys(by).sort(function (a, b) { var x = by[a].d, y = by[b].d; return desc ? (x < y ? 1 : -1) : (x < y ? -1 : 1); }).map(function (k) { var g = by[k];
-        // 4.176.0 (Yann, 16/12 : « on voit pas bien quand on se déplace de quand on reçoit ») : ta rencontre a son badge dans le titre de la journée, maison verte ou voiture bleue
-        var mr = g.L.filter(function (r) { return r.a === me || r.b === me; })[0], hm = mr && (mr.dom || mr.a) === me, on = mr && tmNm(mr.a === me ? mr.bn : mr.an);
-        var bdg = mr ? '<span class="tm-where ' + (hm ? "h" : "a") + '" role="img" aria-label="' + esc(hm ? "À domicile, contre " + on : "Déplacement chez " + on) + '">' + (hm ? TM_HOME : TM_CAR) + "</span>" : "";
-        var jjv = mr ? kpJjHtml(c, mr) : "";
-        return '<div class="card tm-j' + (jjv && kpIPlay(c, mr) === 0 ? " jn" : "") + '"><div class="tm-jh"><span class="eyebrow">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + bdg + "</div>" + g.L.sort(function (a, b) { return (b.a === me || b.b === me ? 1 : 0) - (a.a === me || a.b === me ? 1 : 0); }).map(tm).join("") + g.L.filter(function (r) { return kxL.indexOf(r) >= 0; }).map(function (r) { return kpCompoCard(c, r, kxL.indexOf(r) > 0); }).join("") + jjv + "</div>"; }).join("");
     };
     // 4.176.0 (Yann, 16/12 : « c'est vraiment pas joli », puis « je veux juste le score et pouvoir aller voir le détail ») : les autres
     // rencontres de la poule dans UNE carte : titre + « N rencontres · journées X à Y » + rond flèche ; dépliée, un petit titre par journée
@@ -4928,22 +4938,51 @@
         return '<div class="tm-oj"><span class="tm-ojh">' + esc([g.j != null ? "Journée " + g.j : "", g.d === td ? "aujourd'hui" : dayLab(g.d)].filter(Boolean).join(" · ")) + "</span>" + g.L.map(function (r) { return tm(r, true); }).join("") + "</div>"; }).join("") + "</div>" : "";
       return '<div class="card tm-oth' + (op ? " on" : "") + '"><button class="tm-oh" data-a="tmOth" data-v="' + k + '" aria-expanded="' + op + '"><span class="grow"><b>' + title + "</b><small>" + sub + '</small></span><span class="tm-och">' + CHEV_DN + "</span></button>" + body + "</div>";
     };
-    var R = c.renc || [], up = R.filter(function (r) { return !tmDone(r) && r.d >= td; }), done = R.filter(function (r) { return tmDone(r) || r.d < td; });
-    // 4.176.0 (Yann, 16/12 : « on n'a pas besoin de voir les autres équipes qui s'affrontent… pas au premier niveau ») : seules tes rencontres,
-    // les autres rencontres à venir de la poule repliées dessous (même dépliant que pour celles déjà jouées)
-    var upM = up.filter(function (r) { return r.a === me || r.b === me; }), upO = up.filter(function (r) { return r.a !== me && r.b !== me; });
-    if (!upM.length) { upM = up; upO = []; } // aucune rencontre à toi (exempt, ou équipe sans « toi ») : la poule entière, comme avant
-    if (up.length) s += '<h2 class="tm-gh">À venir</h2>' + (kpRole(c) === "j" && !c.cloture && upM.some(function (r) { return r.a === me || r.b === me; }) ? '<p class="jj-n">Dis à Montée les rencontres que tu joues : elles comptent dans tes week-ends. Sans réponse, Montée compte que tu joues.</p>' : "") + groups(upM, false) +
-      // 4.89.0 (maquette M3 validée le 4/12) : les rencontres vont dans le calendrier du téléphone par la feuille commune « Ajouter à ton calendrier »
-      (!c.cl && up.some(function (r) { return r.a === me || r.b === me; }) ? '<button class="go-pill lc-shp tm-cal" data-a="calOpen">' + P_CAL + "Ajouter mes rencontres au calendrier</button>" : "") +
-      foldHtml(upO, "u", "Les autres rencontres à venir", false);
-    if (kpMng(c)) s += kpEffHtml(c); // 4.13 : l'effectif (simples, doubles, résultats, flèche)
-    // 3.55 (Yann : « une timeline, plus visuel ») : les rencontres de TON équipe en frise, journée par journée (résultat, adversaire, domicile,
-    // tes matchs, la place de l'équipe après la journée) ; les rencontres des autres équipes de la poule repliées en dessous
-    var mineD = done.filter(function (r) { return r.a === me || r.b === me; }), othD = done.filter(function (r) { return r.a !== me && r.b !== me; });
-    if (mineD.length) s += teamFriseHtml(c, mineD);
-    s += foldHtml(othD, "d", "Les autres rencontres de la poule", true);
-    if (!c.cloture && c.me && c.me.mine && c.teams) s += kpRoleHtml(c); // 4.177.0 : ton rôle, en bas de la fiche (seul endroit pour le changer)
+    // 4.203.0 (Yann, 22/12, maquette « parfait ») : la prochaine rencontre d'abord, puis une ligne par sujet (bvRow) ; chaque ligne ouvre son
+    // détail dans une feuille à puces. Classement, calendrier (avec les autres rencontres de la poule), ton impact, effectif, dispos.
+    var R = c.renc || [], my = kpRenc(c, me), up = my.filter(function (r) { return !tmDone(r) && r.d >= td; }), jou = my.filter(tmDone), nx = live || up[0] || null;
+    var pre = "eq" + c.id + "-", G = [], P = kpMng(c) ? kpPl(c) : [], n = (c.teams || []).length, pt1 = function (x) { return x.pts || 0; }, lab = [champShort(c), tmDiv(c.div)].filter(Boolean).join(" · ");
+    var ROW = function (id, o) { o.at = bvAt(pre, id); return bvRow(o); }, sec = function (t, rows) { return rows ? '<h2 class="tm-gh">' + t + "</h2>" + bvCard("", rows) : ""; };
+    if (nx) s += '<h2 class="tm-gh">' + (live ? "En ce moment" : "Prochaine rencontre") + '</h2><div class="card ar-hero"><a class="eqd-go" href="#/rencontre/' + esc(c.id) + "/" + esc(nx.id) + '">' + arHero(c, nx) + "</a>" + kxL.map(function (r, i) { return kpCompoCard(c, r, i > 0); }).join("") + kpJjHtml(c, nx) + "</div>";
+    // La poule : le classement
+    var T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), eg = mt.cl ? T2.filter(function (t) { return t.id !== me && pt1(t) === pt1(mt); }).length : 0, began = T2.some(function (t) { return t.j || t.v || t.d || t.n; });
+    var rows = ROW("cl", { lab: "Classement", big: mt.cl && began ? bvNum(tmOrd(mt.cl), "sur " + n) : bvBig("Pas commencé"),
+      sub: mt.cl && began ? plural(pt1(mt), "pt") + (eg ? ", à égalité avec " + plural(eg, "équipe") : "") : plural(n, "équipe") + " dans la poule", vis: mt.cl && began ? eqBars(T2, me, 112, 44) : "" });
+    G.push({ id: "cl", title: "Le classement", chip: "Classement", sub: esc(lab), raw: '<div class="eqd"><div class="card tm-cl"><table><tr><th></th><th>Équipe</th><th>V-N-D</th><th>Pts</th></tr>' + T2.map(function (t) {
+        return '<tr class="' + (t.id === me ? "me" : "") + '"><td>' + (t.cl || "") + "</td><td>" + esc(tmNm(t.nom)) + (t.id === me && t.cl === 1 ? TM_CUP : "") + '</td><td class="vnd">' + (t.v || 0) + "-" + (t.n || 0) + "-" + (t.d || 0) + '</td><td class="pt"><b>' + (t.pts != null ? t.pts : "") + "</b></td></tr>";
+      }).join("") + '</table><span class="small">' + tmPtsTxt(c.pts) + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>" + lcHill(c) +
+      (c.cl ? '<button class="btn soft eqd-b" data-a="lcShare" data-k="team" data-v="' + esc(c.id) + '">Partager le bilan de l\'équipe</button>' : "") + "</div>" });
+    // Le calendrier : tes rencontres, puis les autres de la poule repliées
+    if (my.length || R.length) {
+      var W = { V: 0, N: 0, D: 0 }; jou.forEach(function (r) { W[eqRes(c, r)]++; }); var last = up[up.length - 1], wait = my.filter(function (r) { return !tmDone(r) && r.d < td; }).length;
+      rows += ROW("ca", { lab: "Calendrier", big: jou.length ? bvNum(W.V, (W.V > 1 ? "victoires" : "victoire") + " sur " + jou.length) : bvNum(my.length || R.length, "rencontres"),
+        sub: up.length ? (jou.length ? (up.length > 1 ? "Encore " + up.length + " rencontres d'ici le " : "Dernière rencontre le ") + eqDay(last.d) : "La première le " + eqDay(up[0].d)) : wait ? "En attente du score" : jou.length ? "Toutes les rencontres sont jouées" : "", vis: eqCal(c, my) });
+      var oth = R.filter(function (r) { return r.a !== me && r.b !== me; }), othU = oth.filter(function (r) { return !tmDone(r) && r.d >= td; }), othD = oth.filter(function (r) { return othU.indexOf(r) < 0; });
+      G.push({ id: "ca", title: "Le calendrier", chip: "Calendrier", sub: esc([tmTitle(c), jou.length ? plural(W.V, "victoire") + " sur " + jou.length : ""].filter(Boolean).join(" · ")), raw: '<div class="eqd">' +
+        (kpRole(c) === "j" && !c.cloture && up.length ? '<p class="jj-n">Dis à Montée les rencontres que tu joues : elles comptent dans tes week-ends. Sans réponse, Montée compte que tu joues.</p>' : "") +
+        '<div class="ob-cl">' + my.map(function (r) { var jj = up.indexOf(r) >= 0 ? kpJjHtml(c, r) : ""; return eqRow(c, r, jj) + jj; }).join("") + "</div>" +
+        (jou.some(function (r) { var t = tmMine(c, r); return t.s.length + t.d.length; }) ? '<p class="kp-note">Sous la journée, tes matchs. Carré : un simple, rond : un double. Vert : gagné, orangé : perdu.</p>' : "") +
+        foldHtml(othU, "u", "Les autres rencontres à venir", false) + foldHtml(othD, "d", "Les autres rencontres de la poule", true) +
+        (!c.cl && up.length ? '<button class="btn soft eqd-b" data-a="calOpen">Ajouter mes rencontres au calendrier</button>' : "") + "</div>" });
+    }
+    // 3.50.4 (Yann) : ton impact : avec toi / sans toi, tes matchs, ta part des points
+    var im = c.cl ? null : teamImpactHtml(c, true);
+    if (im) { rows += ROW("im", { lab: "Ton impact", big: bvNum(im.v, (im.v > 1 ? "points" : "point") + " sur " + im.t), sub: "Tu as joué " + plural(im.k, "rencontre") + " sur " + jou.length, vis: bvRing(im.t ? Math.min(100, im.v / im.t * 100) : 0, BV_OK, im.v + "/" + im.t) });
+      G.push({ id: "im", title: "Ton impact", chip: "Ton impact", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + teamImpactHtml(c) + "</div>" }); }
+    s += sec("La poule", rows);
+    // L'équipe, quand tu la gères : l'effectif et les dispos
+    if (kpMng(c)) {
+      var rk = P.map(function (p) { return kpRk(p); }).filter(Boolean), U = c.cloture ? [] : up, a0 = U[0] ? kpAv(c, U[0].id) : {}, q0 = P.filter(function (p) { return a0[p.id] == null; }).length, ask = U.slice(1).filter(function (r) { var a = kpAv(c, r.id); return !P.some(function (p) { return a[p.id] != null; }); }).length;
+      rows = ROW("ef", { lab: "Effectif", big: P.length ? bvNum(P.length, P.length > 1 ? "joueurs" : "joueur") : bvBig("À choisir"), sub: rk.length > 1 && rk[0] !== rk[rk.length - 1] ? "De " + esc(rk[0]) + " à " + esc(rk[rk.length - 1]) : rk.length ? "Tous " + esc(rk[0]) : P.length ? "" : "Ajoute les joueurs qui jouent ce championnat", vis: P.length > 1 ? eqEff(P.length, rk) : "" });
+      G.push({ id: "ef", title: "L'effectif", chip: "Effectif", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + kpEffHtml(c) + "</div>" });
+      if (P.length && U.length) {
+        rows += ROW("di", { lab: "Dispos", big: bvBig(!q0 ? "Tout le monde a répondu" : q0 === P.length ? "À demander" : q0 > 1 ? q0 + " réponses manquent" : "1 réponse manque"), sub: "Pour le " + eqDay(U[0].d) + (ask ? " · " + (ask > 1 ? ask + " autres rencontres" : "1 autre rencontre") + " à demander" : ""), vis: eqDis(c, U.slice(0, 3), P) });
+        var dz = kpDzSheet(c.id); G.push({ id: "di", title: "Les dispos", chip: "Dispos", sub: esc(dz.sub || ""), raw: '<div class="eqd">' + dz.body + "</div>" });
+      }
+      s += sec("L'équipe", rows);
+    }
+    bvGroup(pre, G);
+    if (c.cl && !kpOf(c) && !c.cloture) s += kpRoleHtml(c); // une équipe du club pas encore dans tes équipes : dis si tu y joues, la gères ou la suis
     return s + "</div>";
   };
   // 4.13.0 (Yann, maquettes validées « parfait » le 26/11/2026, lot 2) : LA SAISON D'UNE ÉQUIPE. Pour tout joueur qui a l'équipe dans
@@ -4967,10 +5006,10 @@
   function kpFol(c) { return kpRole(c) === "s"; }
   function kpMng(c) { var r = kpRole(c); return kpOn(c) && (r === "joue" || r === "gere"); }
   // l'encart « Toi dans cette équipe » : J'y joue et Je la gère se cumulent, Je la suis se coche seul
-  function kpRoleHtml(c) {
+  function kpRoleHtml(c, sh) { // sh : dans sa feuille, sans le titre
     var r = kpRole(c), ok = kpSexOk(c), pl = function (k, t, on) { return '<button class="kp-rb' + (on ? " on" : "") + '" data-a="kpR3" data-v="' + esc(c.id) + "|" + k + '" aria-pressed="' + on + '">' + (on ? "✓ " : "") + t + "</button>"; };
     var say = r === "joue" ? "Tu y joues et tu la gères : dispos, compo et convocation." : r === "gere" ? "Tu la gères sans y jouer : dispos, compo et convocation." : r === "j" ? "Ton capitaine fait la compo et la convocation. Toi, tu vois tes rencontres, tes résultats et le classement." : "Tu suis ses rencontres et ses résultats, dans ton agenda aussi. Rien à gérer.";
-    return '<h2 class="tm-gh">Toi dans cette équipe</h2><div class="card kp-r3"><span class="kp-r3l">' + (ok ? pl("j", "J'y joue", r === "joue" || r === "j") : "") + pl("g", "Je la gère", r === "joue" || r === "gere") + pl("s", "Je la suis", r === "s") + '</span><p class="small">' + say + "</p></div>";
+    return (sh ? '<div class="kp-r3 eqd">' : '<h2 class="tm-gh">Toi dans cette équipe</h2><div class="card kp-r3">') + '<span class="kp-r3l">' + (ok ? pl("j", "J'y joue", r === "joue" || r === "j") : "") + pl("g", "Je la gère", r === "joue" || r === "gere") + pl("s", "Je la suis", r === "s") + '</span><p class="small">' + say + "</p></div>";
   }
   function kpRoleLab(c) { return kpPlays(c) ? "Ton équipe" : kpFol(c) ? "Équipe suivie" : "Équipe que tu gères"; }
   function kpOn(c) { return !!(c && c.me && c.me.mine && c.teams && (!c.cl || kpOf(c))); }
@@ -5545,12 +5584,12 @@
     var row = function (x) { var on = !!sel.on[x.id]; return '<button class="kp-r" data-a="kpCk" data-v="' + esc(x.id) + '" data-n="' + esc(x.n) + '" data-r="' + esc(x.r) + '" aria-pressed="' + on + '"><span class="kp-ck' + (on ? " on" : "") + '" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + kpRkTag(x) + '<span class="grow"><b>' + esc(kpNm(x)) + "</b><small>" + esc(x.sub) + "</small></span></button>"; };
     var n = Object.keys(sel.on).length, ms = R.map(function (r) { return E.parseDate(String(r.d).slice(0, 10)).getMonth(); });
     if (!kpSexOk(c)) sel.role = "gere";
-    var roleH = kpSexOk(c) ? '<div class="kp-st">Toi dans cette équipe</div><div class="seg kp-role" role="group" aria-label="Toi dans cette équipe">' + [["joue", "Je joue et je gère"], ["gere", "Je gère seulement"]].map(function (o) { return '<button data-a="kpRoleSet" data-v="' + o[0] + '" class="' + (sel.role === o[0] ? "on" : "") + '" aria-pressed="' + (sel.role === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" : "";
+    var roleH = kpSexOk(c) ? '<div class="kp-st">Toi dans cette équipe</div><div class="seg kp-role" role="group" aria-label="Toi dans cette équipe">' + [["joue", "J'y joue et je la gère"], ["gere", "Je la gère"]].map(function (o) { return '<button data-a="kpRoleSet" data-v="' + o[0] + '" class="' + (sel.role === o[0] ? "on" : "") + '" aria-pressed="' + (sel.role === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" : "";
     var body = roleH + (UI.kpBusy ? '<span class="small kp-ld">' + RALLY + 'Lecture des feuilles de match sur Ten\'Up…</span>' : "") +
       '<div class="kp-st">' + (prev ? "Ont joué dans cette équipe l'an passé" : "Dans cette équipe") + " <small>" + plural(A.filter(function (x) { return sel.on[x.id]; }).length, "coché", "cochés") + "</small></div>" + (A.length ? A.map(row).join("") : '<p class="kp-note">' + (UI.kpBusy ? "…" : "Aucune feuille de match de cette équipe pour l'instant.") + "</p>") +
       (B.length ? '<div class="kp-st">Autres joueurs du club <small>vus sur les feuilles</small></div>' + B.map(row).join("") : "") +
       '<div class="kp-add"><input type="text" data-kp="add" placeholder="Ajouter un joueur du club : prénom et nom" aria-label="Ajouter un joueur du club" autocomplete="off" value="' + esc(UI.kpAddT || "") + '"><button data-a="kpAdd" aria-label="Chercher sur Ten\'Up">+</button></div>' + kpFindHtml() +
-      '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + ">" + (sel.role === "gere" ? "Je gère cette équipe" : "C'est mon équipe") + (n ? " · " + plural(n, "joueur") : "") + "</button>" + // 4.178.0 (Yann, 17/12) : actif sans joueur coché, texte selon ton rôle
+      '<button class="kp-cta" data-a="kpSave" data-v="' + esc(c.id) + '"' + ">" + (kpOf(c) ? "Enregistrer" /* 4.203.0 : une simple modification */ : sel.role === "gere" ? "Je la gère" : "C'est mon équipe") + (n ? " · " + plural(n, "joueur") : "") + "</button>" + // 4.178.0 (Yann, 17/12) : actif sans joueur coché, texte selon ton rôle
       '<p class="kp-note">La liste vient des feuilles de match Ten\'Up de la saison passée et de celle-ci. Tu peux la changer à tout moment.</p>';
     return { title: "Qui joue ce championnat ?", sub: [tmNm(kpTeamNm(c)), tmDiv(c.div)].filter(Boolean).join(" · ") + (R.length ? " · " + plural(R.length, "rencontre") + (ms.length > 1 && ms[0] !== ms[ms.length - 1] ? " de " + MOIS[ms[0]] + " à " + MOIS[ms[ms.length - 1]] : "") : ""), body: body };
   }
@@ -5608,16 +5647,15 @@
   function kpCopy(t, ok) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { if (ok) ok(); }, function () { toast("Copie impossible sur ce téléphone."); }); else toast("Copie impossible sur ce téléphone."); }
   // ——— L'effectif, sur la fiche de l'équipe
   function kpEffHtml(c) {
-    var P = kpPl(c), R = kpRost(c, c.me.mine), U = !c.cloture ? kpUp(c) : [];
+    var P = kpPl(c), R = kpRost(c, c.me.mine);
     setTimeout(function () { try { kpLoad([[c, [c.me.mine]]]); kpWarm(P); } catch (e) {} }, 0);
     var rel = E.nextRelease(today()), anyMv = false, anyB = false;
     var rows = P.map(function (p) {
       var mv = kpMv(p); if (mv) anyMv = true; if ((p.R || {}).b) anyB = true; var x = p.R || {};
       return '<button data-a="sheet" data-k="kpJo" data-v="' + esc(c.id + "|" + p.id) + '" class="kp-r">' + kpRkTag(p) + '<span class="grow"><b>' + esc(kpNmS(p)) + (x.b ? '<span class="kp-fl">brûlé</span>' : "") + kpMvi(mv) + "</b></span>" + kpRes(x.rs, "s") + kpRes(x.rsd, "d") + '<span class="pa-ch" aria-hidden="true">›</span></button>';
     }).join("");
-    return '<h2 class="tm-gh">L\'effectif</h2><div class="card kp-eff"><span class="eyebrow">' + (P.length ? plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small>" : "Aucun joueur pour l'instant") + "</span>" +
+    return '<div class="card kp-eff"><span class="eyebrow">' + (P.length ? plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small>" : "Aucun joueur pour l'instant") + "</span>" +
       (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
-      (U.length ? '<button class="kp-more" data-a="sheet" data-k="kpDz" data-v="' + esc(c.id) + '"><span>Les dispos, rencontre par rencontre</span><span aria-hidden="true">›</span></button>' : "") +
       '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
       '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button></div>' +
       (rows ? '<p class="kp-note kp-pn">' : '<p class="kp-note kp-pn" hidden>') + 'Carré : un simple, rond : un double, dans ce championnat. Vert : gagné, orangé : perdu.' + (anyMv ? " Flèche : son classement à la sortie du " + JOURS[rel.getDay()] + " " + dN(rel) + " " + MOIS[rel.getMonth()] + " (simulation Ten'Up)." : "") + (anyB ? "<br>Brûlé (d'après la feuille de match Ten'Up) : il a déjà assez joué dans cette équipe ou une plus forte du club pour ne plus pouvoir jouer dans une équipe de numéro plus grand. Le nombre de rencontres dépend du règlement du championnat." : "") + "</p>";
@@ -5741,11 +5779,10 @@
     var ahead = function (p) { var mv = kpMv(p); if (!mv || day < mv.relI) return ""; var q = sel.filter(function (z) { return z !== p && kpIdx(z) > kpIdx(p) && X.at(z) < X.at(p); })[0]; return q ? " · passe devant " + esc(kpNm(q)) + " " + JOURS[mv.rel.getDay()] : ""; };
     var opts = function (cur) { return '<option value="">Choisir…</option>' + P.map(function (p) { var a = av[p.id]; return '<option value="' + esc(p.id) + '"' + (cur === p.id ? " selected" : "") + ">" + esc(kpNm(p) + " · " + (kpRk(p) || "?") + (a === 1 ? " · dispo" : a === 0 ? " · pas dispo" : "")) + "</option>"; }).join(""); };
     // 4.187.0 (Yann, 21/12 : « tu vois pas qui est dispo ») : la réponse de chacun sur sa ligne, comme « Qui est dispo ? » plus bas
-    var avP = function (a) { return '<span class="kp-avp ' + (a === 1 ? "y" : a === 0 ? "n" : "q") + '">' + (a === 1 ? "Dispo" : a === 0 ? "Pas dispo" : "Pas répondu") + "</span>"; };
     var slot = function (s, i) {
       var t = s.p ? esc(kpNmS(s.p)) : s.alt ? esc(kpNmS(s.alt[0])) + " ou " + esc(kpNmS(s.alt[1])) : "À trouver";
       var sub = s.p ? (s.wait ? "en attente de sa réponse" : mvs(s.p) + (av[s.p.id] === 0 ? ' · <span class="kp-ko">touche pour le remplacer</span>' : ahead(s.p))) : s.alt ? "en attente de leur réponse" : "personne d'autre n'a dit oui";
-      return '<label class="kp-r kp-sl"><span class="kp-s">S' + (i + 1) + '</span><span class="grow"><b>' + t + "</b><small>" + sub + "</small></span>" + (s.p ? avP(av[s.p.id]) : "") + '<select data-kp="s" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le simple ' + (i + 1) + '">' + opts(s.p && !s.wait ? s.p.id : "") + "</select></label>";
+      return '<label class="kp-r kp-sl"><span class="kp-s">S' + (i + 1) + '</span><span class="grow"><b>' + t + "</b><small>" + sub + "</small></span>" + (s.p ? kpAvP(av[s.p.id]) : "") + '<select data-kp="s" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le simple ' + (i + 1) + '">' + opts(s.p && !s.wait ? s.p.id : "") + "</select></label>";
     };
     var R0 = kpRost(c, me).P;
     var dbl = function (pr, i) {
@@ -5773,12 +5810,13 @@
       '<div class="kp-st">Ta compo <small>' + avN + "</small></div>" +
       '<div class="kp-blk">' + X.slots.map(slot).join("") + X.D.map(dbl).join("") + '<div class="kp-face"><span class="kp-fb">En face</span> · ' + face + "</div></div>" +
       (/, classement du /.test(relNote) ? '<p class="kp-note">Compo : ' + relNote + ".</p>" : "") +
-      (RU.length ? kpRulesHtml(RU) : "") +
+      (RU.length ? kpRulesHtml(RU, cid) : "") +
       (X.ov ? '<button class="kp-lk" data-a="kpReset" data-v="' + esc(cid) + '">Revenir à la compo d\'Ace</button>' : "") +
       '<div class="kp-st">Qui est dispo ? <small>tu coches, rien n\'est envoyé</small></div>' +
       P.map(function (p) { return '<div class="kp-r"><span class="grow"><b>' + esc(kpNmS(p)) + "</b><small>" + mvs(p) + '</small></span><span class="kp-dz" role="group" aria-label="' + esc(kpNmS(p)) + '">' + chip(p, "1", "Dispo") + chip(p, "q", "?") + chip(p, "0", "Non") + "</span></div>"; }).join("") +
-      '<div class="kp-acts">' + (Qn.length ? '<button class="btn soft kp-cpy" data-a="kpRelance" data-v="' + esc(cid) + '">Relancer ' + esc(Qn.slice(0, 3).map(kpPre).join(", ").replace(/, ([^,]*)$/, " et $1")) + (Qn.length > 3 ? " et les autres" : "") + "</button>" : "") +
-      '<button class="kp-cta" data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">Convoquer sur WhatsApp</button></div>' +
+      '<div class="kp-acts">' + (Qn.length ? '<button class="btn soft kp-cpy" data-a="kpRelance" data-v="' + esc(cid) + '">Relancer ' + esc(Qn.length > 3 ? Qn.slice(0, 2).map(kpPre).join(", ") + " et " + (Qn.length - 2) + " autres" : Qn.map(kpPre).join(", ").replace(/, ([^,]*)$/, " et $1")) + "</button>" : "") +
+      '<button class="' + (X.no.length && !kpMiss(X) ? "btn soft kp-cpy" : "kp-cta") + '"' + (kpMiss(X) ? " disabled" : "") + ' data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">' + (X.no.length && !kpMiss(X) ? "Convoquer quand même" : "Convoquer sur WhatsApp") + "</button></div>" +
+      (kpMiss(X) ? '<p class="kp-note"><b class="kp-ko">' + kpMissTx(X) + ".</b> La convocation s'ouvre dès que la compo est complète.</p>" : "") +
       '<p class="kp-note">Ace propose, tu décides : touche un joueur pour le changer. « Convoquer » prépare le message pour le groupe.</p>';
     return { title: "Rencontre du " + kpDay(r.d), sub: [j ? "Journée " + j : "", (o.home ? "contre " : "chez ") + o.nm, o.home ? "à domicile" : "à l'extérieur", X.f.ns ? plural(X.f.ns, "simple") + (X.f.nd ? ", " + plural(X.f.nd, "double") : "") : ""].filter(Boolean).join(" · "), body: body };
   }
@@ -5786,13 +5824,17 @@
   // q = Ten'Up ne donne pas l'info (rappel, jamais présenté comme vérifié). Un seul endroit pour ces règles : la feuille de compo.
   function kpNum(c) { var t = tmOf(c, c.me.mine), m = t && String(t.nom || "").match(/\s(\d+)\s*$/); return m ? +m[1] : null; }
   function kpWe(d) { var x = E.parseDate(String(d).slice(0, 10)), w = x.getDay(); if (w !== 0 && w !== 6) return String(d).slice(0, 10); if (w === 0) x.setDate(x.getDate() - 1); return E.iso(x); }
+  // Combien de joueurs manquent pour les simples du format (un joueur proposé qui n'a pas répondu ne compte pas encore)
+  function kpMiss(X) { var n = (X.f && X.f.ns) || 0; return n ? Math.max(0, n - X.slots.filter(function (z) { return z.p && !z.wait; }).length) : 0; }
+  function kpMissTx(X) { return "Il manque " + plural(kpMiss(X), "joueur") + " pour " + plural(X.f.ns, "simple"); }
+  function kpAvP(a) { return '<span class="kp-avp ' + (a === 1 ? "y" : a === 0 ? "n" : "q") + '">' + (a === 1 ? "Dispo" : a === 0 ? "Pas dispo" : "Pas répondu") + "</span>"; }
   function kpRules(c, r, X) {
     var out = [], f = X.f, need = f.ns || 0, sel = X.slots.filter(function (z) { return z.p && !z.wait; }).map(function (z) { return z.p; });
     var all = sel.slice(); X.D.forEach(function (pr) { pr.forEach(function (p) { if (p && all.indexOf(p) < 0) all.push(p); }); });
     if (!need) return out;
     out.push({ st: "ok", t: "Simples" + (X.D.length > 1 ? " et doubles" : "") + " dans l'ordre du classement", s: "au classement du jour de la rencontre · art. 107-2" });
-    var miss = need - sel.length;
-    out.push(miss > 0 ? { st: "ko", t: "Il manque " + plural(miss, "joueur") + " pour " + plural(need, "simple"), s: "une équipe incomplète à l'heure perd la rencontre · art. 108", ace: "il manque " + plural(miss, "joueur") }
+    var miss = kpMiss(X);
+    out.push(miss > 0 ? { st: "ko", t: kpMissTx(X), s: "une équipe incomplète à l'heure perd la rencontre · art. 108", ace: "il manque " + plural(miss, "joueur") }
       : { st: "ok", t: "Équipe complète : " + plural(need, "joueur") + " pour " + plural(need, "simple"), s: "une équipe incomplète à l'heure perd la rencontre · art. 108" });
     // art. 107-1 : un joueur ne joue pas dans 2 équipes du club le même week-end, dans le même championnat (équipes que tu suis, ou « Le club »)
     var we = kpWe(r.d), seen = {}, clash = [];
@@ -5818,9 +5860,11 @@
     return out;
   }
   function kpCompoOk(c, r) { try { var X = kpPropose(c, r); return !!(X.f && X.f.ns) && !kpRules(c, r, X).some(function (x) { return x.st === "ko"; }); } catch (e) { return false; } }
-  function kpRulesHtml(U) {
-    var ic = { ok: "✓", ko: "!", q: "?" };
-    return '<div class="kp-st">Règles FFT <small>vérifiées pour toi</small></div><div class="kp-blk">' + U.map(function (u) { return '<div class="kp-rl"><span class="kp-ri ' + u.st + '">' + ic[u.st] + "</span><span>" + u.t + "<small>" + u.s + "</small></span></div>"; }).join("") + "</div>";
+  function kpRulesHtml(U, cid) { // 4.203.0 (Yann, 22/12) : une ligne avec le bilan, les règles dans son détail
+    var ic = { ok: "✓", ko: "!", q: "?" }, n = function (k) { return U.filter(function (u) { return u.st === k; }).length; }, ko = U.filter(function (u) { return u.st === "ko"; })[0], q = n("q"), pre = "fft" + cid + "-";
+    bvGroup(pre, [{ id: "r", title: "Règles FFT", sub: "Vérifiées pour cette compo", raw: '<div class="kp-blk eqd-ru">' + U.map(function (u) { return '<div class="kp-rl"><span class="kp-ri ' + u.st + '">' + ic[u.st] + "</span><span>" + u.t + "<small>" + u.s + "</small></span></div>"; }).join("") + "</div>" }]);
+    var k = Math.min(U.length, 6), dot = function (u, i) { var x = 112 - (k - i) * 18 + 10, c = u.st === "ok" ? BV_OK : u.st === "ko" ? BV_KO : BV_MUT; return '<circle cx="' + x + '" cy="9" r="7.5" fill="' + c + '"/>' + (u.st === "ok" ? '<path d="M' + (x - 3.4) + ' 9l2.6 2.6 4.4-5" stroke="var(--card)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : '<text x="' + x + '" y="13" text-anchor="middle" font-size="11"' + (u.st === "ko" ? ' style="fill:var(--card)"' : "") + ">" + ic[u.st] + "</text>"); };
+    return '<div class="kp-blk eqd-ff">' + bvRow({ lab: "Règles FFT", big: bvNum(n("ok"), "sur " + U.length), sub: ko ? '<b class="kp-ko">' + ko.t + "</b>" : q > 1 ? q + " points à vérifier toi-même" : q ? "Les licences sont à regarder" : "Tout est bon", at: bvAt(pre, "r"), vis: '<svg class="bvl-g" width="112" height="18" viewBox="0 0 112 18">' + U.slice().sort(function (a, b) { return "okq".indexOf(a.st.charAt(0)) - "okq".indexOf(b.st.charAt(0)); }).slice(0, 6).map(dot).join("") + "</svg>" }) + "</div>";
   }
   // une compo changée à la main : le simple i devient ce joueur (échangé s'il était déjà ailleurs)
   function kpSetSlot(cid, i, pid) {
@@ -5855,11 +5899,13 @@
   }
   // 4.176.1 (Yann, 16/12) : la convocation WhatsApp, sobre (« trop d'icônes… pas de message bateau ») : noms complets, adresse quand la fiche
   // Ten'Up de l'équipe qui reçoit l'a donnée, RDV au club avec la route en déplacement, leurs joueurs déjà alignés.
+  // l'adresse de notre club, si la fiche Ten'Up de l'équipe l'a donnée
+  function kpHomeAdr(c) { var I = tmInfoOf(c); return tmAddr(((I && I.T && I.T[c.me.mine]) || {}).lieu); }
   function kpMsg(c, r) {
     var X = kpPropose(c, r), o = X.o, j = kpJ(c, r), cv = kpCv(c, r), lab0 = function (p) { return lab(X.at(p)) || kpRk(p); };
     var I0 = tmInfoOf(c), L = I0 && I0.T && (I0.T[r.dom] || I0.T[o.home ? c.me.mine : (r.a === c.me.mine ? r.b : r.a)] || {}).lieu, adr = tmAddr(L);
     var t = "*" + tmNm(kpTeamNm(c)) + (j ? " · Journée " + j : "") + "*\n" + cap1(kpDay(r.d)) + " · " + (o.home ? "à domicile contre " : "chez ") + o.nm + "\n" +
-      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble" + (cv.rt != null ? " (≈ " + kpRtLab(cv.rt) + " de route)" : "") : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url : "") + "\n\n";
+      "RDV " + kpHm(cv.rdv) + (o.home ? " au club" : cv.dep ? " au club pour partir ensemble" + (cv.rt != null ? " (≈ " + kpRtLab(cv.rt) + " de route)" : "") : " sur place") + ", début " + kpHm(cv.deb) + (adr ? "\n" + adr + (o.home ? "" /* 4.203.0 (Yann, 22/12) : chez nous, l'adresse suffit */ : "\nItinéraire : " + itinLinks(adr, L.lat, L.lng).filter(function (x) { return x.lab === "Google Maps"; })[0].url) : "") + "\n\n";
     // 4.183.4 (Yann, 19/12 : « pk j'ai plus la liste des simples ? ») : format de la division inconnu (aucun simple à remplir) :
     // jamais de « *Simples* » vide, on donne les joueurs qui ont dit oui, du mieux classé au moins bien classé.
     if (!X.slots.length) { var avM = kpAv(c, r.id), okM = X.P.filter(function (p) { return avM[p.id] === 1; }).sort(function (u, w) { return X.at(w) - X.at(u); });
@@ -5906,7 +5952,7 @@
       (cv.rt != null ? tqRow("Route", '<span class="kp-rvv">≈ ' + kpRtLab(cv.rt) + "</span>") : "") +
       tqRow("Début des matchs", '<label class="kp-rvs">' + hh("deb", cv.deb) + "<i>›</i></label>") + "</div>" +
       '<div class="kp-st">Le message <small>tu peux le modifier</small></div><textarea class="kp-msg" data-kp="txt" data-v="' + esc(cid) + '" rows="' + Math.min(24, txt.split("\n").length + 1) + '" aria-label="Le message">' + esc(txt) + "</textarea>" +
-      '<p class="kp-note kp-help">' + (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]] ? "Montée lit l'adresse sur Ten'Up…" : txt.indexOf("Itinéraire : ") >= 0 ? "" : "Ten'Up ne donne pas toujours l'adresse : ajoute-la dans le message si besoin.") + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
+      '<p class="kp-note kp-help">' + (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]] ? "Montée lit l'adresse sur Ten'Up…" : txt.indexOf("Itinéraire : ") >= 0 || o.home && kpHomeAdr(c) ? "" : "Ten'Up ne donne pas toujours l'adresse : ajoute-la dans le message si besoin.") + (relOk ? " Classements au jour de la rencontre (sortie du " + dN(rel) + " " + MOIS[rel.getMonth()] + ")." : "") + "</p>";
     // 4.176.3 (Yann) : les boutons collés en bas de la feuille (sh-dock commun)
     var foot = '<button class="kp-cta" data-a="kpWa" data-v="' + esc(cid) + '">Envoyer sur WhatsApp</button>' +
       '<button class="btn soft kp-cpy" data-a="kpCopy" data-v="' + esc(cid) + '">' + I.copy + "Copier le texte</button>";
@@ -5940,26 +5986,6 @@
     // la dernière journée jouée : la place officielle de Ten'Up (pénalités, départages du règlement)
     var last = keys[keys.length - 1]; if (last) (c.teams || []).forEach(function (t) { if (t.cl) out[last][t.id] = t.cl; });
     return out;
-  }
-  function teamFriseHtml(c, L) {
-    var me = c.me.mine, cal = c.cal || [], PL = {}; try { PL = tmPlaces(c); } catch (e) {}
-    var mS = S.matches.filter(function (m) { return !m.dbl && (m.result === "V" || m.result === "D"); }), mD = (S.doubles || []).filter(function (m) { return m.result === "V" || m.result === "D"; });
-    var prev = null, nT = (c.teams || []).length;
-    var items = L.slice().sort(function (a, b) { return (a.dt || a.d) < (b.dt || b.d) ? -1 : 1; }).map(function (r) {
-      var k = r.dt || r.d, j = cal.filter(function (x) { return x.d === k; })[0], d = E.parseDate(r.d), home = r.dom === me;
-      var a = r.a === me ? r.s1 : r.s2, b = r.a === me ? r.s2 : r.s1, res = r.f ? (r.f === me ? "D" : "V") : a > b ? "V" : a < b ? "D" : "N";
-      var opp = tmNm(r.a === me ? r.bn : r.an), t1 = tmMine(c, r), s1 = t1.s, d1 = t1.d, played = s1.length + d1.length > 0;
-      var pl = (PL[k] || {})[me], arrow = pl && prev ? (pl < prev ? ' <span class="up">↗</span>' : pl > prev ? ' <span class="dn">↘</span>' : "") : ""; if (pl) prev = pl;
-      var plT = pl ? (pl === 1 ? "1re" : pl + "e") : "";
-      // 4.24.4 (Yann, 27/11, piste K3) : 2e ligne = place de l'équipe à gauche, « Toi » + tes matchs à droite (carrés/ronds de l'effectif, kpRes), ou « pas joué »
-      var lc = function (ms) { return ms.map(function (m) { return m.result === "V" ? "v" : m.result === "D" ? "d" : "n"; }); };
-      var mine = played ? '<span class="tf-me">Toi' + (s1.length ? kpRes(lc(s1), "s") : "") + (d1.length ? kpRes(lc(d1), "d") : "") + "</span>" : c.cl ? "" : '<span class="tf-no">pas joué</span>';
-      return '<a class="tf-it" href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"><span class="tf-d">' + (j ? "J" + j.j : "") + "<small>" + d.getDate() + "/" + (d.getMonth() + 1) + '</small></span><span class="tf-rl"><span class="tf-dot ' + res + '">' + res + '</span></span><span class="tf-bx"><span class="tf-r1"><span>' + (home ? "contre " : "à ") + esc(opp) + (home ? ' <i class="tm-dom" title="reçoit">⌂</i>' : "") + '</span><b class="tf-sc ' + res + '">' + (r.f ? "forfait" : (a != null ? a : "") + "–" + (b != null ? b : "")) + "</b></span>" +
-        ((plT || mine) ? '<span class="tf-r2"><small class="tf-pl">' + (plT ? "Équipe <b>" + plT + "</b>" + arrow : "") + "</small>" + mine + "</span>" : "") + "</span></a>";
-    }).join("");
-    // 4.135 (audit personas G6) : le mode d'emploi derrière ⓘ, comme la courbe du bilan
-    return '<div class="card tf"><span class="bl2-h"><span class="eyebrow">' + (c.cl ? "La saison, journée par journée" : "Ta saison, journée par journée") + '</span><button class="bl2-i" data-a="tfInfo" aria-label="Comment lire cette frise" aria-expanded="' + !!UI.tfInfo + '">ⓘ</button></span><div class="tf-l">' + items + "</div>" +
-      '<span class="small"' + (UI.tfInfo ? "" : " hidden") + '>Point de couleur : le résultat de la rencontre. À droite : tes matchs ce jour-là (carré : simple, rond : double ; vert : gagné). Place de l\'équipe après la journée' + (nT ? " (sur " + nT + ")" : "") + ", recalculée depuis les résultats ; la dernière est celle de Ten'Up. Touche une journée : la feuille de match.</span></div>";
   }
   // 3.50 : la feuille de match d'une rencontre. Ten'Up ne documente pas son format : on reconnaît les matchs à leurs joueurs
   // (objets avec nom / prénom) et leurs sets (petits tableaux de nombres), le côté de chaque joueur au nom de sa clé (…1 / …2, domicile / extérieur).
@@ -6028,17 +6054,34 @@
   // Que des briques existantes : « Je joue » (kpJjHtml), lieu et correspondant (S.tmInfo, comme Infos pratiques), RDV et compo (kpCv,
   // kpPropose, comme la convocation), leurs joueurs alignés (kpRost, comme le message WhatsApp).
   var AR_CH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16V9M12 16V4M17 16v-5"/></svg>';
-  function arHtml(c, r, chLk) {
-    var me = c.me.mine, o = kpOpp(c, r), day = String(r.d).slice(0, 10), g = dGap(day), hm = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), hr = hm && hm[1] + hm[2] !== "0000" ? kpHm(hm[1] + ":" + hm[2]) : "", jn = kpJ(c, r);
+  // 4.203.0 (Yann, 22/12) : le bouton dit la bonne action. Joueurs manquants = convocation grisée et ce qui manque ; un aligné pas dispo
+  // (ou une règle FFT en rouge) = corriger d'abord, « Convoquer quand même » dessous ; sinon la convocation
+  function kpGoHtml(c, r, X, v, ok) {
+    var ms = kpMiss(X), nm = X.no.map(kpNmS).join(", ").replace(/, ([^,]*)$/, " et $1"), sm = function (h) { return '<span class="ar-sm">' + h + "</span>"; };
+    var cv = function (cl, lb, off) { return '<button class="btn ' + cl + ' ar-btn"' + (off ? " disabled" : "") + ' data-a="sheet" data-k="kpConv" data-v="' + v + '">' + lb + "</button>"; };
+    if (ms > 0) return sm('<b class="kp-ko">' + kpMissTx(X) + "</b> : touche « Modifier » pour compléter la compo.") + cv("primary", "Envoyer la convocation", true);
+    if (X.no.length) return sm('<b class="kp-ko">' + esc(nm) + (X.no.length > 1 ? " ont" : " a") + " dit non.</b> " + (X.swap ? esc(kpNmS(X.swap.i)) + " est dispo pour " + (X.no.length > 1 ? "remplacer " + esc(kpNmS(X.swap.o)) : "le remplacer") + "." : "Personne d'autre n'a dit oui pour l'instant.")) +
+      '<button class="btn primary ar-btn" ' + (X.swap ? 'data-a="kpSwap" data-v="' + v + "|" + esc(X.swap.o.id + "|" + X.swap.i.id) + '"' : 'data-a="sheet" data-k="kpCompo" data-v="' + v + '"') + ">Remplacer " + esc(kpNmS(X.swap ? X.swap.o : X.no[0])) + "</button>" + cv("soft", "Convoquer quand même");
+    if (!ok) return sm("Une règle FFT est à régler avant de convoquer.") + '<button class="btn primary ar-btn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier la compo</button>' + cv("soft", "Convoquer quand même");
+    return sm("Règles FFT respectées (ordre des classements, joueurs brûlés).") + cv("primary", "Envoyer la convocation");
+  }
+  // L'affiche d'une rencontre : journée et jour, les deux équipes, le compte à rebours. La même en tête de la rencontre et de la fiche d'équipe.
+  function arHero(c, r) {
+    var me = c.me.mine, o = kpOpp(c, r), day = String(r.d).slice(0, 10), g = dGap(day), hm = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), hr = hm && hm[1] + hm[2] !== "0000" ? kpHm(hm[1] + ":" + hm[2]) : "", jn = kpJ(c, r), late = g < 0;
+    var lv = tmLive(r) && (r.c1 || r.c2), big = lv ? (r.a === me ? r.c1 + "–" + r.c2 : r.c2 + "–" + r.c1) : late ? "En attente du score" : g === 0 ? "Jour J" : g === 1 ? "Demain" : "J-" + g;
     var side = function (t, nm, mine) { t = t || {}; return '<span class="t' + (mine ? " me" : "") + '"><b>' + esc(nm) + "</b>" + (t.j && t.cl ? "<small>" + tmOrd(t.cl) + " · " + plural(t.pts || 0, "pt") + "</small>" : "") + "</span>"; };
-    var s = '<div class="card ar-hero"><div class="tm-jh"><span class="eyebrow">' + esc([jn ? "Journée " + jn : "", kpDay(day), hr].filter(Boolean).join(" · ")) + '</span><span class="tm-where ' + (o.home ? "h" : "a") + '" role="img" aria-label="' + esc(o.home ? "À domicile" : "Déplacement chez " + o.nm) + '">' + (o.home ? TM_HOME : TM_CAR) + "</span></div>" +
-      '<div class="ar-vs">' + side(tmOf(c, me), tmNm((tmOf(c, me) || {}).nom || c.nom), true) + '<span class="ar-cd"><b>' + (g <= 0 ? "Jour J" : g === 1 ? "Demain" : "J-" + g) + "</b><small>" + (o.home ? "À domicile" : "Chez eux") + "</small></span>" + side(o.t, o.nm, false) + "</div>" + kpJjHtml(c, r) + "</div>" + chLk;
+    return '<div class="tm-jh"><span class="eyebrow">' + esc([jn ? "Journée " + jn : "", kpDay(day), hr].filter(Boolean).join(" · ")) + '</span><span class="tm-where ' + (o.home ? "h" : "a") + '" role="img" aria-label="' + esc(o.home ? "À domicile" : "Déplacement chez " + o.nm) + '">' + (o.home ? TM_HOME : TM_CAR) + "</span></div>" +
+      '<div class="ar-vs">' + side(tmOf(c, me), tmNm((tmOf(c, me) || {}).nom || c.nom), true) + '<span class="ar-cd' + (late ? " late" : "") + '"><b>' + big + "</b><small>" + (lv ? "En direct" : o.home ? "À domicile" : "Chez eux") + "</small></span>" + side(o.t, o.nm, false) + "</div>";
+  }
+  function arHtml(c, r, chLk) {
+    var me = c.me.mine, o = kpOpp(c, r), day = String(r.d).slice(0, 10), g = dGap(day), hm = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), hr = hm && hm[1] + hm[2] !== "0000" ? kpHm(hm[1] + ":" + hm[2]) : "", late = g < 0; // 4.203.0 : la date est passée et Ten'Up n'a pas encore le score
+    var s = '<div class="card ar-hero">' + arHero(c, r) + (late ? "" : kpJjHtml(c, r)) + "</div>" + chLk;
     // le jour J : lieu, RDV (si tu gères), correspondant d'en face
     tmInfoLoad(c);
-    var I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, mng = kpMng(c);
+    var I0 = tmInfoOf(c), T0 = (I0 && I0.T) || {}, mng = kpMng(c) && !late;
     if (I0) {
       var cv = mng ? kpCv(c, r) : null;
-      s += '<h2 class="tm-gh">Le jour J</h2><div class="blk tz-blk tz-c">' + tmLieuLine((T0[r.dom] || T0[o.home ? me : o.id] || {}).lieu, o.home ? "Lieu · à domicile" : "Lieu · chez " + esc(o.nm)) +
+      s += '<h2 class="tm-gh">' + (late ? "Infos pratiques" : "Le jour J") + '</h2><div class="blk tz-blk tz-c">' + tmLieuLine((T0[r.dom] || T0[o.home ? me : o.id] || {}).lieu, o.home ? "Lieu · à domicile" : "Lieu · chez " + esc(o.nm)) +
         (cv ? tzLine1("Rendez-vous", '<b class="ar-acc">' + esc(kpHm(cv.rdv) + (o.home || cv.dep ? " au club" : " sur place")) + '</b><small class="tz-sub">' + esc((cv.dep && cv.rt != null ? "≈ " + kpRtLab(cv.rt) + " de route, " : "") + "début " + kpHm(cv.deb)) + "</small>", "") : "") +
         tmCorLine(T0[o.id]).replace("Correspondant</span>", "Correspondant de " + esc(o.nm) + "</span>") + "</div>";
     } else if (UI.tmInfoBusy && UI.tmInfoBusy[String(c.cid || c.id).split("~")[0]]) s += skList("Montée lit le lieu de la rencontre sur Ten'Up…", 2);
@@ -6046,12 +6089,11 @@
     if (mng) {
       var X = null; try { X = kpPropose(c, r); } catch (e) { X = null; }
       if (X && X.f && X.f.ns) {
-        var v = esc(c.id + "|" + r.id), ok = kpCompoOk(c, r), row = function (lb, h) { return '<div class="ar-r"><span class="lb">' + lb + '</span><span class="grow">' + h + "</span></div>"; };
+        var v = esc(c.id + "|" + r.id), ok = kpCompoOk(c, r), row = function (lb, h, L) { return '<div class="ar-r"><span class="lb">' + lb + '</span><span class="grow">' + h + "</span>" + ((L || []).some(function (p) { return X.no.indexOf(p) >= 0; }) ? kpAvP(0) : "") + "</div>"; };
         s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Proposée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
-          X.slots.map(function (sl, i) { return row("Simple " + (i + 1), sl.p ? kpRkTag(sl.p) + " " + esc(kpNmS(sl.p)) : sl.alt ? esc(kpNmS(sl.alt[0]) + " ou " + kpNmS(sl.alt[1])) : '<span class="ar-mut">à trouver</span>'); }).join("") +
-          X.D.map(function (pr, i) { return row("Double" + (X.D.length > 1 ? " " + (i + 1) : ""), esc(kpNmS(pr[0]) + " + " + kpNmS(pr[1]))); }).join("") +
-          '<span class="ar-sm">' + (X.no.length ? '<b class="kp-ko">' + esc(X.no.map(kpNmS).join(", ").replace(/, ([^,]*)$/, " et $1")) + (X.no.length > 1 ? " ont" : " a") + " dit non</b> : touche « Modifier » avant de convoquer." : ok ? "Règles FFT respectées (ordre des classements, joueurs brûlés)." : "Une règle FFT est à régler : touche « Modifier ».") + "</span>" +
-          '<button class="btn primary ar-btn" data-a="sheet" data-k="kpConv" data-v="' + v + '">Envoyer la convocation</button></div>';
+          X.slots.map(function (sl, i) { return row("Simple " + (i + 1), sl.p ? kpRkTag(sl.p) + " " + esc(kpNmS(sl.p)) : sl.alt ? esc(kpNmS(sl.alt[0]) + " ou " + kpNmS(sl.alt[1])) : '<span class="ar-mut">à trouver</span>', sl.p ? [sl.p] : null); }).join("") +
+          X.D.map(function (pr, i) { return row("Double" + (X.D.length > 1 ? " " + (i + 1) : ""), esc(kpNmS(pr[0]) + " + " + kpNmS(pr[1])), pr); }).join("") +
+          kpGoHtml(c, r, X, v, ok) + "</div>";
       }
     }
     // en face : les joueurs qu'ils ont alignés cette saison (leurs feuilles de match Ten'Up)
@@ -6066,7 +6108,7 @@
     else if (kpRenc(c, o.id).some(tmDone)) s += '<span class="ar-sm">' + (UI.kpBusy ? "Montée lit leurs feuilles de match sur Ten'Up…" : "Leurs feuilles de match ne sont pas lisibles pour l'instant.") + "</span>";
     else if ((UI.kpPrevBusy || {})[kpPrevK(c, o.id)]) s += skList("Montée cherche leurs joueurs de la saison dernière…", 3);
     else s += "<b>Première journée</b><span class=\"ar-sm\">Leurs joueurs s'afficheront ici après leur première rencontre : Montée les lit sur les feuilles de match Ten'Up.</span>";
-    return s + "</div><p class=\"ar-foot\">La feuille de match s'affichera ici après la rencontre.</p>";
+    return s + "</div><p class=\"ar-foot\">" + (late ? "Ten'Up n'a pas encore le score. La feuille de match s'affichera ici dès qu'elle sera saisie." : "La feuille de match s'affichera ici après la rencontre.") + "</p>";
   }
   V.rencontre = function (cid, rid) {
     var c = tmFind(cid), r = c && (c.renc || []).filter(function (x) { return String(x.id) === String(rid); })[0];
@@ -13737,7 +13779,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="grid2"><button class="btn primary small" data-a="slotYes" data-id="' + x.sl.id + '" data-d="' + x.date + '">Oui, j\'ai joué</button><button class="btn soft small" style="background:var(--chip)" data-a="slotNo" data-id="' + x.sl.id + '" data-d="' + x.date + '">Non</button></div>' +
       (list.length > 1 ? '<span class="small">encore ' + (list.length - 1) + " à confirmer</span>" : "") + "</div>";
   }
-  // La même question en ligne de « À faire » (4.203.0) : mêmes boutons, mêmes créneaux (pendingSlots)
+  // La même question en ligne de « À faire » (4.204.0) : mêmes boutons, mêmes créneaux (pendingSlots)
   function slotRowHtml() {
     var list = pendingSlots(); if (!list.length) return "";
     var x = list[0], d = E.parseDate(x.date), at = ' data-id="' + x.sl.id + '" data-d="' + x.date + '"';
@@ -15333,7 +15375,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (q === "dv-eq") {
       var e = dvTeam(); if (!e) return null; var c = e.c, me = c.me.mine, mt = tmOf(c, me) || {}, nx = e.nx;
       A.push(nx ? "Prochaine rencontre le <b>" + esc(fdate(nx.d)) + "</b>, " + (nx.dom === me ? "à domicile" : "à l'extérieur") + "." : "Pas de rencontre à venir pour l'instant.");
-      var rows = []; if (nx) rows.push(acRow({ l: esc(kpRencTx(c, nx).t), s: esc(fdate(nx.d) + " · " + kpRencTx(c, nx).s), href: "#/equipe/" + c.id }));
+      var rows = []; if (nx) rows.push(acRow({ l: esc(kpRencTx(c, nx).t), s: esc(fdate(nx.d) + " · " + kpRencTx(c, nx).s), href: "#/rencontre/" + c.id + "/" + nx.id }));
       if (mt.cl) rows.push(acRow({ l: "Ta place dans la poule", s: esc(tmDiv(c.div)), v: esc(tmOrd(mt.cl)) }));
       XH += acCard(esc(tmNm(((S.teams || {}).club || {}).nom || "")) || "Ton équipe", rows.join("") || '<p class="small">Rien à montrer pour l\'instant.</p>');
       F.push(["Voir l'équipe", null, "#/equipe/" + c.id]);
@@ -19072,10 +19114,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var npH = ""; try { npH = npHtml(d); } catch (e) {} // 4.49.0 : le prochain pas d'Ace prend la place de son mot d'accueil
       s += npH || ('<div class="card cbl mp-ace co-ace" role="note">' + coBall("coach-intro", fa ? "concentree" : "joie") + '<div class="cbl-t"><span>' + at + "</span></div></div>");
     } catch (e) {}
-    // 1 · Le compétiteur que tu es (4.203.0 : une phrase ; les chiffres du portrait sont dans « Ton profil de compétiteur »)
+    // 1 · Le compétiteur que tu es (4.204.0 : une phrase ; les chiffres du portrait sont dans « Ton profil de compétiteur »)
     var scK = P.faibs && P.faibs[0] ? P.faibs[0] + "0" : P.forts && P.forts[0] ? P.forts[0] + "1" : "neutre1";
     s += '<div class="card co-hero">' + (CO_SCN[scK] ? '<div class="co-scn">' + coScn(scK, P.cur) + "</div>" : "") + '<span class="eyebrow">Le compétiteur que tu es</span><div class="co-arch">' + esc(P.title) + "</div>" + (P.forts[0] ? '<span class="bvl-s">' + esc(CO_TENU[P.forts[0]]) + "</span>" : "") + "</div>";
-    // 4.203.0 (Yann, 22/12, maquette validée) : trois cartes de lignes, une info en grand et le détail (les cartes d'avant) au toucher
+    // 4.204.0 (Yann, 22/12, maquette validée) : trois cartes de lignes, une info en grand et le détail (les cartes d'avant) au toucher
     var det = [], rows = { cap: "", an: "", jeu: "" }, put = function (g, id, title, chip, html, o) { det.push({ id: id, title: title, chip: chip, body: html }); rows[g] += bvRow(Object.assign({ at: bvAt("co:", id) }, o)); };
     var cap = null; try { cap = capData(d.c); } catch (e) { cap = null; }
     // 4.1 (Yann, maquette v2 validée le 23/11) : le cap et les consignes d'Ace dans la même carte, chacun avec sa présentation
@@ -19212,7 +19254,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var P = compSkills(); trialSeen("comp");
     if (k && CP_KEYS.indexOf(k) >= 0) return compDetail(P, k);
     var s = '<div class="screen">' + topbar("", "Courbes") + '<div class="cp-top"><h1>Ton profil</h1><span class="cp-plus">Montée+</span></div><div class="cp-big">' + compFlower(P, 240, null, false, true) + '</div><p class="cp-lg2-n">Plus le pétale est long et plein, plus c\'est ta force. Touche un pétale pour le détail.</p><div class="card bvl-c">';
-    // 4.203.0 (Yann, 22/12, maquette validée) : une ligne par compétence, l'icône du pétale et l'étiquette sur la ligne du nom, le chiffre en grand, toi et ton classement à droite ; à débloquer en dernier
+    // 4.204.0 (Yann, 22/12, maquette validée) : une ligne par compétence, l'icône du pétale et l'étiquette sur la ligne du nom, le chiffre en grand, toi et ton classement à droite ; à débloquer en dernier
     var ORD = ["perf", "solid", "mental", "endu", "rythme", "service", "retour"];
     ORD.filter(function (k2) { return P.R[k2].st !== "lock"; }).concat(ORD.filter(function (k2) { return P.R[k2].st === "lock"; })).forEach(function (k2) {
       var x = P.R[k2], lk = x.st === "lock", sv = cpSurv(x), ko = x.st === "faible" || sv, wt = k2 === "service" || k2 === "retour", g = x.g, col = ko ? BV_KO : BV_OK;
@@ -19452,7 +19494,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.1 (règle de Yann) : un seul composant pour « le reste au toucher » : la ligne td3-more, ouverte une fois par écran
   function moreOn(k) { return !!(UI.more && UI.more[k]); }
   // 4.118 (Yann, 8/12 : « Aujourd'hui » trop massif, maquette validée) : dans « Aujourd'hui », une tâche = une ligne (ce qu'il y a à faire, l'action en accent)
-  // 4.203.0 (Yann, 22/12, maquette validée) : une tâche = une ligne bvRow, ce qu'il y a à faire en grand. Les cartes à boutons (séance, cordage, session expirée) gardent leurs boutons.
+  // 4.204.0 (Yann, 22/12, maquette validée) : une tâche = une ligne bvRow, ce qu'il y a à faire en grand. Les cartes à boutons (séance, cordage, session expirée) gardent leurs boutons.
   function tdRow(k, h, nQa) {
     if (k === "annoter" && nQa) return bvRow({ lab: "À annoter", big: bvNum(nQa, nQa > 1 ? "matchs" : "match"), sub: nQa > 1 ? "20 s chacun" : "20 s", at: 'data-a="qaOpen"' });
     if (k === "slot") { var sl = slotRowHtml(); if (sl) return sl; }
@@ -19779,7 +19821,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.55.1 (Yann, 1/12) : plus de « Il te manque N points pour monter le … » : la carte Sortie de Ton classement le dit déjà
     else if (d.norme && p.status !== "top" && bub !== "up" && d.norme - d.total <= 0) sh.push("Tu as les points pour " + (d.label || nextL) + ".");
     var mood = (F && F.streak.n >= 3) ? (F.streak.r === "V" ? "joie" : "decue") : (lvl != null && lvl > cur) || up ? "joie" : dn || (lvl != null && lvl < cur) ? "reflexion" : "repos";
-    // 4.203.0 (Yann, 22/12, maquette « la réponse en grand » validée) : sous les anneaux, le niveau joué en grand, l'écart en petit ; la forme et le détail sont dans « Le point complet »
+    // 4.204.0 (Yann, 22/12, maquette « la réponse en grand » validée) : sous les anneaux, le niveau joué en grand, l'écart en petit ; la forme et le détail sont dans « Le point complet »
     var big, sm, gapL = lvl == null ? 0 : Math.abs(lvl - cur);
     if (lvl == null) { big = esc(head); sm = sh.join(" "); }
     else {
@@ -19947,7 +19989,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<div class="card sv-hero">' + serveCourt(ws.first, 168) + '<div class="sv-hv"><span class="eyebrow">1res balles</span><b style="color:' + svCol("first", ws.first) + '">' + pctS(ws.first) + "</b>" +
       (ws.trend ? '<span class="pill" style="background:color-mix(in srgb,' + (ws.trend > 0 ? "var(--gazon)" : "var(--terre)") + ' 18%,transparent);color:' + (ws.trend > 0 ? "var(--gazon)" : "var(--terre)") + '">' + (ws.trend > 0 ? "↑ " : "↓ ") + Math.abs(ws.trend) + " pts sur 3 matchs</span>" : "") +
       '<span class="small">' + plural(ws.pts, "service", "services") + " · " + ws.firstIn + " premières passées</span></div></div>";
-    // 4.203.0 (Yann, 22/12, maquette validée) : une ligne par coup, toi et tes adversaires côte à côte ; ce que disent tes chiffres, ta courbe et le détail au toucher
+    // 4.204.0 (Yann, 22/12, maquette validée) : une ligne par coup, toi et tes adversaires côte à côte ; ce que disent tes chiffres, ta courbe et le détail au toucher
     var reads = serveReads({ pts: ws.pts, firstIn: ws.firstIn, firstWon: Math.round((ws.firstWon || 0) * ws.firstIn / 100), secPts: ws.secPts, secWon: ws.secWon, df: ws.dfN, aces1: ws.aces1, aces2: ws.aces2, acesT: ws.acTN === ws.acN ? ws.acesT : null }, ws.n), H = ws.him, trd = serveTrendHtml();
     var rd = function (k) { return reads.filter(function (x) { return x.k === k; })[0]; }, rdH = function (k) { var L = reads.filter(function (x) { return x.k === k; }); return L.length ? '<div class="sv-reads">' + L.map(function (x) { return '<div class="sv-read rd-' + x.t + '"><b>' + x.h + "</b><span>" + x.s + "</span></div>"; }).join("") + "</div>" : ""; };
     // Toi (à gauche) face à tes adversaires (à droite)
@@ -20163,6 +20205,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.13 : la saison d'une équipe (qui joue, dispos, compo d'Ace, convocation)
     kpWho: function (v) { return kpWhoSheet(v); },
     kpDz: function (v) { return kpDzSheet(v); },
+    kpRoleS: function (v) { var c = tmFind(v); return c ? { title: "Toi dans cette équipe", sub: tmTitle(c), body: kpRoleHtml(c, true) } : null; }, // 4.203.0 : la pastille sous le nom de l'équipe
     kpPoll: function (v) { return kpPollSheet(v); },
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
@@ -24477,17 +24520,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     toursAll().forEach(function (t) {
       if (t.wait || tourOver(t)) return;
       var short = t.name || "Épreuve", n0 = out.length, loc = tl(t);
-      (t.rounds || []).forEach(function (r, i) { if (r.res || !r.day || r.day < td || r.day > lim) return; out.push({ k: "r" + t.id + "-" + i, d: r.day, time: r.time || "", title: short + " · " + trLab(i), sub: trWho(r), loc: loc, href: "#/tournoi/" + t.id, ty: "to", match: 1 }); });
-      (t.pool || []).forEach(function (x, i) { if (x.res || !x.day || x.day < td || x.day > lim) return; out.push({ k: "p" + t.id + "-" + i, d: x.day, time: x.time || "", title: short + " · poule", sub: (x.name ? "contre " + trNm(x.name) : "") + (hostLab(x) ? " · " + hostLab(x) : ""), loc: loc, href: "#/tournoi/" + t.id, pm: x.id ? t.id + "|" + x.id : "", ty: "po", match: 1 }); });
+      (t.rounds || []).forEach(function (r, i) { if (r.res || !r.day || r.day < td || r.day > lim) return; out.push({ k: "r" + t.id + "-" + i, d: r.day, time: r.time || "", title: short + " · " + trLab(i), sub: trWho(r), loc: loc, href: "#/tournoi/" + t.id, ty: "to", match: 1, p: trRoundP(r) }); });
+      (t.pool || []).forEach(function (x, i) { if (x.res || !x.day || x.day < td || x.day > lim) return; out.push({ k: "p" + t.id + "-" + i, d: x.day, time: x.time || "", title: short + " · poule", sub: (x.name ? "contre " + trNm(x.name) : "") + (hostLab(x) ? " · " + hostLab(x) : ""), loc: loc, href: "#/tournoi/" + t.id, pm: x.id ? t.id + "|" + x.id : "", ty: "po", match: 1, p: x.name && !oppWait(x.tid) ? trP(x.rankNow || x.rank, x.tid, x.name) : null }); });
       if (out.length === n0 && t.from && t.from >= td && t.from <= lim) out.push({ k: "t" + t.id, d: t.from, to: t.to && t.to > t.from ? t.to : "", time: "", title: short, sub: (t.kind === "champ" ? "Indivs" : "Tournoi") + (t.to && t.to > t.from ? " · jusqu'au " + fdate(t.to) : ""), loc: loc, href: "#/tournoi/" + t.id, ty: t.kind === "champ" ? "po" : "to", match: 1 });
     });
     if (teamsOn()) myTeamsK().forEach(function (c) { var me = c.me.mine; (c.renc || []).forEach(function (r) {
       if (!(r.a === me || r.b === me) || !r.d || r.d < td || r.d > lim || tmDone(r)) return;
       var hm = /T(\d{2}):(\d{2})/.exec(r.dt || ""), tm = hm && hm[1] + ":" + hm[2] !== "00:00" ? hm[1] + ":" + hm[2] : "";
-      out.push({ k: "e" + c.id + "-" + r.id, d: r.d, time: tm, title: kpRencTx(c, r).t, sub: kpRencTx(c, r).s, loc: "", href: "#/rencontre/" + c.id + "/" + r.id, ty: "eq", match: kpPlays(c) && kpIPlay(c, r) !== 0 ? 1 : 0, gere: !kpPlays(c) && !kpFol(c), lab: kpRencLab(c, r).lab, rl: kpRencLab(c, r).rl, mine: kpPlays(c) ? 0 : kpFol(c) ? 2 : 1 }); // 4.177.0 : puis celles que tu suis // 4.176.0 : ton équipe avant celles que tu gères ; une équipe que tu gères n'est pas un match à toi (ni dans « dates prévues », ni dans la charge du week-end)
+      out.push({ k: "e" + c.id + "-" + r.id, d: r.d, time: tm, title: kpRencTx(c, r).t, sub: kpRencTx(c, r).s, loc: "", href: "#/rencontre/" + c.id + "/" + r.id, ty: "eq", match: kpPlays(c) && kpIPlay(c, r) !== 0 ? 1 : 0, gere: !kpPlays(c) && !kpFol(c), lab: kpRencLab(c, r).lab, rl: kpRencLab(c, r).rl, mine: kpPlays(c) ? 0 : kpFol(c) ? 2 : 1, dis: evDispos(c, r) }); // 4.177.0 : puis celles que tu suis // 4.176.0 : ton équipe avant celles que tu gères ; une équipe que tu gères n'est pas un match à toi (ni dans « dates prévues », ni dans la charge du week-end)
     }); });
     plans().filter(function (x) { return x.day >= td && x.day <= lim && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
-      out.push({ k: "l" + (pl.pid || pl.id) + "-" + pl.day, d: pl.day, time: pl.time || "", title: "Match contre " + (pl.name || "ton adversaire"), sub: pl.hom ? "Match homologué" : "Match libre", loc: "", href: "#/joueur/" + encodeURIComponent(pl.id), ty: "li", match: 1 });
+      out.push({ k: "l" + (pl.pid || pl.id) + "-" + pl.day, d: pl.day, time: pl.time || "", title: "Match contre " + (pl.name || "ton adversaire"), sub: pl.hom ? "Match homologué" : "Match libre", loc: "", href: "#/joueur/" + encodeURIComponent(pl.id), ty: "li", match: 1, p: pl.p });
     });
     return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.mine || 0) !== (b.mine || 0) ? (a.mine || 0) - (b.mine || 0) : (a.time || "99") < (b.time || "99") ? -1 : 1; });
   }
@@ -24611,7 +24654,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.185 (Yann, 19/12 : « sur l'accueil je le vois bien mais pas sur la vue agenda ») : ton tournoi cible, la même ligne que dans Ce qui arrive
     var CB = cibleRowHtml(); if (CB) s += '<div class="ob-mo"><span>Ton objectif</span><span></span></div><div class="card ob-c ob-cl">' + CB + "</div>";
     var WL = frWait(); if (WL.length) s += '<div class="ob-mo"><span>En attente</span><span>' + plural(WL.length, "épreuve", "épreuves") + '</span></div><div class="card ob-c ob-cl evl">' + WL.map(wtRowHtml).join("") + "</div>";
-    var nM = 0;
+    // 4.203.0 (Yann, 22/12) : trier par rôle, seulement quand tu gères une équipe (« ne pas faire apparaître si le mec ne gère aucune équipe ») ; ton choix est gardé. Les alertes lisent toujours tout.
+    var aF = (S.prefs || {}).agF || "", aH = [["", "Tout", 1], ["j", "Où je joue", L.some(function (z) { return z.match; })], ["g", "Gérées", L.some(function (z) { return z.mine === 1; })], ["s", "Suivies", L.some(function (z) { return z.mine === 2; })]].filter(function (x) { return x[2]; });
+    var aFs = aH.length > 2 && L.some(function (z) { return z.mine === 1; }); if (!aFs) aF = ""; else if (!aH.some(function (x) { return x[0] === aF; })) aF = "";
+    if (aFs) s += '<div class="eqd-fl" role="group" aria-label="Montrer">' + aH.map(function (x) { return '<button class="kp-rb' + (x[0] === aF ? " on" : "") + '" data-a="agF" data-v="' + x[0] + '" aria-pressed="' + (x[0] === aF) + '">' + x[1] + "</button>"; }).join("") + "</div>";
+    if (aF) L = L.filter(function (z) { return aF === "j" ? z.match : z.mine === (aF === "g" ? 1 : 2); });
+    var nM = 0, vide = [], flush = function () { // les mois sans rien se regroupent : « Février à mai · rien de prévu », avec leurs sorties
+      if (!vide.length) return; var a = vide[0], b = vide[vide.length - 1], rs = vide.map(function (v) { return v.rel; }).filter(Boolean), t = rs.map(function (d) { return eqDay(d); }).join(", ").replace(/, ([^,]*)$/, " et $1"), mo = cap1(MOIS_L[a.m]) + (vide.length > 1 ? " à " + MOIS_L[b.m] : "");
+      s += '<div class="ob-mo"><span>' + mo + '</span><span>rien de prévu</span></div>';
+      s += '<div class="card ob-c ob-cl">' + (vide.length === 1 && rs.length ? evRel(rs[0], R1) : rs.length ? '<div class="ob-ev evr evr-so"><span class="grow"><b>' + plural(rs.length, "sortie", "sorties") + " du classement</b><small>" + esc(t) + "</small></span></div>" : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + "</div>"; vide = [];
+    };
     for (var k = 0; k < 6; k++) {
       var m0 = new Date(today().getFullYear(), today().getMonth() + k, 1), mk = E.iso(m0).slice(0, 7);
       // 4.41 (Yann, 28/11) : la même ligne que Ce qui arrive (evRowHtml) : étiquette de type, titre, détail ; la sortie avec sa barre
@@ -24621,11 +24673,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length, nEq = L.filter(function (z) { return z.ty === "eq" && z.d.slice(0, 7) === mk; }).length; nM += nm; // nEq : les rencontres d'une équipe que tu gères ou suis (4.187.0 : le mois disait « rien de prévu »)
       var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? "" : esc(a.s)) + "</span></div>"; }).join(""); // 4.54.0 : en gratuit, le titre de l'alerte en clair, sans flou ni étiquette
       ev.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      var rl1 = rel.filter(function (d) { return d.slice(0, 7) === mk; }); if (!al && ev.length === rl1.length && rl1.length < 2) { vide.push({ m: m0.getMonth(), rel: rl1[0] }); continue; }
+      flush();
       s += '<div class="ob-mo"><span>' + cap1(MOIS_L[m0.getMonth()]) + "</span><span>" + (nm ? plural(nm, "date prévue", "dates prévues") : nEq ? plural(nEq, "rencontre") : "rien de prévu") + "</span></div>" +
         '<div class="card ob-c ob-cl">' + (ev.length ? ev.map(function (x) { return x.h; }).join("") : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + al + "</div>";
     }
+    flush();
     if (lock && A.length) s += '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Tes alertes en détail avec Montée+</button></div>';
-    if (!nM && !offs.length && L.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
+    if (!nM && !aF && !offs.length && L.length) s += '<span class="small" style="text-align:center;margin:6px 16px">Tes tournois et indivs arrivent ici dès ton inscription sur Ten\'Up, et tes rencontres par équipes dès qu\'elles sont programmées.</span>';
     return s + "</div>";
   };
   function obEv(z) {
@@ -24633,7 +24688,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (ty === "po" && / · poule$/.test(t)) { t = t.replace(/ · poule$/, ""); }
     else if (ty === "to" && parts.length > 1) { eye = "Tournoi · " + parts.pop(); t = parts.join(" · "); }
     if (ty === "eq") ty = evTeamTy(z.rl);
-    return { d: z.d, ty: ty, eye: eye, title: t, sub: [z.time ? obTimeLab(z.time) : "", z.sub].filter(Boolean).join(" · "), href: z.href, pm: z.pm };
+    return { d: z.d, p: z.p, dis: z.dis, ty: ty, eye: eye, title: t, sub: [z.time ? obTimeLab(z.time) : "", z.sub].filter(Boolean).join(" · "), href: z.href, pm: z.pm };
   }
   var evMo = 0; // 4.86.2 : sur l'accueil (pas de mois en intertitre), le mois d'un rendez-vous qui n'est pas ce mois-ci
   function obDay(d) { var x = E.parseDate(d), t = today(); return '<span class="ob-d">' + JOURS[x.getDay()].slice(0, 3) + ".<b>" + x.getDate() + "</b>" + (evMo && (x.getMonth() !== t.getMonth() || x.getFullYear() !== t.getFullYear()) ? "<small>" + MOIS[x.getMonth()] + "</small>" : "") + "</span>"; }
@@ -25708,7 +25763,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (list.length <= 2) s += info.map(function (x) { return card(x, true); }).join("");
     else s += card(info[0], true) + '<div class="mt-grid">' + info.slice(1).map(function (x) { return card(x, false); }).join("") + "</div>";
     // À prévoir : quand recorder chaque raquette, à ton rythme
-    // 4.203.0 (Yann, 22/12, maquette validée) : la carte de la raquette dit déjà « À recorder » : la date conseillée passe dans le détail de « Combien il tient », le bouton reste
+    // 4.204.0 (Yann, 22/12, maquette validée) : la carte de la raquette dit déjà « À recorder » : la date conseillée passe dans le détail de « Combien il tient », le bouton reste
     var plan = {}, first = null;
     if (list.length) {
       info.forEach(function (x) {
@@ -29693,7 +29748,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.203.0", // 4.203 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.204.0", // 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29713,8 +29768,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
-      // 4.203 (Yann, 22/12/2026, maquettes validées) : la réponse en grand sur l'accueil, Ton bilan, Ton service, Ton matériel, Ton profil
-      { hero: true, title: "Montée 4.203", head: "La réponse d'abord", bub: "Touche une ligne\u00a0!", text: "Sur l'accueil : le niveau que tu joues, ce qu'il te reste à faire et ton prochain rendez-vous, en grand. Même lecture dans ton bilan avec Ace, ton service, ton matériel et ton profil : touche une ligne pour tout le détail." },
+      // 4.204 (Yann, 22/12/2026, maquettes validées) : la réponse en grand sur l'accueil, Ton bilan, Ton service, Ton matériel, Ton profil
+      { hero: true, title: "Montée 4.204", head: "La réponse d'abord", bub: "Touche une ligne\u00a0!", text: "Sur l'accueil : le niveau que tu joues, ce qu'il te reste à faire et ton prochain rendez-vous, en grand. Même lecture dans ton bilan avec Ace, ton service, ton matériel et ton profil : touche une ligne pour tout le détail." },
       // 4.202 (Yann, 22/12/2026, « Tout coder ensemble ») : les lignes façon Bevel, un seul plan de match partout
       { hero: true, title: "Montée 4.202", head: "Ton plan de jeu d'un coup d'œil", bub: "Touche une ligne, je t'explique\u00a0!", text: "Une ligne par consigne : l'essentiel en grand, un petit dessin, et tout le détail quand tu la touches. Même lecture dans les statistiques d'un face-à-face, la fiche d'un match et Courbes." },
       { tag: "Mieux", tone: "vert", title: "Un seul plan, partout", text: "L'écran, Ace et ta montre te donnent maintenant exactement les mêmes consignes contre le même adversaire." },
@@ -29724,6 +29779,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { tag: "Nouveau", tone: "vert", title: "Ta compo sait qui est dispo", text: "Sur chaque ligne : dispo, pas dispo ou pas répondu. Si un joueur a dit non, Ace te propose son remplaçant. Et avant la 1re journée, « En face » montre les joueurs de la saison dernière quand Ten'Up les a gardés." },
       // 4.182 (Yann, 18/12/2026, « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace en 4 coachs
       // 4.190 (Yann, 21/12/2026, « fais les 4 ») : le plan complet du mois offert la veille, l'essai avec tes dates, les éditions de partage
+      // 4.203 (Yann, 22/12/2026, « Oui, tout coder ») : les écrans d'équipe façon Bevel, une rencontre = une seule page
+      { hero: true, title: "Montée 4.203", head: "Ton équipe d'un coup d'œil", bub: "Prochaine rencontre en tête\u00a0!", text: "La fiche de ton équipe commence par la prochaine rencontre, puis une ligne par sujet : classement, calendrier, effectif, dispos. Touche une ligne pour le détail. Et si un joueur aligné n'est pas dispo, Montée te propose son remplaçant avant de convoquer." },
       { hero: true, title: "Montée 4.190", head: "Une analyse d'Ace, chaque jour", bub: "Celle-là, elle est pour toi\u00a0!", text: "Tes chiffres restent tous libres. Et chaque jour, Ace t'offre une analyse complète : le plan contre ton adversaire de demain, ou la lecture d'un de tes matchs." },
       { tag: "Nouveau", tone: "vert", title: "Des partages en édition spéciale", text: "Or, Prisme, Ta photo, Nuit étoilée : avec Montée+, tes plus beaux partages changent de tenue. Les fonds de toujours restent là pour tous." },
       { hero: true, title: "Montée 4.182", head: "Dans ta tête, avant d'entrer", bub: "Mets tes écouteurs\u00a0!", text: "Le jour de ton match, sur la carte de l'accueil : 1 min 20 avec Ace dans les oreilles. On respire, tu revois ton entrée de match, ton mot, ton chantier, et tu entres sur le court." },
@@ -31421,6 +31478,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     plSched: function (el) { UI.plSched = +el.dataset.i; UI.plHost = null; UI.pmS = null; var id = el.dataset.t; if (id && route() !== "tournoi/" + id) { UI.plSchedNx = UI.plSched; go("tournoi/" + id); return; } render(); },
     pmOpen: function (el, ev) { if (ev) ev.preventDefault(); var v = String(el.dataset.v || "").split("|"); if (!tourOf(v[0])) { go("tournoi/" + v[0]); return; } UI.pmS = { id: v[0], pid: v.slice(1).join("|") }; render(); },
     pmClose: function () { UI.pmS = null; render(); },
+    agF: function (el) { S.prefs = S.prefs || {}; S.prefs.agF = el.dataset.v || ""; save(); render(); },
     agTab: function (el) { UI.agTab = el.dataset.v === "dispos" ? "dispos" : "dates"; render(); },
     pmPool: function () { var R = UI.pmS; UI.pmS = null; if (R && route() !== "tournoi/" + R.id) go("tournoi/" + R.id); else render(); },
     plSchedClose: function () { UI.plSched = null; UI.plHost = null; render(); },
@@ -32015,7 +32073,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     goTenup: function () { UI.menu = false; UI.importRows = null; go("tenup"); },
     bilanInfo: function () { UI.bilanInfo = !UI.bilanInfo; render(); },
-    tfInfo: function () { UI.tfInfo = !UI.tfInfo; render(); },
     strMerge: function (el) {
       var from = el.dataset.v, to = el.dataset.to; S.strAlias = S.strAlias || {}; S.strAlias[from] = to;
       S.matches.concat(S.trainings || [], S.doubles || []).forEach(function (m) { if (m.string === from) m.string = to; });
