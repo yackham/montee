@@ -9764,13 +9764,20 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 /* 4.158.0 (audit 15/12, Yann « petits soucis de contraste ») : rond ▶ de « Aujourd'hui » sur le jaune --hl : icône foncée (elle prenait --on-act, blanc en Lin = 1,3:1) */
 :root:not([data-skin="retro"]) .sj1-go { color: #121212; }
 /* 4.161.0 (Yann, maquette du 15/12) : « Ton année en images » (#/recap), 5 pages façon story, et sa carte sur l'accueil du 22/12 au 5/1 */
-.rc-entry { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); }
+.rc-entry { display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--ink); }
+.card.rc-entry { padding: 14px 16px 14px 14px; }
 .rc-entry .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.rc-entry .t { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
-.rc-entry .s { font-size: 13px; color: var(--muted); }
+.rc-entry .eyebrow { color: var(--muted); }
+.rc-entry .t { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.rc-entry .s { font-size: 13px; line-height: 1.35; color: var(--muted); }
 .rc-entry > svg { flex: none; color: var(--muted); }
-.rc-tiles { flex: none; display: grid; grid-template-columns: repeat(2, 24px); gap: 4px; }
-.rc-tiles i { width: 24px; height: 32px; border-radius: 7px; }
+/* 4.189.5 (Yann, 22/12) : trois stories en éventail (terre battue, l'année, la courbe) à la place des quatre carrés de couleur */
+.rc-fan { position: relative; flex: none; width: 112px; height: 104px; }
+.rc-fan > span { position: absolute; left: 28px; top: 4px; width: 56px; height: 96px; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 14px rgba(0,0,0,.3); transform-origin: 50% 100%; background: linear-gradient(150deg, #2E7D55, #123D29); }
+.rc-fan > .l { background: linear-gradient(150deg, #D2703F, #8E3D1C); transform: translateX(-19px) rotate(-11deg) scale(.9); }
+.rc-fan > .r { background: linear-gradient(150deg, #33598F, #182C50); transform: translateX(19px) rotate(11deg) scale(.9); }
+.rc-fan svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 340px) { .card.rc-entry { gap: 10px; } .rc-fan { zoom: .74; margin-left: -4px; } .rc-entry .t { font-size: 18px; white-space: nowrap; } .rc-entry .eyebrow { white-space: nowrap; letter-spacing: .04em; } .rc-entry .s { font-size: 12.5px; } }
 .screen.rc { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; padding: calc(var(--sat) + 16px) 20px calc(var(--sab) + 22px); }
 .rc-bars { display: flex; gap: 5px; }
 .rc-bars i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
