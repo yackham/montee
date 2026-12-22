@@ -64,6 +64,7 @@ public class TenupPlugin extends Plugin {
 
     @PluginMethod
     public void connect(final PluginCall call) {
+        MonteeWorker.dropWarm(); // 4.205.0
         final String script = call.getString("script");
         if (script == null || script.isEmpty()) { call.reject("script manquant"); return; }
         final Context ctx = getContext();
@@ -88,6 +89,7 @@ public class TenupPlugin extends Plugin {
     /** 4.6.0 : une page Ten'Up (fft.fr) ouverte dans Montée, avec la session du joueur. */
     @PluginMethod
     public void openPage(final PluginCall call) {
+        MonteeWorker.dropWarm(); // 4.205.0
         final String u = call.getString("url");
         android.net.Uri p = u == null ? null : android.net.Uri.parse(u);
         if (p == null || !"https".equals(p.getScheme()) || p.getHost() == null || !p.getHost().endsWith("fft.fr")) { call.reject("adresse refusée"); return; }
@@ -113,7 +115,7 @@ public class TenupPlugin extends Plugin {
         final String script = s;
         final Context ctx = getContext();
         final android.app.Activity activity = getActivity();
-        MonteeStore.put(ctx, "script", script);
+        // 4.205.0 : le script d'ouverture n'est plus gardé pour l'arrière-plan (setState en donne un, plus léger, qui respecte la pause)
         new Thread(() -> {
             // 4.163.0 : la 1re lecture après la connexion (10 saisons) a droit à plus de temps
             String text = MonteeWorker.fetch(ctx, activity, script, call.getInt("timeout", 25));
@@ -162,6 +164,11 @@ public class TenupPlugin extends Plugin {
         String script = call.getString("script");
         if (state != null) MonteeStore.put(ctx, "state", state);
         if (script != null && !script.isEmpty()) MonteeStore.put(ctx, "script", script);
+        String due = call.getString("due"); // 4.205.0 : rien à relire app fermée avant cette heure (ms)
+        if (due != null) {
+            MonteeStore.put(ctx, "due", due);
+            try { MonteeWorker.rescheduleDue(ctx, Long.parseLong(due)); } catch (Exception ignored) {}
+        }
         String moments = call.getString("moments"); // 4.5.0 : moments utiles pour relire Ten'Up
         MonteeWorker.schedule(ctx);
         if (moments != null) {
@@ -178,6 +185,8 @@ public class TenupPlugin extends Plugin {
         JSObject r = new JSObject();
         String st = MonteeStore.get(ctx, "state"); // 4.44.2 : joueurs suivis déjà notifiés en arrière-plan
         r.put("state", st == null ? "" : st);
+        String stop = MonteeStore.get(ctx, "stop"); // 4.205.0 : pause après un refus vu app fermée
+        if (stop != null) { r.put("stop", stop); MonteeStore.put(ctx, "stop", null); }
         if (pending != null) {
             MonteeStore.put(ctx, "pending", null);
             r.put("data", pending);
@@ -530,6 +539,7 @@ public class TenupPlugin extends Plugin {
      *  et la file d'attente Queue-it, sans toucher à la connexion Ten'Up ni aux données de Montée. */
     @PluginMethod
     public void resetWeb(final PluginCall call) {
+        MonteeWorker.dropWarm(); // 4.205.0
         final Context ctx = getContext();
         getActivity().runOnUiThread(() -> {
             try { android.webkit.WebView w = new android.webkit.WebView(ctx); w.clearCache(true); w.destroy(); } catch (Exception ignored) { }
@@ -561,9 +571,12 @@ public class TenupPlugin extends Plugin {
 
     @PluginMethod
     public void logout(final PluginCall call) {
+        MonteeWorker.dropWarm(); // 4.205.0
         Context ctx = getContext();
         MonteeStore.put(ctx, "state", null);
         MonteeStore.put(ctx, "pending", null);
+        MonteeStore.put(ctx, "due", null);
+        MonteeStore.put(ctx, "stop", null);
         MonteeWorker.cancel(ctx);
         getActivity().runOnUiThread(() -> {
             // Seulement Ten'Up : les données de Montée (stockage de l'app) ne sont pas touchées

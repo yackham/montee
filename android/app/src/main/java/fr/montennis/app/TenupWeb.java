@@ -31,7 +31,7 @@ final class TenupWeb {
     static final String HOME = "https://tenup.fft.fr/";
 
     final WebView web;
-    private final String script;
+    private String script;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean running = false;
     private boolean finished = false;
@@ -126,6 +126,22 @@ final class TenupWeb {
         web.evaluateJavascript(js, null);
         // si la page change en cours de route, on autorise un nouvel essai
         main.postDelayed(() -> { if (token == t) running = false; }, runGuardMs);
+    }
+
+    /** 4.205.0 : la page est toujours là, sur Ten'Up : elle peut servir à la lecture suivante. */
+    boolean reusable() {
+        if (dead) return false;
+        String url = web.getUrl(), host = url == null ? null : Uri.parse(url).getHost();
+        return host != null && host.endsWith("tenup.fft.fr");
+    }
+
+    /** 4.205.0 : une autre lecture dans la même page, sans la recharger. */
+    void again(String next, Listener l) {
+        script = next;
+        listener = l;
+        finished = false;
+        running = false;
+        runScript();
     }
 
     void stop() {
