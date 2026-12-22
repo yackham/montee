@@ -10601,6 +10601,14 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .agd .agd-l > .evr:not(:first-child)::before { content: ""; position: absolute; left: -38px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c); }
 .evr.ag-off .grow b { white-space: normal; }
 .agd > .ob-ev:not(:last-child) { border-bottom: 1px solid var(--line); }
+/* 4.215.0 (Yann, 22/12) : « En face », le niveau puis les 4 plus alignés, un point par rencontre */
+.ar-pt { display: inline-flex; gap: 4px; flex: none; }
+.ar-pt i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.ar-pt i.on { background: var(--act); }
+.ar-mo { width: 100%; min-height: 44px; padding: 12px 0 4px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14px; font-weight: 700; text-align: left; color: var(--lk); }
+#ar-face { scroll-margin-top: calc(env(safe-area-inset-top) + 16px); }
+.eqd-face { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 0; margin-top: 12px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14px; text-align: left; color: var(--muted); }
+.eqd-face .grow { flex: 1; min-width: 0; } .eqd-face b { color: var(--ink); } .eqd-face > svg { flex: none; width: 16px; height: 16px; }
 .eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
