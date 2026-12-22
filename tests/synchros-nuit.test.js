@@ -29,9 +29,9 @@ test("la relance de nuit ne relit plus 10 saisons ni la photo", async () => {
   const { t, urls } = await run(c0.MonteeTenup.nativeScriptBg("1234567A", "42", null, []));
   assert.match(t, /^MONTEE1/);
   const pal = urls.filter((u) => /palmares\/tennis/.test(u));
-  assert.equal(pal.length, 2, "saison en cours + saison passée : " + pal.join(", "));
+  assert.equal(pal.length, 1, "saison en cours seule (4.205.0) : " + pal.join(", "));
   assert.ok(!urls.some((u) => /photos/.test(u)), "pas de photo en arrière-plan");
-  assert.ok(urls.length <= 8, urls.length + " requêtes");
+  assert.ok(urls.length <= 5, urls.length + " requêtes");
 });
 
 test("la lecture à l'ouverture garde ses 10 saisons", async () => {

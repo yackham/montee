@@ -419,6 +419,16 @@ enum MonteeStore {
         get { d.string(forKey: "montee.moments") }
         set { d.set(newValue, forKey: "montee.moments") }
     }
+    /// 4.205.0 : avant cette heure (ms), rien à relire app fermée (calculée par l'app et par le script de lecture : bgPlan)
+    static var due: Double {
+        get { d.double(forKey: "montee.due") }
+        set { d.set(newValue, forKey: "montee.due") }
+    }
+    /// 4.205.0 : fin de la pause (ms) quand Ten'Up a refusé une lecture app fermée ; relue par l'app à l'ouverture
+    static var stop: Double {
+        get { d.double(forKey: "montee.stop") }
+        set { d.set(newValue, forKey: "montee.stop") }
+    }
     static var pending: String? {
         get { d.string(forKey: "montee.pending") }
         set { d.set(newValue, forKey: "montee.pending") }
@@ -467,8 +477,10 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
     })();
     """
     let webView: WKWebView
-    private let script: String
+    private var script: String
     private var running = false
+    /// 4.205.0 : la page a perdu son moteur (iOS l'a arrêtée) : à recharger
+    private(set) var broken = false
     private(set) var finished = false
     /// 4.18.1 : lancer le script dès que la page est arrivée (arrière-plan) ; started = il a démarré au moins une fois.
     var runOnCommit = false
@@ -495,6 +507,17 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
     func load(_ url: URL = TenupFetcher.home) {
         // 3.47 : toujours redemandée au site (jamais une vieille page de maintenance gardée en cache)
         webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+    }
+
+    /// 4.205.0 : la page est toujours là, sur Ten'Up : elle peut servir à la lecture suivante
+    var reusable: Bool { !broken && !webView.isLoading && (webView.url?.host?.hasSuffix("tenup.fft.fr") ?? false) }
+
+    /// 4.205.0 : une autre lecture dans la même page, sans la recharger
+    func again(_ next: String) {
+        script = next
+        finished = false
+        running = false
+        runScript()
     }
 
     func stop() {
@@ -528,6 +551,7 @@ final class TenupFetcher: NSObject, WKNavigationDelegate {
                 if let s = value as? String { text = s }
             case .failure(let error):
                 text = "MONTEE-ERR " + error.localizedDescription
+                self.broken = true
             }
             if self.onResult?(text) == true { self.finished = true }
         }
@@ -675,6 +699,18 @@ final class TenupConnectViewController: UIViewController {
 enum TenupSilentRefresh {
     private static var current: TenupFetcher?
     private static var stopCurrent: (() -> Void)?
+    /// 4.205.0 (Yann, 22/12 : peser moins sur Ten'Up) : app ouverte, la page cachée sert à toutes les lectures d'une même synchro
+    /// (avant : la page d'accueil de Ten'Up rechargée à chaque lecture). Jetée 45 s après la dernière, ou à la moindre erreur.
+    private static var warm: TenupFetcher?
+    private static var warmEnd: DispatchWorkItem?
+    private static func dropNow() {
+        warmEnd?.cancel()
+        warmEnd = nil
+        if let w = warm { w.stop(); w.webView.removeFromSuperview() }
+        warm = nil
+    }
+    /// La session ou le cache Ten'Up vont changer (connexion, page ouverte, réparation, déconnexion) : on repart d'une page neuve
+    static func drop() { DispatchQueue.main.async { dropNow() } }
     /// 4.42.7 : iOS a coupé la vérification : la page cachée s'arrête aussi (avant, elle continuait et gênait le passage suivant)
     static func cancel() { DispatchQueue.main.async { stopCurrent?() } }
 
@@ -683,7 +719,18 @@ enum TenupSilentRefresh {
     static func run(script: String, timeout: TimeInterval = 25, early: Bool = false, completion: @escaping (String) -> Void) {
         DispatchQueue.main.async {
             current?.stop()
-            let fetcher = TenupFetcher(script: script)
+            var reused = false
+            let fetcher: TenupFetcher
+            if !early, let w = warm, w.reusable {
+                warmEnd?.cancel()
+                warmEnd = nil
+                warm = nil
+                fetcher = w
+                reused = true
+            } else {
+                dropNow()
+                fetcher = TenupFetcher(script: script)
+            }
             fetcher.runOnCommit = early
             current = fetcher
             var done = false
@@ -691,20 +738,33 @@ enum TenupSilentRefresh {
                 if done { return }
                 done = true
                 fetcher.onResult = nil
-                fetcher.stop()
-                fetcher.webView.removeFromSuperview()
                 if current === fetcher { current = nil; stopCurrent = nil }
+                if !early && text.hasPrefix("MONTEE1") {
+                    dropNow()
+                    warm = fetcher
+                    let end = DispatchWorkItem { dropNow() }
+                    warmEnd = end
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 45, execute: end)
+                } else {
+                    fetcher.stop()
+                    fetcher.webView.removeFromSuperview()
+                }
                 completion(text)
             }
             stopCurrent = { finish("MONTEE-ERR annulée") }
             var retried = false
             fetcher.onResult = { text in
                 // Lancé tôt, le script peut être coupé par une redirection de la page : on le relance une fois sur la page suivante
-                if early && !retried && text.hasPrefix("MONTEE-ERR") && !text.contains("connecte-toi") && !text.contains("maintenance") {
+                if early && !retried && text.hasPrefix("MONTEE-ERR") && !text.contains("connecte-toi") && !text.contains("maintenance") && !MonteeBackground.stopped(text) && !MonteeBackground.nothing(text) {
                     retried = true
                     return false
                 }
                 finish(text); return true
+            }
+            if reused {
+                fetcher.again(script)
+                DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { finish("MONTEE-ERR délai dépassé [lecture]") }
+                return
             }
             // Une WKWebView attachée à une fenêtre exécute son JavaScript de façon plus fiable.
             if let window = UIApplication.shared.connectedScenes
@@ -1713,6 +1773,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func openPage(_ call: CAPPluginCall) {
+        TenupSilentRefresh.drop() // 4.205.0
         guard let s = call.getString("url"), let u = URL(string: s), u.scheme == "https", let h = u.host, h.hasSuffix("fft.fr") else { call.reject("adresse refusée"); return }
         let title = call.getString("title") ?? "Ten'Up"
         DispatchQueue.main.async {
@@ -1724,6 +1785,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func connect(_ call: CAPPluginCall) {
+        TenupSilentRefresh.drop() // 4.205.0
         guard let script = call.getString("script"), !script.isEmpty else { call.reject("script manquant"); return }
         // 4.163.0 : « script » = la petite vérification de connexion ; le script de lecture est mémorisé par refresh, pas ici
         DispatchQueue.main.async {
@@ -1743,9 +1805,9 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func refresh(_ call: CAPPluginCall) {
+        // 4.205.0 : le script d'ouverture n'est plus gardé pour l'arrière-plan (setState en donne un, plus léger, qui respecte la pause)
         let script = call.getString("script") ?? MonteeStore.script ?? ""
         if script.isEmpty { call.reject("script manquant"); return }
-        MonteeStore.script = script
         // 4.163.0 : la 1re lecture après la connexion (10 saisons) a droit à plus de temps
         TenupSilentRefresh.run(script: script, timeout: call.getDouble("timeout") ?? 25) { text in
             call.resolve(["data": text])
@@ -1760,7 +1822,8 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         // déjà utilisée en arrière-plan depuis la 4.24.1 (pas de page Ten'Up à charger) ; si elle n'aboutit pas, la page cachée complète comme avant.
         if call.getBool("direct") ?? false {
             NativeTenup.run(script: script, timeout: 22) { direct in
-                if direct.hasPrefix("MONTEE1") { call.resolve(["data": direct]); return }
+                // 4.205.0 : Ten'Up refuse ou est en panne : pas de 2e essai par la page cachée
+                if direct.hasPrefix("MONTEE1") || MonteeBackground.stopped(direct) { call.resolve(["data": direct]); return }
                 TenupSilentRefresh.run(script: script, timeout: 30) { text in
                     call.resolve(["data": text])
                 }
@@ -1844,6 +1907,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         if let state = call.getString("state") { MonteeStore.state = state }
         if let script = call.getString("script"), !script.isEmpty { MonteeStore.script = script }
         if let moments = call.getString("moments") { MonteeStore.moments = moments }
+        if let due = call.getString("due"), let ms = Double(due) { MonteeStore.due = ms }
         MonteeBackground.schedule()
         call.resolve()
     }
@@ -1851,6 +1915,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func takePending(_ call: CAPPluginCall) {
         // 4.44.2 : l'état de la vérification en arrière-plan aussi (joueurs suivis déjà notifiés), pour que l'app ne les renvoie pas
         var r: [String: Any] = ["state": MonteeStore.state ?? ""]
+        if MonteeStore.stop > 0 { r["stop"] = MonteeStore.stop; MonteeStore.stop = 0 }
         if let pending = MonteeStore.pending {
             MonteeStore.pending = nil
             r["data"] = pending
@@ -1861,6 +1926,7 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     /// 3.47 : Ten'Up resté sur sa page de maintenance ou sa file d'attente : on vide le cache de la page Ten'Up
     /// (pages gardées, service workers, file d'attente Queue-it) sans toucher à la connexion.
     @objc func resetWeb(_ call: CAPPluginCall) {
+        TenupSilentRefresh.drop() // 4.205.0
         DispatchQueue.main.async {
             let store = WKWebsiteDataStore.default()
             let cache: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeOfflineWebApplicationCache, WKWebsiteDataTypeServiceWorkerRegistrations, WKWebsiteDataTypeFetchCache]
@@ -1883,8 +1949,12 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func logout(_ call: CAPPluginCall) {
+        TenupSilentRefresh.drop() // 4.205.0
         MonteeStore.state = nil
         MonteeStore.pending = nil
+        MonteeStore.due = 0
+        MonteeStore.stop = 0
+        for k in ["own", "pool", "fol", "until", "n", "i"] { UserDefaults.standard.removeObject(forKey: "montee.ls.montee_bg_" + k) }
         DispatchQueue.main.async {
             let store = WKWebsiteDataStore.default()
             let types = WKWebsiteDataStore.allWebsiteDataTypes()
@@ -1991,8 +2061,21 @@ enum MonteeBackground {
             let dt = ms / 1000 - now
             if dt > 5 * 60 && dt < best { best = dt }
         }
+        let dd = MonteeStore.due / 1000 - now // 4.205.0 : la prochaine lecture utile
+        if dd > 5 * 60 && dd < best { best = dd }
         return best
     }
+
+    /// 4.205.0 : l'heure de la prochaine lecture (ms), rendue par le script : "next":123 ou [next:123]
+    static func nextOf(_ text: String) -> Double? {
+        let head = text.hasPrefix("MONTEE1") ? String(text.prefix(80)) : text
+        guard let r = head.range(of: "next\"?:[0-9]{12,14}", options: .regularExpression) else { return nil }
+        return Double(head[r].filter { $0.isNumber })
+    }
+    /// Ten'Up refuse (« limite les lectures ») ou est en panne
+    static func stopped(_ text: String) -> Bool { text.hasPrefix("MONTEE-ERR refus") || text.hasPrefix("MONTEE-ERR lent") }
+    /// Le script n'a rien demandé à Ten'Up : rien à relire pour l'instant
+    static func nothing(_ text: String) -> Bool { text.hasPrefix("MONTEE-ERR rien à lire") }
 
     /// 3.69 : journal des passages (« heure|résultat »), les 12 derniers : sert à comprendre pourquoi peu de notifications arrivent.
     static func log(_ result: String) {
@@ -2008,6 +2091,12 @@ enum MonteeBackground {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "montee.bgLast") // 3.59 : affiché dans Réglages › Notifications
         guard let script = MonteeStore.script, MonteeStore.state != nil else {
             log("sans-lecture")
+            release()
+            task.setTaskCompleted(success: true)
+            return
+        }
+        // 4.205.0 : rien d'attendu avant cette heure (fin de match, sortie, poule, suivis) ou pause après un refus : aucune demande à Ten'Up
+        if MonteeStore.due / 1000 > Date().timeIntervalSince1970 + 120 {
             release()
             task.setTaskCompleted(success: true)
             return
@@ -2049,6 +2138,11 @@ enum MonteeBackground {
                 completed = true
                 release()
                 if signaled { return }
+                if let next = nextOf(text) {
+                    MonteeStore.due = next
+                    if text.hasPrefix("MONTEE-ERR refus") || text.prefix(80).contains("\"stop\":\"refus\"") { MonteeStore.stop = next }
+                    schedule()
+                }
                 if text.hasPrefix("MONTEE1") {
                     // 3.43.2 : une relance « joueurs suivis » n'écrase pas un palmarès pas encore importé
                     if !(text.contains("\"folOnly\":true") && MonteeStore.pending != nil) { MonteeStore.pending = text }
@@ -2063,7 +2157,9 @@ enum MonteeBackground {
                         MonteeStore.expiredNotified = true
                         notify(title: "Ten'Up t'a déconnecté", body: "Ouvre Montée et reconnecte-toi pour suivre tes nouveaux matchs.", url: "montee://open/tenup")
                     }
-                } else if text != "MONTEE-ERR direct" {
+                } else if stopped(text) {
+                    log(text.hasPrefix("MONTEE-ERR refus") ? "refus" : "lent")
+                } else if text != "MONTEE-ERR direct" && !nothing(text) {
                     // 4.18.1 : où ça a coincé : la page Ten'Up n'est jamais arrivée, ou la lecture a été trop longue
                     log(text.contains("délai") ? (text.contains("[page]") ? "timeout-page" : text.contains("[lecture]") ? "timeout-lecture" : "timeout") : text.contains("maintenance") ? "maintenance" : "erreur")
                 }
@@ -2072,7 +2168,7 @@ enum MonteeBackground {
         }
         NativeTenup.run(script: script, timeout: min(18, timeout - 4)) { direct in
             if signaled || completed { return } // 4.42.7 : passage déjà coupé par iOS : rien à noter de plus
-            if direct.hasPrefix("MONTEE1") || direct.contains("maintenance") { finish(direct); return }
+            if direct.hasPrefix("MONTEE1") || direct.contains("maintenance") || stopped(direct) || nothing(direct) { finish(direct); return }
             log("direct-ko:" + directWhy(direct))
             // 4.31.2 : la page Ten'Up cachée (navigateur complet) seulement pendant une vérification longue,
             // jamais dans un réveil court de 30 s où elle n'a jamais abouti et peut faire arrêter Montée.
