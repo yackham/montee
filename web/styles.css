@@ -6992,7 +6992,7 @@ span.wk-r > svg { display: none; }
 
 .ace .aci-po { color: var(--ft-po); } .ace .aci-to { color: var(--ft-to); } .ace .aci-so { color: var(--ft-so); } .ace .aci-eq { color: var(--ft-eq); } .ace .aci-li { color: var(--ft-li); }
 .aci { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .aci svg { width: 16px; height: 16px; }
-.ace-tile { position: relative; } .ace-tile i svg { width: 22px; height: 22px; }
+.ace-tile { position: relative; } .ace-tile i { place-content: center; place-items: center; width: 38px; height: 38px; margin-bottom: 3px; border-radius: 12px; background: color-mix(in srgb, currentColor 17%, transparent); } .ace-tile i svg { width: 22px; height: 22px; }
 /* Montée+ : le titre se lit, le chiffre est flouté */
 .acr.lk { display: none; } /* 4.54.0 (règle 5) : plus de lignes floutées chez Ace ; le petit « + » dit ce qu'il y a de plus */
 .ace-plt { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, #D4E64A 24%, transparent); color: var(--acc-ink); font-size: 11px; font-weight: 800; letter-spacing: .02em; }
@@ -10209,6 +10209,8 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
   --ft-eq: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .02) 50) calc(100% - var(--ag-mx)), var(--act));
   --ft-gr: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 5) calc(100% - var(--ag-mx)), var(--act));
   --ft-so: color-mix(in oklab, oklch(var(--ag-L) var(--ag-C) 150) calc(100% - var(--ag-mx)), var(--act));
+  --ft-tq: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) - .03) 205) calc(100% - var(--ag-mx)), var(--act)); /* sujets d'Ace (4.192.0) */
+  --ft-or: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) - .02) 82) calc(100% - var(--ag-mx)), var(--act));
   --ft-su: var(--muted); }
 :root[data-theme="nuit"] { --ag-L: .82; --ag-C: .12; --ag-Lj: .90; --ag-Cj: .17; }
 :root[data-skin="dur"], :root[data-skin="indoor"], :root[data-skin="crep"], :root[data-skin="nocturne"] { --ag-L: .86; --ag-C: .10; }

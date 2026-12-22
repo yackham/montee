@@ -26,3 +26,11 @@ test("gratuit : jamais un sujet Montée+, et seulement des infos une fois les an
   assert.ok(r.free); assert.strictEqual(r.l.map((x) => x[1]).join(" "), "next up win poule:1"); ctx.used = 0;
   assert.ok(!ctx.aceTilesFor(Q, () => false).free);
 });
+test("chaque sujet d'Ace a sa couleur, déclarée dans styles.css", () => {
+  const i = src.indexOf("var ACE_COL = {"), css = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
+  vm.runInContext(src.slice(i, src.indexOf("};", i) + 2), ctx);
+  Object.values(ctx.ACE_COL).forEach((c) => assert.ok(css.includes("--ft-" + c + ":"), c));
+  const q = src.slice(src.indexOf("function coQs("), src.indexOf("function coD()"));
+  [...q.matchAll(/\["(?:now|match|toi|long)", "([a-z]+)"[^\n]*/g)].filter((m) => !/"clock", "so"\]|cpCol\(/.test(m[0])).forEach((m) => assert.ok(ctx.ACE_COL[m[1]], "couleur de " + m[1]));
+  [...src.matchAll(/q: "(dv-[a-z]+)"/g)].forEach((m) => assert.ok(ctx.ACE_COL[m[1]], "couleur de " + m[1]));
+});
