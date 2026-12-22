@@ -7219,7 +7219,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="pmo-free">' + o.free + "</div>" +
       '<div class="pmo-paid"><div class="pmo-ph"><b>Ton plan complet</b><span class="pmo-tag pmo-gift">Offert par Ace</span></div>' +
       ["<b>Ton service</b> · où servir sur les points qui comptent", "<b>Son service</b> · où te placer pour le retour", "<b>L'échange</b> · le schéma qui le gêne", "<b>Le plan B</b> · quoi changer si tu es mené"].map(function (l, i) { return '<div class="pmo-l"><span class="pmo-n">' + (i + 1) + "</span><span>" + l + "</span></div>"; }).join("") +
-      '<span class="pmo-foot">Chaque mois, Ace t\'ouvre un plan complet, en entier. Celui-là est pour demain. Les suivants : avec <span class="cp-plus">Montée+</span>.</span></div>' +
+      '<span class="pmo-foot">Chaque jour, Ace t\'offre une analyse complète. Aujourd\'hui, c\'est ton plan pour demain. Tous les plans, à chaque match : avec <span class="cp-plus">Montée+</span>.</span></div>' +
       '<div class="pmo-cta"><button class="btn balle pmo-go" data-a="mdmVeille" data-v="' + esc(o.gift) + '">Ouvrir mon plan complet</button><button class="linkbtn pmo-later" data-a="plusMomLater" data-t="' + o.type + '">Plus tard</button></div></div>';
     return '<div class="card pmo"><div class="pmo-h"><span class="eyebrow">' + esc(o.ey) + '</span><button class="pmo-x" data-a="plusMomLater" data-t="' + o.type + '" aria-label="Plus tard">' + I.cross + "</button></div>" +
       '<div class="pmo-free"><span class="pmo-tag">Gratuit</span>' + o.free + "</div>" +
@@ -7240,7 +7240,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (W1.length >= 2) lines.push("Quand tu prends le 1er set contre eux, tu gagnes <b>" + nv(W1) + " fois sur " + W1.length + "</b>.");
     if (L1.length >= 2) lines.push("Après un 1er set perdu contre eux, tu renverses <b>" + nv(L1) + " match" + (nv(L1) > 1 ? "s" : "") + " sur " + L1.length + "</b>.");
     // 4.190.0 (Yann, 21/12, « donner envie sans frustrer ») : la veille d'un match, si le match offert du mois n'est pas pris, Ace l'ouvre pour celui-là
-    var gift = !mdmOf() && !!pl.id;
+    var gift = acDeepUsed() < AC_DEEP_N && !!pl.id;
     if (lines.length < 2 && !gift) return null;
     var f = pmoFaf(pl.name), pts = 0; try { pts = E.BAREME.win(o - cur); } catch (e) {}
     var free = (pl.p != null ? '<div class="pmo-big"><b>' + pl.p + ' %</b><span>de chances</span></div><div class="pmo-bar"><i style="width:' + Math.max(3, Math.min(100, pl.p)) + '%"></i></div>' : "") +
@@ -11305,7 +11305,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function tacPlanCard(D, T, tug, reps) {
     var key = D.gkey || "";
     // 4.190.0 : ouvert depuis la carte de la veille (« Ouvrir mon plan complet ») : le match offert du mois est pris pour lui
-    if (PLUS_LOCK() && key && UI.mdmAuto && !mdmOf() && route() === "joueur/" + UI.mdmAuto) { S.mdm = { m: monthKey(), k: key, n: D.name || D.first || "", at: E.iso(today()) }; UI.mdmAuto = null; save(); }
+    if (PLUS_LOCK() && key && UI.mdmAuto && acDeepUsed() < AC_DEEP_N && route() === "joueur/" + UI.mdmAuto) { S.mdm = { m: monthKey(), d: E.iso(today()), k: key, n: D.name || D.first || "", at: E.iso(today()) }; UI.mdmAuto = null; save(); }
     var mdm = PLUS_LOCK() && mdmOpen(key), lock = PLUS_LOCK() && !mdm; // 3.57 (P3) : le match Montée+ du mois ouvre le plan
     if (!lock && isSup()) trialSeen("plan", key);
     var s = '<div class="card tp-card"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton plan de match</span><span class="ch-plus">' + (mdm ? "Ton match du mois" : "Montée+") + "</span></div>" + (tug || "") +
@@ -11318,8 +11318,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (lock) {
       // 3.57 (P2) : on lit les rubriques, seul le contenu est flou ; (P3) le match du mois s'ouvre d'un geste
       var M = mdmOf(), nm = D.name || D.first || "", nx = esc(fdate(mdmNext()));
-      var off = !M && key ? '<div class="tp-mdm"><span class="eyebrow">Ton match Montée+ du mois</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Un match par mois : le plan complet et le suivi de tes objectifs' + (IOS ? ", et ta montre a son match offert" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
-        : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (M ? "Ton match offert de ce mois est pris" + (M.n ? " (" + esc(M.n) + ")" : "") + ". Le prochain : le " + nx + "." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
+      var off = !M && key && acDeepUsed() < AC_DEEP_N ? '<div class="tp-mdm"><span class="eyebrow">Ton analyse du jour</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Chaque jour, Ace t\'offre une analyse complète : ce plan, ou l\'analyse d\'un de tes matchs' + (IOS ? ". Ta montre garde son match offert du mois" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
+        : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (key ? "Ton analyse offerte du jour est prise" + (M && M.n ? " (le plan contre " + esc(M.n) + ")" : "") + ". La prochaine : demain." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
       s += '<div class="tp-lock">' + off + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
     }
     else s += body;
@@ -12672,10 +12672,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- 3.57 (Yann, offre Montée+ P3) : ton match Montée+ du mois ----------
   // Sans Montée+ : 1 match par mois avec le plan complet (et le suivi de ses objectifs). La montre garde son match offert du mois.
   function monthKey(d) { d = d || today(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
-  function mdmOf() { var M = S.mdm; return M && M.m === monthKey() ? M : null; }
+  function mdmOf() { var M = S.mdm; return M && M.d === E.iso(today()) ? M : null; } // 4.190.0 : le plan complet offert compte comme l'analyse du jour
   function mdmOpen(key) { var M = mdmOf(); return !!(M && key && M.k === key); }
   function mdmMatch(m) { var M = S.mdm; return !!(M && M.n && m && m.date && m.date.slice(0, 7) === M.m && m.opp && nameKey(m.opp) === nameKey(M.n)); }
-  function mdmNext() { var t = today(); return new Date(t.getFullYear(), t.getMonth() + 1, 1); }
+  function mdmNext() { var t = today(); return new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1); } // 4.190.0 : demain
 
   // 3.57 (Yann, offre Montée+ P1) : la page Montée+ parle de TES matchs, rangée par moment.
   // Non abonné : les titres se lisent, seul le chiffre clé est flouté. Abonné : la même liste, ouverte, avec des liens.
@@ -12790,7 +12790,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       ["Tes chances contre chaque adversaire", ok, ok],
       ["Tes épreuves, ta poule, tes équipes", ok, ok],
       ["Ton plan de match", "L'idée et 3 mots clés", "Complet, avec le plan B"],
-      ["Les analyses d'Ace", "3 par mois", "Toutes"]
+      ["Les analyses d'Ace", "1 par jour, plan compris", "Toutes"]
     ];
     if (IOS) CMP.push(["Ta montre en match", "1 par mois", "Chaque match"]);
     CMP.push(["Tes chances de " + (ch && ch.down ? "te maintenir" : "monter"), no, ch ? esc(Math.round(ch.p * 100) + " % pour " + lab(ch.target)) : ok]);
@@ -15157,30 +15157,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.54.0 (Yann, 1/12, règle 5 « Ace ne vend pas ») : dans une réponse d'Ace, plus de carte de vente ni de bouton d'essai :
   // un petit « + » en bas de la réponse, qui dit ce qu'il peut faire de plus. Le toucher ouvre la page Montée+.
   function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(htmlTxt(t)) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
-  // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois.
+  // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois (1 par jour depuis 4.190.0).
   // Le constat et le 1er conseil restent sans limite ; Ace demande avant d'en utiliser une. Compteur local, remis à zéro le 1er du mois.
-  var AC_DEEP_N = 3;
-  function acMo() { return E.iso(today()).slice(0, 7); }
-  function acDeepUsed() { var mo = acMo(); return (S.aceDeep || []).filter(function (x) { return x.mo === mo; }).length; }
+  // 4.190.0 (Yann, 22/12, carte « 1 analyse par jour ») : les infos restent libres ; UNE analyse d'Ace par jour en gratuit, au choix :
+  // l'analyse complète d'une réponse OU le plan complet d'un adversaire (S.mdm du jour). Un seul compteur, remis à zéro chaque jour.
+  var AC_DEEP_N = 1;
+  function acMo() { return E.iso(today()); }
+  function acDeepUsed() { var mo = acMo(); return (S.aceDeep || []).filter(function (x) { return x.mo === mo; }).length + (mdmOf() ? 1 : 0); }
   function acDeepKey(q) { var a = /^ask:/.test(q || "") && (UI.aceAsks || {})[q.slice(4)]; return a ? "ask:" + askNorm(a).trim() : q; }
   function acDeepHas(q) { var k = acDeepKey(q); return (S.aceDeep || []).some(function (x) { return x.k === k; }); }
   function acDeep() { return isSup() || !!UI.acDeepOn; }
-  function acDeepDots(n) { var h = ""; for (var i = 0; i < AC_DEEP_N; i++) h += i < n ? '<i class="on">✓</i>' : "<i></i>"; return '<span class="acq-d" aria-hidden="true">' + h + "</span>"; }
-  function acDeepMoN(d) { var t = today(); return CX_MOIS[(t.getMonth() + (d || 0)) % 12]; }
   // à la place du cadenas : l'offre (il en reste) ou le mois épuisé (le constat reste, la date du retour, Montée+ en une ligne)
   function acDeepBox(lkT) {
     if (isSup()) return "";
     if (!UI.acCurQ) return acLock(lkT, "cx");
     var u = acDeepUsed(), left = AC_DEEP_N - u, what = String(lkT).replace(/^[\s\S]*?<\/b>\s*:\s*/, "");
     what = what.charAt(0).toUpperCase() + what.slice(1);
-    if (left > 0) return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Je te la fais ? ' + what + '</p><div class="acq-r"><button class="btn soft small acd-btn" data-a="aceDeep" data-v="' + esc(UI.acCurQ) + '">Oui, vas-y</button>' + acDeepDots(u) + "<small>" + (u ? u + (u > 1 ? " faites" : " faite") + " · il t’en reste " + left : AC_DEEP_N + " offertes ce mois-ci") + "</small></div></div>";
-    return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Tes ' + AC_DEEP_N + " analyses de " + acDeepMoN() + " sont faites. Le constat et le 1er conseil restent là pour chaque match. Les " + AC_DEEP_N + " suivantes arrivent le <b>1er " + acDeepMoN(1) + '</b>.</p><div class="acq-r">' + acDeepDots(AC_DEEP_N) + "<small>" + AC_DEEP_N + " sur " + AC_DEEP_N + " faites · retour le 1er " + acDeepMoN(1) + "</small></div>" + acLock("<b>Avec Montée+</b>, je te la fais après chaque match. 1 mois offert.", "cx") + "</div>";
+    if (left > 0) return '<div class="acq"><span class="acd-h">Ton analyse du jour</span><p>Je te la fais ? ' + what + '</p><div class="acq-r"><button class="btn soft small acd-btn" data-a="aceDeep" data-v="' + esc(UI.acCurQ) + '">Oui, vas-y</button><small>1 offerte par jour, ou ton plan complet</small></div></div>';
+    // 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair, ce qui reste libre, quand elle revient, Montée+
+    return '<div class="acq acq-bv"><span class="acq-chip">Ton analyse du jour est faite</span><b class="acq-h">Ace a encore à te dire</b><p>Tes chiffres, le constat et son 1er conseil restent là. Ta prochaine analyse complète arrive <b>demain</b>. Avec Montée+, Ace te la fait à chaque match.</p><button class="btn balle acq-cta" data-a="goSoutenirComp">Découvrir Montée+</button></div>';
   }
   // en pied d'une analyse offerte : où il en est, et que c'est illimité avec Montée+
   function acDeepFt() {
     if (isSup() || !UI.acDeepOn) return "";
     var u = acDeepUsed(), left = AC_DEEP_N - u;
-    return '<div class="acq-ft">' + acDeepDots(u) + "<small>Analyse offerte · " + (left > 0 ? "il t’en reste " + left + " en " + acDeepMoN() : "la dernière de " + acDeepMoN()) + '</small><button class="acq-go" data-a="goSoutenirComp">Illimitée avec Montée+ ›</button></div>';
+    return '<div class="acq-ft"><small>Ton analyse offerte du jour · la prochaine demain</small><button class="acq-go" data-a="goSoutenirComp">Illimitée avec Montée+ ›</button></div>';
   }
   function acIc(k) { var ic = acSvg(k); return ic ? '<i class="aci aci-' + k + '" aria-hidden="true">' + ic + "</i>" : ""; }
   function acRow(o) {
@@ -29212,7 +29213,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.182 (Yann, 18/12/2026, « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace en 4 coachs
       // 4.190 (Yann, 21/12/2026, « fais les 4 ») : le plan complet du mois offert la veille, l'essai avec tes dates, les éditions de partage
-      { hero: true, title: "Montée 4.190", head: "Un plan complet, offert", bub: "Celui-là, il est pour toi\u00a0!", text: "La veille d'un match, Ace t'ouvre son plan complet : ton service, son service, l'échange et le plan B. Un match par mois, sans abonnement." },
+      { hero: true, title: "Montée 4.190", head: "Une analyse d'Ace, chaque jour", bub: "Celle-là, elle est pour toi\u00a0!", text: "Tes chiffres restent tous libres. Et chaque jour, Ace t'offre une analyse complète : le plan contre ton adversaire de demain, ou la lecture d'un de tes matchs." },
       { tag: "Nouveau", tone: "vert", title: "Des partages en édition spéciale", text: "Or, Prisme, Ta photo, Nuit étoilée : avec Montée+, tes plus beaux partages changent de tenue. Les fonds de toujours restent là pour tous." },
       { hero: true, title: "Montée 4.182", head: "Dans ta tête, avant d'entrer", bub: "Mets tes écouteurs\u00a0!", text: "Le jour de ton match, sur la carte de l'accueil : 1 min 20 avec Ace dans les oreilles. On respire, tu revois ton entrée de match, ton mot, ton chantier, et tu entres sur le court." },
       { tag: "Nouveau", tone: "rose", title: "4 coachs, Ace te conseille", text: "Ace Guerrier pour un match serré, Ace Patron quand tu es favori, Ace Stratège contre mieux classé, Ace Zen quand le trac monte. Ace choisit selon tes chances, tu peux en prendre un autre." },
@@ -31161,7 +31162,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     trialPlus: function () { UI.sheet = null; go("soutenir"); },
     mdmVeille: function (el) { UI.mdmAuto = el.dataset.v || ""; if (!UI.mdmAuto) return; go("joueur/" + encodeURIComponent(UI.mdmAuto));
       var n = 0, f = function () { var e = document.querySelector(".tp-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++n < 12) setTimeout(f, 400); }; setTimeout(f, 500); },
-    mdmUse: function (el) { S.mdm = { m: monthKey(), k: el.dataset.k || "", n: el.dataset.n || "", at: E.iso(today()) }; save(); haptic("success"); var y = window.scrollY; render(); window.scrollTo(0, y); toast("Ton plan complet est ouvert pour ce match."); },
+    mdmUse: function (el) { S.mdm = { m: monthKey(), d: E.iso(today()), k: el.dataset.k || "", n: el.dataset.n || "", at: E.iso(today()) }; save(); haptic("success"); var y = window.scrollY; render(); window.scrollTo(0, y); toast("Ton plan complet est ouvert pour ce match."); },
     plusManage: function () { if (Tenup && Tenup.storeManage) Promise.resolve(Tenup.storeManage()).catch(function () {}); },
     supRestore: function () {
       toast("Recherche de tes achats…");

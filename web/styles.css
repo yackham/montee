@@ -8390,10 +8390,14 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .acq-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
 .acq-r .acd-btn { margin: 0; }
 .acq-r small, .acq-ft small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
-.acq-d { display: inline-flex; gap: 5px; align-items: center; flex: none; }
-.acq-d i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); display: grid; place-items: center; font: 900 9px/1 system-ui, sans-serif; font-style: normal; color: var(--on-balle, #15170F); }
-.acq-d i.on { background: var(--balle); }
 .acq .acl-mini { margin-top: 10px; }
+/* 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair et centré, un seul bouton */
+.acq-bv { border-top: 0; margin-top: 14px; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--balle) 24%, var(--card)), var(--card) 72%); }
+.acq-chip { display: inline-flex; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.acq-h { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+.acq-bv p { font-size: 14px; color: var(--muted); }
+.acq-bv p b { color: var(--ink); }
+.acq-cta { width: 100%; margin-top: 6px; }
 .acq-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .acq-ft small { flex: 1; min-width: 0; }
 .acq-ft .acq-go { flex-basis: 100%; text-align: left; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--acc-ink); cursor: pointer; }
