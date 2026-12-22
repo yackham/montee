@@ -9664,12 +9664,10 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 .cxb-one small { display: block; margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 .cxb-ace { position: relative; width: 84px; height: 92px; display: block; animation: cxbBob 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
 .cxb-ace > div { position: absolute; inset: 0; }
-.cxb-gl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: cxbGl 3.2s ease-in-out infinite; }
-.cxb-gv { fill: rgba(255, 255, 255, .18); stroke: #1B1E14; stroke-width: 6; }
-.cxb-gb { fill: none; stroke: #1B1E14; stroke-width: 6; stroke-linecap: round; }
+.cxb-ace .ac-lun { animation: cxbGl 3.2s ease-in-out infinite; }
 @keyframes cxbBob { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
-@keyframes cxbGl { 0%, 62%, 100% { transform: translateY(0); } 70% { transform: translateY(-7px); } 78% { transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .cxb-ace, .cxb-gl { animation: none; } }
+@keyframes cxbGl { 0%, 62%, 100% { transform: translateY(0); } 70% { transform: translateY(-14px); } 78% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cxb-ace, .cxb-ace .ac-lun { animation: none; } }
 .acd.cxb-all { border: 0; display: flex; flex-direction: row; padding: 14px 16px; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--ink); font: inherit; }
 .cxb-all b { display: block; font-size: 15px; font-weight: 800; }
 .cxb-all small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
