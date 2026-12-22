@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.216.1",
+    VERSION: "4.216.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1056,7 +1056,23 @@
     if (WAKE_AT && now - WAKE_AT < 16000 && now - RN_LAST < 400 && now - USR_AT > 600) { if (!RN_T) RN_T = setTimeout(function () { RN_T = 0; render(); }, 400 - (now - RN_LAST)); return; }
     if (RN_T) { clearTimeout(RN_T); RN_T = 0; }
     RN_LAST = now;
-    var out = render1(); if (!UI.sheet) shPropSoon(); else if (UI.sheet.k === "tuSync") setTimeout(tusAce, 0); else if (UI.sheet.k === "shv") shvPos(); return out;
+    var out = render1(); if (!UI.sheet) shPropSoon(); else if (UI.sheet.k === "tuSync") setTimeout(tusAce, 0); else if (UI.sheet.k === "shv") shvPos(); else shFit(); return out;
+  }
+  // 4.216.3 (Yann, 22/12 : « ça fait ascenseur quand on passe d'un truc à l'autre ») : une feuille à puces garde la hauteur de sa plus
+  // longue page. Chaque page du groupe est mesurée dans une copie invisible, retirée aussitôt.
+  function shFit() {
+    var sh = document.querySelector(".sheet"), cur = UI.sheet, h = 0;
+    var chips = sh ? [].filter.call(sh.querySelectorAll(".sh-body > .td-chips > .td-chip"), function (c) { return c.dataset.a === "sheet" && c.dataset.k === cur.k; }) : [];
+    if (chips.length < 2) return;
+    var box = document.createElement("div"); box.setAttribute("aria-hidden", "true"); box.style.visibility = "hidden";
+    try {
+      chips.forEach(function (c) {
+        UI.sheet = Object.assign({}, cur, { v: c.dataset.v }); box.innerHTML = sheetHtml();
+        var m = box.querySelector(".sheet"); if (!m) return;
+        m.style.animation = "none"; sh.parentNode.appendChild(box); h = Math.max(h, m.offsetHeight); box.remove();
+      });
+    } finally { UI.sheet = cur; box.remove(); }
+    if (h) sh.style.minHeight = h + "px";
   }
   // 4.140.0 (Yann, 9/12 : « faut être proactif, sinon les gens n'y penseront pas ») : Ace propose le partage au bon moment, une fois par moment,
   // une proposition par jour au plus (S.shAsk[clé] = jour), jamais par-dessus une feuille ni un autre toast. La perf garde son toast (storyToast).
