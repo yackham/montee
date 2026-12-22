@@ -64,3 +64,8 @@ test("Ta saison par équipes : seulement les championnats où tu as joué, le d�
   assert.ok(/teamSeason\(\)/.test(fn("teamSeasonHtml")) && /teamSeason\(\)/.test(fn("DET_EQS")) && /#\/equipe\/" \+ g\.c\.id/.test(fn("teamSeasonHtml")), "un seul calcul, un championnat ouvre sa page");
   assert.ok(/!z\.mine/.test(fn("agEqLine")) && /teamSeason\(\)\.CH\.length\) return ""/.test(fn("agEqRowHtml")), "l'agenda n'apparaît qu'une fois");
 });
+
+test("championnat terminé : « terminé » dit, le calendrier et ses coches gardés, jamais d'effectif à choisir", () => {
+  const v = view("equipe");
+  assert.ok(/c\.cloture \? "terminé"/.test(v) && /rows \+= ROW\("ca"/.test(v) && /!\(fin && !P\.length\)/.test(v));
+});

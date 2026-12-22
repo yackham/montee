@@ -10549,6 +10549,7 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .eqs-v b { font-size: 16px; font-weight: 800; color: var(--ink); }
 .eqs-v .bvl-dots { gap: 4px; flex-wrap: wrap; } .eqs-v .bvl-dots i { width: 11px; height: 11px; border-radius: 3.5px; }
 .eqs-l > :first-child { border-top: 0; padding-top: 0; }
+.eqd .eqd-me .kp-cl { min-width: 0; } .eqd .eqd-me .kp-cl i.d { background: var(--terre); }
 .eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ

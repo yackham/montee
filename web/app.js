@@ -4921,7 +4921,7 @@
     var me = c.me.mine, mt = tmOf(c, me) || {}, td = E.iso(today()), cal = c.cal || [], jDone = cal.filter(function (x) { return x.d <= td; }).length;
     var live = (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && tmLive(r) && (r.c1 || r.c2); })[0];
     var rolOk = !c.cloture && !!(c.me && c.me.mine) && !(c.cl && !kpOf(c)), rol = kpRole(c) === "joue" ? "Tu y joues et tu la gères" : kpPlays(c) ? "Tu y joues" : kpFol(c) ? "Équipe suivie" : "Tu la gères";
-    s += '<h1 class="tm-h">' + esc(tmTitle(c)) + "</h1>" + (rolOk ? '<button class="tm-plays tm-role" data-a="sheet" data-k="kpRoleS" data-v="' + esc(c.id) + '">' + rol + ' <span aria-hidden="true">›</span></button>' : "") + '<p class="tm-sub">' + esc([champShort(c), tmDiv(c.div), tmDiv(c.poule)].filter(Boolean).join(" · ") + (cal.length ? " · journée " + Math.max(1, Math.min(jDone, cal.length)) + " sur " + cal.length : "")) + "</p>";
+    s += '<h1 class="tm-h">' + esc(tmTitle(c)) + "</h1>" + (rolOk ? '<button class="tm-plays tm-role" data-a="sheet" data-k="kpRoleS" data-v="' + esc(c.id) + '">' + rol + ' <span aria-hidden="true">›</span></button>' : "") + '<p class="tm-sub">' + esc([champShort(c), tmDiv(c.div), tmDiv(c.poule), c.cloture ? "terminé" : ""].filter(Boolean).join(" · ") + (cal.length ? " · journée " + Math.max(1, Math.min(jDone, cal.length)) + " sur " + cal.length : "")) + "</p>";
     if (c.cl && !kpOf(c)) { var fo = clubFol(c.id); s += '<div class="ce-tags"><span class="ce-pill">Équipe du club · tu n\'y joues pas</span><button class="ce-fl' + (fo ? " on" : "") + '" data-a="ceFol" data-id="' + esc(c.id) + '" aria-pressed="' + fo + '">' + (fo ? "★ Suivie" : "☆ Suivre") + "</button></div>"; }
     // 4.175.0 (Yann, maquette choisie le 16/12) : deux onglets comme la page d'un tournoi, « Mon équipe » et « Infos pratiques »
     // (lieu de la prochaine rencontre, correspondants des équipes de la poule, lus sur la fiche Ten'Up de chaque équipe)
@@ -4957,12 +4957,12 @@
     // détail dans une feuille à puces. Classement, calendrier (avec les autres rencontres de la poule), ton impact, effectif, dispos.
     var R = c.renc || [], my = kpRenc(c, me), up = my.filter(function (r) { return !tmDone(r) && r.d >= td; }), jou = my.filter(tmDone), nx = live || up[0] || null;
     var pre = "eq" + c.id + "-", G = [], P = kpMng(c) ? kpPl(c) : [], n = (c.teams || []).length, pt1 = function (x) { return x.pts || 0; }, lab = [champShort(c), tmDiv(c.div)].filter(Boolean).join(" · ");
-    var ROW = function (id, o) { o.at = bvAt(pre, id); return bvRow(o); }, sec = function (t, rows) { return rows ? '<h2 class="tm-gh">' + t + "</h2>" + bvCard("", rows) : ""; };
+    var ROW = function (id, o) { o.at = bvAt(pre, id); return bvRow(o); }, sec = function (t, rows) { return rows ? '<h2 class="tm-gh">' + t + "</h2>" + bvCard("", rows) : ""; }, fin = !!c.cloture;
     if (nx) s += '<h2 class="tm-gh">' + (live ? "En ce moment" : "Prochaine rencontre") + '</h2><div class="card ar-hero"><a class="eqd-go" href="#/rencontre/' + esc(c.id) + "/" + esc(nx.id) + '">' + arHero(c, nx) + "</a>" + kxL.map(function (r, i) { return kpCompoCard(c, r, i > 0); }).join("") + kpJjHtml(c, nx) + "</div>";
     // La poule : le classement
-    var T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), eg = mt.cl ? T2.filter(function (t) { return t.id !== me && pt1(t) === pt1(mt); }).length : 0, began = T2.some(function (t) { return t.j || t.v || t.d || t.n; });
+    var T2 = (c.teams || []).slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); }), eg = mt.cl ? T2.filter(function (t) { return t.id !== me && pt1(t) === pt1(mt); }).length : 0, gap = mt.cl > 1 && T2[0].cl === 1 ? pt1(T2[0]) - pt1(mt) : 0, began = T2.some(function (t) { return t.j || t.v || t.d || t.n; });
     var rows = ROW("cl", { lab: "Classement", big: mt.cl && began ? bvNum(tmOrd(mt.cl), "sur " + n) : bvBig("Pas commencé"),
-      sub: mt.cl && began ? plural(pt1(mt), "pt") + (eg ? ", à égalité avec " + plural(eg, "équipe") : "") : plural(n, "équipe") + " dans la poule", vis: mt.cl && began ? eqBars(T2, me, 112, 44) : "" });
+      sub: mt.cl && began ? plural(pt1(mt), "pt") + (eg ? ", à égalité avec " + plural(eg, "équipe") : gap > 0 ? ", à " + plural(gap, "pt") + " du premier" : "") : plural(n, "équipe") + " dans la poule", vis: mt.cl && began ? eqBars(T2, me, 112, 44) : "" });
     G.push({ id: "cl", title: "Le classement", chip: "Classement", sub: esc(lab), raw: '<div class="eqd"><div class="card tm-cl"><table><tr><th></th><th>Équipe</th><th>V-N-D</th><th>Pts</th></tr>' + T2.map(function (t) {
         return '<tr class="' + (t.id === me ? "me" : "") + '"><td>' + (t.cl || "") + "</td><td>" + esc(tmNm(t.nom)) + (t.id === me && t.cl === 1 ? TM_CUP : "") + '</td><td class="vnd">' + (t.v || 0) + "-" + (t.n || 0) + "-" + (t.d || 0) + '</td><td class="pt"><b>' + (t.pts != null ? t.pts : "") + "</b></td></tr>";
       }).join("") + '</table><span class="small">' + tmPtsTxt(c.pts) + (c.cloture ? "Championnat terminé." : "Mis à jour " + agoLab(S.teams.at) + (UI.tmBusy ? " · lecture de Ten'Up…" : "") + ".") + "</span>" + (!c.cl && !c.cloture ? tmFirstHtml(c) : "") + "</div>" + lcHill(c) +
@@ -4971,7 +4971,7 @@
     if (my.length || R.length) {
       var W = { V: 0, N: 0, D: 0 }; jou.forEach(function (r) { W[eqRes(c, r)]++; }); var last = up[up.length - 1], wait = my.filter(function (r) { return !tmDone(r) && r.d < td; }).length;
       rows += ROW("ca", { lab: "Calendrier", big: jou.length ? bvNum(W.V, (W.V > 1 ? "victoires" : "victoire") + " sur " + jou.length) : bvNum(my.length || R.length, "rencontres"),
-        sub: up.length ? (jou.length ? (up.length > 1 ? "Encore " + up.length + " rencontres d'ici le " : "Dernière rencontre le ") + eqDay(last.d) : "La première le " + eqDay(up[0].d)) : wait ? "En attente du score" : jou.length ? "Toutes les rencontres sont jouées" : "", vis: eqCal(c, my) });
+        sub: up.length ? (jou.length ? (up.length > 1 ? "Encore " + up.length + " rencontres d'ici le " : "Dernière rencontre le ") + eqDay(last.d) : "La première le " + eqDay(up[0].d)) : wait ? "En attente du score" : jou.length > 1 ? "Du " + eqDay(jou[0].d) + " au " + eqDay(jou[jou.length - 1].d) : jou.length ? "Le " + eqDay(jou[0].d) : "", vis: eqCal(c, my) });
       var oth = R.filter(function (r) { return r.a !== me && r.b !== me; }), othU = oth.filter(function (r) { return !tmDone(r) && r.d >= td; }), othD = oth.filter(function (r) { return othU.indexOf(r) < 0; });
       G.push({ id: "ca", title: "Le calendrier", chip: "Calendrier", sub: esc([tmTitle(c), jou.length ? plural(W.V, "victoire") + " sur " + jou.length : ""].filter(Boolean).join(" · ")), raw: '<div class="eqd">' +
         (kpRole(c) === "j" && !c.cloture && up.length ? '<p class="jj-n">Dis à Montée les rencontres que tu joues : elles comptent dans tes week-ends. Sans réponse, Montée compte que tu joues.</p>' : "") +
@@ -4982,11 +4982,11 @@
     }
     // 3.50.4 (Yann) : ton impact : avec toi / sans toi, tes matchs, ta part des points
     var im = c.cl ? null : teamImpactHtml(c, true);
-    if (im) { rows += ROW("im", { lab: "Ton impact", big: bvNum(im.v, (im.v > 1 ? "points" : "point") + " sur " + im.t), sub: "Tu as joué " + plural(im.k, "rencontre") + " sur " + jou.length, vis: bvRing(im.t ? Math.min(100, im.v / im.t * 100) : 0, BV_OK, im.v + "/" + im.t) });
+    if (im) { rows += ROW("im", { lab: "Ton impact", big: bvNum(im.v, (im.v > 1 ? "points" : "point") + " sur " + im.t), sub: "Tu as joué " + plural(im.k, "rencontre") + " sur " + jou.length, vis: bvRing(im.t ? Math.min(100, im.v / im.t * 100) : 0, BV_OK, Math.round(im.t ? Math.min(100, im.v / im.t * 100) : 0) + "%") });
       G.push({ id: "im", title: "Ton impact", chip: "Ton impact", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + teamImpactHtml(c) + "</div>" }); }
-    s += sec("La poule", rows);
+    s += sec(fin ? "Le bilan" : "La poule", rows);
     // L'équipe, quand tu la gères : l'effectif et les dispos
-    if (kpMng(c)) {
+    if (kpMng(c) && !(fin && !P.length)) { // terminé sans effectif choisi : rien à choisir
       var rk = P.map(function (p) { return kpRk(p); }).filter(Boolean), U = c.cloture ? [] : up, a0 = U[0] ? kpAv(c, U[0].id) : {}, q0 = P.filter(function (p) { return a0[p.id] == null; }).length, ask = U.slice(1).filter(function (r) { var a = kpAv(c, r.id); return !P.some(function (p) { return a[p.id] != null; }); }).length;
       rows = ROW("ef", { lab: "Effectif", big: P.length ? bvNum(P.length, P.length > 1 ? "joueurs" : "joueur") : bvBig("À choisir"), sub: rk.length > 1 && rk[0] !== rk[rk.length - 1] ? "De " + esc(rk[0]) + " à " + esc(rk[rk.length - 1]) : rk.length ? "Tous " + esc(rk[0]) : P.length ? "" : "Ajoute les joueurs qui jouent ce championnat", vis: P.length > 1 ? eqEff(P.length, rk) : "" });
       G.push({ id: "ef", title: "L'effectif", chip: "Effectif", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + kpEffHtml(c) + "</div>" });
