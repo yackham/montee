@@ -10346,7 +10346,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .tbh-t .btn { flex: none; width: auto; padding: 0 20px; }
 
 /* 4.202.0 (Yann, 22/12/2026, « façon Bevel ») : la ligne d'info commune (bvRow) : libellé, info en grand, phrase courte, petit visuel calé sur le bord droit */
-/* 4.206 : bilan de Courbes, points à défendre et Ma montée (maquettes validées le 22/12) */
+/* 4.208 : bilan de Courbes, points à défendre et Ma montée (maquettes validées le 22/12) */
 .bl2-t { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
 .bl2-t > b { font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
 .sv-rc b { font-weight: 800; font-variant-numeric: tabular-nums; }
