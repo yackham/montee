@@ -1799,7 +1799,6 @@
     var trk = scr.querySelector(".ff-track");
     if (trk) { grow([trk], 200); mxQ(".dt, .lb", trk).forEach(function (d) { d.classList.add("mx-pop2"); d.style.setProperty("--d", "850ms"); }); }
     // À adversité égale, Vos repères, Palmarès : les barres se remplissent, les chiffres défilent
-    grow(mxQ(".ff-same .cell i"), 150);
     mxQ(".ff-duo .dl").forEach(function (d, i) { var b = d.querySelector(".bars"); if (b) { b.style.setProperty("--d", (100 + Math.min(i, 6) * 60) + "ms"); grow([b]); } mxQ(".vals .v", d).forEach(function (v) { if (/^\d+ %/.test(v.textContent)) mxIo([d], function () { pct(v, 100); }, 0.5); }); });
     var band = scr.querySelector(".ff-band");
     if (band) { mxQ(".res .vd", band).forEach(function (v, i) { v.style.setProperty("--i", Math.min(i, 10)); v.classList.add("mx-pop2"); }); mxIo([band], function (x) { mxRe(x, "mx-on"); }, 0.3); }
@@ -10134,18 +10133,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function ffSameTable(D) {
     var me = D.me, hi = D.hi, Z = ffSameData(D), rows = Z.rows, wsum = Z.w;
     if (rows.length < 2) return "";
-    var cell = function (x, who) { return x.n ? ffVD(x) : '<span class="na">' + (who === "him" ? "jamais joué" : "aucun") + "</span>"; };
-    var d = Z.d, xh = D.xHim, xm = D.xMe, txt = "";
+    var d = Z.d, xh = D.xHim, txt = "";
     if (d != null && wsum >= 3) txt = d >= 0.15 ? "<b>Contre les mêmes adversaires, tu gagnes plus.</b>" : d <= -0.15 ? "<b>Contre les mêmes adversaires, il gagne plus.</b>" : "<b>Contre les mêmes adversaires, vous faites jeu égal.</b>";
     if (me > hi && !xh.n) txt += " Il n'a jamais affronté de " + ffRk(me) + " cette saison.";
     else if (xh.n >= 2) txt += " Contre ton classement, il est " + ffVD(xh) + ".";
     return '<div class="card ff-same"><span class="eyebrow">À adversité égale</span><span class="small">Contre les mêmes classements, sur 12 mois pour toi et sa saison pour lui.</span>' +
-      '<div class="adv2"><span class="hh">Contre les…</span><span class="hh me">Toi</span><span class="hh him">' + esc(D.first) + "</span>" +
-      rows.map(function (r) {
-        var pa = r.a.n ? r.a.v / r.a.n : null, pb = r.b.n ? r.b.v / r.b.n : null, wa = pa != null && pb != null && pa > pb, wb = pa != null && pb != null && pb > pa;
-        var c2 = function (x, p0, win, who) { return x.n ? '<span class="cell' + (win ? " win " + who : "") + '"><b>' + ffVD(x) + '</b><i><u style="width:' + Math.round(p0 * 100) + '%"></u></i></span>' : '<span class="cell na">' + (who === "him" ? "jamais joué" : "aucun") + "</span>"; };
-        return '<span class="rl' + (r.L === me || r.L === hi ? " hl" : "") + '">' + esc(ffRk(r.L)) + (r.L === me ? "<small>ton classement</small>" : r.L === hi ? "<small>son classement</small>" : "") + "</span>" + c2(r.a, pa, wa, "me") + c2(r.b, pb, wb, "him");
-      }).join("") + '</div><span class="small">En couleur : le meilleur bilan sur la ligne.</span>' +
+      ffDots(rows, me, hi) +
       (txt ? '<span class="p">' + txt.trim() + "</span>" : "") + "</div>";
   }
   // Ce qui joue pour qui : chaque ligne dit sur quoi elle se base
@@ -10321,8 +10314,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (fa.n || fb.n) r2 += row("fm", "Forme", [["Toi", fa], [D.first, fb]].map(function (q) { return '<div class="td-sec"><b>' + esc(q[0]) + '</b><span class="small">' + q[1].v + " sur " + q[1].n + "</span></div>" + (q[1].ms.length ? '<div class="h2h-rows">' + q[1].ms.map(function (m) { return mItemHtml(m, Object.assign({ cls: "flat" }, q[0] === "Toi" ? {} : { href: false })); }).join("") + "</div>" : '<span class="small">Aucun match.</span>'); }).join(""),
         { lab: "Forme", big: bvNum(fa.v, "sur " + fa.n), sub: fa.n === fb.n && fa.v === fb.v ? "Pareil pour lui" : "Lui : " + fb.v + " sur " + fb.n, vis: bvDots2(rv0(fa), rv0(fb)) });
       var sm = ffSameData(D);
-      if (sm.rows.length >= 2) { var both = sm.rows.slice(); while (both.length > 5) { var far = Math.abs(both[0].L - D.me) >= Math.abs(both[both.length - 1].L - D.me); if (far) both.shift(); else both.pop(); }
-        r2 += row("sm", "Mêmes classements", ffSameTable(D), { cls: "ffd", lab: "Contre les mêmes classements", big: bvBig(sm.d == null || sm.w < 3 ? "Peu de points communs" : sm.d >= .15 ? "Tu gagnes plus" : sm.d <= -.15 ? "Il gagne plus" : "Vous faites jeu égal"), tone: ffDots(both) }); }
+      if (sm.rows.length >= 2) { var nb = sm.rows.filter(function (q) { return q.a.n && q.b.n; }).length, sure = sm.d != null && sm.w >= 3;
+        r2 += row("sm", "Mêmes classements", ffSameTable(D), { lab: "Contre les mêmes classements", big: bvBig(!sure ? "Peu de points communs" : sm.d >= .15 ? "Tu gagnes plus" : sm.d <= -.15 ? "Il gagne plus" : "Vous faites jeu égal"), sub: nb ? plural(nb, "classement") + " en commun" : "Aucun classement en commun", vis: sure ? bvTug(sm.d) : "" }); }
       var bd = ffBandCard(D);
       if (bd) { var bm = D.hp.filter(function (m) { var o = E.idx(m.oppRank); return o >= D.me - 1 && o <= D.me + 1; }), bv = bm.filter(function (m) { return m.result === "V"; }).length, bp = Math.round(bv * 100 / bm.length);
         r2 += row("bd", "Joueurs comme toi", bd, { lab: "Lui contre des joueurs comme toi", big: bvNum(bv, "V – " + (bm.length - bv) + " D"), sub: bp >= 60 ? "À l'aise contre ton niveau" : bp <= 35 ? "Ton niveau lui pose problème" : "Bilan partagé", vis: bvRing(bp, bp > 50 ? BV_KO : BV_OK, bp + "%") }); }
@@ -10338,14 +10331,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (la === lb ? '<text x="' + ((xa + xb) / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + "</text>" : '<text x="' + ta.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + '</text><text x="' + tb.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(lb) + "</text>") + "</svg>";
   }
   // 4.217.0 (Yann, 22/12, version B : « on perd en infos non ? ») : le détail par classement à l'écran, un rond par match (plein : gagné, vide : perdu)
-  function ffDots(rows) {
+  function ffDots(rows, me, hi) {
     var cell = function (x, k) {
       if (!x.n) return '<span class="ffd-na">jamais joué</span>';
-      if (x.n > 15) return '<span class="ffd-na"><b>' + ffVD(x) + "</b></span>"; // trop de ronds pour se compter
-      return '<span class="ffd-l ' + k + '" role="img" aria-label="' + ffVD(x) + '">' + new Array(x.v + 1).join("<i></i>") + new Array(x.n - x.v + 1).join('<i class="o"></i>') + "</span>";
+      return "<span>" + (x.n > 15 ? "" : '<span class="ffd-l ' + k + '" aria-hidden="true">' + new Array(x.v + 1).join("<i></i>") + new Array(x.n - x.v + 1).join('<i class="o"></i>') + "</span>") + "<small>" + ffVD(x) + "</small></span>"; // plus de 15 ronds : trop pour se compter
     };
-    return '<span class="ffd-t"><span class="ffd-r hd"><span>Contre</span><span class="ffd-l me"><i></i>Toi</span><span class="ffd-l him"><i></i>Lui</span></span>' +
-      rows.map(function (r) { return '<span class="ffd-r"><span>' + rkTag(ffRk(r.L)) + "</span>" + cell(r.a, "me") + cell(r.b, "him") + "</span>"; }).join("") + '<span class="ffd-k">Rond plein : gagné. Vide : perdu.</span></span>';
+    return '<div class="ffd-t"><div class="ffd-r hd"><span>Contre</span><span class="ffd-l me"><i></i>Toi</span><span class="ffd-l him"><i></i>Lui</span></div>' +
+      rows.map(function (r) { return '<div class="ffd-r"><span>' + rkTag(ffRk(r.L)) + (r.L === me ? "<small>toi</small>" : r.L === hi ? "<small>lui</small>" : "") + "</span>" + cell(r.a, "me") + cell(r.b, "him") + "</div>"; }).join("") + '<span class="ffd-k">Un rond par match. Plein : gagné. Vide : perdu.</span></div>';
+  }
+  // Le mini visuel de la ligne : la balle penche vers celui qui gagne le plus, à classement égal (d : écart de réussite, de -1 à 1)
+  function bvTug(d) {
+    var x = 56 - Math.max(-1, Math.min(1, d / .5)) * 40;
+    return '<svg class="bvl-g" width="112" height="42" viewBox="0 0 112 42"><path d="M4 13H56" stroke="' + BV_OK + '" stroke-width="7" stroke-linecap="round"/><path d="M56 13H108" stroke="' + BV_KO + '" stroke-width="7" stroke-linecap="round"/>' + dwBall(x, 13, 10) + '<text x="1" y="39" font-size="12.5">Toi</text><text x="111" y="39" text-anchor="end" font-size="12.5">Lui</text></svg>';
   }
   function ffCrossCard(D) {
     return '<div class="card ff-cx"><span class="eyebrow">Vos matchs croisés</span><span class="small">Les mêmes adversaires, joués par vous deux. Touche une ligne pour les scores.</span>' + D.common.slice(0, 5).map(function (x) {

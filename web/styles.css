@@ -1793,19 +1793,6 @@ details.ff-bdd .ff-bd { margin-top: 10px; }
 .mm-foot .mm-tap { margin-top: 0; }
 .mm-foot .mm-tap button { height: 96px; }
 /* À adversité égale : mini-barres, meilleur bilan en couleur */
-.ff-same .adv2 { display: grid; grid-template-columns: 1fr 96px 96px; gap: 6px; align-items: center; font-size: 14px; }
-.ff-same .adv2 .hh { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
-.ff-same .adv2 .hh:first-child { text-align: left; }
-.ff-same .adv2 .hh.me { color: var(--gazon); } .ff-same .adv2 .hh.him { color: var(--terre); }
-.ff-same .rl { font-weight: 700; font-size: 15px; } .ff-same .rl small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
-.ff-same .rl.hl { color: var(--acc-ink); }
-.ff-same .cell { background: var(--chip); border-radius: 10px; padding: 6px 8px 7px; text-align: center; }
-.ff-same .cell b { display: block; font-size: 14px; font-weight: 800; white-space: nowrap; }
-.ff-same .cell i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); margin-top: 5px; position: relative; overflow: hidden; }
-.ff-same .cell i u { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: color-mix(in srgb, var(--ink) 40%, transparent); }
-.ff-same .cell.win.me { background: color-mix(in srgb, var(--gazon) 18%, var(--chip)); } .ff-same .cell.win.me b { color: var(--gazon); } .ff-same .cell.win.me i u { background: var(--gazon); }
-.ff-same .cell.win.him { background: color-mix(in srgb, var(--terre) 18%, var(--chip)); } .ff-same .cell.win.him b { color: var(--terre); } .ff-same .cell.win.him i u { background: var(--terre); }
-.ff-same .cell.na { color: var(--muted); font-size: 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .mm-fmt { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #9DA1AB; }
 .mm-fmt span { flex: 1; } .mm-fmt .mm-chip { padding: 8px 11px; font-size: 13.5px; }
 /* Pastille « match en cours », au-dessus de la barre d'onglets, sur tous les écrans */
@@ -3049,7 +3036,7 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 .screen h1.tq-t { overflow-wrap: anywhere; }
 /* 3.44.2 : poule, matchs à jouer à plat */
 /* 4.217.0 (Yann, 22/12) : un match de poule à jouer = la ligne de l'Agenda (date dans une case, joueur, balle), puis deux liens discrets */
-.plz { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .plz small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); } .plz .grow { flex: 1; min-width: 0; } .plz .dw-il { flex: none; }
+.plz { display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) 8px; padding: 14px var(--s4); border-radius: var(--radius) var(--radius) 0 0; background: color-mix(in srgb, var(--ink) 5%, transparent); border-bottom: 1px solid var(--line); } .plz small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); } .plz .grow { flex: 1; min-width: 0; } .plz .dw-il { flex: none; }
 .plr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; }
 .plr + .plr { border-top: 1px solid var(--line); }
 .plr button { border: 0; background: none; color: var(--ink); font: inherit; padding: 0; text-align: left; }
@@ -10332,11 +10319,11 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .pj-cr.ko > i { color: var(--terre); background: color-mix(in srgb, var(--terre) 20%, transparent); }
 .pj-cr svg { width: 13px; height: 13px; }
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
-.bvl-r.ffd { position: relative; } .ffd > .chev { position: absolute; right: 0; top: 26px; } /* 4.217.0 : « Contre les mêmes classements », un rond par match */
-.ffd-t { display: block; width: 100%; margin-top: 12px; }
+/* 4.217.0 : « Contre les mêmes classements », un rond par match (détail) */
+.ffd-t { margin: 10px 0 4px; }
 .ffd-r { display: grid; grid-template-columns: 62px minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: center; min-height: 44px; padding: 8px 0; box-sizing: border-box; border-top: 1px solid var(--line); }
 .ffd-r.hd { min-height: 0; padding: 0 0 8px; border-top: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
-.ffd-r .rk-tag { font-size: 15px; }
+.ffd-r .rk-tag { font-size: 15px; } .ffd-r > span:first-child small { padding-left: 16px; } .ffd-r small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .ffd-l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .hd .ffd-l { gap: 6px; }
 .ffd-l i { width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; background: var(--c); } .ffd-l i.o { background: none; border: 2px solid var(--c); }
 .ffd-l.me { --c: var(--gazon); } .ffd-l.him { --c: var(--terre); }
