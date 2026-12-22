@@ -10590,7 +10590,7 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .ace-tile.hot:has(.dv-go)::after { display: none; } .ace-tile.hot .dv-go { color: var(--acc-ink); } /* tuile « À découvrir » mise en avant : son › prend la couleur, pas de point en plus */
 
 /* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
-:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 72%, var(--ink)) !important; }
+:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 62%, var(--ink)) !important; }
 :root .tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: inherit; }
 
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */

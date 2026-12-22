@@ -5355,7 +5355,7 @@
   function dwSvg(w, h, x) { return '<svg class="dw-il" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' + x + "</svg>"; }
   function dwSteps(rk, n) {
     var X = [4, 48, 92], H = [26, 46, 66], C = ["#C9673D", "#D97A4E", "#EF9A5B"];
-    return dwSvg(140, 112, X.map(function (x, i) { return '<path d="M' + x + " " + (108 - H[i]) + "q0-6 6-6h30q6 0 6 6V108H" + x + 'z" fill="' + C[i] + '"/><text x="' + (x + 21) + '" y="' + (122 - H[i]) + '" text-anchor="middle" font-weight="800" font-size="12.5" fill="#fff">' + esc(rk[i]) + "</text>"; }).join("") +
+    return dwSvg(140, 112, X.map(function (x, i) { return '<path d="M' + x + " " + (108 - H[i]) + "q0-6 6-6h30q6 0 6 6V108H" + x + 'z" fill="' + C[i] + '"/><text x="' + (x + 21) + '" y="' + (122 - H[i]) + '" text-anchor="middle" font-weight="800" font-size="12.5" fill="#2A1208">' + esc(rk[i]) + "</text>"; }).join("") +
       '<path d="M25 62Q36 38 58 46M69 44Q80 18 100 22" stroke="' + DW_G + '" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/>' + X.slice(0, n).map(function (x, i) { return dwBall(x + 21, 91 - H[i], 11); }).join(""));
   }
   function dwBench() {

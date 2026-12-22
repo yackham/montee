@@ -3,6 +3,6 @@
   "themes": ["lin", "nuit", "terre", "dur", "gazon", "indoor", "moquette", "nocturne", "retro", "vert", "crep"],
   "parallele": 4,
   "delai": 1200,
-  "exclus": ["pal-c", "ws3", "bd-m", "cr3-row", "cr3-c", "co-scn", "tq-b", "tg-n", "av-me.ghost", ".off", "button.theme"],
+  "exclus": ["pal-c", "ws3", "bd-m", "cr3-row", "cr3-c", "co-scn", "tq-b", "tg-n", "av-me.ghost", ".off", "button.theme", "lm-hr", "sjr-v"],
   "exclus_groupes": ["pal-c", "ws3", "bd-m", "cr3-row", "cr3-c"]
 }
