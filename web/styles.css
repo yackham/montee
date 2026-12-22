@@ -7769,7 +7769,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :is(:root:not([data-theme]), :root[data-theme="terre"], :root[data-theme="gazon"]) .tq-sheet .seg { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 /* 4.22.0 (Yann) : dans la feuille, le rail et « Annuler » restent neutres dans tous les thèmes (pas la couleur de carte du thème) */
 :root:root:root .tq-sheet .seg { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-:root:root:root .tq-sheet .sh-head .iconbtn { background: color-mix(in srgb, var(--ink) 9%, transparent); } /* 4.182.6 (Yann) : la croix des feuilles de saisie dans son cercle, comme partout (la feuille a la teinte de --card) */
+:root:root:root .sheet .sh-head .iconbtn { background: color-mix(in srgb, var(--ink) 11%, transparent); } /* 4.182.6 puis 4.189.4 (Yann, 22/12 : « la croix sans contour c'est moche ») : la croix de TOUTES les feuilles dans son rond. En Nuit, le haut de la feuille a exactement la teinte de --card : le rond y était invisible */
 :root:root:root .tq-sheet .tq-rs-b .btn.soft { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); }
 .tq-sheet .field:has(> .seg.res) { margin-bottom: 12px; }
 /* 4.22.0 (Yann) : sous-titre collé au titre, de l'air avant Victoire/Défaite ; tableau d'arbitre lisible sur le fond de la feuille (fond doux, sans contour) */
