@@ -38,3 +38,15 @@ test("puce choisie : une seule règle, le vert doux", () => {
   const css = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
   assert.equal((css.match(/Vert doux/g) || []).length, 1);
 });
+test("simulateur : aucun classement choisi au départ, les boutons après le choix, un seul calcul", () => {
+  const f = fn("etsiTourHtml");
+  assert.ok(/lv\.indexOf\(UI\.simuLv\) < 0\) UI\.simuLv = null/.test(f) && /sel == null \? "" : '<div class="simu-btns">'/.test(f));
+  assert.ok(/bil\(all\.concat\(fakes, simuFakes/.test(f) && !/simulateWin/.test(view("projection")), "les points annoncés sortent du même bilan que le récap");
+});
+test("réglette du récap : les deux repères ne se chevauchent jamais", () => {
+  const k = new Function("BV_OK", "BV_KO", "BV_MUT", "esc", "dwBall", fn("simuTrack") + "; return simuTrack;")("", "", "", String, () => "");
+  [[349, 429, 360], [349, 329, 360], [400, 410, 360], [0, 40, 900], [360, 360, 360]].forEach(a => {
+    const x = [...k(...a, "15/1").matchAll(/<text x="([\d.]+)"/g)].map(m => +m[1]);
+    assert.ok(x[1] - x[0] >= 10 && x[0] >= 118 && x[1] <= 212, a + " : " + x);
+  });
+});

@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.209.0",
+    VERSION: "4.211.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -172,7 +172,7 @@
     }
   }
 
-  var UI = { palTab: "all", matTab: "setup", projLevel: null, menu: false, draft: null, racketDraft: null, importText: "", importRows: null, toastMsg: "", toastT: 0, installEvt: null };
+  var UI = { palTab: "all", matTab: "setup", menu: false, draft: null, racketDraft: null, importText: "", importRows: null, toastMsg: "", toastT: 0, installEvt: null };
 
   // ---------- Utilitaires ----------
   function esc(s) { return Outils.esc(s); } // socle commun (web/outils.js)
@@ -1250,7 +1250,6 @@
     }
     // 4.165.2 (audit 16/12) : « Quiz du jour » trouvé par la recherche : l'accueil s'ouvre sur la carte du quiz (une fois, l'adresse redevient #/)
     if (parts[0] === "" && /[?&]qz=1/.test(location.hash)) { try { history.replaceState(null, "", "#/"); } catch (e) {} var qzc = app.querySelector(".card.qz"); if (qzc) requestAnimationFrame(function () { qzc.scrollIntoView({ block: "center" }); }); }
-    Array.prototype.forEach.call(app.querySelectorAll('[data-a="simuLv"].on'), function (b) { var p = b.parentNode; if (p && p.scrollWidth > p.clientWidth) { var l = b.offsetLeft - p.offsetLeft - (p.clientWidth - b.offsetWidth) / 2; p.scrollLeft = Math.max(0, l); } });
     var f = app.querySelector("[data-autofocus]"); if (f) f.focus();
     if (UI.fafFocus && parts[0] === "faf") { UI.fafFocus = false; var fq = document.getElementById("ff-q"); if (fq) setTimeout(function () { fq.focus(); }, 120); }
     setTimeout(function () { if (kbSync) kbSync(); }, 250); // 4.104.1 : un champ retiré par ce rendu ne laisse plus la barre d'onglets cachée
@@ -5328,6 +5327,20 @@
     var key = n.title + n.body + at.getTime(); if (UI.lmNK === key) return; UI.lmNK = key;
     nqSet([2300], [n]); // 4.99.1 : la file commune
   }
+  // Dessins posés à droite du texte (Yann, 22/12) : l'escalier des classements (une balle par montée, 3 au plus) et le banc quand personne ne bouge
+  var DW_G = "color-mix(in srgb,var(--ink) 34%,transparent)";
+  function dwBall(x, y, r) { var a = r * .75, b = r * .62; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#D4E64A"/><path d="M' + (x - a) + " " + (y - b) + "q" + a + " " + b + " 0 " + 2 * b + "M" + (x + a) + " " + (y - b) + "q-" + a + " " + b + " 0 " + 2 * b + '" stroke="#fff" stroke-width="' + Math.max(1.2, r * .17) + '" fill="none"/>'; }
+  function dwSvg(w, h, x) { return '<svg class="dw-il" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' + x + "</svg>"; }
+  function dwSteps(rk, n) {
+    var X = [4, 48, 92], H = [26, 46, 66], C = ["#C9673D", "#D97A4E", "#EF9A5B"];
+    return dwSvg(140, 112, X.map(function (x, i) { return '<path d="M' + x + " " + (108 - H[i]) + "q0-6 6-6h30q6 0 6 6V108H" + x + 'z" fill="' + C[i] + '"/><text x="' + (x + 21) + '" y="' + (122 - H[i]) + '" text-anchor="middle" font-weight="800" font-size="12.5" fill="#fff">' + esc(rk[i]) + "</text>"; }).join("") +
+      '<path d="M25 62Q36 38 58 46M69 44Q80 18 100 22" stroke="' + DW_G + '" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/>' + X.slice(0, n).map(function (x, i) { return dwBall(x + 21, 91 - H[i], 11); }).join(""));
+  }
+  function dwBench() {
+    var X = [36, 70, 104];
+    return dwSvg(140, 92, '<rect x="8" y="50" width="124" height="9" rx="4.5" fill="#EF9A5B"/><rect x="8" y="62" width="124" height="6" rx="3" fill="#C9673D"/><path d="M24 66v20M116 66v20" stroke="#7A5B43" stroke-width="6" stroke-linecap="round"/><path d="M2 88h136" stroke="' + DW_G + '" stroke-width="2.5" stroke-linecap="round"/>' +
+      X.map(function (x) { return dwBall(x, 35, 15) + '<path d="M' + (x - 7) + " 34q2.5 2.5 5 0M" + (x + 2) + ' 34q2.5 2.5 5 0" stroke="#2A3A12" stroke-width="2" fill="none" stroke-linecap="round"/>'; }).join("") + '<text x="118" y="20" font-weight="800" font-size="13" fill="var(--muted)">z</text><text x="126" y="10" font-weight="800" font-size="10" fill="var(--muted)">z</text>');
+  }
   // Redessine seulement la carte (pas tout l'écran) pendant la lecture
   function lmPaint() {
     clubBarPaint();
@@ -5348,8 +5361,8 @@
   }
   function lmDayLab(d) { return JOURS[d.getDay()] + " " + dN(d) + " " + MOIS_L[d.getMonth()]; }
   function lmRow(o, pre, i) {
-    var up = o.to > o.from, p = o.p, now = pre ? o.from : o.to, arr = '<span class="kp-mvi ' + (up ? "up" : "dn") + '">' + (up ? KP_AU : KP_AD) + esc(pre ? lab(o.to) + " probable" : "de " + lab(o.from)) + "</span>";
-    return '<button class="lc-r lm-r" data-a="kpOpen" data-v="' + esc(p.id) + '" style="--i:' + (i || 0) + '" aria-label="' + esc(kpShort(p.n) + (up ? " monte " : " descend ") + (pre ? "probablement à " + lab(o.to) : "de " + lab(o.from) + " à " + lab(o.to))) + '"><span class="rk-tag">' + esc(lab(now)) + '</span><span class="grow"><b>' + esc(kpShort(p.n) || "Joueur") + arr + "</b><small>" + esc(p.tl) + "</small></span>" + I.next + "</button>";
+    var up = o.to > o.from, p = o.p, nm = kpShort(p.n) || "Joueur";
+    return '<button class="lc-r lm-r" data-a="kpOpen" data-v="' + esc(p.id) + '" style="--i:' + (i || 0) + '" aria-label="' + esc(nm + (up ? " monte " : " descend ") + (pre ? "probablement " : "") + "de " + lab(o.from) + " à " + lab(o.to)) + '"><span class="tq-av">' + esc(initials(nm)) + '</span><span class="grow"><b>' + esc(nm) + "</b><small>" + esc(p.tl) + '</small></span><span class="lm-mv ' + (up ? "up" : "dn") + '"><i>' + esc(lab(o.from)) + "</i>" + svg(up ? '<path d="M5 19L18 6M8 6h10v10"/>' : '<path d="M5 5l13 13M8 18h10V8"/>', 3) + "<b>" + esc(lab(o.to)) + "</b></span></button>";
   }
   function lmHead(t, sub) { return '<h2 class="tm-gh lc-h"><span>' + t + '<svg class="lc-wb" viewBox="0 0 50 14" aria-hidden="true"><circle cx="3" cy="11" r="3" fill="var(--balle)"/></svg></span><small>' + esc(sub) + "</small></h2>"; }
   // La carte de l'onglet Le club
@@ -5377,12 +5390,17 @@
     var pre = L.pre, U = pre ? L.eu : L.up, D = pre ? L.ed : L.dn, rl = pre ? L.nx : L.rel, G = lmGrp(U), k = 0;
     s += '<h1 class="tm-h">' + (pre || (L.loading && L.soon) ? "Ils devraient monter" : "Ils montent") + "</h1>";
     if (L.loading) return s + '<div class="lm-wrap"><div class="blk lc-list lm-card">' + lmLoadHtml(L) + "</div></div></div>";
-    var tile = function (n, lab0, cl) { return '<button data-a="sheet" data-k="lmDef" data-v="' + (pre ? "pre" : "") + '"><b class="' + cl + '">' + n + "</b><small>" + lab0 + "</small></button>"; };
-    s += '<div class="card lc-hero lm-hero"><span class="eyebrow">' + esc(nm) + " · " + (pre ? "sortie du " : "classement du ") + dN(rl) + " " + MOIS[rl.getMonth()] + "</span>" +
-      (!U.length && !D.length ? '<b class="lm-0">' + (L.read < L.n && (UI.lmBusy || UI.kpBusy) ? "Lecture des classements…" : L.n ? "Personne n'a bougé cette fois" : "Pas encore de joueur du club") + "</b><small class=\"lm-0s\">" + (L.n ? plural(L.n, "joueur") + " du club · prochaine sortie le " + lmDayLab(L.nx) : "Ils arrivent dès la 1re rencontre par équipes de la saison") + "</small></div>" : // 4.204.1 (Yann) : plus de 0, 0 et 0
-      '<div class="lc-vnd">' + tile(U.length, pre ? "montées probables" : U.length > 1 ? "montées" : "montée", "v") + tile(D.length, pre ? "descentes probables" : D.length > 1 ? "descentes" : "descente", "d") + tile(L.n, "joueurs du club", "") + "</div></div>");
+    // 4.210 (Yann, 22/12, maquette validée) : la phrase en grand et son dessin, une situation = un dessin ; toucher dit d'où viennent les chiffres
+    var c0 = Math.max(0, Math.min(ctx().cur, E.MAX_CALC - 1) - 1), rk = [c0, c0 + 1, c0 + 2].map(lab), nU = U.length, nD = D.length, rd = L.read < L.n && (UI.lmBusy || UI.kpBusy), big, sub, il;
+    if (!L.n) { big = "Bientôt, les montées de ton club"; sub = "Elles arrivent après la 1re rencontre par équipes de la saison"; il = dwSteps(rk, 1); }
+    else if (!nU && !nD) { big = rd ? "Lecture des classements…" : "Personne n'a bougé cette fois"; sub = plural(L.n, "joueur") + " du club · prochaine sortie le " + lmDayLab(L.nx); il = rd ? dwSteps(rk, 1) : dwBench(); }
+    else {
+      big = nU ? plural(nU, "montée") + (pre ? " en vue" : " au club") : pre ? "Aucune montée en vue" : "Aucune montée cette fois";
+      sub = "Sur " + plural(L.n, "joueur") + ", et " + (nD ? plural(nD, "descente") + (pre ? (nD > 1 ? " probables" : " probable") : "") : "aucune descente"); il = nU ? dwSteps(rk, Math.min(3, nU)) : dwBench();
+    }
+    s += '<button class="card lm-hero" data-a="sheet" data-k="lmDef" data-v="' + (pre ? "pre" : "") + '"><span class="eyebrow">' + esc(nm) + " · " + (pre ? "sortie du " : "classement du ") + dN(rl) + " " + MOIS[rl.getMonth()] + '</span><span class="lm-hr"><span><b>' + esc(big) + "</b><small>" + esc(sub) + "</small></span>" + il + "</span></button>";
     var blk = function (t, A) { return A.length ? '<h3 class="lc-gh">' + t + "<small>" + A.length + '</small></h3><div class="blk lc-list">' + A.map(function (o) { return lmRow(o, pre, k++); }).join("") + "</div>" : ""; };
-    s += blk("Dames", G.dam) + blk("Messieurs", G.mes) + blk("Jeunes", G.jeu) + blk(pre ? "Ils pourraient descendre" : "Ils descendent", D);
+    s += blk("Messieurs", G.mes) + blk("Dames", G.dam) + blk("Jeunes", G.jeu) + blk(pre ? "Ils pourraient descendre" : "Ils descendent", D);
     if (!U.length && !D.length) s += UI.lmBusy || UI.kpBusy ? skList("Lecture des classements sur Ten'Up · " + L.read + "/" + L.n + " joueurs", 4) /* 4.80.0 : squelette */ : "";
     s += '<p class="lm-note lm-foot">' + (pre ? "Estimation d'après la simulation Ten'Up de chacun, comme pour la flèche de l'effectif. Le classement officiel sort le " + lmDayLab(L.nx) + "." : "D'après le classement officiel publié le " + lmDayLab(L.rel) + ".") + " Joueurs du club : ceux qui ont joué au moins une rencontre par équipes pour le club cette saison.</p>";
     if (!pre && U.length) s += '<button class="go-pill lm-go" data-a="sheet" data-k="lmMsg">Féliciter sur WhatsApp</button>';
@@ -14395,14 +14413,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         ? (rl ? "<b>En " + MOIS_L[first.l.getMonth()] + ", ton bonus contre " + nm + " sort.</b> Ta victoire contre " + esc(nameCase(rl.m.opp || "") || "un " + rl.m.oppRank) + " prend le relais : " + (rl.val >= fx.pts ? "tu gardes tes " + B.ch + " pts." : "+" + rl.val + " au lieu de +" + fx.pts + ", tes bonus passent à " + (B.ch - fx.pts + rl.val) + " pts.") : "<b>En " + MOIS_L[first.l.getMonth()] + ", ton bonus contre " + nm + " (+" + fx.pts + ") sort.</b> Gagne un match de poule d'ici là pour le garder.")
         : "<b>En " + MOIS_L[first.l.getMonth()] + ", ton bonus double contre " + nm + " (+" + fx.pts + ") sort.</b> Une victoire en double d'ici là le remplace.";
     }
-    return '<div class="card bo-card" id="bo-card"><div class="bo-h"><span class="eyebrow">Tes bonus</span><span>pour ' + esc(hb.label) + "</span></div>" +
-      '<b class="bo-ti">+' + B.tot + " pts de bonus dans ton bilan</b>" +
-      '<div class="bo-tiles"><span><b>+' + B.db + "</b><small>pts en doubles</small></span><span><b>+" + B.ch + "</b><small>pts en poule</small></span>" + // 4.1 (audit densité) : des points, pas un nombre de matchs
-      (first ? "<span><b>" + first.l.getDate() + (first.l.getDate() === 1 ? "<sup>er</sup>" : "") + " " + MOIS[first.l.getMonth()] + "</b><small>1er bonus qui sort</small></span>" : B.sd ? "<span><b>" + B.sd + "</b><small>sans défaite significative</small></span>" : "") + "</div>" +
-      (B.ind.length ? '<h3 class="bo-st">Championnat individuel <small>' + (ch.max ? "tes " + ch.max + " meilleurs comptent" : "") + '</small></h3><div class="bo-flat">' + B.ind.map(function (x) { return row(x, false); }).join("") + "</div>" : "") +
-      (B.dbl.length ? '<h3 class="bo-st">Doubles <small>les meilleurs comptent</small></h3><div class="bo-flat">' + B.dbl.slice(0, 5).map(function (x) { return row(x, true); }).join("") + "</div>" : "") +
-      (B.sd && first ? '<div class="bo-sd">Bonus sans défaite significative <b>+' + B.sd + "</b></div>" : "") +
-      (ace ? '<div class="bo-ace"><span class="cbl-b xs" data-id="bo:' + esc(first.x.m.id) + '" data-m="reflexion"></span><span>' + ace + "</span></div>" : "") + "</div>";
+    // 4.210 (Yann, 22/12) : trois lignes, une petite icône sur pastille douce (« plus subtiles, que ça ne prenne pas trop de poids »), la liste au toucher
+    var ic = function (col, x) { return '<i class="cx-ri" style="color:' + aceCol("", col) + '">' + svg(x) + "</i>"; };
+    var det = function (id, t, sub, body) { TP_DET["bo-" + id] = { title: t, sub: sub, body: body }; return 'data-a="sheet" data-k="tp" data-v="bo-' + id + '"'; };
+    var aceB = ace ? '<div class="bo-ace"><span class="cbl-b xs" data-id="bo:' + esc(first.x.m.id) + '" data-m="reflexion"></span><span>' + ace + "</span></div>" : "";
+    var list = function (L, dbl) { return '<div class="bo-flat">' + L.map(function (x) { return row(x, dbl); }).join("") + "</div>"; }, nI = B.ind.length - res.length, forL = "Dans ton bilan pour " + hb.label;
+    var R = "";
+    if (B.dbl.length) R += bvRow({ lab: "Doubles", big: bvNum("+" + B.db, B.db > 1 ? "pts" : "pt"), sub: plural(B.dbl.length, "double compté", "doubles comptés"), vis: ic("or", '<circle class="d" cx="9" cy="14" r="6.5"/><circle cx="17.5" cy="7" r="4"/><path d="M4.2 10.5c3 1.2 4 4.6 2.6 8.2"/>'), at: det("dbl", "Tes bonus en doubles", forL, list(B.dbl, true) + '<p class="msd-p">Les meilleurs comptent.</p>') });
+    R += bvRow({ lab: "Poule", big: bvNum("+" + B.ch, B.ch > 1 ? "pts" : "pt"), sub: nI ? plural(nI, "victoire comptée", "victoires comptées") : "Championnat individuel", vis: ic("gr", '<rect class="d" x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9.500h17M9.2 9.500v10M14.8 9.500v10"/>'), at: B.ind.length && det("ind", "Tes bonus en poule", "Championnat individuel" + (ch.max ? " · tes " + ch.max + " meilleurs comptent" : ""), list(B.ind, false)) });
+    if (B.sd) R += bvRow({ lab: "Sans défaite significative", big: bvNum("+" + B.sd, "pts"), sub: "Dans ton bilan", vis: ic("gr", '<path class="d" d="M12 3l7.5 3v5.500c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.500V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.6"/>') });
+    if (first) R += bvRow({ lab: "Prochain bonus qui sort", big: bvBig(first.l.getDate() + (first.l.getDate() === 1 ? "er" : "") + " " + MOIS_L[first.l.getMonth()]), sub: "−" + plural(first.x.pts || first.x.val || 0, "pt") + ", " + esc(nameCase(first.x.m.opp || "") || "un match"), vis: ic("to", '<rect class="d" x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.500h16M8.5 3v4M15.5 3v4"/>'), at: det("out", "Le prochain bonus qui sort", forL, list([first.x], B.ind.indexOf(first.x) < 0) + aceB) });
+    return '<div id="bo-card">' + bvCard("Tes bonus", R) + "</div>";
   }
 
   // ---------- Projection ----------
@@ -14428,31 +14449,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.73 (Yann, maquettes validées) : « Ma montée » : projection, Et si… et bon moment sur une seule page, en 3 onglets
     var tab = ["pistes", "etsi", "quand"].indexOf(UI.mmTab) >= 0 ? UI.mmTab : "pistes";
     s += '<div class="seg mmo-tabs" role="tablist" aria-label="Ma montée">' + [["pistes", "Tes pistes"], ["etsi", "Et si…"], ["quand", "Quand jouer"]].map(function (x) { return '<button role="tab" aria-selected="' + (tab === x[0]) + '" class="' + (tab === x[0] ? "on" : "") + '" data-a="mmTab" data-v="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div>";
-    // simulateur
-    var lv = levelsAround(c.cur), danger = p.status === "descente";
-    if (UI.projLevel == null || lv.indexOf(UI.projLevel) < 0) UI.projLevel = danger ? cur : Math.min(cur + 1, E.MAX_CALC);
-    var sim = E.simulateWin(allMatches(), c.cur, c.sex, UI.projLevel, c.opts);
-    var rose = sim.after.projected > cur && sim.after.status === "montee";
-    var wasUp = p.status === "montee", verdict, detail, good = rose || wasUp;
-    if (danger && !rose) {
-      // Menacé de descente : on regarde d'abord le maintien
-      var ah = sim.after.here, g = ah.total - p.here.total, saved = sim.after.status !== "descente";
-      good = saved;
-      verdict = saved ? "Tu te maintiendrais à " + lab(cur) : "Toujours menacé : il manque " + plural(Math.max(0, ah.norme - ah.total), "pt") + " pour rester " + lab(cur);
-      detail = g > 0 ? "+" + g + " pts au bilan " + lab(cur) + ". Bilan : " + ah.total + " / " + ah.norme + "." :
-        "Cette victoire ne change rien à ton bilan " + lab(cur) + ".";
-    } else {
-      verdict = wasUp ? (sim.after.projected > p.projected ? "Tu monterais " + lab(sim.after.projected) : "Tu montes toujours " + lab(p.projected)) :
-        rose ? "Tu monterais " + lab(sim.after.projected) : (sim.after.next.total >= sim.after.next.norme && !sim.after.next.winAtLevel ? "Pas encore : il faut battre un " + nx.label : "Pas encore : il manque " + plural(Math.max(0, sim.after.next.norme - sim.after.next.total), "pt") + " pour monter " + nx.label);
-      detail = sim.gain > 0 ? "+" + sim.gain + " pts au bilan " + nx.label + (sim.pts > sim.gain ? " (+" + sim.pts + ", qui remplacent ta plus faible victoire comptée)" : "") + ". Bilan : " + sim.after.next.total + " / " + sim.after.next.norme + "." :
-        (sim.pts === 0 ? "Une victoire aussi loin en dessous ne rapporte pas de points à " + nx.label + "." : "Cette victoire ne dépasse pas tes victoires déjà comptées : elle ne change rien au bilan.");
-    }
-    // 3.34 : classements sur une ligne, puis « cette victoire → ton bilan »
-    var aft = danger && !rose ? sim.after.here : sim.after.next, rest = Math.max(0, aft.norme - aft.total);
-    if (tab === "etsi") s += '<div class="card pj-sim"><b style="font-size:15px">Et si tu gagnais contre un…</b><div class="pj-lv" role="group" aria-label="Classement de l\'adversaire">' +
-      lv.map(function (i) { return '<button class="' + (UI.projLevel === i ? "on" : "") + '" data-a="projLevel" data-v="' + i + '" aria-pressed="' + (UI.projLevel === i) + '">' + lab(i) + "</button>"; }).join("") + "</div>" +
-      '<div class="pj-res"><div><small>Cette victoire</small><b style="color:' + (sim.gain > 0 ? "var(--gazon)" : "var(--muted)") + '">+' + Math.max(0, sim.gain) + " pts</b><span>" + (sim.pts > sim.gain && sim.gain > 0 ? "+" + sim.pts + ", moins ta plus faible" : sim.pts === 0 ? "trop loin pour compter" : sim.gain > 0 ? "au bilan " + esc(aft.label) : "ne dépasse pas tes victoires comptées") + '</span></div><i>→</i><div><small>Ton bilan</small><b>' + aft.total + " <em>/ " + aft.norme + "</em></b><span style=\"color:" + (good ? "var(--gazon)" : "var(--terre)") + '">' + (good ? esc(verdict) : rest ? "encore " + rest + " pts" : esc(verdict)) + "</span></div></div>" +
-      "</div>";
     if (tab === "etsi") s += etsiTourHtml(c);
     else if (tab === "quand") s += quandHtml(c);
     else { var pl0 = null; try { pl0 = pistes(c); } catch (e) {} s += dockAce(pistesHtml(c), "pj", coProjTips(c, pl0), null, "piste"); }
@@ -14463,7 +14459,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += bonusHtml(hb, c);
     s += officialHtml(true);
     s += '<a class="btn soft small" href="#/methode">Comment c\'est calculé</a>';
-    return s + '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p></div>';
+    return s + '<p class="small">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.' + (tab === "etsi" ? " Rien n'est enregistré dans tes matchs." : "") + '</p></div>';
   };
 
   // Ton calendrier : quand tes victoires sortent du bilan, et les prochaines sorties du classement
@@ -17204,10 +17200,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // Ma montée, onglet « Et si… » : le tournoi imaginaire (avant : une page « Et si… » à part)
   function etsiTourHtml(c) {
-    var p = c.proj, cur = c.cur < 0 ? 0 : c.cur, lv = [];
-    for (var L = Math.max(-1, cur - 4); L <= Math.min(E.MAX_CALC, cur + 4); L++) lv.push(L);
+    // 4.210 (Yann, 22/12, maquette validée) : aucun classement choisi au départ, on compose match après match, le récap se construit dessous
+    var p = c.proj, cur = c.cur < 0 ? 0 : c.cur, lv = levelsAround(c.cur);
     UI.simu = UI.simu || [];
-    if (UI.simuLv == null || lv.indexOf(UI.simuLv) < 0) UI.simuLv = Math.min(cur + 1, E.MAX_CALC);
+    if (lv.indexOf(UI.simuLv) < 0) UI.simuLv = null;
     var all = allMatches(), fakes = simuFakes(UI.simu), rel = p.release;
     var after = fakes.length ? E.project(all.concat(fakes), c.cur, c.sex, c.opts) : p;
     var danger = p.status === "descente", calc = danger ? cur : p.next.calc;
@@ -17219,31 +17215,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       prev = b;
     });
     var bf = prev, up = after.projected > cur && after.status === "montee", down = after.status === "descente", miss = Math.max(0, bf.norme - bf.total);
-    var s = '<div class="card simu-l"><span class="eyebrow">Ton tournoi imaginaire</span>';
-    if (!rows.length) s += '<span class="small">Ajoute plusieurs matchs d\'un coup (un tournoi, un week-end de poule) : ton bilan bouge en direct. Rien n\'est enregistré.</span>';
-    else s += rows.map(function (r, i) {
-      var sub = r.x.r === "D" ? (r.d < 0 ? "fait baisser le nombre de victoires comptées" : "ne change rien au bilan") :
-        r.d <= 0 ? (r.raw ? "ne dépasse pas tes victoires déjà comptées" : "trop loin en dessous : 0 pt à " + lab(calc)) :
-          r.raw > r.d && r.full ? "vaut " + r.raw + ", remplace une victoire à " + r.weak : "vaut " + r.raw + " pts";
-      return '<div class="simu-r"><span class="res ' + (r.x.r === "V" ? "v" : "d") + '">' + r.x.r + '</span><span class="grow"><b>' + (r.x.r === "V" ? "Victoire" : "Défaite") + " contre un " + esc(lab(r.x.l)) + "</b><span>" + esc(sub) + "</span></span>" +
-        '<span class="pts ' + (r.d > 0 ? "up" : r.d < 0 ? "dn" : "") + '">' + (r.d > 0 ? "+" : r.d < 0 ? "−" : "") + Math.abs(r.d) + '</span><button class="iconbtn sm" data-a="simuDel" data-i="' + i + '" aria-label="Retirer ce match">' + I.cross + "</button></div>";
-    }).join("") + '<span class="small mmo-sum">Avec ce tournoi : <b>' + bf.total + " / " + bf.norme + "</b>" +
-      (up ? ', <b class="pos">tu montes ' + esc(lab(after.projected)) + "</b>." : down ? ', <b class="neg">risque de descente</b>.' : miss ? ", il manque encore " + plural(miss, "pt") + "." : !danger && !bf.winAtLevel ? ", il manque une victoire contre un " + esc(bf.label) + " ou mieux." : ".") +
-      " Sans ces matchs : " + b0.total + '.</span><button class="linkbtn" data-a="simuClear" style="align-self:flex-start;padding:6px 0 0;min-height:0">Tout effacer</button>';
-    s += "</div>";
-    if (rows.length) {
-      var nV = UI.simu.filter(function (x) { return x.r === "V"; }).length, tip = null;
-      if (up) tip = { id: "etsi:up:" + JSON.stringify(UI.simu), mood: "joie", t: "<b>Avec ce tournoi, tu montes " + esc(lab(after.projected)) + ".</b> " + plural(nV, "victoire") + (nV > 1 ? " suffisent" : " suffit") + " : c'est ton objectif pour la sortie du " + esc(fdate(rel).replace(/\.$/, "")) + "." };
-      else if (miss > 0 && !down) {
-        var one = null; lv.slice().sort(function (a, b) { return a - b; }).some(function (Lv) { if (Lv < 0) return false; var b2 = bil(all.concat(fakes, simuFakes([{ r: "V", l: Lv }]))); if (b2.total >= b2.norme) { one = Lv; return true; } return false; });
-        tip = { id: "etsi:miss:" + JSON.stringify(UI.simu), mood: "reflexion", t: one != null ? "<b>Il te manque " + plural(miss, "pt") + " : une victoire de plus contre un " + esc(lab(one)) + " fait le compte.</b>" : "<b>Même avec une victoire de plus, il manquera des points.</b> Vise la sortie suivante : ces victoires comptent 12 mois." };
-      }
-      if (tip) s += coachBubble("pj-etsi", [tip]);
-    }
-    s += '<div class="card simu-add"><span class="eyebrow">Ajouter un match au tournoi</span><div class="simu-lv" role="group" aria-label="Classement de l\'adversaire">' +
-      lv.map(function (i) { return '<button class="' + (UI.simuLv === i ? "on" : "") + '" data-a="simuLv" data-v="' + i + '" aria-pressed="' + (UI.simuLv === i) + '">' + esc(lab(i)) + "</button>"; }).join("") + "</div>" +
-      '<div class="simu-btns"><button class="btn small simu-v" data-a="simuAdd" data-v="V"' + (UI.simu.length >= 10 ? " disabled" : "") + '>+ Victoire</button><button class="btn soft small" data-a="simuAdd" data-v="D"' + (UI.simu.length >= 10 ? " disabled" : "") + '>+ Défaite</button></div></div>';
-    return s;
+    var sel = UI.simuLv, full = UI.simu.length >= 10, pt = function (d) { return (d > 0 ? "+" : d < 0 ? "−" : "") + plural(Math.abs(d), "pt"); };
+    var add = function (r) {
+      var d = bil(all.concat(fakes, simuFakes([{ r: r, l: sel }]))).total - bf.total;
+      return '<button class="simu-b' + (r === "V" ? " v" : "") + '" data-a="simuAdd" data-v="' + r + '"' + (full ? " disabled" : "") + ">" + svg('<path d="M12 4v16M4 12h16"/>', 3.4) + "<span><b>" + (r === "V" ? "Victoire " : "Défaite ") + esc(lab(sel)) + "</b><small>" + pt(d) + (rows.length && d > 0 ? " de plus" : "") + "</small></span></button>";
+    };
+    var s = '<div class="card bvl-c simu-c"><div class="simu-h"><div><span class="eyebrow id-pill c-acc">Compose ton tournoi</span><b>Contre qui tu joues ?</b><small>' + (full ? "10 matchs au plus : retire-en un pour continuer" : sel == null ? "Touche le classement de ton adversaire" : "Tu peux changer de classement à chaque match") + "</small></div>" + simuDraw() + '</div><div class="pj-lv" role="group" aria-label="Classement de l\'adversaire">' +
+      lv.map(function (i) { return '<button class="' + (sel === i ? "on" : "") + '" data-a="simuLv" data-v="' + i + '" aria-pressed="' + (sel === i) + '">' + esc(lab(i)) + "</button>"; }).join("") + "</div>" + (sel == null ? "" : '<div class="simu-btns">' + add("V") + add("D") + "</div>") + "</div>";
+    if (!rows.length) return s;
+    var tip = "";
+    if (!up && !down && miss > 0) {
+      var one = null; lv.slice().sort(function (a, b) { return a - b; }).some(function (Lv) { if (Lv < 0) return false; var b2 = bil(all.concat(fakes, simuFakes([{ r: "V", l: Lv }]))); if (b2.total >= b2.norme) { one = Lv; return true; } return false; });
+      tip = one != null ? "Une victoire de plus contre un " + lab(one) + " fait le compte." : "Même avec une victoire de plus, il manquera des points. Ces victoires comptent 12 mois.";
+    } else if (!up && !down && !miss && !danger && !bf.winAtLevel) tip = "Il manque une victoire contre un " + bf.label + " ou mieux.";
+    var st = up ? "Tu montes " + lab(after.projected) : down ? "Risque de descente" : miss ? "Encore " + plural(miss, "pt") : danger ? "Tu restes " + lab(cur) : "Points atteints";
+    return s + '<div class="card bvl-c simu-l"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton récap</span><button class="linkbtn" data-a="simuClear">Tout effacer</button></div>' +
+      '<div class="simu-t"><b>' + bf.total + "</b><span>/ " + bf.norme + ' pts</span><b class="' + (up || (danger && !down) ? "pos" : down ? "neg" : "") + '">' + esc(st) + "</b></div>" + simuTrack(b0.total, bf.total, bf.norme, lab(calc)) + (tip ? '<p class="simu-tip">' + esc(tip) + "</p>" : "") +
+      rows.map(function (r, i) {
+        var sub = r.x.r === "D" ? (r.d < 0 ? "fait baisser le nombre de victoires comptées" : "ne change rien au bilan") :
+          r.d <= 0 ? (r.raw ? "ne dépasse pas tes victoires déjà comptées" : "trop loin en dessous : 0 pt à " + lab(calc)) :
+            r.raw > r.d && r.full ? "vaut " + r.raw + ", remplace une victoire à " + r.weak : "vaut " + r.raw + " pts";
+        return '<div class="simu-r"><span class="res ' + (r.x.r === "V" ? "v" : "d") + '">' + r.x.r + '</span><span class="grow"><b>' + (r.x.r === "V" ? "Victoire" : "Défaite") + " contre un " + esc(lab(r.x.l)) + "</b><span>" + esc(sub) + "</span></span>" +
+          '<span class="pts ' + (r.d > 0 ? "up" : r.d < 0 ? "dn" : "") + '">' + (r.d > 0 ? "+" : r.d < 0 ? "−" : "") + Math.abs(r.d) + '</span><button class="iconbtn sm" data-a="simuDel" data-i="' + i + '" aria-label="Retirer ce match">' + I.cross + "</button></div>";
+      }).join("") + "</div>";
+  }
+  function simuDraw() {
+    return dwSvg(92, 66, '<path d="M8 10h22v18h20M8 46h22V28M50 28h16" stroke="' + DW_G + '" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>' + dwBall(8, 10, 7.5) + dwBall(8, 46, 7.5) + dwBall(38, 28, 8.5) + '<g transform="translate(66 8)"><path d="M3 2h18v11a9 9 0 0 1-18 0z" fill="#FFC23D"/><path d="M3 5h-5q0 9 7 10M21 5h5q0 9-7 10" stroke="#E0A11F" stroke-width="2.8" fill="none"/><path d="M12 22v7" stroke="#E0A11F" stroke-width="3.4"/><rect x="4" y="29" width="16" height="6" rx="2.5" fill="#E0A11F"/></g><path d="M4 60h84" stroke="' + DW_G + '" stroke-width="2.5" stroke-linecap="round"/>');
+  }
+  // La réglette du récap : d'où tu pars, où ça t'emmène, le drapeau à la barre à passer ; les deux repères ne se chevauchent jamais
+  function simuTrack(a, b, goal, nm) {
+    var lo = Math.min(a, b, goal), hi = Math.max(a, b, goal), pad = Math.max(12, (hi - lo) * .35), k = 306 / (hi - lo + 2 * pad), x = function (v) { return Math.round((10 + (v - lo + pad) * k) * 10) / 10; };
+    var A = x(a), B = x(b), G = x(goal), up = b >= a, col = up ? BV_OK : BV_KO, tA = a + " aujourd'hui", tG = goal + " pour " + nm, L = Math.max(118, Math.min(A, G) - 4), R = Math.min(212, Math.max(Math.max(A, G) - 2, L + 10));
+    return '<svg class="simu-k" viewBox="0 0 326 98" role="img" aria-label="' + esc("Ton bilan passe de " + a + " à " + b + " points, il en faut " + goal) + '"><rect x="4" y="60" width="318" height="12" rx="6" fill="' + BV_MUT + '"/><rect x="4" y="60" width="' + (Math.min(A, B) - 4) + '" height="12" rx="6" fill="color-mix(in srgb,var(--ink) 30%,transparent)"/>' +
+      (a === b ? "" : '<rect x="' + Math.min(A, B) + '" y="60" width="' + Math.abs(B - A) + '" height="12" fill="' + col + '"/><path d="M' + A + " 54Q" + (A + B) / 2 + " 0 " + B + ' 50" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/>') +
+      '<path d="M' + G + ' 73V32" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/><path d="M' + G + ' 32l17 6-17 6z" fill="#E5603F"/>' + dwBall(B, 66, 12) + '<text x="' + L + '" y="94" text-anchor="end">' + esc(a <= goal ? tA : tG) + '</text><text x="' + R + '" y="94">' + esc(a <= goal ? tG : tA) + "</text></svg>";
   }
   // Ma montée, onglet « Quand jouer »
   function quandHtml(c) {
@@ -30043,7 +30048,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.209.0", // 4.209 : le reste du plan d'Ace, ton mois, ton attitude et le bilan du match en lignes ; 4.208 : accueil allégé (classement, points à défendre), bilan en une phrase, chances et conditions dans Ma montée ; 4.207 : le check-up du cordage en lignes, les explications au toucher ; 4.206 : sujets d'Ace en tuiles et réponses en lignes ; 4.205 : lectures de Ten'Up allégées ; 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.211.0", // 4.211 : simulateur à composer, séance, adversaire, « Vu par les autres » et agenda des équipes en lignes ; 4.209 : le reste du plan d'Ace, ton mois, ton attitude et le bilan du match en lignes ; 4.208 : accueil allégé (classement, points à défendre), bilan en une phrase, chances et conditions dans Ma montée ; 4.207 : le check-up du cordage en lignes, les explications au toucher ; 4.206 : sujets d'Ace en tuiles et réponses en lignes ; 4.205 : lectures de Ten'Up allégées ; 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -32596,7 +32601,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     freshHide: function () { S.prefs = S.prefs || {}; S.prefs.freshHi = 1; save(); render(); },
     palTodo: function () { UI.palTodo = true; UI.actTab = "m"; go("palmares"); },
     matTab: function (el) { UI.matTab = el.dataset.v; render(); try { mxTabIn(el); } catch (e) {} },
-    projLevel: function (el) { UI.projLevel = +el.dataset.v; render(); },
     // fiche match
     trWork: function (el) { var t = UI.draft; if (!t) return; t.work = t.work || []; var i = t.work.indexOf(el.dataset.v); if (i >= 0) t.work.splice(i, 1); else t.work.push(el.dataset.v); haptic("light"); render(); },
     // 4.25.0 : étapes de l'ajout d'un match

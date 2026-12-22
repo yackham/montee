@@ -1411,18 +1411,12 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 
  
 
-.simu-l { gap: 0; } .simu-l .eyebrow { margin-bottom: 4px; }
-.simu-r { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .simu-l .eyebrow + .simu-r { border-top: 0; }
+.simu-r { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .simu-r .res { flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
 .simu-r .res.v { background: var(--gazon); color: var(--on-acc-g); } .simu-r .res.d { background: var(--terre); color: var(--on-acc-t); }
 .simu-r .grow { display: flex; flex-direction: column; min-width: 0; } .simu-r .grow b { font-size: 15px; } .simu-r .grow span { font-size: 12.5px; color: var(--muted); }
 .simu-r .pts { font-weight: 800; font-size: 15px; color: var(--muted); } .simu-r .pts.up { color: var(--gazon); } .simu-r .pts.dn { color: var(--terre); }
 .simu-r .iconbtn.sm svg { width: 16px; height: 16px; }
-.simu-add { gap: 10px; }
-.simu-lv { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; } .simu-lv::-webkit-scrollbar { display: none; }
-.simu-lv button { flex: none; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 12px; border-radius: 99px; border: 0; background: var(--chip); color: var(--ink); }
-.simu-lv button.on { background: var(--balle); color: var(--on-balle); }
-.simu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .simu-btns .simu-v { background: var(--gazon); color: var(--on-acc-g); }
 
 /* 3.20 · Carte du mois */
 .card-seg { margin: 2px 0; }
@@ -2220,12 +2214,8 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 /* Détail de la montée */
 .screen h1 em { font-style: normal; color: var(--hacc3); }
 .pj-bar { margin-top: -4px; } .pj-leg { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 700; margin-top: 2px; } .pj-leg b { color: var(--ink); }
-.card.pj-sim { gap: 12px; }
 .pj-lv { display: flex; gap: 5px; } .pj-lv button { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 12px; padding: 9px 0; background: var(--chip); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .pj-lv button.on { background: var(--ink); color: var(--card); }
-.pj-res { display: flex; align-items: stretch; gap: 8px; } .pj-res > i { align-self: center; } .pj-res > div { flex: 1; min-width: 0; background: var(--chip); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; }
-.pj-res small { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; } .pj-res b { font-size: 22px; letter-spacing: -.02em; } .pj-res b em { font-style: normal; font-size: 14px; color: var(--muted); }
-.pj-res span { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.3; } .pj-res > i { font-style: normal; color: var(--muted); font-weight: 800; }
 .pj-p { display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 16px; background: var(--chip); }
 .pj-p.best { background: var(--chip); } /* 3.71.5 : plus de fond teinté, l'accent reste dans « Le plus accessible » */
 
@@ -6054,15 +6044,6 @@ button.acr, a.acr { cursor: pointer; }
 .crr-lg i.rkc-lr { background: var(--balle) !important; }
 @media (prefers-reduced-motion: reduce) { .rkc-line { animation: none; stroke-dashoffset: 0; } }
 /* 3.83 : « Tes bonus » dans Ma montée (idée de Davy) : carte blanche, lignes à plat, couleur en accent */
-.bo-card { padding: 16px; }
-.bo-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); font-weight: 600; }
-.bo-ti { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin-top: 4px; }
-.bo-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
-.bo-tiles > span { border-top: 1px solid var(--line); padding: 10px 0 4px; }
-.bo-tiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; }
-.bo-tiles small { font-size: 12.5px; color: var(--muted); font-weight: 600; line-height: 1.25; display: block; }
-.bo-st { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 14px 0 0; }
-.bo-st small { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 6px; font-size: 11px; }
 .bo-flat { display: flex; flex-direction: column; }
 .bo-r { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; color: inherit; text-decoration: none; font-size: 15px; }
 .bo-flat > .bo-r:last-child { border-bottom: 0; }
@@ -6072,8 +6053,6 @@ button.acr, a.acr { cursor: pointer; }
 .bo-p { text-align: right; flex: none; }
 .bo-p b { display: block; font-size: 17px; font-weight: 800; color: var(--gazon); }
 .bo-r.off .bo-p b, .bo-r.off .t { color: var(--muted); }
-.bo-sd { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14.5px; }
-.bo-sd b { color: var(--gazon); }
 .bo-ace { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.45; }
 .bo-ace .cbl-b { flex: none; }
 .bo-inbar { display: block; background: none; border: 0; padding: 6px 0 0; font: inherit; font-size: 13.5px; color: inherit; opacity: .9; text-align: left; cursor: pointer; }
@@ -7502,12 +7481,8 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-row2 { display: flex; gap: 10px; } .kp-row2 > * { flex: 1; margin-top: 4px; }
 
 /* ---------- 4.14 : « Ils montent ce mois-ci » dans Le club (maquettes validées le 26/11/2026, lot 3) ---------- */
-.lm-r .rk-tag { flex: none; min-width: 58px; white-space: nowrap; font-size: 16px; }
-.lm-r b .kp-mvi { margin-left: 6px; vertical-align: 1px; }
 .lm-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 10px; line-height: 1.4; }
 .lm-card .lm-note + .lm-note { margin-top: -4px; }
-.lm-hero .eyebrow { padding-right: 0; }
-.lm-0 { display: block; margin-top: 8px; font-size: 20px; font-weight: 800; line-height: 1.2; } .lm-0s { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
 .lm-foot { margin: 4px 4px 0; }
 .lm-go { display: block; margin: 6px auto 20px; }
 .lm-scr .lc-gh { margin-top: 12px; }
@@ -10592,7 +10567,7 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .ace-tile.hot:has(.dv-go)::after { display: none; } .ace-tile.hot .dv-go { color: var(--acc-ink); } /* tuile « À découvrir » mise en avant : son › prend la couleur, pas de point en plus */
 
 /* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
-:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .simu-lv button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 72%, var(--ink)) !important; }
+:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 72%, var(--ink)) !important; }
 :root .tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: inherit; }
 
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */
@@ -10663,3 +10638,21 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .df-tl { fill: var(--muted); }
 .msd-p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--ink); }
 :root .sheet .msd-l > .list { padding: 0; background: none !important; box-shadow: none !important; } :root .sheet .msd-l > .list > * { padding-left: 0; padding-right: 0; }
+/* 4.210.0 (Yann, 22/12) : simulateur à composer, bonus en lignes, « Ils montent » illustré */
+.dw-il { flex: none; overflow: visible; font-family: inherit; }
+.simu-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.simu-h b { display: block; margin-top: 10px; font-size: 20px; font-weight: 800; line-height: 1.2; } .simu-h small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.simu-c .pj-lv { margin-top: 14px; } .simu-c .pj-lv button { min-height: 44px; padding: 0; }
+.simu-btns { display: flex; gap: 10px; margin-top: 14px; }
+.simu-b { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; padding: 9px 6px; border: 0; border-radius: 16px; background: var(--chip); color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .simu-b.v { background: var(--gazon); color: var(--on-acc-g); } .simu-b:disabled { opacity: .45; }
+.simu-b svg { flex: none; width: 17px; height: 17px; } .simu-b b { display: block; font-size: 15.5px; font-weight: 800; line-height: 1.2; } .simu-b small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; }
+.simu-l .linkbtn { margin: 0; padding: 0; min-height: 0; }
+.simu-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 12px; } .simu-t b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .simu-t span { font-size: 17px; font-weight: 700; color: var(--muted); } .simu-t b + span + b { margin-left: auto; font-size: 16px; letter-spacing: 0; }
+.simu-t b.pos { color: var(--gazon); } .simu-t b.neg { color: var(--terre); }
+.simu-k { display: block; width: 100%; margin: 4px 0 8px; overflow: visible; } .simu-k text { font: 700 14.5px/1 Figtree, sans-serif; fill: var(--muted); }
+.simu-tip { margin: 2px 0 12px; font-size: 14.5px; line-height: 1.4; }
+button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lm-hr { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; } .lm-hr > span { min-width: 0; } .lm-hr b { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; } .lm-hr small { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.35; color: var(--muted); }
+.lm-mv { flex: none; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; white-space: nowrap; color: var(--gazon); } .lm-mv.dn { color: var(--terre); } .lm-mv i { font-style: normal; color: var(--muted); } .lm-mv b { font-size: inherit; font-weight: inherit; } .lm-mv svg { width: 17px; height: 17px; }
+@media (max-width: 350px) { .lm-hr .dw-il { width: 104px; height: auto; } .simu-h .dw-il { width: 72px; height: auto; } .pj-lv button { font-size: 12px; } .simu-b b { font-size: 14px; } .simu-b { gap: 5px; } }
+.sheet .bo-r .rk-tag, .sheet .bo-ace b { font-size: inherit; letter-spacing: 0; }
