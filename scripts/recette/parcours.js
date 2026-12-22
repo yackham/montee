@@ -46,8 +46,8 @@ module.exports = [
   // ——— Objectif, Et si, profil, réglages
   { nom: "Objectif : choisir un classement et une date", situations: ["plus", "gratuit", "vide"], etapes: [
     { aller: "objectif" }, { touche: { sel: '[data-a="goalRank"]', rang: 1 } }, { touche: { sel: '[data-a="goalBy"]' } }, a("goalSave"), { attend: { pas: "Valider mon objectif" } }, { etat: "s => !!(s.goal || s.objectif || s.target)" }] },
-  { nom: "Et si… : changer de niveau de projection", situations: ["plus", "gratuit"], etapes: [
-    { aller: "simu" }, a("mmTab", "etsi"), a("mmTab", "quand"), a("mmTab", "pistes"), { touche: { sel: '[data-a="projLevel"]', rang: 2 } }] },
+  { nom: "Et si… : composer une victoire et une défaite, puis tout effacer", situations: ["plus", "gratuit"], etapes: [
+    { aller: "simu" }, a("mmTab", "quand"), a("mmTab", "pistes"), a("mmTab", "etsi"), { touche: { sel: '[data-a="simuLv"]', rang: 2 } }, a("simuAdd", "V"), a("simuAdd", "D"), a("simuDel"), a("simuClear"), { attend: { pas: "Ton récap" } }] },
   { nom: "Profil : changer son prénom et l'enregistrer", situations: ["plus", "gratuit", "vide"], etapes: [
     { aller: "profil" }, { saisit: ["#pf-name", "Hugo"] }, a("saveProfil"), { etat: "s => s.profile.name === 'Hugo'" }] },
   { nom: "Réglages : passer au thème Lin, l'accueil suit", situations: ["plus", "gratuit"], etapes: [
