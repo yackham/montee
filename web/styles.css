@@ -3049,6 +3049,7 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 .screen h1.tq-t { overflow-wrap: anywhere; }
 /* 3.44.2 : poule, matchs à jouer à plat */
 /* 4.217.0 (Yann, 22/12) : un match de poule à jouer = la ligne de l'Agenda (date dans une case, joueur, balle), puis deux liens discrets */
+.plz { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .plz small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); } .plz .grow { flex: 1; min-width: 0; } .plz .dw-il { flex: none; }
 .plr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; }
 .plr + .plr { border-top: 1px solid var(--line); }
 .plr button { border: 0; background: none; color: var(--ink); font: inherit; padding: 0; text-align: left; }
@@ -3067,7 +3068,6 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 .pl-ic { width: 40px; height: 40px; border-radius: 20px; border: 0; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
 .pl-ic svg { width: 18px; height: 18px; }
 .linkbtn.pl-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
-.pl-m > .eyebrow.pl-h:first-child { margin-top: 0; }
 /* 3.44.2 : type d'épreuve (tk-) : tournoi = balle, indivs = bleu */
 .tk { width: 30px; height: 30px; border-radius: 10px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
 .tk svg { width: 17px; height: 17px; }
@@ -3181,7 +3181,6 @@ button.ts-t { border: 0; font: inherit; color: var(--ink); text-align: left; }
 .blk.tu-res .rk-b { background: var(--balle); color: var(--on-balle, #121212); font-weight: 800; }
 .blk.tu-res .row.hit .t { font-size: 17px; font-weight: 700; }
 :root:not([data-theme="nuit"]) .blk.tu-res { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--balle); }
-.eyebrow.pl-sep { display: block; margin-top: 14px; padding-top: 16px; border-top: 6px solid var(--bg); margin-left: -18px; margin-right: -18px; padding-left: 18px; }
 /* 3.45.1 : le bon moment, hiérarchisé (bm-) */
 
  
@@ -5869,7 +5868,7 @@ button.acr, a.acr { cursor: pointer; }
 
 /* 3.74.7 : poule, « Les résultats » à plat (lignes séparées d'un trait fin, sans encadré) */
 .pl-flat .pl-g, .pl-flat .pl-g.me { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; padding: 11px 0; background: none; box-shadow: none; gap: 12px; font-size: 14.5px; }
-.pl-flat > .eyebrow + .pl-g { border-top: 0; }
+.pl-flat > .plz + .pl-g { border-top: 0; }
 .pl-lead { width: 32px; flex: none; display: flex; justify-content: center; }
 .pl-ok { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; background: var(--gazon); color: var(--on-acc-g); } /* 4.24.4 (Yann, 27/11) : pastille pleine, comme les matchs de l'Activité (.vd) */
 .pl-ok.d { background: var(--terre); color: var(--on-acc-t); }
@@ -10333,6 +10332,17 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .pj-cr.ko > i { color: var(--terre); background: color-mix(in srgb, var(--terre) 20%, transparent); }
 .pj-cr svg { width: 13px; height: 13px; }
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
+.bvl-r.ffd { position: relative; } .ffd > .chev { position: absolute; right: 0; top: 26px; } /* 4.217.0 : « Contre les mêmes classements », un rond par match */
+.ffd-t { display: block; width: 100%; margin-top: 12px; }
+.ffd-r { display: grid; grid-template-columns: 62px minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: center; min-height: 44px; padding: 8px 0; box-sizing: border-box; border-top: 1px solid var(--line); }
+.ffd-r.hd { min-height: 0; padding: 0 0 8px; border-top: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.ffd-r .rk-tag { font-size: 15px; }
+.ffd-l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; } .hd .ffd-l { gap: 6px; }
+.ffd-l i { width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; background: var(--c); } .ffd-l i.o { background: none; border: 2px solid var(--c); }
+.ffd-l.me { --c: var(--gazon); } .ffd-l.him { --c: var(--terre); }
+.ffd-na { font-size: 13.5px; font-weight: 500; color: var(--muted); } .ffd-na b { color: var(--ink); font-weight: 700; }
+@media (max-width: 350px) { .ffd-l { gap: 3px; } .ffd-l i { width: 9px; height: 9px; } }
+.ffd-k { display: block; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
 /* 4.208.0 : séance du jour en lignes, fiche d'un adversaire */
 .sjr-v { width: 52px; height: 52px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: var(--chip); } .sjr-v svg { width: 52px; height: 52px; display: block; }
 .sjx .sjc { background: transparent; padding: 14px 0 0; box-shadow: none; } .sjx .sjc-tt > b { display: none; }

@@ -1718,7 +1718,7 @@
       var pm = document.querySelector(".pl-m");
       if (pm) {
         var fi = 0; mxQ(".pl-g .mscr", pm).forEach(function (m) { m.classList.add("mxr"); mxQ("span", m).forEach(function (s) { mxSet(s, "mx-flip", Math.min(fi++, 12)); }); });
-        mxIo([pm], function (m) { m.classList.add("mx-on"); mxQ(".pl-ub small b", m).forEach(function (c) { if (/^\d+ %/.test(c.textContent)) mxCount(c, null, { delay: 500 }); }); }, 0.3);
+        mxIo([pm], function (m) { m.classList.add("mx-on"); }, 0.3);
       }
     }
     // Fiche d'une équipe : le classement arrive, les points défilent, coupe du 1er, scores des rencontres
@@ -4130,14 +4130,15 @@
     var fz = !PLUS_LOCK() && poolTiming(t).length > 0;
     s += poolTimingHtml(t);
     var todo = (t.pool || []).map(function (x, i) { return { x: x, i: i }; }).filter(function (z) { return !z.x.res; });
-    var plM0 = s.length; // 4.179.1 (Yann) : sans résultat ni liste à programmer (la frise les montre), pas de carte vide
-    s += '<div class="card pl-m pl-flat">' + (played.length ? '<span class="eyebrow">Les résultats · ' + plural(played.length, "match", "matchs") + "</span>" : "") + (played.length ? played.map(function (gm) {
+    // 4.217.0 (Yann, 22/12 : « sépare les résultats des programmés et des à programmer … une petite illustration (subtile) par zone ») : une carte par zone, jamais vide
+    var zone = function (k, tt, L, f) { return L.length ? '<div class="card pl-m pl-flat" data-k="' + k + '"><div class="plz"><span class="grow"><span class="eyebrow">' + tt + "</span><small>" + plural(L.length, "match", "matchs") + "</small></span>" + dwPool(k) + "</div>" + L.map(f).join("") + "</div>" : ""; };
+    s += zone("res", "Les résultats", played, function (gm) {
       if (gm.me && !gm.sc && gm.mid) return '<a class="pl-g me" href="#/match/' + esc(gm.mid) + '">' + lead(gm) + '<span class="pl-nm"><b class="' + (gm.w === "a" ? "w" : "") + '">Toi' + (gm.w === "a" ? " ✓" : "") + '</b><b class="' + (gm.w === "b" ? "w" : "") + '">' + esc(trNm(gm.b)) + (gm.w === "b" ? " ✓" : "") + '</b></span><span class="pl-add-sc">+ score</span></a>';
       // 3.58.1 (testeur) : le score en tableau d'arbitre, comme partout : un joueur par ligne, set par set, le gagnant en gras
       var gA = esc(gm.a === "Toi" ? "Toi" : trNm(gm.a)), gB = esc(trNm(gm.b)), gT = gm.sc ? msbHtml({ score: gm.sc }) : "";
       var gIn = lead(gm) + '<span class="pl-nm"><b class="' + (gm.w === "a" ? "w" : "") + '">' + gA + '</b><b class="' + (gm.w === "b" ? "w" : "") + '">' + gB + "</b></span>" + (gT || '<span class="pl-sc0">' + esc(gm.sc || (gm.w === "a" ? "V" : "D")) + "</span>");
       return gm.me && gm.mid ? '<a class="pl-g me" href="#/match/' + esc(gm.mid) + '">' + gIn + "</a>" : '<div class="pl-g' + (gm.me ? " me" : "") + '">' + gIn + "</div>";
-    }).join("") : "");
+    });
     // 3.45 (Yann) : « Programmés » (date fixée, du plus proche au plus lointain) séparés de « À programmer » ;
     // un bouton calendrier par match pour fixer la date (saisie directe), la ligne ouvre le reste (résultat…)
     var CAL_IC = svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2);
@@ -4156,12 +4157,8 @@
     };
     if (!fz) {
       var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
-      if (sched.length) s += '<span class="eyebrow pl-h">Programmés · ' + plural(sched.length, "match") + "</span>" + sched.map(prow).join("");
-      if (open.length) s += '<span class="eyebrow pl-h' + (sched.length ? " pl-sep" : "") + '">À programmer · ' + plural(open.length, "match") + "</span>" + open.map(prow).join("");
+      s += zone("prog", "Programmés", sched, prow) + zone("todo", "À programmer", open, prow);
     }
-    // 3.45 (Yann) : « Modifier la poule » : ajouter, corriger ou retirer un adversaire (forfait, désistement…)
-    if (s.length === plM0 + '<div class="card pl-m pl-flat">'.length) s = s.slice(0, plM0);
-    else s += "</div>"; // 4.26.0 (Yann) : « Modifier » passe à droite du titre « Ta poule » et ouvre la feuille plEdSheet
     return s;
   }
   // 4.26.0 (Yann) : « Modifier la poule » dans une feuille (gabarit des feuilles : titre, sous-titre, liste, action en bas)
@@ -5440,6 +5437,12 @@
     var X = [4, 48, 92], H = [26, 46, 66], C = ["#C9673D", "#D97A4E", "#EF9A5B"];
     return dwSvg(140, 112, X.map(function (x, i) { return '<path d="M' + x + " " + (108 - H[i]) + "q0-6 6-6h30q6 0 6 6V108H" + x + 'z" fill="' + C[i] + '"/><text x="' + (x + 21) + '" y="' + (122 - H[i]) + '" text-anchor="middle" font-weight="800" font-size="12.5" fill="#2A1208">' + esc(rk[i]) + "</text>"; }).join("") +
       '<path d="M25 62Q36 38 58 46M69 44Q80 18 100 22" stroke="' + DW_G + '" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/>' + X.slice(0, n).map(function (x, i) { return dwBall(x + 21, 91 - H[i], 11); }).join(""));
+  }
+  function dwPool(k) { // 4.217.0 : les trois zones d'une poule : le tableau de score, le jour choisi, le jour à trouver
+    var g = "color-mix(in srgb,var(--ink) 13%,transparent)", h = "color-mix(in srgb,var(--ink) 26%,transparent)", R = function (x, y, w, z, r, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + z + '" rx="' + r + '" fill="' + f + '"/>'; };
+    if (k === "res") return dwSvg(58, 44, R(2, 5, 46, 34, 8, g) + R(9, 13, 14, 5, 2.5, h) + R(9, 26, 14, 5, 2.5, h) + R(28, 11, 7, 9, 2.5, BV_OK) + R(38, 11, 7, 9, 2.5, BV_OK) + R(28, 24, 7, 9, 2.5, h) + R(38, 24, 7, 9, 2.5, h) + dwBall(49, 36, 7));
+    var cal = R(6, 7, 40, 34, 8, g) + R(6, 7, 40, 10, 5, h) + R(14, 3, 3.5, 8, 1.75, h) + R(34.5, 3, 3.5, 8, 1.75, h), d = function (n) { return [0, 1, 2, 3, 4, 5].map(function (i) { return i === n ? "" : '<circle cx="' + (15 + i % 3 * 11) + '" cy="' + (24 + (i / 3 | 0) * 9.5) + '" r="2" fill="' + h + '"/>'; }).join(""); };
+    return dwSvg(58, 44, k === "prog" ? '<g transform="translate(11 0)">' + cal + d(5) + dwBall(37, 33.5, 7) + "</g>" : cal + d(-1) + '<circle cx="46" cy="33" r="9.5" fill="var(--card)"/><circle cx="46" cy="33" r="7.5" fill="none" stroke="' + BV_OK + '" stroke-width="2.4"/><path d="M46 29v4.300l2.800 1.700" fill="none" stroke="' + BV_OK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
   }
   function dwBench() {
     var X = [36, 70, 104];
@@ -10318,9 +10321,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (fa.n || fb.n) r2 += row("fm", "Forme", [["Toi", fa], [D.first, fb]].map(function (q) { return '<div class="td-sec"><b>' + esc(q[0]) + '</b><span class="small">' + q[1].v + " sur " + q[1].n + "</span></div>" + (q[1].ms.length ? '<div class="h2h-rows">' + q[1].ms.map(function (m) { return mItemHtml(m, Object.assign({ cls: "flat" }, q[0] === "Toi" ? {} : { href: false })); }).join("") + "</div>" : '<span class="small">Aucun match.</span>'); }).join(""),
         { lab: "Forme", big: bvNum(fa.v, "sur " + fa.n), sub: fa.n === fb.n && fa.v === fb.v ? "Pareil pour lui" : "Lui : " + fb.v + " sur " + fb.n, vis: bvDots2(rv0(fa), rv0(fb)) });
       var sm = ffSameData(D);
-      if (sm.rows.length >= 2) { var xh = D.xHim, both = sm.rows.slice(); while (both.length > 5) { var far = Math.abs(both[0].L - D.me) >= Math.abs(both[both.length - 1].L - D.me); if (far) both.shift(); else both.pop(); }
-        r2 += row("sm", "Mêmes classements", ffSameTable(D), { lab: "Contre les mêmes classements", big: bvBig(sm.d == null || sm.w < 3 ? "Peu de points communs" : sm.d >= .15 ? "Tu gagnes plus" : sm.d <= -.15 ? "Il gagne plus" : "Vous faites jeu égal"), sub: xh.n >= 2 ? "Contre les " + esc(ffRk(D.me)) + ", il est " + xh.v + " V, " + (xh.n - xh.v) + " D" : D.me > D.hi && !xh.n ? "Il n'a jamais joué de " + esc(ffRk(D.me)) : "Sur vos saisons",
-          vis: bvCols(both.map(function (q) { return [bvRkS(ffRk(q.L)), [[q.a.n ? q.a.v / q.a.n : 0, q.a.n ? BV_OK : BV_MUT], [q.b.n ? q.b.v / q.b.n : 0, q.b.n ? BV_KO : BV_MUT]]]; })) }); }
+      if (sm.rows.length >= 2) { var both = sm.rows.slice(); while (both.length > 5) { var far = Math.abs(both[0].L - D.me) >= Math.abs(both[both.length - 1].L - D.me); if (far) both.shift(); else both.pop(); }
+        r2 += row("sm", "Mêmes classements", ffSameTable(D), { cls: "ffd", lab: "Contre les mêmes classements", big: bvBig(sm.d == null || sm.w < 3 ? "Peu de points communs" : sm.d >= .15 ? "Tu gagnes plus" : sm.d <= -.15 ? "Il gagne plus" : "Vous faites jeu égal"), tone: ffDots(both) }); }
       var bd = ffBandCard(D);
       if (bd) { var bm = D.hp.filter(function (m) { var o = E.idx(m.oppRank); return o >= D.me - 1 && o <= D.me + 1; }), bv = bm.filter(function (m) { return m.result === "V"; }).length, bp = Math.round(bv * 100 / bm.length);
         r2 += row("bd", "Joueurs comme toi", bd, { lab: "Lui contre des joueurs comme toi", big: bvNum(bv, "V – " + (bm.length - bv) + " D"), sub: bp >= 60 ? "À l'aise contre ton niveau" : bp <= 35 ? "Ton niveau lui pose problème" : "Bilan partagé", vis: bvRing(bp, bp > 50 ? BV_KO : BV_OK, bp + "%") }); }
@@ -10335,7 +10337,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<svg class="bvl-g" width="112" height="40" viewBox="0 0 112 40"><path d="M5 12H107" stroke="' + BV_MUT + '" stroke-width="6" stroke-linecap="round"/><circle cx="' + xa.toFixed(1) + '" cy="12" r="' + (near < 3 ? 9 : 7.5) + '" fill="' + BV_OK + '"/><circle cx="' + xb.toFixed(1) + '" cy="12" r="' + (near < 3 ? 5 : 7.5) + '" fill="' + BV_KO + '"/>' +
       (la === lb ? '<text x="' + ((xa + xb) / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + "</text>" : '<text x="' + ta.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(la) + '</text><text x="' + tb.toFixed(1) + '" y="36" text-anchor="middle" font-size="12">' + esc(lb) + "</text>") + "</svg>";
   }
-  function bvRkS(l) { return String(l).replace(/^15\//, "/"); } // « 15/2 » → « /2 » sous une colonne
+  // 4.217.0 (Yann, 22/12, version B : « on perd en infos non ? ») : le détail par classement à l'écran, un rond par match (plein : gagné, vide : perdu)
+  function ffDots(rows) {
+    var cell = function (x, k) {
+      if (!x.n) return '<span class="ffd-na">jamais joué</span>';
+      if (x.n > 15) return '<span class="ffd-na"><b>' + ffVD(x) + "</b></span>"; // trop de ronds pour se compter
+      return '<span class="ffd-l ' + k + '" role="img" aria-label="' + ffVD(x) + '">' + new Array(x.v + 1).join("<i></i>") + new Array(x.n - x.v + 1).join('<i class="o"></i>') + "</span>";
+    };
+    return '<span class="ffd-t"><span class="ffd-r hd"><span>Contre</span><span class="ffd-l me"><i></i>Toi</span><span class="ffd-l him"><i></i>Lui</span></span>' +
+      rows.map(function (r) { return '<span class="ffd-r"><span>' + rkTag(ffRk(r.L)) + "</span>" + cell(r.a, "me") + cell(r.b, "him") + "</span>"; }).join("") + '<span class="ffd-k">Rond plein : gagné. Vide : perdu.</span></span>';
+  }
   function ffCrossCard(D) {
     return '<div class="card ff-cx"><span class="eyebrow">Vos matchs croisés</span><span class="small">Les mêmes adversaires, joués par vous deux. Touche une ligne pour les scores.</span>' + D.common.slice(0, 5).map(function (x) {
       var a = x.mine.result === "V", b = x.his.result === "V", sym = a && !b ? "+" : !a && b ? "−" : "=", cls = a && !b ? "g" : !a && b ? "o" : "n";
