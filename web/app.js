@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.216.1",
+    VERSION: "4.216.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13734,8 +13734,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var V = {}, on = function (k, f) { if (!B[k]) return; try { var z = f(); if (z) V[k] = z; } catch (e) {} };
     on("defend", function () {
       if (c.cur <= 0) return { big: bvBig("Rien à défendre"), sub: "À 40, pas de descente possible" };
-      var P = defendPts(c), n = P[0], l = P[P.length - 1], drop = Math.max(0, n.total - l.total), pu = c.opts.protectUntil, low = function (x) { return x.total < x.norme && !(pu && x.rel < pu); }, F = P.filter(function (x) { return !x.now; }), u = F.filter(low)[0], mx = Math.max.apply(null, F.map(function (x) { return Math.max(x.total, x.norme); })) || 1;
-      return { big: bvNum(drop, drop > 1 ? "pts" : "pt"), sub: low(n) ? "Sous la norme : il te manque " + plural(n.norme - n.total, "pt") : u ? "Sous la norme en " + MOIS_L[u.rel.getMonth()] + " sans victoire" : drop ? "d'ici " + MOIS_L[l.rel.getMonth()] + ", tu restes au-dessus" : "Rien ne sort d'ici 6 mois",
+      var P = defendPts(c), Z = defendMiss(c, P), u = Z.x, drop = Z.drop, l = Z.last, pu = c.opts.protectUntil, low = function (x) { return x.total < x.norme && !(pu && x.rel < pu); }, F = P.filter(function (x) { return !x.now; }), mx = Math.max.apply(null, F.map(function (x) { return Math.max(x.total, x.norme); })) || 1;
+      var bg = u ? Z.miss : drop;
+      return { big: bvNum(bg, bg > 1 ? "pts" : "pt"), sub: u ? "à trouver avant le " + dN(u.rel) + " " + MOIS_L[u.rel.getMonth()] + " pour garder " + esc(c.proj.here.label) : drop ? "en moins d'ici " + MOIS_L[l.rel.getMonth()] + ", mais tu gardes " + esc(c.proj.here.label) : "Rien ne sort d'ici 6 mois",
         vis: bvCols(F.map(function (x) { return [MOIS_L[x.rel.getMonth()].charAt(0).toUpperCase(), [[x.total / mx, low(x) ? BV_KO : BV_OK]]]; }), 11, 30) };
     });
     on("plafond", function () {
@@ -25595,6 +25596,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small">Touche un mois pour le détail.</span></div></div></div>';
   }
   function defendPts(c) { var b0 = c.proj.here; return withNow(c, b0.calc, bilanSeries(c, b0.calc, 6)); } // 4.125.0 : la même série pour la carte et la tuile « Tes premiers pas »
+  // 4.216.2 (Yann, 22/12 : « 85 pts » alors qu'il en manque 14) : LE chiffre de « Points à défendre » = ce qu'il te manquera pour garder ton classement,
+  // à la 1re sortie où tu peux vraiment descendre (sous la norme et plus protégé), comme la carte de l'accueil. drop = la baisse du bilan, seulement si l'échelon tient.
+  function defendMiss(c, pts) {
+    var pu = c.opts.protectUntil, l = pts[pts.length - 1];
+    var x = pts.filter(function (q) { return !q.now && q.total < q.norme && !(pu && q.rel < pu); })[0] || null;
+    return { x: x, miss: x ? x.norme - x.total : 0, drop: Math.max(0, pts[0].total - l.total), last: l };
+  }
   function defendHtml(c) {
     var p = c.proj; if (p.status === "top" || c.cur < 0) return "";
     // Points à défendre = pour GARDER ton classement actuel (bilan à ton échelon, pas à l'échelon visé)
@@ -25605,19 +25613,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI._defend = { pts: pts, label: b0.label };
     if (drop <= 0) {
       // 3.55.3 : sous la norme dès maintenant, « ton bilan tient » était faux ; protégé (déjà descendu), on le dit
-      var low0 = pts[0].total < pts[0].norme, pu0 = c.opts.protectUntil;
+      var low0 = pts[0].total < pts[0].norme, pu0 = c.opts.protectUntil, Z0 = defendMiss(c, pts);
       var msg0 = !low0 ? "Aucune victoire comptée ne sort d'ici 6 mois : ton bilan à " + esc(b0.label) + " tient."
-        : pu0 ? "Ton bilan à " + esc(b0.label) + " est sous la norme (" + pts[0].total + " / " + pts[0].norme + "), mais tu es protégé. " + protLine(pu0)
+        : pu0 ? "Ton bilan à " + esc(b0.label) + " est sous la norme (" + pts[0].total + " / " + pts[0].norme + "), mais tu es protégé. " + protLine(pu0) + (Z0.x ? " Il te manquera " + plural(Z0.miss, "pt") + " en " + MOIS_L[Z0.x.rel.getMonth()] + "." : "")
         : "Aucune victoire comptée ne sort d'ici 6 mois, mais ton bilan à " + esc(b0.label) + " est déjà sous la norme : il te manque " + plural(pts[0].norme - pts[0].total, "pt") + ".";
       return '<div class="card" style="gap:6px">' + chead("defend", "Points à défendre", "") + '<span style="font-size:15px">' + msg0 + "</span></div>";
     }
     // 3.29 : mois par mois — barres avec la norme, puis les victoires qui sortent
     var mx = Math.max.apply(null, pts.map(function (x) { return Math.max(x.total, x.norme); })) || 1, BH = 96, nor = pts[0].norme;
     var pu = c.opts.protectUntil, isProt = function (x) { return pu && x.rel < pu; };
-    var above = pts[0].total >= pts[0].norme || isProt(pts[0]), under = above ? pts.filter(function (x) { return x.total < x.norme && !isProt(x); })[0] : null, z = null; try { z = defendThreat(c); } catch (e) {}
-    var lastM = MOIS_L[pts[pts.length - 1].rel.getMonth()];
-    // 3.55.3 : protégé (déjà descendu il y a moins de 12 mois) et sous la norme : tu restes à ton classement jusqu'à la fin de la protection
-    var title = pu && pts[0].total < pts[0].norme && isProt(pts[0]) ? "Sous la norme, mais protégé : tu restes " + b0.label + (under ? " jusqu'en " + MOIS_L[pts[Math.max(0, pts.indexOf(under) - 1)].rel.getMonth()] : " sur ces 6 sorties") : under ? "Sans nouvelle victoire, tu repasses sous la norme en " + MOIS_L[under.rel.getMonth()] : above ? "Ton bilan perd " + drop + " pts d'ici " + lastM + ", sans passer sous la norme" : "Sans nouvelle victoire, ton bilan à " + b0.label + " perd " + drop + " pts d'ici " + lastM;
+    var Z = defendMiss(c, pts), under = Z.x, z = null; try { z = defendThreat(c); } catch (e) {}
+    var lastM = MOIS_L[Z.last.rel.getMonth()];
+    // 4.216.2 : le titre dit le même chiffre que la ligne de Courbes et l'accueil (defendMiss). Pendant la protection, le bilan peut déjà être sous la norme, donc pas de « repasse sous la norme » daté
+    var title = under ? "Sans nouvelle victoire, il te manquera " + plural(Z.miss, "pt") + " en " + MOIS_L[under.rel.getMonth()] + " pour garder " + b0.label
+      : pts.some(function (x) { return x.total < x.norme && isProt(x); }) ? "Sous la norme, mais protégé : tu restes " + b0.label + " sur ces " + pts.length + " sorties"
+      : "Ton bilan perd " + plural(drop, "pt") + " d'ici " + lastM + ", sans passer sous la norme";
     var bars = pts.map(function (x, i) {
       // 3.49 (Yann) : la couleur dit où tu es par rapport à la norme (vert au-dessus, terre en dessous) ; un mois où rien ne bouge est estompé
       var lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total, low = x.total < x.norme && !isProt(x), col = (low ? "var(--terre)" : "var(--gazon)") + (lostHere ? "" : ";opacity:.4");
@@ -28106,7 +28116,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (z) {
       var zd = new Date(z.rel.getTime()); zd.setDate(zd.getDate() - 30);
       var w0 = z.gone[0];
-      list.push({ id: 1004, title: z.lost + " pts à défendre avant le " + dN(z.rel) + " " + MOIS_L[z.rel.getMonth()],
+      list.push({ id: 1004, title: plural(z.norme - z.total, "pt") + " à trouver avant le " + dN(z.rel) + " " + MOIS_L[z.rel.getMonth()],
         body: (w0 ? "Ta victoire contre " + (w0.m.opp && !isAnon(w0.m.opp) ? w0.m.opp : "un " + w0.m.oppRank) + " sort de tes 12 mois. " : "") + (z.need != null ? "Une victoire contre un " + lab(z.need) + " la remplace." : "Il te faudra de nouvelles victoires pour garder " + lab(z.calc) + "."), schedule: { at: at(zd, 18, 15) } });
     }
     // 4.90.2 : chaque rappel ouvre son écran (avant : Montée sur la dernière page vue)
