@@ -9074,6 +9074,40 @@ label.kp-cta, label.kp-ask { box-sizing: border-box; }
 .spc-dr em { font-style: normal; font-size: 13px; line-height: 1.35; color: var(--muted); display: block; margin-top: 2px; }
 .pmo-gift { margin-left: auto; align-self: center; }
 .shp-edh { display: inline-flex; align-items: center; gap: 6px; }
+/* 4.190.0 (Yann, 22/12) : page Montée+ façon Bevel : Ace sur un halo, avantages illustrés qui défilent, formule choisie relevée */
+.pbv-top { position: relative; text-align: center; padding: 0 6px 4px; }
+.pbv-glow { position: absolute; left: -80px; right: -80px; top: -150px; height: 470px; pointer-events: none; opacity: .9; filter: blur(10px); background: radial-gradient(30% 26% at 50% 36%, color-mix(in srgb, var(--balle) 75%, transparent), transparent 72%), radial-gradient(28% 26% at 32% 46%, rgba(90, 150, 255, .35), transparent 70%), radial-gradient(28% 26% at 68% 46%, rgba(255, 170, 90, .28), transparent 70%); }
+.pbv-top > *:not(.pbv-glow) { position: relative; }
+.pbv-big { display: flex; justify-content: center; margin: -14px 0 4px; }
+.pbv-big .cbl-b.xl { width: 92px; height: 101px; }
+.pbv-h { font-size: 31px; line-height: 1.08; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 8px; color: var(--ink); }
+.pbv-sub { font-size: 15px; line-height: 1.4; color: var(--muted); margin: 0; }
+.pbv-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 14px -20px 0; padding: 4px 20px 12px; scroll-padding: 0 20px; }
+.pbv-rail::-webkit-scrollbar { display: none; }
+.pbv-f { flex: 0 0 232px; height: 226px; scroll-snap-align: start; border-radius: 24px; background: var(--card); padding: 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .16); text-align: left; }
+.pbv-f > b { font-size: 16px; font-weight: 800; line-height: 1.2; color: var(--ink); }
+.pbv-f > span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.pbv-ill { flex: 1; border-radius: 16px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; background: radial-gradient(120% 90% at 20% 0%, color-mix(in srgb, var(--balle) 42%, transparent), transparent 60%), radial-gradient(90% 80% at 100% 100%, rgba(127, 184, 255, .3), transparent 65%), color-mix(in srgb, var(--balle) 10%, var(--card)); }
+.pbv-dots { display: flex; gap: 6px; justify-content: center; margin: 0; }
+.pbv-dots i { width: 6px; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 25%, transparent); transition: width .25s, background .25s; }
+.pbv-dots i.on { width: 18px; background: var(--balle); }
+.pbv-more { align-self: center; font-weight: 800; color: var(--ink); padding: 6px 10px; }
+.pbv-plan { width: 88%; display: flex; flex-direction: column; gap: 6px; }
+.pbv-plan div { display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700; background: var(--card); color: var(--ink); border-radius: 10px; padding: 6px 9px; white-space: nowrap; }
+.pbv-plan i { flex: none; width: 18px; height: 18px; border-radius: 9px; background: var(--balle); color: var(--on-balle); font-style: normal; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.pbv-ring { width: 110px; height: 110px; border-radius: 99px; background: conic-gradient(var(--balle) 0 var(--p), color-mix(in srgb, var(--ink) 12%, transparent) 0); display: flex; align-items: center; justify-content: center; }
+.pbv-ring i { width: 84px; height: 84px; border-radius: 99px; background: var(--card); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 24px; font-weight: 800; color: var(--ink); }
+.pbv-watch { width: 92px; height: 112px; border-radius: 28px; background: #0d0f12; box-shadow: 0 0 0 5px #2a2d33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; }
+.pbv-watch b { font-size: 26px; color: #D4E64A; }
+.pbv-watch span { font-size: 11px; color: #9aa3ad; }
+.pbv-gold { width: 96px; height: 132px; border-radius: 16px; background: linear-gradient(135deg, #F6E3A1, #C9962E 45%, #FFF1BE 60%, #9C6B16); transform: rotate(-6deg); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); display: flex; align-items: flex-end; padding: 10px; color: #3b2a05; font-size: 15px; font-weight: 800; }
+.pbv-gold.pbv-pri { position: absolute; transform: rotate(7deg) translate(34px, 6px); background: conic-gradient(from 200deg, #8FE3FF, #C7A6FF, #FFB3D9, #FFE59A, #9CF2C8, #8FE3FF); }
+.pbv-scr .spc-tiers { margin-top: 10px; }
+.pbv-scr .spc-t { background: color-mix(in srgb, var(--ink) 5%, transparent); opacity: .85; }
+.pbv-scr .spc-t.on { opacity: 1; background: linear-gradient(160deg, color-mix(in srgb, var(--balle) 30%, var(--card)), var(--card) 75%); box-shadow: 0 14px 34px color-mix(in srgb, var(--balle) 35%, transparent), 0 2px 8px rgba(0, 0, 0, .12); transform: translateY(-3px); }
+:root:not([data-theme]) .pbv-glow, :root[data-theme="gazon"] .pbv-glow { opacity: 1; background: radial-gradient(30% 26% at 50% 36%, rgba(214, 240, 80, .85), transparent 72%), radial-gradient(28% 26% at 32% 46%, rgba(140, 200, 255, .55), transparent 70%), radial-gradient(28% 26% at 68% 46%, rgba(255, 190, 140, .55), transparent 70%); }
+:root:not([data-theme]) .pbv-ill, :root[data-theme="gazon"] .pbv-ill { background: radial-gradient(120% 90% at 20% 0%, rgba(214, 240, 80, .45), transparent 60%), radial-gradient(90% 80% at 100% 100%, rgba(140, 200, 255, .35), transparent 65%), var(--card); }
+:root:not([data-theme]) .pbv-f, :root[data-theme="gazon"] .pbv-f { box-shadow: 0 12px 30px rgba(0, 0, 0, .08); }
 .spc-links { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
 .spc-links .linkbtn { font-size: inherit; padding: 0; }
 .sup-bar.spc-dock { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 16px calc(12px + var(--sab)); background: var(--bg); box-shadow: 0 -8px 24px rgba(0,0,0,.14); }

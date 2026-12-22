@@ -12726,9 +12726,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   function supPerMonth(pr) { var n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", ".")); return n ? (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " €" : ""; }
+  // 4.190.0 (Yann, 22/12) : le haut de la page Montée+ façon Bevel. Les illustrations reprennent les vrais rendus (plan, anneau, montre, éditions) ;
+  // le chiffre de l'anneau = plusRows().ch (le même calcul que le comparatif), sinon pas de chiffre.
+  function pbvTop(ch) {
+    var F = [
+      ['<div class="pbv-plan"><div><i>1</i>Service : sur son revers</div><div><i>2</i>Échange : long croisé</div><div><i>3</i>Plan B : s\'il te lit</div></div>', "Ton plan de match complet", "Avant chaque match, Ace te dit comment le battre."],
+      ['<div class="pbv-ring" style="--p:' + (ch ? Math.round(ch.p * 100) : 100) + '%"><i>' + (ch ? Math.round(ch.p * 100) + " %" : "Cap") + "</i></div>", ch && ch.down ? "Tes chances de te maintenir" : "Tes chances de monter", ch ? "Ce qu'il te faut pour " + esc(lab(ch.target)) + ", match par match." : "Ce qu'il te faut avant la sortie, match par match."]
+    ];
+    if (IOS) F.push(['<div class="pbv-watch"><span>2e set</span><b>5-3</b><span>Service gagnant</span></div>', "Ta montre à chaque match", "Le score au poignet, le débrief d'Ace après."]);
+    F.push(['<div class="pbv-gold">Or</div><div class="pbv-gold pbv-pri"></div>', "Tes partages en édition", "Or, Prisme, Nuit étoilée pour les grands jours."],
+      ['<div class="pbv-ace">' + coBall("sup:pbv", "joie", "xl") + "</div>", "Toutes les analyses d'Ace", "Chaque match lu, chaque conseil, sans compter."]);
+    return '<div class="pbv-top"><div class="pbv-glow" aria-hidden="true"></div><div class="pbv-ace pbv-big">' + coBall("sup:hero", "joie", "xl") + '</div><h1 class="pbv-h">Ace en entier.<br>Pour monter.</h1><p class="pbv-sub">Ton classement, tes chances et tes poules restent gratuits.</p></div>' +
+      '<div class="pbv-rail" role="list" aria-label="Ce que Montée+ ajoute">' + F.map(function (f) { return '<div class="pbv-f" role="listitem"><div class="pbv-ill" aria-hidden="true">' + f[0] + "</div><b>" + f[1] + "</b><span>" + f[2] + "</span></div>"; }).join("") + "</div>" +
+      '<div class="pbv-dots" aria-hidden="true">' + F.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" +
+      '<button class="linkbtn pbv-more" data-a="pbvCmp">Gratuit et Montée+ en détail ›</button>';
+  }
+  // Les avantages défilent seuls toutes les 3,5 s (pas si l'iPhone réduit les animations) et s'arrêtent dès que le joueur touche la bande.
+  (function () {
+    var still = function () { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    var step = function (r) { var f = r.firstElementChild; return f ? f.offsetWidth + 12 : 250; };
+    setInterval(function () {
+      var r = document.querySelector(".pbv-rail"); if (!r || document.hidden || r.dataset.hold || still()) return;
+      var nx = r.scrollLeft + step(r); if (nx > r.scrollWidth - r.clientWidth + 4) nx = 0;
+      r.scrollTo({ left: nx, behavior: "smooth" });
+    }, 3500);
+    document.addEventListener("touchstart", function (e) { var r = e.target && e.target.closest && e.target.closest(".pbv-rail"); if (r) r.dataset.hold = "1"; }, { passive: true, capture: true });
+    document.addEventListener("scroll", function (e) {
+      var r = e.target; if (!r || !r.classList || !r.classList.contains("pbv-rail")) return;
+      var i = Math.round(r.scrollLeft / step(r)), d = r.parentNode.querySelectorAll(".pbv-dots i");
+      for (var k = 0; k < d.length; k++) d[k].className = k === i ? "on" : "";
+    }, true);
+  })();
   V.soutenir = function () {
     supPrices();
-    var s = '<div class="screen">' + topbar("Montée+");
+    var s = '<div class="screen' + (isSup() ? "" : " pbv-scr") + '">' + topbar(isSup() ? "Montée+" : "");
     var price = function (p) { return (UI.supPrices && UI.supPrices[p.id]) || p.price; };
     var R = plusRows(isSup());
     if (isSup()) {
@@ -12750,7 +12781,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // puis « En plus, avec Montée+ ». Plus de pastilles de preuve ni de « chiffres cachés ».
     // 4.100.13 (Yann, 4/12, piste B « Le comparatif ») : la page dit d'abord que Montée reste gratuite, puis compare Gratuit / Montée+
     // ligne à ligne avec les vraies limites du code ; un seul choix de formule, l'essai en 3 étapes, un seul bouton fixe, sans onglets.
-    s += '<div class="card sup-hero spc-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + '</span><b class="spc-h">Montée reste gratuite. Montée+ va plus loin.</b><span class="small">Tout ce qui sert à jouer reste gratuit. Montée+ ajoute Ace en entier' + (IOS ? ", ta montre à chaque match" : "") + " et les habillages.</span></div>";
+    // 4.190.0 (Yann, 22/12, maquette façon Bevel validée « Ok pour la page des offres + ») : Ace en grand sur un halo, 5 avantages illustrés
+    // qui défilent seuls (pbvTick), puis les 2 formules et le bouton fixe ; le comparatif reste plus bas, derrière « Gratuit et Montée+ en détail ».
+    s += pbvTop(R.ch);
     var ok = '<i class="spc-ok" aria-label="Oui">✓</i>', no = '<i class="spc-no" aria-label="Non">–</i>', ch = R.ch;
     var CMP = [
       ["Ton classement et ta projection", ok, ok],
@@ -12762,7 +12795,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (IOS) CMP.push(["Ta montre en match", "1 par mois", "Chaque match"]);
     CMP.push(["Tes chances de " + (ch && ch.down ? "te maintenir" : "monter"), no, ch ? esc(Math.round(ch.p * 100) + " % pour " + lab(ch.target)) : ok]);
     CMP.push(["Ton cap avant la sortie", no, ok], ["Ton profil de compétiteur", no, ok], ["Joueurs suivis", "3", String(FOL_MAX)], ["Profils d'enfants ou de proches", String(KID_FREE), String(KID_MAX)], ["Habillages", "3", "Les 12"]);
-    s += '<div class="card spc-card"><div class="spc-tab" role="table" aria-label="Gratuit et Montée+"><div class="spc-r spc-hd" role="row"><span role="columnheader"></span><span role="columnheader">Gratuit</span><span role="columnheader" class="spc-p">Montée+</span></div>' +
+    var cmpHtml = '<div class="card spc-card" id="pbv-cmp"><div class="spc-tab" role="table" aria-label="Gratuit et Montée+"><div class="spc-r spc-hd" role="row"><span role="columnheader"></span><span role="columnheader">Gratuit</span><span role="columnheader" class="spc-p">Montée+</span></div>' +
       CMP.map(function (r, i) { return '<div class="spc-r' + (i === CMP.length - 1 ? " spc-last" : "") + '" role="row"><span role="rowheader">' + esc(r[0]) + '</span><span role="cell">' + r[1] + '</span><span role="cell" class="spc-p">' + r[2] + "</span></div>"; }).join("") + "</div>" +
       '<details class="mo-g sup-all" data-mo="plusD"' + (UI.moOpen && UI.moOpen.plusD ? " open" : "") + '><summary class="mo-s"><span class="mo-t"><b>Le détail, avec tes matchs</b></span><span class="mo-c">' + I.next + '</span></summary><div class="pw-list">' + R.html + "</div></details></div>";
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
@@ -12781,6 +12814,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
           return '<div class="spc-dr' + (x.on ? " on" : x.off ? " off" : "") + '"><i aria-hidden="true"></i><small>' + (x.on ? "Aujourd'hui" : esc(x.lab || fdate(x.d).replace(/ \d{4}$/, ""))) + "</small><span><b>" + x.t + "</b>" + (x.s ? "<em>" + esc(x.s) + "</em>" : "") + "</span></div>"; }).join("") + "</div>";
       else s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + esc(price(cur)) + " si tu continues</b></div></div></div>";
     }
+    s += cmpHtml;
     if (STORE) {
       s += '<p class="small plus-legal">' + (!IOS ? (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       s += '<p class="small plus-legal spc-links"><button class="linkbtn" data-a="supRestore">Restaurer mes achats</button> · <a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
@@ -31110,6 +31144,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     goSoutenirComp: function () { UI.supFrom = "profil"; go("soutenir"); },
     goSoutenir: function () { UI.menu = false; go("soutenir"); },
+    pbvCmp: function () { var c = document.getElementById("pbv-cmp"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); haptic("light"); },
     supPick: function (el) { UI.supPick = el.dataset.v; var y = window.scrollY; render(); window.scrollTo(0, y); haptic("light"); },
     supBuy: function () {
       if (!STORE || UI.supBusy) return;
