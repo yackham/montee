@@ -50,3 +50,10 @@ test("réglette du récap : les deux repères ne se chevauchent jamais", () => {
     assert.ok(x[1] - x[0] >= 10 && x[0] >= 118 && x[1] <= 212, a + " : " + x);
   });
 });
+test("tes adversaires : client et bête noire en lignes, tous les autres et chaque groupe restent accessibles", () => {
+  assert.ok(/data-k="h2hAll"/.test(fn("h2hHtml")) && /h2hList\(\)/.test(fn("h2hHtml")) && /h2hList\(\)\.map/.test(fn("h2hAllSheet")), "une seule liste pour la carte et la feuille");
+  assert.ok(/data-a="fafAll"/.test(fn("knownSplitHtml")) && /noteHtml\(nTxt\)/.test(fn("h2hAllSheet")));
+  const g = {}; new Function("window", fs.readFileSync(path.join(__dirname, "../web/illus.js"), "utf8").replace(/\}\)\(this\);\s*$/, "})(window);")).call(g, g);
+  const box = k => (g.MonteeIll[k].match(/viewBox="[^"]+"/) || [])[0];
+  assert.ok(box("bete") && box("bete") === box("client"), "les deux balles ont la même taille");
+});
