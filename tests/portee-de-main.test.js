@@ -1,4 +1,4 @@
-// 4.194.0 (Yann, 22/12) : « À portée de main », la mosaïque en bas de l'accueil.
+// 4.198.0 (Yann, 22/12) : « À portée de main », la mosaïque en bas de l'accueil.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const APP = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const layout = APP.slice(APP.indexOf("  function homeLayout("), APP.indexOf("  // L'accueil : chaque section"));

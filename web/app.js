@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.194.0",
+    VERSION: "4.198.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6217,7 +6217,7 @@
     var el = document.querySelector(".tus-ace"); if (!el || !window.Balle) return; var Y = UI.tus || {};
     if (!el._w || el._w.parentNode !== el) { var w = Balle.make(58); w.classList.add("tus-b"); el.insertBefore(w, el.firstChild); el._w = w; }
     var w2 = el._w, red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ko = (Y.steps || []).some(function (x) { return x.st === "ko"; });
-    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, bulb: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
+    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, lun: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
     if (red) { try { w2.pose({ ly: 4, smile: 24, open: 1 }); } catch (e) {} return; }
     if (el._raf) return;
     var t0 = performance.now(), loop = function (now) {
@@ -13826,7 +13826,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // ---------- Accueil qui hiérarchise : la carte la plus urgente, le reste replié ----------
   var HOME_URG = ["rebond", "verify", "hc", "cordage", "carte", "defendAl", "charge", "an", "annoter", "slot", "rate", "sync", "essayer"];
-  // 4.194.0 (Yann, 22/12, maquette « mosaïque de tailles variées » validée) : « À portée de main », tout en bas de l'accueil.
+  // 4.198.0 (Yann, 22/12, maquette « mosaïque de tailles variées » validée) : « À portée de main », tout en bas de l'accueil.
   // Des fonctions peu visibles, chacune avec son dessin et son chiffre. Jamais ce qui est déjà plus haut (match, séance, coup du jour, équipe).
   // Chaque chiffre vient du calcul de l'écran que la tuile ouvre. Une tuile sans rien à dire invite, ou s'efface (budget vide, simulateur d'un joueur numéroté).
   var APM_TZ = null;
@@ -14814,8 +14814,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxbAce() {
     document.querySelectorAll('.cxb-ace[data-ace="lunettes"]').forEach(function (el) {
       if ((el._w && el._w.parentNode === el) || !window.Balle) return; el.textContent = ""; var w = Balle.make(84); // 4.148.2 : le rafraîchissement de l'écran vidait le dessin et _w restait posé : Ace ne revenait plus
-      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6 }); } catch (e) {}
-      el.insertAdjacentHTML("beforeend", '<svg class="cxb-gl" viewBox="0 0 200 220"><g class="cxb-gv"><circle cx="76" cy="112" r="20"/><circle cx="124" cy="112" r="20"/></g><path class="cxb-gb" d="M96 110q4-6 8 0M56 108l-18-8M144 108l18-8"/></svg>');
+      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6, lun: 1 }); /* 4.195.0 : les lunettes sont dans le dessin d'Ace (balle.js) */ } catch (e) {}
     });
   }
   function cxRemind(o, E3) {
