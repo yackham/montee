@@ -21464,8 +21464,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (S.sjHide === td) return false;
     return true;
   }
-  // 4.204.0 (Yann, 22/12) : la séance a son propre dessin (illus.js), le court reste au coup du jour
-  function sjVig() { return window.MonteeIll && MonteeIll.seance ? MonteeIll.seance.panier() : ""; }
+  // 4.204.0 (Yann, 22/12) : la séance a son propre dessin (illus.js), le court reste au coup du jour.
+  // Le dessin dit ce qu'on travaille : le lance-balles pour les frappes, le parcours en étapes quand le premier axe est le corps ou la tête. seul = petite vignette
+  function sjVig(P, seul) {
+    if (!window.MonteeIll || !MonteeIll.jour) return "";
+    var g = goalOf(P.ax[0]), k = g ? g.cat : "tac";
+    return MonteeIll.jour[k === "cor" || k === "tet" ? "parcours" : "lance"](seul);
+  }
   var SJ_WATCH = '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2l1.5 1"/>';
   function sjWatchOk() { return IOS && Tenup && typeof Tenup.watchSeance === "function" && (S.watchSt || {}).installed; }
   function sjHomeHtml() {
@@ -21600,7 +21605,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function tdTile(k, go, vig, eb, t, al, btn, ic) {
     var tag = go.indexOf("href") >= 0 ? "a" : "button";
-    return '<div class="card tdt"><' + (tag === "a" ? "a" : 'div') + ' class="tdt-a"' + go + ' tabindex="0" aria-label="' + esc(al) + '"><span class="tdt-im">' + vig + '</span><span class="tdt-tx"><span class="tdt-eb">' + esc(eb) + "</span><b>" + esc(t) + "</b></span></" + (tag === "a" ? "a" : "div") + '><button class="tdt-go"' + btn + ">" + ic + "</button></div>";
+    return '<div class="card tdt"><' + (tag === "a" ? "a" : 'div') + ' class="tdt-a"' + go + ' tabindex="0" aria-label="' + esc(al) + '"><span class="tdt-tx"><span class="tdt-eb">' + esc(eb) + "</span><b>" + esc(t) + '</b></span><span class="tdt-im">' + vig + "</span></" + (tag === "a" ? "a" : "div") + '><button class="tdt-go"' + btn + ">" + ic + "</button></div>";
   }
   function tdTiles(a, b) { return a || b ? '<div class="tdg' + (a && b ? "" : " one") + '">' + a + b + "</div>" : ""; }
   function tbHomeHtml() {
@@ -21634,7 +21639,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = C.s, th = CQ_TH[s.th] || "";
     var eb = (C.t.rv ? "Coup à revoir" : "Coup du jour") + (C.a ? " ✓" : ""); // 4.110 : un coup raté qui revient // court : l'étiquette tient sur une ligne à 390 px
     var t = C.a ? s.rule : s.q;
-    return tdTile("coup", ' role="button" data-a="sheet" data-k="cq"', cqvVig(s), eb, t, eb + ", " + th + ". " + t,
+    return tdTile("coup", ' role="button" data-a="sheet" data-k="cq"', window.MonteeIll && MonteeIll.jour ? MonteeIll.jour.coup() : cqvVig(s), eb, t, eb + ", " + th + ". " + t,
       ' data-a="sheet" data-k="' + (C.a ? "cqc" : "cq") + '" aria-label="' + (C.a ? "Ouvrir ton carnet tactique" : "Jouer le coup du jour") + '"', svg(C.a ? '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>' : '<path d="M8 5v14l11-7z"/>', 2.2));
   }
   // 4.153.0 (Yann, 11/12/2026, vidéo validée : « c'est parfait vas-y ») : LE POINT ANIMÉ. Le court prend la couleur de la surface,
@@ -22037,7 +22042,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var h = b.how || {}, rich = b.how && (b.k === "ax" || b.k === "ch"), np = b.np || 2, lv = (UI.sjLv || {})[i];
     var op = (UI.sjOpen || {})[i], mo = (UI.sjMo || {})[i];
     var tm = Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2);
-    var th = rich && h.z !== "" ? sjCourt(h.z, np, 1) : sjVig(P);
+    var th = rich && h.z !== "" ? sjCourt(h.z, np, 1) : sjVig(P, 1);
     var setup = b.ct ? '<div class="ct2">' + b.ct.map(function (x) { return '<div><span class="k">' + esc(x.k) + '</span><span class="y">' + esc(x.x) + "</span></div>"; }).join("") + "</div>" : "<p>" + esc(b.x) + "</p>";
     var st = rich ? (h.st && b.fm && b.fm.st0 ? [b.fm.st0].concat(h.st.slice(1)) : h.st) : null;
     var acts = rich ? (b.k === "ax" ? '<button class="go-pill" data-a="sheet" data-k="sjAlt" data-v="' + esc(b.g) + '">' + svg('<path d="M4 8h13l-3-3M20 16H7l3 3"/>', 2) + " Changer d'exo</button>" : "") +
@@ -22083,7 +22088,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (grp) { var D0 = S.sjDraw; sjDrawFor(P.grp.n, P.grp.c); if (S.sjDraw !== D0) save(); } // 3.69 : le tirage du jour
     var ax0 = P.blocks.filter(function (x) { return x.k === "ax"; })[0] || P.blocks[0] || {}, tv = sjTime(c);
     var s = '<div class="screen sj-scr sjb">' + topbar("", "");
-    s += '<div class="sjb-hd" style="--sjc:' + gcol(ax0.cat || "tac") + '"><span class="sjb-ic" aria-hidden="true">' + sjVig(P) + '</span><span class="eyebrow sjb-eb">' + (grp ? "Séance de groupe" : "Séance du jour") + '</span><h1 class="sj-h1">' + esc(P.title) + '</h1><p class="sj-sub">' + esc(plural(P.blocks.length, "étape") + " · " + (grp ? plural(P.grp.n, "joueur") + " · " + plural(P.grp.cs.sizes.length, "terrain") : c.mode === "solo" ? "seul" : "avec un partenaire") + " · " + fmtDur(P.min)) + "</p>" +
+    s += '<div class="sjb-hd" style="--sjc:' + gcol(ax0.cat || "tac") + '"><span class="sjb-ic" aria-hidden="true">' + sjVig(P, 1) + '</span><span class="eyebrow sjb-eb">' + (grp ? "Séance de groupe" : "Séance du jour") + '</span><h1 class="sj-h1">' + esc(P.title) + '</h1><p class="sj-sub">' + esc(plural(P.blocks.length, "étape") + " · " + (grp ? plural(P.grp.n, "joueur") + " · " + plural(P.grp.cs.sizes.length, "terrain") : c.mode === "solo" ? "seul" : "avec un partenaire") + " · " + fmtDur(P.min)) + "</p>" +
       '<button class="sjb-when" data-a="sjWhen" aria-label="Heure de la séance : ' + esc(sjWhenTxt(tv)) + '">' + svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2) + "<span>" + esc(sjWhenTxt(tv)) + "</span>" + I.next + "</button></div>";
     if (grp) { var rb0 = P.blocks.filter(function (x) { return x.rot; })[0]; s += sjRotCard(P) || '<div class="sj-wait">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 2.2) + "<span>" + sjWaitTxt(P.grp.n, P.grp.c, rb0 && rb0.rot) + "</span></div>"; }
     s += '<div class="sjb-sec"><b>Ton programme</b><button class="sjb-mod" data-a="sheet" data-k="sjSet" data-v="1">' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 2.2) + " Modifier</button></div>";
@@ -22879,7 +22884,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var sqDay = sl ? E.iso(today()) : nx ? nx.d : null, plM = plans().filter(function (x) { return dGap(x.day) >= 0 && dGap(x.day) <= 7 && x.name; })[0];
         if (plM && sqDay && sqDay < plM.day) var sqFor = plM;
         cards.push('<a class="tcar-c sq-c" href="#/seance"><span class="eyebrow id-pill c-dur">' + svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>', 2) + (when ? esc(when.charAt(0).toUpperCase() + when.slice(1)) : "Prochaine séance") + " · " + esc(fmtDur(P.min)) + "</span>" +
-          '<span class="sq-top"><b class="tcar-t">' + esc(P.title) + '</b><span class="sq-vig" aria-hidden="true">' + sjVig(P) + "</span></span>" +
+          '<span class="sq-top"><b class="tcar-t">' + esc(P.title) + '</b><span class="sq-vig" aria-hidden="true">' + sjVig(P, 1) + "</span></span>" +
           '<span class="sq-bar" aria-hidden="true">' + P.blocks.map(function (b) { return '<i style="flex:' + (b.min || 1) + ";background:" + (b.cat === "cor" ? "var(--muted)" : gcol(b.cat)) + '"></i>'; }).join("") + "</span>" +
           '<span class="sq-l">' + kb.map(function (b) { return '<span class="sq-r"><time>' + hm(b.at) + '</time><i style="color:' + gcol(b.cat) + '"></i><b>' + esc(b.t) + "</b><small>" + b.min + " min</small></span>"; }).join("") + "</span>" +
           (sqFor ? '<span class="sq-df">' + tball(15) + "<span><b>Pour " + esc(dayLab(sqFor.day)) + "</b> : contre " + esc(sqFor.name) + '</span><span class="sq-go">' + I.next + "</span></span>" : dfb ? '<span class="sq-df">' + tball(15) + "<span><b>Défi</b> : " + esc(dfb.df.t.replace(/\.$/, "")) + '</span><span class="sq-go">' + I.next + "</span></span>" : '<span class="sq-df"><span>' + esc(plural(P.blocks.length, "étape")) + '</span><span class="sq-go">' + I.next + "</span></span>") + "</a>");

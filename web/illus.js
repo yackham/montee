@@ -154,12 +154,44 @@
 return '<path d="M124 44V154M86 156H162" class="coi-s"/><path d="M52 48H196" class="coi-s"/><circle cx="124" cy="44" r="9" fill="#EF9A5B"/><path d="M52 48L30 104H74zM196 48L174 104H218z" class="coi-l"/>' + bl(52, 90, 15) + bl(196, 90, 15) + '<path d="M26 104H78a26 14 0 0 1-52 0zM170 104H222a26 14 0 0 1-52 0z" fill="' + u("s") + '"/>'; // équilibré
     });
   };
-  // 4.204.0 (Yann, 22/12 : « les deux visuels se ressemblent trop ») : la séance ne montre plus un court, réservé au coup du jour
-  ILL.seance = {
-    panier: function () { return apm("sea", "0 0 170 138", function (ball, u) {
-      var o = "", i; [[50, 47, 13], [76, 40, 13], [102, 47, 13], [38, 57, 12], [63, 57, 13], [89, 57, 13], [114, 58, 12]].forEach(function (p) { o += ball(p[0], p[1], p[2]); });
-      var w = ""; for (i = 0; i < 8; i++) w += "M" + (26 + i * 14.3) + " 62L" + (36 + i * 11.4) + " 112"; w += "M28 74H124M31 87H121M33 100H119";
-      return '<ellipse cx="78" cy="128" rx="58" ry="5" fill="#000" opacity=".2"/><path d="M36 112L28 128M116 112L124 128" class="sea-m"/>' + o + '<path d="M26 62H126L116 112H36z" class="sea-f"/><path d="' + w + '" class="sea-w"/><path d="M24 62H128" class="sea-m"/><path d="M36 112H116" class="sea-m"/>'; }); }
+  // 4.204.0 (Yann, 22/12, planche « deuxième tour ») : les deux tuiles du jour de l'accueil. Le coup du jour montre le court et ses trois
+  // réponses, la séance un lance-balles ou un parcours (jamais un court, réservé au coup du jour). Couleurs vives, les mêmes dans tous les thèmes.
+  function halo(u, col, x, y, r) {
+    return '<defs><radialGradient id="' + u("h").slice(5, -1) + '" gradientUnits="userSpaceOnUse" cx="' + x + '" cy="' + y + '" r="' + r + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".44"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient></defs><rect y="-60" width="170" height="192" fill="' + u("h") + '"/>';
+  }
+  function sol(col) { return '<path d="M-4 104Q80 88 176 104V134H-4z" fill="' + col + '"/><path d="M-4 117Q80 101 176 117" fill="none" stroke="#fff" stroke-width="4"/>'; }
+  ILL.jour = {
+    coup: function () { return apm("jr", "0 0 170 132", function (ball, u) {
+      // le camp d'en face vu de ta place : x en mètres depuis l'axe, z en mètres depuis le filet
+      var P = function (x, z) { var d = 5.2 + z; return [+(80 + 112 * x / d).toFixed(1), +(14 + 590 / d - 590 / 18.5).toFixed(1)]; };
+      var L = function (a) { return "M" + a.map(function (p) { return P(p[0], p[1]).join(" "); }).join("L"); };
+      var zone = function (x0, x1, z0, z1, col) { return '<path d="' + L([[x0, z1], [x1, z1], [x1, z0], [x0, z0]]) + 'z" fill="' + col + '"/>'; };
+      var vol = function (p, b) { return '<path d="M44 104Q' + ((44 + p[0]) / 2 - 6 + b) + " " + (p[1] - 30) + " " + p[0] + " " + p[1] + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray=".5 6.5" stroke-linecap="round"/>'; };
+      var let3 = function (x, y, r, l, bg, ink) { return '<ellipse cx="' + x + '" cy="' + (y + r + 2) + '" rx="' + r + '" ry="3" fill="#000" opacity=".25"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + bg + '"/><text x="' + x + '" y="' + (y + r * 0.42).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.2).toFixed(1) + '" font-weight="900" fill="' + ink + '">' + l + "</text>"; };
+      var A = P(-2.9, 3.4), B = P(-1.6, 9.6), C = P(3, 8.8), S = 5.485, W = 4.115, F = 11.885, n = "", i;
+      for (i = 0; i < 19; i++) n += "M" + i * 9.5 + " 108V132";
+      return halo(u, "#2FA8FF", 80, 60, 100) + zone(-14, 14, -0.4, 13.6, "#13976F") + zone(-S, S, -0.4, F, "#1E86E8") +
+        zone(-W, -0.3, 1.6, 5.8, "#FFD93B") + zone(-W, 0.4, 7.2, 11.6, "#FF7FB0") + zone(1.4, W, 6.6, 11.6, "#FF8A3D") +
+        '<path d="' + L([[-S, -0.4], [-S, F], [S, F], [S, -0.4]]) + L([[-W, -0.4], [-W, F]]) + L([[W, -0.4], [W, F]]) + L([[-W, 6.4], [W, 6.4]]) + L([[0, -0.4], [0, 6.4]]) + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>' +
+        vol(B, -6) + vol(C, 8) + let3(A[0] + 3, A[1] - 8, 10, "A", "#FFF3B0", "#4a3500") + let3(B[0] - 1, B[1] - 9, 9.5, "B", "#FFE1EC", "#6b1236") + let3(C[0] + 2, C[1] - 9, 9.5, "C", "#FFE3CF", "#6b2a05") +
+        '<path d="M0 108H170V132H0z" fill="#0F2036" opacity=".45"/><path d="' + n + 'M0 116H170M0 124H170" stroke="#fff" stroke-opacity=".35"/><path d="M0 105H170" stroke="#fff" stroke-width="7"/>' + ball(44, 104, 19); }); },
+    // une séance de frappes : le lance-balles. seul = sans le sol ni la lueur, pour les petites vignettes des écrans de séance
+    lance: function (seul) { return apm("jr", seul ? "2 10 116 116" : "0 0 170 132", function (ball, u) {
+      var o = "", roue = function (x) { return '<circle cx="' + x + '" cy="116" r="9" fill="#1D2C40"/><circle cx="' + x + '" cy="116" r="3.5" fill="#fff"/>'; };
+      [[24, 24, 10], [42, 18, 10.5], [60, 22, 10], [33, 32, 10], [52, 32, 10]].forEach(function (p) { o += ball(p[0], p[1], p[2]); });
+      return (seul ? "" : halo(u, "#FF7FB0", 80, 70, 100) + sol("#1E86E8") + '<ellipse cx="52" cy="121" rx="40" ry="8" fill="#000" opacity=".24"/><path d="M88 60C100 38 118 30 148 44" fill="none" stroke="#FFD93B" stroke-width="3.5" stroke-dasharray=".5 8" stroke-linecap="round"/>') +
+        roue(26) + roue(80) + o + '<path d="M8 28H78L68 56H18z" fill="#FFD93B"/><path d="M8 28H78L76 35H10.5z" fill="#fff" opacity=".45"/>' +
+        '<rect x="14" y="54" width="78" height="58" rx="13" fill="#FF8A3D"/><path d="M14 92H92V99a13 13 0 0 1-13 13H27a13 13 0 0 1-13-13z" fill="#D4541C"/>' +
+        '<circle cx="72" cy="74" r="17" fill="#1D2C40"/><circle cx="72" cy="74" r="11" fill="#0B1320"/>' + ball(74, 73, 9.5) + '<rect x="22" y="64" width="24" height="7" rx="3.5" fill="#fff"/><circle cx="26" cy="81" r="4" fill="#FF7FB0"/><circle cx="37" cy="81" r="4" fill="#FFD93B"/>' +
+        (seul ? ball(104, 38, 12) : ball(112, 32, 13) + ball(148, 46, 17)); }); },
+    // une séance de physique ou de mental : le parcours, étape par étape
+    parcours: function (seul) { return apm("jr", seul ? "4 -10 148 148" : "0 0 170 132", function (ball, u) {
+      var ch = "M22 140C8 104 84 108 92 86C98 68 40 72 48 54C54 42 92 48 116 34";
+      var et = function (x, y, r, n, bg, ink) { return '<ellipse cx="' + x + '" cy="' + (y + r * 0.55).toFixed(1) + '" rx="' + (r * 1.15).toFixed(1) + '" ry="' + (r * 0.5).toFixed(1) + '" fill="#000" opacity=".22"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + bg + '"/><text x="' + x + '" y="' + (y + r * 0.42).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.2).toFixed(1) + '" font-weight="900" fill="' + ink + '">' + n + "</text>"; };
+      return (seul ? "" : halo(u, "#1FC98B", 90, 60, 100)) + '<path d="M-4 58Q50 28 104 40T176 34V140H-4z" fill="#13976F"/><path d="M-4 88Q60 60 176 76V140H-4z" fill="#19B080"/>' +
+        '<path d="' + ch + '" fill="none" stroke="#FFF6E4" stroke-width="19" stroke-linecap="round"/><path d="' + ch + '" fill="none" stroke="#FF8A3D" stroke-width="3" stroke-dasharray=".5 8" stroke-linecap="round"/>' +
+        '<path d="M122 34V-8" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M124-8L154 2L124 13z" fill="#FF7FB0"/>' +
+        et(56, 53, 10.5, 3, "#FF7FB0", "#5a0f2e") + et(88, 84, 12.5, 2, "#FFD93B", "#4a3500") + et(28, 111, 15, 1, "#FF8A3D", "#4a1a00"); }); }
   };
   ILL.vig = function (k) { return V[k] ? V[k]() : ""; };
   root.MonteeIll = ILL;
