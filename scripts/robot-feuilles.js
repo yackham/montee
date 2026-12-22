@@ -6,6 +6,7 @@
 //   4. pas de bandeau sous le titre : la couleur du fond juste au-dessus et juste au-dessous du bas du titre est la même ;
 //   5. aucun bloc tassé : un bloc qui coupe son contenu (overflow caché) parce que la feuille l a écrasé au lieu de défiler (la feuille doit défiler, pas l'écraser).
 //   6. une feuille à puces garde sa hauteur quand on passe d'une puce à l'autre (Yann, 22/12 : « ça fait ascenseur »).
+//   7. le sous-titre est collé au titre (9 px au plus).
 // Usage : npm run feuilles [-- <thème> <largeur> <dossier de captures>]. Échoue (code 1) sur la moindre faute ou erreur JavaScript.
 const L = require("./contrastes/lib.js"), fs = require("fs");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390), OUT = process.argv[4];
@@ -28,6 +29,9 @@ async function mesurer(p) {
         if (R.right - X.right > 30) fautes.push("croix pas en haut à droite (" + Math.round(R.right - X.right) + " px du bord)");
         if (X.top < H.top - 2 || X.bottom > H.bottom + 2) fautes.push("croix hors de la ligne du titre"); }
       const t = h.querySelector("b, .sh-tt");
+      // 7. le sous-titre est collé au titre : 9 px au plus entre les deux textes (Yann, 23/12 : « je me répète »)
+      const sub = h.nextElementSibling, rg = document.createRange(), box = e => { rg.selectNodeContents(e); return rg.getBoundingClientRect(); };
+      if (t && sub && sub.matches(".small, .tq-sub, .tq-rs-who") && sub.offsetParent) { const g = Math.round(box(sub).top - box(t).bottom); if (g > 9) fautes.push("sous-titre décollé du titre (" + g + " px)"); }
       if (t && t.getBoundingClientRect().left - R.left > 40) fautes.push("titre décalé (" + Math.round(t.getBoundingClientRect().left - R.left) + " px de la gauche)");
     }
     const blocs = [...s.children].concat(...[...s.querySelectorAll(":scope > .sh-body")].map(b => [...b.children]))
