@@ -19,6 +19,16 @@ test("les lignes ont un seul style, posé avant le bloc commun « sans contour �
   assert.strictEqual(css.split("la ligne d'info commune (bvRow)").length, 2);
   assert.ok(css.indexOf("la ligne d'info commune (bvRow)") < css.indexOf("/* 4.20.1 (Yann, 24/11 puis 26/11"));
 });
+
+test("le reste du plan : une icône par sujet, et le gratuit garde la 1re consigne et la tête", () => {
+  const li = (n) => { const i = app.indexOf("\n  function " + n + "("); assert.ok(i > 0, n); return app.slice(i, app.indexOf("\n", i + 1)); };
+  const i = app.indexOf("  var CX_RI = {"), ri = app.slice(i, app.indexOf("\n  };\n", i) + 6);
+  const X = (deep) => new Function("acDeep", "svg", "aceCol", ri + corps("cxRestVis") + "\n}" + li("cxLi") + li("cxFree") + "; return { vis: cxRestVis, li: cxLi, free: cxFree };")(() => deep, (p) => "<svg>" + p + "</svg>", (a, k) => k);
+  const d = X(true), it = [d.li("y", "À 9 h", "a", ""), d.li("", "Ton chantier", "b", ""), d.li("", "Dans la tête", "c", "")];
+  const L = [["Ton chantier", "La 2e balle sous pression"], ["Ton chantier", "Tes échanges longs"], ["Dans la tête", ""], ["Jeu 2", ""], ["Tu regardes", ""], ["Il ralentit le jeu", ""], ["3 premières balles ratées", ""], ["À 9 h", ""]].map((x) => d.vis(x[0], x[1]));
+  assert.strictEqual(new Set(L).size, 8);
+  assert.strictEqual(d.free(it).length, 3); assert.deepStrictEqual(X(false).free(it).map((x) => x.t), ["a", "c"]);
+});
 // 22/12/2026 (Yann, maquettes validées) : carte Sortie allégée, Ma montée, Ton bilan, Points à défendre
 test("les conditions de la sortie : une seule lecture, l'accueil ne montre que ce qui manque", () => {
   const mk = (proj, cur) => new Function("E", "I", "lab", "esc", "plural", "effRank", "protWhy", "pistes", "easiest", "pisteLabel", "c", corps("sortieConds") + "\n  }\nreturn sortieConds(c);")(
