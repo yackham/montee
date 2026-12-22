@@ -9060,6 +9060,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .pbv-top { position: relative; text-align: center; padding: 0 6px 4px; }
 .pbv-glow { position: absolute; left: -80px; right: -80px; top: -150px; height: 470px; pointer-events: none; opacity: .9; filter: blur(10px); background: radial-gradient(30% 26% at 50% 36%, color-mix(in srgb, var(--balle) 75%, transparent), transparent 72%), radial-gradient(28% 26% at 32% 46%, rgba(90, 150, 255, .35), transparent 70%), radial-gradient(28% 26% at 68% 46%, rgba(255, 170, 90, .28), transparent 70%); }
 .pbv-top > *:not(.pbv-glow) { position: relative; }
+.screen:has(.pbv-glow) { overflow-x: clip; } /* 4.193.0 (robot) : le halo dépassait de l'écran, la page Montée+ glissait de côté */
 .pbv-big { display: flex; justify-content: center; margin: -14px 0 4px; }
 .pbv-big .cbl-b.xl { width: 92px; height: 101px; }
 .pbv-h { font-size: 31px; line-height: 1.08; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 8px; color: var(--ink); }
