@@ -20,7 +20,7 @@ test("palmarès : la bonne réponse de chaque année est bien dans l'explication
   Z.Q.filter(x => /^h[mw]\d{4}$/.test(x.id)).forEach(x => assert.ok(x.w.indexOf(x.id.slice(2)) > 0 && x.w.indexOf(x.a[0].split(" ").pop()) >= 0, x.id));
 });
 test("l'accueil affiche la carte quiz en tête d'« Aujourd'hui »", () => {
-  assert.match(APP, /'<h2 class="h3sec">Aujourd\\'hui<\/h2>' \+ qzH \+ tdy/);
+  assert.match(APP, /'<h2 class="h3sec">Aujourd\\'hui' \+ tdStreak\(\) \+ \"<\/h2>\" \+ qzH \+ tdy/);
   assert.match(APP, /qzPick: function/);
 });
 test("notification du quiz : à un autre moment que le coup du jour, seulement si pas encore répondu", () => {

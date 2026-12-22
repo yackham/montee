@@ -553,7 +553,7 @@ struct QuizView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .widgetURL(URL(string: "montee://open/accueil"))
+        .widgetURL(URL(string: "montee://open/quiz"))
         .containerBackground(for: .widget) { Color(UIColor.secondarySystemBackground) }
     }
 
