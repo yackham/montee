@@ -16,7 +16,7 @@ test("Ton année : « au » + la date du jour tant que l'année n'est pas finie"
   assert.match(APP, /span: "Du 1er janvier au " \+ au \+ " " \+ y/);
 });
 test("Ton année sur petit écran : graphique jamais écrasé, la page défile sous 600 px", () => {
-  assert.match(CSS, /\.rc-g \{ flex: 1 1 0; min-height: 120px;/);
+  assert.match(CSS, /\.rc-g \{ flex: 1 1 0; min-height: 80px;/); // 4.216.1 : 120 px poussait la dernière ligne hors de la carte sur iPhone
   assert.match(CSS, /@media \(max-height: 600px\) \{ \.screen\.rc \{ overflow-y: auto; \}/);
 });
 test("recherche : le récap et le quiz sont des écrans ; l'aide Ten'Up seulement pour un nom", () => {
