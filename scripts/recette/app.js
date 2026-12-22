@@ -53,7 +53,7 @@ module.exports = {
   bruit: [/sessionStorage' property/],
   // Écrans de départ (adresse sans « #/ ») : tous ceux qu'on atteint par une adresse, avec le jeu d'essai
   ecrans: ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "reglages/apparence", "reglages/affichage",
-    "notifs", "profil", "donnees", "tenup", "simu", "carte", "soutenir", "dispos", "objectif", "recap", "service", "victoires", "gagner", "niveau", "competiteur", "chercher", "direct", "double",
+    "notifs", "profil", "donnees", "tenup", "simu", "carte", "soutenir", "dispos", "objectif", "recap", "service", "victoires", "gagner", "agenda-equipes", "niveau", "competiteur", "chercher", "direct", "double",
     "semaine", "methode", "apropos", "montees", "sante", "zones", "match/mgl1", "match/mwx1", "match/mwp1txgfaa4g8", "match/mwp1txgfzo8yz", "match/new", "entrainement/new", "joueur/demo1",
     "adversaire/J. Lefèvre", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "rencontre/301/30100", "raquette/r1", "cordcheck/r1", "cordcheck/r2/q", "partage/mwp1txgfaa4g8", "entrainement/mwp1txgfzdynz",
     "jeu", "creneau", "chantier", "perso", "cible", "reconnu", "bienvenue", "arrivee"],

@@ -900,27 +900,6 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .ini.cta { background: var(--menthe); color: var(--gazon); }
 .ini.cta svg { width: 18px; height: 18px; }
 .tag.me { background: var(--balle-soft); color: var(--ink); }
-/* Toi contre toi */
-.moi-hero { background: var(--panel); color: var(--on-panel); border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 10px; }
-.moi-hero .eyebrow { color: var(--hl); }
-.moi-hero b { font-size: 25px; letter-spacing: -.03em; line-height: 1.15; }
-.moi-hero > span:not(.eyebrow) { font-size: 14.5px; line-height: 1.45; color: var(--sub); }
-.mirror { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-.av-me { width: 48px; height: 48px; border-radius: 24px; background: var(--hl) center / cover; color: var(--on-jaune, #121212); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
-.av-me.ghost { background-color: color-mix(in srgb, var(--hl) 16%, transparent); border: 0; color: var(--hl); opacity: .85; transform: scaleX(-1); }
-.av-me.ghost:not([style]) { transform: none; }
-.mirror .vs { font-weight: 800; color: var(--hl); font-size: 14px; }
-.moi-c { gap: 12px; }
-.moi-r { display: flex; gap: 12px; align-items: flex-start; }
-.moi-r > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted); line-height: 1.4; }
-.moi-r b { font-size: 15px; color: var(--ink); }
-.dot-w, .dot-s { flex: none; width: 10px; height: 10px; border-radius: 5px; margin-top: 6px; background: var(--terre); }
-.dot-s { background: var(--gazon); }
-.moi-quote { font-size: 15px; font-weight: 600; line-height: 1.4; background: var(--balle-soft); border-radius: 18px; padding: 14px 16px; }
-/* 4.2 (lisibilité) : carte neutre avec son petit titre, plus d'aplat kaki */
-.moi-quote { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-.moi-quote .eyebrow { display: block; color: var(--acc-ink, var(--gazon)); margin-bottom: 6px; }
-
 /* Carte profil : une seule teinte (celle du bandeau), plus de pavés d'une autre couleur */
 
 .me-card .me-av { background: color-mix(in srgb, var(--hero-ink) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hero-ink) 8%, transparent); }
@@ -1383,9 +1362,9 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 /* Détail de la cote */
 .ff-bd { display: flex; flex-direction: column; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ff-bd .bh { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; } .ff-bd .bh i { font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.ff-bd .bd { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.ff-bd .bd { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 7px 0; text-align: left; cursor: default; }
 .ff-bd .bd .grow { display: flex; flex-direction: column; flex: 1; min-width: 0; } .ff-bd .bd b { font-size: 14px; font-weight: 600; }
-.ff-bd .pt { flex: none; min-width: 44px; text-align: center; font-weight: 800; font-size: 14px; border-radius: 99px; padding: 3px 8px; background: var(--chip); color: var(--muted); }
+.ff-bd .pt { display: block; flex: none; min-width: 44px; text-align: center; font-weight: 800; font-size: 14px; border-radius: 99px; padding: 3px 8px; background: var(--chip); color: var(--muted); }
 .ff-bd .pt.up { background: var(--gazon); color: var(--on-acc-g); } .ff-bd .pt.dn { background: var(--terre); color: var(--on-acc-t); }
 /* Onglet Palmarès */
 .pal-sum { gap: 10px; }
@@ -1432,18 +1411,12 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 
  
 
-.simu-l { gap: 0; } .simu-l .eyebrow { margin-bottom: 4px; }
-.simu-r { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); } .simu-l .eyebrow + .simu-r { border-top: 0; }
+.simu-r { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .simu-r .res { flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
 .simu-r .res.v { background: var(--gazon); color: var(--on-acc-g); } .simu-r .res.d { background: var(--terre); color: var(--on-acc-t); }
 .simu-r .grow { display: flex; flex-direction: column; min-width: 0; } .simu-r .grow b { font-size: 15px; } .simu-r .grow span { font-size: 12.5px; color: var(--muted); }
 .simu-r .pts { font-weight: 800; font-size: 15px; color: var(--muted); } .simu-r .pts.up { color: var(--gazon); } .simu-r .pts.dn { color: var(--terre); }
 .simu-r .iconbtn.sm svg { width: 16px; height: 16px; }
-.simu-add { gap: 10px; }
-.simu-lv { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; } .simu-lv::-webkit-scrollbar { display: none; }
-.simu-lv button { flex: none; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 12px; border-radius: 99px; border: 0; background: var(--chip); color: var(--ink); }
-.simu-lv button.on { background: var(--balle); color: var(--on-balle); }
-.simu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .simu-btns .simu-v { background: var(--gazon); color: var(--on-acc-g); }
 
 /* 3.20 · Carte du mois */
 .card-seg { margin: 2px 0; }
@@ -2128,7 +2101,7 @@ button.card.tj3 { font: inherit; color: var(--ink); border: 0; text-align: left;
 .tj3-ch { position: relative; display: flex; gap: 6px; align-items: flex-end; }
 .tj3-c { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; opacity: .5; }
 .tj3-c.on { opacity: 1; } .tj3-c i { display: block; width: 100%; } .tj3-c i:first-child { border-radius: 6px 6px 0 0; } .tj3-c i:last-child { border-radius: 0 0 6px 6px; } .tj3-c i:only-child { border-radius: 6px; }
-.tj3-c i.tj3-e { border: 1.5px dashed var(--muted); border-radius: 7px; box-sizing: border-box; opacity: .7; }
+.tj3-c i.tj3-e { border-radius: 7px; background: color-mix(in srgb, var(--muted) 26%, transparent); }
 .tj3-avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--muted); pointer-events: none; }
 .tj3-al { position: absolute; right: 0; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--card); padding-left: 4px; }
 .tj3-lb { display: flex; gap: 6px; margin-top: 6px; } .tj3-lb span { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; } .tj3-lb span.on { color: var(--ink); }
@@ -2201,7 +2174,6 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 .fm3-k { display: flex; align-items: flex-end; gap: 12px; } .fm3-k > b { font-size: 46px; letter-spacing: -.04em; line-height: .9; } .fm3-k .small b { color: var(--ink); }
 .fm3 .fo-ps { display: flex; gap: 6px; } .fm3 .fo-p { width: 28px; height: 28px; font-size: 12px; }
 /* Face-à-face */
-.card.h3h { background: radial-gradient(130% 90% at 100% 0%, color-mix(in srgb, var(--balle) 14%, transparent), transparent 60%), var(--card); }
 .h3h-r { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .h3h-r:first-of-type { margin-top: 10px; }
 
@@ -2209,7 +2181,6 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 
 .h3h-s { text-align: center; flex: none; } .h3h-s b { font-size: 20px; } .h3h-s em { font-style: normal; } .h3h-s em.V { color: var(--gazon); } .h3h-s em.D { color: var(--terre); } .h3h-s small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
 
-.card.h3h .faf-btn { margin-top: 10px; }
 /* « Ce qu'on remarque » : encart dégradé, sans bordure */
 .rmk { display: flex; flex-direction: column; gap: 6px; border-radius: 18px; padding: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--gazon) 16%, transparent), color-mix(in srgb, var(--gazon) 3%, transparent)); }
 .rmk .eyebrow { color: var(--gazon); } .rmk b { font-size: 16px; line-height: 1.3; } .rmk span:last-child { font-size: 13px; color: var(--muted); font-weight: 600; }
@@ -2241,12 +2212,8 @@ button.pdj { font: inherit; color: var(--ink); background: none; border: 0; bord
 /* Détail de la montée */
 .screen h1 em { font-style: normal; color: var(--hacc3); }
 .pj-bar { margin-top: -4px; } .pj-leg { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 700; margin-top: 2px; } .pj-leg b { color: var(--ink); }
-.card.pj-sim { gap: 12px; }
 .pj-lv { display: flex; gap: 5px; } .pj-lv button { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 12px; padding: 9px 0; background: var(--chip); color: var(--ink); cursor: pointer; white-space: nowrap; }
 .pj-lv button.on { background: var(--ink); color: var(--card); }
-.pj-res { display: flex; align-items: stretch; gap: 8px; } .pj-res > i { align-self: center; } .pj-res > div { flex: 1; min-width: 0; background: var(--chip); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; }
-.pj-res small { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; } .pj-res b { font-size: 22px; letter-spacing: -.02em; } .pj-res b em { font-style: normal; font-size: 14px; color: var(--muted); }
-.pj-res span { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.3; } .pj-res > i { font-style: normal; color: var(--muted); font-weight: 800; }
 .pj-p { display: flex; gap: 12px; align-items: center; padding: 11px 12px; border-radius: 16px; background: var(--chip); }
 .pj-p.best { background: var(--chip); } /* 3.71.5 : plus de fond teinté, l'accent reste dans « Le plus accessible » */
 
@@ -3927,7 +3894,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 /* 3.48.10 (Yann) : le score du face-à-face toujours collé à droite, même quand le texte est court */
 
 .h3h-s { margin-left: auto; min-width: 64px; text-align: right; } .h3h-s small { text-align: right; }
-.h3h-more { align-self: center; margin-top: 8px; }
 /* 3.48.10 : épreuves regroupées dans les saisons passées */
 .sz-g { border-radius: 14px; background: var(--chip); padding: 4px 12px 2px; margin: 4px 0 6px; }
 .sz-gh { display: flex; flex-direction: column; gap: 1px; padding: 8px 0 6px; } .sz-gh b { font-size: 14.5px; font-weight: 800; } .sz-gh small { font-size: 12.5px; color: var(--muted); font-weight: 600; }
@@ -4003,13 +3969,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tm-fdm .mm .pb .muted { opacity: .8; }
 /* 3.50.3 : Mes épreuves › Mes équipes */
 .ep-tabs { margin-bottom: 2px; }
-.tsx-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tsx-big div { background: var(--chip); border-radius: 14px; padding: 10px; }
-.tsx-big b { display: block; font-size: 19px; font-weight: 800; white-space: nowrap; }
-.tsx-big small { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.3; display: block; }
-.tsx-big .v { color: var(--chart-v); } .tsx-big .d { color: var(--terre); }
-.tsx-tl { display: flex; gap: 6px; }
-.tsx-c { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; color: inherit; }
 .tsx-r { width: 100%; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #121212; }
 .tsx-r.V { background: var(--chart-v); } .tsx-r.D { background: color-mix(in srgb, var(--terre) 60%, transparent); } .tsx-r.N { background: var(--chip); color: var(--ink); }
 .tsx-me { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
@@ -4017,9 +3976,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tsx-me i.d { background: color-mix(in srgb, var(--terre) 60%, transparent); }
 .tsx-me i.db { border-radius: 50%; }
 .tsx-me i.x { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
-.tsx-c small { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-.tsx-lg { font-size: 11.5px; color: var(--muted); }
-.tsx-say { font-size: 14px; line-height: 1.45; }
 /* 3.50.4 : viduels (états vides) */
 .vdl { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 34px 22px 26px; background: var(--card); border-radius: 24px; }
 .vil { position: relative; width: 120px; height: 120px; margin-bottom: 6px; }
@@ -4659,14 +4615,8 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 :root:not([data-theme="nuit"]) :is(.rk-other label, .cond-min small, .hx-big:not(.pos), .hx-badge) { color: var(--muted); }
 :root:not([data-theme="nuit"]) .off-card.hx.v .hx-badge { color: var(--acc-ink); }
 :root:not([data-theme]) .off-card.hx.v .hx-badge { color: #56660A; } /* Lin : jaune foncé un cran de plus sur la pastille beige */
-.moi-hero > span.sup-badge { background: var(--hl); color: #121212; }
 /* C4 : Rétro, bordeaux sur vert sapin → moutarde */
-:root[data-skin="retro"] .moi-hero > span.sup-badge { background: #E2B13C; color: #2A1A10; }
 :root[data-skin="retro"] .bl2 svg text[style*="--hl"] { fill: #E2B13C !important; } /* étiquette de fin de courbe du bilan */
-:root[data-skin="retro"] .moi-hero .eyebrow { color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .av-me { background-color: #E2B13C; color: #2A1A10; border-color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .av-me.ghost { background-color: transparent; color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .vs { color: #FBF5E7; }
 
 
 
@@ -5008,7 +4958,7 @@ button.h3h-r:active { opacity: .7; }
 :root[data-theme="nuit"] .ft-so .ft-m em { color: var(--ft-so); } :root[data-theme="nuit"] .ft-li .ft-m em { color: var(--ft-li); }
 /* 3.59 (Yann, maquettes L5 et L7) : la course illustrée (podium terre battue), ta photo, « Qui court ? » */
 .lg-card { position: relative; }
-.lg-ill { position: absolute; right: 16px; top: 14px; width: 78px; height: 53px; color: var(--ink); pointer-events: none; }
+.lg-ill { position: absolute; right: 16px; top: 10px; width: 70px; height: 48px; color: var(--ink); pointer-events: none; }
 .lg-card .lg-h { flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 88px; }
 .lg-card .lgc-t { padding-right: 88px; }
 .lg-empty { gap: 8px; } .lg-empty .eyebrow { padding-right: 88px; }
@@ -5426,16 +5376,7 @@ html .toast.tk-hasace.shr-ban { top: calc(var(--sat) + 12px); bottom: auto; widt
 @media (prefers-reduced-motion: reduce) { .cp-fl.fl-f .pt, .cp-fl.fl-j .pt, .cp-fl .gz, .cp-fl .tk, .cp-fl .edge { animation: none !important; } .cp-fl .edge { stroke-dashoffset: 0; } }
 
 /* 3.66 (Yann, maquette 2) : « Ta saison par équipes » : tes stats d'abord, détail par championnat repliable */
-.tsx-tg { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin: 0; font: inherit; font-weight: 700; font-size: 14px; color: var(--gazon); cursor: pointer; text-align: left; }
-.tsx-tg em { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--muted); margin-left: 8px; border: 1.5px solid var(--line); border-radius: 99px; padding: 0 7px; }
-.tsx-chev { width: 18px; height: 18px; transition: transform .2s; } .tsx-tg.on .tsx-chev { transform: rotate(180deg); }
-.tsx-ch { display: flex; flex-direction: column; gap: 9px; padding-top: 12px; border-top: 1px solid var(--line); }
-.tsx-tg + .tsx-ch { border-top: 0; padding-top: 2px; }
-.tsx-chh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.tsx-chh b { font-size: 15px; min-width: 0; } .tsx-chh > span { font-size: 12.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-.tsx-rk { font-weight: 800; } .tsx-rk.g { color: var(--gazon); } .tsx-rk.b { color: var(--bleu3); } .tsx-rk.r { color: #D4553C; } :root[data-theme="nuit"] .tsx-rk.r { color: var(--n-ko, #EE6F55); }
-.tsx-c.off .tsx-r { opacity: .4; } .tsx-c.off small { opacity: .6; }
-.tsx-c.fut .tsx-r { box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--muted) 45%, transparent); outline-offset: -1.5px; } .tsx-c.fut small { opacity: .55; }
+.tsx-chev { width: 18px; height: 18px; transition: transform .2s; }
 .tsx-me { min-height: 11px; }
 
 /* 3.67 (Yann) : pastille « dernière synchro » des pages de données, détourée (pas d'aplat), touche = relire */
@@ -6081,15 +6022,6 @@ button.acr, a.acr { cursor: pointer; }
 .crr-lg i.rkc-lr { background: var(--balle) !important; }
 @media (prefers-reduced-motion: reduce) { .rkc-line { animation: none; stroke-dashoffset: 0; } }
 /* 3.83 : « Tes bonus » dans Ma montée (idée de Davy) : carte blanche, lignes à plat, couleur en accent */
-.bo-card { padding: 16px; }
-.bo-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--muted); font-weight: 600; }
-.bo-ti { display: block; font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin-top: 4px; }
-.bo-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
-.bo-tiles > span { border-top: 1px solid var(--line); padding: 10px 0 4px; }
-.bo-tiles b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; }
-.bo-tiles small { font-size: 12.5px; color: var(--muted); font-weight: 600; line-height: 1.25; display: block; }
-.bo-st { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 14px 0 0; }
-.bo-st small { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 6px; font-size: 11px; }
 .bo-flat { display: flex; flex-direction: column; }
 .bo-r { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; color: inherit; text-decoration: none; font-size: 15px; }
 .bo-flat > .bo-r:last-child { border-bottom: 0; }
@@ -6099,8 +6031,6 @@ button.acr, a.acr { cursor: pointer; }
 .bo-p { text-align: right; flex: none; }
 .bo-p b { display: block; font-size: 17px; font-weight: 800; color: var(--gazon); }
 .bo-r.off .bo-p b, .bo-r.off .t { color: var(--muted); }
-.bo-sd { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14.5px; }
-.bo-sd b { color: var(--gazon); }
 .bo-ace { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.45; }
 .bo-ace .cbl-b { flex: none; }
 .bo-inbar { display: block; background: none; border: 0; padding: 6px 0 0; font: inherit; font-size: 13.5px; color: inherit; opacity: .9; text-align: left; cursor: pointer; }
@@ -6846,7 +6776,7 @@ body:has(.ace) .sb-fade { opacity: 0; } /* 4.206.0 (Yann, 22/12 : « terne et pa
 :root[data-theme="nuit"]:not([data-skin]) { --sb-top: #17181C; } :root[data-skin="indoor"] { --sb-top: #0A1736; } :root[data-skin="nocturne"] { --sb-top: #070A1C; }
 
 /* Rétro : store bordeaux en haut ; la barre d'état est posée sur la bande pleine */
-:root[data-skin="retro"] { --muted: #6E5644; --sb-top: #7B1E2C;
+:root[data-skin="retro"] { --muted: #695140; --sb-top: #7B1E2C;
   background: linear-gradient(180deg, #7B1E2C 0, #7B1E2C calc(var(--sat) + 3px), transparent calc(var(--sat) + 3px)),
     radial-gradient(13px 8px at 13px calc(var(--sat) + 21px), #7B1E2C 98%, transparent) 0 0 / 52px calc(var(--sat) + 30px) repeat-x,
     radial-gradient(13px 8px at 39px calc(var(--sat) + 21px), #E6D2AF 98%, transparent) 0 0 / 52px calc(var(--sat) + 30px) repeat-x,
@@ -7563,11 +7493,8 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-row2 { display: flex; gap: 10px; } .kp-row2 > * { flex: 1; margin-top: 4px; }
 
 /* ---------- 4.14 : « Ils montent ce mois-ci » dans Le club (maquettes validées le 26/11/2026, lot 3) ---------- */
-.lm-r .rk-tag { flex: none; min-width: 58px; white-space: nowrap; font-size: 16px; }
-.lm-r b .kp-mvi { margin-left: 6px; vertical-align: 1px; }
 .lm-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 10px; line-height: 1.4; }
 .lm-card .lm-note + .lm-note { margin-top: -4px; }
-.lm-hero .eyebrow { padding-right: 0; }
 .lm-foot { margin: 4px 4px 0; }
 .lm-go { display: block; margin: 6px auto 20px; }
 .lm-scr .lc-gh { margin-top: 12px; }
@@ -7630,7 +7557,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .lc-rb .ce-list + .lc-sub { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 /* 4.16.3 (Yann, 26/11) : plus de pastilles à contour. Étiquettes et scores : fond doux teinté de leur couleur, sans trait */
 .ce-sc, .lc-sc, .ce-me, .lc-me, .kp-fl, .ok-pill, .fx-pt, .sj-pill, .sq-c .hd .sj-new, .ob-tag, .mp-gift, .pal-e, .kd-ok, .ci-src, .demo-pill, .t.gg, .ce-fl.on, .ls-pp.ok, .pt-tag { box-shadow: none; background: color-mix(in srgb, currentColor 14%, transparent); }
-.tsx-tg em { border-color: transparent; background: color-mix(in srgb, currentColor 14%, transparent); }
 .mtn-pill { border-color: transparent; background: color-mix(in srgb, currentColor 14%, var(--card)); }
 .tsx-r.V, .tim-r.V, .tsx-r.D, .tim-r.D { box-shadow: none; background: color-mix(in srgb, currentColor 14%, transparent) !important; }
 /* 4.16.2 : chargement Ten'Up de « Ils montent » (la carte se redessine seule, pas l'écran) */
@@ -7688,7 +7614,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-cl.s { min-width: 58px; } .kp-cl.d { min-width: 40px; }
 .kp-cl i { flex: none; width: 11px; height: 11px; display: block; background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kp-cl.s i { border-radius: 3px; } .kp-cl.d i { border-radius: 50%; }
-.kp-cl i.v { background: var(--gazon); } .kp-cl i.d { background: color-mix(in srgb, var(--terre) 55%, transparent); }
+.kp-cl i.v { background: var(--gazon); } .kp-cl i.d { background: var(--terre); }
 .kp-cl .z { color: var(--muted); font-size: 13px; }
 .kp-hd { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 6px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .kp-hd .kp-cl { gap: 5px; white-space: nowrap; overflow: visible; } .kp-hd .kp-cl.s { width: 58px; } .kp-hd .kp-cl.d { width: 40px; } .kp-hd .kp-cl i { width: 9px; height: 9px; background: var(--muted); }
@@ -8710,6 +8636,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rt-sh small { color: var(--muted); font-size: 12.5px; text-align: right; }
 .chips.rt-ch { display: grid; gap: 6px; }
 .rt-ch .chip { padding: 0 6px; min-height: 40px; line-height: 1.15; overflow-wrap: anywhere; }
+:root[data-skin="moquette"] .acd .chips.rt-ch .chip.on { color: var(--ink) !important; }
 .rt-mine { display: flex; gap: 6px; margin: -4px 0 12px; }
 .rt-mine input { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
 .rt-mine input::placeholder { color: var(--muted); opacity: 1; }
@@ -10319,6 +10246,8 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
   .pj-rep { padding: 10px 8px; }
   .pj-rep small { font-size: 11.5px; letter-spacing: -.01em; }
   .pj-rep b { font-size: 16px; } .pj-rep b i { font-size: 11.5px; margin-left: 2px; }
+  .topbar .sy[data-k="scout"] { font-size: 0; gap: 0; padding: 0 12px; } .topbar .sy[data-k="scout"] b { display: none; }
+  .ar-vs { gap: 8px; } .ar-vs .t b { font-size: 15px; } .ar-cd b { font-size: 26px; } .ar-cd small { font-size: 11.5px; letter-spacing: 0; }
   .rr-v { font-size: 62px; } .rr-v em { font-size: 28px; } .rr-p { margin-top: 6px; padding: 4px 10px; font-size: 12.5px; }
   .card.sv-hero { gap: 10px; padding: 16px 14px; } .sv-hero > svg { flex: none; width: 140px; height: auto; } .sv-hv > b { font-size: 36px; }
   .hd-ft:not(.hd-ft3) { grid-template-columns: .82fr 1.18fr; }
@@ -10398,6 +10327,13 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .pj-cr.ko > i { color: var(--terre); background: color-mix(in srgb, var(--terre) 20%, transparent); }
 .pj-cr svg { width: 13px; height: 13px; }
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
+/* 4.208.0 : séance du jour en lignes, fiche d'un adversaire */
+.sjr-v { width: 52px; height: 52px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: var(--chip); } .sjr-v svg { width: 52px; height: 52px; display: block; }
+.sjx .sjc { background: transparent; padding: 14px 0 0; box-shadow: none; } .sjx .sjc-tt > b { display: none; }
+.sheet .bvl-in .dbf-m b { font-size: inherit; line-height: inherit; font-weight: 700; }
+.dbf-chx .card.chx { background: transparent !important; border: 0; box-shadow: none !important; border-radius: 0; padding: 16px 0 0; }
+@media (max-width: 360px) { .bvl-tw { width: 72px; } }
+.oa-go { width: 100%; margin-top: 14px; } .oa-g { color: var(--gazon) !important; font-weight: 700; }
 .bvl-c > .eyebrow { align-self: flex-start; }
 .bvl-c > :is(.tp-top, .eyebrow) + .cb-r { border-top: 0; }
 .bvl-r { width: 100%; gap: 14px !important; color: var(--ink); text-decoration: none; }
@@ -10611,6 +10547,61 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 @media (max-width: 350px) { .apm-wide .apm-t { right: 44%; } .apm-wide .apm-t b { font-size: 21px; } .apm-map { width: 46%; } .apm-md { right: 8px; } .apm-md svg { width: 50px; height: 50px; } }
 
 
+.evr .grow small.evr-al { color: var(--terre); font-weight: 700; } /* 4.208.0 : « Il manque 3 joueurs » dans l'agenda des équipes */
+.df-tl { fill: var(--muted); }
+.msd-p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--ink); }
+:root .sheet .msd-l > .list { padding: 0; background: none !important; box-shadow: none !important; } :root .sheet .msd-l > .list > * { padding-left: 0; padding-right: 0; }
+/* 4.210.0 (Yann, 22/12) : simulateur à composer, bonus en lignes, « Ils montent » illustré */
+.dw-il { flex: none; overflow: visible; font-family: inherit; }
+.simu-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.simu-h b { display: block; margin-top: 10px; font-size: 20px; font-weight: 800; line-height: 1.2; } .simu-h small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.simu-c .pj-lv { margin-top: 14px; } .simu-c .pj-lv button { min-height: 44px; padding: 0; }
+.simu-btns { display: flex; gap: 10px; margin-top: 14px; }
+.simu-b { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; padding: 9px 6px; border: 0; border-radius: 16px; background: var(--chip); color: var(--ink); font: inherit; text-align: left; cursor: pointer; } .simu-b.v { background: var(--gazon); color: var(--on-acc-g); } .simu-b:disabled { opacity: .45; }
+.simu-b svg { flex: none; width: 17px; height: 17px; } .simu-b b { display: block; font-size: 15.5px; font-weight: 800; line-height: 1.2; } .simu-b small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; }
+.simu-l .linkbtn { margin: 0; padding: 0; min-height: 0; }
+.simu-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 12px; } .simu-t b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; } .simu-t span { font-size: 17px; font-weight: 700; color: var(--muted); } .simu-t b + span + b { margin-left: auto; font-size: 16px; letter-spacing: 0; }
+.simu-t b.pos { color: var(--gazon); } .simu-t b.neg { color: var(--terre); }
+.simu-k { display: block; width: 100%; margin: 4px 0 8px; overflow: visible; } .simu-k text { font: 700 14.5px/1 Figtree, sans-serif; fill: var(--muted); }
+.simu-tip { margin: 2px 0 12px; font-size: 14.5px; line-height: 1.4; }
+.fbl { display: block; width: 78px; height: 80px; overflow: visible; }
+.fvd-l { display: flex; gap: 6px; margin-top: 5px; } .fvd { padding: 3px 9px; border-radius: 9px; font-size: 15px; font-weight: 800; color: var(--muted); background: color-mix(in srgb, var(--muted) 18%, transparent); } .fvd.V { color: var(--gazon); background: color-mix(in srgb, var(--gazon) 18%, transparent); } .fvd.D { color: var(--terre); background: color-mix(in srgb, var(--terre) 18%, transparent); }
+.faf-more { display: block; width: 100%; min-height: 44px; padding: 12px 0 2px; border: 0; background: none; color: var(--acc-ink); font: inherit; font-size: 15px; font-weight: 700; text-align: center; cursor: pointer; }
+button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lm-hr { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; } .lm-hr > span { min-width: 0; } .lm-hr b { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; } .lm-hr small { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.35; color: var(--muted); }
+.lm-mv { flex: none; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; white-space: nowrap; color: var(--gazon); } .lm-mv.dn { color: var(--terre); } .lm-mv i { font-style: normal; color: var(--muted); } .lm-mv b { font-size: inherit; font-weight: inherit; } .lm-mv svg { width: 17px; height: 17px; }
+@media (max-width: 350px) { .lm-hr .dw-il { width: 104px; height: auto; } .simu-h .dw-il { width: 72px; height: auto; } .pj-lv button { font-size: 12px; } .simu-b b { font-size: 14px; } .simu-b { gap: 5px; } }
+.sheet .bo-r .rk-tag, .sheet .bo-ace b { font-size: inherit; letter-spacing: 0; }
+/* 4.58 : « Ton prochain combat » (accueil) : Ace commando et sa phrase, puis 2 tournois (lignes de « Trouver un tournoi ») */
+.cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.cbt-a .cbl-b { flex: none; }
+.cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
+
+/* 4.211.0 (Yann, 22/12, version A) : une ligne par championnat (le nom, puis l'état ; le rang et les rencontres à droite) */
+.eqs-r .cb-l > small { order: 2; font-size: 14px; font-weight: 500; }
+.eqs-r .bvl-b { font-size: 16.5px; }
+.eqs-v { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.eqs-v b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.eqs-v .bvl-dots { gap: 4px; flex-wrap: wrap; } .eqs-v .bvl-dots i { width: 11px; height: 11px; border-radius: 3.5px; }
+.eqs-l > :first-child { border-top: 0; padding-top: 0; }
+.eqd .eqd-me .kp-cl { min-width: 0; }
+.bvl-dots .eqs-n { background: color-mix(in srgb, var(--ink) 50%, var(--card)); }
+/* 4.213.0 (Yann, 22/12) : agenda, la date dans une case douce ; plusieurs lignes le même jour = une frise, un point de la couleur du type ; l'indispo garde ses hachures */
+.agd { --agf: color-mix(in srgb, var(--ink) 18%, transparent); }
+.agd .evr:not(.ag-off) > .ob-d, .agd-c > .ob-d { border-radius: 12px; padding: 6px 0; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.agd-g { align-items: flex-start; }
+.agd-c { flex: none; display: flex; }
+.agd-l { flex: 1; min-width: 0; }
+.agd .agd-l > .evr { position: relative; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.agd .agd-l > .evr:first-child { padding-top: 2px; } .agd .agd-l > .evr:last-child { padding-bottom: 2px; border-bottom: 0; }
+.agd .agd-l > .evr > .ob-d { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; } /* lue par VoiceOver, pas répétée à l'œil */
+.agd .agd-l > .evr::after { content: ""; position: absolute; left: -34px; width: 2px; top: 0; bottom: -1px; background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0 calc(50% + 10px), var(--agf) 0); }
+.agd .agd-l > .evr:first-child::after { top: 54px; background: var(--agf); }
+.agd .agd-l > .evr:last-child::after { background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0); }
+.agd .agd-l > .evr:not(:first-child)::before { content: ""; position: absolute; left: -38px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c); }
+.evr.ag-off .grow b { white-space: normal; }
+.agd > .ob-ev:not(:last-child) { border-bottom: 1px solid var(--line); }
+.eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
@@ -10646,6 +10637,10 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 :root[data-theme="lin"] .ace-tile.hot::after, :root:not([data-theme]) .ace-tile.hot::after { background: var(--acc-ink); }
 .ace-tile.hot:has(.dv-go)::after { display: none; } .ace-tile.hot .dv-go { color: var(--acc-ink); } /* tuile « À découvrir » mise en avant : son › prend la couleur, pas de point en plus */
 
+/* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
+:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 40%, var(--ink)) !important; }
+:root .tz-k .chip.on .tz-n { background: transparent; color: inherit; }
+
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */
 .chip:not(.on), .card.qa .chip.ghost, .ce-pill, .crr-chips button:not(.on), .lc-chips button:not(.on), .kp-dz button:not(.on), .kp-opt > span:not(.on), .kp-hr:not(.on) { box-shadow: none !important; }
 .num-chip, .pl-head .tag { border-color: transparent !important; box-shadow: none !important; }
@@ -10669,7 +10664,6 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 /* 5. Pastilles et encarts encore cerclés trouvés au relevé : fond doux, plus de trait */
 .t.df { box-shadow: none !important; background: color-mix(in srgb, var(--balle) 20%, transparent) !important; }
 :root[data-theme="lin"] .t.df, :root:not([data-theme]) .t.df { background: color-mix(in srgb, var(--balle) 38%, transparent) !important; }
-.moi-quote { box-shadow: none !important; background: color-mix(in srgb, var(--ink) 6%, var(--card)) !important; }
 .card.cap { border-color: transparent !important; }
 .cap-n { border-color: transparent !important; background: color-mix(in srgb, var(--ink) 12%, transparent); }
 /* 6. 4.22.1 (audit qualité du 27/11) : feuille « Annote ton match », plus de trait ni d'encadré dans l'encadré */
@@ -10702,12 +10696,6 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .sc-stamp { border-color: transparent !important; background: color-mix(in srgb, var(--sc-r) 16%, transparent); } 
 /* Indoor : « Tu joues 15/1 » des Courbes un ton plus clair (4,47 → AA) */
 :root[data-skin="indoor"] { --rr-pos: color-mix(in srgb, var(--gazon) 85%, #fff); }
-/* 4.58 : « Ton prochain combat » (accueil) : Ace commando et sa phrase, puis 2 tournois (lignes de « Trouver un tournoi ») */
-.cbt-a { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.cbt-a .cbl-b { flex: none; }
-.cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
-
-
 /* 4.167 : « Essayer » des phrases de Siri (Réglages › Siri et boutons) : petit bouton calé à droite de la ligne, fond doux, sans contour */
 .row > .btn.sb-try { flex: none; width: auto; min-height: 34px; padding: 0 14px; font-size: 14px; border-radius: 17px; background: var(--chip); }
 .sh-head .tq-hmi { margin: 0 -2px 0 auto; padding: 0; min-height: 0; color: var(--lk); } /* 4.182.6 (Yann) : « Modifier » devient un crayon rond à côté de la croix : le titre garde au moins la place d'avant */
