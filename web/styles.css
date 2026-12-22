@@ -10422,13 +10422,8 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .bvl-in > .card { background: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; margin: 0 !important; }
 .bvl-in > .card > .eyebrow:first-child { display: none !important; }
 .bvl-in .ff-rvp { border-top: 1px solid var(--line); padding-top: 14px; }
-/* accueil : la balle des chances et les trois ronds de la carte Sortie */
+/* accueil : la balle des chances */
 .bvl-ball { flex: none; display: inline-flex; margin-left: auto; }
-.bvl-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
-.bvl-3 > span { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
-.bvl-3 > span[data-a] { cursor: pointer; }
-.bvl-3 b { font-size: 14px; line-height: 1.2; color: var(--ink); }
-.bvl-3 small { font-size: 12.5px; line-height: 1.25; color: var(--muted); }
 .bvl-r .cbk-t, .bvl-r .cbk-t .rk-tag { white-space: nowrap; }
 .bvl-c > .tp-lock + .tp-foot { margin-top: 14px; }
 .bvl-in .gl-h > .eyebrow { display: none !important; }

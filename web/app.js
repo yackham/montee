@@ -7810,10 +7810,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var xl = "";
       c.drops.forEach(function (x) { xl += '<span class="cd3-r cd3-x" data-a="goDefend"><span class="cd3-i">' + I.defendre + "</span><span>" + dropTx(x) + '</span><span class="chev">›</span></span>'; });
       var chL = ""; try { chL = chancesLine(c); } catch (e) { chL = ""; }
-      // 4.197.0 (Yann, 22/12) : quand tout est bon, trois ronds au lieu de trois phrases ; dès qu'une condition manque, on l'écrit en toutes lettres
-      var c3 = chL && p.status !== "top" && p.status !== "descente" && !p.kept && c.cur > 0 && p.next.winAtLevel && p.margin >= 0 ? condRings(c) : "";
-      if (c3) { condH = '<span class="h3-cond">' + c3 + xl + "</span>"; B.drops = ""; chT = ""; }
-      else if (xl || chL) { condH = condH ? condH.replace(/<\/span>$/, xl + chL + "</span>") : '<span class="h3-cond">' + xl + chL + "</span>"; B.drops = ""; if (chL) chT = ""; }
+      if (xl || chL) { condH = condH ? condH.replace(/<\/span>$/, xl + chL + "</span>") : '<span class="h3-cond">' + xl + chL + "</span>"; B.drops = ""; if (chL) chT = ""; }
     }
     s = s.replace("<!--COND-->", freshStart() ? "" : condH); B.conditions = ""; // 4.125.0 (maquette 1er jour) : tant que rien n'est annoté, les conditions restent dans « Le détail »
     B.tiles = cl3 || B.official || chT ? '<h2 class="h3sec">Ton classement</h2>' + cl3 + chT + (B.official || "") : ""; B.official = "";
@@ -19412,14 +19409,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var v = lock ? '<span class="ch-plus">Montée+</span>' : "<b>" + Math.round(r.p * 100) + "\u00a0%</b>";
     if (row) return '<button class="card ch-tile ch-btn" data-a="sheet" data-k="chances" data-v="1">' + chRing(r.p, 40, 5, lock) + '<span class="grow"><b>' + t + "</b><small>" + (r.gap && !r.down ? "Il te manque ≈ " + r.gap + " pts · " : "") + plural(r.up.length, "match prévu", "matchs prévus") + " dans le calcul</small></span>" + (lock ? v : '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span>") + "</button>";
     return '<span class="cd3-r cd3-x" data-a="sheet" data-k="chances" data-v="1"><span class="cd3-i">%</span><span>' + t + " : " + v + '</span><span class="chev">›</span></span>';
-  }
-  // Carte Sortie, tout est bon : tes chances, la condition FFT, ton maintien (mêmes calculs que les phrases)
-  function condRings(c) {
-    var r = null; try { r = chancesCalc(c); } catch (e) { r = null; }
-    var lock = PLUS_LOCK(); if (!r || !r.up.length || r.down || relOut(c) || (r.wait && !lock)) return "";
-    var pc = Math.round(r.p * 100), tl = esc(lab(r.target)), m = c.proj.margin, it = function (vis, t, s, at) { return "<span" + (at ? " " + at : "") + ">" + vis + "<b>" + t + "</b><small>" + s + "</small></span>"; };
-    return '<span class="bvl-3">' + it(lock ? bvRing(0, BV_OK, "?") : bvRing(pc, BV_OK, pc + "%"), "Tes chances", lock ? '<span class="ch-plus">Montée+</span>' : "d'être " + tl, 'data-a="sheet" data-k="chances" data-v="1"') +
-      it(bvRing(100, BV_OK, "✓"), "Un " + tl + " battu", "condition remplie") + it(bvRing(100, BV_OK, m > 999 ? "✓" : m), esc(effRank()) + " assuré", plural(m, "pt") + " d'avance") + "</span>";
   }
   // 4.4.3 : l'historique du bilan (sortie par sortie), lu par Courbes et par le bilan PDF
   function bilanHist(c, target, cur) {
