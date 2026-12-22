@@ -87,3 +87,7 @@ test("en face : une seule lecture pour la page du championnat et la rencontre", 
   assert.ok(!/ar-hd/.test(fn("arFaceHtml")) && /arAll/.test(fn("arFaceHtml")), "4 joueurs, les autres au toucher");
   const inf = fn("tmPratHtml"); assert.ok(inf.lastIndexOf("tmRegHtml(c)") > inf.indexOf("Les correspondants de la poule"), "le règlement en dernier");
 });
+test("notifications : « Combien » en premier, avant le choix une par une", () => {
+  const v = view("notifs"); assert.ok(v.indexOf(">Combien<") > v.indexOf("notifSwitch") && v.indexOf(">Combien<") < v.indexOf('grp("Tes matchs"'));
+  assert.equal(v.split(">Combien<").length, 2, "une seule fois");
+});
