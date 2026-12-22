@@ -5,7 +5,7 @@
 const L = require("./contrastes/lib.js"), R = require("./robot-ecran.js"), fs = require("fs");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390), OUT = process.argv[4];
 const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("./contrastes/lib.js").notesV(); st.prefs.theme = th;
-const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "reglages/apparence", "notifs", "profil", "donnees", "tenup", "simu", "carte", "soutenir", "dispos", "objectif", "recap", "service", "victoires", "gagner", "niveau", "competiteur", "chercher", "direct", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "semaine", "bienvenue", "arrivee"];
+const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "moi/fiche", "agenda-equipes", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "reglages/apparence", "notifs", "profil", "donnees", "tenup", "simu", "carte", "soutenir", "dispos", "objectif", "recap", "service", "victoires", "gagner", "niveau", "competiteur", "chercher", "direct", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "semaine", "bienvenue", "arrivee"];
 (async () => {
   const { b, p } = await L.open({ state: st }); await p.setViewportSize({ width: W, height: W < 380 ? 568 : 844 });
   if (OUT) fs.mkdirSync(OUT, { recursive: true });

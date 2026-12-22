@@ -27,3 +27,14 @@ test("prochaine occasion : une seule lecture, qui connaît l'adversaire du tour"
 test("Cette semaine : semaine vide et semaine jouée, une seule écriture des heures", () => {
   const f = fn("tempsHtml"); assert.ok(/bvNum\(0, "h cette semaine"\)/.test(f) && /tjCharge\(\)/.test(f) && !/fmtHours/.test(f + fn("tempsMini")));
 });
+test("vu par les autres : ta fiche avec le palmarès commun, chaque constat ouvre ses matchs", () => {
+  assert.ok(/palHtml\(/.test(view("moi")) && /msDetHtml\(/.test(fn("DET_MOI")) && /msDetHtml\(/.test(fn("DET_DFD")));
+  assert.ok(/goalRow\(\) \+ moiRow\(\)/.test(app), "entrée depuis Mon profil");
+});
+test("agenda des équipes : l'alerte seulement si des joueurs manquent, même ligne partout", () => {
+  assert.ok(/kpMiss\(/.test(fn("evManque")) && /evRowHtml\(/.test(view("agEquipes")) && /agEqRowHtml\(\)/.test(app));
+});
+test("puce choisie : une seule règle, le vert doux", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
+  assert.equal((css.match(/Vert doux/g) || []).length, 1);
+});

@@ -900,27 +900,6 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .ini.cta { background: var(--menthe); color: var(--gazon); }
 .ini.cta svg { width: 18px; height: 18px; }
 .tag.me { background: var(--balle-soft); color: var(--ink); }
-/* Toi contre toi */
-.moi-hero { background: var(--panel); color: var(--on-panel); border-radius: 24px; padding: 22px 20px; display: flex; flex-direction: column; gap: 10px; }
-.moi-hero .eyebrow { color: var(--hl); }
-.moi-hero b { font-size: 25px; letter-spacing: -.03em; line-height: 1.15; }
-.moi-hero > span:not(.eyebrow) { font-size: 14.5px; line-height: 1.45; color: var(--sub); }
-.mirror { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-.av-me { width: 48px; height: 48px; border-radius: 24px; background: var(--hl) center / cover; color: var(--on-jaune, #121212); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
-.av-me.ghost { background-color: color-mix(in srgb, var(--hl) 16%, transparent); border: 0; color: var(--hl); opacity: .85; transform: scaleX(-1); }
-.av-me.ghost:not([style]) { transform: none; }
-.mirror .vs { font-weight: 800; color: var(--hl); font-size: 14px; }
-.moi-c { gap: 12px; }
-.moi-r { display: flex; gap: 12px; align-items: flex-start; }
-.moi-r > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted); line-height: 1.4; }
-.moi-r b { font-size: 15px; color: var(--ink); }
-.dot-w, .dot-s { flex: none; width: 10px; height: 10px; border-radius: 5px; margin-top: 6px; background: var(--terre); }
-.dot-s { background: var(--gazon); }
-.moi-quote { font-size: 15px; font-weight: 600; line-height: 1.4; background: var(--balle-soft); border-radius: 18px; padding: 14px 16px; }
-/* 4.2 (lisibilité) : carte neutre avec son petit titre, plus d'aplat kaki */
-.moi-quote { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-.moi-quote .eyebrow { display: block; color: var(--acc-ink, var(--gazon)); margin-bottom: 6px; }
-
 /* Carte profil : une seule teinte (celle du bandeau), plus de pavés d'une autre couleur */
 
 .me-card .me-av { background: color-mix(in srgb, var(--hero-ink) 12%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hero-ink) 8%, transparent); }
@@ -4681,14 +4660,8 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 :root:not([data-theme="nuit"]) :is(.rk-other label, .cond-min small, .hx-big:not(.pos), .hx-badge) { color: var(--muted); }
 :root:not([data-theme="nuit"]) .off-card.hx.v .hx-badge { color: var(--acc-ink); }
 :root:not([data-theme]) .off-card.hx.v .hx-badge { color: #56660A; } /* Lin : jaune foncé un cran de plus sur la pastille beige */
-.moi-hero > span.sup-badge { background: var(--hl); color: #121212; }
 /* C4 : Rétro, bordeaux sur vert sapin → moutarde */
-:root[data-skin="retro"] .moi-hero > span.sup-badge { background: #E2B13C; color: #2A1A10; }
 :root[data-skin="retro"] .bl2 svg text[style*="--hl"] { fill: #E2B13C !important; } /* étiquette de fin de courbe du bilan */
-:root[data-skin="retro"] .moi-hero .eyebrow { color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .av-me { background-color: #E2B13C; color: #2A1A10; border-color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .av-me.ghost { background-color: transparent; color: #E2B13C; }
-:root[data-skin="retro"] .moi-hero .vs { color: #FBF5E7; }
 
 
 
@@ -10616,6 +10589,10 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 :root[data-theme="lin"] .ace-tile.hot::after, :root:not([data-theme]) .ace-tile.hot::after { background: var(--acc-ink); }
 .ace-tile.hot:has(.dv-go)::after { display: none; } .ace-tile.hot .dv-go { color: var(--acc-ink); } /* tuile « À découvrir » mise en avant : son › prend la couleur, pas de point en plus */
 
+/* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
+:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .simu-lv button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 72%, var(--ink)) !important; }
+:root .tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: inherit; }
+
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */
 .chip:not(.on), .card.qa .chip.ghost, .ce-pill, .crr-chips button:not(.on), .lc-chips button:not(.on), .kp-dz button:not(.on), .kp-opt > span:not(.on), .kp-hr:not(.on) { box-shadow: none !important; }
 .num-chip, .pl-head .tag { border-color: transparent !important; box-shadow: none !important; }
@@ -10639,7 +10616,6 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 /* 5. Pastilles et encarts encore cerclés trouvés au relevé : fond doux, plus de trait */
 .t.df { box-shadow: none !important; background: color-mix(in srgb, var(--balle) 20%, transparent) !important; }
 :root[data-theme="lin"] .t.df, :root:not([data-theme]) .t.df { background: color-mix(in srgb, var(--balle) 38%, transparent) !important; }
-.moi-quote { box-shadow: none !important; background: color-mix(in srgb, var(--ink) 6%, var(--card)) !important; }
 .card.cap { border-color: transparent !important; }
 .cap-n { border-color: transparent !important; background: color-mix(in srgb, var(--ink) 12%, transparent); }
 /* 6. 4.22.1 (audit qualité du 27/11) : feuille « Annote ton match », plus de trait ni d'encadré dans l'encadré */
@@ -10681,3 +10657,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 /* 4.167 : « Essayer » des phrases de Siri (Réglages › Siri et boutons) : petit bouton calé à droite de la ligne, fond doux, sans contour */
 .row > .btn.sb-try { flex: none; width: auto; min-height: 34px; padding: 0 14px; font-size: 14px; border-radius: 17px; background: var(--chip); }
 .sh-head .tq-hmi { margin: 0 -2px 0 auto; padding: 0; min-height: 0; color: var(--lk); } /* 4.182.6 (Yann) : « Modifier » devient un crayon rond à côté de la croix : le titre garde au moins la place d'avant */
+.evr .grow small.evr-al { color: var(--terre); font-weight: 700; } /* 4.208.0 : « Il manque 3 joueurs » dans l'agenda des équipes */
+.df-tl { fill: var(--muted); }
+.msd-p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--ink); }
+:root .sheet .msd-l > .list { padding: 0; background: none !important; box-shadow: none !important; } :root .sheet .msd-l > .list > * { padding-left: 0; padding-right: 0; }

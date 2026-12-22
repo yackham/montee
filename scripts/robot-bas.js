@@ -6,7 +6,7 @@
 const L = require("./contrastes/lib.js");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390);
 const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("./contrastes/lib.js").notesV(); st.prefs.theme = th;
-const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "direct", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "semaine"];
+const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "moi/fiche", "agenda-equipes", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "direct", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "semaine"];
 
 const clic = (p, a, v) => p.evaluate(([a, v]) => { const el = document.createElement("button"); el.dataset.a = a; if (v) el.dataset.v = v; el.style.display = "none"; document.querySelector("#app").appendChild(el); el.click(); }, [a, v]);
 async function mesurer(p) {
