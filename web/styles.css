@@ -7266,11 +7266,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .tz-sh .tz-cpf .btn { background: var(--seg); color: var(--ink); font-weight: 600; }
 .tz-sub { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
 /* 4.6.0 : tes indispos d'un tournoi, dans Montée */
-.dz-lim { margin: -4px 0 4px; font-weight: 600; color: var(--gazon); }
-.dz-lim.tz-mute { color: var(--muted); }
 .dz-add { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--gazon); padding: 12px 0 4px; text-align: left; border-top: 1px solid var(--line); width: 100%; }
-.dz-days .row.dz-d { width: 100%; text-align: left; }
-.dz-days .dz-off .t { color: var(--terre); font-weight: 700; }
 .dz-sh .row.dz-o { width: 100%; text-align: left; }
 .dz-ck { color: var(--gazon); font-weight: 800; font-size: 18px; }
 .dz-hh { display: flex; gap: 10px; padding: 10px 0; }
@@ -7284,8 +7280,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .dz-o .grow { flex: 1; }
 
 /* 4.10 : créneaux habituels (frise, journée lue dans l'ordre, jours « Pareil pour ») et indispo d'un tournoi */
-.hb-open { cursor: pointer; }
-.hb-open .tz-acts svg { color: var(--muted); }
 .hb-fr { padding: 14px 0 2px; }
 .hb-bar { position: relative; height: 40px; border-radius: 12px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--terre) 16%, transparent) 0 6px, color-mix(in srgb, var(--terre) 8%, transparent) 6px 12px); touch-action: none; }
 .hb-tk { position: absolute; top: 8px; bottom: 8px; width: 1px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
@@ -7330,6 +7324,47 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .hb-warn .grow { display: flex; flex-direction: column; gap: 3px; }
 .hb-warn b { color: var(--terre); font-weight: 700; font-size: 16px; }
 .hb-warn .grow span { font-size: 14px; line-height: 1.4; color: var(--muted); }
+/* 4.214.0 (Yann, 22/12, maquette validée) : tes indispos en calendrier, une barre debout de 8 h à 23 h par jour */
+.dzc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 4px; margin-top: 12px; }
+.dzc > em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+.dzc-d { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; }
+.dzc-d > b { font-size: 15px; font-weight: 800; }
+.dzc-b { position: relative; display: block; width: 22px; height: 64px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.dzc-b > i { position: absolute; left: 0; right: 0; border-radius: 6px; background: var(--gazon); }
+.dzc-d.dzc-x > b, .dzc-d.dzc-o > b { color: var(--terre); }
+.dzc-d.dzc-x .dzc-b > i { background: var(--terre); }
+.dzc-d.dzc-o .dzc-b { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--terre) 55%, transparent) 0 4px, color-mix(in srgb, var(--terre) 18%, transparent) 4px 8px); }
+.dzc-d.dzc-q .dzc-b { display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--ink); }
+.dzc-sk { display: grid; gap: 9px; padding: 12px 0 4px; }
+.dzc-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 12px; font-size: 13px; color: var(--muted); }
+.dzc-lg > span { display: flex; align-items: center; gap: 6px; } .dzc-lg i { width: 10px; height: 10px; border-radius: 3px; background: var(--gazon); } .dzc-lg .dzc-x i { background: var(--terre); }
+.dz-add.dzc-add { text-align: center; padding: 14px 0 2px; }
+.dzc-m { display: inline-flex; align-items: center; gap: 2px; margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--lk); } .dzc-m svg { width: 14px; height: 14px; }
+.dzc-b.dzc-h { width: 112px; height: 12px; border-radius: 6px; } .dzc-h > i { top: 0; bottom: 0; }
+.dzc-ax { display: flex; justify-content: space-between; width: 112px; margin: 0 0 2px auto; font-size: 12px; color: var(--muted); }
+.dzc-wk { display: flex; gap: 4px; } .dzc-wk .dzc-b { width: 11px; height: 44px; border-radius: 4px; } .dzc-wk .dzc-b > i { border-radius: 4px; }
+.dzc-all { gap: 3px; } .dzc-wk.dzc-all .dzc-b { width: 4px; }
+/* étapes d'une inscription, sous « S'inscrire » */
+.tz-st { display: flex; list-style: none; margin: 14px 0 2px; padding: 0; counter-reset: tzst; width: 100%; }
+.tz-st li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; counter-increment: tzst; font-size: 13px; line-height: 1.25; font-weight: 600; text-align: center; color: var(--ink); }
+.tz-st li::before { content: counter(tzst); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; color: var(--gazon); background: color-mix(in srgb, var(--gazon) 18%, transparent); }
+.tz-st li + li::after { content: ""; position: absolute; top: 12px; right: calc(50% + 20px); width: calc(100% - 40px); height: 2px; border-radius: 2px; background: var(--line); }
+.tz-foot.tz-5 { text-align: center; } .sheet .tz-5 b { font-size: inherit; letter-spacing: 0; color: var(--ink); }
+/* haut de la fiche d'un tournoi : lignes basses */
+.tzt { margin: 10px 0 4px; }
+.tzt > .bvl-r { padding: 9px 0; min-height: 0; } .tzt > .bvl-r:first-child { border-top: 0; }
+.sheet .tzt .bvl-b, .sheet .tzt .bvl-b .rk-tag { font-size: 18px; letter-spacing: -.01em; }
+.tzt em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.tzt .tz-d { transform: scale(.86); transform-origin: right center; }
+.tzt .bvl-v .an-sp { display: block; width: 58px; height: 38px; margin: 0; }
+.tzt .bvl-v > svg:not(.an-sp):not(.bvl-g) { position: static; display: block; width: 68px; height: 44px; margin: 0 -8px 0 0; transform: none; opacity: 1; -webkit-mask: none; mask: none; }
+/* écran vide avec un dessin */
+.vdl.vdw { padding: 26px 20px 22px; gap: 8px; }
+.vdw > svg { position: static; display: block; width: 168px; height: 124px; margin: 0 0 4px; border-radius: 16px; transform: none; opacity: 1; -webkit-mask: none; mask: none; }
+.vdw p { font-size: 15px; }
+.vdw-a { display: flex; flex-wrap: wrap; gap: 8px; align-self: stretch; margin-top: 10px; } .vdw-a > .btn { flex: 1 1 40%; min-height: 48px; margin: 0; }
+.vdw-a > .btn.soft { color: var(--gazon); background: color-mix(in srgb, var(--gazon) 14%, transparent); }
+.tz-avant { margin-top: 14px; }
 .hb-offt { color: var(--terre); font-weight: 700; }
 .hb-ch1 { color: var(--gazon); font-weight: 700; }
 .hb-later { margin-top: 8px; }
@@ -7340,11 +7375,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .hb-dt small { font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .hb-dt b { font-size: 18px; }
 .hb-day + .btn { margin-top: 14px; }
-.hb-just .dz-o { padding: 12px 14px; }
-.hb-just .dz-o + .dz-o { border-top: 1px solid var(--line); }
-.hb-none { padding: 12px 14px 0; margin: 0; }
-.hb-addx { padding: 12px 14px 16px; }
-.hb-just .dz-o + .hb-addx, .hb-none + .hb-addx { border-top: 1px solid var(--line); }
 .toast:has(.tk-undo) { display: flex; align-items: center; gap: 12px; text-align: left; }
 .toast .tk-undo { flex: none; appearance: none; border: 0; background: none; font: inherit; font-weight: 800; color: inherit; text-decoration: none; color: var(--on-solid); background: color-mix(in srgb, var(--on-solid) 16%, transparent); border-radius: 99px; padding: 6px 14px; pointer-events: auto; cursor: pointer; }
 /* 4.8.0 : bloc ajouté par une mise à jour en arrière-plan : il apparaît sans rejouer l'arrivée (sinon il clignote) */
@@ -7361,12 +7391,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .itin-sh a.dz-o svg { color: var(--muted); flex: none; }
 .itin-sh .itin-n { display: block; margin-top: 10px; }
 /* 4.9.3 (Yann) : un jour sans dispo se voit sur sa date, hachurée comme la frise */
-.dz-days .dz-off .tz-d { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--terre) 26%, transparent) 0 5px, color-mix(in srgb, var(--terre) 12%, transparent) 5px 10px); }
-.dz-days .dz-off .tz-d small, .dz-days .dz-off .tz-d b { color: var(--terre); }
 /* 4.9.3 : un jour à horaire particulier (« Juste ce jour-là ») : une pastille sur sa date */
-.dz-days .dz-ex .tz-d { position: relative; }
-.dz-days .dz-ex .tz-d::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--terre); box-shadow: 0 0 0 2px var(--card); }
-.dz-days .dz-ex .s { color: var(--terre); font-weight: 600; }
 
 /* 4.10 : sélecteur d'heure par quarts d'heure */
 .tsel { -webkit-appearance: none; appearance: none; font-family: inherit; cursor: pointer; }
