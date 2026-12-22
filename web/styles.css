@@ -6776,7 +6776,7 @@ body:has(.ace) .sb-fade { opacity: 0; } /* 4.206.0 (Yann, 22/12 : « terne et pa
 :root[data-theme="nuit"]:not([data-skin]) { --sb-top: #17181C; } :root[data-skin="indoor"] { --sb-top: #0A1736; } :root[data-skin="nocturne"] { --sb-top: #070A1C; }
 
 /* Rétro : store bordeaux en haut ; la barre d'état est posée sur la bande pleine */
-:root[data-skin="retro"] { --muted: #6E5644; --sb-top: #7B1E2C;
+:root[data-skin="retro"] { --muted: #695140; --sb-top: #7B1E2C;
   background: linear-gradient(180deg, #7B1E2C 0, #7B1E2C calc(var(--sat) + 3px), transparent calc(var(--sat) + 3px)),
     radial-gradient(13px 8px at 13px calc(var(--sat) + 21px), #7B1E2C 98%, transparent) 0 0 / 52px calc(var(--sat) + 30px) repeat-x,
     radial-gradient(13px 8px at 39px calc(var(--sat) + 21px), #E6D2AF 98%, transparent) 0 0 / 52px calc(var(--sat) + 30px) repeat-x,
@@ -10605,8 +10605,8 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .ace-tile.hot:has(.dv-go)::after { display: none; } .ace-tile.hot .dv-go { color: var(--acc-ink); } /* tuile « À découvrir » mise en avant : son › prend la couleur, pas de point en plus */
 
 /* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
-:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 62%, var(--ink)) !important; }
-:root .tz-k .chip.on .tz-n { background: color-mix(in srgb, var(--gazon) 18%, transparent); color: inherit; }
+:root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 40%, var(--ink)) !important; }
+:root .tz-k .chip.on .tz-n { background: transparent; color: inherit; }
 
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */
 .chip:not(.on), .card.qa .chip.ghost, .ce-pill, .crr-chips button:not(.on), .lc-chips button:not(.on), .kp-dz button:not(.on), .kp-opt > span:not(.on), .kp-hr:not(.on) { box-shadow: none !important; }
