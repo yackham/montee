@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.189.3",
+    VERSION: "4.191.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -445,6 +445,7 @@
     check: svg('<path d="M5 12l5 5 9-10"/>', 2.8),
     lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 2),
     cross: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.4),
+    tiles: svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>', 2.2),
     chatPlus: svg('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M12 8.5v7M8.5 12h7"/>', 2.2),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     // 3.57 (Yann) : pictos tennis
@@ -14882,6 +14883,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small ace-is2">Gratuit, et tout reste dans ton téléphone.</span><button class="btn primary" data-a="aceIntro" data-v="go">On fait connaissance</button><button class="linkbtn" data-a="aceIntro">Plus tard</button></div>';
   }
   // ---- La discussion : questions proposées, réponses faites de tes chiffres (pas de texte libre en V1, rien ne sort du téléphone) ----
+  // 4.191.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
+  function pouNom(n) {
+    n = String(n || "").replace(/[\u00a0\s]+/g, " ").trim();
+    var a = /(\d{1,2}(?:\s*[\/-]\s*\d{1,2})?)\s*ans\b/i.exec(n) || /\+\s*(\d{2})\b/.exec(n);
+    if (a) return /^\d+$/.test(a[1]) && +a[1] >= 30 ? "+" + a[1] + " ans" : a[1].replace(/\s/g, "") + " ans";
+    if (/s[eé]niors?\s*(\+|plus)/i.test(n)) return "Seniors+";
+    if (/s[eé]niors?/i.test(n)) return "Seniors";
+    var r = n.replace(/^(championnats?\s+)?(individuels?|indivs?)\b/i, "").replace(/\b20\d\d\b/g, "").replace(/\s-\s*\d{2,3}\s*$/, "").replace(/(\s*-\s*)+/g, " - ").replace(/^[\s-]+|[\s-]+$/g, "");
+    if (!r) return "indivs";
+    if (r === r.toUpperCase()) r = r.charAt(0) + r.slice(1).toLowerCase();
+    return r.length > 24 ? r.slice(0, 23).replace(/\s+\S*$/, "") + "…" : r;
+  }
+  // plusieurs poules en cours : la série départage deux catégories identiques, puis un numéro (deux poules n'ont jamais le même nom)
+  function pouNoms(L) {
+    var N = L.map(function (t) { return pouNom(t.name); }), dup = function (x) { return N.filter(function (y) { return y === x; }).length > 1; };
+    N = N.map(function (x, i) { var m = dup(x) && /\b([234])\s*(?:e|è|ème|eme)?\s*s(?:[ée]rie)?\b/i.exec(L[i].name || ""); return m ? x + " " + m[1] + "e série" : x; });
+    var seen = {}, o = {}; L.forEach(function (t, i) { var k = N[i]; seen[k] = (seen[k] || 0) + 1; o[t.id] = seen[k] > 1 ? k + " (" + seen[k] + ")" : k; }); return o;
+  }
   function coQs(c) {
     // [groupe, id, question, titre de tuile, chiffre clé, icône, picto du billet (po, to, so, li), Montée+ (1), couleur]
     var Q = [], p = c.proj, t0 = E.iso(today()), loss = coLastPlayed("D", 60), win = coLastPlayed("V", 60), cur = c.cur < 0 ? 0 : c.cur;
@@ -14902,11 +14921,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (/^win:/.test(aq)) { var wq = knownMatches(false).filter(function (m) { return m.id === aq.slice(4) && m.result === "V"; })[0]; if (wq) Q.push(["match", aq, "Ma victoire contre " + nameCase(wq.opp || "") + ", ça m'a rapporté quoi ?", "Ta victoire", "contre " + nameCase(wq.opp || ""), "check"]); }
     // 4.0.1 (capture de Yann) : deux poules en cours donnaient deux fois « Je joue qui en premier dans ma poule ? ». Avec plusieurs épreuves du même genre, la question nomme l'épreuve.
     var opT = toursAll().filter(function (t) { return !tourOver(t) && (!t.to || t.to >= t0); }), poLeft = function (t) { return t.fmt === "poule" ? (t.pool || []).filter(function (x) { return !x.res && x.name; }) : []; };
-    var nPo = opT.filter(function (t) { return poLeft(t).length; }).length, nTb = opT.filter(function (t) { return t.fmt !== "poule" && (t.rounds || []).some(function (x) { return !x.res; }); }).length;
+    var poT = opT.filter(function (t) { return poLeft(t).length; }), nPo = poT.length, poN = pouNoms(poT), nTb = opT.filter(function (t) { return t.fmt !== "poule" && (t.rounds || []).some(function (x) { return !x.res; }); }).length;
     opT.forEach(function (t) {
       var left = poLeft(t), tn = (t.name || "").trim();
-      if (t.fmt === "poule" && left.length) Q.push(["now", "poule:" + t.id, nPo > 1 && tn ? "Je joue qui en premier dans ma poule « " + tn + " » ?" : "Je joue qui en premier dans ma poule ?", "Ta poule", (nPo > 1 && tn ? tn + " · " : "") + (function () { var u = left.filter(function (x) { return !x.day; }).length, nx = left.filter(function (x) { return x.day && x.day >= t0; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; })[0];
-        return u ? (u > 1 ? u + " matchs à caler" + (nPo > 1 && tn ? "" : " : lequel d'abord ?") : "Un match à caler") : nx ? "Prochain : " + nameCase(nx.name) + ", " + fdate(nx.day) : plural(left.length, "score") + " à entrer"; })(), "list", "po"]);
+      if (t.fmt === "poule" && left.length) Q.push(["now", "poule:" + t.id, nPo > 1 ? "Je joue qui en premier dans ma poule " + poN[t.id] + " ?" : "Je joue qui en premier dans ma poule ?", nPo > 1 ? "Poule " + poN[t.id] : "Ta poule", (function () { var u = left.filter(function (x) { return !x.day; }).length, nx = left.filter(function (x) { return x.day && x.day >= t0; }).sort(function (a, b) { return a.day < b.day ? -1 : 1; })[0];
+        return u ? (u > 1 ? u + " matchs à caler : lequel d'abord ?" : "Un match à caler") : nx ? "Prochain : " + nameCase(nx.name) + ", " + dayLab(nx.day) : plural(left.length, "score") + " à entrer"; })(), "list", "po"]);
       else if (t.fmt !== "poule" && !(up && up.t === t)) { var r = (t.rounds || []).filter(function (x) { return !x.res; })[0]; if (r) Q.push(["now", "tour:" + t.id, nTb > 1 && tn ? "Mon prochain tour « " + tn + " », il vaut quoi ?" : "Mon prochain tour, il vaut quoi ?", "Ton prochain tour", (r.day ? fdate(r.day) + " · " : "") + (t.name || "Tournoi"), "versus", "to"]); }
     });
     // 4.4 : « Ce qui sort » (gratuit), les mêmes victoires et les mêmes points que « Points à défendre ». « Le bon moment » reste le timing Montée+ de chaque adversaire.
@@ -16281,7 +16300,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<button class="acr" data-a="cxAsk" data-v="' + esc(CX_EX[k]) + '"><span class="acr-l"><b>' + esc(CX_EX[k]) + "</b></span>" + WP_GO + "</button>"; }).join("") + "</div>"; }).join("");
     return { title: "Ton coach, à chaque moment", sub: "Touche un moment : Ace te répond avec tes chiffres et un plan.", body: body };
   };
-  function askBar() { return '<form class="ace-qb" data-form="aceAsk" role="search"><input type="text" name="q" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Demande à Ace…" aria-label="Demande à Ace"><button type="submit" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>'; }
+  function askBar() { return '<form class="ace-qb" data-form="aceAsk" role="search">' + (UI.ace && UI.ace.q ? '<button type="button" class="ace-qg" data-a="aceQ" data-v="" aria-label="Tous les sujets">' + I.tiles + "</button>" : "") + '<input type="text" name="q" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Demande à Ace…" aria-label="Demande à Ace"><button type="submit" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>'; }
   function askGo(t) { t = String(t || "").trim().slice(0, 160); if (t.length < 3) return; UI.aceAsks = UI.aceAsks || {}; var id = Date.now().toString(36); UI.aceAsks[id] = t; aceAsk("ask:" + id); render(); haptic("light"); }
   function coAnswer(c, q) {
     if (/^ask:/.test(q)) return iaAns(c, q); // 4.168.0 : avec l'IA de l'iPhone si elle est là (Montée+), sinon comme avant
@@ -16546,6 +16565,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="ace-cont"><button class="ace-cont-go" data-a="aceBack" aria-label="Continuer la conversation avec Ace"><span class="ace-cont-h">' + coBall("ace:cont", "repos", "xs") + (T.length > 1 ? '<i class="ace-cont-n">' + T.length + "</i>" : "") + '</span><span class="ace-cont-t"><b>Continuer avec Ace</b>' + (lb.length ? "<small>" + esc(lb.join(" · ")) + "</small>" : "") + '</span></button><button class="ace-cont-x" data-a="aceClose" aria-label="Fermer la conversation avec Ace">' + I.cross + "</button></div>";
   }
   function aceWhen(t, prev) { var d = new Date(t), hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); if (prev && hm === aceWhen(prev).slice(-5)) return ""; return (!prev && E.iso(d) === E.iso(today()) ? "Aujourd'hui " : "") + hm; }
+  function aceTile(x, hot) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i' + (x[6] ? ' class="aci-' + x[6] + '"' : "") + (x[8] ? ' style="color:' + x[8] + '"' : "") + ">" + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }
+  // 4.191.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
+  // En gratuit, une fois les analyses offertes prises, seulement les sujets qui donnent une info (rien à débloquer).
+  function aceTilesFor(Q, skip) {
+    var noA = !isSup() && acDeepUsed() >= AC_DEEP_N, by = {}, out = [];
+    Q.forEach(function (x) { if (skip(x) || (x[7] && !isSup()) || (noA && x[0] !== "now" && x[1] !== "next" && x[1] !== "win")) return; var g = x[1] === "next" ? "feed" : x[0]; if (/^(feed|now|match|toi|long)$/.test(g) && (g !== "feed" || x[1] === "next")) (by[g] = by[g] || []).push(x); });
+    [0, 1].forEach(function (seen) { for (var i = 0; i < 12; i++) ["feed", "now", "match", "toi", "long"].forEach(function (g) { var x = (by[g] || []).filter(function (y) { return !!UI.aceVis[y[1]] === !!seen; })[i]; if (x) out.push(x); }); });
+    return { l: out.slice(0, out.length > 3 ? 4 : out.length > 1 ? 2 : 0), free: noA };
+  }
   // L'écran d'Ace : les sujets en tuiles, puis une réponse en gros texte, ses chiffres et les suites (maquette v2 validée)
   function aceHtml() {
     var c = ctx(), Q = coQs(c), q = UI.ace.q || "", name = S.profile.name || "", ask = q ? Q.filter(function (x) { return x[1] === q; })[0] : null;
@@ -16565,7 +16593,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var mo = ""; try { mo = acMonth(c); } catch (e) {} if (mo) s += '<span class="ace-k">Ton mois avec Montée+</span>' + mo;
       [["now", "Maintenant"], ["match", "Tes derniers matchs"], ["long", "Sur la durée"], ["toi", "Toi, en compétiteur"]].forEach(function (gr) {
         var qs = Q.filter(function (x) { return x[0] === gr[0]; }); if (!qs.length) return;
-        s += '<span class="ace-k">' + gr[1] + '</span><div class="ace-grid">' + qs.map(function (x) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i' + (x[6] ? ' class="aci-' + x[6] + '"' : "") + (x[8] ? ' style="color:' + x[8] + '"' : "") + ">" + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }).join("") + "</div>";
+        s += '<span class="ace-k">' + gr[1] + '</span><div class="ace-grid">' + qs.map(function (x) { return aceTile(x, hot); }).join("") + "</div>";
       });
       // 4.50.0 : ton coach, à chaque moment (6 questions, puis la feuille des 18)
       s += '<span class="ace-k">Ton coach, sur le court et dans la tête</span><div class="ace-f">' + cxChips(c).map(function (k) { return '<button data-a="aceAskEx" data-v="' + esc(CX_EX[k]) + '"><i>↳</i>' + esc(CX_EX[k]) + "</button>"; }).join("") +
@@ -16595,18 +16623,16 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         s += "</div>";
       });
       UI.ace.q = q; UI.acCurQ = null; UI.acDeepOn = false;
-      var more = [];
+      var more = [], tl = { l: [] };
       if (an && lastQ && lastQ[1] === q) {
         more = an.f.map(function (f) { return f[1] === "?ask" ? '<button data-a="aceAskEx" data-v="' + esc(f[0]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[3] ? '<button data-a="sheet" data-k="' + esc(f[3][0]) + '" data-v="' + esc(f[3][1] || "") + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[2] ? '<button data-a="coachGo" data-h="' + esc(f[2]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : '<button data-a="aceQ" data-v="' + esc(f[1]) + '"><i>↳</i>' + esc(f[0]) + (f[4] === "plus" && !isSup() ? ' <span class="ch-plus ace-fp">+</span>' : "") + "</button>"; });
         Q = coQs(c);
         var nxO = /^(vs|plan):/.test(q) ? coMatchFind("next") || {} : {}, nxK = /^vs:/.test(q) ? nxO.key : null, nxP = /^plan:/.test(q) ? coMatchFind(q) : null; // 4.25.2 : « je fais quoi ? » sur le match dont on parle déjà ne revient pas en suite
-        Q.filter(function (x) { return x[1] !== q && !(x[1] === "next" && ((nxK && nxK === q.slice(3)) || (nxP && nxO.t === nxP.t && nxO.d === nxP.d))) && an.f.every(function (f) { return f[1] !== x[1]; }); }).sort(function (a, b) { return (UI.aceVis[a[1]] ? 1 : 0) - (UI.aceVis[b[1]] ? 1 : 0) || (a[0] === lastQ[0] ? 0 : 1) - (b[0] === lastQ[0] ? 0 : 1); }).slice(0, Math.max(2, 4 - an.f.length)).forEach(function (x) { more.push('<button data-a="aceQ" data-v="' + esc(x[1]) + '"><i>↳</i>' + esc(x[2]) + "</button>"); });
+        tl = aceTilesFor(Q, function (x) { return x[1] === q || (x[1] === "next" && ((nxK && nxK === q.slice(3)) || (nxP && nxO.t === nxP.t && nxO.d === nxP.d))) || an.f.some(function (f) { return f[1] === x[1]; }); });
         var seenM = {}; more = more.filter(function (h) { var k = h.replace(/<[^>]*>/g, "").replace(/^↳/, "").trim().toLowerCase(); if (seenM[k]) return false; seenM[k] = 1; return true; }); // chaque suggestion une seule fois
       }
       s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
-      // 4.64.0 (Yann : « Autres sujets / Tous les sujets, pas ouf ») : une suggestion de plus, à la fin de la liste, même allure que les autres
-      var allB = '<button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button>';
-      s = s.indexOf('<div class="ace-f">') >= 0 ? s.replace(/(<div class="ace-f">[\s\S]*?)(<\/div>)(?![\s\S]*<div class="ace-f">)/, "$1" + allB + "$2") : s + '<div class="ace-f">' + allB + "</div>";
+      s += '<div class="ace-oth"><span class="ace-k">' + (tl.free && tl.l.length ? "Toujours gratuit" : "Parler d'autre chose") + '</span><button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button></div>' + (tl.l.length ? '<div class="ace-grid">' + tl.l.map(function (x) { return aceTile(x); }).join("") + "</div>" : "");
     }
     return s + askBar() + "</div></div>";
   }

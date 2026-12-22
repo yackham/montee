@@ -8381,7 +8381,10 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
    et les barres se remplissent. Animations décoratives seulement : rien n'est masqué ni intouchable pendant qu'elles tournent. */
 .ace-fresh .wp-fg .wp-g { animation: cxPop .3s var(--ease-out) both; animation-delay: calc(1.3s + var(--i, 0) * 70ms); }
 .ace-fresh .acr-bar i { transform-origin: left center; animation: cxGrow .7s var(--ease-out) both 1.4s; }
-.ace-f .ace-all { background: transparent !important; color: var(--acc-ink) !important; font-weight: 700; padding-left: 8px; padding-right: 8px; }
+/* 4.191.0 (Yann, 22/12) : sous la réponse d'Ace, 4 tuiles de sujets ; dans la barre, le bouton vers la page « Tous les sujets » */
+.ace-oth { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: -6px; } .ace-oth .ace-k { margin: 0; }
+.ace-all { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc-ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.ace-qb .ace-qg { background: var(--card); color: var(--ink); } .ace-qg svg { width: 20px; height: 20px; }
 @keyframes cxPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes cxGrow { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ace-fresh .wp-fg .wp-g, .ace-fresh .acr-bar i { animation: none !important; } }
@@ -9560,7 +9563,7 @@ html:root .rk-tag { overflow: visible; text-overflow: clip; vertical-align: base
 :root[data-skin="retro"] { --act: #7B1E2C; --on-act: #FFFFFF; }
 :root[data-skin="vert"] { --act: #C6E553; --on-act: #151F00; }
 :root[data-skin="crep"] { --act: #FFB45C; --on-act: #2A1400; }
-html:root :is(.btn.primary, .btn.balle, .sup-cta, .md-btn, .ff-jjb, .kw-go, .btn.mx-share, .dx-go:not(.soft):not(.dx-wait):not(.md-stop):not(.md-stop-y):not(.md-ab-y), .qn-next, .sjb-go, .kp-cta, .kp-share, .kp-go, .kd-pick, .tq-rb, .hd-dep-b, .ti-q, .ff-jj, .edm-rb.ok, .sbar .sb-go, .ace-qb button):not([disabled]) {
+html:root :is(.btn.primary, .btn.balle, .sup-cta, .md-btn, .ff-jjb, .kw-go, .btn.mx-share, .dx-go:not(.soft):not(.dx-wait):not(.md-stop):not(.md-stop-y):not(.md-ab-y), .qn-next, .sjb-go, .kp-cta, .kp-share, .kp-go, .kd-pick, .tq-rb, .hd-dep-b, .ti-q, .ff-jj, .edm-rb.ok, .sbar .sb-go, .ace-qb button[type="submit"]):not([disabled]) {
   background: var(--act) !important; color: var(--on-act) !important; }
 html:root .dx-go:not(.soft):not(.dx-wait) { box-shadow: 0 6px 18px color-mix(in srgb, var(--act) 30%, transparent); }
 html:root :is(.btn.primary, .btn.balle) { font-weight: 700; }
