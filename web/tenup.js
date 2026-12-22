@@ -372,6 +372,10 @@
       // A = { c, nom, e: équipe, en: son nom, y: saison en cours, div, job }. Trop long : { job } à renvoyer à l'appel suivant.
       var Bv = location.origin + "/api/back/public/v1/championnats-equipes", tv = Date.now(), J = A.job || { seen: {} };
       var gv = function (u) { return fetch(Bv + u, { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
+      // 4.215.0 : une page qui manque (404) veut dire « pas là ». Une panne (5xx, réseau, session) n'arrête pas la recherche, mais si on ne trouve rien
+      // c'est une erreur, jamais « rien trouvé » (Montée le gardait 30 jours)
+      var skV = function (e) { if (!/^http 40[04]$/.test((e && e.message) || "")) J.ko = 1; return null; };
+      var noV = function () { return J.ko ? err("lecture incomplète") : ok({ none: 1 }); };
       var nv = function (x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b20\d\d\b/g, "").replace(/[^a-z0-9]+/g, ""); };
       var lateV = function () { return Date.now() - tv > 16000; }, STOP = {};
       var seqV = function (L, fn) { return L.reduce(function (ch, x) { return ch.then(function (r) { return r || fn(x); }); }, Promise.resolve(null)); };
@@ -379,7 +383,7 @@
         if (J.id) return Promise.resolve(J.id);
         return gv("/" + A.c + "/equipes/" + A.e).then(function (e) {
           var cc = String((e && e.codeClub) || ""), y = "?millesime=" + (A.y - 1) + "&typeRecherche=", U = cc.length >= 4 ? [y + "R&codeLigue=" + cc.slice(0, 2), y + "D&codeComite=" + cc.slice(0, 4)] : []; U.push(y + "N");
-          return seqV(U, function (u) { return gv(u).then(function (L) { var f = (Array.isArray(L) ? L : []).filter(function (x) { return nv(x.nom) === nv(A.nom) && String(x.id) !== String(A.c); })[0]; return f ? f.id : null; }, function () { return null; }); });
+          return seqV(U, function (u) { return gv(u).then(function (L) { var f = (Array.isArray(L) ? L : []).filter(function (x) { return nv(x.nom) === nv(A.nom) && String(x.id) !== String(A.c); })[0]; return f ? f.id : null; }, skV); });
         });
       };
       var inP = function (d, dd, pp) { // la poule lue contient-elle l'équipe ? (la page d'une poule ne redit pas sa division : dd, pp)
@@ -395,16 +399,16 @@
             if (J["d" + dv.id]) return null; if (lateV()) throw STOP;
             return gv("/" + J.id + "/divisions/" + dv.id).then(function (x) {
               var hit = inP(x, dv.id); if (hit) return hit; var ph = x.phase || {};
-              return seqV((ph.poules || []).filter(function (q) { return !J.seen[q.id]; }), function (q) { if (lateV()) throw STOP; return gv("/" + J.id + "/divisions/" + dv.id + "/phases/" + ph.id + "/poules/" + q.id).then(function (z) { return inP(z, dv.id, ph.id); }, function () { return null; }); })
+              return seqV((ph.poules || []).filter(function (q) { return !J.seen[q.id]; }), function (q) { if (lateV()) throw STOP; return gv("/" + J.id + "/divisions/" + dv.id + "/phases/" + ph.id + "/poules/" + q.id).then(function (z) { return inP(z, dv.id, ph.id); }, skV); })
                 .then(function (r) { if (!r) J["d" + dv.id] = 1; return r; });
-            }, function () { return null; });
+            }, skV);
           });
         });
       };
       return idV().then(function (id) {
-        if (!id) return ok({ none: 1 }); J.id = id;
+        if (!id) return noV(); J.id = id;
         return findV().then(function (F) {
-          if (!F) return ok({ none: 1 }); var out = [];
+          if (!F) return noV(); var out = [];
           return F.L.slice(-5).reduce(function (ch, r) { return ch.then(function () { return gv(F.u + "/rencontres/" + r.id).then(function (x) { if (x && typeof x === "object") { delete x.jugeArbitre; (x.matchs || []).forEach(function (m) { if (m) delete m.arbitre; }); out.push({ id: r.id, d: r.dateReelle || r.dateTheorique || "", a: r.idEquipe1, b: r.idEquipe2, data: x }); } }, function () {}); }); }, Promise.resolve())
             .then(function () { return ok({ t: F.t, y: A.y - 1, R: out }); });
         });

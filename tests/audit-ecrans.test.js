@@ -81,3 +81,9 @@ test("agenda : une indispo de plusieurs jours dit son début, sa fin et sa duré
   assert.ok(/"Pas dispo du "/.test(fn("agRowHtml")) && /nj \+ " jours/.test(fn("agRowHtml")), "la période et sa durée en clair");
   assert.ok(/up: S\.ahead\.rank/.test(fn("evRelItem")) && /dwUp\(/.test(fn("evRowHtml")) && /dwUp\(/.test(fn("evBigHtml")), "l'escalier dans l'agenda et dans Ce qui arrive");
 });
+
+test("en face : une seule lecture pour la page du championnat et la rencontre", () => {
+  assert.ok(/arFace\(/.test(fn("arHtml")) && /arFace\(/.test(fn("eqFaceLine")) && /eqFaceLine\(/.test(view("equipe")));
+  assert.ok(!/ar-hd/.test(fn("arFaceHtml")) && /arAll/.test(fn("arFaceHtml")), "4 joueurs, les autres au toucher");
+  const inf = fn("tmPratHtml"); assert.ok(inf.lastIndexOf("tmRegHtml(c)") > inf.indexOf("Les correspondants de la poule"), "le règlement en dernier");
+});

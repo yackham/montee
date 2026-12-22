@@ -5,6 +5,8 @@ const st=require('./st2.js')('toi'); st.aceSeen=1; st.arrSeen=new Date().toISOSt
  delete st.seenNotes; st.prefs.theme=th;
 // 4.175 : l'onglet Infos pratiques de l'équipe 301 (fiches Ten'Up des équipes, noms et numéros fictifs)
 {const F=(n,i,v)=>({lieu:{nom:'',adr:i+' rue de l\'Exemple',cp:'90000',ville:v,lat:47.6,lng:6.8},cor:n?{n:n,tel:'060000000'+i,mail:'contact'+i+'@exemple.fr'}:null});st.tmInfo={'301':{at:Date.now(),T:{1:F('Luc Moreau',1,'Exempleville'),2:F('Paul Bernard',2,'Vallon'),3:F('Sophie Durand',3,'Les Prés'),4:F('Marc Petit',4,'Bords'),5:F('Claire Martin',5,'Plaine'),6:F(null,6,'Colline')}}};}
+// 4.215 : « En face », les joueurs de la saison passée (adversaire de la rencontre 30102, joueurs fictifs)
+{const N=[['ROBERT Hugo','15/2'],['GARNIER Louis','15/3'],['ROUX Adam','15/4'],['BLANC Jules','30'],['FAURE Tom','30/1'],['COLIN Marc','30/3']].map((x,i)=>({id:'z'+i,n:x[0],r:x[1]}));st.kpPrev={'301~5':{at:Date.now(),y:2026,t:5,R:[[0,1,2,3],[0,1,3,4],[0,2,1,5]].map((q,i)=>({id:'p'+i,d:'2026-01-1'+i,a:5,b:99,L:q.map(k=>({dbl:false,w:1,a:[N[k]],b:[]}))}))}};}
 // 4.90 : Ton groupe relié à Ten'Up (balle = classement officiel, fiche « son classement »)
 st.grps=[{id:'g1',t:'Ton groupe',m:[{n:'Thomas Martin',id:'101',h:{id:'101',prenom:'Thomas',nom:'MARTIN',club:'TC Exemple',age:34,sexe:'H',rank:'15/2'},ra:'2026-11-20'},{n:'Hugo Leroy',id:'102',h:{id:'102',prenom:'Hugo',nom:'LEROY',club:'TC Exemple',age:22,sexe:'H',rank:'15/2'},ra:'2026-10-20'},{n:'Léa'},{n:'Sarah',lv:'30/1'}],last:[]}];
 st.lm=st.lm||{}; st.lm.P=Object.assign({},st.lm.P,{'101':{at:Date.now(),h:{'2026-12-01':['2026-12-02','15/2']}},'102':{at:Date.now(),h:{'2026-11-03':['2026-11-04','15/2'],'2026-12-01':['2026-12-02','15/1']}}});
