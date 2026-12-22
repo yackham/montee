@@ -4616,7 +4616,7 @@ button.go-pill { border: 0; cursor: pointer; } a.go-pill, a.go-pill:visited { te
 :root:not([data-theme="nuit"]) .off-card.hx.v .hx-badge { color: var(--acc-ink); }
 :root:not([data-theme]) .off-card.hx.v .hx-badge { color: #56660A; } /* Lin : jaune foncé un cran de plus sur la pastille beige */
 /* C4 : Rétro, bordeaux sur vert sapin → moutarde */
-:root[data-skin="retro"] .bl2 svg text[style*="--hl"] { fill: #E2B13C !important; } /* étiquette de fin de courbe du bilan */
+:root[data-skin="retro"] .bl2 { --bl-n: #E2B13C; } /* étiquette de fin de courbe du bilan */
 
 
 
@@ -8084,7 +8084,7 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .ag-add .t { color: var(--acc-ink); }
 .dz-o.ag-al { align-items: flex-start; background: color-mix(in srgb, var(--terre) 12%, transparent); border-radius: 16px; padding: 12px 14px; margin: 4px 0; }
 .dz-o.ag-al + .dz-o { border-top: 0; }
-.ag-al .ag-ic { margin-top: 2px; } .ag-al .t { font-size: 15px; } .ag-al .s { color: var(--ink); opacity: .8; }
+.ag-al .ag-ic { margin-top: 2px; } .ag-al .t { font-size: 15px; } .ag-enc .dz-o.ag-al .s, .dz-o.ag-al .s { color: color-mix(in srgb, var(--ink) 86%, transparent); }
 .ag-go { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; font-weight: 800; font-size: 14px; color: color-mix(in srgb, var(--terre) 75%, var(--ink)); }
 .ag-go svg { width: 15px; height: 15px; }
 .ag-f { display: flex; flex-direction: column; gap: 24px; }
@@ -9122,7 +9122,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .ff-prog .btn.soft svg { width: 16px; height: 16px; }
 /* 4.106.0 (Yann, 5/12, maquette E) : Agenda en deux onglets, calendrier du téléphone en bas des dates */
 .ag-seg { margin: 0 0 14px; }
-.ag-seg .ag-sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--terre); color: #fff; font-size: 11.5px; font-weight: 800; vertical-align: 1px; }
+.ag-seg .ag-sn { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; font-size: 11.5px; font-weight: 800; vertical-align: 1px; }
+.seg.ag-seg button .ag-sn { background: var(--solid); color: var(--on-solid); } /* 4.216 : lisible dans les 12 thèmes, onglet choisi compris */
 .ag-cal { margin: 0 0 4px; padding-top: 4px; padding-bottom: 4px; }
 .ag-hb { margin: 0 0 12px; display: block; }
 .ag-hbh { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
