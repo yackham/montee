@@ -4364,7 +4364,7 @@
     return bvCard("Ta saison par équipes", eqAllRow(X.R, one ? "Depuis septembre" : X.CH.length + " championnats depuis septembre", 'data-a="sheet" data-k="eqs" data-v="all"') +
       X.CH.map(function (g) {
         return bvRow({ cls: "eqs-r", lab: eqSub(g.c), big: bvBig(esc(champShort(g.c))), href: "#/equipe/" + g.c.id,
-          vis: '<span class="eqs-v"><span>' + eqRkTx(g.c) + '</span><span class="bvl-dots">' + g.all.map(function (r) { var z = tmDone(r) ? eqRes(g.c, r) : ""; return '<i class="' + (z === "V" ? "g" : z === "D" ? "r" : "") + '"></i>'; }).join("") + "</span></span>" });
+          vis: '<span class="eqs-v"><span>' + eqRkTx(g.c) + '</span><span class="bvl-dots">' + g.all.map(function (r) { var z = tmDone(r) ? eqRes(g.c, r) : ""; return '<i class="' + (z === "V" ? "g" : z === "D" ? "r" : z ? "eqs-n" : "") + '"></i>'; }).join("") + "</span></span>" });
       }).join("") + agEqLine());
   }
   // Le détail : la saison entière (tes matchs, simples et doubles, ta part des points), ; un championnat ouvre sa page (Yann, 22/12)
@@ -4896,10 +4896,13 @@
   function eqRes(c, r) { var me = c.me.mine, a = r.a === me ? r.s1 : r.s2, b = r.a === me ? r.s2 : r.s1; return r.f ? (r.f === me ? "D" : "V") : a > b ? "V" : a < b ? "D" : "N"; }
   // Les petits visuels de la fiche d'équipe : points de la poule, calendrier, éventail des classements, dispos des 3 prochaines rencontres
   function eqBars(T2, me, w, h) { var n = T2.length || 1, st = w / n, bw = Math.min(12, st * .62), mx = Math.max.apply(null, T2.map(function (t) { return t.pts || 0; }).concat([1])); return '<svg class="bvl-g" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' + T2.map(function (t, i) { var y = Math.max(3, (t.pts || 0) / mx * h); return '<rect x="' + (st * (i + 1) - bw).toFixed(1) + '" y="' + (h - y).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + y.toFixed(1) + '" rx="' + Math.min(3.5, bw / 3).toFixed(1) + '" fill="' + (t.id === me ? BV_OK : BV_MUT) + '"/>'; }).join("") + "</svg>"; }
+  // Championnat terminé : le joueur qui a le plus gagné (simples et doubles des feuilles de match)
+  function eqBest(P) { var b = P.map(function (p) { var L = ((p.R || {}).rs || []).concat((p.R || {}).rsd || []); return { p: p, n: L.length, v: L.filter(function (x) { return x === "v"; }).length }; }).filter(function (x) { return x.v; }).sort(function (a, b) { return b.v - a.v || a.n - b.n; }); return b.length ? "Meilleur bilan : " + esc(kpNmS(b[0].p)) + ", " + b[0].v + "/" + b[0].n : ""; }
+  var BV_NUL = "color-mix(in srgb, var(--ink) 50%, var(--card))"; // un nul : gris soutenu avec un tiret, à ne pas confondre avec une rencontre à venir (gris pâle, vide)
   function eqCal(c, L) {
     var i0 = L.findIndex(function (r) { return !tmDone(r); }), k = Math.max(0, Math.min(L.length - 5, (i0 < 0 ? L.length : i0) - 2)), Q = L.slice(k, k + 5), x0 = 112 - Q.length * 23 + 6;
     return '<svg class="bvl-g" width="112" height="46" viewBox="0 0 112 46">' + Q.map(function (r, i) { var x = x0 + i * 23, z = tmDone(r) ? eqRes(c, r) : "", ic = z === "V" ? "M4.5 12l3 3 5-6" : z === "D" ? "M5 8.5l7 7M12 8.5l-7 7" : z ? "M4.5 12h8" : "";
-      return '<g transform="translate(' + x + ' 4)"><rect width="17" height="24" rx="6" fill="' + (z === "V" ? BV_OK : z === "D" ? BV_KO : BV_MUT) + '"/>' + (ic ? '<path d="' + ic + '" stroke="var(--card)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : "") + '<text x="8.5" y="40" text-anchor="middle" font-size="11">' + E.parseDate(String(r.d).slice(0, 10)).getDate() + "</text></g>"; }).join("") + "</svg>";
+      return '<g transform="translate(' + x + ' 4)"><rect width="17" height="24" rx="6" fill="' + (z === "V" ? BV_OK : z === "D" ? BV_KO : z ? BV_NUL : BV_MUT) + '"/>' + (ic ? '<path d="' + ic + '" stroke="var(--card)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : "") + '<text x="8.5" y="40" text-anchor="middle" font-size="11">' + E.parseDate(String(r.d).slice(0, 10)).getDate() + "</text></g>"; }).join("") + "</svg>";
   }
   function eqEff(n, rk) { var k = Math.min(6, n), st = 96 / (k - 1); return '<svg class="bvl-g" width="112" height="40" viewBox="0 0 112 40"><path d="M8 13H104" stroke="' + BV_MUT + '" stroke-width="5" stroke-linecap="round"/>' + Array.from({ length: k }, function (_, i) { return '<circle cx="' + (8 + i * st).toFixed(1) + '" cy="13" r="6.5" fill="' + BV_OK + '"/>'; }).join("") + (rk.length > 1 ? '<text x="1" y="38" font-size="11">' + esc(rk[0]) + '</text><text x="111" y="38" text-anchor="end" font-size="11">' + esc(rk[rk.length - 1]) + "</text>" : "") + "</svg>"; }
   function eqDis(c, U, P) {
@@ -4986,9 +4989,10 @@
       G.push({ id: "im", title: "Ton impact", chip: "Ton impact", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + teamImpactHtml(c) + "</div>" }); }
     s += sec(fin ? "Le bilan" : "La poule", rows);
     // L'équipe, quand tu la gères : l'effectif et les dispos
-    if (kpMng(c) && !(fin && !P.length)) { // terminé sans effectif choisi : rien à choisir
+    if (fin && !P.length) setTimeout(function () { try { kpLoad([[c, [me]]]); } catch (e) {} }, 0); // terminé : rien à choisir, l'effectif vient des feuilles de match, lues ici
+    if (kpMng(c) && !(fin && !P.length)) {
       var rk = P.map(function (p) { return kpRk(p); }).filter(Boolean), U = c.cloture ? [] : up, a0 = U[0] ? kpAv(c, U[0].id) : {}, q0 = P.filter(function (p) { return a0[p.id] == null; }).length, ask = U.slice(1).filter(function (r) { var a = kpAv(c, r.id); return !P.some(function (p) { return a[p.id] != null; }); }).length;
-      rows = ROW("ef", { lab: "Effectif", big: P.length ? bvNum(P.length, P.length > 1 ? "joueurs" : "joueur") : bvBig("À choisir"), sub: rk.length > 1 && rk[0] !== rk[rk.length - 1] ? "De " + esc(rk[0]) + " à " + esc(rk[rk.length - 1]) : rk.length ? "Tous " + esc(rk[0]) : P.length ? "" : "Ajoute les joueurs qui jouent ce championnat", vis: P.length > 1 ? eqEff(P.length, rk) : "" });
+      rows = ROW("ef", { lab: "Effectif", big: P.length ? bvNum(P.length, P.length > 1 ? "joueurs" : "joueur") : bvBig("À choisir"), sub: fin && eqBest(P) ? eqBest(P) : rk.length > 1 && rk[0] !== rk[rk.length - 1] ? "De " + esc(rk[0]) + " à " + esc(rk[rk.length - 1]) : rk.length ? "Tous " + esc(rk[0]) : P.length ? "" : "Ajoute les joueurs qui jouent ce championnat", vis: P.length > 1 ? eqEff(P.length, rk) : "" });
       G.push({ id: "ef", title: "L'effectif", chip: "Effectif", sub: esc(tmTitle(c)), raw: '<div class="eqd">' + kpEffHtml(c) + "</div>" });
       if (P.length && U.length) {
         rows += ROW("di", { lab: "Dispos", big: bvBig(!q0 ? "Tout le monde a répondu" : q0 === P.length ? "À demander" : q0 > 1 ? q0 + " réponses manquent" : "1 réponse manque"), sub: "Pour le " + eqDay(U[0].d) + (ask ? " · " + (ask > 1 ? ask + " autres rencontres" : "1 autre rencontre") + " à demander" : ""), vis: eqDis(c, U.slice(0, 3), P) });
@@ -5692,8 +5696,8 @@
     }).join("");
     return '<div class="card kp-eff"><span class="eyebrow">' + (P.length ? plural(P.length, "joueur") + " <small>dans ce championnat · " + plural(R.nR, "rencontre") + "</small>" : "Aucun joueur pour l'instant") + "</span>" +
       (rows ? '<div class="kp-hd" aria-hidden="true"><span class="kp-cl s"><i></i>Simple</span><span class="kp-cl d"><i></i>Double</span><span class="pa-ch">›</span></div>' + rows : '<p class="kp-note">Les joueurs apparaissent ici dès la 1re feuille de match, ou choisis-les toi-même.</p>') +
-      '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
-      '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button></div>' +
+      (c.cloture ? "" : '<button class="kp-more" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '"><span>Ajouter un joueur du club</span><span aria-hidden="true">›</span></button>' +
+      '<button class="kp-more" data-a="sheet" data-k="kpInv" data-v="' + esc(c.id) + '"><span>Inviter l\'équipe sur Montée</span><span aria-hidden="true">›</span></button>') + "</div>" +
       (rows ? '<p class="kp-note kp-pn">' : '<p class="kp-note kp-pn" hidden>') + 'Carré : un simple, rond : un double, dans ce championnat. Vert : gagné, orangé : perdu.' + (anyMv ? " Flèche : son classement à la sortie du " + JOURS[rel.getDay()] + " " + dN(rel) + " " + MOIS[rel.getMonth()] + " (simulation Ten'Up)." : "") + (anyB ? "<br>Brûlé (d'après la feuille de match Ten'Up) : il a déjà assez joué dans cette équipe ou une plus forte du club pour ne plus pouvoir jouer dans une équipe de numéro plus grand. Le nombre de rencontres dépend du règlement du championnat." : "") + "</p>";
   }
 

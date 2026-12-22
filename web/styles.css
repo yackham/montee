@@ -7580,7 +7580,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-cl.s { min-width: 58px; } .kp-cl.d { min-width: 40px; }
 .kp-cl i { flex: none; width: 11px; height: 11px; display: block; background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .kp-cl.s i { border-radius: 3px; } .kp-cl.d i { border-radius: 50%; }
-.kp-cl i.v { background: var(--gazon); } .kp-cl i.d { background: color-mix(in srgb, var(--terre) 55%, transparent); }
+.kp-cl i.v { background: var(--gazon); } .kp-cl i.d { background: var(--terre); }
 .kp-cl .z { color: var(--muted); font-size: 13px; }
 .kp-hd { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 6px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .kp-hd .kp-cl { gap: 5px; white-space: nowrap; overflow: visible; } .kp-hd .kp-cl.s { width: 58px; } .kp-hd .kp-cl.d { width: 40px; } .kp-hd .kp-cl i { width: 9px; height: 9px; background: var(--muted); }
@@ -10549,7 +10549,8 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .eqs-v b { font-size: 16px; font-weight: 800; color: var(--ink); }
 .eqs-v .bvl-dots { gap: 4px; flex-wrap: wrap; } .eqs-v .bvl-dots i { width: 11px; height: 11px; border-radius: 3.5px; }
 .eqs-l > :first-child { border-top: 0; padding-top: 0; }
-.eqd .eqd-me .kp-cl { min-width: 0; } .eqd .eqd-me .kp-cl i.d { background: var(--terre); }
+.eqd .eqd-me .kp-cl { min-width: 0; }
+.bvl-dots .eqs-n { background: color-mix(in srgb, var(--ink) 50%, var(--card)); }
 .eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
