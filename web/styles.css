@@ -6706,6 +6706,7 @@ span.wk-r > svg { display: none; }
 .vx-g span i + i { width: 55%; }
 .vx-g em { width: 38px; height: 22px; border-radius: 8px; background: var(--chip); }
 .card.vx-start, .card.vx-sync, .card.cv-empty.id-dock, .card.emp-c.id-dock { margin-top: 40px; }
+.card.emp-c.id-dock { padding-top: 40px; } /* 4.212 : le titre passait sous la bulle d'Ace */
 .vx-sl .id-slots { margin-left: 0; color: var(--muted); }
 
 /* 4.2.6 (Yann, 24/11) : thèmes refaits et retouchés, validés sur la page récap. Contrastes mesurés ≥ 4,5. */
@@ -7196,6 +7197,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .tz-sub { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
 /* 4.6.0 : tes indispos d'un tournoi, dans Montée */
 .dz-lim { margin: -4px 0 4px; font-weight: 600; color: var(--gazon); }
+.dz-lim.tz-mute { color: var(--muted); }
 .dz-add { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--gazon); padding: 12px 0 4px; text-align: left; border-top: 1px solid var(--line); width: 100%; }
 .dz-days .row.dz-d { width: 100%; text-align: left; }
 .dz-days .dz-off .t { color: var(--terre); font-weight: 700; }
