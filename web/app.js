@@ -14617,7 +14617,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var ILL_CUP = svg('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4.5c0 3 1.500 4.500 3.700 4.700M16 5h3.500c0 3-1.500 4.500-3.700 4.700M12 13v4M8.500 20h7"/>', 2), ILL_FLAG = svg('<path d="M6 21V4M6 5h11l-2.500 3.500L17 12H6"/>', 2);
   // Le petit escalier : ta marche et celle que tu vises, la balle là où tu es (en haut quand c'est gagné, ou quand il s'agit de rester)
   function dwRoute(a, b, up, stay) {
-    var g = "color-mix(in srgb,var(--ink) 16%,transparent)", top = up || stay, t = function (x, y, v, f) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + f + '">' + esc(v) + "</text>"; };
+    var g = "color-mix(in srgb,var(--ink) 16%,transparent)", top = up || stay, t = function (x, y, v, f) { return '<text class="rte-tx" x="' + x + '" y="' + y + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + f + '">' + esc(v) + "</text>"; };
     return dwSvg(128, 92, '<rect x="2" y="66" width="38" height="24" rx="7" fill="' + g + '"/><rect x="44" y="48" width="38" height="42" rx="7" fill="' + g + '"/><rect x="86" y="' + (top ? 34 : 24) + '" width="40" height="' + (top ? 56 : 66) + '" rx="7" fill="var(--gazon)"/>' + t(63, 74, a, "var(--ink)") + t(106, top ? 60 : 50, b, "var(--card)") +
       dwBall(top ? 106 : 63, top ? 20 : 34, 12) + (stay ? "" : '<path d="' + (up ? "M66 40q6-20 22-22" : "M76 20q8-14 22-7") + '" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>'));
   }

@@ -3036,11 +3036,11 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 .screen h1.tq-t { overflow-wrap: anywhere; }
 /* 3.44.2 : poule, matchs à jouer à plat */
 /* 4.217.0 (Yann, 22/12) : un match de poule à jouer = la ligne de l'Agenda (date dans une case, joueur, balle), puis deux liens discrets */
-/* L'en-tête des zones : sur fond sombre un ton plus clair ; sur fond clair (Yann, 22/12 : « en clair ça rend pas bien ») la crème ou l'herbe du thème, un ton entre la carte et la page, et des dessins colorés */
+/* L'en-tête des zones : sur fond sombre un ton plus clair ; sur fond clair (Yann, 22/12, version A) pas de bande, un titre plus gros et un trait, des boutons et des dessins à la couleur du thème */
 .pl-m { --z-bg: color-mix(in srgb, var(--ink) 5%, transparent); --dw-g: color-mix(in srgb, var(--ink) 13%, transparent); --dw-h: color-mix(in srgb, var(--ink) 26%, transparent); --dw-t: var(--dw-h); --dw-c: var(--card); }
-:root:not([data-theme="nuit"]) .pl-m { --z-bg: #FCF4E6; --dw-g: #F1E0C4; --dw-h: #CDAD7E; --dw-t: #D2794F; }
-:root[data-theme="gazon"] .pl-m { --z-bg: #F3F9ED; --dw-g: #DAE9CC; --dw-h: #A3C18F; --dw-t: #5E9A55; }
-:root[data-skin="retro"] .pl-m { --z-bg: #F7EAD0; --dw-g: #ECD8AF; --dw-h: #C6A56C; --dw-t: #A24A50; }
+:root:not([data-theme="nuit"]) .pl-m { --z-bg: transparent; --z-b: #F5EEE2; --dw-g: #F1E0C4; --dw-h: #CDAD7E; --dw-t: #D2794F; }
+:root[data-theme="gazon"] .pl-m { --z-b: #EEF4E7; --dw-g: #DAE9CC; --dw-h: #A3C18F; --dw-t: #5E9A55; }
+:root[data-skin="retro"] .pl-m { --z-b: #F1E5CC; --dw-g: #ECD8AF; --dw-h: #C6A56C; --dw-t: #A24A50; }
 .plz { display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) 8px; padding: 14px var(--s4); border-radius: var(--radius) var(--radius) 0 0; background: var(--z-bg); border-bottom: 1px solid var(--line); } .plz small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); } .plz .grow { flex: 1; min-width: 0; } .plz .dw-il { flex: none; }
 .plr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0; }
 .plr + .plr { border-top: 1px solid var(--line); }
@@ -3052,6 +3052,9 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 .plr-a svg { width: 15px; height: 15px; flex: none; }
 .plr .plr-a .on { color: var(--acc-ink); background: color-mix(in srgb, var(--gazon) 18%, transparent); }
 :root:not([data-theme="nuit"]) .plr .plr-a .on, :root[data-skin] .plr .plr-a .on { background: color-mix(in srgb, var(--acc-ink) 15%, transparent); }
+:root:not([data-theme="nuit"]) .plr .plr-a button:not(.on) { background: var(--z-b); }
+:root:not([data-theme="nuit"]) .plz { padding-bottom: 16px; margin-bottom: 6px; }
+:root:not([data-theme="nuit"]) .plz .eyebrow { font-size: 18px; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: var(--ink); }
 .plr .plr-a .plr-w { flex: 0 0 46px; } .plr-w svg { width: 18px; height: 18px; }
 @media (max-width: 350px) { .plr .plr-a button { gap: 5px; font-size: 13px; } .plr-a:has(.plr-w) > :not(.plr-w) svg { display: none; } }
 .pl-ub { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 0; }
