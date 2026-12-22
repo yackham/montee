@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.213.0",
+    VERSION: "4.215.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5136,13 +5136,13 @@
   }
   // L'effectif d'une équipe tiré de ses feuilles : simples, doubles (avec qui), résultats en simple, classement du jour de sa dernière feuille
   // 4.187.0 (Davy, 20/12 : « En face » vide à la 1re journée) : leurs joueurs de la saison d'avant, lus une fois sur les feuilles publiques de
-  // l'édition précédente. S.kpPrev[championnat~équipe] = { at, y, R: [{ id, d, a, b, L }], t } ou { at, none: 1 }, relu au bout de 30 jours si rien.
+  // l'édition précédente. S.kpPrev[championnat~équipe] = { at, y, R: [{ id, d, a, b, L }], t } ou { at, none: 1 }, relu au bout de 3 jours si rien (4.215.0 : 30 avant, une panne de Ten'Up y restait).
   function kpPrevK(c, tid) { return String(c.cid || c.id).split("~")[0] + "~" + tid; }
   function kpPrevOf(c, tid) { var x = (S.kpPrev || {})[kpPrevK(c, tid)]; return x && x.R && x.R.length ? x : null; }
   function kpPrevRost(c, tid) { var x = kpPrevOf(c, tid); return x ? kpRost(c, x.t, x.R) : null; }
   function kpPrevLoad(c, o, job, n) {
     var k = kpPrevK(c, o.id), x = (S.kpPrev || {})[k], B = UI.kpPrevBusy || (UI.kpPrevBusy = {}), y = kpSea(c), T0 = UI.kpPrevTry || (UI.kpPrevTry = {});
-    if (!n && (B[k] || T0[k] || (x && (!x.none || Date.now() - x.at < 30 * 864e5)))) return;
+    if (!n && (B[k] || T0[k] || (x && (!x.none || Date.now() - x.at < 3 * 864e5)))) return;
     if (!NATIVE || !S.tenup || !S.tenup.linked || offline() || !o.t.nom || !y) return;
     B[k] = 1; T0[k] = 1; var rt = route(), fin = function () { delete B[k]; if (route() === rt) render(); };
     tenupQuery("eqAvant", { c: String(c.cid || c.id).split("~")[0], nom: c.nom, e: o.id, en: o.t.nom, y: y, div: c.div || "", job: job || null }).then(function (r) {
