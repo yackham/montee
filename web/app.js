@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.203.0",
+    VERSION: "4.204.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5607,6 +5607,7 @@
     var c = tmFind(id); if (!c || !c.me) return null;
     var P = kpPl(c), U = kpUp(c), f = kpFmt(c);
     if (!U.length) return { title: "Les dispos", body: '<p class="kp-note">Plus de rencontre à venir dans ce championnat.</p>' };
+    if (!P.length) return { title: "Les dispos", sub: [plural(U.length, "rencontre"), kpFmtLab(f)].filter(Boolean).join(" · "), body: '<p class="kp-note">Choisis d\'abord les joueurs de ton équipe : tu coches ensuite qui est dispo, rencontre par rencontre.</p><button class="kp-cta" data-a="sheet" data-k="kpWho" data-v="' + esc(c.id) + '">Choisir les joueurs</button>' };
     var cell = function (r, p) { var v = kpAv(c, r.id)[p.id], k = v === 1 ? "y" : v === 0 ? "n" : ""; return '<button class="kp-c" data-a="kpAv" data-v="' + esc(c.id + "|" + r.id + "|" + p.id) + '" aria-label="' + esc(kpNmS(p) + ", " + kpDay(r.d) + " : " + (v === 1 ? "dispo" : v === 0 ? "pas dispo" : "sans réponse")) + '"><i class="' + k + '">' + (v === 1 ? "✓" : v === 0 ? "✕" : "?") + "</i></button>"; };
     var tot = U.map(function (r) { var a = kpAv(c, r.id); return P.filter(function (p) { return a[p.id] === 1; }).length; });
     // 4.183.3 (Yann, 19/12 : « ça prend pas le classement de janvier ») : la flèche de l'effectif aussi ici, quand la sortie tombe avant une des rencontres
@@ -5747,7 +5748,7 @@
     if (rest) { var lo = kpOpp(c, rest.r), lj = kpJ(c, rest.r); ace.push((kpMe(rest.p) ? "Je te garde" : "Je garde " + esc(kpNm(rest.p))) + " pour " + (lj ? "la J" + lj : "le " + kpDay(rest.r.d)) + (lo.home ? " contre " : " chez ") + esc(lo.nm) + " (" + tmOrd(lo.t.cl) + ") : c'est là que la poule se joue."); }
     var alt = slots.filter(function (s) { return s.alt; })[0], nn = slots.filter(function (s) { return s.none; }).length, wt = slots.filter(function (s) { return s.wait; });
     if (alt) ace.push("Il manque une réponse pour le " + tmOrd(slots.indexOf(alt) + 1) + " simple : " + esc(kpNm(alt.alt[0])) + " ou " + esc(kpNm(alt.alt[1])) + ".");
-    else if (wt.length) ace.push("J'attends la réponse de " + wt.map(function (s) { return esc(kpNm(s.p)); }).join(" et ") + ".");
+    else if (wt.length) ace.push("J'attends la réponse de " + wt.map(function (s) { return esc(kpNm(s.p)); }).join(", ").replace(/, ([^,]*)$/, " et $1") + ".");
     if (nn) ace.push("Il manque " + plural(nn, "joueur") + " : personne d'autre n'a dit oui.");
     // 4.88.4 : un joueur qui a dit non, mis quand même dans la compo (simple ou double) : on le dit, avant la convocation
     var noD = []; sel.concat.apply(sel, D).forEach(function (p) { if (p && av[p.id] === 0 && noD.indexOf(p) < 0) noD.push(p); });
@@ -5811,7 +5812,7 @@
       P.map(function (p) { return '<div class="kp-r"><span class="grow"><b>' + esc(kpNmS(p)) + "</b><small>" + mvs(p) + '</small></span><span class="kp-dz" role="group" aria-label="' + esc(kpNmS(p)) + '">' + chip(p, "1", "Dispo") + chip(p, "q", "?") + chip(p, "0", "Non") + "</span></div>"; }).join("") +
       '<div class="kp-acts">' + (Qn.length ? '<button class="btn soft kp-cpy" data-a="kpRelance" data-v="' + esc(cid) + '">Relancer ' + esc(Qn.length > 3 ? Qn.slice(0, 2).map(kpPre).join(", ") + " et " + (Qn.length - 2) + " autres" : Qn.map(kpPre).join(", ").replace(/, ([^,]*)$/, " et $1")) + "</button>" : "") +
       '<button class="' + (X.no.length && !kpMiss(X) ? "btn soft kp-cpy" : "kp-cta") + '"' + (kpMiss(X) ? " disabled" : "") + ' data-a="sheet" data-k="kpConv" data-v="' + esc(cid) + '">' + (X.no.length && !kpMiss(X) ? "Convoquer quand même" : "Convoquer sur WhatsApp") + "</button></div>" +
-      (kpMiss(X) ? '<p class="kp-note"><b class="kp-ko">' + kpMissTx(X) + ".</b> La convocation s'ouvre dès que la compo est complète.</p>" : "") +
+      (kpMiss(X) ? '<p class="kp-note"><b class="kp-ko">' + kpMissTx(X) + ".</b> La convocation s'ouvre dès que " + (kpAllAsk(X) ? "tu coches leur réponse" : "la compo est complète") + ".</p>" : "") +
       '<p class="kp-note">Ace propose, tu décides : touche un joueur pour le changer. « Convoquer » prépare le message pour le groupe.</p>';
     return { title: "Rencontre du " + kpDay(r.d), sub: [j ? "Journée " + j : "", (o.home ? "contre " : "chez ") + o.nm, o.home ? "à domicile" : "à l'extérieur", X.f.ns ? plural(X.f.ns, "simple") + (X.f.nd ? ", " + plural(X.f.nd, "double") : "") : ""].filter(Boolean).join(" · "), body: body };
   }
@@ -5821,7 +5822,10 @@
   function kpWe(d) { var x = E.parseDate(String(d).slice(0, 10)), w = x.getDay(); if (w !== 0 && w !== 6) return String(d).slice(0, 10); if (w === 0) x.setDate(x.getDate() - 1); return E.iso(x); }
   // Combien de joueurs manquent pour les simples du format (un joueur proposé qui n'a pas répondu ne compte pas encore)
   function kpMiss(X) { var n = (X.f && X.f.ns) || 0; return n ? Math.max(0, n - X.slots.filter(function (z) { return z.p && !z.wait; }).length) : 0; }
-  function kpMissTx(X) { return "Il manque " + plural(kpMiss(X), "joueur") + " pour " + plural(X.f.ns, "simple"); }
+  // Ceux qu'Ace propose et qui n'ont pas répondu : ils ne « manquent » pas, on attend leur réponse
+  function kpWaitN(X) { return X.slots.filter(function (z) { return z.p && z.wait; }).length; }
+  function kpAllAsk(X) { var m = kpMiss(X); return m > 0 && kpWaitN(X) >= m; }
+  function kpMissTx(X) { var w = kpWaitN(X); if (kpAllAsk(X)) return plural(w, "joueur n'a", "joueurs n'ont") + " pas encore répondu"; return "Il manque " + plural(kpMiss(X), "joueur") + " pour " + plural(X.f.ns, "simple"); }
   function kpAvP(a) { return '<span class="kp-avp ' + (a === 1 ? "y" : a === 0 ? "n" : "q") + '">' + (a === 1 ? "Dispo" : a === 0 ? "Pas dispo" : "Pas répondu") + "</span>"; }
   function kpRules(c, r, X) {
     var out = [], f = X.f, need = f.ns || 0, sel = X.slots.filter(function (z) { return z.p && !z.wait; }).map(function (z) { return z.p; });
@@ -5829,7 +5833,7 @@
     if (!need) return out;
     out.push({ st: "ok", t: "Simples" + (X.D.length > 1 ? " et doubles" : "") + " dans l'ordre du classement", s: "au classement du jour de la rencontre · art. 107-2" });
     var miss = kpMiss(X);
-    out.push(miss > 0 ? { st: "ko", t: kpMissTx(X), s: "une équipe incomplète à l'heure perd la rencontre · art. 108", ace: "il manque " + plural(miss, "joueur") }
+    out.push(miss > 0 ? { st: "ko", t: kpMissTx(X), s: "une équipe incomplète à l'heure perd la rencontre · art. 108", ace: kpAllAsk(X) ? "j'attends encore " + plural(kpWaitN(X), "réponse") : "il manque " + plural(miss, "joueur") }
       : { st: "ok", t: "Équipe complète : " + plural(need, "joueur") + " pour " + plural(need, "simple"), s: "une équipe incomplète à l'heure perd la rencontre · art. 108" });
     // art. 107-1 : un joueur ne joue pas dans 2 équipes du club le même week-end, dans le même championnat (équipes que tu suis, ou « Le club »)
     var we = kpWe(r.d), seen = {}, clash = [];
@@ -6054,7 +6058,7 @@
   function kpGoHtml(c, r, X, v, ok) {
     var ms = kpMiss(X), nm = X.no.map(kpNmS).join(", ").replace(/, ([^,]*)$/, " et $1"), sm = function (h) { return '<span class="ar-sm">' + h + "</span>"; };
     var cv = function (cl, lb, off) { return '<button class="btn ' + cl + ' ar-btn"' + (off ? " disabled" : "") + ' data-a="sheet" data-k="kpConv" data-v="' + v + '">' + lb + "</button>"; };
-    if (ms > 0) return sm('<b class="kp-ko">' + kpMissTx(X) + "</b> : touche « Modifier » pour compléter la compo.") + cv("primary", "Envoyer la convocation", true);
+    if (ms > 0) return sm('<b class="kp-ko">' + kpMissTx(X) + "</b> : " + (kpAllAsk(X) ? "touche « Modifier » pour cocher les réponses." : "touche « Modifier » pour compléter la compo.")) + cv("primary", "Envoyer la convocation", true);
     if (X.no.length) return sm('<b class="kp-ko">' + esc(nm) + (X.no.length > 1 ? " ont" : " a") + " dit non.</b> " + (X.swap ? esc(kpNmS(X.swap.i)) + " est dispo pour " + (X.no.length > 1 ? "remplacer " + esc(kpNmS(X.swap.o)) : "le remplacer") + "." : "Personne d'autre n'a dit oui pour l'instant.")) +
       '<button class="btn primary ar-btn" ' + (X.swap ? 'data-a="kpSwap" data-v="' + v + "|" + esc(X.swap.o.id + "|" + X.swap.i.id) + '"' : 'data-a="sheet" data-k="kpCompo" data-v="' + v + '"') + ">Remplacer " + esc(kpNmS(X.swap ? X.swap.o : X.no[0])) + "</button>" + cv("soft", "Convoquer quand même");
     if (!ok) return sm("Une règle FFT est à régler avant de convoquer.") + '<button class="btn primary ar-btn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier la compo</button>' + cv("soft", "Convoquer quand même");
@@ -6290,7 +6294,7 @@
   function clubBusyNow() { return !!(UI.insBusy || UI.clubBusy || UI.lmBusy || UI.kpBusy); }
   function insBarIn(club) {
     var busy = club ? clubBusyNow() : UI.insBusy;
-    return (busy ? RALLY + (club ? "Mise à jour sur Ten'Up…" : "Lecture de Ten'Up…") : UI.insErr ? "Ten'Up : " + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up");
+    return (busy ? RALLY + (club ? "Mise à jour sur Ten'Up…" : "Lecture de Ten'Up…") : UI.insErr ? (/^Ten.Up/.test(UI.insErr) ? "" : "Ten'Up : ") + esc(UI.insErr) : S.insAt ? "Ten'Up lu " + agoLab(S.insAt) : "Tes inscriptions Ten'Up");
   }
   function insBarHtml(club) {
     if (!(NATIVE && S.tenup && S.tenup.linked)) return "";
@@ -10297,6 +10301,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function ffOddsCard(D) {
     var od = D.od; if (!od) return "";
+    // 1re lecture des niveaux de tes adversaires : pas de chances provisoires qui changeraient ensuite (même règle que les autres écrans)
+    if (owWait()) return '<div class="card ff-odds"><span class="eyebrow id-pill c-dur">Tes chances aujourd\'hui</span>' + CH_WAIT + "</div>";
     if (od.k === "impossible" || od.k === "abyssal") {
       // 4.16 (maquette validée le 26/11) : les écarts énormes dans la même carte que les autres matchs, avec la même balle ; l'écart et l'ironie en texte
       var imp = od.k === "impossible", n = Math.max(5, Math.min(12, Math.abs(od.gap || (D.hi - D.me) || 5)));
@@ -18103,7 +18109,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var L = []; try { L = warmTodo(); } catch (e) {}
     if (!L.length) { if (!S.owDone) { S.owDone = Date.now(); save(); if (first) render(); } return; }
     UI.owBusy = true; UI.owProg = { n: L.length, d: 0 };
-    var chain = Promise.resolve(), show = function () { var r0 = route().split("/")[0]; if (r0 === "" || r0 === "courbes" || r0 === "competiteur" || r0 === "tournoi") render(); };
+    var chain = Promise.resolve(), show = function () { var r0 = route().split("/")[0]; if (r0 === "" || r0 === "courbes" || r0 === "competiteur" || r0 === "tournoi" || r0 === "joueur" || r0 === "adversaire") render(); };
     if (!S.owDone) show();
     L.forEach(function (x) {
       chain = chain.then(function () {
@@ -24621,12 +24627,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var ev = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).map(function (z) { return { d: z.d, h: evRowHtml(obEv(z)) }; });
       rel.filter(function (d) { return d.slice(0, 7) === mk; }).forEach(function (d) { ev.push({ d: d, h: evRel(d, R1) }); });
       offs.filter(function (o) { return o.from.slice(0, 7) === mk || (k === 0 && o.from < mk); }).forEach(function (o) { ev.push({ d: o.from < td ? td : o.from, h: agRowHtml(o) }); }); // 4.42 : la période, avec son étiquette
-      var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length, nEq = L.filter(function (z) { return z.ty === "eq" && z.d.slice(0, 7) === mk; }).length; nM += nm; // nEq : les rencontres d'une équipe que tu gères ou suis (4.187.0 : le mois disait « rien de prévu »)
+      var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length, nEq = L.filter(function (z) { return z.ty === "eq" && z.d.slice(0, 7) === mk; }).length, nT = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).length; nM += nm; // nEq : les rencontres d'une équipe que tu gères ou suis (4.187.0 : le mois disait « rien de prévu »)
       var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? "" : esc(a.s)) + "</span></div>"; }).join(""); // 4.54.0 : en gratuit, le titre de l'alerte en clair, sans flou ni étiquette
       ev.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
       var rl1 = rel.filter(function (d) { return d.slice(0, 7) === mk; }); if (!al && ev.length === rl1.length && rl1.length < 2) { vide.push({ m: m0.getMonth(), rel: rl1[0] }); continue; }
       flush();
-      s += '<div class="ob-mo"><span>' + cap1(MOIS_L[m0.getMonth()]) + "</span><span>" + (nm ? plural(nm, "date prévue", "dates prévues") : nEq ? plural(nEq, "rencontre") : "rien de prévu") + "</span></div>" +
+      s += '<div class="ob-mo"><span>' + cap1(MOIS_L[m0.getMonth()]) + "</span><span>" + (nm ? (nm < nT ? plural(nm, "date", "dates") + " à toi · " + plural(nT - nm, "autre") : plural(nm, "date prévue", "dates prévues")) : nEq ? plural(nEq, "rencontre") : "rien de prévu") + "</span></div>" +
         '<div class="card ob-c ob-cl">' + (ev.length ? ev.map(function (x) { return x.h; }).join("") : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + al + "</div>";
     }
     flush();

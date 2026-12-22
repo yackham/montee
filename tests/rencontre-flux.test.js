@@ -8,7 +8,7 @@ test("Ce qui arrive : la rencontre s'ouvre, l'adversaire n'est plus retiré", ()
   assert.ok(!/if \(z\.team\) parts\.shift\(\)/.test(app), "l'adversaire reste en deuxième ligne");
 });
 // kpGoHtml exécutée pour de vrai, avec des aides réduites au nécessaire
-const go = new Function("kpMiss", "kpMissTx", "kpNmS", "esc", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, String);
+const go = new Function("kpMiss", "kpMissTx", "kpNmS", "esc", "kpAllAsk", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, String, X => !!X.ask);
 const btns = h => (h.match(/<button[^>]*>[^<]*/g) || []).map(b => ({ off: / disabled/.test(b), main: /btn primary/.test(b), act: (b.match(/data-a="(\w+)"/) || [])[1], k: (b.match(/data-k="(\w+)"/) || [])[1], t: b.replace(/<[^>]*>/, "") }));
 test("joueurs manquants : convocation grisée et message", () => {
   const h = go({}, {}, { no: [], miss: 1 }, "501|1", true), b = btns(h);
@@ -52,4 +52,18 @@ test("agenda : le filtre ne cache jamais les alertes, les mois vides se regroupe
   const v = (app.match(/  V\.saison = function \(\) \{[\s\S]*?\n  \};\n/) || [""])[0];
   assert.ok(v.indexOf("saisonAlerts(L, offs)") < v.indexOf("if (aF) L = L.filter"));
   assert.ok(/flush\(\)/.test(v) && /data-a="agF"/.test(v));
+});
+// Audit du 22/12 (midi) : Ace proposait 4 joueurs et l'écran disait « Il manque 4 joueurs »
+test("proposés mais sans réponse : on attend leur réponse, ils ne manquent pas", () => {
+  const src = ["kpMiss", "kpWaitN", "kpAllAsk", "kpMissTx"].map(n => (app.match(new RegExp("  function " + n + "\\(.*\n")) || [""])[0]).join("");
+  const f = new Function("plural", src + "; return kpMissTx;")((n, s, p) => n + " " + (n > 1 ? p || s + "s" : s));
+  const p = { id: 1 }, w = { p, wait: true };
+  assert.equal(f({ f: { ns: 4 }, slots: [w, w, w, w] }), "4 joueurs n'ont pas encore répondu");
+  assert.equal(f({ f: { ns: 4 }, slots: [{ p }, { p }, { p }, w] }), "1 joueur n'a pas encore répondu");
+  assert.equal(f({ f: { ns: 4 }, slots: [{ p }, { p }, w, { none: true }] }), "Il manque 2 joueurs pour 4 simples");
+});
+test("dispos sans joueur : on choisit d'abord les joueurs", () => assert.ok(/if \(!P\.length\) return \{ title: "Les dispos"[^\n]*data-k="kpWho"[^\n]*Choisir les joueurs/.test(app)));
+test("fiche joueur : pas de chances provisoires, et le détail reste en ligne", () => {
+  assert.ok(/owWait\(\)/.test(fn("ffOddsCard")));
+  assert.ok(/\.ff-bd \.bd \{[^}]*flex-direction: row/.test(fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8")), "la classe .bd des badges empile en colonne");
 });

@@ -1383,9 +1383,9 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 /* Détail de la cote */
 .ff-bd { display: flex; flex-direction: column; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ff-bd .bh { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; } .ff-bd .bh i { font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.ff-bd .bd { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.ff-bd .bd { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 7px 0; text-align: left; cursor: default; }
 .ff-bd .bd .grow { display: flex; flex-direction: column; flex: 1; min-width: 0; } .ff-bd .bd b { font-size: 14px; font-weight: 600; }
-.ff-bd .pt { flex: none; min-width: 44px; text-align: center; font-weight: 800; font-size: 14px; border-radius: 99px; padding: 3px 8px; background: var(--chip); color: var(--muted); }
+.ff-bd .pt { display: block; flex: none; min-width: 44px; text-align: center; font-weight: 800; font-size: 14px; border-radius: 99px; padding: 3px 8px; background: var(--chip); color: var(--muted); }
 .ff-bd .pt.up { background: var(--gazon); color: var(--on-acc-g); } .ff-bd .pt.dn { background: var(--terre); color: var(--on-acc-t); }
 /* Onglet Palmarès */
 .pal-sum { gap: 10px; }
