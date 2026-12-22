@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.205.0",
+    VERSION: "4.206.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -15293,7 +15293,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small ace-is2">Gratuit, et tout reste dans ton téléphone.</span><button class="btn primary" data-a="aceIntro" data-v="go">On fait connaissance</button><button class="linkbtn" data-a="aceIntro">Plus tard</button></div>';
   }
   // ---- La discussion : questions proposées, réponses faites de tes chiffres (pas de texte libre en V1, rien ne sort du téléphone) ----
-  // 4.196.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
+  // 4.206.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
   function pouNom(n) {
     n = String(n || "").replace(/[\u00a0\s]+/g, " ").trim();
     var a = /(\d{1,2}(?:\s*[\/-]\s*\d{1,2})?)\s*ans\b/i.exec(n) || /\+\s*(\d{2})\b/.exec(n);
@@ -17026,11 +17026,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="ace-cont"><button class="ace-cont-go" data-a="aceBack" aria-label="Continuer la conversation avec Ace"><span class="ace-cont-h">' + coBall("ace:cont", "repos", "xs") + (T.length > 1 ? '<i class="ace-cont-n">' + T.length + "</i>" : "") + '</span><span class="ace-cont-t"><b>Continuer avec Ace</b>' + (lb.length ? "<small>" + esc(lb.join(" · ")) + "</small>" : "") + '</span></button><button class="ace-cont-x" data-a="aceClose" aria-label="Fermer la conversation avec Ace">' + I.cross + "</button></div>";
   }
   function aceWhen(t, prev) { var d = new Date(t), hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); if (prev && hm === aceWhen(prev).slice(-5)) return ""; return (!prev && E.iso(d) === E.iso(today()) ? "Aujourd'hui " : "") + hm; }
-  // 4.196.0 (Yann, 22/12 : « un peu de couleurs pour identifier plus facilement une tuile ») : une couleur par sujet, la même partout ; un tournoi, une poule, une équipe ou une sortie gardent la leur (--ft-*)
+  // 4.206.0 (Yann, 22/12 : « un peu de couleurs pour identifier plus facilement une tuile ») : une couleur par sujet, la même partout ; un tournoi, une poule, une équipe ou une sortie gardent la leur (--ft-*)
   var ACE_COL = { up: "tq", win: "so", loss: "gr", prog: "eq", profil: "or", leaks: "eq", cap: "to", matchs: "tq", best: "gr", scout: "po", "dv-dz": "gr", "dv-hb": "tq", "dv-tz": "to", "dv-eq": "eq", "dv-mat": "or", "#/trouver": "to", "#/materiel": "or" };
   function aceCol(id, k) { return "var(--ft-" + (k || ACE_COL[String(id).split(":")[0]] || "tq") + ")"; }
   function aceTile(x, hot) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i style="color:' + (x[8] ? "color-mix(in srgb, " + x[8] + " 70%, var(--ink))" : aceCol(x[1], x[6])) + '">' + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }
-  // 4.196.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
+  // 4.206.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
   // En gratuit, une fois les analyses offertes prises, seulement les sujets qui donnent une info (rien à débloquer).
   function aceTilesFor(Q, skip) {
     var noA = !isSup() && acDeepUsed() >= AC_DEEP_N, by = {}, out = [];

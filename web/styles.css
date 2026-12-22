@@ -6848,7 +6848,7 @@ span.wk-r > svg { display: none; }
 .sb-fade::after { -webkit-backdrop-filter: blur(7px) saturate(1.1); backdrop-filter: blur(7px) saturate(1.1);
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--sat) - 14px), transparent calc(var(--sat) + 14px)); mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--sat) - 14px), transparent calc(var(--sat) + 14px)); }
 .sb-fade.on { opacity: 1; }
-body:has(.ace) .sb-fade { opacity: 0; } /* 4.196.0 (Yann, 22/12 : « terne et pas lisible ») : la conversation d'Ace a son propre en-tête, ce flou délavait « Toi et Ace » en défilant */
+body:has(.ace) .sb-fade { opacity: 0; } /* 4.206.0 (Yann, 22/12 : « terne et pas lisible ») : la conversation d'Ace a son propre en-tête, ce flou délavait « Toi et Ace » en défilant */
 
 /* ---- Thèmes 4.3 : sur fond sombre, cartes de la même teinte, un ton plus clair ---- */
 :root[data-skin="dur"] { --bg: #123266; --card: #1F4785; --chip: #28518F; --line: #2E5896; --ink: #F5F8FF; --muted: #C3D3EE; --seg: #123266; --field: #123266;
@@ -6907,7 +6907,7 @@ body:has(.ace) .sb-fade { opacity: 0; } /* 4.196.0 (Yann, 22/12 : « terne et pa
 .ace-f button { display: inline-flex; align-items: center; width: auto; max-width: 100%; border: 0; border-top: 0; border-radius: 999px; padding: 10px 14px; min-height: 44px;
   background: color-mix(in srgb, var(--balle) 14%, var(--card)); font-size: 15px; font-weight: 600; text-align: left; }
 .ace-f i { display: none; }
-/* 4.196.0 (Yann, 22/12) : en thème clair (Lin, Gazon, Rétro), la parole d'Ace est blanche comme les cartes, plus de voile gris-vert ou mauve ; les thèmes sombres gardent leur voile */
+/* 4.206.0 (Yann, 22/12) : en thème clair (Lin, Gazon, Rétro), la parole d'Ace est blanche comme les cartes, plus de voile gris-vert ou mauve ; les thèmes sombres gardent leur voile */
 :is(:root:not([data-theme]), :root[data-theme="gazon"]) .ace-a { background: var(--card); filter: drop-shadow(0 1px 1px rgba(60, 40, 15, .05)) drop-shadow(0 5px 12px rgba(60, 40, 15, .08)); }
 :is(:root:not([data-theme]), :root[data-theme="gazon"]) .ace-f button { background: var(--card); }
 /* cartes des réponses : la ligne commune .bvl-r, calée comme les autres cartes de la conversation */
@@ -8385,7 +8385,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
    et les barres se remplissent. Animations décoratives seulement : rien n'est masqué ni intouchable pendant qu'elles tournent. */
 .ace-fresh .wp-fg .wp-g { animation: cxPop .3s var(--ease-out) both; animation-delay: calc(1.3s + var(--i, 0) * 70ms); }
 .ace-fresh .acr-bar i { transform-origin: left center; animation: cxGrow .7s var(--ease-out) both 1.4s; }
-/* 4.196.0 (Yann, 22/12) : sous la réponse d'Ace, 4 tuiles de sujets ; dans la barre, le bouton vers la page « Tous les sujets » */
+/* 4.206.0 (Yann, 22/12) : sous la réponse d'Ace, 4 tuiles de sujets ; dans la barre, le bouton vers la page « Tous les sujets » */
 .ace-oth { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: -6px; } .ace-oth .ace-k { margin: 0; }
 .ace-all { flex: none; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc-ink); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
 .ace-qb .ace-qg { background: var(--card); color: var(--ink); } .ace-qg svg { width: 20px; height: 20px; }
