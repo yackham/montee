@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.216.0",
+    VERSION: "4.216.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -32277,7 +32277,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Bilan enregistré : " + name);
       });
     },
-    rcNext: function () { UI.rcI = (UI.rcI || 0) + 1; render(); },
+    rcNext: function () { // 4.216.1 (Yann, 22/12) : sur la dernière page, toucher ne rejoue plus la page : gratuit = l'offre Montée+, abonné = on referme
+      var N = PLUS_LOCK() ? 1 : recPages(yearPeriod(recYear())).length, i = UI.rcI || 0;
+      if (i >= N - 1) { clearTimeout(UI.rcT); if (PLUS_LOCK()) A.rcPlus(); else A.rcClose(); return; }
+      UI.rcI = i + 1; render(); },
     rcPrev: function () { UI.rcI = Math.max(0, (UI.rcI || 0) - 1); render(); },
     rcClose: function () { UI.rcI = 0; go(""); },
     rcPlus: function () { UI.rcI = 0; go("soutenir"); },
