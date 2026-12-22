@@ -3466,7 +3466,7 @@
     else if (k === "team") { if (!S.teams || !S.teams.at) return ""; at = S.teams.at; run = !!(UI.tmBusy || UI.kpBusy); /* 4.138 : les feuilles de match aussi, une seule balle sur l'écran */ err = !!UI.tmErr; lab = "Équipes"; what = "tes équipes"; }
     if (typeof at !== "number" || isNaN(at)) at = at ? new Date(at).getTime() || 0 : 0; // 4.116.0 : plus de « il y a NaN j » quand la date de lecture n'est pas un nombre
     var old = !at || Date.now() - at > 864e5;
-    var txt = run ? "Lecture…" : err ? "Échec · <b>réessayer</b>" : !at ? "Pas encore lu · <b>lire</b>" : (old ? "Synchro · " : lab ? lab + " · " : "") + "<b>" + syWhen(at) + "</b>";
+    var txt = run ? "Lecture…" : err ? (k === "scout" ? "<b>Réessayer</b>" : "Échec · <b>réessayer</b>") /* 4.204.1 : à côté de « Suivi », « Face-à-face » tient sur une ligne */ : !at ? "Pas encore lu · <b>lire</b>" : (old && k !== "scout" ? "Synchro · " : lab ? lab + " · " : "") + "<b>" + syWhen(at) + "</b>";
     return '<button class="sy' + (run ? " run" : err ? " err" : old ? " old" : "") + '" data-a="syTap" data-k="' + k + '" data-v="' + esc(v || "") + '" aria-label="' + esc("Actualiser " + what + (at ? " (lu " + (old ? syWhen(at) : "à " + syWhen(at)) + ")" : "")) + '">' + (run ? RALLY : SY_IC) + txt + "</button>";
   }
   // Relit sa fiche sans la vider (elle reste affichée pendant la lecture)
@@ -5367,10 +5367,11 @@
     if (L.loading) return s + '<div class="lm-wrap"><div class="blk lc-list lm-card">' + lmLoadHtml(L) + "</div></div></div>";
     var tile = function (n, lab0, cl) { return '<button data-a="sheet" data-k="lmDef" data-v="' + (pre ? "pre" : "") + '"><b class="' + cl + '">' + n + "</b><small>" + lab0 + "</small></button>"; };
     s += '<div class="card lc-hero lm-hero"><span class="eyebrow">' + esc(nm) + " · " + (pre ? "sortie du " : "classement du ") + dN(rl) + " " + MOIS[rl.getMonth()] + "</span>" +
-      '<div class="lc-vnd">' + tile(U.length, pre ? "montées probables" : U.length > 1 ? "montées" : "montée", "v") + tile(D.length, pre ? "descentes probables" : D.length > 1 ? "descentes" : "descente", "d") + tile(L.n, "joueurs du club", "") + "</div></div>";
+      (!U.length && !D.length ? '<b class="lm-0">' + (L.read < L.n && (UI.lmBusy || UI.kpBusy) ? "Lecture des classements…" : L.n ? "Personne n'a bougé cette fois" : "Pas encore de joueur du club") + "</b><small class=\"lm-0s\">" + (L.n ? plural(L.n, "joueur") + " du club · prochaine sortie le " + lmDayLab(L.nx) : "Ils arrivent dès la 1re rencontre par équipes de la saison") + "</small></div>" : // 4.204.1 (Yann) : plus de 0, 0 et 0
+      '<div class="lc-vnd">' + tile(U.length, pre ? "montées probables" : U.length > 1 ? "montées" : "montée", "v") + tile(D.length, pre ? "descentes probables" : D.length > 1 ? "descentes" : "descente", "d") + tile(L.n, "joueurs du club", "") + "</div></div>");
     var blk = function (t, A) { return A.length ? '<h3 class="lc-gh">' + t + "<small>" + A.length + '</small></h3><div class="blk lc-list">' + A.map(function (o) { return lmRow(o, pre, k++); }).join("") + "</div>" : ""; };
     s += blk("Dames", G.dam) + blk("Messieurs", G.mes) + blk("Jeunes", G.jeu) + blk(pre ? "Ils pourraient descendre" : "Ils descendent", D);
-    if (!U.length && !D.length) s += UI.lmBusy || UI.kpBusy ? skList("Lecture des classements sur Ten'Up · " + L.read + "/" + L.n + " joueurs", 4) /* 4.80.0 : squelette */ : '<div class="card"><span class="small">' + ("Personne n'a changé de classement à la sortie du " + dN(rl) + " " + MOIS_L[rl.getMonth()] + ".") + "</span></div>";
+    if (!U.length && !D.length) s += UI.lmBusy || UI.kpBusy ? skList("Lecture des classements sur Ten'Up · " + L.read + "/" + L.n + " joueurs", 4) /* 4.80.0 : squelette */ : "";
     s += '<p class="lm-note lm-foot">' + (pre ? "Estimation d'après la simulation Ten'Up de chacun, comme pour la flèche de l'effectif. Le classement officiel sort le " + lmDayLab(L.nx) + "." : "D'après le classement officiel publié le " + lmDayLab(L.rel) + ".") + " Joueurs du club : ceux qui ont joué au moins une rencontre par équipes pour le club cette saison.</p>";
     if (!pre && U.length) s += '<button class="go-pill lm-go" data-a="sheet" data-k="lmMsg">Féliciter sur WhatsApp</button>';
     return s + "</div>";
@@ -9243,7 +9244,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (searching || SK) ft = "adv"; // 4.17 (Yann) : sur son profil, ses adversaires seulement (tes suivis restent sur ton profil)
     if (!searching && !SK) s += '<div class="seg faf-tabs">' + [["suivis", "Suivis", fl.length], ["adv", "Tes adversaires", oppIndex().length], ["rec", "Récents", rec.length]].map(function (x) { return '<button class="' + (ft === x[0] ? "on" : "") + '" data-a="fafTab" data-v="' + x[0] + '">' + x[1] + (x[2] ? " · " + x[2] : "") + "</button>"; }).join("") + "</div>";
     if (ft === "suivis") {
-      try { s += leagueHtml(); } catch (e) {} // 3.55.1 (Yann) : la ligue dans Suivis, compacte
       // 3.37 : « Du nouveau » en haut, « Les autres » dessous ; noms en minuscules ; pas de cloche (tout le monde est suivi ici)
       var frow = function (f) {
         var nw = f.news && Date.now() - (f.newsAt || 0) < 14 * 864e5 ? f.news : null, sc = (S.scout || {})[f.id], sn = sc ? folSnap(sc) : f.snap || {};
@@ -9267,6 +9267,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       }
       try { s += folPzHtml(); } catch (e) {}
       try { s += folSugHtml(); } catch (e) {}
+      try { s += leagueHtml(); } catch (e) {} // 4.204.1 (Yann, 22/12) : la course du mois tout en bas de Suivis, les joueurs suivis d'abord
     } else if (ft === "rec") {
       s += '<div class="blk">' + (rec.length ? rec.map(function (x) { var pr = x.sc.profil || {}, nm = [pr.prenom, pr.nom].filter(Boolean).join(" "); return '<button class="row" data-a="recOpen" data-id="' + esc(x.id) + '"><span class="ini">' + esc(initials(nm)) + '</span><span class="grow"><span class="t">' + esc(nm) + (pr.classement ? ' <span class="muted" style="font-weight:400">·</span> ' + rkTag(pr.classement) : "") + '</span><span class="s">' + esc(pr.club || "") + "</span></span>" + I.next + "</button>"; }).join("") : '<span class="small" style="padding:10px 0">Les fiches que tu ouvres apparaîtront ici.</span>') + "</div>";
     } else if (!searching && !oppIndex().length) {
@@ -10356,7 +10357,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.34.0 (Yann, maquette validée le 28/11) : « La revanche » quand il t'a battu, votre dernier résultat à droite ; la phrase « pourquoi » passe à Ace (ffPlanTab)
     D.ffWhy = why;
     var rev = lm && lm.result === "D", eb = rev ? '<span class="eyebrow id-pill c-terre">La revanche</span>' : '<span class="eyebrow id-pill c-dur">Le match</span>';
-    var last = lm ? '<span class="ff-last ' + (lm.result === "V" ? "v" : "d") + '">' + (lm.result === "V" ? "Victoire" : "Défaite") + (lm.score ? " " + esc(lm.score) : "") + (lm.date ? " · " + esc(fdate(lm.date)) : "") + "</span>" : '<span class="ff-last">Premier match</span>';
+    var last = lm ? '<span class="ff-last">' + plural(D.mine.length, "match") + " entre vous" + "</span>" : '<span class="ff-last">Premier match</span>'; // 4.204.1 (Yann) : le dernier score est dit une seule fois, sur la ligne « La dernière fois » du plan
     return '<div class="card ff-odds ff-o2"><div class="ff-oh">' + eb + last + '</div><div class="row1">' + ring + '<div><span class="ff-k">Tes chances aujourd\'hui</span><span class="h">' + esc(od.head) + '</span></div></div><span class="p">' + esc(od.txt) + "</span><!--FFACE-->" + jkY(rev ? "rev" : od.p != null && od.p >= 0.6 ? "fav" : od.p != null && od.p < 0.4 ? "out" : !lm ? "premier" : "ouvert", (lm && lm.date || "") + od.head) + ndH + bd + "</div>";
   }
   function ffBandCard(D) {
@@ -29652,7 +29653,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var s = '<div class="screen">' + topbar("", "Réglages") + rgHead("var(--terre)", RG_IC.eye, "Affichage", "Ce que Montée met en avant pour toi, et ce que tu préfères ne pas voir.", "blink");
     s += '<div class="list">' +
       '<button class="row" data-a="sheet" data-k="whyPick" data-v="1"><span class="grow"><span class="t">Tu joues surtout pour…</span><span class="s">' + (WHY[S.why] ? WHY[S.why].t : S.why === "mix" ? "Un peu de tout" : "Pas encore répondu") + "</span></span>" + I.next + "</button>" +
-      '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Course du mois</span><span class="s">Un classement du mois entre toi et des joueurs que tu suis, en haut de Suivis</span></span><input type="checkbox" role="switch" data-a="raceToggle"' + (raceOn() ? " checked" : "") + "></label>" +
+      '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Course du mois</span><span class="s">Un classement du mois entre toi et des joueurs que tu suis, en bas de Suivis</span></span><input type="checkbox" role="switch" data-a="raceToggle"' + (raceOn() ? " checked" : "") + "></label>" +
       (myTeams(true).length ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Mes équipes</span><span class="s">Ton équipe dans Mes épreuves et « Ce qui arrive »</span></span><input type="checkbox" role="switch" data-a="teamsToggle"' + (!(S.prefs || {}).teamsOff ? " checked" : "") + "></label>" : "") +
       (IOS ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Ace sur ta montre, pendant les points</span><span class="s">Il surgit 5 secondes aux moments clés (30-30, balle de break, balle de match…), avec une vibration. Coupé : les petits rappels discrets du score.</span></span><input type="checkbox" role="switch" data-a="aceWatchToggle"' + (!(S.prefs || {}).aceWatchOff ? " checked" : "") + "></label>" : "") +
       (IOS ? '<label class="row" style="cursor:pointer"><span class="grow"><span class="t">Partage après une capture d\'écran</span><span class="s">Ace te propose une belle image de ce que tu regardes</span></span><input type="checkbox" role="switch" data-a="shotToggle"' + (!(S.prefs || {}).shotOff ? " checked" : "") + "></label>" : "") +

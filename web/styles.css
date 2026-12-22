@@ -7548,6 +7548,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .lm-note { font-size: 12.5px; color: var(--muted); margin: 8px 0 10px; line-height: 1.4; }
 .lm-card .lm-note + .lm-note { margin-top: -4px; }
 .lm-hero .eyebrow { padding-right: 0; }
+.lm-0 { display: block; margin-top: 8px; font-size: 20px; font-weight: 800; line-height: 1.2; } .lm-0s { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
 .lm-foot { margin: 4px 4px 0; }
 .lm-go { display: block; margin: 6px auto 20px; }
 .lm-scr .lc-gh { margin-top: 12px; }
@@ -10301,6 +10302,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
   .pj-rep { padding: 10px 8px; }
   .pj-rep small { font-size: 11.5px; letter-spacing: -.01em; }
   .pj-rep b { font-size: 16px; } .pj-rep b i { font-size: 11.5px; margin-left: 2px; }
+  .topbar .sy[data-k="scout"] { font-size: 0; gap: 0; padding: 0 12px; } .topbar .sy[data-k="scout"] b { display: none; }
   .ar-vs { gap: 8px; } .ar-vs .t b { font-size: 15px; } .ar-cd b { font-size: 26px; } .ar-cd small { font-size: 11.5px; letter-spacing: 0; }
   .rr-v { font-size: 62px; } .rr-v em { font-size: 28px; } .rr-p { margin-top: 6px; padding: 4px 10px; font-size: 12.5px; }
   .card.sv-hero { gap: 10px; padding: 16px 14px; } .sv-hero > svg { flex: none; width: 140px; height: auto; } .sv-hv > b { font-size: 36px; }

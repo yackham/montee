@@ -67,3 +67,14 @@ test("fiche joueur : pas de chances provisoires, et le détail reste en ligne", 
   assert.ok(/owWait\(\)/.test(fn("ffOddsCard")));
   assert.ok(/\.ff-bd \.bd \{[^}]*flex-direction: row/.test(fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8")), "la classe .bd des badges empile en colonne");
 });
+// Commentaires de Yann sur l'audit (22/12, 13 h)
+test("course du mois : tout en bas de Suivis, après les joueurs suivis", () => {
+  const v = app.slice(app.indexOf('if (ft === "suivis") {'), app.indexOf('} else if (ft === "rec")'));
+  assert.ok(v.indexOf("leagueHtml()") > v.indexOf("folSugHtml()") && v.split("leagueHtml()").length === 2);
+});
+test("Ils montent : ni montée ni descente, une phrase et pas de 0, 0 et 0", () => {
+  assert.ok(/!U\.length && !D\.length \? '<b class="lm-0">'/.test(app) && /Personne n'a bougé cette fois/.test(app));
+});
+test("fiche joueur : le dernier score n'est plus répété dans la carte des chances", () => {
+  assert.ok(/entre vous/.test(fn("ffOddsCard")) && !/ff-last[^\n]*lm\.score/.test(fn("ffOddsCard")));
+});
