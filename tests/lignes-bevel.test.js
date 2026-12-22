@@ -1,0 +1,21 @@
+// 4.193.0 (Yann, 22/12/2026, « Tout coder ensemble ») : une ligne d'info commune (bvRow) et un seul plan de match (écran, Ace, montre).
+const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
+const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8"), css = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
+const corps = (nom) => { const i = app.indexOf("\n  function " + nom + "("); assert.ok(i > 0, nom + " introuvable"); return app.slice(i, app.indexOf("\n  }\n", i)); };
+test("un seul plan : l'écran reprend service, échange et plan B du brief d'Ace", () => {
+  const c = corps("tacPlan");
+  assert.match(c, /var Br = cxBrief\(/);
+  for (const i of [0, 1, 2]) assert.ok(c.includes("part(Br.tiles[" + i + "])"), "tuile " + i + " du brief non reprise");
+  assert.ok(!app.includes("function tacPlanCard("), "l'ancienne carte du plan est revenue");
+});
+test("la ligne : un bouton seulement s'il ouvre quelque chose, le visuel ou le chevron à droite", () => {
+  const bvRow = new Function("esc", "svg", corps("bvRow") + "\n  }\nreturn bvRow;")((t) => String(t).replace(/</g, "&lt;"), () => "<svg></svg>");
+  const fixe = bvRow({ lab: "Forme", big: "<b>4</b>" }), vue = bvRow({ lab: "Forme", big: "<b>4</b>", at: 'data-a="sheet"', vis: "<i></i>" }), nue = bvRow({ lab: "<x>", big: "", at: 'data-a="sheet"' });
+  assert.match(fixe, /^<div class="[^"]*bvl-fix/); assert.ok(!fixe.includes("chev"));
+  assert.match(vue, /^<button [^>]*data-a="sheet"/); assert.match(vue, /<span class="bvl-v" aria-hidden="true"><i><\/i><\/span><\/button>$/);
+  assert.match(nue, /class="chev"/); assert.ok(nue.includes("&lt;x>"), "libellé non échappé");
+});
+test("les lignes ont un seul style, posé avant le bloc commun « sans contour »", () => {
+  assert.strictEqual(css.split("la ligne d'info commune (bvRow)").length, 2);
+  assert.ok(css.indexOf("la ligne d'info commune (bvRow)") < css.indexOf("/* 4.20.1 (Yann, 24/11 puis 26/11"));
+});
