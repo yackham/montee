@@ -68,18 +68,17 @@ module.exports = [
     { aller: "match/mwp1txgfaa4g8" }, a("shareWin"), { attend: { pas: "Balle dehors" } }] },
 
   // ——— Équipes
-  { nom: "Équipe : ouvrir la compo, les dispos et l'invitation", situations: ["plus", "gratuit"], etapes: [
+  { nom: "Équipe : ouvrir l'effectif et l'invitation", situations: ["plus", "gratuit"], etapes: [
     { aller: "equipe/301" }, { touche: { sel: '[data-a="sheet"][data-k="kpWho"]' } }, { attend: { feuille: "." } }, { ferme: true },
-    { touche: { sel: '[data-a="sheet"][data-k="kpDz"]' } }, { attend: { feuille: "." } }, { ferme: true },
-    { touche: { sel: '[data-a="sheet"][data-k="kpInv"]' } }, { attend: { feuille: "." } }, { ferme: true }, { attend: { feuille: null } }] },
+    { touche: { sel: '[data-a="sheet"][data-k="tp"][data-v$="ef"]' } }, { attend: { feuille: "L'effectif" } }, { touche: { sel: '[data-a="sheet"][data-k="kpInv"]' } }, { attend: { feuille: "." } }, { ferme: true }, { attend: { feuille: "L'effectif" } }, { ferme: true }, { attend: { feuille: null } }] },
   // lot 2 : le capitaine de A à Z (joueurs ajoutés à la main, dispos, sondage, compo, relance, convocation)
   { nom: "Équipe : le capitaine ajoute ses joueurs, fait le sondage, la compo et convoque", situations: ["plus", "gratuit"], etapes: [
     { aller: "equipe/301" }, { touche: { sel: '[data-a="sheet"][data-k="kpWho"]' } }, { attend: { feuille: "Qui joue" } },
     ...["Paul Durand", "Hugo Petit", "Lucas Bernard"].flatMap(n => [{ saisit: [".sheet input[type=text]", n] }, a("kpAdd"), a("kpMan")]),
     { attend: { texte: "4 joueurs" } }, a("kpSave"), { attend: { feuille: "Les dispos" } }, { touche: { sel: '[data-a="kpAv"]', rang: 1 } },
     { touche: { sel: '[data-a="sheet"][data-k="kpPoll"]' } }, { attend: { feuille: "Ton sondage" } }, { touche: { sel: '[data-a="kpPollCp"]', rang: 0 } }, a("kpPollGo"),
-    { aller: "equipe/301" }, { attend: { texte: "Paul D." } }, { touche: { sel: '[data-a="sheet"][data-k="kpCompo"]' } }, { attend: { feuille: "Rencontre du" } }, a("kpRelance"),
-    { touche: { sel: '[data-a="kpAvSet"]', rang: 3 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 6 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 9 } },
+    { aller: "equipe/301" }, { attend: { texte: "réponses manquent" } }, { touche: { sel: '[data-a="sheet"][data-k="tp"][data-v$="di"]' } }, { attend: { feuille: "Les dispos" } }, { ferme: true }, { touche: { sel: '[data-a="sheet"][data-k="kpCompo"]' } }, { attend: { feuille: "Rencontre du" } }, a("kpRelance"),
+    { touche: { sel: '[data-a="kpAvSet"]', rang: 0 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 3 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 6 } }, { touche: { sel: '[data-a="kpAvSet"]', rang: 9 } },
     { choisit: [".sheet select >> nth=0", "1"] }, { choisit: [".sheet select >> nth=1", "m:pauldurand"] },
     { touche: { sel: '.sheet [data-a="sheet"][data-k="kpConv"]' } }, { attend: { feuille: "." } }, { touche: { sel: '[data-a="kpWa"]' }, si: true },
     { etat: "s => JSON.stringify(s).includes('pauldurand')" }] },
