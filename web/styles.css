@@ -5211,11 +5211,34 @@ button.h3h-r.fx2 { display: flex; flex-direction: column; align-items: stretch; 
 .h2s-acts .h2s-go { margin-top: 0; flex: 1; }
 .h2s-sh { flex: none; background: var(--chip); }
 /* 3.63 : feuille de partage en image */
-.shv { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+.shv { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .shv-img { display: block; width: 62%; max-width: 260px; margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .shv-img.st { width: 46%; max-width: 200px; }
 .shv-txt { margin: 0; background: var(--card); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45; white-space: pre-line; max-height: 220px; overflow: auto; }
 .shv-seg { align-self: center; }
+/* 4.200.0 (Yann, 22/12, maquettes validées) : la feuille de partage en carrousel, actions en rond, bandeau d'Ace après une capture */
+.shr-r { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 calc(50% - 72px); scrollbar-width: none; }
+.shr-r::-webkit-scrollbar { display: none; }
+.shr-s { flex: none; width: 180px; height: 320px; margin: 0; scroll-snap-align: center; display: grid; place-items: center; }
+.shr-s span { display: block; width: 100%; border-radius: 18px; overflow: hidden; }
+.shr-s img { display: block; width: 100%; }
+.shr-s.tr span { height: 100%; display: grid; place-items: center; background: repeating-conic-gradient(#6b6e73 0 25%, #7b7e83 0 50%) 0 0 / 40px 40px; }
+.shr-cap { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.shr-cap b { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.shr-d { display: flex; gap: 7px; }
+.shr-d i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; }
+.shr-d i.on { background: var(--ink); opacity: 1; }
+.shr-p { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.shr-bs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 4px; }
+.shr-b { appearance: none; border: 0; background: none; color: var(--ink); font: 600 13px var(--font, inherit); display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0; }
+.shr-b i { width: 54px; height: 54px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 9%, transparent); display: grid; place-items: center; }
+.shr-b svg { width: 23px; height: 23px; }
+.shr-b.on i { background: var(--act, var(--gazon)); color: var(--on-act, var(--on-gazon)); }
+/* 4.200.0 : « Tu partages ? » après une capture : en haut, la vignette d'iOS occupe le bas de l'écran */
+html .toast.tk-hasace.shr-ban { top: calc(var(--sat) + 12px); bottom: auto; width: calc(100% - 32px); max-width: 460px; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; row-gap: 1px; align-items: center; font-weight: 800; }
+.toast.shr-ban .tk-ace { grid-column: 1; grid-row: 1 / 3; }
+.toast.shr-ban small { grid-column: 2; grid-row: 2; font-size: 13.5px; font-weight: 600; opacity: .8; }
+.toast.shr-ban .tk-undo { grid-column: 3; grid-row: 1 / 3; }
 /* 4.142.0 : Personnaliser un partage (fond, éléments) */
 .shp-go { align-self: center; display: inline-flex; align-items: center; gap: 8px; }
 .shp-ok { margin-left: auto; margin-right: 8px; }

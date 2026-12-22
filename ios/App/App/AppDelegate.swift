@@ -11,6 +11,7 @@ import WatchConnectivity
 import Vision
 import EventKit
 import EventKitUI
+import Photos
 import ActivityKit
 import AppIntents
 import SwiftUI
@@ -1146,6 +1147,10 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "shareText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareVideo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "copyImage", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storyOk", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "storyImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setBars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pickWhen", returnType: CAPPluginReturnPromise),
@@ -1181,7 +1186,10 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(self, selector: #selector(watchLiveArrived), name: WatchLink.liveArrived, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(widgetActionArrived), name: .monteeWidgetAction, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(tenupStepArrived(_:)), name: TenupStepRelay.name, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(screenshotTaken), name: UIApplication.userDidTakeScreenshotNotification, object: nil)
     }
+    /// 4.194.0 : iOS prévient juste après une capture (sans l'image) ; la page décide si elle propose un partage.
+    @objc func screenshotTaken() { notifyListeners("screenshot", data: [:]) }
     @objc func tenupStepArrived(_ n: Notification) { notifyListeners("tenupStep", data: ["n": (n.userInfo?["n"] as? Int) ?? 0]) }
     @objc func widgetActionArrived() { notifyListeners("widgetAction", data: [:]) }
     @objc func watchMatchArrived() { notifyListeners("watchMatch", data: [:]) }
@@ -1546,6 +1554,48 @@ public class TenupPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             share.completionWithItemsHandler = { _, done, _, _ in call.resolve(["shared": done]) }
             vc.present(share, animated: true)
+        }
+    }
+
+    // 4.194.0 : les actions de la feuille de partage. Le PNG est gardé tel quel, pour ne pas perdre le fond transparent.
+    private func pngOf(_ call: CAPPluginCall) -> Data? {
+        guard let d = Data(base64Encoded: call.getString("base64") ?? ""), !d.isEmpty else { call.reject("Image illisible"); return nil }
+        return d
+    }
+    /// Ajoute l'image dans Photos (autorisation « ajout seulement »).
+    @objc func saveImage(_ call: CAPPluginCall) {
+        guard let data = pngOf(call) else { return }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
+            guard st == .authorized || st == .limited else { call.reject("Accès à Photos refusé", "denied"); return }
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+            }, completionHandler: { ok, err in
+                if ok { call.resolve() } else { call.reject(err?.localizedDescription ?? "Enregistrement impossible") }
+            })
+        }
+    }
+    @objc func copyImage(_ call: CAPPluginCall) {
+        guard let data = pngOf(call) else { return }
+        DispatchQueue.main.async { UIPasteboard.general.setData(data, forPasteboardType: "public.png"); call.resolve() }
+    }
+    /// Story Instagram : identifiant public de l'application Meta « Studio Montee Vitre » (aucune clé d'accès ici).
+    private static let storyURL = URL(string: "instagram-stories://share?source_application=2066570640966280")!
+    @objc func storyOk(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["ok": UIApplication.shared.canOpenURL(TenupPlugin.storyURL)]) }
+    }
+    @objc func storyImage(_ call: CAPPluginCall) {
+        guard let data = pngOf(call) else { return }
+        let sticker = call.getBool("sticker") ?? false
+        DispatchQueue.main.async {
+            var item: [String: Any] = [(sticker ? "com.instagram.sharedSticker.stickerImage" : "com.instagram.sharedSticker.backgroundImage"): data]
+            if sticker {
+                item["com.instagram.sharedSticker.backgroundTopColor"] = "#1F4683"
+                item["com.instagram.sharedSticker.backgroundBottomColor"] = "#12305C"
+            }
+            UIPasteboard.general.setItems([item], options: [.expirationDate: Date().addingTimeInterval(300)])
+            UIApplication.shared.open(TenupPlugin.storyURL, options: [:]) { ok in
+                if ok { call.resolve() } else { call.reject("Instagram ne s'ouvre pas") }
+            }
         }
     }
 
