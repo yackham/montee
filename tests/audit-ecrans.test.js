@@ -76,3 +76,8 @@ test("agenda : une seule case de date par jour, l'indispo toujours à part", () 
   assert.equal((h.match(/agd-g/g) || []).length, 1); assert.ok(h.startsWith("a<div") && /\[2027-01-03\].*bc<\/div><\/div>xe$/.test(h));
   assert.ok(/evDays\(ev\)/.test(app) && /evDays\(/.test(view("agEquipes")), "les deux agendas, une seule fonction");
 });
+
+test("agenda : une indispo de plusieurs jours dit son début, sa fin et sa durée, une montée son escalier", () => {
+  assert.ok(/"Pas dispo du "/.test(fn("agRowHtml")) && /nj \+ " jours/.test(fn("agRowHtml")), "la période et sa durée en clair");
+  assert.ok(/up: S\.ahead\.rank/.test(fn("evRelItem")) && /dwUp\(/.test(fn("evRowHtml")) && /dwUp\(/.test(fn("evBigHtml")), "l'escalier dans l'agenda et dans Ce qui arrive");
+});

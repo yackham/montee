@@ -2170,11 +2170,11 @@
   // 4.105.2 (Yann) : un match de poule s'ouvre en feuille SUR la page où tu es (plus de ?pm= dans l'adresse : la page derrière ne changeait plus et la feuille se rouvrait)
   function pmAttr(pm) { return pm ? ' data-a="pmOpen" data-v="' + esc(pm) + '"' : ""; }
   // 4.116 (D3) : « Nom · 15/1 » s'écrit avec la balle devant le classement ; le titre texte reste tel quel pour les autres lecteurs
-  function evTitle(o) { var t = String(o.title || ""), k = o.rk ? " · " + o.rk : ""; return k && t.slice(-k.length) === k ? esc(t.slice(0, -k.length)) + " · " + rkTag(o.rk) : esc(t); }
+  function evTitle(o) { if (o.up) return "Tu passes " + rkTag(o.up); var t = String(o.title || ""), k = o.rk ? " · " + o.rk : ""; return k && t.slice(-k.length) === k ? esc(t.slice(0, -k.length)) + " · " + rkTag(o.rk) : esc(t); }
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
-      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + (o.al ? '<small class="evr-al">' + esc(o.al) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.dis ? '<span class="bvl-ball" role="img" aria-label="' + o.dis[0] + " dispos sur " + o.dis[1] + '">' + bvRing(100 * o.dis[0] / o.dis[1], BV_OK, o.dis[0] + "/" + o.dis[1]) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + (o.al ? '<small class="evr-al">' + esc(o.al) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.up ? '<span class="bvl-ball">' + dwUp(54) + "</span>" : o.dis ? '<span class="bvl-ball" role="img" aria-label="' + o.dis[0] + " dispos sur " + o.dis[1] + '">' + bvRing(100 * o.dis[0] / o.dis[1], BV_OK, o.dis[0] + "/" + o.dis[1]) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
   // 4.213.0 (Yann, 22/12) : l'agenda, une date par jour. Plusieurs rendez-vous le même jour : une seule case, puis une frise avec un point par ligne.
   // L : [{ d, h (la ligne), off (indispo : toujours seule, avec sa case hachurée) }], déjà trié
@@ -2186,18 +2186,20 @@
   function evBigHtml(o) {
     var g = dGap(o.d), x = E.parseDate(o.d), big = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : cap1(JOURS[x.getDay()]) + " " + dN(x) + " " + MOIS[x.getMonth()];
     return '<a class="evr evr-' + o.ty + " bvh-n" + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + '><span class="bvh-l"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + '</span></span><span class="bvh-b">' + big + '</span><span class="bvh-t">' + evTitle(o) + "</span>" + (o.sub ? '<span class="bvl-s">' + esc(o.sub) + "</span>" : "") + "</span>" +
-      (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 58) + "</span>" : '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span>") + "</a>";
+      (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 58) + "</span>" : o.up ? '<span class="bvl-ball">' + dwUp(66) + "</span>" : '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span>") + "</a>";
   }
   // La sortie du classement qui vient (même calcul que la carte Sortie) : « Projection 15/2 » et les points du bilan visé
   function evRelItem() {
     try { var c = ctx(), pr = c.proj; if (!pr || !pr.release || pr.status === "top" || !S.matches.length || E.iso(pr.release) < E.iso(today())) return null;
       var hb = pr.status === "descente" ? pr.here : pr.status === "montee" ? (pr.steps.filter(function (x) { return x.calc === pr.projected; })[0] || pr.next) : pr.next;
       // 4.86.2 (test nouveau joueur) : une montée déjà acquise se lit à SA sortie (avant : « Tu passes 30 » daté de la sortie d'après, avec le bilan du cran suivant)
-      if (S.ahead && S.ahead.release >= E.iso(today()) && !tuStale()) return { d: S.ahead.release, title: "Tu passes " + S.ahead.rank, bar: null };
+      if (S.ahead && S.ahead.release >= E.iso(today()) && !tuStale()) return { d: S.ahead.release, title: "Tu passes " + S.ahead.rank, bar: null, up: S.ahead.rank, from: S.ahead.from };
       return { d: E.iso(pr.release), title: tuStale() ? "Projection au " + fdate(S.tenup.lastImport) : pr.status === "descente" ? "Risque : " + lab(pr.projected) : S.ahead ? "Tu passes " + S.ahead.rank : "Projection " + lab(pr.projected), bar: hb ? [hb.total, hb.norme] : null };
     } catch (e) { return null; }
   }
-  function evRel(d, R, big) { return (big ? evBigHtml : evRowHtml)({ d: d, ty: "so", eye: "Sortie du classement", title: R && R.d === d ? R.title : "Nouveau classement", bar: R && R.d === d ? R.bar : null, href: "#/projection" }); }
+  function evRel(d, R, big) { // 4.213.0 (Yann, 22/12) : quand tu montes, la balle en haut de l'escalier à la place de la flèche
+    var on = R && R.d === d, up = on && R.up; return (big ? evBigHtml : evRowHtml)({ d: d, ty: "so", eye: "Sortie du classement", title: on ? R.title : "Nouveau classement", up: up || null, sub: up && R.from ? "Aujourd'hui " + R.from : "", bar: on ? R.bar : null, href: "#/projection" });
+  }
   // Un rendez-vous de la frise (friseItems) en ligne
   function c0Lab(z) { return /^Suivie/.test(z.sub || "") ? "Équipe" : "Ton équipe"; } // 4.176.0 : une équipe du club suivie reste « Équipe »
   // Les dispos d'une rencontre que tu gères [dispos, joueurs], dès que quelqu'un a répondu
@@ -5359,6 +5361,9 @@
   var DW_G = "color-mix(in srgb,var(--ink) 34%,transparent)";
   function dwBall(x, y, r) { var a = r * .75, b = r * .62; return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#D4E64A"/><path d="M' + (x - a) + " " + (y - b) + "q" + a + " " + b + " 0 " + 2 * b + "M" + (x + a) + " " + (y - b) + "q-" + a + " " + b + " 0 " + 2 * b + '" stroke="#fff" stroke-width="' + Math.max(1.2, r * .17) + '" fill="none"/>'; }
   function dwSvg(w, h, x) { return '<svg class="dw-il" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' + x + "</svg>"; }
+  function dwUp(w) { // la montée en petit, à droite d'une ligne : deux marches neutres, la balle sur la troisième
+    var g = "color-mix(in srgb,var(--ink) 20%,transparent)"; return '<svg width="' + w + '" height="' + Math.round(w * 46 / 54) + '" viewBox="0 0 54 46" aria-hidden="true"><rect x="1" y="34" width="15" height="11" rx="3" fill="' + g + '"/><rect x="19.5" y="26" width="15" height="19" rx="3" fill="' + g + '"/><rect x="38" y="17" width="15" height="28" rx="3" fill="' + BV_OK + '"/>' + dwBall(45.5, 8.5, 6.5) + "</svg>";
+  }
   function dwSteps(rk, n) {
     var X = [4, 48, 92], H = [26, 46, 66], C = ["#C9673D", "#D97A4E", "#EF9A5B"];
     return dwSvg(140, 112, X.map(function (x, i) { return '<path d="M' + x + " " + (108 - H[i]) + "q0-6 6-6h30q6 0 6 6V108H" + x + 'z" fill="' + C[i] + '"/><text x="' + (x + 21) + '" y="' + (122 - H[i]) + '" text-anchor="middle" font-weight="800" font-size="12.5" fill="#2A1208">' + esc(rk[i]) + "</text>"; }).join("") +
@@ -25097,9 +25102,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     s += '<button class="dz-o ag-add" data-a="offOpen"><span class="ag-ic" style="--c:var(--acc-ink)">' + I.plus + '</span><span class="grow"><span class="t">Une indispo ou d\'autres horaires</span><span class="s">Sur une période' + (hbOk ? " : tes tournois suivent d'un coup" : "") + "</span></span>" + I.next + "</button>";
     return hbC + '<div class="card ob-c ag-enc">' + s + "</div>"; // 4.106.0 (Yann) : sans titre, l'onglet et les lignes suffisent
   }
-  function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous)
-    var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o);
-    return '<a class="ob-ev evr' + (k === "off" ? " ag-off" : "") + '" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et"' + (k === "off" ? "" : ' style="--c:var(--ft-to)"') + '>' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? (o.from === o.to ? "Pas dispo de la journée" : "Pas dispo jusqu'au " + fdate(o.to)) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
+  function agRowHtml(o) { // la période dans le fil de l'Agenda (même ligne que les rendez-vous) ; 4.213.0 : une indispo de plusieurs jours dit son début, sa fin et sa durée dans le texte, la case ne change pas
+    var td = E.iso(today()), d = o.from < td ? td : o.from, n = Object.keys(o.done || {}).length, k = agK(o), a = E.parseDate(o.from), b = E.parseDate(o.to), nj = Math.round((b - a) / 864e5) + 1;
+    return '<a class="ob-ev evr' + (k === "off" ? " ag-off" : "") + '" role="button" tabindex="0" data-a="sheet" data-k="agc" data-v="' + esc(o.id) + '">' + obDay(d) + '<span class="grow"><span class="evr-et"' + (k === "off" ? "" : ' style="--c:var(--ft-to)"') + '>' + AG_IC[k] + "<span>" + (k === "off" ? "Indispo" : "Autres horaires") + "</span></span><b>" + esc(k === "off" ? (o.from === o.to ? "Pas dispo de la journée" : o.from < td ? "Pas dispo jusqu'au " + fdate(o.to) : "Pas dispo du " + dN(a) + (a.getMonth() === b.getMonth() ? "" : " " + MOIS[a.getMonth()]) + " au " + dN(b) + " " + MOIS[b.getMonth()]) : agPerLab(o)) + "</b><small>" + esc((k === "hr" ? "jusqu'au " + fdate(o.to) + " · " : nj > 1 ? nj + " jours · " : "") + (n ? plural(n, "tournoi") + " " + (n > 1 ? "mis à jour" : "mis à jour") + " sur Ten'Up" : "ajouté par toi")) + "</small></span>" + I.next + "</a>";
   }
   DET.off = function () { // une indispo ou d'autres horaires, sur une période
     var o = UI.offDraft || (UI.offDraft = { k: "off", from: E.iso(today()), to: E.iso(today()), days: [1, 2, 3, 4, 5], slots: [{ from: "18:00", to: "22:00" }] });

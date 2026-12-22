@@ -10566,6 +10566,7 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .agd .agd-l > .evr:first-child::after { top: 54px; background: var(--agf); }
 .agd .agd-l > .evr:last-child::after { background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0); }
 .agd .agd-l > .evr:not(:first-child)::before { content: ""; position: absolute; left: -38px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c); }
+.evr.ag-off .grow b { white-space: normal; }
 .agd > .ob-ev:not(:last-child) { border-bottom: 1px solid var(--line); }
 .eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
