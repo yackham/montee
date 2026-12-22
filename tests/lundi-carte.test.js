@@ -21,10 +21,10 @@ test("le cap passe par capGives et le chantier par chOf, comme ailleurs", () => 
   assert.ok(/mentalData\(played\)/.test(wd), "les constats d'Ace = même calcul que Courbes");
 });
 test("Préparer le match qui compte et le plan de la semaine", () => {
-  assert.ok(/Préparer /.test(wk) && /data-k="wkPlan"/.test(wk));
+  assert.ok(/On prépare /.test(wk) && /data-k="wkPlan"/.test(wk));
 });
 test("la case « Repos » s'ouvre aussi (Yann, 8/12)", () => {
-  assert.ok(/data-k="wkRest"><b>Repos/.test(wk), "Repos = bouton, pas une case morte");
+  assert.ok(/data-k="wkRest"'?, "Aucun match", "Repos"|data-k="wkRest"\', "Aucun match", "Repos"/.test(src), "Repos = bouton, dans le plan de la semaine depuis 4.188.0");
   const r = src.slice(src.indexOf("DET.wkRest = function"), src.indexOf("DET.sjAlt = function"));
   assert.ok(/Une semaine de repos/.test(r) && /fmtDur/.test(r) && /dayLab\(/.test(r) && /mItemHtml\(lm\)/.test(r), "titre + composants communs (ligne de match habituelle)");
 });
