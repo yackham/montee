@@ -72,7 +72,7 @@ p { margin: 0; }
 .card.balle { background: var(--balle); }
 .card.menthe { background: var(--menthe); color: var(--gazon-dark); }
 .card.terre { background: var(--terre-soft); color: var(--terre-dark); }
-.card.ink { background: var(--panel); color: var(--on-panel); }
+.card.ink { background: var(--panel); color: var(--on-panel); } .card.ink :is(.small, .muted) { color: var(--sub); } .card.ink .rk-tag { color: inherit; } /* panneau foncé dans tous les thèmes : textes clairs, même en Lin */
 .hero { border-radius: 28px; padding: 20px; gap: 12px; text-decoration: none; color: var(--ink); border: none; text-align: left; cursor: pointer; width: 100%; }
 .hero .big { font-size: 26px; line-height: 1.12; font-weight: 600; letter-spacing: -0.03em; }
 .gauge { height: 12px; border-radius: 6px; background: rgba(18,18,18,.12); overflow: hidden; }
