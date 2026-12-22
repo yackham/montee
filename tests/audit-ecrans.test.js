@@ -85,9 +85,15 @@ test("agenda : une indispo de plusieurs jours dit son début, sa fin et sa duré
 test("en face : une seule lecture pour la page du championnat et la rencontre", () => {
   assert.ok(/arFace\(/.test(fn("arHtml")) && /arFace\(/.test(fn("eqFaceLine")) && /eqFaceLine\(/.test(view("equipe")));
   assert.ok(!/ar-hd/.test(fn("arFaceHtml")) && /arAll/.test(fn("arFaceHtml")), "4 joueurs, les autres au toucher");
+  assert.ok(/nameCase\(q\.n\)/.test(fn("arFaceHtml")) && !/kpShort/.test(fn("arFaceHtml")), "le nom complet (Yann, 22/12)");
   const inf = fn("tmPratHtml"); assert.ok(inf.lastIndexOf("tmRegHtml(c)") > inf.indexOf("Les correspondants de la poule"), "le règlement en dernier");
 });
 test("notifications : « Combien » en premier, avant le choix une par une", () => {
   const v = view("notifs"); assert.ok(v.indexOf(">Combien<") > v.indexOf("notifSwitch") && v.indexOf(">Combien<") < v.indexOf('grp("Tes matchs"'));
   assert.equal(v.split(">Combien<").length, 2, "une seule fois");
+});
+test("dispos : une seule lecture pour l'Agenda et la page du championnat, écrite en toutes lettres", () => {
+  assert.ok(/kpDisp\(/.test(fn("kpCompoCard")) && /kpDisp\(/.test(app.match(/  function evDispos\(.*\n/)[0]));
+  assert.ok(/o\.dis\.tx/.test(fn("evRowHtml")) && !/bvRing/.test(fn("evRowHtml")), "plus de cercle sans légende");
+  assert.ok(/if \(!kpMng\(c\)\) return null/.test(app), "seulement pour qui gère l'équipe");
 });

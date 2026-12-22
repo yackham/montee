@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.217.1",
+    VERSION: "4.217.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2196,7 +2196,7 @@
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
-      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + (o.al ? '<small class="evr-al">' + esc(o.al) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.up ? '<span class="bvl-ball">' + dwUp(54) + "</span>" : o.dis ? '<span class="bvl-ball" role="img" aria-label="' + o.dis[0] + " dispos sur " + o.dis[1] + '">' + bvRing(100 * o.dis[0] / o.dis[1], BV_OK, o.dis[0] + "/" + o.dis[1]) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + (o.al ? '<small class="evr-al">' + esc(o.al) + "</small>" : "") + (o.dis ? '<small class="evr-dis">' + o.dis.tx + o.dis.dots + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.up ? '<span class="bvl-ball">' + dwUp(54) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
   // 4.213.0 (Yann, 22/12) : l'agenda, une date par jour. Plusieurs rendez-vous le même jour : une seule case, puis une frise avec un point par ligne.
   // L : [{ d, h (la ligne), off (indispo : toujours seule, avec sa case hachurée) }], déjà trié
@@ -2224,8 +2224,8 @@
   }
   // Un rendez-vous de la frise (friseItems) en ligne
   function c0Lab(z) { return /^Suivie/.test(z.sub || "") ? "Équipe" : "Ton équipe"; } // 4.176.0 : une équipe du club suivie reste « Équipe »
-  // Les dispos d'une rencontre que tu gères [dispos, joueurs], dès que quelqu'un a répondu
-  function evDispos(c, r) { if (!kpMng(c)) return null; var a = kpAv(c, r.id), P = kpPl(c); return P.some(function (p) { return a[p.id] != null; }) ? [P.filter(function (p) { return a[p.id] === 1; }).length, P.length] : null; }
+  // Les dispos d'une rencontre que tu gères, dès que quelqu'un a répondu (même texte et mêmes points que la page du championnat)
+  function evDispos(c, r) { if (!kpMng(c)) return null; var D = kpDisp(c, r); return D.n && D.q < D.n ? D : null; }
   // 4.208.0 (Yann, 22/12) : combien de joueurs manquent pour cette rencontre, seulement si tu la gères et que des dispos sont notées (même calcul que la compo : kpMiss)
   function evManque(c, r) { if (!evDispos(c, r)) return 0; try { var X = kpPropose(c, r); return kpMiss(X) && !kpAllAsk(X) ? kpMiss(X) : 0; } catch (e) { return 0; } }
   function evFromFrise(z, big) {
@@ -5860,12 +5860,16 @@
   }
 
   // ——— La compo proposée par Ace (modifiable)
-  function kpCompoCard(c, r, nx) { // nx (4.177.0) : une rencontre d'après, bouton secondaire (un seul principal par écran)
+  // les dispos d'une rencontre, une seule lecture (page du championnat et Agenda) : « 3 dispos sur 6 » et un point par joueur
+  function kpDisp(c, r) {
     var P = kpPl(c), a = kpAv(c, r.id), y = P.filter(function (p) { return a[p.id] === 1; }).length, q = P.filter(function (p) { return a[p.id] == null; }).length;
+    return { n: P.length, q: q, y: y, tx: y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length, dots: '<span class="kp-dots" aria-hidden="true">' + P.slice(0, 12).map(function (p) { return '<i class="' + (a[p.id] === 1 ? "" : a[p.id] === 0 ? "x" : "o") + '"></i>'; }).join("") + "</span>" };
+  }
+  function kpCompoCard(c, r, nx) { // nx (4.177.0) : une rencontre d'après, bouton secondaire (un seul principal par écran)
+    var D = kpDisp(c, r);
     var d = E.parseDate(String(r.d).slice(0, 10)), g = dGap(String(r.d).slice(0, 10)), when = g >= 0 && g < 7 ? "de " + JOURS[d.getDay()] : "du " + dN(d) + " " + MOIS[d.getMonth()];
-    var dots = P.slice(0, 12).map(function (p) { return '<i class="' + (a[p.id] === 1 ? "" : a[p.id] === 0 ? "x" : "o") + '"></i>'; }).join("");
     // 4.88.2 (test capitaine) : sans joueurs choisis, la compo était 4 cases « À trouver » : on choisit d'abord l'effectif
-    return '<button class="kp-compo' + (nx ? " kp-nx" : "") + '" data-a="sheet" data-k="' + (P.length ? "kpCompo" : "kpWho") + '" data-v="' + esc(P.length ? c.id + "|" + r.id : c.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (P.length ? y + " dispo" + (y > 1 ? "s" : "") + " sur " + P.length + (q ? " · " + q + " sans réponse" : "") : "Choisis d'abord les joueurs") + '</small><span class="kp-dots" aria-hidden="true">' + dots + '</span></span><span class="kp-go">Composer</span></button>';
+    return '<button class="kp-compo' + (nx ? " kp-nx" : "") + '" data-a="sheet" data-k="' + (D.n ? "kpCompo" : "kpWho") + '" data-v="' + esc(D.n ? c.id + "|" + r.id : c.id) + '"><span class="grow"><b>La compo ' + when + "</b><small>" + (D.n ? D.tx + (D.q ? " · " + D.q + " sans réponse" : "") : "Choisis d'abord les joueurs") + "</small>" + D.dots + '</span><span class="kp-go">Composer</span></button>';
   }
   function kpPropose(c, r) {
     var me = c.me.mine, day = String(r.d).slice(0, 10), P = kpPl(c), av = kpAv(c, r.id), f = kpFmt(c), need = f.ns || 0;
@@ -6237,7 +6241,7 @@
     var reg = F.P.slice().sort(function (a, b) { return b.nR - a.nR; }).slice(0, 4), all = UI.arAll === route() || F.P.length < 6, L = all ? F.P : F.P.filter(function (q) { return reg.indexOf(q) >= 0; }), nx = F.P.length - L.length, sp = arSpan(F.rk);
     var dots = function (q) { return F.nR < 2 ? "" : F.nR > 7 ? '<span class="n">' + q.nR + " fois</span>" : '<span class="ar-pt" role="img" aria-label="' + q.nR + " rencontre" + (q.nR > 1 ? "s" : "") + " sur " + F.nR + '">' + Array.from({ length: F.nR }, function (_, k) { return "<i" + (k < q.nR ? ' class="on"' : "") + "></i>"; }).join("") + "</span>"; };
     return bvCard("", bvRow({ lab: F.pv ? "La saison dernière" : "Cette saison", big: bvNum(F.P.length, F.P.length > 1 ? "joueurs" : "joueur"), sub: (sp ? cap1(sp) + ", " : "") + (F.nR > 1 ? "sur " + F.nR + " rencontres" : F.pv ? "sur 1 rencontre" : "à leur 1re rencontre"), vis: F.P.length > 1 ? eqEff(F.P.length, F.rk) : "" }) +
-      L.map(function (q) { return '<div class="ar-r"><span class="grow">' + (q.r ? '<b class="rk-tag">' + esc(T.normRank(q.r)) + "</b> " : "") + esc(kpShort(q.n) || nameCase(q.n)) + "</span>" + dots(q) + "</div>"; }).join("") +
+      L.map(function (q) { return '<div class="ar-r"><span class="grow">' + (q.r ? '<b class="rk-tag">' + esc(T.normRank(q.r)) + "</b> " : "") + esc(nameCase(q.n)) + "</span>" + dots(q) + "</div>"; }).join("") +
       (nx ? '<button class="ar-mo" data-a="arAll">Voir ' + (nx > 1 ? "les " + nx + " autres" : "l'autre") + " ›</button>" : "")) +
       '<p class="kp-note kp-pn">' + (F.nR > 1 ? "Un point plein = une rencontre jouée. " : "") + (F.pv ? "Saison " + y + ", classements de l'époque. L'équipe a pu changer : la vraie liste arrive après leur 1re rencontre." : "Lu sur leurs feuilles de match Ten'Up de la saison.") + "</p>";
   }
