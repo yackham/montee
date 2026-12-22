@@ -107,6 +107,92 @@
       var pile = function (x, y, n) { var o = "", i, t = y - (n - 1) * 7; for (i = 0; i < n; i++) o += '<path d="M' + (x - 17) + " " + (y - i * 7) + 'v5a17 6 0 0 0 34 0v-5z" fill="#B8811C"/><ellipse cx="' + x + '" cy="' + (y - i * 7) + '" rx="17" ry="6" fill="' + u("g") + '"/>'; return o + '<ellipse cx="' + x + '" cy="' + t + '" rx="11.5" ry="3.7" fill="none" stroke="#B8811C" stroke-width="1.3"/>'; };
       return pile(96, 74, 7) + pile(62, 78, 4) + ball(27, 72, 14); }); }
   };
+  // 4.204.0 (Yann, 22/12 : « plus en phase avec la DA, faut la refaire ») : les 15 dessins de « Le compétiteur que tu es » (Ton bilan avec Ace),
+  // de la même famille que ceux d'« À portée de main » : posés sur la carte, sans bandeau. Clé = compétence + 1 (point fort) ou 0 (à travailler).
+  ILL.co = function (k, ranks) {
+    var up = k.slice(-1) === "1";
+    return apm("coi", "0 0 224 168", function (ball, u) {
+      var f = 250, zn = 12, L = function (a) { return "M" + a.map(function (p) { return P(p[0], p[1]).join(" "); }).join("L"); };
+      var P = function (X, Z) { var z = zn + Z; return [+(136 + f * X / z).toFixed(1), +(34 + 2900 * (1 / z - 1 / 35.77)).toFixed(1)]; }; // vrai court en perspective : 10,97 × 23,77 m
+      var bl = function (x, y, r) { return '<g class="pop">' + ball(x, y, r) + "</g>"; };
+      var sh = function (x, y, r) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * .2).toFixed(1) + '" fill="#000" opacity=".22"/>'; };
+      var arc = function (d, c) { return '<path d="' + d + '" class="coi-a draw"' + (c ? ' style="stroke:' + c + '"' : "") + "/>"; };
+      var court = function (zone) {
+        var S = 5.485, W = 4.115, n = P(0, 11.885)[1], h = 12.5, a = P(-S - .9, 0), x0 = P(-S - .9, 11.885)[0], x1 = P(S + .9, 11.885)[0];
+        return '<path d="' + L([[-7.1, 27], [7.1, 27], [7.1, -3], [-7.1, -3]]) + 'z" fill="#2E68A0"/><path d="' + L([[-S, 23.77], [S, 23.77], [S, -3], [-S, -3]]) + 'z" fill="#3E7FBE"/>' + (zone ? '<path d="' + L(zone) + 'z" fill="#D4E64A" opacity=".5"/>' : "") +
+          '<path d="' + L([[-S, -3], [-S, 23.77], [S, 23.77], [S, -3]]) + L([[-W, -3], [-W, 23.77]]) + L([[W, -3], [W, 23.77]]) + L([[-W, 18.285], [W, 18.285]]) + L([[-W, 5.485], [W, 5.485]]) + L([[0, 5.485], [0, 18.285]]) + '" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>' +
+          '<path d="M' + x0 + " " + n + "H" + x1 + "V" + (n - h) + "H" + x0 + 'z" fill="#fff" opacity=".2"/><path d="M' + x0 + " " + (n - h) + "H" + x1 + '" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M' + x0 + " " + (n - h - 1) + "V" + (n + 2) + "M" + x1 + " " + (n - h - 1) + "V" + (n + 2) + '" stroke="#1D2C40" stroke-width="2.6" stroke-linecap="round"/>';
+      };
+      var me = function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#EF9A5B" stroke="#fff" stroke-width="2.2"/>'; };
+      var net = function () { // un filet vu de près
+        var o = "", i; for (i = 0; i < 12; i++) o += "M" + (20 + i * 19) + " 78V168"; for (i = 0; i < 5; i++) o += "M8 " + (92 + i * 18) + "H224";
+        return '<path d="' + o + '" class="coi-n"/><path d="M8 72H224" class="coi-h"/><path d="M8 78H224" stroke="#000" stroke-opacity=".18" stroke-width="1.5"/><path d="M8 64V168" stroke="#963C18" stroke-width="7" stroke-linecap="round"/>'; };
+      var set = function (x, a, b, w) { // un set au tableau : ton score en haut
+        return '<rect x="' + x + '" y="34" width="54" height="92" rx="13" fill="' + (w ? "#3F9C68" : "#B8572D") + '"/><path d="M' + (x + 10) + ' 80H' + (x + 44) + '" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/><text x="' + (x + 27) + '" y="69" class="coi-t">' + a + '</text><text x="' + (x + 27) + '" y="114" class="coi-t" opacity=".72">' + b + "</text>"; };
+      var cal = function (c) { return '<rect x="66" y="26" width="120" height="124" rx="17" class="coi-w"/><path d="M66 58V43a17 17 0 0 1 17-17h86a17 17 0 0 1 17 17v15z" fill="' + c + '"/><path d="M96 16v20M156 16v20" stroke="#1D2C40" stroke-width="7" stroke-linecap="round"/>' +
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (i) { return '<rect x="' + (78 + i % 4 * 25) + '" y="' + (69 + Math.floor(i / 4) * 25) + '" width="19" height="18" rx="5" fill="#1D2C40" opacity=".1"/>'; }).join(""); };
+      var gourde = function (x, lv) { return '<path d="M' + (x + 12) + " 40h20v12h-20z" + '" fill="#1D2C40"/><rect x="' + (x + 7) + '" y="28" width="30" height="16" rx="5" fill="#EF9A5B"/><rect x="' + x + '" y="50" width="44" height="106" rx="13" class="coi-g"/>' + (lv ? '<path class="rise" d="M' + (x + 5) + " " + (151 - lv) + "h34v" + (lv - 9) + "a9 9 0 0 1-9 9h-16a9 9 0 0 1-9-9z" + '" fill="#4A8ED0"/>' : ""); };
+      var g = k.slice(0, -1);
+      if (g === "perf") { // les marches du classement
+        var x = [44, 104, 164], hh = [46, 78, 110];
+        return (ranks || []).map(function (r, i) { return '<path d="M' + x[i] + " " + (168 - hh[i]) + "a8 8 0 0 1 8-8h44a8 8 0 0 1 8 8v" + hh[i] + 'h-60z" fill="' + u("s") + '"/><text x="' + (x[i] + 30) + '" y="' + (188 - hh[i]) + '" class="coi-r">' + r + "</text>"; }).join("") +
+          (up ? arc("M20 118C40 60 62 60 76 108C92 44 116 40 132 76C146 14 172 0 190 26") + bl(193, 33, 16) : arc("M20 118C40 60 62 60 76 108C92 40 134 14 158 58") + '<path d="M146 48l-9-6M144 58l-11 0" class="coi-a" style="stroke:#EF9A5B;stroke-dasharray:none"/>' + bl(133, 73, 16));
+      }
+      if (g === "solid" && up) { // le mur
+        var o = "", r, c, n, bx, l; for (r = 0; r < 8; r++) for (c = 0, n = [2, 3, 3, 3, 3, 4, 3, 4][r]; c < n; c++) { bx = 224 - (c + 1) * 46 + (r % 2 ? 23 : 0); l = [0, .1, .18, .05, .13][(r * 3 + c * 2 + 7) % 5]; o += '<rect x="' + (bx + 1.3) + '" y="' + (9.3 + r * 20) + '" width="43.4" height="17.4" rx="4.5" fill="' + u("s") + '"/><rect x="' + (bx + 1.3) + '" y="' + (9.3 + r * 20) + '" width="43.4" height="17.4" rx="4.5" fill="#fff" opacity="' + l + '"/>'; }
+        return o + arc("M50 122Q86 38 150 62") + '<circle cx="152" cy="63" r="12" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><circle cx="152" cy="63" r="4.6" fill="#fff"/>' + sh(42, 163, 24) + bl(42, 138, 24);
+      }
+      if (g === "solid") { var s0 = P(-.6, 3.6); return court() + arc("M" + s0.join(" ") + "C" + (s0[0] + 14) + " 26 168 -6 184 22", "#fff") + me(s0) + '<ellipse cx="187" cy="31" rx="9" ry="2.6" fill="#000" opacity=".25"/>' + bl(187, 20, 12); } // la balle sort au moment de conclure
+      if (g === "mental" && up) return set(42, 4, 6, 0) + set(104, 6, 3, 1) + set(166, 6, 4, 1) + arc("M69 26C92 -2 120 -2 131 22M131 22C150 -2 176 -4 190 10") + bl(194, 22, 15);
+      if (g === "mental") return arc("M60 20C96 -6 132 10 140 78") + net() + sh(140, 163, 17) + bl(140, 146, 18);
+      if (g === "endu") return gourde(56, up ? 88 : 46) + gourde(112, up ? 88 : 24) + gourde(168, up ? 80 : 0) + sh(34, 163, 17) + bl(34, 146, 18); // une gourde par set
+      if (g === "service" && up) { var s1 = P(1.2, 1), s2 = P(-3.2, 17.4); return court([[-4.115, 18.285], [0, 18.285], [0, 11.885], [-4.115, 11.885]]) + arc("M" + s1.join(" ") + "C" + (s1[0] + 4) + " 40 118 6 " + s2.join(" "), "#fff") + me(s1) + bl(s2[0], s2[1] - 9, 12); }
+      if (g === "service") return arc("M206 6C182 10 166 40 160 76") + net() + sh(88, 163, 16) + sh(138, 163, 16) + bl(88, 147, 17) + bl(138, 147, 17); // deux balles dans le filet
+      if (g === "retour" && up) { var r1 = P(-2.6, 1.6), r2 = P(3.4, 22), h1 = P(-2, 23); return court([[1.6, 23.77], [4.115, 23.77], [4.115, 18.285], [1.6, 18.285]]) + '<circle cx="' + h1[0] + '" cy="' + (h1[1] - 1) + '" r="6" fill="#1D2C40" stroke="#fff" stroke-width="2"/>' + arc("M" + r1.join(" ") + "C" + (r1[0] + 20) + " 40 150 8 " + r2.join(" "), "#fff") + me(r1) + bl(r2[0], r2[1] - 9, 12); } // le long de la ligne, loin de lui
+      if (g === "retour") { var q1 = P(-2.6, 1.6), q2 = P(1.2, 9.6); return court() + arc("M" + q1.join(" ") + "C" + (q1[0] + 22) + " 62 138 40 " + q2.join(" "), "#fff") + me(q1) + '<ellipse cx="' + q2[0] + '" cy="' + (q2[1] + 11) + '" rx="10" ry="2.8" fill="#000" opacity=".25"/>' + bl(q2[0], q2[1], 12); } // trop court
+      if (g === "rythme") return cal(up ? "#3F9C68" : "#B8572D") + (up ? arc("M26 134C46 70 100 66 154 118") + bl(162, 128, 21) : sh(40, 163, 19) + bl(40, 143, 20));
+return '<path d="M124 44V154M86 156H162" class="coi-s"/><path d="M52 48H196" class="coi-s"/><circle cx="124" cy="44" r="9" fill="#EF9A5B"/><path d="M52 48L30 104H74zM196 48L174 104H218z" class="coi-l"/>' + bl(52, 90, 15) + bl(196, 90, 15) + '<path d="M26 104H78a26 14 0 0 1-52 0zM170 104H222a26 14 0 0 1-52 0z" fill="' + u("s") + '"/>'; // équilibré
+    });
+  };
+  // 4.204.0 (Yann, 22/12, planche « deuxième tour ») : les deux tuiles du jour de l'accueil. Le coup du jour montre le court et ses trois
+  // réponses, la séance un lance-balles ou un parcours (jamais un court, réservé au coup du jour). Couleurs vives, les mêmes dans tous les thèmes.
+  function halo(u, col, x, y, r) {
+    return '<defs><radialGradient id="' + u("h").slice(5, -1) + '" gradientUnits="userSpaceOnUse" cx="' + x + '" cy="' + y + '" r="' + r + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".44"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient></defs><rect y="-60" width="170" height="192" fill="' + u("h") + '"/>';
+  }
+  function sol(col) { return '<path d="M-4 104Q80 88 176 104V134H-4z" fill="' + col + '"/><path d="M-4 117Q80 101 176 117" fill="none" stroke="#fff" stroke-width="4"/>'; }
+  ILL.jour = {
+    coup: function () { return apm("jr", "0 0 170 132", function (ball, u) {
+      // le camp d'en face vu de ta place : x en mètres depuis l'axe, z en mètres depuis le filet
+      var P = function (x, z) { var d = 5.2 + z; return [+(80 + 112 * x / d).toFixed(1), +(14 + 590 / d - 590 / 18.5).toFixed(1)]; };
+      var L = function (a) { return "M" + a.map(function (p) { return P(p[0], p[1]).join(" "); }).join("L"); };
+      var zone = function (x0, x1, z0, z1, col) { return '<path d="' + L([[x0, z1], [x1, z1], [x1, z0], [x0, z0]]) + 'z" fill="' + col + '"/>'; };
+      var vol = function (p, b) { return '<path d="M44 104Q' + ((44 + p[0]) / 2 - 6 + b) + " " + (p[1] - 30) + " " + p[0] + " " + p[1] + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray=".5 6.5" stroke-linecap="round"/>'; };
+      var let3 = function (x, y, r, l, bg, ink) { return '<ellipse cx="' + x + '" cy="' + (y + r + 2) + '" rx="' + r + '" ry="3" fill="#000" opacity=".25"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + bg + '"/><text x="' + x + '" y="' + (y + r * 0.42).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.2).toFixed(1) + '" font-weight="900" fill="' + ink + '">' + l + "</text>"; };
+      var A = P(-2.9, 3.4), B = P(-1.6, 9.6), C = P(3, 8.8), S = 5.485, W = 4.115, F = 11.885, n = "", i;
+      for (i = 0; i < 19; i++) n += "M" + i * 9.5 + " 108V132";
+      return halo(u, "#2FA8FF", 80, 60, 100) + zone(-14, 14, -0.4, 13.6, "#13976F") + zone(-S, S, -0.4, F, "#1E86E8") +
+        zone(-W, -0.3, 1.6, 5.8, "#FFD93B") + zone(-W, 0.4, 7.2, 11.6, "#FF7FB0") + zone(1.4, W, 6.6, 11.6, "#FF8A3D") +
+        '<path d="' + L([[-S, -0.4], [-S, F], [S, F], [S, -0.4]]) + L([[-W, -0.4], [-W, F]]) + L([[W, -0.4], [W, F]]) + L([[-W, 6.4], [W, 6.4]]) + L([[0, -0.4], [0, 6.4]]) + '" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>' +
+        vol(B, -6) + vol(C, 8) + let3(A[0] + 3, A[1] - 8, 10, "A", "#FFF3B0", "#4a3500") + let3(B[0] - 1, B[1] - 9, 9.5, "B", "#FFE1EC", "#6b1236") + let3(C[0] + 2, C[1] - 9, 9.5, "C", "#FFE3CF", "#6b2a05") +
+        '<path d="M0 108H170V132H0z" fill="#0F2036" opacity=".45"/><path d="' + n + 'M0 116H170M0 124H170" stroke="#fff" stroke-opacity=".35"/><path d="M0 105H170" stroke="#fff" stroke-width="7"/>' + ball(44, 104, 19); }); },
+    // une séance de frappes : le lance-balles. seul = sans le sol ni la lueur, pour les petites vignettes des écrans de séance
+    lance: function (seul) { return apm("jr", seul ? "2 10 116 116" : "0 0 170 132", function (ball, u) {
+      var o = "", roue = function (x) { return '<circle cx="' + x + '" cy="116" r="9" fill="#1D2C40"/><circle cx="' + x + '" cy="116" r="3.5" fill="#fff"/>'; };
+      [[24, 24, 10], [42, 18, 10.5], [60, 22, 10], [33, 32, 10], [52, 32, 10]].forEach(function (p) { o += ball(p[0], p[1], p[2]); });
+      return (seul ? "" : halo(u, "#FF7FB0", 80, 70, 100) + sol("#1E86E8") + '<ellipse cx="52" cy="121" rx="40" ry="8" fill="#000" opacity=".24"/><path d="M88 60C100 38 118 30 148 44" fill="none" stroke="#FFD93B" stroke-width="3.5" stroke-dasharray=".5 8" stroke-linecap="round"/>') +
+        roue(26) + roue(80) + o + '<path d="M8 28H78L68 56H18z" fill="#FFD93B"/><path d="M8 28H78L76 35H10.5z" fill="#fff" opacity=".45"/>' +
+        '<rect x="14" y="54" width="78" height="58" rx="13" fill="#FF8A3D"/><path d="M14 92H92V99a13 13 0 0 1-13 13H27a13 13 0 0 1-13-13z" fill="#D4541C"/>' +
+        '<circle cx="72" cy="74" r="17" fill="#1D2C40"/><circle cx="72" cy="74" r="11" fill="#0B1320"/>' + ball(74, 73, 9.5) + '<rect x="22" y="64" width="24" height="7" rx="3.5" fill="#fff"/><circle cx="26" cy="81" r="4" fill="#FF7FB0"/><circle cx="37" cy="81" r="4" fill="#FFD93B"/>' +
+        (seul ? ball(104, 38, 12) : ball(112, 32, 13) + ball(148, 46, 17)); }); },
+    // une séance de physique ou de mental : le parcours, étape par étape
+    parcours: function (seul) { return apm("jr", seul ? "4 -10 148 148" : "0 0 170 132", function (ball, u) {
+      var ch = "M22 140C8 104 84 108 92 86C98 68 40 72 48 54C54 42 92 48 116 34";
+      var et = function (x, y, r, n, bg, ink) { return '<ellipse cx="' + x + '" cy="' + (y + r * 0.55).toFixed(1) + '" rx="' + (r * 1.15).toFixed(1) + '" ry="' + (r * 0.5).toFixed(1) + '" fill="#000" opacity=".22"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + bg + '"/><text x="' + x + '" y="' + (y + r * 0.42).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.2).toFixed(1) + '" font-weight="900" fill="' + ink + '">' + n + "</text>"; };
+      return (seul ? "" : halo(u, "#1FC98B", 90, 60, 100)) + '<path d="M-4 58Q50 28 104 40T176 34V140H-4z" fill="#13976F"/><path d="M-4 88Q60 60 176 76V140H-4z" fill="#19B080"/>' +
+        '<path d="' + ch + '" fill="none" stroke="#FFF6E4" stroke-width="19" stroke-linecap="round"/><path d="' + ch + '" fill="none" stroke="#FF8A3D" stroke-width="3" stroke-dasharray=".5 8" stroke-linecap="round"/>' +
+        '<path d="M122 34V-8" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M124-8L154 2L124 13z" fill="#FF7FB0"/>' +
+        et(56, 53, 10.5, 3, "#FF7FB0", "#5a0f2e") + et(88, 84, 12.5, 2, "#FFD93B", "#4a3500") + et(28, 111, 15, 1, "#FF8A3D", "#4a1a00"); }); }
+  };
   ILL.vig = function (k) { return V[k] ? V[k]() : ""; };
   root.MonteeIll = ILL;
 })(this);
