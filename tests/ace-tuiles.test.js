@@ -34,3 +34,11 @@ test("chaque sujet d'Ace a sa couleur, déclarée dans styles.css", () => {
   [...q.matchAll(/\["(?:now|match|toi|long)", "([a-z]+)"[^\n]*/g)].filter((m) => !/"clock", "so"\]|cpCol\(/.test(m[0])).forEach((m) => assert.ok(ctx.ACE_COL[m[1]], "couleur de " + m[1]));
   [...src.matchAll(/q: "(dv-[a-z]+)"/g)].forEach((m) => assert.ok(ctx.ACE_COL[m[1]], "couleur de " + m[1]));
 });
+test("une réponse d'Ace en lignes : un détail s'ouvre, une ligne Montée+ montre son titre sans son chiffre ni lien", () => {
+  const g = []; const c = { esc: (t) => String(t), bvNum: (n, u) => n + (u || ""), bvBig: (t) => t, bvAt: (p, id) => "@" + p + id, bvGroup: (p, L) => g.push(...L), bvRow: (q) => "[" + [q.lab, q.big, q.at || q.href || "", q.plus ? "plus" : ""].join("|") + "]", bvCard: (t, r) => t + ":" + r };
+  vm.createContext(c); vm.runInContext(fn("acSet") + fn("bvCut"), c);
+  assert.strictEqual(c.acSet("x", "T", [{ id: "a", lab: "A", num: [3, "pts"], det: "<p>d</p>" }, null, { id: "b", lab: "B", big: "Titre", det: "secret", lk: 1 }]), "T:[A|3pts|@ac-x-a|][B|Titre||plus]");
+  assert.strictEqual(g.length, 1, "le détail d'une ligne Montée+ n'est pas dans la page"); assert.ok(!JSON.stringify(g).includes("secret"));
+  assert.strictEqual(c.acSet("x", "T", [null]), "");
+  assert.strictEqual(c.bvCut("Reste patient. Et avance."), "Reste patient"); assert.ok(c.bvCut("un mot ".repeat(30), 40).length <= 41);
+});
