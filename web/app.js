@@ -16469,9 +16469,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var d = F.done ? esc(F.done) + " : tenu 3 matchs de suite. Nouvel objectif : " + esc(F.g.l) + "."
       : F.fresh ? "Ce que ton dernier match demande. Objectif : " + esc(F.g.l) + "."
       : "Objectif : " + esc(F.g.l) + ". Tenu " + plural(F.ok, "match", "matchs") + " sur 3.";
-    // 4.203.0 : sur l'accueil, l'objectif en grand (« Aucune double faute »), la suite et le match en petit
-    var cut = /^(.{8,}?) ((?:sur (?:les|un) point|dans tes|à ton service).*)$/.exec(F.g.l), wh = j ? "dès " + lc1(j) + who : F.ok ? "tenu " + plural(F.ok, "match", "matchs") + " sur 3" : "";
-    return { k: "Ton fil rouge", h: F.t, t: F.t, fil: F.ok, hb: cap1(cut ? cut[1] : F.g.l), hs: [cut ? esc(cut[2]) : "", wh].filter(Boolean).join(", "), d: d + (j ? " " + j + who + " : dès le 1er jeu." : ""),
+    return { k: "Ton fil rouge", h: F.t, t: F.t, fil: F.ok, d: d + (j ? " " + j + who + " : dès le 1er jeu." : ""),
       j: F.done || F.fresh ? "nouveau" : "depuis le " + fdate(F.from).replace(/ \d{4}$/, "").replace(/\.$/, ""), v: "sheet:chx:" + F.m.id };
   }
   // 4.169.0 (Yann, 16/12/2026, maquette validée) : « Mon carnet sur toi ». Ce qu'Ace a en tête pour toi, à lire, rien à effacer :
@@ -16588,10 +16586,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.135 (audit personas B3) : pendant un passage à vide, la carte rebond prend la place du conseil du jour ; le fil rouge et les conseils restent derrière « N conseils »
     if (rb) return '<div class="ahc-w' + (L.length ? " pile" : "") + '">' + rb + (L.length ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (L.length > 1 ? L.length + " conseils" : "Un conseil") + " d'Ace aujourd'hui</button>" : "") + "</div>";
     if (!L.length || mon) return "";
-    // 4.203.0 (Yann, 22/12, maquette validée) : le conseil du jour en ligne « façon Bevel » (la consigne en grand), les autres derrière une 2e ligne
-    var n = L.length - 1, x = L[0], sub = x.hs != null ? cap1(x.hs) : x.h && x.h !== x.t ? esc(cap1(x.t)) : (String(x.d || "").match(/^[\s\S]*?[.!?](?=\s|$)/) || [x.d || ""])[0];
-    return bvCard("", bvRow({ lab: x.k + (x.j && !x.hb ? " · " + lc1(x.j) : ""), big: bvBig(esc(x.hb || x.h || x.t)), sub: sub, at: 'data-a="ahGo" data-v="' + esc(x.v) + '"' }) +
-      (n ? bvRow({ lab: "Aussi aujourd'hui", big: bvBig(n > 1 ? n + " autres conseils" : "Un autre conseil"), at: 'data-a="sheet" data-k="ahd"' }) : ""));
+    var n = L.length - 1;
+    return '<div class="ahc-w' + (n ? " pile" : "") + '"><div class="card ahc">' + ahItem(L[0]) + "</div>" + (n ? '<button class="ahc-more" data-a="sheet" data-k="ahd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + (n > 1 ? n + " autres conseils" : "Un autre conseil") + " aujourd'hui</button>" : "") + "</div>";
   }
   var DET_AHD = function () {
     var L = ahAll(ctx()), td = today();
@@ -29718,7 +29714,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
       // 4.203 (Yann, 22/12/2026, maquettes validées) : la réponse en grand sur l'accueil, Ton bilan, Ton service, Ton matériel, Ton profil
-      { hero: true, title: "Montée 4.203", head: "La réponse d'abord", bub: "Touche une ligne\u00a0!", text: "Sur l'accueil : le niveau que tu joues, mon conseil et ton prochain rendez-vous, en grand. Même lecture dans ton bilan avec Ace, ton service, ton matériel et ton profil : touche une ligne pour tout le détail." },
+      { hero: true, title: "Montée 4.203", head: "La réponse d'abord", bub: "Touche une ligne\u00a0!", text: "Sur l'accueil : le niveau que tu joues, ce qu'il te reste à faire et ton prochain rendez-vous, en grand. Même lecture dans ton bilan avec Ace, ton service, ton matériel et ton profil : touche une ligne pour tout le détail." },
       // 4.202 (Yann, 22/12/2026, « Tout coder ensemble ») : les lignes façon Bevel, un seul plan de match partout
       { hero: true, title: "Montée 4.202", head: "Ton plan de jeu d'un coup d'œil", bub: "Touche une ligne, je t'explique\u00a0!", text: "Une ligne par consigne : l'essentiel en grand, un petit dessin, et tout le détail quand tu la touches. Même lecture dans les statistiques d'un face-à-face, la fiche d'un match et Courbes." },
       { tag: "Mieux", tone: "vert", title: "Un seul plan, partout", text: "L'écran, Ace et ta montre te donnent maintenant exactement les mêmes consignes contre le même adversaire." },
