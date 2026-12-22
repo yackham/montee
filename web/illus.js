@@ -74,6 +74,38 @@
     raquette: function () { return vb("q", "#2B7350", "#16432E", '<g transform="translate(14 4) scale(.38) rotate(28 30 62)">' + ILL.racket("noir").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</g>" + vball("q", 41, 42, 6)); },
     revanche: function () { return vb("v", "#F7E3D8", "#EBC7B2", '<rect x="12" y="9" width="28" height="36" rx="3" fill="#FFFDF8" stroke="#121212" stroke-width="2"/><path d="M17 18h18M17 24h18M17 30h12" stroke="#121212" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M12 9h28v6H12z" fill="#B04A22"/>' + vball("v", 40, 41, 8)); }
   };
+  // 4.194.0 (Yann, 22/12, maquette « mosaïque » validée) : les dessins des tuiles « À portée de main » (bas de l'accueil).
+  // Couleurs qui suivent le thème : classes .apm-* dans styles.css. Chaque dessin a ses propres dégradés (id unique).
+  var APM_N = 0;
+  function apm(cls, box, draw, slice) {
+    var k = "apm" + (++APM_N), u = function (x) { return "url(#" + k + x + ")"; };
+    var gr = function (id, dir, stops) { return '<linearGradient id="' + k + id + '" x1="0" y1="0" ' + dir + ">" + stops.map(function (x) { return '<stop offset="' + x[0] + '" stop-color="' + x[1] + '"/>'; }).join("") + "</linearGradient>"; };
+    var defs = '<defs><radialGradient id="' + k + 'b" cx="35%" cy="28%" r="78%"><stop offset="0" stop-color="#F1F8AE"/><stop offset=".55" stop-color="#D4E64A"/><stop offset="1" stop-color="#9DB02C"/></radialGradient>' +
+      gr("g", 'x2="0" y2="1"', [[0, "#FFE9A6"], [1, "#D9A22F"]]) + gr("s", 'x2="0" y2="1"', [[0, "#B8572D"], [1, "#963C18"]]) + "</defs>";
+    var ball = function (x, y, r) { return '<g transform="translate(' + x + " " + y + ") scale(" + r / 10 + ')"><circle r="10" fill="' + u("b") + '"/><path d="M-7.6 -6.3c4.6 2 5.4 8.6 1.6 13.8M7.6 6.3c-4.6-2-5.4-8.6-1.6-13.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>'; };
+    return '<svg class="apm-v ' + cls + '" viewBox="' + box + '"' + (slice ? ' preserveAspectRatio="xMaxYMid slice"' : "") + ' aria-hidden="true" focusable="false">' + defs + draw(ball, u) + "</svg>";
+  }
+  ILL.apm = {
+    raquette: function () { return apm("apm-rk", "0 0 174 216", function (ball, u) { // la raquette entière, posée en biais, le manche sort par le bas
+      var g = "", i; for (i = -5; i <= 5; i++) g += "M" + (87 + i * 8.6).toFixed(1) + " 0V150"; for (i = 0; i < 15; i++) g += "M20 " + (12 + i * 8.6).toFixed(1) + "H154";
+      var body = function (c1) { return '<path d="M55 118C62 142 77 146 79 168M119 118C112 142 97 146 95 168" fill="none" stroke="' + c1 + '" stroke-width="9" stroke-linecap="round"/><path d="M66 131q21 13 42 0" fill="none" stroke="' + c1 + '" stroke-width="7"/><ellipse cx="87" cy="70" rx="49" ry="61" fill="none" stroke="' + c1 + '" stroke-width="10"/><path d="M77 162h20v90h-20z" fill="' + c1 + '"/>'; };
+      return '<g transform="rotate(24 87 110) translate(6 0)"><g transform="translate(7 7)" opacity=".2">' + body("#000") + '</g><clipPath id="' + u("k").slice(5, -1) + '"><ellipse cx="87" cy="70" rx="46" ry="58"/></clipPath><g clip-path="' + u("k") + '"><path d="M30 0h120v150H30z" class="apm-bed"/><path d="' + g + '" class="apm-str" stroke-width="1.3" fill="none"/></g>' + body(u("s")) +
+        '<path d="M42 52C49 29 66 14 87 13" fill="none" stroke="#FFD9B8" stroke-width="2.6" stroke-linecap="round" opacity=".85"/><path d="M48 101a49 61 0 0 0 14 21M126 101a49 61 0 0 1-14 21" fill="none" stroke="#fff" stroke-width="10"/><path d="M76 176h22v80h-22z" fill="#2A2D35"/><path d="M76 184l22-7M76 194l22-7M76 204l22-7M76 214l22-7M76 224l22-7M76 234l22-7" stroke="#565B67" stroke-width="2"/><rect x="74" y="170" width="26" height="7" rx="3.5" fill="#D4E64A"/></g><ellipse cx="38" cy="201" rx="21" ry="4.6" fill="#000" opacity=".2"/>' + ball(38, 180, 21); }); },
+    carte: function () { return apm("apm-map", "0 0 210 150", function (ball) {
+      return '<path d="M0 0h210v150H0z" class="apm-l0"/><path d="M120 0c10 30 50 34 90 26V0zM0 104c40-14 62 12 96 46H0z" class="apm-l1"/><path d="M-6 66C40 40 74 82 112 66S176 92 216 74" class="apm-l2"/><path d="M58-6c6 40-14 70 12 162M150-6c-14 50 22 92 6 162M-6 24C60 34 120 14 216 46M-6 128c70-16 130 10 222-14" class="apm-l3"/><circle cx="104" cy="82" r="50" class="apm-r1"/><circle cx="104" cy="82" r="27" class="apm-r1"/><circle cx="104" cy="82" r="9" fill="#fff"/><circle cx="104" cy="82" r="5.5" fill="#3E7FD0"/>' +
+        [[146, 48, 15], [72, 38, 9], [170, 106, 12], [84, 122, 9]].map(function (p) { return '<ellipse cx="' + p[0] + '" cy="' + (p[1] + p[2] + 3) + '" rx="' + p[2] * .7 + '" ry="2.6" fill="#000" opacity=".22"/>' + ball(p[0], p[1], p[2]); }).join(""); }, true); },
+    carnet: function () { return apm("apm-ct", "0 0 174 104", function (ball) { // un court en perspective : la balle sort l'adversaire du court
+      return '<path d="M52 20H150L196 112H2z" fill="#2E68A0"/><path d="M68 28H134L160 112H36z" fill="#3E7FBE"/><path d="M68 28H134L160 112H36zM60.500 53H141.500M101 53V112" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M44 74H160V59H44z" fill="#fff" opacity=".2"/><path d="M42 59H162" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M44 58V78M160 58V78" stroke="#1D2C40" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M60 98C70 52 104 26 128 39" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="1 5.500" stroke-linecap="round"/><ellipse cx="129" cy="47" rx="7" ry="2" fill="#000" opacity=".25"/><circle cx="60" cy="97" r="6.500" fill="#EF9A5B" stroke="#fff" stroke-width="2"/>' + ball(129, 38, 8); }); },
+    coupe: function () { return apm("apm-cu", "0 0 130 96", function (ball, u) { // la coupe et son ruban, même or que les pièces du budget
+      return '<ellipse cx="82" cy="90" rx="40" ry="5" fill="#000" opacity=".18"/><path d="M59 22C36 18 38 48 65 50M105 22C128 18 126 48 99 50" fill="none" stroke="#D9A22F" stroke-width="6" stroke-linecap="round"/><path d="M56 12h52c0 30-7 48-26 50-19-2-26-20-26-50z" fill="' + u("g") + '"/><path d="M64 18c1 17 4 28 10 35" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><ellipse cx="82" cy="12" rx="26" ry="5" fill="#B8811C"/><path d="M78 60h8l3 14H75z" fill="#D9A22F"/><path d="M66 74h32a4 4 0 0 1 4 4v11H62V78a4 4 0 0 1 4-4z" fill="' + u("s") + '"/><rect x="73" y="79" width="18" height="5" rx="2.5" fill="#FFE9A6"/>' + ball(82, 34, 10) + ball(26, 80, 11); }); },
+    marches: function (ranks) { return apm("apm-st", "0 0 146 96", function (ball, u) {
+      var x = [6, 52, 98], h = [24, 44, 64];
+      return ranks.map(function (r, i) { return '<path d="M' + x[i] + " " + (96 - h[i]) + "a7 7 0 0 1 7-7h28a7 7 0 0 1 7 7v" + h[i] + 'h-42z" fill="' + u("s") + '"/><text x="' + (x[i] + 21) + '" y="' + (109 - h[i]) + '" class="apm-tx">' + r + "</text>"; }).join("") + '<path d="M27 60C34 34 60 28 72 42M72 42C82 14 104 4 119 12" class="apm-arc"/>' + ball(119, 14, 9); }); },
+    pieces: function () { return apm("apm-eu", "0 0 130 90", function (ball, u) {
+      var pile = function (x, y, n) { var o = "", i, t = y - (n - 1) * 7; for (i = 0; i < n; i++) o += '<path d="M' + (x - 17) + " " + (y - i * 7) + 'v5a17 6 0 0 0 34 0v-5z" fill="#B8811C"/><ellipse cx="' + x + '" cy="' + (y - i * 7) + '" rx="17" ry="6" fill="' + u("g") + '"/>'; return o + '<ellipse cx="' + x + '" cy="' + t + '" rx="11.5" ry="3.7" fill="none" stroke="#B8811C" stroke-width="1.3"/>'; };
+      return pile(96, 74, 7) + pile(62, 78, 4) + ball(27, 72, 14); }); }
+  };
   ILL.vig = function (k) { return V[k] ? V[k]() : ""; };
   root.MonteeIll = ILL;
 })(this);
