@@ -8,7 +8,7 @@ test("Ce qui arrive : la rencontre s'ouvre, l'adversaire n'est plus retiré", ()
   assert.ok(!/if \(z\.team\) parts\.shift\(\)/.test(app), "l'adversaire reste en deuxième ligne");
 });
 // kpGoHtml exécutée pour de vrai, avec des aides réduites au nécessaire
-const go = new Function("kpMiss", "kpMissTx", "kpNm", "kpNmH", "esc", "kpAllAsk", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, p => p.n, String, X => !!X.ask);
+const go = new Function("kpMiss", "kpMissTx", "kpNm", "kpNmH", "kpNmT", "esc", "kpAllAsk", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, p => p.n, p => p.n, String, X => !!X.ask);
 const btns = h => (h.match(/<button[^>]*>(?:<span>)?[^<]*/g) || []).map(b => ({ off: / disabled/.test(b), main: /btn primary/.test(b), act: (b.match(/data-a="(\w+)"/) || [])[1], k: (b.match(/data-k="(\w+)"/) || [])[1], t: b.replace(/<[^>]*>/g, "") }));
 test("joueurs manquants : convocation grisée et message", () => {
   const h = go({}, {}, { no: [], miss: 1 }, "501|1", true), b = btns(h);

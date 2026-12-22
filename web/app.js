@@ -5295,9 +5295,11 @@
   // 4.176.1 (Yann, 16/12 : « pk tu mets pas les noms complets ? ») : le nom complet partout où la ligne a la place (compo, effectif, Ace, règles) ;
   // « Prénom N. » (kpNmS) seulement dans les grilles serrées (dispos, votes) et les messages WhatsApp (kpNmMsg)
   function kpNm(p) { return kpMe(p) ? "Toi" : nameCase(String(p.n || "").trim()) || "Joueur"; }
-  // 4.218.0 (Yann, 22/12) : le nom complet dès qu'il tient sur une ligne, sinon « Prénom N. », sinon des points de suspension (nmFit, après chaque rendu)
+  // 4.218.0 (Yann, 22/12) : les noms complets quand ils tiennent tous sur une ligne, sinon « Prénom N. » pour tous : jamais les deux formes sur un
+  // même écran (page ou feuille) ; un « Prénom N. » encore trop long finit par des points de suspension (nmFit, après chaque rendu)
   function nmHtml(n, me) { if (me) return "Toi"; var f = nameCase(String(n || "").trim()) || "Joueur", k = kpShort(n) || f; return f === k ? esc(f) : '<span class="nm-fit" data-f="' + esc(f) + '" data-s="' + esc(k) + '">' + esc(f) + "</span>"; }
   function kpNmH(p) { return nmHtml(p.n, kpMe(p)); }
+  function kpNmT(p) { return kpNmH(p).replace('class="nm-fit"', 'class="nm-fit nm-tx"'); } // dans une phrase : suit les autres noms de l'écran, sans décider
   function nmFit(root) {
     var L = [].slice.call((root || document).querySelectorAll(".nm-fit")), T1 = [].slice.call((root || document).querySelectorAll(".nm-club"));
     var host = function (e) { var h = e.parentElement; while (h && getComputedStyle(h).display.indexOf("inline") === 0 && h.parentElement) h = h.parentElement; return h; };
@@ -5306,8 +5308,11 @@
       var g = document.createRange(); g.selectNodeContents(o.h); var T = [].filter.call(g.getClientRects(), function (x) { return x.width > 1; }).map(function (x) { return x.top + x.height / 2; });
       return r.right <= b.right - parseFloat(c.paddingRight) + 1 && Math.max.apply(null, T) - Math.min.apply(null, T) < .7 * r.height; };
     L = L.map(function (e) { if (e.textContent !== e.dataset.f) e.textContent = e.dataset.f; var h = host(e); h.classList.remove("nm-cut"); return { e: e, h: h }; });
-    var ko = L.filter(function (o) { return !ok(o); }); ko.forEach(function (o) { o.e.textContent = o.e.dataset.s; });
-    ko.filter(function (o) { return !ok(o); }).forEach(function (o) { o.h.classList.add("nm-cut"); });
+    [true, false].forEach(function (sh) { // la feuille ouverte et la page, chacune d'un seul tenant
+      var G = L.filter(function (o) { return !!o.e.closest(".sheet") === sh; }), D = G.filter(function (o) { return !o.e.classList.contains("nm-tx"); });
+      if (D.every(ok)) return;
+      G.forEach(function (o) { o.e.textContent = o.e.dataset.s; }); D.filter(function (o) { return !ok(o); }).forEach(function (o) { o.h.classList.add("nm-cut"); });
+    });
     T1.forEach(function (e) { e.style.fontSize = ""; if (!e.clientWidth) return; var z = parseFloat(getComputedStyle(e).fontSize); while (z > 11.5 && e.scrollWidth > e.clientWidth) { z -= .5; e.style.fontSize = z + "px"; } });
   }
   var NM_W = window.innerWidth; window.addEventListener("resize", function () { if (window.innerWidth !== NM_W) { NM_W = window.innerWidth; nmFit(); } });
@@ -5926,19 +5931,19 @@
     D.forEach(function (pr) { pr.sort(by); }); if (D.length > 1) D.sort(function (u, w) { return (at(w[0]) + at(w[1])) - (at(u[0]) + at(u[1])); });
     // ce que dit Ace
     if (o.t.cl && n) ace.push(esc(o.nm) + (o.t.cl === n && n > 2 ? " est dernière" : o.t.cl === 1 ? " est en tête" : " est " + tmOrd(o.t.cl) + " sur " + n) + (o.t.j ? " (" + plural(o.t.v || 0, "victoire") + " en " + o.t.j + ")" : "") + "." + (oBest != null ? " Sur leurs feuilles, au mieux un " + esc(lab(oBest)) + "." : ""));
-    if (rest) { var lo = kpOpp(c, rest.r), lj = kpJ(c, rest.r); ace.push((kpMe(rest.p) ? "Je te garde" : "Je garde " + esc(kpNm(rest.p))) + " pour " + (lj ? "la J" + lj : "le " + kpDay(rest.r.d)) + (lo.home ? " contre " : " chez ") + esc(lo.nm) + " (" + tmOrd(lo.t.cl) + ") : c'est là que la poule se joue."); }
+    if (rest) { var lo = kpOpp(c, rest.r), lj = kpJ(c, rest.r); ace.push((kpMe(rest.p) ? "Je te garde" : "Je garde " + kpNmT(rest.p)) + " pour " + (lj ? "la J" + lj : "le " + kpDay(rest.r.d)) + (lo.home ? " contre " : " chez ") + esc(lo.nm) + " (" + tmOrd(lo.t.cl) + ") : c'est là que la poule se joue."); }
     var alt = slots.filter(function (s) { return s.alt; })[0], nn = slots.filter(function (s) { return s.none; }).length, wt = slots.filter(function (s) { return s.wait; });
-    if (alt) ace.push("Il manque une réponse pour le " + tmOrd(slots.indexOf(alt) + 1) + " simple : " + esc(kpNm(alt.alt[0])) + " ou " + esc(kpNm(alt.alt[1])) + ".");
-    else if (wt.length) ace.push("J'attends la réponse de " + wt.map(function (s) { return esc(kpNm(s.p)); }).join(", ").replace(/, ([^,]*)$/, " et $1") + ".");
+    if (alt) ace.push("Il manque une réponse pour le " + tmOrd(slots.indexOf(alt) + 1) + " simple : " + kpNmT(alt.alt[0]) + " ou " + kpNmT(alt.alt[1]) + ".");
+    else if (wt.length) ace.push("J'attends la réponse de " + wt.map(function (s) { return kpNmT(s.p); }).join(", ").replace(/, ([^,]*)$/, " et $1") + ".");
     if (nn) ace.push("Il manque " + plural(nn, "joueur") + " : personne d'autre n'a dit oui.");
     // 4.88.4 : un joueur qui a dit non, mis quand même dans la compo (simple ou double) : on le dit, avant la convocation
     var noD = []; sel.concat.apply(sel, D).forEach(function (p) { if (p && av[p.id] === 0 && noD.indexOf(p) < 0) noD.push(p); });
-    if (noD.length) { var noJ = kpJ(c, r), noW = noD.length === 1 ? (kpMe(noD[0]) ? "tu as" : esc(kpNm(noD[0])) + " a") : noD.map(function (p) { return kpMe(p) ? "toi" : esc(kpNm(p)); }).join(", ").replace(/, ([^,]*)$/, " et $1") + " ont";
+    if (noD.length) { var noJ = kpJ(c, r), noW = noD.length === 1 ? (kpMe(noD[0]) ? "tu as" : kpNmT(noD[0]) + " a") : noD.map(function (p) { return kpMe(p) ? "toi" : kpNmT(p); }).join(", ").replace(/, ([^,]*)$/, " et $1") + " ont";
       ace.push('<b class="kp-ko">' + cap1(noW) + " dit non pour " + (noJ ? "la J" + noJ : "le " + kpDay(r.d)) + ".</b>"); }
     // 4.187.0 (Yann, 21/12) : Ace propose le remplaçant (le mieux classé de ceux qui ont dit oui et ne jouent pas), un toucher suffit
     var swO = noD.filter(function (p) { return sel.indexOf(p) >= 0; })[0], swI = swO ? Y.filter(function (p) { return sel.indexOf(p) < 0; })[0] : null, swap = null;
     if (swO && swI) { var swL = sel.map(function (p) { return p === swO ? swI : p; }).sort(by); swap = { o: swO, i: swI };
-      ace.push((kpMe(swI) ? "Tu es" : esc(kpNm(swI)) + " est") + " dispo : je " + (kpMe(swI) ? "te" : "le") + " mets en simple " + (swL.indexOf(swI) + 1) + " ?"); }
+      ace.push((kpMe(swI) ? "Tu es" : kpNmT(swI) + " est") + " dispo : je " + (kpMe(swI) ? "te" : "le") + " mets en simple " + (swL.indexOf(swI) + 1) + " ?"); }
     else if (swO) ace.push("Personne d'autre n'a dit oui pour l'instant.");
     if (swap) { /* une seule chose à faire : le remplacement */ } else if (ov) ace.push("Tu as changé la compo : l'ordre suit le classement au jour de la rencontre.");
     else if (!alt && !wt.length && !nn && need) ace.push("Assez de joueurs ont dit oui : la compo est prête.");
@@ -5953,7 +5958,7 @@
     setTimeout(function () { try { kpLoad([[c, [me, o.id]]]); } catch (e) {} }, 0);
     var mvs = function (p) { var mv = kpMv(p); return esc(kpRk(p) || "?") + kpMvi(mv && day >= mv.relI ? mv : null); };
     var sel = X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return s.p; });
-    var ahead = function (p) { var mv = kpMv(p); if (!mv || day < mv.relI) return ""; var q = sel.filter(function (z) { return z !== p && kpIdx(z) > kpIdx(p) && X.at(z) < X.at(p); })[0]; return q ? " · passe devant " + esc(kpNm(q)) + " " + JOURS[mv.rel.getDay()] : ""; };
+    var ahead = function (p) { var mv = kpMv(p); if (!mv || day < mv.relI) return ""; var q = sel.filter(function (z) { return z !== p && kpIdx(z) > kpIdx(p) && X.at(z) < X.at(p); })[0]; return q ? " · passe devant " + kpNmT(q) + " " + JOURS[mv.rel.getDay()] : ""; };
     var opts = function (cur) { return '<option value="">Choisir…</option>' + P.map(function (p) { var a = av[p.id]; return '<option value="' + esc(p.id) + '"' + (cur === p.id ? " selected" : "") + ">" + esc(kpNm(p) + " · " + (kpRk(p) || "?") + (a === 1 ? " · dispo" : a === 0 ? " · pas dispo" : "")) + "</option>"; }).join(""); };
     // 4.187.0 (Yann, 21/12 : « tu vois pas qui est dispo ») : la réponse de chacun sur sa ligne, comme « Qui est dispo ? » plus bas
     var slot = function (s, i) {
@@ -5966,7 +5971,7 @@
       var du = ((R0[pr[0].id] || {}).du || {})[pr[1].id], ps = [];
       for (var a = 0; a < P.length; a++) for (var b = a + 1; b < P.length; b++) ps.push([P[a], P[b]]);
       var cur = pr[0].id + "|" + pr[1].id, cur2 = pr[1].id + "|" + pr[0].id;
-      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + esc(pr.filter(function (p) { return av[p.id] === 0; }).map(kpNm).join(" et ")) + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
+      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + esc(pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ")) + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
         ps.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</select></label>";
     };
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
@@ -6027,14 +6032,14 @@
         all.forEach(function (p) { if (ids[String(p.id)]) clash.push({ p: p, c2: c2, r2: r2 }); });
       });
     });
-    if (clash.length) clash.forEach(function (k) { var tn = tmNm((tmOf(k.c2, k.c2.me.mine) || {}).nom || "une autre équipe"); out.push({ st: "ko", t: "<b>" + esc(kpNm(k.p)) + "</b> " + (tmDone(k.r2) ? "a joué" : "est aussi dans la compo de") + " " + esc(tn) + " le " + kpDay(k.r2.d), s: "un joueur ne joue qu'une équipe du club par week-end dans un championnat · art. 107-1", ace: esc(kpNm(k.p)) + " joue aussi avec " + esc(tn) + " ce week-end" }); });
+    if (clash.length) clash.forEach(function (k) { var tn = tmNm((tmOf(k.c2, k.c2.me.mine) || {}).nom || "une autre équipe"); out.push({ st: "ko", t: "<b>" + kpNmT(k.p) + "</b> " + (tmDone(k.r2) ? "a joué" : "est aussi dans la compo de") + " " + esc(tn) + " le " + kpDay(k.r2.d), s: "un joueur ne joue qu'une équipe du club par week-end dans un championnat · art. 107-1", ace: kpNmT(k.p) + " joue aussi avec " + esc(tn) + " ce week-end" }); });
     else out.push({ st: Object.keys(seen).length ? "ok" : "q", t: Object.keys(seen).length ? "Personne ne joue une autre équipe du club ce week-end" : "Une seule équipe du club par week-end", s: Object.keys(seen).length ? "d'après les équipes du club que je vois · art. 107-1" : "je ne vois pas les autres équipes du club dans ce championnat : ajoute-les dans « Le club » · art. 107-1" });
     // art. 87 : brûlé dans une équipe plus forte du club (numéro plus petit), d'après les feuilles Ten'Up
     var num = kpNum(c), strong = [];
     if (num && num > 1) myTeams(true).concat((S.club && S.club.champs) || []).forEach(function (c2) { var n2 = c2 && c2.nom === c.nom && c2.me && c2.me.mine ? kpNum(c2) : null; if (n2 && n2 < num && strong.indexOf(c2) < 0) strong.push(c2); });
     var brl = all.filter(function (p) { return strong.some(function (c2) { var R2 = kpRost(c2, c2.me.mine).P[String(p.id)]; return R2 && R2.b; }); });
     if (num === 1) out.push({ st: "ok", t: "Équipe 1 : personne ne peut y être brûlé", s: "les brûlés ne descendent pas dans une équipe plus faible · art. 87" });
-    else if (brl.length) brl.forEach(function (p) { out.push({ st: "ko", t: "<b>" + esc(kpNm(p)) + "</b> est brûlé dans une équipe plus forte", s: "il ne peut plus jouer dans une équipe de numéro plus grand · feuilles Ten'Up · art. 87", ace: esc(kpNm(p)) + " est brûlé plus haut" }); });
+    else if (brl.length) brl.forEach(function (p) { out.push({ st: "ko", t: "<b>" + kpNmT(p) + "</b> est brûlé dans une équipe plus forte", s: "il ne peut plus jouer dans une équipe de numéro plus grand · feuilles Ten'Up · art. 87", ace: kpNmT(p) + " est brûlé plus haut" }); });
     else out.push({ st: strong.length ? "ok" : "q", t: strong.length ? "Personne n'est brûlé pour cette équipe" : "Brûlés : à vérifier", s: strong.length ? "d'après les feuilles Ten'Up des équipes plus fortes · art. 87" : "je ne vois pas les feuilles des équipes plus fortes du club · art. 87" });
     out.push({ st: "q", t: "Licences : " + (need >= 4 ? "2 nouveaux joueurs d'équipe (NvEQ)" : "1 nouveau joueur d'équipe (NvEQ)") + " au plus, 1 joueur non-UE au plus", s: "Ten'Up ne le donne pas : regarde la licence · art. 96 et 100" });
     return out;
@@ -6237,10 +6242,10 @@
   // 4.203.0 (Yann, 22/12) : le bouton dit la bonne action. Joueurs manquants = convocation grisée et ce qui manque ; un aligné pas dispo
   // (ou une règle FFT en rouge) = corriger d'abord, « Convoquer quand même » dessous ; sinon la convocation
   function kpGoHtml(c, r, X, v, ok) {
-    var ms = kpMiss(X), nm = X.no.map(kpNm).join(", ").replace(/, ([^,]*)$/, " et $1"), sm = function (h) { return '<span class="ar-sm">' + h + "</span>"; };
+    var ms = kpMiss(X), nm = X.no.map(kpNmT).join(", ").replace(/, ([^,]*)$/, " et $1"), sm = function (h) { return '<span class="ar-sm">' + h + "</span>"; };
     var cv = function (cl, lb, off) { return '<button class="btn ' + cl + ' ar-btn"' + (off ? " disabled" : "") + ' data-a="sheet" data-k="kpConv" data-v="' + v + '">' + lb + "</button>"; };
     if (ms > 0) return sm('<b class="kp-ko">' + kpMissTx(X) + "</b> : " + (kpAllAsk(X) ? "touche « Modifier » pour cocher les réponses." : "touche « Modifier » pour compléter la compo.")) + cv("primary", "Envoyer la convocation", true);
-    if (X.no.length) return sm('<b class="kp-ko">' + esc(nm) + (X.no.length > 1 ? " ont" : " a") + " dit non.</b> " + (X.swap ? esc(kpNm(X.swap.i)) + " est dispo pour " + (X.no.length > 1 ? "remplacer " + esc(kpNm(X.swap.o)) : "le remplacer") + "." : "Personne d'autre n'a dit oui pour l'instant.")) +
+    if (X.no.length) return sm('<b class="kp-ko">' + nm + (X.no.length > 1 ? " ont" : " a") + " dit non.</b> " + (X.swap ? kpNmT(X.swap.i) + " est dispo pour " + (X.no.length > 1 ? "remplacer " + kpNmT(X.swap.o) : "le remplacer") + "." : "Personne d'autre n'a dit oui pour l'instant.")) +
       '<button class="btn primary ar-btn" ' + (X.swap ? 'data-a="kpSwap" data-v="' + v + "|" + esc(X.swap.o.id + "|" + X.swap.i.id) + '"' : 'data-a="sheet" data-k="kpCompo" data-v="' + v + '"') + "><span>Remplacer " + kpNmH(X.swap ? X.swap.o : X.no[0]) + "</span></button>" + cv("soft", "Convoquer quand même");
     if (!ok) return sm("Une règle FFT est à régler avant de convoquer.") + '<button class="btn primary ar-btn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier la compo</button>' + cv("soft", "Convoquer quand même");
     return sm("Règles FFT respectées (ordre des classements, joueurs brûlés).") + cv("primary", "Envoyer la convocation");
