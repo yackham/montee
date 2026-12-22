@@ -3,7 +3,7 @@ const test = require("node:test"), assert = require("node:assert"), fs = require
 const APP = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const i = APP.indexOf("  function dzBar("), j = APP.indexOf("  function dzLoad(", i), J = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const min = (h) => { const m = h.split(":"); return +m[0] * 60 + +m[1]; };
-const { dzCal, dzBar, dzPart, dzWeek } = new Function("E", "JOURS", "MOIS", "dN", "esc", "dzSl", "hbPc", "skBar", "coHour", APP.slice(i, j) + "return { dzCal, dzBar, dzPart, dzWeek };")(
+const { dzCal, dzBar, dzPart } = new Function("E", "JOURS", "MOIS", "dN", "esc", "dzSl", "hbPc", "skBar", "coHour", APP.slice(i, j) + "return { dzCal, dzBar, dzPart };")(
   { parseDate: (s) => new Date(s + "T12:00:00") }, J, ["janv."].concat(Array(10).fill(""), "déc."), (d) => d.getDate(), String, (z) => z.from + "-" + z.to, (h) => ((min(h) / 60 - 8) / 15 * 100).toFixed(2) + "%", () => "<i></i>", String);
 
 test("les cases vides calent le premier jour sous le bon jour", () => {
@@ -28,9 +28,9 @@ test("une partie : seulement si des heures d'habitude manquent", () => {
   assert.ok(dzPart(h, [{ from: "18:30", to: "19:00" }, { from: "20:00", to: "22:00" }]));
   assert.ok(!dzPart([], h));
 });
-test("la semaine d'habitude dit l'horaire le plus fréquent, puis le week-end", () => {
-  const z = (a, b) => [{ from: a, to: b }], s = z("18:30", "22:00"), w = z("09:00", "19:00");
-  assert.deepStrictEqual(dzWeek([z("20:00", "22:00"), s, s, s, [], w, w]), ["18:30-22:00", "Week-end 09:00-19:00"]);
-  assert.deepStrictEqual(dzWeek([s, s, s, s, s, w, []]), ["18:30-22:00", "Sam. 09:00-19:00<br>Dim. pas dispo"]);
-  assert.deepStrictEqual(dzWeek([s, s, s, s, s, s, s]), ["18:30-22:00", ""]);
+test("l'heure habituelle est dite une fois par jour de la semaine, les exceptions dans leur case", () => {
+  const z = (a) => [{ from: a, to: "22:00" }], W = [z("18:30"), z("18:30"), z("19:30"), z("18:30"), z("18:30"), z("14:00"), []];
+  const h = dzCal(["2027-01-04"], [{ iso: "2027-01-04", d: { slots: W[0] }, at: "" }, { iso: "2027-01-05", d: { slots: z("20:00"), ex: true }, part: true, at: "" }], W);
+  assert.match(h, /M<small>19:30<\/small>/); assert.match(h, /D<small>non<\/small>/);
+  assert.match(h, /<b>4<\/b><\/span>/); assert.match(h, /dzc-p"[^>]*><b>5<\/b><small>20:00<\/small>/);
 });

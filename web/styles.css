@@ -7330,11 +7330,15 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .dzc, .dzc-lg, .dzc-l { --x: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .03) 25) calc(100% - var(--ag-mx)), var(--act)); --hx: repeating-linear-gradient(135deg, color-mix(in srgb, var(--x) 32%, transparent) 0 4px, transparent 4px 9px); }
 .dzc-d { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 50px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; }
 .dzc-d > * { position: relative; } .dzc-d > b { font-size: 17px; line-height: 1.15; font-weight: 800; } .dzc-d > small { font-size: 11px; line-height: 1.25; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; color: var(--muted); }
+.dzc-lg > .dzc-lh::before { content: "18 h"; font-size: 12px; font-weight: 700; color: var(--lk); }
+/* sous la lettre du jour, l'heure à partir de laquelle tu joues d'habitude */
+.dzc > em > small { display: block; margin-top: 3px; font-size: 11px; line-height: 1.25; font-weight: 700; letter-spacing: -.03em; white-space: nowrap; color: var(--lk); }
+.dzc-hab .ag-hbg { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; } .dzc-hab .ag-hbg:first-child { border-top: 0; } .dzc-hab .ag-hbd { margin: 0; gap: 3px; } .dzc-hab .ag-hbd i { width: 22px; height: 22px; } .dzc-hab .ag-hbg > b { font-size: 16px; }
 /* indispo : la case hachurée de l'agenda, en entier (pas dispo) ou à moitié (une partie des heures) */
 :is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-o { background: var(--hx); } :is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-p { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 :is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-p::before { content: ""; position: absolute; inset: 0; background: var(--hx); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .dzc-o > b, .dzc-dt.dzc-o .ob-d b { color: var(--x); } .dzc-d.dzc-p > small { color: var(--ink); }
-@media (max-width: 359px) { .dzc { gap: 6px 2px; } .dzc-d > small { word-spacing: -.1em; } }
+@media (max-width: 359px) { .dzc { gap: 6px 2px; } .dzc-d > small, .dzc > em > small { word-spacing: -.1em; letter-spacing: -.055em; } }
 .dzc-dt { position: relative; overflow: hidden; flex: none; display: grid; place-items: center; width: 46px; padding: 6px 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 9%, transparent); } .dzc-dt .ob-d { position: relative; } .dzc-dt:is(.dzc-o, .dzc-p) .ob-d { color: var(--ink); }
 .dzc-l:has(.dzc-o, .dzc-p) .cb-l > small, .dzc-l:has(.dzc-o) .bvl-b { color: var(--x); }
 .dzc-b { position: relative; display: block; width: 22px; height: 64px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -7343,10 +7347,9 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .dzc-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 12px; font-size: 13px; color: var(--muted); }
 .dzc-lg > span { display: flex; align-items: center; gap: 6px; } .dzc-lg i { position: relative; overflow: hidden; width: 18px; height: 18px; border-radius: 6px; }
 .dz-add.dzc-add { text-align: center; padding: 14px 0 2px; }
-.dzc-m { display: inline-flex; align-items: center; gap: 2px; margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--lk); } .dzc-m svg { width: 14px; height: 14px; }
 .dzc-b.dzc-h { width: 112px; height: 12px; border-radius: 6px; } .dzc-h > i { top: 0; bottom: 0; }
 .dzc-ax { display: flex; justify-content: space-between; width: 112px; margin: 0 0 2px auto; font-size: 12px; color: var(--muted); }
-.dzc-wk { display: flex; gap: 4px; } .dzc-wk .dzc-b { width: 11px; height: 44px; border-radius: 4px; } .dzc-wk > span:not(.dzc-b) { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); } .dzc-wk .dzc-b > i { border-radius: 4px; }
+.dzc-wk { display: flex; gap: 4px; } .dzc-wk .dzc-b { width: 11px; height: 44px; border-radius: 4px; } .dzc-wk .dzc-b > i { border-radius: 4px; }
 .dzc-all { gap: 3px; } .dzc-wk.dzc-all .dzc-b { width: 4px; }
 /* étapes d'une inscription, sous « S'inscrire » */
 .tz-st { display: flex; list-style: none; margin: 14px 0 2px; padding: 0; counter-reset: tzst; width: 100%; }
