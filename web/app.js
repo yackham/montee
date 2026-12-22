@@ -4339,6 +4339,7 @@
     if (known.length && !known.some(function (m) { return tmClubFits(m.oclub, vs); })) return { s: [], d: [] };
     return { s: s0.filter(function (m) { return !m.oclub || tmClubFits(m.oclub, vs); }), d: d0 };
   }
+  var CHEV_DN = '<svg class="tsx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   // 4.211.0 (Yann, 22/12, version A) : une ligne par championnat, le détail au toucher. Seulement les championnats où TU as joué cette saison :
   // une équipe que tu gères ou que tu suis sans y jouer n'entre pas dans ta saison.
   function teamSeason() {
@@ -4362,11 +4363,11 @@
     var one = X.CH.length < 2;
     return bvCard("Ta saison par équipes", eqAllRow(X.R, one ? "Depuis septembre" : X.CH.length + " championnats depuis septembre", 'data-a="sheet" data-k="eqs" data-v="all"') +
       X.CH.map(function (g) {
-        return bvRow({ cls: "eqs-r", lab: eqSub(g.c), big: bvBig(esc(champShort(g.c))), at: 'data-a="sheet" data-k="eqs" data-v="' + esc(g.c.id) + '"',
+        return bvRow({ cls: "eqs-r", lab: eqSub(g.c), big: bvBig(esc(champShort(g.c))), href: "#/equipe/" + g.c.id,
           vis: '<span class="eqs-v"><span>' + eqRkTx(g.c) + '</span><span class="bvl-dots">' + g.all.map(function (r) { var z = tmDone(r) ? eqRes(g.c, r) : ""; return '<i class="' + (z === "V" ? "g" : z === "D" ? "r" : "") + '"></i>'; }).join("") + "</span></span>" });
       }).join("") + agEqLine());
   }
-  // Le détail : la saison entière (tes matchs, simples et doubles, ta part des points), ou un championnat, rencontre par rencontre
+  // Le détail : la saison entière (tes matchs, simples et doubles, ta part des points), ; un championnat ouvre sa page (Yann, 22/12)
   function DET_EQS(v) {
     var X = teamSeason(), mm = function (L, w) { var n = eqWon(L); return bvRow({ lab: w, big: bvNum(n, (n > 1 ? "gagnés" : "gagné") + " sur " + L.length), vis: bvDots(L.slice(-10).map(function (m) { return m.result; })) }); };
     if (v === "all") {
@@ -4377,13 +4378,7 @@
         (nS ? mm(X.s, "Tes simples") : "") + (nD ? mm(X.d, "Tes doubles") : "") +
         (pts ? bvRow({ lab: "Ta part des points", big: bvNum(vS + vD, (vS + vD > 1 ? "points" : "point") + " sur " + pts), sub: "Tes matchs gagnés, sur les points gagnés par tes équipes." }) : "") + "</div>" + (say ? '<p class="bvl-p">' + say + "</p>" : "") + "</div>" };
     }
-    var g = X.CH.filter(function (x) { return String(x.c.id) === v; })[0]; if (!g) return null;
-    var c = g.c, w = eqWon(g.R), M = g.s.concat(g.d), mw = eqWon(M), rk = eqRkTx(c), T2 = c.teams.slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); });
-    // Yann, 22/12 : trois colonnes, chacune avec son visuel ; le bloc entier ouvre l'équipe (plus de bouton en bas)
-    var pc = function (n, N) { var q = N ? Math.round(n * 100 / N) : 0; return bvRing(q, BV_OK, q + "%", 60); }, col = function (vis, n, N, l) { return "<span>" + vis + "<span><b>" + n + "</b> sur " + N + "</span><small>" + l + "</small></span>"; };
-    return { title: champShort(c), sub: eqSub(c), body: '<div class="bvl-in"><div class="eqs-l"><a class="eqs-top" href="#/equipe/' + esc(c.id) + '"><span class="eqs-nm">' + esc(tmTitle(c)) + I.next + '</span><span class="eqs-3">' +
-      (rk ? "<span>" + eqBars(T2, c.me.mine, 74, 52) + "<span>" + rk + "</span><small>au classement</small></span>" : "") + col(pc(w, g.R.length), w, g.R.length, w > 1 ? "victoires" : "victoire") + col(pc(mw, M.length), mw, M.length, mw > 1 ? "tes victoires" : "ta victoire") + "</span></a>" +
-      g.all.map(function (r) { return eqRow(c, r); }).join("") + "</div></div>" };
+    return null;
   }
   function teamsTabHtml() {
     var L = myTeamsK(true), byLast = function (a, b) { return a.last < b.last ? 1 : -1; }, on = L.filter(function (c) { return !c.cloture && !c.ent; }).sort(tmOrdOn), off = L.filter(function (c) { return c.cloture && !c.ent; }).sort(byLast);
