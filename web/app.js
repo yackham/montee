@@ -10052,14 +10052,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.197.0 (Yann, 22/12, maquette « façon Bevel » validée) : deux cartes de lignes ; chaque ligne ouvre SA carte de détail (la même qu'avant)
   function ffStatsTab(D) {
     var her = D.her, lui = her ? "elle" : "lui", G = [], r1 = "", r2 = "", mine = D.mine || [], pre = "st-";
-    var row = function (id, chip, body, o) { G.push({ id: id, title: o.lab, chip: chip, sub: D.name, body: body }); o.at = bvAt(pre, id); return bvRow(o); };
+    var row = function (id, chip, body, o) { G.push({ id: id, title: o.title || o.lab, chip: chip, sub: D.name, body: body }); o.at = bvAt(pre, id); return bvRow(o); };
     var P100 = function (x) { return x.n ? Math.round(x.v * 100 / x.n) : 0; };
     // --- Toi contre lui
     if (mine.length) {
-      var mv = mine.filter(function (m) { return m.result === "V"; }).length, l0 = mine[0], ns = setsOf(l0.score || "").length;
+      var mv = mine.filter(function (m) { return m.result === "V"; }).length, l0 = mine[0];
       r1 += row("h2h", "Rencontres", fcCourt(mv, mine.length - mv, String(D.name || "").split(" ")[0] || cap1(lui)) + '<div class="h2h-rows">' + mine.map(function (m) { return mItemHtml(m, { cls: "flat", extra: esc(m.comp || "") }); }).join("") + "</div>",
         // Yann, 22/12 : le bilan est déjà dans les cases de droite ; à gauche, le score de la dernière rencontre
-        { lab: "Vos rencontres", big: l0.score ? bvBig(esc(l0.score)) : bvNum(mv + " – " + (mine.length - mv)), sub: (mine.length > 1 ? "La dernière : " + (l0.result === "V" ? "gagnée" : "perdue") : l0.result === "V" ? "Gagné" : "Perdu") + (ns > 1 && !l0.score ? " en " + ns + " sets" : "") + (l0.date ? " le " + esc(fdate(l0.date)) : ""), vis: bvTiles(mv, mine.length - mv) });
+        { lab: "Votre dernière rencontre", title: "Vos rencontres", big: bvBig(l0.score ? esc(l0.score) : l0.result === "V" ? "Gagnée" : "Perdue"), sub: (l0.score ? (l0.result === "V" ? "Gagnée" : "Perdue") : "") + (l0.date ? (l0.score ? " le " : "Le ") + esc(fdate(l0.date)) : ""), vis: bvTiles(mv, mine.length - mv) });
     } else r1 += bvRow({ lab: "Vos rencontres", big: bvBig("Jamais joué"), sub: D.common.length ? "Vous avez des adversaires en commun" : "Pas encore d'adversaire en commun cette saison" });
     var fc = ffForceCard(D);
     if (fc) {
