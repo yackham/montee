@@ -6911,7 +6911,7 @@ body:has(.ace) .sb-fade { opacity: 0; } /* 4.196.0 (Yann, 22/12 : « terne et pa
 :is(:root:not([data-theme]), :root[data-theme="gazon"]) .ace-a { background: var(--card); filter: drop-shadow(0 1px 1px rgba(60, 40, 15, .05)) drop-shadow(0 5px 12px rgba(60, 40, 15, .08)); }
 :is(:root:not([data-theme]), :root[data-theme="gazon"]) .ace-f button { background: var(--card); }
 /* cartes des réponses : la ligne commune .bvl-r, calée comme les autres cartes de la conversation */
-.ace .bvl-c { margin: 0; padding: 14px 16px 6px; }
+.ace .bvl-c { margin: 0; padding: 14px 16px 14px; }
 .ace .bvl-c > :is(.acd-f, .acl-mini, .acd-btn) { margin: 4px 0 10px; }
 /* questions rapides sur une seule ligne qui défile (Yann, 22/12) */
 .ace-f.ace-rail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s4)); padding: 2px var(--s4) 14px; } .ace-rail::-webkit-scrollbar { display: none; } .ace-rail button { flex: none; max-width: none; white-space: nowrap; }
