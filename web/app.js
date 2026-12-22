@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.209.0",
+    VERSION: "4.210.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -10913,17 +10913,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     save();
   }
   // ---------- Après un match suivi à la montre : sa fiche pré-remplie ou revue ----------
-  function watchFicheHtml(m) {
-    if (!m.serve || !m.serve.him || !m.opp || isAnon(m.opp)) return "";
-    var key = nameKey(m.opp), sig = watchSignals([m]), ks = Object.keys(sig); if (!ks.length) return "";
-    var T = hisTraits([key], null), empty = !T.f.length && !T.w.length, keep = ((S.oppKeep || {})[key]) || {}, first = m.opp.split(" ")[0];
-    if (empty) {
-      if ((S.oppGame || {})[key] && S.oppGame[key].fromWatch === m.id) return "";
-      var sel = UI.pf && UI.pf.id === m.id ? UI.pf.on : ks.slice(); if (!UI.pf || UI.pf.id !== m.id) UI.pf = { id: m.id, on: sel };
-      return '<div class="card wf2"><span class="eyebrow">' + esc(nameCase(m.opp)) + ', vu par ta montre</span><span class="small">Tu n\'as pas encore de fiche sur lui. Garde ce qui te semble juste.</span>' +
-        ks.map(function (k) { var on = sel.indexOf(k) >= 0, c = sig[k].v > 0 ? "g" : "w"; return '<button class="tr-r tg" data-a="pfT" data-v="' + k + '" aria-pressed="' + on + '"><span class="tr-b ' + c + '">' + trIc(k, 17) + '</span><div class="grow"><b>' + esc(TR_LAB[k]) + ' <span class="' + c + '">· ' + (sig[k].v > 0 ? "force" : "faiblesse") + '</span></b><span class="small">' + esc(sig[k].why) + '</span></div><span class="tg-s' + (on ? " on" : "") + '"><i></i></span></button>'; }).join("") +
-        '<button class="btn primary" data-a="pfCreate" data-id="' + esc(m.id) + '"' + (sel.length ? "" : " disabled") + ">Créer sa fiche avec " + plural(sel.length, "trait", "traits") + "</button></div>";
-    }
+  // Les traits à proposer : tous s'il n'a pas de fiche (fresh), sinon seulement ceux qui contredisent sa fiche
+  function watchFicheOf(m) {
+    if (!m.serve || !m.serve.him || !m.opp || isAnon(m.opp)) return null;
+    var key = nameKey(m.opp), sig = watchSignals([m]), ks = Object.keys(sig); if (!ks.length) return null;
+    var T = hisTraits([key], null), empty = !T.f.length && !T.w.length, keep = ((S.oppKeep || {})[key]) || {};
+    if (empty) return (S.oppGame || {})[key] && S.oppGame[key].fromWatch === m.id ? null : { fresh: true, sig: sig, ks: ks, T: T };
     // Fiche existante : on ne propose que si l'écart est net ET confirmé par un 2e match suivi (ou si le trait était vide)
     var past = S.matches.filter(function (x) { return x.id !== m.id && x.serve && x.serve.him && x.opp && nameKey(x.opp) === key; });
     var props = ks.filter(function (k) {
@@ -10932,7 +10927,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (!cur) return true;
       return past.some(function (x) { var s2 = watchSignals([x])[k]; return s2 && s2.v === v; });
     });
-    if (!props.length) return "";
+    return props.length ? { fresh: false, sig: sig, ks: props, T: T } : null;
+  }
+  function watchFicheHtml(m) {
+    var F = watchFicheOf(m); if (!F) return "";
+    var sig = F.sig, ks = F.ks, T = F.T;
+    if (F.fresh) {
+      var sel = UI.pf && UI.pf.id === m.id ? UI.pf.on : ks.slice(); if (!UI.pf || UI.pf.id !== m.id) UI.pf = { id: m.id, on: sel };
+      return '<div class="card wf2"><span class="eyebrow">' + esc(nameCase(m.opp)) + ', vu par ta montre</span><span class="small">Tu n\'as pas encore de fiche sur lui. Garde ce qui te semble juste.</span>' +
+        ks.map(function (k) { var on = sel.indexOf(k) >= 0, c = sig[k].v > 0 ? "g" : "w"; return '<button class="tr-r tg" data-a="pfT" data-v="' + k + '" aria-pressed="' + on + '"><span class="tr-b ' + c + '">' + trIc(k, 17) + '</span><div class="grow"><b>' + esc(TR_LAB[k]) + ' <span class="' + c + '">· ' + (sig[k].v > 0 ? "force" : "faiblesse") + '</span></b><span class="small">' + esc(sig[k].why) + '</span></div><span class="tg-s' + (on ? " on" : "") + '"><i></i></span></button>'; }).join("") +
+        '<button class="btn primary" data-a="pfCreate" data-id="' + esc(m.id) + '"' + (sel.length ? "" : " disabled") + ">Créer sa fiche avec " + plural(sel.length, "trait", "traits") + "</button></div>";
+    }
+    var props = ks;
     var word = function (v) { return v > 0 ? "force" : v < 0 ? "faiblesse" : "neutre"; };
     return '<div class="card wf2"><span class="eyebrow">' + esc(nameCase(m.opp)) + ', revu par ta montre</span><span class="small">' + plural(props.length, "note de sa fiche ne colle plus", "notes de sa fiche ne collent plus") + ". Rien ne change sans toi.</span>" +
       props.map(function (k) { var cur = traitVal(T, k), v = sig[k].v; return '<div class="wf2-p"><div class="wf2-h">' + trIc(k, 17) + "<b>" + esc(cap1(trOf("him", k))) + '</b><span class="pl n">' + word(cur) + '</span><span class="small">→</span><span class="pl ' + (v > 0 ? "g" : "w") + '">' + word(v) + '</span></div><span class="small">' + esc(sig[k].why) + '</span><div class="wf2-a"><button class="wf2-y ' + (v > 0 ? "g" : v < 0 ? "w" : "n") + '" data-a="pfApply" data-k="' + k + '" data-v="' + v + '" data-id="' + esc(m.id) + '">Passer en ' + word(v) + '</button><button class="wf2-n" data-a="pfKeep" data-k="' + k + '" data-id="' + esc(m.id) + '">Garder ' + (cur ? "en " : "") + word(cur) + "</button></div></div>"; }).join("") + "</div>";
@@ -11560,15 +11566,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.28.0 (Yann, 28/11 : « pas très lisible », « du mal à savoir comment remplir ») : objectifs et plan vérifiés dans une seule carte.
   // D'abord ce qui t'attend (« À toi », des boutons clairs), puis ce que ta montre et le score ont déjà coché (touchable pour corriger).
-  function avmCheckHtml(m) {
-    if (!m || m.wo) return "";
+  function avmOf(m) {
+    if (!m || m.wo) return null;
     var gsn = goalSnapOf(m), ts = tacSnapOf(m) || [], gs = gsn && gsn.length ? gsn.map(goalOf).filter(Boolean) : [];
-    if (!gs.length && !ts.length) return "";
+    if (!gs.length && !ts.length) return null;
     var gres = m.goalRes || {}, tres = m.tacRes || {}, tau = ts.length ? tacAuto(m, ts) : {}, todo = [], done = [];
     gs.forEach(function (g) { var a = goalAuto(m, g.id), v = gres[g.id] != null ? gres[g.id] : a ? a.r : null; (v == null ? todo : done).push({ k: "g", g: g, a: gres[g.id] == null ? a : null, v: v }); });
     ts.forEach(function (st) { var a = tau[st.id], r = tres[st.id] != null ? tres[st.id] : a ? a.r : undefined; (r === undefined ? todo : done).push({ k: "t", st: st, a: tres[st.id] == null ? a : null, v: r }); });
+    var ok = function (x) { return x.k === "g" ? x.v === 2 : x.v === 1; };
+    return { gs: gs, todo: todo, done: done, ok: ok, held: done.filter(ok).length };
+  }
+  function avmCheckHtml(m) {
+    var A = avmOf(m); if (!A) return "";
+    var gs = A.gs, todo = A.todo, done = A.done, held = A.held;
     var tLab = function (st) { return st.theme === "planb" ? "Plan B" : "Ton plan"; }, tTit = function (st) { return st.theme === "planb" ? st.s : st.t; };
-    var held = done.filter(function (x) { return x.k === "g" ? x.v === 2 : x.v === 1; }).length;
     var s = '<div class="card gl-card avm"><div class="wp-h"><span class="eyebrow">Ton avant-match, vérifié</span><span class="small">' + (todo.length ? plural(todo.length, "touche") + " à faire" : held + " sur " + done.length + " tenu" + (held > 1 ? "s" : "")) + "</span></div>";
     if (todo.length) s += '<span class="avm-k">À toi</span>' + todo.map(function (x) {
       if (x.k === "g") { var g = x.g, opts = g.id === "court" ? [[0, "0 à 2"], [1, "3 ou 4"], [2, "5 ou plus"]] : [[2, "Oui"], [1, "À moitié"], [0, "Non"]];
@@ -18541,6 +18552,26 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     ["d", "df", ".screen > .card.dfc", ""], ["d", "rs", ".screen > .card.rs-card", ""], ["d", "nm", ".screen > .card.nm2", "Tes chiffres"],
     ["s", "chx", ".screen > .card.chx", ""], ["s", "avm", ".screen > .card.avm", ""], ["s", "wf", ".screen > .card.wf2", ""], ["s", "h2h", ".screen > a.h2h2", "Face-à-face"]
   ];
+  // Vos matchs joués, du plus ancien au plus récent, et tes victoires
+  function h2hOf(m) {
+    var k = nameKey(m.opp), ms = knownMatches(false).filter(function (x) { return x.opp && nameKey(x.opp) === k && !x.wo && (x.result === "V" || x.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    return { ms: ms, v: ms.filter(function (x) { return x.result === "V"; }).length };
+  }
+  // Une ligne de « Pour la suite » (Yann, 22/12, maquette validée) : la réponse en grand, une phrase, un petit visuel (mêmes calculs que la carte qu'elle ouvre)
+  var TR_SAY = { service: "au service", retour: "au retour", mental: "de tête", physique: "physiquement" };
+  function mxNext(k, m, el) {
+    var say = function (F, t) { return (F.sig[t].v > 0 ? "Fort " : "Fragile ") + (TR_SAY[t] || "en " + TR_LAB[t].toLowerCase()); };
+    if (k === "chx") { var C = chOf(m); if (!C) return null;
+      return { lab: "Ton chantier avec Ace", big: bvBig(C.done ? "Réussi, 3 fois sur 3" : C.ok ? "Tenu " + C.ok + " fois sur 3" : "Pas encore tenu"), sub: esc(cap1(C.c.t.replace(/^(Ta|Ton|Tes|Le|Les) /, ""))), vis: '<span class="bvl-pct"><b>' + C.pts[C.pts.length - 1].v + " %</b><em>" + C.c.u + "</em></span>" }; }
+    if (k === "avm") { var A = avmOf(m); if (!A) return null; var n = A.todo.length, N = n + A.done.length, miss = A.done.filter(function (x) { return x.v === 0; }).length;
+      return { lab: "Ton avant-match, vérifié", big: A.done.length ? bvNum(A.held, (A.held > 1 ? "tenus" : "tenu") + " sur " + N) : bvBig("À toi de dire"), sub: n ? plural(n, "réponse") + " à donner" : A.held === N ? "Tout est tenu" : "Tout est vérifié",
+        vis: bvDots(Array(N + 1).join("x").split("").map(function (z, i) { return i < A.held ? "V" : i < A.held + miss ? "D" : ""; })) }; }
+    if (k === "wf") { var F = watchFicheOf(m); if (!F) return null; var ks = F.ks.slice().sort(function (a, b) { return F.sig[b].v - F.sig[a].v; }), lo = ks.filter(function (t) { return F.sig[t].v < 0; })[0], t2 = lo && lo !== ks[0] ? lo : ks[1], act = F.fresh ? "crée sa fiche" : "sa fiche est à revoir";
+      return { lab: nameCase(m.opp) + (F.fresh ? ", vu par ta montre" : ", revu par ta montre"), big: bvBig(say(F, ks[0])), sub: t2 ? say(F, t2) + ", " + act : cap1(act), vis: '<span class="bvl-trs">' + F.ks.slice(0, 3).map(function (t) { return '<span class="tr-b ' + (F.sig[t].v > 0 ? "g" : "w") + '">' + trIc(t, 17) + "</span>"; }).join("") + "</span>" }; }
+    if (k === "h2h") { var H = h2hOf(m), d = H.ms.length - H.v, one = H.ms.length < 2, up = H.v > d;
+      return { lab: "Face-à-face", big: bvBig(one ? "Votre 1er match" : H.v === d ? "Égalité" : up ? "Tu mènes" : "Il mène"), sub: one ? (m.result === "D" ? "Prépare la revanche" : "Ouvre sa fiche") : plural(H.ms.length, "match", "matchs") + " contre lui", vis: H.ms.length ? bvTiles(H.v, d) : "", href: el.getAttribute("href") || "#" }; }
+    return null;
+  }
   // Une ligne de « Pour creuser » : le chiffre, une phrase, un petit visuel (mêmes calculs que la carte qu'elle ouvre) ; null = la ligne simple
   function mxViz(k, m) {
     var W = k === "kwpc" || k === "wp" ? wpOf(m) : null;
@@ -18569,8 +18600,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (kpx && mox) { kpx.el2 = mox.el; found = found.filter(function (x) { return x !== mox; }); }
       var open = (UI.mxOpen || {})[m.id] || {}, tx = function (e, sel) { var x = e && (sel ? e.querySelector(sel) : e); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
       var cut = function (t) { return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, "") + "…" : t; };
+      var M = S.matches.filter(function (x) { return x.id === m.id; })[0] || m; // le match enregistré (m = le brouillon) : tes réponses y sont à jour
       var rowOf = function (x) {
-        var V0 = null; try { V0 = mxViz(x.f[1], m); } catch (e0) { V0 = null; }
+        var V0 = null; try { V0 = x.f[0] === "s" ? mxNext(x.f[1], M, x.el) : mxViz(x.f[1], m); } catch (e0) { V0 = null; }
+        if (V0 && V0.href) return bvRow(V0);
         if (V0) { V0.cls = "mx-r" + (open[x.f[1]] ? " on" : ""); V0.at = 'data-a="mxOpen" data-v="' + esc(m.id) + ":" + x.f[1] + '" aria-expanded="' + !!open[x.f[1]] + '"'; return bvRow(V0); }
         var f = x.f, e = x.el, lab = f[3] || tx(e, ".eyebrow").replace(/ · compté à la montre$/, ""), sum = "", val = "";
         if (e.getAttribute("data-sum")) sum = e.getAttribute("data-sum");
@@ -18661,8 +18694,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!isNew && !official) s += shareB + playH + lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m) + midH + hcMatchLine(m) + hrMatchCard(m); // 3.54 : sous l'en-tête du match
     // 3.47 (Yann) : le face-à-face remonte sous l'en-tête du match (bilan + pastilles V/D), au lieu d'être tout en bas
     if (!isNew && m.opp && !isAnon(m.opp) && nameKey(m.opp).length >= 3) {
-      var hk = nameKey(m.opp), hm = knownMatches(false).filter(function (x) { return x.opp && nameKey(x.opp) === hk && !x.wo && (x.result === "V" || x.result === "D"); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-      var hv = hm.filter(function (x) { return x.result === "V"; }).length;
+      var hk = nameKey(m.opp), hh = h2hOf(m), hm = hh.ms, hv = hh.v;
       s += '<a class="h2h2" href="#/' + advPath(hk) + '"><span class="ini">' + esc(initials(m.opp)) + '</span><span class="grow"><b>Face-à-face avec ' + esc(nameCase(m.opp)) + "</b><small>" + (hm.length > 1 ? '<span class="h2h-dots">' + hm.slice(-8).map(function (x) { return '<i class="' + x.result + (x.id === m.id ? " me" : "") + '"></i>'; }).join("") + "</span>" + hv + " – " + (hm.length - hv) : "1er match contre lui · sa fiche ›") + "</small></span>" + I.next + "</a>";
     }
     if (!isNew) { var m0 = mA; s += (goalSnapOf(m0) || tacSnapOf(m0) ? avmCheckHtml(m0) + (tacSnapOf(m0) ? "" : planCheckHtml(m0)) : planCheckHtml(m0)) + watchFicheHtml(m0) + (m0.serve ? myPropsLine() : ""); }
@@ -24258,11 +24290,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Le chantier = ce que « Mon bilan » te demande de corriger le plus souvent sur tes derniers matchs à la montre (même calcul : wpBilanGoal),
   // mesuré en % sur chaque match, avec l'objectif de WP_GOAL. Réussi quand l'objectif est tenu 3 matchs de suite ; on passe alors au suivant.
   var CH = {
-    kfirst: { sh: "1re balle, points clés", t: "Ta 1re balle sur les points clés", y: "1res balles sur points clés", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
-    first: { sh: "1er point au service", t: "Le 1er point de tes jeux de service", y: "1ers points gagnés à ton service", ref: 60, pc: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? wpPc(w, n) : null; } },
-    hot: { sh: "Service, points chauds", t: "Ton service sur les points chauds", y: "points chauds gagnés à ton service", ref: 50, pc: function (P) { var x = P.hot.srv; return x.n >= 5 ? wpPc(x.won, x.n) : null; } },
-    bp: { sh: "Balles de break", t: "Tes balles de break à sauver", y: "balles de break sauvées", ref: 50, pc: function (P) { var x = P.bp.saved; return x.n >= 3 ? wpPc(x.won, x.n) : null; } },
-    rally: { sh: "Échanges longs", t: "Les échanges longs", y: "échanges longs gagnés", ref: 50, pc: function (P) { var x = P.rally && P.rally.long; return x && x.n >= 5 ? wpPc(x.won, x.n) : null; } }
+    kfirst: { sh: "1re balle, points clés", t: "Ta 1re balle sur les points clés", y: "1res balles sur points clés", u: "de 1res balles", ref: 60, pc: function (P) { var x = P.key && P.key.first.key; return x && x.n >= 6 ? wpPc(x.inn, x.n) : null; } },
+    first: { sh: "1er point au service", t: "Le 1er point de tes jeux de service", y: "1ers points gagnés à ton service", u: "de 1ers points", ref: 60, pc: function (P) { var w = P.first.won.n, n = w + P.first.lost.n; return n >= 5 ? wpPc(w, n) : null; } },
+    hot: { sh: "Service, points chauds", t: "Ton service sur les points chauds", y: "points chauds gagnés à ton service", u: "gagnés", ref: 50, pc: function (P) { var x = P.hot.srv; return x.n >= 5 ? wpPc(x.won, x.n) : null; } },
+    bp: { sh: "Balles de break", t: "Tes balles de break à sauver", y: "balles de break sauvées", u: "sauvées", ref: 50, pc: function (P) { var x = P.bp.saved; return x.n >= 3 ? wpPc(x.won, x.n) : null; } },
+    rally: { sh: "Échanges longs", t: "Les échanges longs", y: "échanges longs gagnés", u: "gagnés", ref: 50, pc: function (P) { var x = P.rally && P.rally.long; return x && x.n >= 5 ? wpPc(x.won, x.n) : null; } }
   };
   function chOf(m) {
     var L = wpHist(m, 8); if (L.length < 3) return null;
@@ -29940,7 +29972,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.209.0", // 4.209 : le reste du plan d'Ace, ton mois, ton attitude et le bilan du match en lignes ; 4.208 : accueil allégé (classement, points à défendre), bilan en une phrase, chances et conditions dans Ma montée ; 4.207 : le check-up du cordage en lignes, les explications au toucher ; 4.206 : sujets d'Ace en tuiles et réponses en lignes ; 4.205 : lectures de Ten'Up allégées ; 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.210.0", // 4.210 : « Pour la suite » d'un match, la réponse en grand et un petit visuel par ligne ; 4.209 : le reste du plan d'Ace, ton mois, ton attitude et le bilan du match en lignes ; 4.208 : accueil allégé (classement, points à défendre), bilan en une phrase, chances et conditions dans Ma montée ; 4.207 : le check-up du cordage en lignes, les explications au toucher ; 4.206 : sujets d'Ace en tuiles et réponses en lignes ; 4.205 : lectures de Ten'Up allégées ; 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image

@@ -10410,6 +10410,10 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .bvl-duo.big .bvl-d { grid-template-columns: 36px 1fr auto; gap: 12px; font-size: 16px; }
 .bvl-duo.big .bvl-d i { height: 14px; border-radius: 7px; }
 .bvl-duo.big .bvl-d b { min-width: 52px; font-size: 20px; }
+.bvl-trs { display: flex; gap: 6px; }
+.bvl-pct { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.bvl-pct b { font-size: 20px; line-height: 1.15; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.bvl-pct em { font-style: normal; font-size: 12.5px; color: var(--muted); }
 .bvl-sc { display: flex; gap: 6px; }
 .bvl-sc > span { width: 38px; padding: 6px 0 7px; border-radius: 11px; display: flex; flex-direction: column; align-items: center; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .bvl-sc em { font-style: normal; font-size: 11.5px; color: var(--muted); }
