@@ -25762,9 +25762,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return ta.some(function (t) { return tb.indexOf(t) >= 0; });
   }
   // 4.189 : chaque date n'est lue qu'une fois (« Ce qui change tes matchs » les compare toutes deux à deux : un sixième du temps d'ouverture des Courbes)
-  var DAY_T = {};
-  function dayT(s) { var t = DAY_T[s]; return t === undefined ? (DAY_T[s] = +E.parseDate(s)) : t; }
-  function dayDiff(a, b) { return Math.abs((dayT(a) - dayT(b)) / 864e5); }
+  function dayDiff(a, b) { var T = dayDiff.t || (dayDiff.t = {}), at = function (s) { return s in T ? T[s] : (T[s] = +E.parseDate(s)); }; return Math.abs((at(a) - at(b)) / 864e5); }
   // Joueur masqué par Ten'Up (« Anonyme ») : le nom saisi dans Montée le remplace pour les stats
   function isAnon(n) { return !n || /^(anonyme|joueur anonyme|anonymous|non communiqu)/i.test(String(n).trim()); }
   function scoreKey(x) { return String(x || "").replace(/\s+/g, "").replace(/\(\d+\)/g, ""); }
