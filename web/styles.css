@@ -3453,6 +3453,7 @@ a.pl-g { text-decoration: none; color: inherit; }
 .rl2-ft { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rl2-ft .go-pill.right { margin-left: auto; }
 .h2h2 { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px 14px; text-decoration: none; color: var(--ink); }
+.h2h2 .grow { flex: 1; min-width: 0; }
 .h2h2 .ini { width: 38px; height: 38px; border-radius: 19px; }
 .h2h2 b { display: block; font-size: 15px; } .h2h2 small { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 .h2h2 > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
@@ -8449,12 +8450,13 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .dx-pl{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dx-pl.f{border-top:0;padding-top:0}.dx-pl i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:color-mix(in srgb,var(--n-info,#7FB0E8) 22%,transparent)}.dx-pl b{display:block;font-size:15px}.dx-pl small{display:block;font-size:13.5px;color:var(--muted);line-height:1.35;margin-top:2px}
 .dx-go{height:58px;border:0;border-radius:18px;font:inherit;font-weight:900;font-size:17px;background:var(--balle);color:var(--on-balle,#121212);box-shadow:0 6px 18px color-mix(in srgb,var(--balle) 35%,transparent)}
 .dx-go.soft{background:var(--card);color:var(--ink);box-shadow:none}
+:root[data-theme="nuit"] .sheet .dx-go.soft{background:color-mix(in srgb,var(--ink) 13%,var(--card))} /* 4.218 : en thème foncé, le second bouton se fondait dans son encart */
 .dx-mini{display:flex;flex-direction:column;gap:6px}.dx-mini small{font-size:13px;font-weight:700;color:var(--muted)}
 .dx-st{display:flex;align-items:center;justify-content:space-between;padding:6px 0}.dx-st+.dx-st{border-top:1px solid var(--line)}.dx-st b{font-size:17px}.dx-ctl{display:flex;align-items:center;gap:14px}.dx-ctl button{width:48px;height:48px;border-radius:15px;border:0;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font-size:24px;font-weight:800}.dx-ctl em{font-style:normal;font-size:32px;font-weight:900;min-width:44px;text-align:center}
 .dx-res{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 .dx-res .t{font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1}
 .dx-res .t.v{color:var(--acc-ink,var(--gazon))}.dx-res .t.d{color:var(--ink)}
-.dx-res small{font-size:15px;font-weight:700;color:var(--muted)}
+.dx-res small{text-wrap:balance;font-size:15px;font-weight:700;color:var(--muted)}
 .dx-pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .dx-pills span{font-size:13.5px;font-weight:800;padding:5px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .dx-pills span.g{background:color-mix(in srgb,var(--n-ok,#6FC28F) 22%,transparent)}
@@ -8903,6 +8905,10 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .card.cr3, .card.as-c { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent 45%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 22%, transparent), color-mix(in srgb, var(--ink) 3%, transparent) 60%) border-box; }
+/* 4.218 : en thème clair, ce relief (une touche d'encre en haut, un trait gris) rendait les cartes ternes : carte toute blanche, ombre douce */
+:root:not([data-theme="nuit"]) :is(.card.ahc, .ahc-l .ahc-i) { border-color: transparent; background: var(--card); }
+:root:not([data-theme="nuit"]) .ahc-l .ahc-i { box-shadow: 0 1px 2px rgba(60,40,20,.06), 0 6px 18px rgba(60,40,20,.07); }
+:root:not([data-theme="nuit"]) :is(.card.cr3, .card.as-c) { border-color: transparent; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%), var(--card); }
 .ahc-l .ahc-i { border-radius: 22px; padding: 16px 16px 12px; margin-top: 12px; }
 .ahc-l .ahc-i + .ahc-i { border-top: 0; }
 .ahc-f { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
@@ -8943,7 +8949,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .td-r b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .td-cap { margin: 14px 0 0; }
 .td-th { padding: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
-.td-th b { font-weight: 700; }
+.td-r.td-th b { font-size: inherit; font-weight: 700; letter-spacing: 0; color: inherit; }
 .td-th i { font-style: normal; }
 /* 4.99.4 : fiche du match graduée, une ligne touchée déplie sa carte juste dessous */
 .cb-fam + .mx-open, .mx-open + .cb-fam { margin-top: 10px; }
@@ -9092,10 +9098,11 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.102.0 (Yann, 5/12) : la feuille de demande d'avis (DET.rev) : Ace au-dessus, titre centré, texte dans un encart doux, boutons pleine largeur */
 .rv-sh .rv-ace { display: flex; justify-content: center; margin: 4px 0 6px; }
 .rv-sh .rv-ace .cbl-b { transform: scale(1.25); }
-.rv-sh .sh-head { justify-content: center; }
-.rv-sh .sh-head b { text-align: center; }
-.rv-sh .sh-head .iconbtn { position: absolute; right: 14px; top: 14px; } /* la croix dans le coin de la feuille, jamais sur le titre (320 px) */
-.rv-sh > .small { text-align: center; margin-bottom: 14px; }
+.sheet.rv-sh > .sh-head { position: static; justify-content: center; background: none; padding-top: 2px; } /* 4.218 : le titre collant (4.175.1) coupait Ace en deux et posait la croix sur le titre ; cette feuille courte ne défile pas */
+.sheet.rv-sh > .sh-head::before { content: none; }
+.rv-sh .sh-head b { text-align: center; text-wrap: balance; }
+.sheet.rv-sh > .sh-head > .iconbtn { position: absolute; right: 14px; top: 14px; margin: 0; } /* la croix dans le coin de la feuille, jamais sur le titre (320 px) */
+.sheet.rv-sh > .sh-head + .small { text-align: center; margin: 4px 0 14px; padding: 0; }
 .rv-sh .rv-p { margin: 0 0 18px; line-height: 1.5; font-size: 15px; background: var(--card); border-radius: 18px; padding: 14px 16px; }
 .rv-sh .rv-acts { display: flex; flex-direction: column; gap: 10px; }
 .rv-sh .rv-acts .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 16px; }
@@ -10072,7 +10079,7 @@ body:has(.fd-scr) .mm-pill { display: none; }
 .bkf .pm-two .btn svg { width: 18px; height: 18px; }
 /* 4.175.1 (Yann, 16/12 : « quand le clavier est ouvert j'ai plus accès au bouton pour fermer ») : toutes les feuilles gardent leur titre et
    la croix en haut quand on fait défiler, et, clavier ouvert, la feuille tient dans la partie visible, juste au-dessus du clavier */
-.sheet > .sh-head { position: sticky; top: 0; z-index: 4; margin: 0 -18px; padding: 10px 18px 8px; background: inherit; }
+.sheet > .sh-head { position: sticky; top: 0; z-index: 4; margin: 0 -18px; padding: 10px 18px 8px; background: inherit; background-size: 100% calc(100% + 22px); background-position: 0 100%; } /* 4.218 : le dégradé recalé sur celui de la feuille (22 px de marge en haut), sinon un titre haut finissait par un trait plus clair */
 .sheet > .sh-head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; background: inherit; pointer-events: none; } /* le haut de la feuille (sa marge intérieure) reste couvert quand la liste passe dessous */
 /* 4.182.1 (Yann, 18/12 : « arrière-plan foireux derrière ») : le titre collant reprend le dégradé de la feuille dans sa propre boîte ; en Nuit le haut
    des feuilles reste donc uni sur 96 px (titre + croix toujours dedans) avant de foncer, sinon un bandeau plus clair se voyait sous le titre */
