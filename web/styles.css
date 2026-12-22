@@ -10426,7 +10426,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .eqd-rk b { color: var(--ink); font-weight: 800; }
 .eqd-fl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .eqd-ff { margin-top: 12px; }
-.tm-role { position: relative; border: 0; font-family: inherit; cursor: pointer; }
+.tm-role { position: relative; border: 0; color: color-mix(in srgb, var(--lk, var(--gazon)) 66%, var(--ink)); font-family: inherit; cursor: pointer; }
 .tm-role::after { content: ""; position: absolute; inset: -9px 0; }
 .tq-bb { margin: 14px 4px 0 6px; }
 .pl-u3 { display: flex; align-items: center; gap: 12px; }
