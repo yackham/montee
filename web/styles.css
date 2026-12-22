@@ -7325,24 +7325,28 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .hb-warn b { color: var(--terre); font-weight: 700; font-size: 16px; }
 .hb-warn .grow span { font-size: 14px; line-height: 1.4; color: var(--muted); }
 /* 4.214.0 (Yann, 22/12, maquette validée) : tes indispos en calendrier, une barre debout de 8 h à 23 h par jour */
-.dzc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 4px; margin-top: 12px; }
+.dzc { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .dzc > em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
-.dzc-d { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; }
-.dzc-d > b { font-size: 15px; font-weight: 800; }
+.dzc, .dzc-lg, .dzc-l { --x: color-mix(in oklab, oklch(var(--ag-L) calc(var(--ag-C) + .03) 25) calc(100% - var(--ag-mx)), var(--act)); --hx: repeating-linear-gradient(135deg, color-mix(in srgb, var(--x) 32%, transparent) 0 4px, transparent 4px 9px); }
+.dzc-d { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 50px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; }
+.dzc-d > * { position: relative; } .dzc-d > b { font-size: 17px; line-height: 1.15; font-weight: 800; } .dzc-d > small { font-size: 11px; line-height: 1.25; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; color: var(--muted); }
+/* indispo : la case hachurée de l'agenda, en entier (pas dispo) ou à moitié (une partie des heures) */
+:is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-o { background: var(--hx); } :is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-p { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+:is(.dzc-d, .dzc-lg i, .dzc-dt).dzc-p::before { content: ""; position: absolute; inset: 0; background: var(--hx); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.dzc-o > b, .dzc-dt.dzc-o .ob-d b { color: var(--x); } .dzc-d.dzc-p > small { color: var(--ink); }
+@media (max-width: 359px) { .dzc { gap: 6px 2px; } .dzc-d > small { word-spacing: -.1em; } }
+.dzc-dt { position: relative; overflow: hidden; flex: none; display: grid; place-items: center; width: 46px; padding: 6px 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 9%, transparent); } .dzc-dt .ob-d { position: relative; } .dzc-dt:is(.dzc-o, .dzc-p) .ob-d { color: var(--ink); }
+.dzc-l:has(.dzc-o, .dzc-p) .cb-l > small, .dzc-l:has(.dzc-o) .bvl-b { color: var(--x); }
 .dzc-b { position: relative; display: block; width: 22px; height: 64px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .dzc-b > i { position: absolute; left: 0; right: 0; border-radius: 6px; background: var(--gazon); }
-.dzc-d.dzc-x > b, .dzc-d.dzc-o > b { color: var(--terre); }
-.dzc-d.dzc-x .dzc-b > i { background: var(--terre); }
-.dzc-d.dzc-o .dzc-b { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--terre) 55%, transparent) 0 4px, color-mix(in srgb, var(--terre) 18%, transparent) 4px 8px); }
-.dzc-d.dzc-q .dzc-b { display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--ink); }
 .dzc-sk { display: grid; gap: 9px; padding: 12px 0 4px; }
 .dzc-lg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 14px 0 12px; font-size: 13px; color: var(--muted); }
-.dzc-lg > span { display: flex; align-items: center; gap: 6px; } .dzc-lg i { width: 10px; height: 10px; border-radius: 3px; background: var(--gazon); } .dzc-lg .dzc-x i { background: var(--terre); }
+.dzc-lg > span { display: flex; align-items: center; gap: 6px; } .dzc-lg i { position: relative; overflow: hidden; width: 18px; height: 18px; border-radius: 6px; }
 .dz-add.dzc-add { text-align: center; padding: 14px 0 2px; }
 .dzc-m { display: inline-flex; align-items: center; gap: 2px; margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--lk); } .dzc-m svg { width: 14px; height: 14px; }
 .dzc-b.dzc-h { width: 112px; height: 12px; border-radius: 6px; } .dzc-h > i { top: 0; bottom: 0; }
 .dzc-ax { display: flex; justify-content: space-between; width: 112px; margin: 0 0 2px auto; font-size: 12px; color: var(--muted); }
-.dzc-wk { display: flex; gap: 4px; } .dzc-wk .dzc-b { width: 11px; height: 44px; border-radius: 4px; } .dzc-wk .dzc-b > i { border-radius: 4px; }
+.dzc-wk { display: flex; gap: 4px; } .dzc-wk .dzc-b { width: 11px; height: 44px; border-radius: 4px; } .dzc-wk > span:not(.dzc-b) { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); } .dzc-wk .dzc-b > i { border-radius: 4px; }
 .dzc-all { gap: 3px; } .dzc-wk.dzc-all .dzc-b { width: 4px; }
 /* étapes d'une inscription, sous « S'inscrire » */
 .tz-st { display: flex; list-style: none; margin: 14px 0 2px; padding: 0; counter-reset: tzst; width: 100%; }
