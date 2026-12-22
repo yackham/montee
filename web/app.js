@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.192.0",
+    VERSION: "4.196.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6218,7 +6218,7 @@
     var el = document.querySelector(".tus-ace"); if (!el || !window.Balle) return; var Y = UI.tus || {};
     if (!el._w || el._w.parentNode !== el) { var w = Balle.make(58); w.classList.add("tus-b"); el.insertBefore(w, el.firstChild); el._w = w; }
     var w2 = el._w, red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ko = (Y.steps || []).some(function (x) { return x.st === "ko"; });
-    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, bulb: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
+    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, lun: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
     if (red) { try { w2.pose({ ly: 4, smile: 24, open: 1 }); } catch (e) {} return; }
     if (el._raf) return;
     var t0 = performance.now(), loop = function (now) {
@@ -14779,8 +14779,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxbAce() {
     document.querySelectorAll('.cxb-ace[data-ace="lunettes"]').forEach(function (el) {
       if ((el._w && el._w.parentNode === el) || !window.Balle) return; el.textContent = ""; var w = Balle.make(84); // 4.148.2 : le rafraîchissement de l'écran vidait le dessin et _w restait posé : Ace ne revenait plus
-      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6 }); } catch (e) {}
-      el.insertAdjacentHTML("beforeend", '<svg class="cxb-gl" viewBox="0 0 200 220"><g class="cxb-gv"><circle cx="76" cy="112" r="20"/><circle cx="124" cy="112" r="20"/></g><path class="cxb-gb" d="M96 110q4-6 8 0M56 108l-18-8M144 108l18-8"/></svg>');
+      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6, lun: 1 }); /* 4.195.0 : les lunettes sont dans le dessin d'Ace (balle.js) */ } catch (e) {}
     });
   }
   function cxRemind(o, E3) {
@@ -14968,7 +14967,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small ace-is2">Gratuit, et tout reste dans ton téléphone.</span><button class="btn primary" data-a="aceIntro" data-v="go">On fait connaissance</button><button class="linkbtn" data-a="aceIntro">Plus tard</button></div>';
   }
   // ---- La discussion : questions proposées, réponses faites de tes chiffres (pas de texte libre en V1, rien ne sort du téléphone) ----
-  // 4.192.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
+  // 4.196.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
   function pouNom(n) {
     n = String(n || "").replace(/[\u00a0\s]+/g, " ").trim();
     var a = /(\d{1,2}(?:\s*[\/-]\s*\d{1,2})?)\s*ans\b/i.exec(n) || /\+\s*(\d{2})\b/.exec(n);
@@ -16653,11 +16652,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="ace-cont"><button class="ace-cont-go" data-a="aceBack" aria-label="Continuer la conversation avec Ace"><span class="ace-cont-h">' + coBall("ace:cont", "repos", "xs") + (T.length > 1 ? '<i class="ace-cont-n">' + T.length + "</i>" : "") + '</span><span class="ace-cont-t"><b>Continuer avec Ace</b>' + (lb.length ? "<small>" + esc(lb.join(" · ")) + "</small>" : "") + '</span></button><button class="ace-cont-x" data-a="aceClose" aria-label="Fermer la conversation avec Ace">' + I.cross + "</button></div>";
   }
   function aceWhen(t, prev) { var d = new Date(t), hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); if (prev && hm === aceWhen(prev).slice(-5)) return ""; return (!prev && E.iso(d) === E.iso(today()) ? "Aujourd'hui " : "") + hm; }
-  // 4.192.0 (Yann, 22/12 : « un peu de couleurs pour identifier plus facilement une tuile ») : une couleur par sujet, la même partout ; un tournoi, une poule, une équipe ou une sortie gardent la leur (--ft-*)
+  // 4.196.0 (Yann, 22/12 : « un peu de couleurs pour identifier plus facilement une tuile ») : une couleur par sujet, la même partout ; un tournoi, une poule, une équipe ou une sortie gardent la leur (--ft-*)
   var ACE_COL = { up: "tq", win: "so", loss: "gr", prog: "eq", profil: "or", leaks: "eq", cap: "to", matchs: "tq", best: "gr", scout: "po", "dv-dz": "gr", "dv-hb": "tq", "dv-tz": "to", "dv-eq": "eq", "dv-mat": "or", "#/trouver": "to", "#/materiel": "or" };
   function aceCol(id, k) { return "var(--ft-" + (k || ACE_COL[String(id).split(":")[0]] || "tq") + ")"; }
   function aceTile(x, hot) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i style="color:' + (x[8] ? "color-mix(in srgb, " + x[8] + " 70%, var(--ink))" : aceCol(x[1], x[6])) + '">' + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }
-  // 4.192.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
+  // 4.196.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
   // En gratuit, une fois les analyses offertes prises, seulement les sujets qui donnent une info (rien à débloquer).
   function aceTilesFor(Q, skip) {
     var noA = !isSup() && acDeepUsed() >= AC_DEEP_N, by = {}, out = [];

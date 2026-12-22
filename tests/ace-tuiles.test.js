@@ -1,4 +1,4 @@
-// 4.192.0 (Yann, 22/12) : 4 tuiles de sujets après chaque réponse d'Ace, et un nom lisible par poule. Vraies fonctions de app.js, noms génériques.
+// 4.196.0 (Yann, 22/12) : 4 tuiles de sujets après chaque réponse d'Ace, et un nom lisible par poule. Vraies fonctions de app.js, noms génériques.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path"), vm = require("vm");
 const src = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const fn = (n) => { const i = src.indexOf("\n  function " + n + "("); assert.ok(i > 0, n); return src.slice(i, src.indexOf("\n  }\n", i) + 5); };
