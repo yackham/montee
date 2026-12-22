@@ -8112,6 +8112,7 @@ button.pl-kpi { cursor: pointer; -webkit-tap-highlight-color: transparent; } but
 .evr-et > span { overflow: hidden; text-overflow: ellipsis; }
 .evr-et svg { flex: none; width: 13px; height: 13px; }
 .evr .grow b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.evr-eq, .evr-gr, .evr-su).evr .grow b { white-space: normal; } /* 4.188.0 : le nom de ton équipe reste entier sur petit écran */
 .evr .grow small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evr-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .evr-bar i { flex: 1; height: 6px; border-radius: 3px; background: var(--chip); position: relative; overflow: hidden; }
