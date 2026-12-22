@@ -1858,6 +1858,7 @@ body.has-pill .screen { padding-bottom: calc(190px + var(--sab)); }
 .ar-cd { text-align: center; line-height: 1; }
 .ar-cd b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .ar-cd small { display: block; margin-top: 5px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ar-cd.late b { font-size: 16px; line-height: 1.2; letter-spacing: 0; white-space: normal; max-width: 92px; margin: 0 auto; }
 .card.ar-lk { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
 .ar-lk .grow { flex: 1; min-width: 0; }
 .ar-lk .t { display: block; font-weight: 800; font-size: 15.5px; }
@@ -1878,6 +1879,8 @@ body.has-pill .screen { padding-bottom: calc(190px + var(--sab)); }
 .ar-r .lb { width: 66px; flex: none; font-size: 13px; color: var(--muted); font-weight: 700; }
 .ar-sm { font-size: 13px; color: var(--muted); line-height: 1.45; display: block; margin-top: 6px; }
 .ar-btn { margin-top: 12px; width: 100%; }
+.ar-btn:disabled { opacity: .45; }
+.ar-btn.soft { background: var(--chip); }
 .ar-foot { font-size: 13px; color: var(--muted); text-align: center; margin: 18px 20px 8px; line-height: 1.45; }
 .jj-opt { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; font: inherit; color: var(--ink); text-align: left; background: var(--card); border-radius: 18px; padding: 14px; }
 .jj-opt i { flex: none; width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: var(--balle-soft); color: var(--acc-ink, var(--ink)); }
