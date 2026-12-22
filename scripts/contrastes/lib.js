@@ -18,3 +18,5 @@ exports.open=async function({plus=false,state=null,offline=false,dpr=1}={}){
 exports.go=async(p,r,w=1200)=>{await p.goto('about:blank');await p.goto('http://montee.test/'+r,{waitUntil:'domcontentloaded'});await p.waitForTimeout(w);};
 exports.shot=async(p,n,full=true)=>{await p.addStyleTag({content:'.tabbar,.toast,.mm-pill{position:static!important}'});await p.waitForTimeout(200);await p.screenshot({path:n+'.png',fullPage:full});};
 exports.text=async(p)=>p.evaluate(()=>(document.querySelector('.screen')||document.body).innerText.replace(/\n{2,}/g,'\n'));
+// La version des « Quoi de neuf » déjà vue : sans elle, la page des nouveautés s'ouvre par-dessus l'accueil et les robots ne le voient plus (22/12)
+exports.notesV=()=>(/var NOTES = \{\s*v: "([^"]+)"/.exec(fs.readFileSync(path.join(ROOT,'app.js'),'utf8'))||[])[1];
