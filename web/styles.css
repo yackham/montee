@@ -8393,8 +8393,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .acq-r small, .acq-ft small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .acq .acl-mini { margin-top: 10px; }
 /* 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair et centré, un seul bouton */
-/* 4.190.0 (Yann, 22/12) : carte de la couleur des autres, mise en évidence par une ombre colorée, sans dégradé */
-.acq-bv { border-top: 0; margin: 14px 0 0; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--card); box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--act) 50%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--act) 20%, transparent); }
+/* 4.190.0 (Yann, 22/12, façon Bevel) : carte de la couleur des autres, voile d'accent en haut, ombre colorée */
+.acq-bv { border-top: 0; margin: 14px 0 0; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--balle) 22%, var(--card)), var(--card) 55%); box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--act) 50%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--act) 20%, transparent); }
 .acq-chip { display: inline-flex; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .acq-h { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .acq-bv p { font-size: 14px; color: var(--muted); }
@@ -9104,8 +9104,9 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .pbv-gold { width: 96px; height: 132px; border-radius: 16px; background: linear-gradient(135deg, #F6E3A1, #C9962E 45%, #FFF1BE 60%, #9C6B16); transform: rotate(-6deg); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); display: flex; align-items: flex-end; padding: 10px; color: #3b2a05; font-size: 15px; font-weight: 800; }
 .pbv-gold.pbv-pri { position: absolute; transform: rotate(7deg) translate(34px, 6px); background: conic-gradient(from 200deg, #8FE3FF, #C7A6FF, #FFB3D9, #FFE59A, #9CF2C8, #8FE3FF); }
 .pbv-scr .spc-tiers { margin-top: 10px; }
-.pbv-scr .spc-t { background: color-mix(in srgb, var(--ink) 5%, transparent); opacity: .85; }
-.pbv-scr .spc-t.on { opacity: 1; background: linear-gradient(160deg, color-mix(in srgb, var(--balle) 30%, var(--card)), var(--card) 75%); box-shadow: 0 14px 34px color-mix(in srgb, var(--balle) 35%, transparent), 0 2px 8px rgba(0, 0, 0, .12); transform: translateY(-3px); }
+/* 4.190.0 (Yann, 22/12, façon Bevel) : non choisie = carte nette de la couleur des autres ; choisie = même carte, voile d'accent en haut et ombre colorée */
+.pbv-scr .spc-t { background: var(--card); box-shadow: 0 6px 18px -8px rgba(0, 0, 0, .22); transition: transform .2s, box-shadow .2s; }
+.pbv-scr .spc-t.on { background: linear-gradient(180deg, color-mix(in srgb, var(--balle) 22%, var(--card)), var(--card) 58%); box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--act) 50%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--act) 20%, transparent); transform: translateY(-3px); }
 :root:not([data-theme]) .pbv-glow, :root[data-theme="gazon"] .pbv-glow { opacity: 1; background: radial-gradient(30% 26% at 50% 36%, rgba(214, 240, 80, .85), transparent 72%), radial-gradient(28% 26% at 32% 46%, rgba(140, 200, 255, .55), transparent 70%), radial-gradient(28% 26% at 68% 46%, rgba(255, 190, 140, .55), transparent 70%); }
 :root:not([data-theme]) .pbv-ill, :root[data-theme="gazon"] .pbv-ill { background: radial-gradient(120% 90% at 20% 0%, rgba(214, 240, 80, .45), transparent 60%), radial-gradient(90% 80% at 100% 100%, rgba(140, 200, 255, .35), transparent 65%), var(--card); }
 :root:not([data-theme]) .pbv-f, :root[data-theme="gazon"] .pbv-f { box-shadow: 0 12px 30px rgba(0, 0, 0, .08); }
