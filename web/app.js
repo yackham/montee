@@ -16682,6 +16682,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var allB = '<button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button>';
       s = s.indexOf('<div class="ace-f">') >= 0 ? s.replace(/(<div class="ace-f">[\s\S]*?)(<\/div>)(?![\s\S]*<div class="ace-f">)/, "$1" + allB + "$2") : s + '<div class="ace-f">' + allB + "</div>";
     }
+    // 4.190.0 (Yann, 22/12 : jamais deux cartes mises en avant par écran) : l'encart de limite ne reste que sur le dernier échange du fil
+    var nBv = s.split('class="acq acq-bv"').length - 1, kBv = 0;
+    if (nBv > 1) s = s.replace(/class="acq acq-bv"/g, function (m) { return ++kBv < nBv ? 'class="acq acq-bv acq-old"' : m; });
     return s + askBar() + "</div></div>";
   }
   // Ma montée : le détail du bilan dans une feuille (avant : deux longues listes en bas de page)

@@ -8395,6 +8395,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair et centré, un seul bouton */
 /* 4.190.0 (Yann, 22/12, façon Bevel) : carte de la couleur des autres, voile d'accent en haut, ombre colorée */
 .acq-bv { border-top: 0; margin: 14px 0 0; padding: 20px 16px 16px; border-radius: 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--balle) 22%, var(--card)), var(--card) 55%); box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--act) 50%, transparent), 0 3px 10px -2px color-mix(in srgb, var(--act) 20%, transparent); }
+.acq-bv.acq-old { display: none; }
 .acq-chip { display: inline-flex; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .acq-h { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
 .acq-bv p { font-size: 14px; color: var(--muted); }
