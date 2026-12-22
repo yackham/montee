@@ -57,3 +57,10 @@ test("tes adversaires : client et bête noire en lignes, tous les autres et chaq
   const box = k => (g.MonteeIll[k].match(/viewBox="[^"]+"/) || [])[0];
   assert.ok(box("bete") && box("bete") === box("client"), "les deux balles ont la même taille");
 });
+
+test("Ta saison par équipes : seulement les championnats où tu as joué, le détail au toucher, rien en double", () => {
+  const f = fn("teamSeason");
+  assert.ok(/if \(g\.n\) X\.CH\.push\(g\)/.test(f) && /tmMine\(c, r\)/.test(f) && !/myTeamsK/.test(f), "une équipe gérée sans y jouer n'entre pas dans la saison");
+  assert.ok(/teamSeason\(\)/.test(fn("teamSeasonHtml")) && /teamSeason\(\)/.test(fn("DET_EQS")) && /eqRow\(c, r\)/.test(fn("DET_EQS")), "un seul calcul, la ligne de rencontre commune");
+  assert.ok(/!z\.mine/.test(fn("agEqLine")) && /teamSeason\(\)\.CH\.length\) return ""/.test(fn("agEqRowHtml")), "l'agenda n'apparaît qu'une fois");
+});

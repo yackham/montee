@@ -1656,7 +1656,6 @@
     // Mes épreuves : liste, chemin du tableau, poule, équipes
     else if (page === "tournoi") {
       lcMotion(); // 3.81 : l'onglet « Le club »
-      mxQ(".tsx-big b").forEach(function (b, i) { mxSet(b, "mx-in", null, 150 + i * 120); });
       mxQ(".screen .tl-r").forEach(function (r, i) {
         mxSet(r, "mx-in", null, 300 + Math.min(i, 8) * 110);
         var rk = r.querySelector(".tm-rk b"); if (rk) { mxSet(rk, "mx-pop", 0, 550 + Math.min(i, 8) * 130); if (rk.querySelector(".tm-cup")) { rk.classList.add("mx-cupd"); mxSpark(rk, 1300); } }
@@ -4340,41 +4339,51 @@
     if (known.length && !known.some(function (m) { return tmClubFits(m.oclub, vs); })) return { s: [], d: [] };
     return { s: s0.filter(function (m) { return !m.oclub || tmClubFits(m.oclub, vs); }), d: d0 };
   }
-  var CHEV_DN = '<svg class="tsx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  // 4.211.0 (Yann, 22/12, version A) : une ligne par championnat, le détail au toucher. Seulement les championnats où TU as joué cette saison :
+  // une équipe que tu gères ou que tu suis sans y jouer n'entre pas dans ta saison.
+  function teamSeason() {
+    var td = E.iso(today()), y0 = today().getMonth() >= 8 ? today().getFullYear() : today().getFullYear() - 1, from = y0 + "-09-01", X = { R: [], CH: [], s: [], d: [] };
+    myTeams(true).forEach(function (c) {
+      var me = c.me.mine, all = (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && r.d >= from; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      var g = { c: c, all: all, s: [], d: [], n: 0 };
+      g.R = all.filter(function (r) { return r.d <= td && tmDone(r); }).map(function (r) { var m = tmMine(c, r); if (m.s.length + m.d.length) g.n++; g.s = g.s.concat(m.s); g.d = g.d.concat(m.d); return { c: c, r: r, z: eqRes(c, r), pts: (r.a === me ? r.s1 : r.s2) || 0 }; });
+      if (g.n) X.CH.push(g);
+    });
+    X.CH.sort(function (a, b) { return !!a.c.cloture !== !!b.c.cloture ? (a.c.cloture ? 1 : -1) : tmOrdOn(a.c, b.c); });
+    X.CH.forEach(function (g) { X.R = X.R.concat(g.R); X.s = X.s.concat(g.s); X.d = X.d.concat(g.d); });
+    return X;
+  }
+  function eqWon(L) { return L.filter(function (x) { return (x.z || x.result) === "V"; }).length; }
+  function eqSub(c) { return [c.cloture ? "Terminé" : "En cours", tmDiv(c.div)].filter(Boolean).join(" · "); }
+  function eqRkTx(c) { var t = tmOf(c, c.me.mine) || {}; return t.cl ? "<b>" + tmOrd(t.cl) + "</b> sur " + c.teams.length : ""; }
+  function eqAllRow(R, sub, at) { var w = eqWon(R), pc = Math.round(w * 100 / R.length); return bvRow({ lab: "Toutes tes équipes", big: bvNum(w, (w > 1 ? "victoires" : "victoire") + " sur " + R.length), sub: sub, vis: bvRing(pc, BV_OK, pc + "%", 58), at: at }); }
   function teamSeasonHtml() {
-    var td = E.iso(today()), y0 = today().getMonth() >= 8 ? today().getFullYear() : today().getFullYear() - 1, from = y0 + "-09-01";
-    // les rencontres de tes équipes cette saison, jouées
-    var R = []; myTeams(true).forEach(function (c) { var me = c.me.mine; (c.renc || []).forEach(function (r) { if ((r.a === me || r.b === me) && r.d >= from && r.d <= td && tmDone(r)) R.push({ c: c, r: r, my: r.a === me ? 1 : 2 }); }); });
-    if (!R.length) return "";
-    R.sort(function (a, b) { return a.r.d < b.r.d ? -1 : 1; });
-    // tes matchs de ces rencontres (ton palmarès : simples et doubles), 3.58.1 : rencontre par rencontre, pas seulement le jour
-    var mS = [], mD = []; R.forEach(function (x) { x.ms = tmMine(x.c, x.r); mS = mS.concat(x.ms.s); mD = mD.concat(x.ms.d); });
-    var vS = mS.filter(function (m) { return m.result === "V"; }).length, vD = mD.filter(function (m) { return m.result === "V"; }).length, V0 = vS + vD, N0 = mS.length + mD.length;
-    var playedN = R.filter(function (x) { return x.ms.s.length + x.ms.d.length > 0; }).length;
-    var teamWon = R.reduce(function (a, x) { var r = x.r; return a + ((x.my === 1 ? r.s1 : r.s2) || 0); }, 0);
-    // 3.66 (Yann, maquette 2) : une frise par championnat, sur toutes ses dates (5 au plus) : avec toi en couleur, sans toi en pâle, à venir en pointillés
-    var dLab = function (r) { var d = E.parseDate(r.d); return dN(d) + " " + MOIS[d.getMonth()].replace(/\.$/, ""); };
-    var col = function (x) { var r = x.r, a = x.my === 1 ? r.s1 : r.s2, b = x.my === 1 ? r.s2 : r.s1, res = a > b ? "V" : a < b ? "D" : "N";
-      var sq = x.ms.s.map(function (m) { return '<i class="' + (m.result === "V" ? "" : "d") + '"></i>'; }).concat(x.ms.d.map(function (m) { return '<i class="' + (m.result === "V" ? "" : "d") + ' db"></i>'; }));
-      return '<a class="tsx-c' + (sq.length ? "" : " off") + '" href="#/rencontre/' + esc(x.c.id) + "/" + esc(r.id) + '"><span class="tsx-r ' + res + '">' + a + "–" + b + '</span><span class="tsx-me">' + sq.join("") + "</span><small>" + dLab(r) + "</small></a>"; };
-    var fut = function (c, r) { return '<a class="tsx-c fut" href="#/rencontre/' + esc(c.id) + "/" + esc(r.id) + '"><span class="tsx-r"></span><span class="tsx-me"></span><small>' + dLab(r) + "</small></a>"; };
-    var CH = []; R.forEach(function (x) { var g = CH.filter(function (y) { return y.c === x.c; })[0]; if (!g) CH.push(g = { c: x.c, R: [] }); g.R.push(x); });
-    CH.sort(function (a, b) { return !!a.c.cloture !== !!b.c.cloture ? (a.c.cloture ? 1 : -1) : tmOrdOn(a.c, b.c); });
-    var chHtml = function (g) {
-      var c = g.c, me = c.me.mine, t = tmOf(c, me) || {}, n = (c.teams || []).length, w = g.R.filter(function (x) { return x.ms.s.length + x.ms.d.length > 0; }).length;
-      var up = c.cloture ? [] : (c.renc || []).filter(function (r) { return (r.a === me || r.b === me) && r.d > td && !tmDone(r); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
-      var cells = g.R.map(col).concat(up.map(function (r) { return fut(c, r); })).slice(0, 6);
-      return '<div class="tsx-ch"><div class="tsx-chh"><b>' + esc(champNm(c)) + "</b><span>" + w + " / " + g.R.length + " avec toi" + (t.cl ? ' · <span class="tsx-rk ' + tmRkC(t.cl, n) + '">' + t.cl + "<sup>" + (t.cl === 1 ? "er" : "e") + "</sup> sur " + n + "</span>" : "") + '</span></div><div class="tsx-tl">' + cells.join("") + "</div></div>";
-    };
-    var LGD = '<span class="tsx-lg">en couleur : avec toi · pâle : sans toi · pointillés : à venir · en bas : tes matchs (carré : simple, rond : double)</span>';
-    var open = CH.length < 2 || !!(S.prefs || {}).tsxOpen;
-    var detail = (CH.length > 1 ? '<button class="tsx-tg' + (open ? " on" : "") + '" data-a="tsxTg" aria-expanded="' + open + '"><span>' + (open ? "Masquer le détail" : "Détail par championnat") + "<em>" + CH.length + "</em></span>" + CHEV_DN + "</button>" : "") + (open ? CH.map(chHtml).join("") + LGD : "");
-    var say = "";
-    if (mS.length >= 2 && mD.length >= 2) { var rs = vS / mS.length, rd = vD / mD.length; say = "Tu gagnes <b>" + vS + " simple" + (vS > 1 ? "s" : "") + " sur " + mS.length + "</b>" + (rd < rs - 0.25 ? ", mais <b>" + (vD ? vD + " double" + (vD > 1 ? "s" : "") : "aucun double") + " sur " + mD.length + "</b> : c'est en double que l'équipe perd des points." : rd > rs + 0.25 ? " et <b>" + vD + " double" + (vD > 1 ? "s" : "") + " sur " + mD.length + "</b> : tes doubles portent l'équipe." : " et <b>" + vD + " double" + (vD > 1 ? "s" : "") + " sur " + mD.length + "</b>."); }
-    else if (N0) say = "Tu as gagné <b>" + plural(V0, "match", "matchs") + " sur " + N0 + "</b> en équipe cette saison.";
-    return '<div class="card tsx"><span class="eyebrow">Ta saison par équipes · ' + y0 + "-" + String(y0 + 1).slice(2) + '</span>' +
-      '<div class="tsx-big"><div><b>' + playedN + " / " + R.length + "</b><small>" + (playedN > 1 ? "rencontres avec toi" : "rencontre avec toi") + '</small></div><div><b><span class="v">' + V0 + ' V</span> · <span class="d">' + (N0 - V0) + ' D</span></b><small>tes matchs</small></div><div><b>' + V0 + " / " + teamWon + "</b><small>points de l'équipe</small></div></div>" +
-      (say ? '<span class="tsx-say">' + say + "</span>" : "") + detail + "</div>";
+    var X = teamSeason(); if (!X.CH.length) return "";
+    var one = X.CH.length < 2;
+    return bvCard("Ta saison par équipes", eqAllRow(X.R, one ? "Depuis septembre" : X.CH.length + " championnats depuis septembre", 'data-a="sheet" data-k="eqs" data-v="all"') +
+      X.CH.map(function (g) {
+        return bvRow({ cls: "eqs-r", lab: eqSub(g.c), big: bvBig(esc(champShort(g.c))), at: 'data-a="sheet" data-k="eqs" data-v="' + esc(g.c.id) + '"',
+          vis: '<span class="eqs-v"><span>' + eqRkTx(g.c) + '</span><span class="bvl-dots">' + g.all.map(function (r) { var z = tmDone(r) ? eqRes(g.c, r) : ""; return '<i class="' + (z === "V" ? "g" : z === "D" ? "r" : "") + '"></i>'; }).join("") + "</span></span>" });
+      }).join("") + agEqLine());
+  }
+  // Le détail : la saison entière (tes matchs, simples et doubles, ta part des points), ou un championnat, rencontre par rencontre
+  function DET_EQS(v) {
+    var X = teamSeason(), mm = function (L, w) { var n = eqWon(L); return bvRow({ lab: w, big: bvNum(n, (n > 1 ? "gagnés" : "gagné") + " sur " + L.length), vis: bvDots(L.slice(-10).map(function (m) { return m.result; })) }); };
+    if (v === "all") {
+      if (!X.CH.length) return null;
+      var nS = X.s.length, nD = X.d.length, vS = eqWon(X.s), vD = eqWon(X.d), rs = nS ? vS / nS : 0, rd = nD ? vD / nD : 0, pl = X.CH.reduce(function (a, g) { return a + g.n; }, 0), pts = X.R.reduce(function (a, x) { return a + x.pts; }, 0);
+      var say = nS >= 2 && nD >= 2 ? (rd < rs - 0.25 ? "C'est en double que l'équipe perd des points avec toi : à travailler ensemble avant la prochaine rencontre." : rd > rs + 0.25 ? "Tes doubles portent l'équipe." : "") : "";
+      return { title: "Ta saison par équipes", sub: "Depuis septembre, dans les équipes où tu as joué.", body: '<div class="bvl-in"><div class="eqs-l">' + eqAllRow(X.R, "") + bvRow({ lab: "Avec toi", big: bvNum(pl, (pl > 1 ? "rencontres" : "rencontre") + " sur " + X.R.length) }) +
+        (nS ? mm(X.s, "Tes simples") : "") + (nD ? mm(X.d, "Tes doubles") : "") +
+        (pts ? bvRow({ lab: "Ta part des points", big: bvNum(vS + vD, (vS + vD > 1 ? "points" : "point") + " sur " + pts), sub: "Tes matchs gagnés, sur les points gagnés par tes équipes." }) : "") + "</div>" + (say ? '<p class="bvl-p">' + say + "</p>" : "") + "</div>" };
+    }
+    var g = X.CH.filter(function (x) { return String(x.c.id) === v; })[0]; if (!g) return null;
+    var c = g.c, w = eqWon(g.R), M = g.s.concat(g.d), mw = eqWon(M), rk = eqRkTx(c), T2 = c.teams.slice().sort(function (a, b) { return (a.cl || 99) - (b.cl || 99); });
+    // Yann, 22/12 : trois colonnes, chacune avec son visuel ; le bloc entier ouvre l'équipe (plus de bouton en bas)
+    var pc = function (n, N) { var q = N ? Math.round(n * 100 / N) : 0; return bvRing(q, BV_OK, q + "%", 60); }, col = function (vis, n, N, l) { return "<span>" + vis + "<span><b>" + n + "</b> sur " + N + "</span><small>" + l + "</small></span>"; };
+    return { title: champShort(c), sub: eqSub(c), body: '<div class="bvl-in"><div class="eqs-l"><a class="eqs-top" href="#/equipe/' + esc(c.id) + '"><span class="eqs-nm">' + esc(tmTitle(c)) + I.next + '</span><span class="eqs-3">' +
+      (rk ? "<span>" + eqBars(T2, c.me.mine, 74, 52) + "<span>" + rk + "</span><small>au classement</small></span>" : "") + col(pc(w, g.R.length), w, g.R.length, w > 1 ? "victoires" : "victoire") + col(pc(mw, M.length), mw, M.length, mw > 1 ? "tes victoires" : "ta victoire") + "</span></a>" +
+      g.all.map(function (r) { return eqRow(c, r); }).join("") + "</div></div>" };
   }
   function teamsTabHtml() {
     var L = myTeamsK(true), byLast = function (a, b) { return a.last < b.last ? 1 : -1; }, on = L.filter(function (c) { return !c.cloture && !c.ent; }).sort(tmOrdOn), off = L.filter(function (c) { return c.cloture && !c.ent; }).sort(byLast);
@@ -24962,9 +24971,15 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return s + "</div>";
   };
   // 4.208.0 (Yann, 22/12) : l'agenda des équipes seules, ouvert depuis Mes équipes. Une seule alerte possible : il manque des joueurs.
+  function agEqL() { return obUpcoming(183).filter(function (z) { return z.ty === "eq"; }); }
   function agEqRowHtml() {
-    var L = obUpcoming(183).filter(function (z) { return z.ty === "eq"; }), nx = L[0]; if (!nx) return saisonRowHtml();
+    var L = agEqL(), nx = L[0]; if (!nx) return saisonRowHtml(); if (teamSeason().CH.length) return ""; // l'agenda est alors la dernière ligne de « Ta saison par équipes »
     return '<a class="card ob-st" href="#/agenda-equipes"><span class="ob-sti">' + P_CAL + '</span><span class="grow"><b>Agenda des équipes</b><small>Prochaine : ' + esc(obDayLab(nx.d).toLowerCase()) + " · " + plural(L.length, "rencontre") + " à venir</small></span>" + I.next + "</a>";
+  }
+  // La même entrée, en ligne : TES rencontres seulement (celles des équipes que tu gères restent dans l'agenda)
+  function agEqLine() {
+    var L = agEqL(), M = L.filter(function (z) { return !z.mine; }), nx = M[0]; if (!L.length) return "";
+    return bvRow({ href: "#/agenda-equipes", lab: "Agenda des équipes", big: bvBig(nx ? esc(cap1(obDayLab(nx.d))) : "Voir les rencontres"), sub: nx ? esc(cap1(nx.sub.split(" · ")[0])) + " · " + plural(M.length, "rencontre") + " à venir" : "Rien de prévu pour toi" });
   }
   V.agEquipes = function () {
     var L = obUpcoming(183).filter(function (z) { return z.ty === "eq"; }), mine = L.filter(function (z) { return z.match; });
@@ -25279,6 +25294,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="ob-foot">C\'est la même base que l\'anneau Victoires de l\'accueil et que les barres « Mieux classés, Comme toi, Moins classés ».</span>';
     return { title: "Tes " + plural(ok.length, "match") + " compté" + (ok.length > 1 ? "s" : ""), sub: "En simple, du " + fromTxt + " à aujourd'hui : la période du classement de " + MOIS_L[rel.getMonth()] + ".", body: h };
   };
+  DET.eqs = DET_EQS;
   DET.eu = function () {
     var D = euData(), A = function (x) { return x ? "≈&nbsp;" : ""; };
     var pI = D.tot ? Math.round(D.eIns / D.tot * 100) : 0;
@@ -31789,7 +31805,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.72.0 (Yann, « qu'il ne les perde pas ») : le match en direct reste gardé tant que la fiche n'est pas enregistrée (avant : effacé dès l'ouverture du formulaire)
       UI.draft = null; save(); go("match/new"); toast("Vérifie et enregistre."); },
     apTrain: function () { UI.actPlus = false; UI.draft = null; go("entrainement/new"); },
-    tsxTg: function () { S.prefs = S.prefs || {}; S.prefs.tsxOpen = !S.prefs.tsxOpen; save(); render(); },
     epTab: function (el) { S.prefs = S.prefs || {}; S.prefs.epTab = el.dataset.v; save(); render(); window.scrollTo(0, 0); try { mxTabIn(el); } catch (e) {} if (el.dataset.v === "club") { try { clubRefresh(); lcMotion(); } catch (e) {} } },
     // 3.81 : Le club : filtre par place (puces de la carte), regroupement des équipes
     lcF: function (el) { UI.lcF = UI.lcF === el.dataset.v ? "" : el.dataset.v; render(); },

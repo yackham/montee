@@ -3969,13 +3969,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tm-fdm .mm .pb .muted { opacity: .8; }
 /* 3.50.3 : Mes épreuves › Mes équipes */
 .ep-tabs { margin-bottom: 2px; }
-.tsx-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tsx-big div { background: var(--chip); border-radius: 14px; padding: 10px; }
-.tsx-big b { display: block; font-size: 19px; font-weight: 800; white-space: nowrap; }
-.tsx-big small { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.3; display: block; }
-.tsx-big .v { color: var(--chart-v); } .tsx-big .d { color: var(--terre); }
-.tsx-tl { display: flex; gap: 6px; }
-.tsx-c { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; color: inherit; }
 .tsx-r { width: 100%; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #121212; }
 .tsx-r.V { background: var(--chart-v); } .tsx-r.D { background: color-mix(in srgb, var(--terre) 60%, transparent); } .tsx-r.N { background: var(--chip); color: var(--ink); }
 .tsx-me { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
@@ -3983,9 +3976,6 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .tsx-me i.d { background: color-mix(in srgb, var(--terre) 60%, transparent); }
 .tsx-me i.db { border-radius: 50%; }
 .tsx-me i.x { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
-.tsx-c small { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-.tsx-lg { font-size: 11.5px; color: var(--muted); }
-.tsx-say { font-size: 14px; line-height: 1.45; }
 /* 3.50.4 : viduels (états vides) */
 .vdl { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 34px 22px 26px; background: var(--card); border-radius: 24px; }
 .vil { position: relative; width: 120px; height: 120px; margin-bottom: 6px; }
@@ -5386,16 +5376,6 @@ html .toast.tk-hasace.shr-ban { top: calc(var(--sat) + 12px); bottom: auto; widt
 @media (prefers-reduced-motion: reduce) { .cp-fl.fl-f .pt, .cp-fl.fl-j .pt, .cp-fl .gz, .cp-fl .tk, .cp-fl .edge { animation: none !important; } .cp-fl .edge { stroke-dashoffset: 0; } }
 
 /* 3.66 (Yann, maquette 2) : « Ta saison par équipes » : tes stats d'abord, détail par championnat repliable */
-.tsx-tg { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin: 0; font: inherit; font-weight: 700; font-size: 14px; color: var(--gazon); cursor: pointer; text-align: left; }
-.tsx-tg em { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--muted); margin-left: 8px; border: 1.5px solid var(--line); border-radius: 99px; padding: 0 7px; }
-.tsx-chev { width: 18px; height: 18px; transition: transform .2s; } .tsx-tg.on .tsx-chev { transform: rotate(180deg); }
-.tsx-ch { display: flex; flex-direction: column; gap: 9px; padding-top: 12px; border-top: 1px solid var(--line); }
-.tsx-tg + .tsx-ch { border-top: 0; padding-top: 2px; }
-.tsx-chh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.tsx-chh b { font-size: 15px; min-width: 0; } .tsx-chh > span { font-size: 12.5px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-.tsx-rk { font-weight: 800; } .tsx-rk.g { color: var(--gazon); } .tsx-rk.b { color: var(--bleu3); } .tsx-rk.r { color: #D4553C; } :root[data-theme="nuit"] .tsx-rk.r { color: var(--n-ko, #EE6F55); }
-.tsx-c.off .tsx-r { opacity: .4; } .tsx-c.off small { opacity: .6; }
-.tsx-c.fut .tsx-r { box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--muted) 45%, transparent); outline-offset: -1.5px; } .tsx-c.fut small { opacity: .55; }
 .tsx-me { min-height: 11px; }
 
 /* 3.67 (Yann) : pastille « dernière synchro » des pages de données, détourée (pas d'aplat), touche = relire */
@@ -7542,7 +7522,6 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .lc-rb .ce-list + .lc-sub { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 /* 4.16.3 (Yann, 26/11) : plus de pastilles à contour. Étiquettes et scores : fond doux teinté de leur couleur, sans trait */
 .ce-sc, .lc-sc, .ce-me, .lc-me, .kp-fl, .ok-pill, .fx-pt, .sj-pill, .sq-c .hd .sj-new, .ob-tag, .mp-gift, .pal-e, .kd-ok, .ci-src, .demo-pill, .t.gg, .ce-fl.on, .ls-pp.ok, .pt-tag { box-shadow: none; background: color-mix(in srgb, currentColor 14%, transparent); }
-.tsx-tg em { border-color: transparent; background: color-mix(in srgb, currentColor 14%, transparent); }
 .mtn-pill { border-color: transparent; background: color-mix(in srgb, currentColor 14%, var(--card)); }
 .tsx-r.V, .tim-r.V, .tsx-r.D, .tim-r.D { box-shadow: none; background: color-mix(in srgb, currentColor 14%, transparent) !important; }
 /* 4.16.2 : chargement Ten'Up de « Ils montent » (la carte se redessine seule, pas l'écran) */
@@ -10562,6 +10541,21 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .cbt-a .cbl-b { flex: none; }
 .cbt-a p { margin: 0; font-size: 15px; line-height: 1.4; }
 
+/* 4.211.0 (Yann, 22/12, version A) : une ligne par championnat (le nom, puis l'état ; le rang et les rencontres à droite) */
+.eqs-r .cb-l > small { order: 2; font-size: 14px; font-weight: 500; }
+.eqs-r .bvl-b { font-size: 16.5px; }
+.eqs-v { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.eqs-v b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.eqs-v .bvl-dots { gap: 4px; flex-wrap: wrap; } .eqs-v .bvl-dots i { width: 11px; height: 11px; border-radius: 3.5px; }
+.eqs-l > :first-child { border-top: 0; padding-top: 0; }
+.eqs-top { display: block; color: inherit; text-decoration: none; padding-bottom: 20px; }
+.eqs-nm { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 700; }
+.eqs-3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 18px; }
+.eqs-3 > span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; min-width: 0; font-size: 14.5px; color: var(--muted); }
+.eqs-3 .bvl-g + span { margin-top: 11px; white-space: nowrap; } .eqs-3 b { font-size: 20px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.eqs-3 small { font-size: 13px; line-height: 1.25; margin-top: 2px; }
+.eqs-l .eqd-me .kp-cl { width: auto; min-width: 0; flex: none; } .eqs-l .eqd-me .kp-cl i.d { background: var(--terre); }
+.eqs-l > :last-child { border-bottom: 0; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
