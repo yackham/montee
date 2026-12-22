@@ -8,7 +8,7 @@
 // Usage : npm run feuilles [-- <thème> <largeur> <dossier de captures>]. Échoue (code 1) sur la moindre faute ou erreur JavaScript.
 const L = require("./contrastes/lib.js"), fs = require("fs");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390), OUT = process.argv[4];
-const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("../package.json").version; st.prefs.theme = th;
+const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("./contrastes/lib.js").notesV(); st.prefs.theme = th;
 const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "rencontre/301/30100", "semaine"];
 // Feuilles ouvertes par une action à elles (pas par data-a="sheet")
 const SPECIALES = [{ nom: "kpCompo", route: "rencontre/301/30101", k: "kpCompo", v: "301|30101" }, { nom: "jj:ask", route: "faf", a: "jjAsk" }, { nom: "jj:plan", route: "faf", a: "jjAsk", puis: "jjLater" }, { nom: "jj:formats", route: "faf", a: "jjAsk", puis: "jjLater", fmt: "jj" }];

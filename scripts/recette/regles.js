@@ -64,6 +64,43 @@ async function regles(page, cfg) {
     btns.filter(e => { const r = e.getBoundingClientRect(); return r.height < S.zone && r.width < S.zone; }).slice(0, 4).forEach(e => add("zone-petite", "a-revoir", "zone à toucher de " + Math.round(e.getBoundingClientRect().width) + "×" + Math.round(e.getBoundingClientRect().height) + " px", e));
     btns.filter(e => !txt(e)).slice(0, 3).forEach(e => add("bouton-sans-nom", "a-revoir", "bouton sans nom pour VoiceOver", e));
     tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < S.texte).slice(0, 3).forEach(e => add("texte-petit", "a-revoir", "texte de " + getComputedStyle(e).fontSize, e));
+    // 8. Lisibilité (passage de nuit du 21/12) : mot coupé en deux, texte qui sort de sa carte, textes l'un sur l'autre, texte coupé par « … »
+    const dit = new Set(), une = (r, g, q, e) => { const k = r + lib(e) + txt(e); if (!dit.has(k) && [...dit].filter(x => x.startsWith(r)).length < 4) { dit.add(k); add(r, g, q, e); } };
+    const cache = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (+s.opacity < 0.3 || s.filter.includes("blur")) return true; } return false; };
+    const pleins = []; const tw = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) {
+      const e = n.parentElement; if (!n.textContent.trim() || !e || !txt(e) || /^(STYLE|SCRIPT|OPTION|TEXTAREA)$/.test(e.tagName) || e.closest("svg, [aria-hidden=true]") || e.closest(cfg.ignorer || "#__rien") || !vis(e) || cache(e)) continue;
+      const g = document.createRange(); g.selectNodeContents(n);
+      const rs = [...g.getClientRects()].filter(r => r.width > 2 && r.height > 4); if (!rs.length) continue;
+      // un mot sans trait d'union ni barre qui passe sur deux lignes
+      for (const m of n.textContent.matchAll(/[\p{L}\p{N}'’]{5,}/gu)) { g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const q = [...g.getClientRects()].filter(r => r.width > 1); if (q.length > 1 && q[q.length - 1].top > q[0].top + 4) { une("mot-coupe", "bloquant", "mot coupé en deux : « " + m[0] + " »", e); break; } }
+      // la carte (premier parent avec un fond et des coins arrondis) doit contenir son texte ; une rangée qui défile, ou qui coupe avec « … », est permise
+      let carte = null, libre = true;
+      for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (/auto|scroll/.test(s.overflowX) || s.textOverflow === "ellipsis" || s.position === "fixed" && x !== feuille) { libre = false; break; }
+        if (parseFloat(s.borderTopLeftRadius) >= 6 && (alpha(s.backgroundColor) > 0.02 || s.backgroundImage !== "none") && getComputedStyle(x).display !== "inline") { carte = x; break; } }
+      if (libre && carte) { const C = carte.getBoundingClientRect(), d = Math.max(...rs.map(r => Math.max(r.right - C.right, C.left - r.left))); if (d > (C.width > 200 ? -3 : 1) && getComputedStyle(e).position !== "absolute") une("texte-hors-carte", "bloquant", "texte collé au bord de sa carte, ou qui en sort (" + Math.round(d) + " px)", e); }
+      let pose = false; for (let x = e; x && x !== racine; x = x.parentElement) if (/absolute|fixed|sticky/.test(getComputedStyle(x).position)) { pose = true; break; }
+      // un texte coupé par « … » s'arrête au bord de sa boîte, pas à sa longueur écrite
+      const bo = (() => { for (let x = e; x && x !== racine; x = x.parentElement) if (getComputedStyle(x).textOverflow === "ellipsis") return x.getBoundingClientRect(); return null; })();
+      if (!pose) rs.forEach(r => pleins.push({ r: bo ? { top: r.top, bottom: r.bottom, height: r.height, left: Math.max(r.left, bo.left), right: Math.min(r.right, bo.right) } : r, e }));
+    }
+    // une heure écrite « 18:30 » au lieu de « 18 h 30 » (les chronos, sous 7:00, sont permis)
+    tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /(^|\D)(0[7-9]|1\d|2[0-3]):[0-5]\d(\D|$)/.test(n.textContent))).forEach(e => une("heure", "a-revoir", "heure écrite avec deux points : « " + txt(e).slice(0, 40) + " »", e));
+    // un texte resté dans la police du navigateur (un bouton n'hérite pas de la police de la page tout seul)
+    const fam = e => getComputedStyle(e).fontFamily.split(",")[0].replace(/["']/g, "").trim(), police = fam(document.body);
+    tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && /\p{L}/u.test(n.textContent)) && /^(arial|helvetica|times|system-ui|-apple-system|sans-serif|serif|-webkit-)/i.test(fam(e)) && fam(e) !== police).forEach(e => une("police", "bloquant", "police du navigateur (" + fam(e) + ") au lieu de " + police, e));
+    // « 1er déc.. » : une abréviation suivie du point de la phrase
+    tous.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).forEach(e => { const m = /[^\s.]{2,}\.\.(?!\.)/.exec(e.textContent); if (m) une("double-point", "bloquant", "deux points de suite : « " + m[0] + " »", e); });
+    // un bouton qui sort de la carte où il est posé
+    [...racine.querySelectorAll(cfg.touchables)].filter(vis).filter(e => !e.closest("svg") && !/absolute|fixed/.test(getComputedStyle(e).position) && !defile(e)).forEach(e => {
+      for (let x = e.parentElement; x && x !== racine && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x);
+        if (parseFloat(s.borderTopLeftRadius) >= 6 && (alpha(s.backgroundColor) > 0.02 || s.backgroundImage !== "none")) { const r = e.getBoundingClientRect(), C = x.getBoundingClientRect(), d = Math.max(r.right - C.right, C.left - r.left); if (d > 1) une("bouton-hors-carte", "bloquant", "bouton qui sort de sa carte (" + Math.round(d) + " px)", e); break; } } });
+    // deux textes de la page (hors éléments posés exprès par-dessus) qui se recouvrent
+    pleins.sort((a, b) => a.r.top - b.r.top);
+    for (let i = 0; i < pleins.length; i++) for (let j = i + 1; j < pleins.length && pleins[j].r.top < pleins[i].r.bottom; j++) { const A = pleins[i], B = pleins[j]; if (A.e === B.e || A.e.contains(B.e) || B.e.contains(A.e)) continue;
+      const w = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left), h = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top); if (w > 3 && h > Math.min(A.r.height, B.r.height) * 0.45) une("textes-superposes", "bloquant", "recouvre « " + txt(A.e).slice(0, 25) + " » (" + Math.round(w) + " px)", B.e); }
+    // coupé par « … » : permis (noms longs), signalé pour relecture
+    tous.filter(e => getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1 && txt(e)).slice(0, 4).forEach(e => add("texte-tronque", "a-revoir", "texte coupé par « … » (" + (e.scrollWidth - e.clientWidth) + " px)", e));
     return { out, bandeau };
   }, [cfg, SEUILS]);
   // Bandeau sous le titre : même teinte 3 px au-dessus et 3 px au-dessous du bas du titre
