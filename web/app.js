@@ -4921,7 +4921,7 @@
     var R = X.r, L = [], P = R.parties, pill = function (t) { return '<span class="kp-s">' + t + "</span>"; };
     var ball = '<i class="rgl-b"></i>', bon = '<svg viewBox="0 0 20 24" width="20" height="24"><circle cx="10" cy="6.5" r="5" fill="currentColor"/><path d="M1.5 23c0-5.6 3.6-9 8.5-9s8.5 3.4 8.5 9z" fill="currentColor"/></svg>';
     if (R.ns) L.push(bvRow({ lab: "Rencontre", big: '<b class="bvl-b">' + plural(R.ns, "simple") + (R.nd ? " et " + plural(R.nd, "double") : "") + "</b>", sub: R.sd ? "On peut jouer un simple et le double" : "",
-      vis: R.ns + (R.nd || 0) <= 7 ? '<span class="rgl-m">' + (new Array(R.ns + 1).join("<span>" + ball + "</span>") + new Array((R.nd || 0) + 1).join("<span>" + ball + ball + "</span>")) + "</span>" : "" }));
+      vis: R.ns + (R.nd || 0) <= 7 ? '<span class="rgl-m">' + "<span>" + new Array(R.ns + 1).join("<span>" + ball + "</span>") + "</span>" + (R.nd ? "<span>" + new Array(R.nd + 1).join("<span>" + ball + ball + "</span>") + "</span>" : "") + "</span>" : "" }));
     if (R.ordre) L.push(bvRow({ lab: "Ordre des matchs", cls: "rgl-w", big: '<span class="rgl-o" role="img" aria-label="' + esc(R.ordre.join(", ")) + '">' + R.ordre.map(function (x) { return pill(esc(String(x).replace(/^Simple ?/, "S").replace(/^Double ?/, "D"))); }).join('<i class="rgl-t"></i>') + "</span>" }));
     if (tmRegParties(P)) L.push(bvRow({ lab: "Format des parties", big: '<b class="bvl-b">' + (P.sets ? P.sets + " sets à " + P.jeux + " jeux" : "Format " + P.f) + "</b>",
       sub: P.sets ? [P.sjd ? "Super jeu décisif à " + P.sjd + " au " + (P.sets + 1) + "e set" : "", P.f ? "format " + P.f : ""].filter(Boolean).join(", ") : "",
@@ -5036,18 +5036,18 @@
     var m = moy(my), hab = O.reduce(function (a, q) { return a + q.k * q.n; }, 0) / O.reduce(function (a, q) { return a + q.n; }, 0);
     return m > moy(O.slice(0, ns).map(function (q) { return q.k; })) ? "top" : m >= hab + .5 ? "hab" : m > hab - .5 ? "eq" : "ko";
   }
-  function eqPaperHtml(v, own, o) { // own : « Ton équipe » (championnat) ou « Ta compo » (rencontre)
-    if (!v) return ""; var nm = esc(o.nm);
+  function eqPaperHtml(v, own, o, exp) { // own : « Ton équipe » (championnat) ou « Ta compo » (rencontre) ; exp : le risque d'une compo sans les meilleurs
+    if (!v && !exp) return ""; var nm = esc(o.nm); // 4.218.0 (Yann, 23/12) : l'analyse d'Ace, dans sa bulle
     var t = { top: [own + " est meilleure sur le papier", "Mieux classée en moyenne, même si " + nm + " aligne ses meilleurs."], hab: [own + " est meilleure sur le papier", "Mieux classée que leur niveau habituel. Leurs meilleurs joueurs peuvent réduire l'écart."],
-      eq: ["Équilibré sur le papier", "Les classements moyens se tiennent."], ko: [nm + " est mieux classée sur le papier", "Leur niveau habituel est au-dessus, en moyenne."] }[v];
-    return '<span class="eqv ' + (v === "top" || v === "hab" ? "ok" : v) + '"><b>' + t[0] + "</b><small>" + t[1] + "</small></span>";
+      eq: ["Équilibré sur le papier", "Les classements se tiennent : les matchs serrés feront la différence."], ko: [nm + " est mieux classée sur le papier", "Leur niveau habituel est au-dessus, en moyenne."] }[v] || ["Compo exposée", ""], ok = v === "top" || v === "hab";
+    return '<span class="eqv ' + (ok ? "ok" : v || "ko") + '">' + coBall("eqv", exp || v === "ko" ? "concentree" : ok ? "joie" : "reflexion", "sm") + '<span class="eqv-t"><b>' + t[0] + "</b><small>" + (exp || t[1]) + "</small></span></span>";
   }
   // combien de joueurs d'en face sont mieux classés que le n° 1 de la compo ; dit seulement s'il reste un meilleur joueur dehors
   function eqExpo(X, F, sel) {
     var ix = function (p) { return X.at(p); }, me = sel.length ? Math.max.apply(null, sel.map(ix)) : null;
     if (me == null || !X.P.some(function (p) { return sel.indexOf(p) < 0 && ix(p) > me; })) return "";
     var L = F.A.concat(F.B).filter(function (q) { var k = E.idx(T.normRank(q.r)); return k != null && k > me; }); if (!L.length) return "";
-    return '<span class="ar-sm"><b class="kp-ko">Compo exposée.</b> En face, ' + (L.length > 1 ? L.length + " joueurs sont mieux classés" : "un joueur est mieux classé") + " que ton n° 1, jusqu'à " + esc(arRks(L)[0]) + ".</span>";
+    return (F.B.length && !F.A.length ? "La saison dernière, " : "") + (L.length > 1 ? L.length + " joueurs d'en face étaient" : "un joueur d'en face était") + " mieux classé" + (L.length > 1 ? "s" : "") + " que ton n° 1, jusqu'à " + esc(arRks(L)[0]) + ".";
   }
   function eqFaceLine(c, r) {
     var o = kpOpp(c, r), F = arFace(c, o);
@@ -6387,10 +6387,12 @@
       if (X && X.f && X.f.ns) {
         var v = esc(c.id + "|" + r.id), ok = kpCompoOk(c, r), nT = kpRost(c, me).nR, nC = kpCalls(c, r), row = function (lb, h, L, al) { return '<div class="ar-r"><span class="kp-s">' + lb + '</span><span class="grow">' + h + "</span>" + ((L || []).some(function (p) { return X.no.indexOf(p) >= 0; }) ? kpAvP(0) : al ? '<span class="kp-avp n">' + al + "</span>" : L && L.length === 1 ? arDots(Math.min(nC(L[0]), nT), nT) : "") + "</div>"; };
         var selX = []; X.slots.forEach(function (z) { if (z.p) selX.push(z.p); }); // les joueurs alignés en simple
-        s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Compo recommandée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
+        // personne à aligner : pas de lignes « À trouver » ni de convocation sans joueur, l'étape d'avant (joueurs, puis dispos)
+        if (!X.ov && !X.slots.some(function (z) { return z.p || z.alt; })) s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp">' + (F.rk.length ? eqTerrain(X.P, F, []) : "") + '<span class="ar-sm">' + (X.P.length ? "Personne n'a dit oui pour l'instant." : "Choisis d'abord les joueurs de ton équipe : Ace te propose ensuite une compo.") + '</span><button class="btn primary ar-btn" data-a="sheet" data-k="' + (X.P.length ? "kpDz" : "kpWho") + '" data-v="' + esc(c.id) + '">' + (X.P.length ? "Voir les dispos" : "Choisir les joueurs") + "</button></div>";
+        else s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Compo recommandée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
           X.slots.map(function (sl, i) { return row("S" + (i + 1), sl.p ? kpRkTag(sl.p) + " " + kpNmH(sl.p) : sl.alt ? kpNmH(sl.alt[0]) + " ou " + kpNmH(sl.alt[1]) : '<span class="ar-mut">À trouver</span>', sl.p ? [sl.p] : null, sl.none ? (X.free ? "Place vide" : "Personne de dispo") : sl.wait || sl.alt ? "Pas répondu" : ""); }).join("") +
           X.D.map(function (pr, i) { return row("D" + (X.D.length > 1 ? i + 1 : ""), kpNmH(pr[0]) + " + " + kpNmH(pr[1]), pr); }).join("") +
-          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX) + eqPaperHtml(eqPaper(selX.map(X.at), F, X.f.ns), "Ta compo", o) + "</div>" + (X.ov ? eqExpo(X, F, selX) : "") : "") +
+          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX) + eqPaperHtml(eqPaper(selX.map(X.at), F, X.f.ns), "Ta compo", o, X.ov ? eqExpo(X, F, selX) : "") + "</div>" : "") +
           kpGoHtml(c, r, X, v, ok) + "</div>";
       }
     }

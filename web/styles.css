@@ -10225,7 +10225,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 /* 4.187.0 (Yann, 21/12) : la compo dit qui est dispo, sur chaque ligne */
 .kp-avp { flex: none; margin-left: auto; padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 800; white-space: nowrap; color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .kp-avp.y { color: var(--n-ok, var(--gazon)); background: color-mix(in srgb, var(--gazon) 14%, transparent); }
-.kp-avp.n { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--terre) 11%, transparent); }
+.kp-avp.n { color: color-mix(in srgb, var(--n-ko, var(--terre)) 82%, var(--ink)); background: color-mix(in srgb, var(--terre) 11%, transparent); }
 .kp-ko, .kp-ace p .kp-ko { display: inline; font-size: inherit; font-weight: 700; color: var(--n-ko, var(--terre)); }
 .kp-swp { margin-top: 10px; min-height: 36px; padding: 0 14px; }
 /* 4.189 : petits écrans (iPhone SE, 320 px) : aucun mot coupé, aucune tuile qui sort de sa carte */
@@ -10654,7 +10654,9 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .eqn-k .me { background: var(--act); } .eqn-k .eux { background: var(--n-ko, var(--terre)); }
 .eqt { display: block; width: 100%; height: auto; } .eqt .me { fill: var(--act); } .eqt .eux { fill: var(--n-ko, var(--terre)); } .eqt rect { opacity: .12; } .eqt .off { opacity: .3; }
 .eqt path { fill: none; stroke: var(--card); stroke-width: 1.3; } .eqt text { fill: var(--ink); font-size: 12px; font-weight: 800; text-anchor: middle; } .eqt .nb { fill: var(--card); font-size: 11px; } .eqt .nb.of { fill: var(--ink); }
-.eqv { display: block; margin-top: 12px; } .eqv b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; } .eqv.ok b { color: var(--n-ok, var(--gazon)); } .eqv.ko b { color: var(--n-ko, var(--terre)); } .eqv small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.eqv { --ev: var(--ink); display: flex; align-items: center; gap: 14px; margin-top: 16px; } .eqv.ok { --ev: var(--act); } .eqv.ko { --ev: var(--n-ko, var(--terre)); }
+.eqv-t { position: relative; flex: 1; min-width: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ev) 11%, transparent); } .eqv-t::before { content: ""; position: absolute; left: -7px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: color-mix(in srgb, var(--ev) 11%, transparent); }
+.eqv b { display: block; font-size: 16px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; } .eqv.ok b { color: color-mix(in srgb, var(--n-ok, var(--gazon)) 82%, var(--ink)); } .eqv.ko b { color: color-mix(in srgb, var(--n-ko, var(--terre)) 82%, var(--ink)); } .eqv small { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.4; color: var(--ink); opacity: .82; }
 .kp-why { display: grid; gap: 8px; margin: 14px 0 4px; } .kp-why > div { display: flex; gap: 10px; font-size: 14px; line-height: 1.4; color: var(--muted); } .kp-why b { display: inline; font-size: inherit; color: var(--ink); }
 .kp-why i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--act); color: var(--card); } .kp-why i svg { width: 11px; height: 11px; }
 :root:root:root:root:root:root:root:root:root:root:root:root button.ar-al { background: var(--n-ko, var(--terre)) !important; color: var(--card) !important; box-shadow: none !important; } .ar-hd .linkbtn { white-space: nowrap; }
@@ -10663,7 +10665,7 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .nm-fit { white-space: nowrap; } .nm-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eqs-l > :last-child { border-bottom: 0; }
 /* 4.218.0 : le règlement du championnat, une réponse en grand et son dessin */
-.rgl-m { display: flex; gap: 6px; } .rgl-m > span { display: flex; } .rgl-m > span:has(.rgl-b + .rgl-b) { margin-left: 4px; }
+.rgl-m { display: grid; gap: 7px; justify-items: end; } .rgl-m span { display: flex; } .rgl-m > span { gap: 6px; }
 .rgl-b { width: 15px; height: 15px; border-radius: 50%; background: var(--act); } .rgl-b + .rgl-b { margin-left: -5px; opacity: .55; }
 .rgl-o { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; margin-top: 5px; } .rgl-t { width: 14px; height: 2px; margin: 0 5px; border-radius: 1px; background: var(--line); }
 .rgl-s { display: flex; gap: 5px; } .rgl-s > span { min-width: 30px; height: 36px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; font-weight: 800; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
