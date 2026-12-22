@@ -1,4 +1,4 @@
-// 4.206.0 (Yann, 22/12/2026) : les quatre écrans oubliés de la refonte passent en lignes (séance, adversaire, débrief, Cette semaine).
+// 4.208.0 (Yann, 22/12/2026) : les quatre écrans oubliés de la refonte passent en lignes (séance, adversaire, débrief, Cette semaine).
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const fn = n => (app.match(new RegExp("  function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}\\n")) || [""])[0];

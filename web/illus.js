@@ -193,7 +193,7 @@ return '<path d="M124 44V154M86 156H162" class="coi-s"/><path d="M52 48H196" cla
         '<path d="M122 34V-8" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M124-8L154 2L124 13z" fill="#FF7FB0"/>' +
         et(56, 53, 10.5, 3, "#FF7FB0", "#5a0f2e") + et(88, 84, 12.5, 2, "#FFD93B", "#4a3500") + et(28, 111, 15, 1, "#FF8A3D", "#4a1a00"); }); }
   };
-  // 4.206.0 (Yann, 22/12) : les petites vignettes des étapes d'une séance (plots, tableau de score, gourde et serviette)
+  // 4.208.0 (Yann, 22/12) : les petites vignettes des étapes d'une séance (plots, tableau de score, gourde et serviette)
   function sjSv(h) { return '<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="13" fill="color-mix(in srgb,var(--ink) 7%,transparent)"/>' + h + "</svg>"; }
   function sjBl(x, y, q) { return '<circle cx="' + x + '" cy="' + y + '" r="' + q + '" fill="#D4E64A"/><path d="M' + (x - q * .75) + " " + (y - q * .6) + "q" + q * .7 + " " + q * .6 + " 0 " + q * 1.25 + "M" + (x + q * .75) + " " + (y - q * .6) + "q-" + q * .7 + " " + q * .6 + " 0 " + q * 1.25 + '" stroke="#fff" stroke-width="1.3" fill="none"/>'; }
   ILL.sj = {

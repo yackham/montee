@@ -9,7 +9,8 @@
 const L = require("./contrastes/lib.js"), fs = require("fs");
 const th = process.argv[2] || "nuit", W = +(process.argv[3] || 390), OUT = process.argv[4];
 const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1; st.seenNotes = require("./contrastes/lib.js").notesV(); st.prefs.theme = th;
-const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "rencontre/301/30100", "semaine"];
+st.rackets[0].cc = { at: new Date().toISOString().slice(0, 10), a: { tamis: 1, poids: 2, mt: 0, jeu: 0, balle: 1, bras: 1, envie: 1 } }; // un check-up fait
+const ROUTES = ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "coach", "saison", "faf", "seance", "materiel", "cordcheck/r1", "badges", "reglages", "notifs", "profil", "donnees", "simu", "dispos", "objectif", "recap", "victoires", "gagner", "niveau", "competiteur", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "rencontre/301/30101", "rencontre/301/30100", "semaine"];
 // Feuilles ouvertes par une action à elles (pas par data-a="sheet")
 const SPECIALES = [{ nom: "kpCompo", route: "rencontre/301/30101", k: "kpCompo", v: "301|30101" }, { nom: "jj:ask", route: "faf", a: "jjAsk" }, { nom: "jj:plan", route: "faf", a: "jjAsk", puis: "jjLater" }, { nom: "jj:formats", route: "faf", a: "jjAsk", puis: "jjLater", fmt: "jj" }];
 
