@@ -10429,6 +10429,41 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .bvl-in .gl-h > .eyebrow { display: none !important; }
 .bvl-in :is(.p b, .ff-band .rk-tag) { font-size: inherit; letter-spacing: 0; } /* « .sheet b » (20 px) ne grossit pas les phrases des cartes */
 
+/* 4.203.0 (Yann, 22/12/2026, maquettes validées) : l'accueil et quatre écrans avec « la réponse en grand » */
+.bvh-l { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.bvh-b { display: block; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.bvh-b .rk-tag { font-size: inherit; font-weight: 800; white-space: nowrap; }
+.bvh-t { display: block; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.bvh-t .rk-tag { font-size: inherit; white-space: nowrap; }
+.card.cr3 button.pdj.bvh-p { flex-direction: row; align-items: center; gap: 12px; }
+:is(.bvh-p, .bvh-n) > .chev { flex: none; color: var(--muted); }
+:is(.bvh-p, .bvh-n) > .chev svg { display: block; width: 18px; height: 18px; }
+.bvl-r .bvl-b .rk-tag { font-size: inherit; font-weight: 800; }
+:is(.bvl-b, .bvh-b, .bvh-t) .rk-tag { margin-left: .16em; }
+.bvl-c > .cb-r:first-child { padding-top: 2px; }
+.bvl-c > .cb-r:last-child { padding-bottom: 2px; }
+/* À faire */
+.td3.bvl-c > .eyebrow + .td3-i { border-top: 0; }
+.td3-i:last-child > .cb-r:last-child { padding-bottom: 2px; }
+.cb-r.bvl-r.bvh-q { padding-bottom: 6px; }
+.bvh-yn { margin: 4px 0 16px; }
+.td3 .bvh-yn .btn.soft { background: var(--chip); }
+/* Ce qui arrive : le prochain rendez-vous */
+.bvh-n { display: flex; align-items: center; gap: 14px; padding: 6px 0 16px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.bvh-n .evr-et { max-width: 100%; }
+.bvh-n:last-child { border-bottom: 0; padding-bottom: 4px; }
+/* Profil de compétiteur : l'icône du pétale, le nom et l'étiquette sur une ligne */
+.bvl-r .cb-l > .bvh-hd { display: flex; align-items: center; width: max-content; white-space: nowrap; gap: 7px; margin-bottom: 2px; font-size: 13px; color: var(--muted); }
+.bvh-hd .cp-ib { width: 24px; height: 24px; border-radius: 8px; }
+.bvh-hd > b { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.bvh-hd > :is(em, i) { font-style: normal; font-weight: 700; font-size: 13px; }
+.bvh-hd > i { font-size: 11px; }
+.bvh-hd .ok { color: var(--gazon); } .bvh-hd .ko { color: var(--terre); }
+.bvh-c .bvl-v { align-self: flex-end; padding-bottom: 3px; }
+.bvh-fw svg { display: block; }
+.bvl-in :is(.co-p, .co-wh, .mt-p, .mt-say) b { font-size: inherit; letter-spacing: 0; } /* « .sheet b » (20 px) ne grossit pas les phrases */
+.bvl-in :is(.cap-kv > b, .mt-lh b, .mt-et b) { font-size: 15px; letter-spacing: 0; }
+
 /* 4.191.0 (Yann, 22/12/2026, maquette jouable) : le coup du jour se joue. Court à la hauteur qui reste, point animé, résultat, jeu contre Ace */
 .sheet.big.cpt { padding-bottom: calc(16px + var(--sab)); }
 .sheet.cpt .sh-body { gap: 10px; }
