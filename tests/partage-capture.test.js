@@ -1,4 +1,4 @@
-// 4.194.0 (Yann, 22/12) : partager proprement après une capture d'écran (iPhone) et nouvelle feuille de partage
+// 4.200.0 (Yann, 22/12) : partager proprement après une capture d'écran (iPhone) et nouvelle feuille de partage
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const lire = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 const src = lire("web", "app.js"), swift = lire("ios", "App", "App", "AppDelegate.swift"), plist = lire("ios", "App", "App", "Info.plist");

@@ -1,7 +1,7 @@
 // 4.142.0 (Yann, 9/12) : « Personnaliser » un partage à la Bevel (fond série ou surface, Ace / matchs / chiffres), plus d'option « Texte »
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "web", "app.js"), "utf8");
-test("plus d'option Texte dans la feuille Partager", () => { assert.ok(!src.includes('["txt", "Texte"]')); assert.ok(!/shvF === "txt"/.test(src)); /* 4.194 : le format a disparu du code, plus rien à rattraper */ });
+test("plus d'option Texte dans la feuille Partager", () => { assert.ok(!src.includes('["txt", "Texte"]')); assert.ok(!/shvF === "txt"/.test(src)); /* 4.200 : le format a disparu du code, plus rien à rattraper */ });
 test("fonds proposés : la série et les 4 surfaces, ni photo ni sombre", () => {
   assert.match(src, /\["", "gazon", "terre", "dur", "indoor"\]\.map\(sw\)/);
   const f = src.slice(src.indexOf("function shvDrawDA("), src.indexOf("function shvDrawDA(") + 2000);

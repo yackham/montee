@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.194.0",
+    VERSION: "4.200.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1824,6 +1824,7 @@
   function morphNode(a, b) {
     if (a.nodeType === 3 || a.nodeType === 8) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
     if (a.nodeType !== 1) return;
+    if (a._cq && a.classList.contains("cpt-c")) return; // 4.191.0 : le même point (même data-k) déjà en train de se jouer n'est pas effacé
     var tg = a.nodeName;
     // champs de saisie : on garde celui où tu tapes, les autres sont remplacés (comme avant)
     if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") { if (a !== document.activeElement && a.outerHTML !== b.outerHTML) a.parentNode.replaceChild(b, a); else if (a !== document.activeElement) { if (tg !== "SELECT") a.value = b.value; if (tg === "INPUT") a.checked = b.checked; } return; }
@@ -6216,7 +6217,7 @@
     var el = document.querySelector(".tus-ace"); if (!el || !window.Balle) return; var Y = UI.tus || {};
     if (!el._w || el._w.parentNode !== el) { var w = Balle.make(58); w.classList.add("tus-b"); el.insertBefore(w, el.firstChild); el._w = w; }
     var w2 = el._w, red = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ko = (Y.steps || []).some(function (x) { return x.st === "ko"; });
-    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, bulb: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
+    if (!Y.run) { try { w2.pose(ko ? Object.assign(Balle.M.reflexion(.55), { nums: 0, lun: 0 }) : Object.assign(Balle.M.joie(1), { happy: 1, cheek: .8 })); } catch (e) {} return; }
     if (red) { try { w2.pose({ ly: 4, smile: 24, open: 1 }); } catch (e) {} return; }
     if (el._raf) return;
     var t0 = performance.now(), loop = function (now) {
@@ -14777,8 +14778,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxbAce() {
     document.querySelectorAll('.cxb-ace[data-ace="lunettes"]').forEach(function (el) {
       if ((el._w && el._w.parentNode === el) || !window.Balle) return; el.textContent = ""; var w = Balle.make(84); // 4.148.2 : le rafraîchissement de l'écran vidait le dessin et _w restait posé : Ace ne revenait plus
-      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6 }); } catch (e) {}
-      el.insertAdjacentHTML("beforeend", '<svg class="cxb-gl" viewBox="0 0 200 220"><g class="cxb-gv"><circle cx="76" cy="112" r="20"/><circle cx="124" cy="112" r="20"/></g><path class="cxb-gb" d="M96 110q4-6 8 0M56 108l-18-8M144 108l18-8"/></svg>');
+      el.appendChild(w); el._w = w; try { w.pose({ smile: 26, open: 1, cheek: .6, lun: 1 }); /* 4.195.0 : les lunettes sont dans le dessin d'Ace (balle.js) */ } catch (e) {}
     });
   }
   function cxRemind(o, E3) {
@@ -19505,7 +19505,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mood = (F && F.streak.n >= 3) ? (F.streak.r === "V" ? "joie" : "decue") : (lvl != null && lvl > cur) || up ? "joie" : dn || (lvl != null && lvl < cur) ? "reflexion" : "repos";
     return { ic: ic, col: col, title: title, head: head, mood: mood, text: text, secs: secs, short: sh.join(" ") };
   }
-  // 4.194.0 : les 3 anneaux (remplissage, texte, nom), une seule source pour l'accueil et l'image partagée
+  // 4.200.0 : les 3 anneaux (remplissage, texte, nom), une seule source pour l'accueil et l'image partagée
   function ringVals(c, f) {
     var W = winRate(), F = formOf(recentPlayed()), cur = c.cur < 0 ? 0 : c.cur, lv = f && f.ms && f.best != null, pc = function (x) { return Math.round(x * 100) + "\u202f%"; }, pf = F.n ? F.v / F.n : 0;
     return [{ p: W.p || 0, t: pc(W.p || 0), k: "Victoires" }, { p: pf, t: pc(pf), k: "Forme" },
@@ -19518,7 +19518,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var FO = formOf(recentPlayed()), rec = FO.ms, pf = FO.n ? FO.v / FO.n : 0; // 4.109 : winRate / formOf, comme l'accueil
     var f = null; try { f = levelNow(c); } catch (e) {}
     var lvl = f && f.ms ? f.best : null, cur = c.cur < 0 ? 0 : c.cur;
-    var RV = ringVals(c, f); // 4.194.0 : mêmes valeurs que l'image partagée
+    var RV = ringVals(c, f); // 4.200.0 : mêmes valeurs que l'image partagée
     var acc = "var(--rg-f)"; // 4.151 : couleurs de la montre (avant : --forme3) ; 3.36 : la forme a sa propre couleur dans tous les thèmes
     var cell = function (svg, k, a) { return a.charAt(0) === "!" ? '<button class="cr3-c" data-a="sheet" data-k="' + a.slice(1) + '">' + svg + "<b>" + k + "</b></button>" : '<a class="cr3-c" href="#/' + a + '">' + svg + "<b>" + k + "</b></a>"; };
     // Une phrase tirée des 3 anneaux : niveau joué vs classement, puis forme vs saison
@@ -19897,7 +19897,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return { title: "Partager en story", sub: "Une page en image, ou toute ton année en vidéo (≈ " + Math.round(L.length * REC_PAGE_MS / 1000) + " s).",
         body: '<div class="rcs">' + vid + imgs + '</div><button class="btn primary" data-a="rcGo">' + I.share + (pick === "vid" ? " Partager la vidéo" : " Partager cette image") + "</button>" };
     },
-    // 4.194.0 (Yann, 22/12, maquettes validées « Oui, iPhone d'abord ») : un sujet par onglet (après une capture), un carrousel d'images prêtes
+    // 4.200.0 (Yann, 22/12, maquettes validées « Oui, iPhone d'abord ») : un sujet par onglet (après une capture), un carrousel d'images prêtes
     // (carte seule sur fond transparent, story, carré) à la place des sélecteurs, le nom de l'adversaire masquable, les actions en rond sur iPhone
     shv: function () { return shvSheet(); },
     // 4.143.0 (Yann, 9/12, maquette « Personnaliser » à la Bevel validée, sans « Photo » ni « Sombre ») : le fond (la série ou une surface de court)
@@ -21174,7 +21174,6 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // adversaire (gaucher, revers à une main, ses points forts, tes notes sur lui), de tes points à travailler ou de la saison.
   // Scénarios et choix du jour : coups.js (purs, testés). Aucune série à tenir, aucune ligue : un carnet tactique et un badge du mois.
   var CQ_TH = {}; (window.COUPS ? COUPS.TH : []).forEach(function (t) { CQ_TH[t[0]] = t[1]; });
-  var CQ_NEXT = { srv: "un service", ret: "un retour", fdc: "un échange de fond de court", net: "une montée au filet", pts: "un point clé", men: "un moment de mental", dbl: "un point en double", cnd: "un match dans des conditions difficiles", lec: "une lecture du jeu" };
   function cqState() { if (!S.cq || typeof S.cq !== "object") S.cq = {}; if (!Array.isArray(S.cq.log)) S.cq.log = []; return S.cq; }
   // Ce que Montée sait du jour : ton prochain adversaire (10 jours au plus), tes points à travailler
   function cqTags() {
@@ -21330,7 +21329,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // l'adversaire est vu de dessus (raquette côté coup droit), Ace est à ta place. Le point se joue (sc.k), se fige au moment de décider (sc.fz),
   // puis les réponses apparaissent, chacune avec son mini-terrain (sc.mc). Après la réponse, l'action continue (sc.an) : ta course,
   // ses angles de renvoi tracés depuis l'endroit où il frappe, la bissectrice (théorie des angles, Cochet ; voir coups.js).
-  // Service (cv.t = "srv") : les zones de son carré restent touchables, sur le même court.
+  // 4.191.0 : tout le point est dessiné par cqvDraw, service compris (voir plus bas).
   var CQV_SURF = { dur: ["#24507A", "#2F6AA3"], terre: ["#A9502B", "#C4633A"], gazon: ["#2E6B3A", "#3C8A4A"], moquette: ["#5A3A46", "#7A4D5C"] };
   function cqvSurf(s) {
     var tg = s.tg || []; if (tg.indexOf("terre") >= 0) return "terre"; if (tg.indexOf("dur") >= 0) return "dur"; if (tg.indexOf("salle") >= 0) return "moquette";
@@ -21342,194 +21341,224 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var CQV_X = function (x) { return +(46 + 208 * x).toFixed(1); }, CQV_Y = function (y) { return +(24 + 256 * y).toFixed(1); }, CQV_D = 0.9;
   function cqvNrm(v) { var l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }
   function cqvBase(sf, mini) {
-    var C = CQV_SURF[sf] || CQV_SURF.dur, Y = CQV_Y, ny = Y(0.5), w = mini ? 3.5 : 2;
+    var C = CQV_SURF[sf] || CQV_SURF.dur, Y = CQV_Y, w = mini ? 3.5 : 2;
     return '<rect width="300" height="318" rx="' + (mini ? 26 : 18) + '" fill="' + C[0] + '"/><rect x="26" y="24" width="248" height="256" fill="' + C[1] + '"/>' +
       '<g fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="' + w + '"><rect x="26" y="24" width="248" height="256"/><line x1="46" y1="24" x2="46" y2="280"/><line x1="254" y1="24" x2="254" y2="280"/>' +
       '<line x1="46" y1="' + Y(0.27) + '" x2="254" y2="' + Y(0.27) + '"/><line x1="46" y1="' + Y(0.73) + '" x2="254" y2="' + Y(0.73) + '"/><line x1="150" y1="' + Y(0.27) + '" x2="150" y2="' + Y(0.73) + '"/></g>' +
-      (mini ? "" : '<rect x="14" y="' + (ny + 2) + '" width="272" height="5" fill="#000" opacity=".22"/>') + '<rect x="14" y="' + (ny - 2.5) + '" width="272" height="' + (mini ? 7 : 5) + '" fill="#1d2228"/><rect x="14" y="' + (ny - 3.5) + '" width="272" height="2" fill="#fff"/>' +
+      (mini ? cqvNet(1) : "");
+  }
+  function cqvNet(mini) { // le filet, à part : sur le court animé, il passe par-dessus les zones et la trace
+    var ny = CQV_Y(0.5);
+    return (mini ? "" : '<rect x="14" y="' + (ny + 2) + '" width="272" height="5" fill="#000" opacity=".22"/>') + '<rect x="14" y="' + (ny - 2.5) + '" width="272" height="' + (mini ? 7 : 5) + '" fill="#1d2228"/><rect x="14" y="' + (ny - 3.5) + '" width="272" height="2" fill="#fff"/>' +
       (mini ? "" : '<circle cx="14" cy="' + ny + '" r="4" fill="#1d2228"/><circle cx="286" cy="' + ny + '" r="4" fill="#1d2228"/>');
   }
   function cqvDefs(id) {
     var mk = function (n, c) { return '<marker id="' + n + id + '" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="' + c + '"/></marker>'; };
     return "<defs>" + mk("cqa", "#E8F25A") + mk("cqw", "#fff") + mk("cqr", "#FF9B7A") + "</defs>";
   }
-  function cqvPill(x, y, t, anc, at, off) { // étiquette sombre (texte blanc, lisible sur toutes les surfaces), visible de at à off (secondes)
-    var f = 10.5, w = t.length * f * 0.56 + 14, h = 17; y = Math.min(304, Math.max(14, y)); var x0 = anc === "end" ? x - w : anc === "middle" ? x - w / 2 : x; x0 = Math.max(4, Math.min(296 - w, x0));
-    var an = at != null ? '<set attributeName="opacity" to="1" begin="' + at + 's" fill="freeze"/>' + (off != null ? '<set attributeName="opacity" to="0" begin="' + off + 's" fill="freeze"/>' : "") : "";
-    return '<g class="cqv-pl"' + (at != null ? ' opacity="0"' : "") + ">" + an + '<rect x="' + x0.toFixed(1) + '" y="' + (y - h * 0.65).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="8.5" fill="#0E1418" fill-opacity=".76"/><text x="' + (x0 + w / 2).toFixed(1) + '" y="' + (y + 1.6).toFixed(1) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="#fff">' + esc(t) + "</text></g>";
+  function cqvPill(x, y, t, anc, free) { // étiquette sombre (texte blanc, lisible sur toutes les surfaces) ; free : posée plus tard par cqvDraw, sans la caler dans le cadre
+    var f = 10.5, w = t.length * f * 0.56 + 14, h = 17, x0 = anc === "end" ? x - w : anc === "middle" ? x - w / 2 : x; if (!free) { y = Math.min(304, Math.max(14, y)); x0 = Math.max(4, Math.min(296 - w, x0)); }
+    return '<g class="cqv-pl"><rect x="' + x0.toFixed(1) + '" y="' + (y - h * 0.65).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="8.5" fill="#0E1418" fill-opacity=".76"/><text x="' + (x0 + w / 2).toFixed(1) + '" y="' + (y + 1.6).toFixed(1) + '" text-anchor="middle" font-size="' + f + '" font-weight="800" fill="#fff">' + esc(t) + "</text></g>";
   }
   function cqvHim(lefty, k) { // vu de dessus : un droitier face à toi a sa raquette à GAUCHE de l'écran, un gaucher à droite
     var f = lefty ? 1 : -1;
-    return '<g transform="scale(' + (k || 1) + ')"><ellipse cx="2" cy="9" rx="11" ry="4" fill="#000" opacity=".25"/><line x1="' + 6 * f + '" y1="2" x2="' + 15 * f + '" y2="8" stroke="#2A2A2A" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="' + 19 * f + '" cy="11" rx="5" ry="6.5" fill="none" stroke="#2A2A2A" stroke-width="2.2" transform="rotate(' + (-35 * f) + " " + 19 * f + ' 11)"/><circle r="8.5" fill="#E8915F"/><circle cy="-1" r="4.2" fill="#F5C9A6"/></g>';
+    return '<g transform="scale(' + (k || 1) + ')"><ellipse cx="2" cy="9" rx="11" ry="4" fill="#000" opacity=".25"/><g class="cpt-rq"><line x1="' + 6 * f + '" y1="2" x2="' + 15 * f + '" y2="8" stroke="#2A2A2A" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="' + 19 * f + '" cy="11" rx="5" ry="6.5" fill="none" stroke="#2A2A2A" stroke-width="2.2" transform="rotate(' + (-35 * f) + " " + 19 * f + ' 11)"/></g><circle r="8.5" fill="#E8915F"/><circle cy="-1" r="4.2" fill="#F5C9A6"/></g>';
   }
   function cqvAce(sz) { return '<ellipse cx="2" cy="' + (sz * 0.45).toFixed(1) + '" rx="' + (sz * 0.38).toFixed(1) + '" ry="' + (sz * 0.12).toFixed(1) + '" fill="#000" opacity=".28"/><g class="cqv-ace" data-s="' + sz + '"><circle r="' + (sz * 0.42).toFixed(1) + '" fill="#D8E84A"/></g>'; }
   function cqvQ(a, b, bend) { var X = CQV_X, Y = CQV_Y, x0 = X(a[0]), y0 = Y(a[1]), x1 = X(b[0]), y1 = Y(b[1]); return "M" + x0 + " " + y0 + " Q " + ((x0 + x1) / 2 + (bend || 0)).toFixed(1) + " " + ((y0 + y1) / 2).toFixed(1) + " " + x1 + " " + y1; }
   function cqvL(a, b) { return "M" + CQV_X(a[0]) + " " + CQV_Y(a[1]) + " L " + CQV_X(b[0]) + " " + CQV_Y(b[1]); }
-  function cqvLerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-  function cqvMot(path, b, d, kp) { return '<animateMotion path="' + path + '" begin="' + b.toFixed(2) + 's" dur="' + d.toFixed(2) + 's" fill="freeze"' + (kp != null ? ' keyPoints="0;' + kp + '" keyTimes="0;1" calcMode="linear"' : "") + "/>"; }
-  // La scène, rejouée : positions des joueurs et de la balle, temps de la décision (tq), positions figées (pour les mini-terrains)
-  function cqvPlay(sc) {
-    var me = sc.me, hi = sc.hi, ball = null, K = sc.k || [], out = { mo: [], hm: [], bl: [], tr: [] }, t = 0;
-    K.forEach(function (k, i) {
-      var last = i === K.length - 1, fz = last ? sc.fz || 0.55 : 1, from = ball || (k[0] === "m" ? me : hi);
-      // au moment de décider, celui qui reçoit vient à peine de réagir : il a fait moins de chemin que la balle
-      var mz = last ? (k[0] === "h" ? fz * 0.75 : fz) : 1, hz = last ? (k[0] === "m" ? fz * 0.4 : fz) : 1;
-      out.bl.push({ p: cqvQ(from, k[1], k[4] || 0), b: t, fz: fz, last: last, h: k[0] });
-      if (k[2]) { out.mo.push({ p: cqvL(me, k[2]), b: t, fz: fz, z: mz, last: last }); me = last ? cqvLerp(me, k[2], mz) : k[2]; }
-      if (k[3]) { out.hm.push({ p: cqvL(hi, k[3]), b: t, fz: fz, z: hz, last: last, k3: k[3], from: hi }); hi = last ? cqvLerp(hi, k[3], hz) : k[3]; }
-      ball = k[1]; t += CQV_D;
-    });
-    out.tq = t - CQV_D * (1 - (sc.fz || 0.55)); out.me = me; out.hi = hi; return out;
-  }
-  function cqvMv(m, done) { // un déplacement : figé à z au moment de décider, puis la fin du chemin après la réponse
-    var D = CQV_D; if (!m.last) return cqvMot(m.p, m.b, D);
-    if (!done) return '<animateMotion path="' + m.p + '" begin="' + m.b.toFixed(2) + 's" dur="' + (D * m.fz).toFixed(2) + 's" fill="freeze" keyPoints="0;' + m.z.toFixed(3) + '" keyTimes="0;1" calcMode="linear"/>';
-    return '<animateMotion path="' + m.p + '" begin="' + m.b.toFixed(2) + 's" dur="' + D.toFixed(2) + 's" fill="freeze" keyPoints="0;' + m.z.toFixed(3) + ';1" keyTimes="0;' + m.fz.toFixed(3) + ';1" calcMode="linear"/>';
-  }
-  function cqvSvg(s, mode, him, uid) {
-    var sc = s.sc, X = CQV_X, Y = CQV_Y, P = cqvPlay(sc), done = mode === "a", h = "", lefty = s.tg.indexOf("G") >= 0, D = CQV_D;
-    var an = sc.an || {}, tq = P.tq, rest = (1 - (sc.fz || 0.55)) * D, t2 = tq + rest; // fin de l'échange figé
-    // traces des coups (les anciennes en léger), puis les balles
-    P.bl.forEach(function (b, i) {
-      var cur = i === P.bl.length - 1, col = b.h === "m" ? "#E8F25A" : "#FF9B7A";
-      h += '<path d="' + b.p + '" fill="none" stroke="' + col + '" stroke-opacity="' + (cur ? 1 : 0.4) + '" stroke-width="' + (cur ? 3 : 2.2) + '" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"' + (cur && done && b.h === "m" ? ' marker-end="url(#cqa' + uid + ')"' : "") + ">" +
-        '<animate attributeName="stroke-dashoffset" from="1" to="' + (cur && !done ? (1 - b.fz).toFixed(2) : 0) + '" begin="' + b.b.toFixed(2) + 's" dur="' + (cur && !done ? D * b.fz : D).toFixed(2) + 's" fill="freeze"/>' +
-        (done && !cur ? '<animate attributeName="stroke-opacity" to="0" begin="' + (t2 + 0.2).toFixed(2) + 's" dur=".4s" fill="freeze"/>' : "") + "</path>";
-      h += '<g opacity="0"><set attributeName="opacity" to="1" begin="' + b.b.toFixed(2) + 's" fill="freeze"/>' + (!cur || !done ? (!cur ? '<set attributeName="opacity" to="0" begin="' + (b.b + D).toFixed(2) + 's" fill="freeze"/>' : "") : "") +
-        '<circle r="5.5" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1">' + cqvMot(b.p, b.b, cur && !done ? D * b.fz : D, cur && !done ? b.fz : null) + "</circle></g>";
-    });
-    var t3 = t2; (an.k || []).forEach(function (k) { h += '<path d="' + cqvQ(k[0], k[1], k[2] || 0) + '" fill="none" stroke="#FF9B7A" stroke-width="2" stroke-dasharray="4 4" opacity="0"><set attributeName="opacity" to="1" begin="' + t3.toFixed(2) + 's" fill="freeze"/></path>'; t3 += 0.5; });
-    // réponse : ses angles depuis l'endroit où il frappe, la bissectrice, ta place
-    var mePos = P.me, run = an.run || null;
-    if (done && an.cone) {
-      var c = an.cone, H = [X(c[0][0]), Y(c[0][1])], A = [X(c[1][0]), Y(c[1][1])], B = [X(c[2][0]), Y(c[2][1])], u = cqvNrm([A[0] - H[0], A[1] - H[1]]), v = cqvNrm([B[0] - H[0], B[1] - H[1]]), bs = cqvNrm([u[0] + v[0], u[1] + v[1]]);
-      var ry = Y(an.ry != null ? an.ry : 0.97), tt = (ry - H[1]) / bs[1], rx = H[0] + bs[0] * tt; run = [(rx - 46) / 208, (ry - 24) / 256];
-      var ey = Y(c[3] != null ? c[3] : 0.72), ea = [H[0] + u[0] * (ey - H[1]) / u[1], ey], eb = [H[0] + v[0] * (ey - H[1]) / v[1], ey], tc = t2 + 0.5;
-      h += '<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="' + tc.toFixed(2) + 's" dur=".5s" fill="freeze"/><path d="M' + H[0] + " " + H[1] + "L" + ea[0].toFixed(1) + " " + ea[1] + "L" + eb[0].toFixed(1) + " " + eb[1] + 'Z" fill="#fff" fill-opacity=".1"/>' +
-        '<line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + ea[0].toFixed(1) + '" y2="' + ea[1] + '" stroke="#FF9B7A" stroke-width="1.8"/><line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + eb[0].toFixed(1) + '" y2="' + eb[1] + '" stroke="#FF9B7A" stroke-width="1.8"/></g>' +
-        '<line x1="' + H[0] + '" y1="' + H[1] + '" x2="' + rx.toFixed(1) + '" y2="' + ry.toFixed(1) + '" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-dasharray="5 4" opacity="0"><animate attributeName="opacity" from="0" to="1" begin="' + (tc + 0.6).toFixed(2) + 's" dur=".4s" fill="freeze"/></line>';
-      (an.cl || []).forEach(function (l) { h += cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle", tc + 0.4); });
-    }
-    if (done && an.sh) h += '<path d="' + cqvQ(an.sh[0], an.sh[1], an.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" marker-end="url(#cqa' + uid + ')"><animate attributeName="stroke-dashoffset" from="1" to="0" begin="' + t2.toFixed(2) + 's" dur=".8s" fill="freeze"/></path>' + (an.shl ? cqvPill(X(an.sh[1][0]), Y(an.sh[1][1]) + (an.sh[1][1] < 0.5 ? 24 : -14), an.shl, "middle", t2 + 0.6) : "");
-    // étiquettes de la situation
-    (sc.lab || []).forEach(function (l) { h += cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle", l[4] || 0, l[5] > 1 ? l[5] : done && l[5] ? t2 : null); });
-    // lui
-    var hm = P.hm.map(function (m) { return cqvMv(m, done); }).join("");
-    var h0 = sc.hi; if (done && an.hi) hm += cqvMot(cqvL(P.hm.length ? P.hm[P.hm.length - 1].k3 : h0, an.hi), t2, 0.6);
-    h += "<g>" + (hm ? hm : '<animateMotion path="' + cqvL(h0, h0) + '" dur="0.01s" fill="freeze"/>') + cqvHim(lefty) + "</g>";
-    h += cqvPill(X(h0[0]) + (h0[0] > 0.5 ? -16 : 16), Y(h0[1]) + (h0[1] < 0.06 ? 24 : 4), him, h0[0] > 0.5 ? "end" : "start", 0, P.hm.length ? 0.9 : null);
-    // toi (Ace)
-    var mm = P.mo.map(function (m) { return cqvMv(m, done); }).join("");
-    if (done && run) mm += cqvMot(cqvL(P.mo.length && P.mo[P.mo.length - 1].fz === 1 ? mePos : (sc.k[sc.k.length - 1][2] || mePos), run), t2 - 0.2, 1.2);
-    h += "<g>" + (mm || '<animateMotion path="' + cqvL(sc.me, sc.me) + '" dur="0.01s" fill="freeze"/>') + cqvAce(34) + "</g>";
-    var fin = done && run ? run : mePos;
-    h += cqvPill(X(fin[0]), Y(fin[1]) + 32, done && an.tl ? an.tl : "toi", "middle", done ? t2 + 1.2 : 0.2);
-    return '<svg viewBox="0 0 300 318" class="cq-court cqv" data-tq="' + tq.toFixed(2) + '" data-m="' + mode + '" role="img" aria-label="' + esc(done ? an.alt || "Le point, et la bonne réponse" : "Le point, vu de ta place") + '">' + cqvDefs(uid) + cqvBase(cqvSurf(s)) + h + "</svg>";
+  // 4.191.0 (Yann, 22/12/2026, maquette jouable : « ça c'est bien ») : LE POINT SE JOUE. Toute réponse, juste ou fausse, est jouée jusqu'au bout
+  // (points.js : trajets, déplacements, explications). Un seul dessin par image (cqvDraw), à partir d'un instant : la question se fige au moment
+  // de décider, la réponse repart de là, et un nouveau rendu en plein point (synchro) reprend au même instant. Sert au coup du jour, au tie-break
+  // et à l'avant-match. UI.cqq = la question affichée {k, t0} ; UI.cqp = le point joué {k, v, t0, over, re : rejoué, fresh : le résultat vient d'arriver}.
+  function cqNow() { return performance.now() / 1000; }
+  function cqCalm() { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function cqHas(s) { return !!(window.POINTS && POINTS.has(s.id) && (s.sc || (s.cv && s.cv.t === "srv"))); }
+  function cqGau() { return myGame().hand === "G"; }
+  function cqMoment(s) { var tq = POINTS.scene(s).tq; if (!UI.cqq || UI.cqq.k !== s.id) UI.cqq = { k: s.id, t0: cqNow() }; return { tq: tq, t: cqCalm() ? tq + 9 : cqNow() - UI.cqq.t0 }; } // où en est la question
+  function cqPlaying(s) { var p = UI.cqp; return !!(p && p.k === s.id && !p.over && cqHas(s)); }
+  function cqStart(s, v, re) { UI.cqp = cqHas(s) ? { k: s.id, v: v, t0: cqNow(), over: cqCalm(), re: re ? 1 : 0, fresh: cqCalm() } : { k: s.id, v: v, over: true, fresh: true }; }
+  function cqPlayed(s, ai) { var p = UI.cqp; return p && p.k === s.id && p.re ? p.v : ai; } // le choix affiché : le tien, ou le bon si tu l'as rejoué
+  function cqvCone(an) { // ses angles de renvoi depuis l'endroit où il frappe, et ta place sur la bissectrice
+    var X = CQV_X, Y = CQV_Y, c = an.cone, H = [X(c[0][0]), Y(c[0][1])], A = [X(c[1][0]), Y(c[1][1])], B = [X(c[2][0]), Y(c[2][1])], u = cqvNrm([A[0] - H[0], A[1] - H[1]]), v = cqvNrm([B[0] - H[0], B[1] - H[1]]);
+    var ey = Y(c[3] != null ? c[3] : 0.72), ea = [H[0] + u[0] * (ey - H[1]) / u[1], ey], eb = [H[0] + v[0] * (ey - H[1]) / v[1], ey], b = POINTS.bis(an), f = function (p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); };
+    return '<path d="M' + f(H) + "L" + f(ea) + "L" + f(eb) + 'Z" fill="#fff" fill-opacity=".14"/><path d="M' + f(ea) + "L" + f(H) + "L" + f(eb) + '" fill="none" stroke="#FF9B7A" stroke-width="1.8"/><path d="M' + f(H) + "L" + X(b[0]) + " " + Y(b[1]) + '" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-dasharray="5 4"/>' +
+      (an.cl || []).map(function (l) { return cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle"); }).join("");
   }
   function cqvMini(s, i, uid) { // le mini-terrain d'un choix : la situation figée, et ce que ce choix fait
-    var sc = s.sc, P = cqvPlay(sc), c = (sc.mc || [])[i] || {}, X = CQV_X, Y = CQV_Y, h = "";
+    var sc = s.sc, P = POINTS.scene(s), c = (sc.mc || [])[i] || {}, X = CQV_X, Y = CQV_Y, h = "";
     if (c.G && myGame().hand === "G") c = Object.assign({}, c, c.G); // 4.155.1 : tu es gaucher, ton coup droit est à gauche (coups.js, mc.G)
-    var hp = c.hi || [Math.max(-0.02, P.hi[0]), Math.max(0.0, P.hi[1])], mp = c.bis && sc.an && sc.an.cone ? cqvBis(sc.an) : c.me || P.me;
+    var hp = c.hi || [Math.max(-0.02, P.hi[0]), Math.max(0.0, P.hi[1])], mp = c.bis && sc.an && sc.an.cone ? POINTS.bis(sc.an) : c.me || P.me;
     if (c.run) h += '<path d="' + cqvL(c.run, mp) + '" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 7" stroke-linecap="round" marker-end="url(#cqw' + uid + ')"/>';
     if (c.sh) h += '<path d="' + cqvQ(c.sh[0], c.sh[1], c.sh[2] || 0) + '" fill="none" stroke="#E8F25A" stroke-width="6" stroke-linecap="round" marker-end="url(#cqa' + uid + ')"/><circle cx="' + X(c.sh[1][0]) + '" cy="' + Y(c.sh[1][1]) + '" r="9" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1"/>';
     if (c.op) h += '<path d="' + cqvQ(c.op[0], c.op[1], c.op[2] || 0) + '" fill="none" stroke="#FF9B7A" stroke-width="5" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#cqr' + uid + ')"/>';
     h += '<g transform="translate(' + X(hp[0]) + " " + Y(hp[1]) + ')">' + cqvHim(s.tg.indexOf("G") >= 0, 1.6) + '</g><g transform="translate(' + X(mp[0]) + " " + Y(mp[1]) + ')">' + cqvAce(58) + "</g>";
     return '<svg viewBox="0 0 300 318" class="cqx-mc" aria-hidden="true">' + cqvDefs(uid) + cqvBase(cqvSurf(s), 1) + h + "</svg>";
   }
-  function cqvBis(an) { // ta place sur la bissectrice de ses angles (Cochet) : intersection avec la profondeur an.ry
-    var c = an.cone, X = CQV_X, Y = CQV_Y, H = [X(c[0][0]), Y(c[0][1])], u = cqvNrm([X(c[1][0]) - H[0], Y(c[1][1]) - H[1]]), v = cqvNrm([X(c[2][0]) - H[0], Y(c[2][1]) - H[1]]), bs = cqvNrm([u[0] + v[0], u[1] + v[1]]);
-    var ry = Y(an.ry != null ? an.ry : 0.97), rx = H[0] + bs[0] * (ry - H[1]) / bs[1]; return [(rx - 46) / 208, (ry - 24) / 256];
-  }
   var CQV_N = 0;
   // 4.153.0 (Yann, 11/12 : « la miniature pourrait être plus visuelle ») : la vignette de l'accueil = le court du jour, figé au moment de décider
   function cqvVig(s) {
     var uid = "v" + (++CQV_N), X = CQV_X, Y = CQV_Y, h = "", sf = s ? cqvSurf(s) : cqvSurf({ tg: [] }), hp = [0.4, 0.02], mp = [0.6, 0.98], P = null;
-    if (s && s.sc) { P = cqvPlay(s.sc); hp = P.hi; mp = P.me; var b = P.bl[P.bl.length - 1]; h += '<path d="' + b.p + '" fill="none" stroke="#E8F25A" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="' + b.fz + ' 1"/>'; }
+    if (s && s.sc) { P = POINTS.scene(s); hp = P.hi; mp = P.me; var b = P.b[P.b.length - 1]; h += '<path d="' + cqvQ(b.a, b.z, b.bd) + '" fill="none" stroke="#E8F25A" stroke-width="7" stroke-linecap="round" pathLength="1" stroke-dasharray="' + ((b.te - b.t0) / (b.t1 - b.t0)).toFixed(2) + ' 1"/>'; }
     else if (s && s.cv && s.cv.t === "srv") { hp = [s.cv.side === "eg" ? 0.12 : 0.88, -0.02]; mp = [s.cv.side === "eg" ? 0.62 : 0.38, 1.02]; }
     h += '<g transform="translate(' + X(hp[0]) + " " + Y(hp[1]) + ')">' + cqvHim(s && s.tg.indexOf("G") >= 0, 2) + '</g><g transform="translate(' + X(mp[0]) + " " + Y(mp[1]) + ')">' + cqvAce(70) + "</g>";
     return '<svg viewBox="10 4 280 310" preserveAspectRatio="xMidYMid slice" class="cqv-vig" aria-hidden="true" focusable="false">' + cqvDefs(uid) + cqvBase(sf, 1) + h + "</svg>";
   }
-  // Service : les zones de son carré, sur le même court (touchables tant que tu n'as pas répondu)
-  function cqvServe(s, done, him, act) {
-    var cv = s.cv, eg = cv.side === "eg", X = CQV_X, Y = CQV_Y, uid = "s" + (++CQV_N), h = "";
-    var Z = eg ? [["ext", 46, 32, "Ext."], ["corps", 82, 32, "Corps"], ["t", 118, 32, "T"]] : [["t", 150, 32, "T"], ["corps", 186, 32, "Corps"], ["ext", 222, 32, "Ext."]], zi = {};
-    s.ch.forEach(function (c, i) { var l = c.toLowerCase(), z = /ext/.test(l) ? "ext" : /corps/.test(l) ? "corps" : /(^|\s)t$/.test(l) ? "t" : ""; if (z && zi[z] == null) zi[z] = i; });
-    var tap = !done && Object.keys(zi).length === 3, okZ = Z.filter(function (z) { return z[0] === cv.ok; })[0] || Z[1], y0 = Y(0.27) + 3, hh = Y(0.5) - y0 - 6;
-    h += Z.map(function (z) { var on = done && z[0] === cv.ok;
-      return "<g" + (tap ? ' class="cq-zt" role="button" tabindex="0" data-a="' + (act || "cqAns") + '" data-v="' + zi[z[0]] + '" aria-label="' + esc(s.ch[zi[z[0]]]) + '"' : "") + '><rect x="' + (z[1] + 2) + '" y="' + y0 + '" width="' + (z[2] - 4) + '" height="' + hh + '" rx="9" fill="' + (on ? "#E8F25A" : "#fff") + '" fill-opacity="' + (on ? 0.9 : 0.16) + '"/><text x="' + (z[1] + z[2] / 2) + '" y="' + (y0 + hh / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? "#1b1f0a" : "#fff") + '">' + z[3] + "</text></g>"; }).join("");
-    var hx = eg ? 0.12 : 0.88, mx = eg ? 0.62 : 0.38, tx = okZ[1] + okZ[2] / 2;
-    h += '<g transform="translate(' + X(hx) + " " + Y(-0.02) + ')">' + cqvHim(s.tg.indexOf("G") >= 0) + "</g>" + cqvPill(X(hx) + (eg ? 16 : -16), Y(-0.02) + 24, him + (cv.lab && done ? " · " + cv.lab : ""), eg ? "start" : "end");
-    if (done) h += '<path d="M' + X(mx) + " " + Y(1.02) + " Q " + ((X(mx) + tx) / 2 + (eg ? 18 : -18)) + " " + Y(0.6) + " " + tx + " " + (y0 + hh * 0.35) + '" fill="none" stroke="#E8F25A" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" marker-end="url(#cqa' + uid + ')"><animate attributeName="stroke-dashoffset" from="1" to="0" dur=".7s" fill="freeze"/></path>';
-    h += '<g transform="translate(' + X(mx) + " " + Y(1.03) + ')">' + cqvAce(34) + "</g>";
-    return '<svg viewBox="0 0 300 318" class="cq-court cqv" role="img" aria-label="Son carré de service, vu de ta place">' + cqvDefs(uid) + cqvBase(cqvSurf(s)) + h + "</svg>";
+  // Le court : le décor et les acteurs ; cqvDraw les place. Au service, les trois zones sont touchables et portent la lettre de leur réponse.
+  function cqCourt(s, him, act, ai) {
+    if (!cqHas(s)) return "";
+    var X = CQV_X, Y = CQV_Y, sf = cqvSurf(s), an = (s.sc && s.sc.an) || {}, done = ai != null, h = "", ny = Y(0.5), svc = !s.sc;
+    if (svc) { var eg = s.cv.side === "eg", ZX = eg ? { ext: 47, corps: 82, t: 117 } : { t: 151, corps: 186, ext: 221 };
+      h += s.ch.map(function (c, i) { var z = POINTS.P[s.id].c[i].z, x = ZX[z];
+        return '<g class="cpt-z"' + (done ? "" : ' data-a="' + act + '" data-v="' + i + '"') + ' data-i="' + i + '"><rect x="' + (x + 1) + '" y="' + (Y(0.27) + 3) + '" width="31" height="' + (ny - Y(0.27) - 8) + '" rx="8" fill="#fff" fill-opacity=".2"/><text x="' + (x + 16.5) + '" y="' + (Y(0.385) + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">' + "ABC".charAt(i) + "</text></g>"; }).join(""); }
+    if (an.cone) h += '<g class="cpt-cone" opacity="0">' + cqvCone(an) + "</g>";
+    h += '<circle class="cpt-ring" fill="none" stroke-width="3" opacity="0"/><path class="cpt-tr" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' + cqvNet();
+    ((s.sc && s.sc.lab) || []).forEach(function (l) { h += '<g class="cpt-lb" data-t="' + (l[4] || 0) + '" data-o="' + (l[5] > 1 ? l[5] : 99) + '" opacity="0">' + cqvPill(X(l[1]), Y(l[2]), l[0], l[3] || "middle") + "</g>"; });
+    h += '<g class="cpt-h">' + cqvHim(s.tg.indexOf("G") >= 0, 1.12) + '</g><g class="cpt-m"></g><ellipse class="cpt-sh" fill="#000" opacity="0"/><circle class="cpt-b" fill="#E8F25A" stroke="#1b1f0a" stroke-width="1" opacity="0"/><g class="cpt-ps">' + new Array(17).join('<circle r="3" opacity="0"/>') + "</g>";
+    h += '<g class="cpt-him">' + cqvPill(0, 0, him, "middle", 1) + '</g><g class="cpt-toi">' + cqvPill(0, 0, "toi", "middle", 1) + '</g><g class="cpt-tl" opacity="0">' + (an.tl ? cqvPill(0, 0, an.tl, "middle", 1) : "") + "</g>";
+    return '<div class="cpt-c" data-k="' + s.id + ":" + (done ? ai + ":" + (UI.cqp && UI.cqp.k === s.id && UI.cqp.t0 ? UI.cqp.t0.toFixed(3) : "") : "q") + '" data-cq="' + s.id + '"' + (done ? ' data-v="' + ai + '"' : "") + '><svg viewBox="0 -18 300 336" class="cqv" role="img" aria-label="' + esc(done ? "Le point joué avec ta réponse" : "Le point, vu de ta place") + '"><rect x="-300" y="-200" width="900" height="800" fill="' + (CQV_SURF[sf] || CQV_SURF.dur)[0] + '"/>' + cqvBase(sf) + h + '</svg><div class="cpt-pop" aria-hidden="true"></div></div>';
   }
-  function cqCourt(s, done, him, act) {
-    if (s.cv && s.cv.t === "srv") return cqvServe(s, done, him, act);
-    if (!s.sc) return "";
-    return cqvSvg(s, done ? "a" : "q", him, "p" + (++CQV_N));
+  // La hauteur du court : tout ce qui reste une fois la question et les réponses posées (rien à faire défiler) ; plus bas quand le résultat arrive
+  function cqvSize(el) {
+    var sh = el.closest(".sheet"), s = COUPS.BY[el.dataset.cq]; if (!sh) return 218;
+    var mx = parseFloat(getComputedStyle(sh).maxHeight) || window.innerHeight * 0.86, w = el.clientWidth, body = sh.querySelector(".sh-body"), res = body && body.querySelector(".cpt-r");
+    var free = function () { el.style.height = "0px"; return mx - sh.scrollHeight; };
+    var tl = body && body.querySelector(".cqx"), was = sh.style.minHeight; sh.style.minHeight = "0"; if (tl) tl.classList.remove("cpt-nm");
+    if (res) { sh.style.minHeight = was; if (!UI.cqH || UI.cqH.k !== s.id) UI.cqH = { k: s.id, h: 999, now: 0 }; return Math.min(w * 1.06, UI.cqH.h, 218); }
+    var f = free(); if (f < 200 && tl && s.sc) { tl.classList.add("cpt-nm"); f = free(); } // petit écran : les réponses perdent leur mini-terrain, le grand court montre déjà la situation
+    sh.style.minHeight = was; var h = Math.round(Math.max(140, Math.min(w * 1.06, f))); UI.cqH = { k: s.id, h: h, now: UI.cqH && UI.cqH.k === s.id ? UI.cqH.now : 0 }; return h;
   }
-  // Ace dans le court (les mini-terrains aussi), le point qui démarre, et la décision qui se fige
   function cqvMount() {
-    document.querySelectorAll(".cqv-ace[data-s]").forEach(function (el) {
-      if (el._w || !window.Balle) return; el._w = 1; var sz = +el.getAttribute("data-s"), w = Balle.make(sz), s0 = w.querySelector("svg"); if (!s0) return;
+    document.querySelectorAll(".cqv-ace[data-s]").forEach(function (el) { // Ace dans les mini-terrains
+      if (!window.Balle || el.querySelector("svg")) return; var sz = +el.getAttribute("data-s"), w = Balle.make(sz), s0 = w.querySelector("svg"); if (!s0) return;
       el.innerHTML = '<svg x="' + (-sz / 2) + '" y="' + (-sz / 2) + '" width="' + sz + '" height="' + sz + '" viewBox="' + (s0.getAttribute("viewBox") || "0 0 200 200") + '">' + s0.innerHTML + "</svg>";
     });
-    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.querySelectorAll("svg.cqv[data-m]").forEach(function (el) {
-      if (el._go) return; el._go = 1; var tq = +el.getAttribute("data-tq") || 0;
-      try { if (el.getAttribute("data-m") === "a") el.setCurrentTime(rm ? 99 : tq); else if (rm) el.setCurrentTime(99); if (rm) el.pauseAnimations(); } catch (e) {}
-    });
+    var el = document.querySelector(".cpt-c[data-cq]"), p = UI.cqp; if (!el) { if (!UI.sheet) UI.cqq = null; if (p && p.fresh) p.fresh = false; return; }
+    if (!window.Balle) return;
+    var s = COUPS.BY[el.dataset.cq], v = el.dataset.v == null ? -1 : +el.dataset.v, calm = cqCalm(), R = el._cq, first = !R, live = v >= 0 && cqPlaying(s);
+    if (first) {
+      var $ = function (c) { return el.querySelector(c); }, ace = Balle.make(40), as = ace.querySelector("svg");
+      if (as) { as.setAttribute("x", -20); as.setAttribute("y", -26); as.setAttribute("width", 40); as.setAttribute("height", 44); $(".cpt-m").appendChild(as); }
+      R = el._cq = { s: s, v: v, T: v < 0 ? null : POINTS.play(s, v, cqGau()), S: POINTS.scene(s), ace: ace, lefty: s.tg.indexOf("G") >= 0, zs: el.querySelectorAll(".cpt-z"), h: $(".cpt-h"), rq: $(".cpt-rq"), m: $(".cpt-m"), b: $(".cpt-b"), sh: $(".cpt-sh"), tr: $(".cpt-tr"), ring: $(".cpt-ring"), ps: $(".cpt-ps").children, cone: $(".cpt-cone"),
+        lb: el.querySelectorAll(".cpt-lb"), him: $(".cpt-him"), toi: $(".cpt-toi"), tl: $(".cpt-tl"), pop: $(".cpt-pop"), svg: $("svg") };
+      if (R.T) { R.pop.textContent = R.T.t; R.pop.classList.toggle("ko", !R.T.ok); }
+    }
+    // la hauteur : elle glisse quand le résultat arrive et quand on rejoue
+    var H = UI.cqH && UI.cqH.k === s.id ? UI.cqH : null, was = H ? H.now : 0, to = cqvSize(el), mv = was && Math.abs(was - to) > 4 && !calm && p && p.k === s.id; UI.cqH.now = to; el.style.transition = "none";
+    el.style.height = (mv ? was : to) + "px"; if (mv) { void el.offsetHeight; el.style.transition = "height .42s cubic-bezier(.3,.7,.2,1)"; el.style.height = to + "px"; }
+    if (p && p.fresh) p.fresh = false;
+    if (v >= 0 && !live) { try { cqvDraw(R, R.T.end + 9, cqNow()); } catch (e) {} return; }
+    if (!first) return;
+    (function step() { // une seule boucle par court ; elle s'arrête avec lui
+      if (!el.isConnected) return; var now = cqNow(), t;
+      if (v < 0) { t = calm ? R.S.tq : Math.min(R.S.tq, now - (UI.cqq && UI.cqq.k === s.id ? UI.cqq.t0 : now)); try { cqvDraw(R, t, now); } catch (e) { return; } if (!calm) requestAnimationFrame(step); return; }
+      if (!cqPlaying(s)) return; t = R.T.tq + now - UI.cqp.t0;
+      if (!R.hit && t >= R.T.end) { R.hit = 1; haptic(R.T.ok ? "success" : "light"); }
+      var end = t >= R.T.dur; if (!end) try { cqvDraw(R, t, now); } catch (e) { end = true; }
+      if (end) { UI.cqp.over = true; UI.cqp.fresh = true; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; return; }
+      requestAnimationFrame(step);
+    })();
+  }
+  function cqvDraw(R, t, now) {
+    var T = R.T, S = T || R.S, X = CQV_X, Y = CQV_Y, cl = function (v) { return Math.max(0, Math.min(1, v)); }, sg = function (a, b) { return cl((t - a) / (b - a)); }, eo = function (u) { return 1 - Math.pow(1 - u, 3); };
+    var set = function (e, o) { if (e) for (var k in o) e.setAttribute(k, o[k]); }, tq = S.tq, ask = !T, end = T ? T.end : 1e9, over = T ? sg(end - 0.08, end + 0.6) : 0, svc = !R.s.sc;
+    var hits = T ? T.hits : [], near = function (w) { var b = null; hits.forEach(function (x) { if (x.w === w && t > x.t - 0.7) b = x; }); return b; };
+    // les zones du service respirent l'une après l'autre tant que tu n'as pas choisi
+    R.zs.forEach(function (g) { var i = +g.getAttribute("data-i"), on = i === R.v; if (ask) set(g.firstChild, { "fill-opacity": 0.18 + 0.18 * Math.max(0, Math.sin(now * 2.6 - i * 0.9)) });
+      else { set(g.firstChild, { fill: on ? "#E8F25A" : "#fff", "fill-opacity": on ? 0.5 * (1 - sg(1.1, 1.7)) + 0.12 : 0.07 }); g.lastChild.setAttribute("opacity", on ? 1 - sg(0.1, 0.4) : 0.35); } });
+    // lui : il sautille en attendant, puis sa raquette passe du côté de la balle et frappe
+    var hp = POINTS.at(S.h, t), hx = X(hp[0]) + (ask || (svc && t < 0.6) ? Math.sin(now * 5) * 1.6 : 0), hy = Y(hp[1]), hh = near("h");
+    R.h.setAttribute("transform", "translate(" + hx.toFixed(1) + " " + hy.toFixed(1) + ")");
+    var hd = R.lefty ? 1 : -1, sw = hh ? Math.sin(Math.PI * sg(hh.t - 0.16, hh.t + 0.2)) * 75 : 0; // côté naturel de sa raquette, déjà dans son dessin
+    R.rq.setAttribute("transform", "scale(" + (hh && hh.f !== hd ? -1 : 1) + " 1) rotate(" + (hd * sw).toFixed(1) + ")");
+    var hw = ask ? 1 : 1 - sg(tq + 0.05, tq + 0.35); if (ask && S.h.length > 1) hw = 1 - sg(0.25, 0.45); // il bouge : son nom ne reste pas sur les étiquettes
+    set(R.him, { transform: "translate(" + (hx + (hp[0] > 0.5 ? -34 : 34)).toFixed(1) + " " + (hy + 3).toFixed(1) + ")", opacity: hw });
+    // toi : Ace
+    var mp = POINTS.at(S.m, t), mx = X(mp[0]), my = Y(mp[1]) - 4, mh = near("m"), bo = Math.abs(Math.sin(now * 3.4)); R.m.setAttribute("transform", "translate(" + mx.toFixed(1) + " " + my.toFixed(1) + ")");
+    var ps, j = mh ? Math.sin(Math.PI * sg(mh.t - 0.2, mh.t + 0.14)) : 0;
+    if (t > end) ps = T.ok ? Balle.M.joie(cl((t - end) / 1.5)) : Balle.M.decue(cl((t - end) / 1.6) * 0.6); else if (ask) ps = { ly: svc ? 4 * (1 - bo) : -4, smile: 22, y: svc ? 0 : -3 * Math.abs(Math.sin(now * 3)) }; else ps = { y: -30 * j, sy: 1 + 0.1 * j, sx: 1 - 0.06 * j, brow: 1, browA: 1, smile: 18, ly: -4 };
+    R.ace.pose(ps);
+    set(R.toi, { transform: "translate(" + mx.toFixed(1) + " " + Math.min(306, my + 32).toFixed(1) + ")", opacity: ask ? 1 : 1 - sg(tq + 0.05, tq + 0.35) });
+    // la balle, son ombre, la trace du coup en cours
+    var B = function (q) { return POINTS.ball(S, q); }, b = B(t), pts = [];
+    if (svc && t < 0.6) { var c0 = R.S.c, sx = X(R.S.me[0]) + 21; if (ask) b = [sx, Y(1.03) + 6, 22 * bo, 1]; else { var u = sg(0, 0.6); b = [sx + (X(c0[0]) - sx) * eo(cl(u * 2)), Y(0.99), 8 + 40 * Math.sin(Math.PI * Math.min(1, u * 0.86)), 1]; } }
+    else if (T && T.wait && t >= T.wait[0] && t < T.wait[1]) b = [T.wait[2][0], T.wait[2][1], 9 + 22 * Math.sin(Math.PI * cl((t - T.wait[0]) / (T.wait[1] - T.wait[0])))];
+    if (b) { var bx = b[3] ? b[0] : X(b[0]), by = b[3] ? b[1] : Y(b[1]), z = 1 + b[2] / 55; set(R.b, { cx: bx.toFixed(1), cy: (by - b[2]).toFixed(1), r: (5.4 * z).toFixed(1), opacity: 1 }); set(R.sh, { cx: (bx + 2).toFixed(1), cy: (by + 3).toFixed(1), rx: (5 / z).toFixed(1), ry: (2.4 / z).toFixed(1), opacity: 0.32 }); }
+    else { R.b.setAttribute("opacity", 0); R.sh.setAttribute("opacity", 0); }
+    var a = -1, who = "m", ze = Math.min(t, T ? T.end - 0.1 : 1e9); R.S.b.forEach(function (l) { if (l.t0 <= t) { a = l.t0; who = l.w; } }); hits.forEach(function (x) { if (x.t <= t) { a = x.t; who = x.w; } });
+    if (a >= 0 && !(T && T.wait && t > T.wait[0] - 0.3 && t < hits[0].t)) for (var q = a + 0.005; q <= ze; q += 0.03) { var p = B(q); if (p) pts.push(X(p[0]).toFixed(1) + " " + (Y(p[1]) - p[2]).toFixed(1)); }
+    set(R.tr, { d: pts.length > 1 ? "M" + pts.join("L") : "", stroke: who === "h" ? "#FF9B7A" : "#E8F25A", opacity: (1 - 0.35 * sg(end + 0.1, end + 0.6)).toFixed(2) });
+    // les angles : arrêt sur image au moment où il frappe
+    var co = T && T.hold ? sg(T.hold[0] + 0.1, T.hold[0] + 0.45) * (1 - sg(T.hold[1], T.hold[1] + 0.3)) : 0; if (R.cone) R.cone.setAttribute("opacity", co.toFixed(2));
+    var tl = T && T.tl ? (T.hold ? sg(T.hold[0] + 0.4, T.hold[0] + 0.6) * (1 - sg(T.hold[1], T.hold[1] + 0.2)) : sg(tq + 0.7, tq + 0.9) * (1 - sg(T.wait ? T.wait[1] : tq + 1.8, (T.wait ? T.wait[1] : tq + 1.8) + 0.3))) : 0;
+    set(R.tl, { transform: "translate(" + Math.max(62, Math.min(238, mx)).toFixed(1) + " " + Math.min(306, my + 32).toFixed(1) + ")", opacity: tl.toFixed(2) });
+    R.lb.forEach(function (g) { g.setAttribute("opacity", ask || t < tq + 0.25 ? (t >= +g.getAttribute("data-t") && (ask ? t < +g.getAttribute("data-o") : +g.getAttribute("data-o") > tq) ? 1 : 0) : 0); });
+    // l'impact du dernier coup, les éclats si le point est gagné, une secousse légère
+    var gp = T ? T.im : [0, 0]; set(R.ring, { cx: X(gp[0]), cy: Y(gp[1]), r: (4 + 34 * eo(over)).toFixed(1), stroke: T && !T.ok ? "#FF9B7A" : "#E8F25A", opacity: over > 0 && over < 1 ? (1 - over).toFixed(2) : 0 });
+    for (var i = 0; i < R.ps.length; i++) { var an = i / 16 * 6.283 + i % 3 * 0.2, d = (30 + i % 4 * 16) * eo(over); set(R.ps[i], { cx: (X(gp[0]) + Math.cos(an) * d).toFixed(1), cy: (Y(gp[1]) + Math.sin(an) * d + 46 * over * over).toFixed(1), fill: ["#E8F25A", "#fff", "#F0A73A"][i % 3], opacity: T && T.ok && over > 0 && over < 1 ? (1 - over * over).toFixed(2) : 0 }); }
+    var sk = T && t > end - 0.08 && t < end + 0.3 ? Math.sin((t - end) * 60) * 2.2 * (1 - sg(end, end + 0.3)) : 0; R.svg.style.transform = sk ? "translateX(" + sk.toFixed(1) + "px)" : "";
+    // le verdict, le score qui se retourne, la réponse choisie qui prend sa couleur
+    if (!T) return; var o = sg(end + 0.05, end + 0.35), k = o - 1, live = t < end + 5; R.pop.style.opacity = live ? o : 0; R.pop.style.transform = "translate(-50%,-50%) scale(" + (o < 1 ? 0.6 + 0.4 * (1 + 2.9 * k * k * k + 1.9 * k * k) : 1).toFixed(3) + ")";
+    if (!live || t < end) return;
+    var pz = T.pz && T.pz[1] ? document.querySelector(".sheet .cpt-pz") : null, f = sg(end + 0.15, end + 0.5), tl2 = document.querySelectorAll(".sheet .cqx-b")[R.v];
+    if (pz) { pz.style.transform = f < 1 ? "scaleY(" + Math.abs(Math.cos(f * Math.PI)).toFixed(2) + ")" : ""; if (f > 0.5 && pz.textContent !== T.pz[1]) { pz.textContent = T.pz[1]; pz.classList.add(T.ok ? "ok" : "ko"); } }
+    if (tl2 && tl2.classList.contains("on")) { tl2.classList.remove("on"); tl2.classList.add(T.ok ? "ok" : "ko"); }
   }
   function cqEnc(h, b, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span>" + (b ? "<b>" + b + "</b>" : "") + "</div>" + body + "</div>"; }
-  function cqWeek() {
-    var d0 = today(), dw = (d0.getDay() + 6) % 7, L2 = cqState().log, out = "";
-    for (var i = 0; i < 7; i++) { var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - dw + i), iso = E.iso(d), on = L2.some(function (x) { return x.d === iso; });
-      out += '<i class="' + (on ? "on" : "") + '" aria-label="' + JOURS[d.getDay()] + (on ? " : fait" : "") + '">' + "LMMJVSD".charAt(i) + "</i>"; }
-    return '<div class="cq-wk"><span>Cette semaine</span>' + out + "</div>";
-  }
   function cqThRing(th, n, mx) {
     var r = 22, Cc = 2 * Math.PI * r, p = Math.min(1, n / mx), done = n >= mx;
     return '<div class="cq-th"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="' + r + '" fill="none" class="cq-zs" stroke-width="6"/>' + (p ? '<circle cx="28" cy="28" r="' + r + '" fill="none" class="' + (done ? "cq-gz" : "cq-hl") + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (Cc * p).toFixed(1) + " " + Cc.toFixed(1) + '" transform="rotate(-90 28 28)"/>' : "") +
       '<text x="28" y="33" text-anchor="middle" font-size="14" font-weight="800" class="cq-ink">' + Math.min(n, mx) + "/" + mx + "</text></svg><span>" + esc(CQ_TH[th] || th) + "</span></div>";
   }
-  function cqCtx(s) { return '<div class="cq-ctx"><span class="t">' + esc(CQ_TH[s.th] || "") + "</span>" + s.ctx.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>"; }
-  // 4.153.0 : les réponses en tuiles (A, B, C). Avec un terrain, chaque tuile a son mini-terrain ; elles apparaissent une fois le point figé.
-  function cqTiles(s, act, done, ai) {
-    var mc = !!(s.sc && s.sc.mc), tq = s.sc ? cqvPlay(s.sc).tq : 0, uid = "m" + (++CQV_N);
-    return '<div class="cqx' + (mc ? " cqx-mc3" : "") + (done ? " done" : "") + '">' + s.ch.map(function (c, i) {
-      var cl = done ? (i === s.ok ? "ok" : i === ai ? "ko" : "dim") : "", k = done ? (i === s.ok ? "✓" : i === ai ? "✗" : "ABC".charAt(i)) : "ABC".charAt(i);
+  // Les pastilles de la situation. Le thème est déjà dans le sous-titre ; le score se retourne à la fin du point (points.js, pz).
+  function cqCtx(s, ai) {
+    var pz = cqHas(s) ? POINTS.P[s.id].pz : null, over = ai != null && !cqPlaying(s), ok = ai === s.ok, aft = pz ? pz[ok ? 1 : 2] : 0;
+    return '<div class="cq-ctx">' + s.ctx.map(function (c) { var z = pz && pz[0] === c; return "<span" + (z ? ' class="cpt-pz' + (over && aft ? (ok ? " ok" : " ko") : "") + '"' : "") + ">" + esc(z && over && aft ? aft : c) + "</span>"; }).join("") + "</div>";
+  }
+  // 4.153.0 : les réponses en tuiles (A, B, C). Avec une scène, chaque tuile a son mini-terrain ; elles apparaissent une fois le point figé.
+  function cqTiles(s, act, ai) {
+    var mc = !!(s.sc && s.sc.mc), done = ai != null, pl = done && cqPlaying(s), Q = s.sc && !done ? cqMoment(s) : null, uid = "m" + (++CQV_N);
+    return '<div class="cqx' + (mc ? " cqx-mc3" : "") + '">' + s.ch.map(function (c, i) {
+      var cl = !done ? "" : pl ? (i === ai ? "on" : "dim") : i === s.ok ? "ok" : i === ai ? "ko" : "dim", k = done && !pl ? (i === s.ok ? "✓" : i === ai ? "✗" : "ABC".charAt(i)) : "ABC".charAt(i);
       var inner = '<span class="k" aria-hidden="true">' + k + "</span>" + (mc ? cqvMini(s, i, uid + i) : "") + '<span class="t">' + esc(c) + "</span>";
-      return done ? '<div class="cqx-b ' + cl + '">' + inner + "</div>" : '<button class="cqx-b" data-a="' + act + '" data-v="' + i + '" style="--d:' + (tq + 0.3 + i * 0.14).toFixed(2) + 's">' + inner + "</button>";
+      return done ? '<div class="cqx-b ' + cl + '">' + inner + "</div>" : '<button class="cqx-b" data-a="' + act + '" data-v="' + i + '"' + (Q ? ' style="--d:' + (Q.tq + 0.3 + i * 0.14 - Q.t).toFixed(2) + 's"' : "") + ">" + inner + "</button>";
     }).join("") + "</div>";
   }
-  function cqQuestion(s, him, act) {
-    var tapC = s.cv && s.cv.t === "srv";
-    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, false, him, act) + cqTiles(s, act, false) +
-      '<p class="cq-hint"' + (s.sc ? ' style="--d:' + (cqvPlay(s.sc).tq + 0.8).toFixed(2) + 's"' : "") + ">" + (tapC ? "Touche une zone du court ou une réponse" : "Touche ta réponse") + "</p>";
+  // La situation : question, court, réponses. ai = ta réponse (rien = pas encore répondu). Une fois le point joué, les réponses laissent la place au résultat.
+  function cqPoint(s, him, act, ai) {
+    var has = cqHas(s), v = ai == null ? null : cqPlayed(s, ai), pl = ai != null && cqPlaying(s); if (has && ai == null) cqMoment(s);
+    return cqCtx(s, v) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, him, act, v) + (!has || ai == null || pl ? cqTiles(s, act, v) : "");
   }
-  function cqAnswer(s, ai, him) {
-    // 4.152.3 (Yann, 11/12 : « j'ai pas compris l'énoncé ») : la question reste affichée avec la réponse
-    return cqCtx(s) + '<p class="cq-q">' + esc(s.q) + "</p>" + cqCourt(s, true, him) + cqTiles(s, "", true, ai);
+  function cqFresh(s) { var p = UI.cqp; return p && p.k === s.id && p.fresh ? " in" : ""; }
+  // Ce qui s'est passé, et le bouton pour rejouer. st : le bouton de la suite (tie-break, avant-match) reste le seul bouton plein.
+  function cqVerdict(s, ai, st) {
+    var ok = ai === s.ok, has = cqHas(s), re = UI.cqp && UI.cqp.k === s.id && UI.cqp.re, C = has ? POINTS.play(s, re ? s.ok : ai, cqGau()) : null;
+    var tx = C ? C.p : ok ? "Un coup de plus dans ton carnet." : "", go = has && (st || !(ok || re)) ? ok || re ? cqReplay(s) : '<button class="' + (st ? "cpt-s" : "kp-cta") + '" data-a="cqRe" data-v="' + s.id + '">Rejouer avec le bon choix</button>' : ""; // point gagné : le jeu d'abord, « Revoir » en bas (cqSheet)
+    return '<div class="cpt-v">' + coBall("cqv" + s.id + (re ? "r" : "") + ai, ok || re ? "joie" : "reflexion", "sm") + "<div><b>" + (re && !ok ? "Voilà, c'est celle-là." : ok ? (has ? "Point gagné !" : "Bien vu !") : "Pas cette fois.") + "</b>" + (tx ? "<p>" + esc(tx) + "</p>" : "") + (!ok && !re ? "<p>La bonne réponse : <strong>" + esc(s.ch[s.ok]) + "</strong></p>" : "") + "</div></div>" + go;
+  }
+  function cqReplay(s) { return '<button class="cpt-s" data-a="cqRe" data-v="' + s.id + '">Revoir le point</button>'; }
+  function cqRule(s, b, more) {
+    var why = (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (more || "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "");
+    return cqEnc("La règle à retenir", b, '<p class="cq-rule">' + esc(s.rule) + "</p>" + (why ? '<details class="cpt-pq"><summary>Pourquoi ?</summary>' + why + "</details>" : ""));
+  }
+  // « Ton jeu contre Ace » : un coup du jour = un point (COUPS.game, pur). Un jour sauté ne change rien au score.
+  function cqGameHtml(fresh) {
+    var L0 = cqState().log, ym = E.iso(today()).slice(0, 7), G = COUPS.game(L0, ym), td = E.iso(today()), P0 = fresh ? COUPS.game(L0.filter(function (x) { return x.d !== td; }), ym) : null;
+    var num = function (who) { var v = G.won === who ? "Jeu" : G[who], o = P0 ? P0[who] : v; return "<strong>" + (o !== v ? '<i class="cpt-o" aria-hidden="true">' + o + '</i><i class="cpt-n">' + v + "</i>" : v) + "</strong>"; }; // l'ancien score laisse la place au nouveau
+    var nx = G.won ? (G.won === "me" ? "Jeu pour toi ! Demain, un nouveau jeu commence." : "Jeu pour Ace. Demain, on repart à zéro.") : G.gp === "me" ? "Demain, balle de jeu pour toi." : G.gp === "ace" ? "Demain, balle de jeu pour Ace. Tiens bon." : G.me === "40" && G.ace === "40" ? "Demain, on joue à égalité." : "Demain, on joue à " + (G.me === G.ace ? G.me + " partout" : G.me + "-" + G.ace) + ".";
+    return cqEnc("Ton jeu contre Ace", "Jeux du mois : " + G.gm + "-" + G.ga, '<div class="cpt-sc"><div>' + num("me") + "<small>Toi</small></div><em>–</em><div>" + num("ace") + '<small>Ace</small></div></div><p class="cpt-dm">' + nx + '</p><p class="cpt-xp">Un point par jour. Un jour sauté ne coûte rien.</p>');
   }
   function cqSheet() {
     var C = cqToday(); if (!C) return null;
-    var s = C.s, t = C.t, a = C.a, th = CQ_TH[s.th] || "", him = t.o ? cqShort(t.o.name) : "Lui";
+    var s = C.s, t = C.t, a = C.a, th = CQ_TH[s.th] || "", him = t.o ? cqShort(t.o.name) : "Lui", ai = a ? a.a : null;
     var sub = th + (t.src === "opp" && t.o ? " · pour ton match " + (dGap(t.o.day) === 0 ? "d'aujourd'hui" : dGap(t.o.day) === 1 ? "de demain" : "de " + JOURS[E.parseDate(t.o.day).getDay()]) : t.src === "jeu" ? " · tiré de tes points à travailler" : " · 30 secondes");
-    if (!a) return { title: "Le coup du jour", sub: sub, body: cqQuestion(s, him, "cqAns") };
-    var Q = cqState(), ym = t.d.slice(0, 7), M = COUPS.month(Q.log, ym), nTh = Math.min(COUPS.MASTER, M.by[s.th] || 0), left = COUPS.MASTER - nTh;
-    var nxt = null; try { nxt = COUPS.pick(E.iso(new Date(today().getTime() + 864e5)), Q.log, cqTags().tags); } catch (e) {}
-    var aceT = a.ok ? "Bien vu." + (t.o ? " Garde-le pour " + him + "." : " Un coup de plus dans ton carnet.") : "Pas cette fois. La réponse : « " + s.ch[s.ok] + " ».";
-    var why = (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (t.nq ? '<p class="cq-p"><b>Tes notes sur ' + esc(him) + " :</b> « " + esc(t.nq) + " »</p>" : "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "");
-    var noted = a.n || !t.o;
-    return { title: "Le coup du jour", sub: sub, body: cqAnswer(s, a.a, him) +
-      '<div class="pdj-hero pdj-v2">' + coBall("cqa", a.ok ? "joie" : "reflexion", "sm") + "<b>" + esc(aceT) + "</b></div>" +
-      cqEnc("La règle à retenir", "", '<p class="cq-rule">' + esc(s.rule) + "</p>") +
-      (why ? cqEnc("Pourquoi", "", why) : "") +
-      cqEnc(esc(th), nTh + " sur " + COUPS.MASTER, '<div class="cq-bar"><i style="width:' + Math.round(nTh / COUPS.MASTER * 100) + '%"></i></div><p class="cq-sm">' + (left > 0 ? "Encore " + left + " coup" + (left > 1 ? "s" : "") + " juste" + (left > 1 ? "s" : "") + " et ce thème est maîtrisé ce mois-ci." : "Thème maîtrisé ce mois-ci.") + "</p>") +
-      cqWeek() +
-      (t.o ? (noted ? '<p class="cq-hint">Dans ta fiche contre ' + esc(him) + ".</p>" : '<button class="kp-cta" data-a="cqNote">Ajouter à ma fiche contre ' + esc(him) + "</button>") : "") +
-      '<button class="linkbtn lk-ic cq-bk" data-a="sheet" data-k="cqc">' + I.book + 'Ton carnet tactique</button>' +
-      '<p class="cq-hint">Demain : ' + (nxt ? CQ_NEXT[nxt.th] || "un autre coup" : "un autre coup") + ". Pas de série à tenir.</p>" };
+    var out = { title: "Le coup du jour", sub: sub, cls: "cpt", body: cqPoint(s, him, "cqAns", ai) }; if (!a || cqPlaying(s)) return out;
+    var re = UI.cqp && UI.cqp.k === s.id && UI.cqp.re, fr = cqFresh(s);
+    out.body += '<div class="cpt-r' + fr + '">' + cqVerdict(s, a.a) + cqGameHtml(fr && !re) +
+      cqRule(s, "Carte " + cqLearnt() + " sur " + COUPS.LIST.length, t.nq ? '<p class="cq-p"><b>Tes notes sur ' + esc(him) + " :</b> « " + esc(t.nq) + " »</p>" : "") +
+      (cqHas(s) && (a.ok || re) ? cqReplay(s) : "") + (t.o ? (a.n ? '<p class="cq-hint">Dans ta fiche contre ' + esc(him) + ".</p>" : '<button class="cpt-s" data-a="cqNote">Ajouter à ma fiche contre ' + esc(him) + "</button>") : "") +
+      '<button class="linkbtn lk-ic cq-bk" data-a="sheet" data-k="cqc">' + I.book + "Ton carnet tactique</button></div>";
+    return out;
   }
   // ——— 4.110 (Yann, 7/12/2026, maquette validée) : LE TIE-BREAK DU DIMANCHE. 7 coups contre Ace : juste = ton point, faux = le sien,
   // 7 points et 2 d'écart (COUPS.tbEnd). Les coups sont tirés une fois pour le dimanche (COUPS.tb : 2 de ton chantier d'abord), les réponses
@@ -21559,8 +21588,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         '<button class="linkbtn lk-ic cq-bk" data-a="sheet" data-k="cqc">' + I.book + 'Ton carnet tactique</button><p class="cq-hint">Prochain tie-break dimanche prochain.</p>' }; }
     var cur = T.a[n - 1], showA = T.show && cur, id = showA ? cur.id : T.ids[n], s = COUPS.BY[id];
     if (!s) { T.ids = T.ids.concat(COUPS.tb(T.d + "+", cqState().log, [])); s = COUPS.BY[T.ids[n]]; }
-    if (showA) return { title: "Le tie-break du dimanche", sub: "Point " + n + (cur.ok ? " pour toi" : " pour Ace"), body: tbStrip(T) + cqAnswer(s, cur.v, "Lui") + cqEnc("La règle à retenir", "", '<p class="cq-rule">' + esc(s.rule) + "</p>") + '<button class="kp-cta" data-a="tbNext">' + (COUPS.tbEnd(T.me, T.ace, n) ? "Voir le résultat" : "Point suivant") + "</button>" };
-    return { title: "Le tie-break du dimanche", sub: sub, body: tbStrip(T) + cqQuestion(s, "Lui", "tbAns") };
+    var T0 = showA && cqPlaying(s) ? { me: T.me - (cur.ok ? 1 : 0), ace: T.ace - (cur.ok ? 0 : 1), a: T.a.slice(0, -1) } : T; // pendant que le point se joue, le score attend
+    if (showA && cqPlaying(s)) return { title: "Le tie-break du dimanche", sub: "Point " + n, cls: "cpt", body: tbStrip(T0) + cqPoint(s, "Lui", "tbAns", cur.v) };
+    if (showA) return { title: "Le tie-break du dimanche", sub: "Point " + n + (cur.ok ? " pour toi" : " pour Ace"), cls: "cpt", body: tbStrip(T) + cqPoint(s, "Lui", "tbAns", cur.v) + '<div class="cpt-r' + cqFresh(s) + '">' + cqVerdict(s, cur.v, 1) + cqRule(s, "") + '<button class="kp-cta" data-a="tbNext">' + (COUPS.tbEnd(T.me, T.ace, n) ? "Voir le résultat" : "Point suivant") + "</button></div>" };
+    return { title: "Le tie-break du dimanche", sub: sub, cls: "cpt", body: tbStrip(T) + cqPoint(s, "Lui", "tbAns", null) };
   }
   // ——— 4.99.0 (Yann, 4/12/2026 : « on prépare le match comme si Ace était vraiment le coach », maquettes validées) : L'AVANT-MATCH.
   // Ton prochain match dans 2 jours au plus : Ace dit ce qu'il sait de lui et de toi (ou, s'il est inconnu, quoi regarder à l'échauffement),
@@ -21647,10 +21678,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (st === 0) return amIntro(A);
     if (st > n) return amPlan(A);
     var s = COUPS.BY[A.ids[st - 1]], ai = A.ans[s.id], th = CQ_TH[s.th] || "", sub = "Situation " + st + " sur " + n + " · " + th;
-    if (ai == null) return { title: "Ton avant-match", sub: sub, body: amPg(A, st) + cqQuestion(s, him, "amAns") };
-    var okA = ai === s.ok, nx = st < n ? '<button class="kp-cta" data-a="amGo" data-v="' + (st + 1) + '">Situation suivante · ' + (st + 1) + " sur " + n + "</button>" : '<button class="kp-cta" data-a="amGo" data-v="' + (n + 1) + '">Voir ton plan</button>';
-    return { title: "Ton avant-match", sub: sub, body: amPg(A, st) + cqAnswer(s, ai, him) +
-      cqEnc("La règle à retenir", okA ? "Bien vu" : "À retenir", '<p class="cq-rule">' + esc(s.rule) + "</p>" + (s.why ? '<p class="cq-p">' + esc(s.why) + "</p>" : "") + (s.b ? '<p class="cq-p"><b>Plan B :</b> ' + esc(s.b) + "</p>" : "")) + nx };
+    if (ai == null || cqPlaying(s)) return { title: "Ton avant-match", sub: sub, cls: "cpt", body: amPg(A, st) + cqPoint(s, him, "amAns", ai) };
+    var nx = st < n ? '<button class="kp-cta" data-a="amGo" data-v="' + (st + 1) + '">Situation suivante · ' + (st + 1) + " sur " + n + "</button>" : '<button class="kp-cta" data-a="amGo" data-v="' + (n + 1) + '">Voir ton plan</button>';
+    return { title: "Ton avant-match", sub: sub, cls: "cpt", body: amPg(A, st) + cqPoint(s, him, "amAns", ai) + '<div class="cpt-r' + cqFresh(s) + '">' + cqVerdict(s, ai, 1) + cqRule(s, "") + nx + "</div>" };
   }
   function cqCarnet() {
     if (!window.COUPS) return null;
@@ -26532,7 +26562,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var g = cv.getContext("2d"), F = SHV_F, X = 78, MW = W - 2 * X, ink = "#F4F6F2", mut = "#A9AEB6", dim = "#6B7079", ba = "#D4E64A", ok = "#6FC28F", ko = "#E88A5E", acc = V.acc || (V.perf ? ba : ok);
     var hd = V.hd || (V.perf && V.rk ? ["J'ai battu", ["un ", V.rk, "."]] : null);
     var bg = g.createRadialGradient(W / 2, 0, 0, W / 2, 0, H * .75); bg.addColorStop(0, V.bgc || (V.perf ? "#3B4A12" : "#24402E")); bg.addColorStop(.6, "#12151A"); bg.addColorStop(1, "#0B0D10");
-    var O = Object.assign({ bg: "", ace: true }, S.shvO || {}), ed = shvEdOf(O), sfc = SHV_SURF[O.bg]; // 4.194.0 : « Personnaliser » vaut aussi pour une victoire
+    var O = Object.assign({ bg: "", ace: true }, S.shvO || {}), ed = shvEdOf(O), sfc = SHV_SURF[O.bg]; // 4.200.0 : « Personnaliser » vaut aussi pour une victoire
     if (!shvEdBg(g, W, H, ed)) { if (sfc) shvCourt(g, W, H, O.bg); else { g.fillStyle = bg; g.fillRect(0, 0, W, H); } }
     if (sfc || ed) { mut = "rgba(255,255,255,.78)"; dim = "rgba(255,255,255,.55)"; }
     var y = st ? (hd ? 240 : 420) : 118; // 9:16 sans titre : le score descend vers le centre
@@ -26712,7 +26742,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (V.bigLab || V.big.length > 1) tiles(V.big.map(function (b, i) { return [b[0], (V.bigLab || [])[i] || "", b[1]]; }));
       else if (y + 230 < lim) { y += 40; var bs = 190; g.font = "800 " + bs + "px " + F; shvSp(g, "-8px"); y += bs * .8; g.fillStyle = V.big[0][1] || YB; g.fillText(String(V.big[0][0]), X - 4, y); shvSp(g, "0px"); }
     }
-    if (V.rings && O.tiles && y + 400 < lim) { y += Math.max(44, (lim - y - 356) / 2); g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, X, y, MW, 356, 40); g.fill(); shvRings(g, X + 20, y + 34, MW - 40, V.rings); y += 356; } // 4.194.0
+    if (V.rings && O.tiles && y + 400 < lim) { y += Math.max(44, (lim - y - 356) / 2); g.fillStyle = "rgba(255,255,255,.07)"; shvRR(g, X, y, MW, 356, 40); g.fill(); shvRings(g, X + 20, y + 34, MW - 40, V.rings); y += 356; } // 4.200.0
     if (V.stats && V.stats.length) tiles(V.stats.map(function (s) { return [s[0], s[1], ink]; }));
     if (V.path && y + 90 < lim) { y += 76; g.font = "800 50px " + F; var px = X; g.fillStyle = mut; g.fillText(V.path[0], px, y); px += g.measureText(V.path[0]).width + 24; g.fillStyle = ink; g.fillText("→", px, y); px += g.measureText("→").width + 24; g.fillStyle = YB; g.fillText(V.path[1], px, y); px += g.measureText(V.path[1]).width + 26; if (V.path[2]) { g.fillStyle = mut; g.font = "700 34px " + F; g.fillText(shvFit(g, V.path[2], W - X - px), px, y); } }
     if (V.opp && y + 100 < lim) { y += 80; g.fillStyle = ink; g.font = "800 60px " + F; var on = shvFit(g, "contre " + V.opp.n, MW - 220); g.fillText(on, X, y); if (V.opp.rk) { var ox = X + g.measureText(on).width + 34; shvBall(g, ox + 18, y - 20, 18, YB, "#1B1E14"); g.font = "800 52px " + F; g.fillText(V.opp.rk, ox + 48, y); } }
@@ -26776,7 +26806,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         text: "Victoire " + (m.score || "") + " contre " + on + (m.oppRank ? " (" + m.oppRank + ")" : "") + " ! Suivi avec Montée.",
         sty: "win", who: isAnon(m.opp) ? null : { n: on, rk: T.normRank(m.oppRank || "") }, perf: pf, rk: T.normRank(m.oppRank || ""), ctx: m.comp ? String(m.comp) : fdate(m.date), me: (S.profile.name || "Moi").split(" ")[0], say: winSay(m, pf), pills: pl };
   }
-  // 4.194.0 : prénom et initiale sur toute image partagée
+  // 4.200.0 : prénom et initiale sur toute image partagée
   function shvNm(n) { return nameCase(n || "").replace(/^(\S+)\s+(\S).*$/, "$1 $2."); }
   function h2hShareV(key) {
       var ms = knownMatches(false).filter(function (m) { return m.opp && !isAnon(m.opp) && nameKey(m.opp) === key && !m.wo && (m.result === "V" || m.result === "D"); }).sort(function (a, b) { return (a.date || "") < (b.date || "") ? 1 : -1; });
@@ -26800,7 +26830,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     return shvAceP;
   }
-  // 4.194.0 (Yann, 22/12, maquettes validées) : la feuille de partage. V = le visuel ; UI.shvL = les sujets [nom, fonction → V] (après une capture) ;
+  // 4.200.0 (Yann, 22/12, maquettes validées) : la feuille de partage. V = le visuel ; UI.shvL = les sujets [nom, fonction → V] (après une capture) ;
   // UI.shvF = l'image choisie : "tr" (carte seule, fond transparent), "916", "45", ou "p0", "p1"… (pages de « Ton année »).
   function shareVisual(V) { UI.shvL = null; UI.shvT = 0; UI.shv = V; shvOpen("916"); }
   function shvOpen(f) { UI.shvC = {}; UI.shvF = f; shvPhLoad(); if (IOS && Tenup) Promise.resolve().then(function () { return Tenup.storyOk(); }).then(function (r) { var ok = !!(r && r.ok); if (ok !== !!UI.shvIg) { UI.shvIg = ok; if (UI.sheet && UI.sheet.k === "shv") render(); } }).catch(function () {}); // « Story Insta » seulement si Instagram est installé
@@ -26911,7 +26941,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : " + name);
     }, "image/png");
   }
-  // 4.194.0 (Yann, 22/12 : « détecter que le mec fait une capture d'écran et proposer comme Bevel ») : iOS prévient juste après la capture.
+  // 4.200.0 (Yann, 22/12 : « détecter que le mec fait une capture d'écran et proposer comme Bevel ») : iOS prévient juste après la capture.
   // Ace propose en haut (la vignette d'iOS occupe le bas), 6 s, et la feuille s'ouvre sur ce que le joueur regardait.
   // Rien sur le profil d'un enfant, par-dessus une feuille ou Ace, sur un match perdu, le lendemain d'une défaite, ni sur un écran sans rien à soi.
   function shotSubjects() {
@@ -29357,7 +29387,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.194.0", // 4.194 : partage redessiné, proposé après une capture (iPhone) ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.200.0", // 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29377,7 +29407,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
-      { hero: true, title: "Montée 4.194", head: "Tes partages, en plus beau", bub: "Tu partages\u00a0?", text: "Fais glisser pour choisir : posé sur ta photo, en story ou en carré. Et si tu ne veux pas afficher ton adversaire, touche « Masquer son nom »." },
+      { hero: true, title: "Montée 4.200", head: "Tes partages, en plus beau", bub: "Tu partages\u00a0?", text: "Fais glisser pour choisir : posé sur ta photo, en story ou en carré. Et si tu ne veux pas afficher ton adversaire, touche « Masquer son nom »." },
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Une capture ? Ace t'en fait une image", text: "Tu captures ton match, tes anneaux ou ta courbe : Ace te propose une belle image à partager. Jamais après une défaite, et ça se coupe dans Réglages › Affichage." },
       { hero: true, title: "Montée 4.189", head: "Ton accueil se réveille", bub: "On se voit lundi\u00a0!", text: "Le lundi, je t'accueille en grand avec ta semaine. « Aujourd'hui » passe juste sous tes anneaux : le quiz et ta série, le coup du jour, ta séance, et le tie-break contre moi le dimanche." },
       { tag: "Nouveau", tone: "vert", title: "Ta compo sait qui est dispo", text: "Sur chaque ligne : dispo, pas dispo ou pas répondu. Si un joueur a dit non, Ace te propose son remplaçant. Et avant la 1re journée, « En face » montre les joueurs de la saison dernière quand Ten'Up les a gardés." },
@@ -29403,6 +29433,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Siri et les boutons", vis: "sb171", text: "«\u00a0Quel est mon classement de tennis sur Montée\u00a0?\u00a0», «\u00a0Lance un match de tennis sur Montée\u00a0» : Ace répond, ou ta montre s'ouvre prête à compter. Toutes les phrases et les boutons sont dans Réglages › Siri et boutons." },
       // 4.170 (Yann, 16/12/2026, piste 7 validée) : ton tournoi cible, le plan jusqu'au jour J, le renfo et ton agenda
       { hero: true, title: "Montée 4.170", head: "Vise un tournoi, Ace fait le plan", bub: "On y va ensemble\u00a0!", text: "Choisis ton tournoi : Ace cale tes semaines jusqu'au jour J, avec du tennis, du renfo et ton agenda." },
+      { tag: "Nouveau", tone: "vert", title: "Le coup du jour se joue", vis: "pj191", text: "Choisis ta réponse et regarde le point se jouer, jusqu'au bout. Raté ? Rejoue-le avec le bon choix. Chaque jour, un point dans ton jeu contre Ace : 15, 30, 40, jeu. Un jour sauté ne te fait rien perdre." },
       { tag: "Nouveau", tone: "vert", title: "Ton tournoi cible", vis: "tc170", text: "Sur la fiche d'un tournoi, touche « Viser ce tournoi ». Ace se cale sur le temps qu'il reste : construire, jouer, préparer, affûter. Chaque semaine, du tennis sur ton fil rouge et un renfo chez toi ; tu choisis quand, et ça part dans ton agenda avec un rappel. Une séance notée se coche seule. La 1re semaine est offerte, tout le plan avec Montée+." },
       // 4.168 (Yann, 16/12/2026, piste 6 validée) : Ace comprend ce que tu écris, avec l'IA de l'iPhone
       { hero: true, title: "Montée 4.169", head: "Ace a un carnet sur toi", bub: "Je note tout\u00a0!", text: "Touche « Toi et Ace » en haut de la conversation : ton fil rouge, ce qu'Ace t'a préparé contre ton prochain adversaire, ce que tu lui as appris et ce qu'il a lu dans tes matchs." },
@@ -29775,7 +29806,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.42.3 (Yann) : les nouveautés = jusqu'à 5 nouveautés phares (+ un correctif seulement s'il est majeur), et toujours Montée+ sur iPhone.
   // Les petites évolutions ne sont pas annoncées. Mettre ici les vis des pages phares de la version.
   (function () {
-      var PHARES = IOS ? ["tc170", "cn169", "jm167", "sb171", "qw172"] : ["tc170", "cn169", "ia168", "jm167", "fm166"]; // 4.174 (bêta de la grosse version) : tournoi cible, carnet, écran verrouillé, Siri, widget quiz ; 4.172 (16/12/2026) : le widget quiz (iPhone) en tête ; 4.171 : IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : [...]
+      var PHARES = IOS ? ["pj191", "tc170", "cn169", "jm167", "sb171"] : ["pj191", "tc170", "cn169", "ia168", "jm167"]; // 4.191 : le coup du jour jouable en tête ; 4.174 (bêta de la grosse version) : tournoi cible, carnet, écran verrouillé, Siri, widget quiz ; 4.172 (16/12/2026) : le widget quiz (iPhone) en tête ; 4.171 : IOS ? ["sb171", "tc170", "cn169", "ia168", "jm167"] : [...]
     var hero = NOTES_ALL.filter(function (x) { return x.hero && (IOS || !x.ios); })[0]; // 4.171 : une nouveauté iPhone seulement ne fait pas le titre sur Android
     var top = PHARES.map(function (v) { return NOTES_ALL.filter(function (x) { return x.vis === v; })[0]; }).filter(Boolean).slice(0, 5);
     // 4.11 (Yann : « faut pas écarter cette source de revenus ») : après la page « gratuit », Ace présente Montée+ côté tournois
@@ -29807,6 +29838,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.160 : le quiz du jour (la vraie vignette) et la montre façon Bevel (couleurs fixes, écran sombre)
     // 4.161 : chercher partout (couleurs fixes, écran sombre, noms génériques)
     if (k === "qw172") return nvc('<span style="display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:20px;background:rgba(255,255,255,.07);text-align:left"><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:11px;letter-spacing:.06em;color:#D4E64A">QUIZ · RÈGLES · FACILE</b><b style="font-size:14px">Ton service touche le filet et tombe dans le carré : ?</b></span><span style="display:flex;gap:6px">' + ["Let, à rejouer", "Faute", "Point bon"].map(function (t) { return '<span style="flex:1;text-align:center;padding:8px 4px;border-radius:99px;background:rgba(255,255,255,.1);font-size:12px;font-weight:700;white-space:nowrap">' + t + "</span>"; }).join("") + "</span></span>"); // 4.172 : le widget quiz (couleurs fixes, écran sombre)
+    if (k === "pj191") return nvc('<span style="position:relative;display:block;width:200px;height:190px;margin:0 auto;border-radius:20px;overflow:hidden">' + cqvVig(COUPS.BY.f5) + '<b style="position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:99px;background:#E8F25A;color:#161a05;font-size:17px;white-space:nowrap">Point gagné !</b></span>');
     if (k === "tc170") return nvc([["Cette semaine", "Construire", "2 tennis + 1 renfo", "1 / 3"], ["4 → 10 janv.", "Jouer", "1 match + 1 tennis + 1 renfo", ""], ["18 → 22 janv.", "Affûter", "1 tennis court", ""]].map(function (r, i) { return '<span style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (i ? ".06" : ".12") + ');text-align:left"><small style="width:58px;font-size:11px;font-weight:700;' + (i ? "opacity:.7" : "color:#87D3A4") + '">' + r[0] + '</small><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:13.5px">' + r[1] + '</b><span style="font-size:11.5px;opacity:.75">' + r[2] + "</span></span>" + (r[3] ? '<b style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(135,211,164,.2)">' + r[3] + "</b>" : "") + "</span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">J-38 · OPEN D\'HIVER</span>');
     if (k === "cn169") return nvc([["Mon fil rouge", "La 2e balle sous pression", 1], ["À retenir", "1re balle au corps, surtout à 30-30"], ["Ce que tu m'as appris", "Il sert au T à 30-30"]].map(function (r) { return '<span style="display:flex;flex-direction:column;gap:2px;margin-top:6px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,' + (r[2] ? ".12" : ".06") + ');text-align:left"><span style="font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.7">' + r[0] + '</span><b style="font-size:13.5px' + (r[2] ? ";color:#87D3A4" : "") + '">' + r[1] + "</b></span>"; }).join("") + '<span style="align-self:center;margin-top:10px;padding:3px 10px;border-radius:99px;background:rgba(212,230,74,.16);color:#D4E64A;font-size:11px;font-weight:800;letter-spacing:.04em">NOTÉ DANS MON CARNET</span>');
     if (k === "ia168") return nvc('<span style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.06);text-align:left"><span style="font-size:10.5px;font-weight:800;letter-spacing:.08em;opacity:.75">TON RÉCIT</span><i style="font-size:13px;opacity:.85">« Au 3e set j\'étais cuit, j\'ai voulu abréger. »</i></span><span style="display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.12);text-align:left"><b style="font-size:13.5px;color:#DCEC55">Abréger, c\'est là que tu perds.</b><span style="font-size:12.5px;opacity:.85">35 % sur les échanges courts, 63 % sur les longs.</span></span>');
@@ -30368,7 +30400,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     cqAns: function (el) { // 4.99.0 : une seule réponse par jour, le coup reste dans le carnet
       var C = cqToday(); if (!C || C.a) return; var v = +el.dataset.v, ok = v === C.s.ok, Q = cqState();
       Q.log.push({ d: C.t.d, id: C.s.id, ok: ok, a: v, o: C.t.o ? C.t.o.k : "" }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
-      save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "cq" }; render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); // 4.111 : plus de rappel du coup du jour
+      save(); haptic("light"); cqStart(C.s, v); UI.sheet = { k: "cq" }; render(); setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400); // 4.111 : plus de rappel du coup du jour
+    },
+    cqRe: function (el) { // 4.191.0 : rejouer le point avec le bon choix ; la réponse et le score, eux, ne changent pas
+      var s = window.COUPS && COUPS.BY[el.dataset.v]; if (!s || !cqHas(s)) return; haptic("light"); cqStart(s, s.ok, 1); render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0;
     },
     tbGo: function () { if (!tbOf(true)) return; save(); UI.sheet = { k: "tbk" }; render(); }, // 4.110 : le tie-break du dimanche
     tbAns: function (el) {
@@ -30376,14 +30411,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var v = +el.dataset.v, ok = v === s.ok, Q = cqState(); T.a.push({ id: id, v: v, ok: ok }); if (ok) T.me++; else T.ace++; T.show = 1;
       Q.log.push({ d: T.d, id: id, ok: ok, a: v, tb: 1 }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
       if (COUPS.tbEnd(T.me, T.ace, T.a.length) && T.me > T.ace) { var B = Q.tbBest; if (!B || T.me - T.ace > B.me - B.ace) { Q.tbBest = { me: T.me, ace: T.ace, d: T.d }; T.rec = 1; } }
-      save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "tbk" }; render(); if (T.a.length === 1) setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400);
+      save(); haptic("light"); cqStart(s, v); UI.sheet = { k: "tbk" }; render(); if (T.a.length === 1) setTimeout(function () { try { rdvSync(); } catch (e) {} }, 400);
     },
     tbNext: function () { var T = tbOf(false); if (!T) return; T.show = 0; save(); UI.sheet = { k: "tbk" }; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; },
     amGo: function (el) { var A = amOf(); if (!A) return; A.step = Math.max(0, Math.min(A.ids.length + 1, +el.dataset.v || 0)); save(); UI.sheet = { k: "am" }; render(); var sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = 0; },
     amAns: function (el) { // une situation de l'avant-match : la réponse compte aussi dans ton carnet
       var A = amOf(); if (!A) return; var id = A.ids[A.step - 1], s = id && COUPS.BY[id]; if (!s || A.ans[id] != null) return; var v = +el.dataset.v, ok = v === s.ok, Q = cqState();
       A.ans[id] = v; Q.log.push({ d: E.iso(today()), id: id, ok: ok, a: v, o: A.known ? A.k : "", am: 1 }); if (Q.log.length > 500) Q.log = Q.log.slice(-500);
-      save(); haptic(ok ? "success" : "light"); UI.sheet = { k: "am" }; render();
+      save(); haptic("light"); cqStart(s, v); UI.sheet = { k: "am" }; render();
     },
     amDone: function () { // « C'est mon plan » : la chose à retenir part dans les rappels d'Ace (veille, montre ou téléphone en direct)
       var A = amOf(); if (!A || A.done) return; var one = amOne(A).rule, td = E.iso(today()); A.done = 1;
@@ -32750,7 +32785,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     try { nativeWake(); } catch (e) {}
     try { var lwm = Tenup && Tenup.addListener && Tenup.addListener("watchMatch", function () { watchTake(); }); if (lwm && lwm.catch) lwm.catch(function () {}); } catch (e) {}
     try { var lwl = Tenup && Tenup.addListener && Tenup.addListener("watchLive", function () { wlTake(); }); if (lwl && lwl.catch) lwl.catch(function () {}); } catch (e) {}
-    try { var lsh = IOS && Tenup && Tenup.addListener && Tenup.addListener("screenshot", function () { shotAsk(); }); if (lsh && lsh.catch) lsh.catch(function () {}); } catch (e) {} // 4.194.0
+    try { var lsh = IOS && Tenup && Tenup.addListener && Tenup.addListener("screenshot", function () { shotAsk(); }); if (lsh && lsh.catch) lsh.catch(function () {}); } catch (e) {} // 4.200.0
     try { var lw = Tenup && Tenup.addListener && Tenup.addListener("widgetAction", function () { try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {} }); if (lw && lw.catch) lw.catch(function () {}); } catch (e) {}
     try {
       var l = AppP && AppP.addListener("appStateChange", function (st) { if (st && st.isActive) nativeWake(); else { UI.bgAt = Date.now(); try { syMomentsPush(); } catch (e) {} } }); // 4.5.0 : en partant, le téléphone sait quand relire
