@@ -3016,7 +3016,7 @@
   // Données : m.dz = { gen (créneaux habituels du profil), days (Ten'Up, jour par jour sur les dates du tournoi), map (numérotation des jours), at }.
   // Tes changements restent en brouillon (UI.dzEd) jusqu'à « Enregistrer » ; Montée renvoie alors le même contenu que la page Ten'Up, puis relit pour vérifier.
   var DZ_N = { iso: ["", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."], sun0: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."], sun1: ["", "dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."] };
-  function dzH(h) { var m = String(h || "").match(/^(\d\d):(\d\d)/); return m ? (+m[1]) + "\u00a0h" + (m[2] !== "00" ? m[2] : "") : ""; } // 4.10 : « 22 h » ne se coupe jamais
+  function dzH(h) { var m = String(h || "").match(/^(\d\d):(\d\d)/); return m ? (+m[1]) + "\u00a0h" + (m[2] !== "00" ? "\u00a0" + m[2] : "") : ""; } // 4.212 : « 18 h 30 », comme partout ; 4.10 : « 22 h » ne se coupe jamais
   // 4.10 (Yann) : les heures se choisissent de 15 en 15 min partout (la roue iOS d'un champ « time » ignore le pas) ; .value reste « HH:MM »
   // 4.26.4 (Yann) : l'heure d'un match se choisit de 8 h à 22 h (personne ne joue la nuit) ; les autres heures (indispos, séances) gardent la journée entière
   // 4.78.0 (Yann, 2/12 : « un champ unique et géré en natif ») : plus de liste maison des heures. Toute heure se choisit dans le
@@ -6350,13 +6350,13 @@
     var tabs = showEq ? '<div class="seg ep-tabs"><button data-a="epTab" data-v="toi" class="' + (tab === "toi" ? "on" : "") + '">Toi</button><button data-a="epTab" data-v="eq" class="' + (tab === "eq" ? "on" : "") + '">Mes équipes</button>' + (hasCl ? '<button data-a="epTab" data-v="club" class="' + (tab === "club" ? "on" : "") + '">Le club</button>' : "") + "</div>" : "";
     if (tab === "club") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + insBarHtml(true) + tabs + clubTabHtml() + "</div>"; // 4.138 : une seule ligne de lecture pour tout le club
     var seas = (function () { var y = today().getMonth() >= 8 ? today().getFullYear() : today().getFullYear() - 1; return "saison " + y + "-" + String(y + 1).slice(2); })();
-    if (tab === "eq") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + saisonRowHtml() + (myTeamsK(true).length ? teamsTabHtml() :
+    if (tab === "eq") return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + saisonRowHtml() + (myTeamsK(true).length ? teamsTabHtml() : UI.tmBusy && !(S.teams && S.teams.at) ? skList("Lecture de tes équipes sur Ten'Up…", 3) :
       // 4.165.2 (audit 16/12) : depuis la 4.158 (capitaine dès le 1er jour), plus besoin d'une 1re rencontre jouée pour voir son équipe
       viduel("eq", "Pas encore d'équipe", S.tenup.linked && hasCl && (clubOn() || kpAuto()) ? "Montée lit les championnats de ton club : ils arrivent ici dès leur publication sur Ten'Up." : "Connecte Ten'Up : Montée y lit les championnats de ton club et tes rencontres. Ton équipe s'affiche ici, même avant sa 1re rencontre.", [S.teams && S.teams.club && S.teams.club.nom ? tmNm(S.teams.club.nom) : "", seas].filter(Boolean).join(" · ")) + kpSoonHtml() +
       // 3.74.0 : un responsable sportif qui ne joue dans aucune équipe voit quand même celles du club (3.81 : dans l'onglet « Le club »)
       clubFolHtml()) + "</div>";
     return '<div class="screen ins-scr">' + topbar("Mes épreuves", "Accueil") + syncH + tabs + meTilesHtml() +
-      (!all.length ? viduel("toi", "Aucun tournoi ni indivs cette saison", "Dès que tu t'inscris sur Ten'Up, ton tournoi ou ta poule d'indivs arrive ici tout seul : tableau, adversaires, tes chances.", "Ta " + seas) : "") +
+      (!all.length && UI.insBusy && !S.insAt ? skList("Lecture de tes inscriptions sur Ten'Up…", 3) /* 4.212 : 1re lecture en cours, on ne dit pas « Aucun tournoi » */ : !all.length ? viduel("toi", "Aucun tournoi ni indivs cette saison", "Dès que tu t'inscris sur Ten'Up, ton tournoi ou ta poule d'indivs arrive ici tout seul : tableau, adversaires, tes chances.", "Ta " + seas) : "") +
 sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tzFavs(false), tzFavHtml()) /* 4.11.1 (Yann) : les favoris sous tes épreuves en cours */ +
       (off.length ? '<button class="row tl-off" data-a="tlOff"><span class="grow"><span class="t">Terminées</span><span class="s">' + plural(off.length, "épreuve") + "</span></span>" + '<span class="tl-ch' + (UI.tlOff ? " on" : "") + '">' + I.next + "</span></button>" + (UI.tlOff ? '<div class="blk">' + off.map(row).join("") + "</div>" : "") : "") + "</div>";
   }
