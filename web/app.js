@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.216.3",
+    VERSION: "4.217.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1058,7 +1058,7 @@
     RN_LAST = now;
     var out = render1(); if (!UI.sheet) shPropSoon(); else if (UI.sheet.k === "tuSync") setTimeout(tusAce, 0); else if (UI.sheet.k === "shv") shvPos(); else shFit(); return out;
   }
-  // 4.216.3 (Yann, 22/12 : « ça fait ascenseur quand on passe d'un truc à l'autre ») : une feuille à puces garde la hauteur de sa plus
+  // 4.217.0 (Yann, 22/12 : « ça fait ascenseur quand on passe d'un truc à l'autre ») : une feuille à puces garde la hauteur de sa plus
   // longue page. Chaque page du groupe est mesurée dans une copie invisible, retirée aussitôt.
   function shFit() {
     var sh = document.querySelector(".sheet"), cur = UI.sheet, h = 0;
@@ -4141,15 +4141,17 @@
     // 3.45 (Yann) : « Programmés » (date fixée, du plus proche au plus lointain) séparés de « À programmer » ;
     // un bouton calendrier par match pour fixer la date (saisie directe), la ligne ouvre le reste (résultat…)
     var CAL_IC = svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', 2);
+    // 4.217.0 (Yann, 22/12, maquette v2 validée) : la ligne de l'Agenda. La date dans sa case (toucher = la fixer ou la décaler), l'adversaire, ses chances ;
+    // dessous, décaler et saisir le score, quel que soit le jour. L'appel reste dans « Infos pratiques » (ctcHtml).
     var prow = function (z) {
-      var wt = oppWait(z.x.tid), p = wt ? null : trP(z.x.rankNow || z.x.rank, z.x.tid, z.x.name), g = trGain(z.x.rankNow || z.x.rank), past = z.x.day && dGap(z.x.day) <= 0;
-      var sub = [wt ? WAIT_P : "", g > 0 ? "+" + g + " pts" : "", hostLab(z.x)].filter(Boolean).join(" · ");
-      var when = z.x.day ? '<button class="pl-when' + (past ? " past" : "") + '" data-a="plSched" data-i="' + z.i + '">' + CAL_IC + esc(trWhen(z.x)) + "</button>" : "";
-      return '<div class="pl-u3"><div class="pl-u2"><button class="pl-ub" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(z.x.name)) + (z.x.rank ? ' <span class="muted">·</span> ' + rkTag(z.x.rank) : "") + "</b><small>" + sub + "</small></button>" +
-        '<span class="pl-tel">' + (z.x.day ? "" : '<button class="pl-ic pl-cal" data-a="plSched" data-i="' + z.i + '" aria-label="Programmer le match">' + CAL_IC + "</button>") +
-        (z.x.tel ? '<button class="pl-ic" data-a="trSms" data-v="' + z.i + '" aria-label="Lui envoyer un SMS">' + SMS_IC + '</button><button class="pl-ic" data-a="trCall" data-v="' + z.i + '" aria-label="L\'appeler">' + CALL_IC + "</button>" : "") + "</span>" +
-        (when || !past ? '<span class="pl-wl">' + when + (past ? "" : '<button class="pl-when pl-scb" data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button>") + "</span>" : "") + // 4.105.0 (Yann) : le score se saisit d'ici, set par set, sans tout ressaisir
-        (past ? '<span class="tq-res pl-rs"><button class="chip" data-a="trSc" data-k="pool" data-v="V" data-i="' + z.i + '">J\'ai gagné</button><button class="chip" data-a="trSc" data-k="pool" data-v="D" data-i="' + z.i + '">J\'ai perdu</button></span>' : "") + "</div>" + (p != null ? '<span class="bvl-ball" role="img" aria-label="' + p + ' % de chances">' + oddsBall(p / 100, 50) + "</span>" : "") + "</div>";
+      var x = z.x, wt = oppWait(x.tid), p = wt ? null : trP(x.rankNow || x.rank, x.tid, x.name), g = trGain(x.rankNow || x.rank), gap = x.day ? dGap(x.day) : null, d = x.day && E.parseDate(x.day), due = gap != null && gap <= 0;
+      var day = !x.day ? "Pas encore de date" : (gap === 0 ? "Aujourd'hui" : gap === 1 ? "Demain" : gap === -1 ? "Hier" : cap1(JOURS[d.getDay()])) + (x.time ? " " + coHour(x.time) : "");
+      var sub = [day, hostLab(x), wt ? WAIT_P : "", g > 0 ? "+" + g + "\u00a0pts" : ""].filter(Boolean).join(" · ");
+      return '<div class="plr"><button class="plr-d' + (d ? "" : " plr-fx") + '" data-a="plSched" data-i="' + z.i + '" aria-label="' + (d ? "Décaler le match du " + d.getDate() + " " + MOIS[d.getMonth()] : "Fixer la date du match") + '"><small>' + (d ? MOIS[d.getMonth()] : "Fixer") + "</small><b>" + (d ? d.getDate() : CAL_IC) + "</b></button>" +
+        '<button class="plr-n" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(x.name)) + (x.rank ? ' <span class="muted">·</span> ' + rkTag(x.rank) : "") + "</b><small>" + sub + "</small></button>" +
+        (p != null ? '<span class="bvl-ball" role="img" aria-label="' + p + ' % de chances">' + oddsBall(p / 100, 50) + "</span>" : "") +
+        '<div class="plr-a">' + (d ? '<button data-a="plSched" data-i="' + z.i + '">' + CAL_IC + "Décaler</button>" : x.tel ? '<button data-a="trSms" data-v="' + z.i + '">' + SMS_IC + "Lui écrire</button>" : "") +
+        '<button' + (due ? ' class="on"' : "") + ' data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button></div></div>";
     };
     if (!fz) {
       var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
@@ -11523,7 +11525,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.202.0 (UN SEUL PLAN) : service, échange et plan B viennent du brief d'Ace (cxBrief). Ici on n'ajoute que ce qu'il ne calcule pas : son service et les moments
     var Br = cxBrief({ key: D.gkey, name: D.name, rank: lab(D.hi), tid: D.tid, his: hisT, noteDer: D.noteDer }, pc);
     var part = function (x) { return { kw: x.kw || x.lab, t: x.t + " " + x.s, tt: x.t, ts: x.s, z: x.z, whyL: x.why }; };
-    var srv = part(Br.tiles[0]), rally = part(Br.tiles[1]), B = Object.assign(part(Br.tiles[2]), { trig: "Si tu es mené de 3 jeux" });
+    var srv = part(Br.tiles[0]), rally = part(Br.tiles[1]), B = Object.assign(part(Br.tiles[2]), { trig: "Tu es mené de 3 jeux" });
     // --- Ton service : le repère de la montre en plus
     var F = tpFirst(), aim = "Vise 65 % de 1res";
     if (F.n >= 3 && F.hi.length >= 2) srv.aim = aim + " : au-dessus, tu gagnes " + tpNum(id + "-f", F.vh + " matchs sur " + F.hi.length, { title: "Ta 1re balle, à 65 % et plus", sub: "Tes matchs suivis à la montre (au moins 20 points de service).", body: tpMatchRows(F.hi, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) + (F.lo.length ? '<h3>En dessous de 65 %</h3><span class="small">' + F.vl + " victoire" + (F.vl > 1 ? "s" : "") + " sur " + F.lo.length + " match" + (F.lo.length > 1 ? "s" : "") + ".</span>" + tpMatchRows(F.lo, function (m) { return Math.round(m.serve.me.firstIn * 100 / m.serve.me.pts) + " %"; }) : "") + '<span class="small">Fiabilité ' + (F.n >= 8 ? "bonne" : F.n >= 4 ? "moyenne" : "faible") + " : " + plural(F.n, "match suivi", "matchs suivis") + ".</span>" }) + ".";
@@ -11542,7 +11544,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // --- Les moments (ses scores Ten'Up et les tiens)
     var MLAB = { start: "Début", mental: "Set serré", physique: "3e set" }, mo = [], seenTh = {};
     (D.reperes || []).forEach(function (x) { var c = REP_CONS[x.id]; if (!c || seenTh[c[1]] || mo.length >= 3) return; seenTh[c[1]] = 1; mo.push({ id: "t-" + x.id, th: c[1], lab: x.id === "back" ? "1er set gagné" : MLAB[c[1]] || "Moment", t: c[0], s: (HOW["r-" + x.id] || "").replace(/\.$/, ""), why: x.st || x.t || "" }); });
-    try { var CP = compSkills(today()).R; if (!seenTh.mental && CP.mental && CP.mental.st === "faible") mo.push({ id: "t-c-mental", th: "mental", lab: "Set perdu", t: "Repars de zéro", s: "après un set perdu, change une chose : cible, rythme ou 1re balle", why: "Ton profil de compétiteur" }); } catch (e) {}
+    try { var CP = compSkills(today()).R; if (!seenTh.mental && CP.mental && CP.mental.st === "faible") mo.push({ id: "t-c-mental", th: "mental", lab: "Set perdu", t: "Change une seule chose", s: "après un set perdu : ta cible, ton rythme ou ta 1re balle", why: "Ton profil de compétiteur" }); } catch (e) {}
     // --- Les 3 mots
     var kw = [rally.kw, ret.auto === "att2" ? ret.kw : srv.kw, mo[0] ? mo[0].t : ret.kw].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 3);
     return { known: known, kw: kw, srv: srv, ret: ret, rally: rally, mo: mo, B: B, hs: hs, F: F };
@@ -11605,6 +11607,37 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // 4.202.0 (Yann, 22/12 : « assez chargé et coloré », « inspire-toi à fond de Bevel ») : l'onglet Plan de jeu. Une carte « Ton plan de match »,
   // une carte « Avant le match » ; chaque ligne ouvre son détail, rien n'est perdu.
+  // 4.217.0 (Yann, 22/12 : « Je comprends pas ça ») : les consignes « Selon le score ». Chaque situation est dite en entier, puis trois gestes à faire.
+  // Clé : le repère (reperesOf) ou, pour le plan B, son libellé dans le brief d'Ace (cxBrief). [phrase, puce, icône, [[geste, pourquoi], …], une seule des trois à choisir, titre plus court que la consigne de la montre]
+  var SCO_IC = { go: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', back: '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>', arc: '<path d="M4 17c4-9 12-9 16 0"/><circle cx="20" cy="17" r="1.6" fill="currentColor"/><path d="M4 21h16"/>', vs: '<path d="M12 4v16M6 9H3v6h3M18 9h3v6h-3"/>', long: '<path d="M3 12h4l3-7 4 14 3-7h4"/>' };
+  var SCO = {
+    slow: ["Dès les premiers jeux", "Début", "go", [["Sois prêt avant lui", "Échauffe-toi comme si tu étais déjà à 2-2"], ["Attaque dès le 1er jeu", "C'est au début qu'il est le plus prenable"], ["Ne relâche pas à 3-0", "Il finit par entrer dans son match"]]],
+    fast: ["Dès les premiers jeux", "Début", "go", [["Assure tes jeux de service", "Tes premières balles dedans, sans forcer"], ["Renvoie long, au centre", "Il part vite : ne lui donne pas d'angle"], ["Reste au contact", "Son meilleur moment, c'est le début"]]],
+    cale: ["Dès les premiers jeux", "Début", "go", [["Mets la pression tout de suite", "Contre mieux classé, il gagne peu"], ["Avance sur sa 2e balle", "Dès son premier jeu de service"], ["Joue ton jeu", "C'est à lui de prendre des risques"]]],
+    rust: ["Dès les premiers jeux", "Début", "go", [["Joue avec intensité", "Il manque de matchs"], ["Fais-le bouger", "Ses appuis ne sont pas encore réglés"], ["Prends l'avance au début", "Le rythme lui reviendra en jouant"]]],
+    back: ["Tu gagnes le 1er set", "1er set gagné", "go", [["Garde le même plan", "Il t'a fait gagner un set"], ["Soigne le début du 2e set", "C'est là qu'il revient"], ["Repars à 0-0 dans ta tête", "Un set d'avance ne suffit pas contre lui"]], 0, "Ne relâche rien"],
+    lets: ["Il mène au score", "Il mène", "arc", [["Un jeu à la fois", "On ne rattrape pas 3 jeux d'un coup"], ["Tiens ton service", "Chaque jeu gagné le fait douter"], ["Ne lui donne aucun point", "Il se relâche quand il mène"]]],
+    clutch: ["Avant d'arriver à 5-5", "Avant 5-5", "vs", [["Cherche le break tôt", "Les fins de set serrées sont pour lui"], ["Prends tes risques à 2-2 ou 3-3", "Pas quand il ne reste que deux jeux"], ["Avance sur sa 2e balle", "C'est là que le break se joue"]]],
+    shaky: ["Vous arrivez à 5-5", "À 5-5", "vs", [["Reste collé au score", "C'est lui qui craque quand c'est serré"], ["Fais-le jouer une balle de plus", "Laisse-lui le risque"], ["Garde ta routine", "15 secondes, une cible"]]],
+    mine: ["Vous arrivez à 5-5", "À 5-5", "vs", [["Ne change rien", "Tu gagnes souvent ces sets-là"], ["Joue ton point fort", "C'est le moment de le sortir"], ["Garde ta routine", "15 secondes, une cible"]]],
+    big: ["Il joue mieux que son classement", "Il s'enflamme", "vs", [["Joue ton jeu, sans complexe", "Ne compte pas sur ton classement"], ["Fais-le jouer une balle de plus", "Ses coups risqués finiront par sortir"], ["Laisse passer ses beaux coups", "Seul le point suivant compte"]]],
+    upset: ["Il commence à douter", "Il doute", "vs", [["Mets la pression", "Il perd souvent contre moins bien classé"], ["Tiens tes jeux de service", "Le score serré, c'est lui que ça gêne"], ["Joue tes coups jusqu'au bout", "C'est lui qui a des points à perdre"]]],
+    long: ["Avant le 3e set", "3e set", "long", [["Conclus dans le 2e set", "Il aime quand ça dure"], ["Attaque la 1re balle courte", "Raccourcis les échanges"], ["Ne relâche pas quand tu mènes", "C'est là que le match se gagne"]]],
+    tired: ["Vous allez au 3e set", "3e set", "long", [["Garde ton plan", "Ce qui t'a amené là marche encore"], ["Allonge les échanges", "C'est lui qui fatigue en premier"], ["Pas de cadeau au début", "Les 2 premiers jeux, sans prendre de risque"]]],
+    mine3: ["Vous allez au 3e set", "3e set", "long", [["Garde ton plan", "Ce qui t'a amené là marche encore"], ["Joue ton point fort", "Tu as l'habitude de gagner ces matchs"], ["Pas de cadeau au début", "Les 2 premiers jeux, sans prendre de risque"]]],
+    "c-mental": ["Tu perds le 1er set", "1er set perdu", "back", [["Ta cible", "Joue plus au centre, avec plus de marge"], ["Ton rythme", "Des balles plus hautes et plus lentes"], ["Ta 1re balle", "Moins fort, mais dedans : vise 65 %"]], 1]
+  }, SCO_B = {
+    "Reste au contact": SCO.lets[3], "Fais durer": [["Renvoie long, au centre", "Il n'a pas d'angle pour finir le point"], ["Une balle de plus", "Attends la balle courte avant d'attaquer"], ["Emmène-le au bout", "Il s'use au 3e set"]],
+    "Tiens ton service": [["Assure tes jeux de service", "Ses jeux à lui passeront souvent"], ["Vise sa 2e balle", "C'est là que le break viendra"], ["Bloque le retour", "Remettre la balle, sans forcer"]],
+    "Lobe-le": [["Lobe sur son revers", "Un lob lifté le fait reculer"], ["Recommence", "Il n'osera plus venir aussi près"], ["Puis passe-le", "Quand il recule, le passing s'ouvre"]],
+    "Change de rythme": [["Slice bas et lent, au centre", "Il ne fabrique rien seul"], ["Puis une balle haute", "Il doit frapper sans appui"], ["Ne lui donne plus ta vitesse", "C'est elle qui le fait bien jouer"]],
+    "Attaque sa 2e balle": [["Avance d'un pas sur sa 2e", "Contre mieux classé, attendre ne suffit pas"], ["Assure la tienne", "Le risque se prend sur SA 2e balle"], ["Un jeu à la fois", "On ne rattrape pas 3 jeux d'un coup"]],
+    "Long au centre": [["Renvoie long, au centre", "Il n'a pas d'angle pour finir le point"], ["Une balle de plus", "Attends la balle courte avant d'attaquer"], ["Un jeu à la fois", "On ne rattrape pas 3 jeux d'un coup"]]
+  };
+  SCO_B["Tu sais revenir"] = SCO_B["Tu démarres lentement"] = SCO_B["Long au centre"];
+  function scoSteps(L, ch) { // ch : une seule des trois à choisir, donc pas de numéro
+    return '<ol class="bvl-st' + (ch ? " ch" : "") + '">' + L.map(function (q, i) { return "<li><i>" + (ch ? "" : i + 1) + "</i><span><b>" + esc(q[0]) + "</b><small>" + esc(q[1]) + "</small></span></li>"; }).join("") + "</ol>";
+  }
   function tacPlanRows(D, T, x) {
     var key = D.gkey || "", fz = D.her ? feminize : null, who = D.first && D.first !== "Lui" ? D.first : "lui";
     // 4.190.0 : ouvert depuis la carte de la veille (« Ouvrir mon plan complet ») : le match offert est pris pour lui
@@ -11617,16 +11650,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { id: "srv", lab: "Ton service", chip: "Ton service", big: T.srv.kw, sub: "Vise 65 % de 1res", vis: cxbCourt(T.srv.z), t: T.srv.t, why: why(T.srv.whyL) + '<p class="bvl-p">' + T.srv.aim + "</p>" },
       { id: "ret", lab: "Son service", chip: "Son service", big: T.ret.kw, sub: T.ret.src === "Règle de coach" ? (T.known ? "Rien de net sur son service" : "Son service est inconnu") : T.ret.auto === "att2" ? "Sa 2e balle est prenable" : "Son service est une force", vis: cxbCourt("ret"), t: T.ret.t, why: '<p class="bvl-p">' + (T.ret.why.indexOf("<button") >= 0 ? T.ret.why : esc(T.ret.why)) + "</p>", src: T.ret.src },
       { id: "ral", lab: "Dans l'échange", chip: "Échange", big: T.rally.kw, sub: esc(bvShort(T.rally)), vis: cxbCourt(T.rally.z), t: T.rally.t, why: why(T.rally.whyL) }];
+    // --- Selon le score : les moments du match puis le plan B, dans l'ordre où ils arrivent
+    var sc = [], ic = function (k, c) { return '<span class="bvl-ic" style="--c:' + c + '">' + svg(SCO_IC[k], 2) + "</span>"; };
     T.mo.forEach(function (m) {
-      var rp = (D.reperes || []).filter(function (q) { return "t-" + q.id === m.id; })[0], two = rp && rp.mval != null && rp.val != null, w = /lui (\d+) sur (\d+)/.exec(m.why || "");
-      var tx = { back: "Il renverse", long: "Il gagne", lets: "Il conclut" }[(rp || {}).id];
-      st.push({ id: m.id, lab: m.lab, chip: m.lab, big: m.t, sub: w ? (tx ? tx + " " : "Lui : ") + w[1] + (tx ? " " + (+w[1] > 1 ? "matchs" : "match") : "") + " sur " + w[2] : rp ? "D'après ses scores" : "Ton profil de compétiteur", vis: two ? duo(rp) : "", hero: two ? duo(rp, 1) : "", t: m.s ? cap1(m.s) + "." : "", why: '<p class="bvl-p">' + esc(m.why) + "</p>", src: rp ? "ses scores Ten'Up et les tiens" : "" });
+      var k = m.id.slice(2), q = SCO[k]; if (!q || (k === "lets" && T.B.kw === "Reste au contact")) return; // même consigne que le plan B : dite une fois
+      var rp = (D.reperes || []).filter(function (y) { return "t-" + y.id === m.id; })[0], two = rp && rp.mval != null && rp.val != null, w = /toi (\d+ sur \d+) · lui (\d+ sur \d+)/.exec(m.why || ""), him = /lui (\d+ sur \d+)/.exec(m.why || "");
+      sc.push({ id: m.id, lab: q[0], chip: q[1], big: q[5] || m.t, sub: w ? "Toi " + w[1].replace(/ /g, "\u00a0") + ", lui\u00a0" + w[2].replace(/ /g, "\u00a0") : him ? "Lui : " + him[1] : rp ? "D'après ses scores" : "Ta cible, ton rythme ou ta 1re balle", vis: two ? duo(rp) : ic(q[2], "var(--n-info, var(--gazon))"), st: q[3], ch: q[4],
+        why: '<div class="bvl-pq"><b>' + esc(rp ? rp.t : "Ton point à travailler : repartir après un set perdu") + "</b>" + (two ? duo(rp, 1) : "") + "<small>" + esc(rp ? cap1(m.why) : "D'après ton profil de compétiteur. Tout changer d'un coup te ferait perdre tes repères.") + "</small></div>", o: { start: 0, physique: 4 }[m.th] || (k === "c-mental" ? 3 : 1) });
     });
-    st.push({ id: "b", lab: T.B.trig, chip: "Mené", big: T.B.kw, sub: "Ton plan B" + (IOS && hasWatch() && !lock ? ", rappelé sur ta montre" : ""), vis: bvTiles(1, 4), hero: cxbCourt(T.B.z), t: T.B.t, why: why(T.B.whyL) });
-    var show = lock ? [st[0], st[2]].concat(st.length > 4 ? [st[3]] : []) : st;
+    sc.push({ id: "b", lab: T.B.trig, chip: "Mené de 3 jeux", big: T.B.kw, sub: esc(bvShort(T.B)), vis: ic("arc", "var(--terre)"), st: SCO_B[T.B.kw] || SCO_B["Long au centre"], why: '<div class="bvl-pq">' + why(T.B.whyL) + "</div>", o: 2 });
+    sc.forEach(function (q, i) { q.i = i; }); sc.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
+    var show = lock ? [st[0], st[2]].concat(sc.length > 1 ? [sc[0]] : []) : st;
     // en gratuit : les 3 mots clés seulement ; le détail d'une consigne est dans l'offre du jour ou Montée+
-    if (!lock) bvGroup("pj-", st.map(function (q, i) { return { id: q.id, title: q.lab, chip: q.chip, sub: "Contre " + who + " · consigne " + (i + 1) + " sur " + st.length,
-      raw: (q.hero || q.vis ? '<div class="bvl-h">' + (q.hero || q.vis) + "</div>" : "") + '<b class="bvl-t">' + esc(q.big) + "</b>" + (q.t ? '<p class="bvl-p">' + esc(q.t) + "</p>" : "") + '<div class="td-sec"><b>Pourquoi</b></div>' + q.why + (q.src ? '<span class="small">D\'après : ' + esc(lc1(q.src)) + "</span>" : "") }; }), fz);
+    if (!lock) {
+      bvGroup("pj-", st.map(function (q) { return { id: q.id, title: q.lab, chip: q.chip, sub: "Contre " + who + " · ton plan de match",
+        raw: '<div class="bvl-h">' + q.vis + '</div><b class="bvl-t">' + esc(q.big) + "</b>" + (q.t ? '<p class="bvl-p">' + esc(q.t) + "</p>" : "") + '<div class="td-sec"><b>Pourquoi</b></div>' + q.why + (q.src ? '<span class="small">D\'après : ' + esc(lc1(q.src)) + "</span>" : "") }; }), fz);
+      bvGroup("ps-", sc.map(function (q) { return { id: q.id, title: q.lab, chip: q.chip, sub: "Contre " + who + " · selon le score",
+        raw: '<div class="bvl-dt"><b class="bvl-t">' + esc(q.big) + "</b>" + scoSteps(q.st, q.ch) + '<b class="bvl-pt">Pourquoi</b>' + q.why + "</div>" }; }), fz);
+    }
     var src = []; // ce qui nourrit le plan, dit une fois
     if ((D.notes || []).length) src.push(D.notes.length + " de tes notes");
     if (T.hs.n) src.push(plural(T.hs.n, "match montre", "matchs montre") + " contre lui");
@@ -11634,7 +11675,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (T.F.n) src.push(T.F.n > 1 ? "tes " + T.F.n + " matchs suivis" : "ton match suivi");
     var s = '<div class="card bvl-c" id="pj-plan"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton plan de match</span>' + (lock || mdm ? '<span class="ch-plus">' + (mdm ? "Ton analyse du jour" : "Montée+") + "</span>" : "") + "</div>" +
       show.map(function (q) { return bvRow({ lab: q.lab, big: bvBig(esc(q.big)), sub: lock ? "" : q.sub, vis: q.vis, at: lock ? "" : bvAt("pj-", q.id) }); }).join("") + (lock ? tacOffer(D) : "") +
-      '<div class="tp-foot bvl-f">' + (src.length ? "D'après " + esc(src.join(", ").replace(/, ([^,]*)$/, " et $1")) + "." : "") + (IOS && !lock ? '<span class="gl-w">' + I.check + " Sur ta montre au début du match</span>" : "") + "</div></div>";
+      '<div class="tp-foot bvl-f">' + (src.length ? "D'après " + esc(src.join(", ").replace(/, ([^,]*)$/, " et $1")) + "." : "") + "</div></div>" +
+      (lock ? "" : '<div class="card bvl-c" id="pj-sc"><span class="eyebrow id-pill c-mut">Selon le score</span>' + sc.map(function (q) { return bvRow({ lab: q.lab, big: bvBig(esc(q.big)), sub: q.sub, vis: q.vis, at: bvAt("ps-", q.id) }); }).join("") +
+        (IOS ? '<div class="tp-foot bvl-f"><span class="gl-w">' + I.check + " Sur ta montre au début du match</span></div>" : "") + "</div>");
     // --- Avant le match
     var li = "", G = [], W = null; try { W = x.stk ? stakeWL(D.hi) : null; } catch (e) {}
     if (x.stk && W) {
@@ -32311,11 +32354,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcClose: function () { UI.rcI = 0; go(""); },
     rcPlus: function () { UI.rcI = 0; go("soutenir"); },
     rcShare: function () { // 4.161.0 : ouvre le choix (une page ou la vidéo), la page affichée cochée
-      clearTimeout(UI.rcT); UI.rcPick = Math.max(0, UI.rcI || 0); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { UI.sheet = { k: "rcSh" }; render(); });
+      clearTimeout(UI.rcT); UI.rcPick = Math.max(0, UI.rcI || 0); Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { UI.sheet = { k: "rcSh" }; render(); var r = document.querySelector(".rcs"), t = r && r.querySelector(".rcs-t.on"); if (t) r.scrollLeft = t.offsetLeft - (r.clientWidth - t.offsetWidth) / 2; }); // la page cochée se voit tout de suite
     },
     rcPick: function (el) { var v = el.dataset.v, lk = PLUS_LOCK(); if (lk && v !== "0") { UI.sheet = null; A.rcPlus(); return; } UI.rcPick = v === "vid" ? "vid" : +v; var sx = (document.querySelector(".rcs") || {}).scrollLeft || 0; render(); var r = document.querySelector(".rcs"); if (r) r.scrollLeft = sx; },
     rcGo: function () {
-      var v = UI.rcPick; UI.sheet = null; render();
+      var v = UI.rcPick; // 4.217.0 (retour d'un testeur) : la feuille reste ouverte dessous, on retrouve le choix image ou vidéo après le partage
       if (v === "vid") { A.rcVideo(); return; }
       var P = yearPeriod(recYear()), L = recPages(P), pg = L[Math.min(+v || 0, L.length - 1)];
       Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { shareCanvas(recDraw(pg, P, 1), "montee-annee-" + P.year + "-" + ((+v || 0) + 1) + ".png", "Mon année de tennis"); });
@@ -32323,19 +32366,21 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     rcVideo: function () { // 4.161.0 : toute l'année en vidéo (Montée+)
       if (PLUS_LOCK()) { A.rcPlus(); return; }
       if (UI.rcVid) return; clearTimeout(UI.rcT);
-      var P = yearPeriod(recYear()), L = recPages(P), name = "montee-annee-" + P.year;
+      var P = yearPeriod(recYear()), L = recPages(P), name = "montee-annee-" + P.year, key = P.year + ":" + L.length + ":" + P.ms.length, back = function () { UI.sheet = { k: "rcSh" }; render(); };
+      var send = function (r) {
+        var fname = name + (r.type === "video/mp4" ? ".mp4" : ".webm");
+        if (NATIVE && Tenup && typeof Tenup.shareVideo === "function") {
+          var fr = new FileReader(); fr.onload = function () { var b64 = String(fr.result).split(",")[1]; Promise.resolve().then(function () { return Tenup.shareVideo({ base64: b64, name: fname, mime: r.type }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); }; fr.readAsDataURL(r.blob); return;
+        }
+        var file = window.File ? new File([r.blob], fname, { type: r.type }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon année de tennis" }).catch(function () {}); return; }
+        var a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast("Vidéo enregistrée : " + fname);
+      };
+      if (UI.rcReady && UI.rcReady.key === key) { send(UI.rcReady); return; } // déjà préparée : on ne la refait pas
       var ov = document.createElement("div"); ov.className = "rc-vid"; ov.innerHTML = '<div class="card"><b>Je prépare ta vidéo</b><span>Garde l\'écran ouvert, ça prend ' + Math.round(L.length * REC_PAGE_MS / 1000) + ' secondes.</span><i><em style="width:0"></em></i></div>';
       document.body.appendChild(ov); UI.rcVid = 1; var bar = ov.querySelector("em");
       var end = function () { UI.rcVid = 0; ov.remove(); };
-      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { return recVideo(L, P, function (p) { bar.style.width = p + "%"; }); }).then(function (r) {
-        var ext = r.type === "video/mp4" ? ".mp4" : ".webm", fname = name + ext;
-        var fr = new FileReader(); fr.onload = function () {
-          end(); var b64 = String(fr.result).split(",")[1];
-          if (NATIVE && Tenup && typeof Tenup.shareVideo === "function") { Promise.resolve().then(function () { return Tenup.shareVideo({ base64: b64, name: fname, mime: r.type }); }).catch(function () { toast("Partage impossible. Mets à jour Montée."); }); return; }
-          var file = window.File ? new File([r.blob], fname, { type: r.type }) : null;
-          if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "Mon année de tennis" }).catch(function () {}); return; }
-          var a = document.createElement("a"); a.href = URL.createObjectURL(r.blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast("Vidéo enregistrée : " + fname);
-        }; fr.readAsDataURL(r.blob);
+      Promise.all([loadCardFonts(), shvAceLoad()]).then(function () { return recVideo(L, P, function (p) { bar.style.width = p + "%"; }); }).then(function (r) { end(); UI.rcReady = { key: key, blob: r.blob, type: r.type }; back(); send(r);
       }).catch(function () { end(); toast("Ton téléphone ne sait pas faire la vidéo : je partage l'image de la page."); UI.rcPick = Math.max(0, UI.rcI || 0); A.rcGo(); });
     },
     cardShare: function () {

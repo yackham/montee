@@ -486,7 +486,8 @@ button.rec { border: none; font: inherit; color: inherit; text-align: left; curs
 .sh-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sh-head b { font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
 .sh-head .iconbtn svg { width: 16px; height: 16px; }
-.sheet > .sh-head + .small { margin-top: -8px; } /* 4.22.1 : gabarit des feuilles (27/11) : le sous-titre collé au titre */
+.sheet > .sh-head + .small { margin-top: -11px; padding-right: 44px; } /* 4.22.1 puis 4.217.0 (Yann, 22/12 : « moins espacés ») : le sous-titre collé au titre */
+.sheet > .sh-head:has(+ .small) > .iconbtn { margin-bottom: -9px; } /* la croix, plus haute que le titre, n'écarte plus le sous-titre */
 .sh-body { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .sh-body h3 { font-size: 14px; font-weight: 700; margin: 6px 0 -2px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
 .sh-body .list { background: var(--card); border-radius: 18px; }
@@ -3047,15 +3048,28 @@ button.tsel { text-align: left; white-space: nowrap; color: var(--ink); border: 
 @keyframes tiP { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 .screen h1.tq-t { overflow-wrap: anywhere; }
 /* 3.44.2 : poule, matchs à jouer à plat */
-.pl-u2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; }
-.pl-u2 + .pl-u2 { border-top: 1px solid var(--line); }
+/* 4.217.0 (Yann, 22/12) : un match de poule à jouer = la ligne de l'Agenda (date dans une case, joueur, balle), puis deux liens discrets */
+.plr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 12px 0 2px; }
+.plr + .plr { border-top: 1px solid var(--line); }
+.plr button { border: 0; background: none; color: var(--ink); font: inherit; padding: 0; text-align: left; }
+.plr .plr-d { width: 44px; height: 48px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.plr-d small { font-size: 12px; line-height: 1.2; font-weight: 700; color: var(--muted); }
+.plr-d b { display: flex; font-size: 18px; line-height: 1.15; }
+.plr .plr-fx, .plr-fx small { color: var(--acc-ink); } .plr-fx { gap: 3px; } .plr-fx svg { width: 18px; height: 18px; }
+.plr-n { display: flex; flex-direction: column; gap: 2px; min-height: 44px; justify-content: center; }
+.plr-n > b { font-size: 15.5px; line-height: 1.3; } .plr-n > small { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.plr-a { grid-column: 2 / 4; display: flex; gap: 18px; align-items: center; min-height: 44px; }
+.plr .plr-a button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.plr-a svg { width: 14px; height: 14px; }
+.plr .plr-a .on { position: relative; z-index: 0; padding: 0 12px; color: var(--acc-ink); }
+.plr-a .on::before { content: ""; position: absolute; z-index: -1; inset: 6px 0; border-radius: 99px; background: color-mix(in srgb, var(--gazon) 16%, transparent); }
+@media (max-width: 350px) { .plr-a { gap: 6px; justify-content: space-between; } .plr .plr-a .on { padding: 0 10px; } }
 .pl-ub { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 0; }
 .pl-ub b { font-size: 15px; } .pl-ub small { font-size: 12.5px; color: var(--muted); }
 .pl-ub small b { font-size: 12.5px; }
 .pl-tel { display: flex; gap: 8px; flex: none; }
 .pl-ic { width: 40px; height: 40px; border-radius: 20px; border: 0; background: var(--chip); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0; }
 .pl-ic svg { width: 18px; height: 18px; }
-.pl-rs { flex-basis: 100%; }
 .linkbtn.pl-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
 .pl-m > .eyebrow.pl-h:first-child { margin-top: 0; }
 /* 3.44.2 : type d'épreuve (tk-) : tournoi = balle, indivs = bleu */
@@ -3160,10 +3174,8 @@ button.ts-t { border: 0; font: inherit; color: var(--ink); text-align: left; }
 .pl-done { border: 0; border-radius: 99px; padding: 8px 16px; background: var(--gazon); color: var(--bg); font: inherit; font-size: 13.5px; font-weight: 800; }
 .pl-new { width: 100%; margin-top: 10px; }
 /* 3.45 : programmer un match de poule */
-.pl-wl { flex-basis: 100%; display: flex; }
 .pl-when { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 6px 12px; background: var(--me-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; }
 .pl-when svg { width: 14px; height: 14px; } .pl-when.past { background: var(--chip); color: var(--muted); }
-.pl-cal { color: var(--gazon); }
 .ps-d { margin: 4px 0 2px; }
 .tn-d.field .tn-dd input[type=time], .tn-d.field .tn-dd .tsel { display: block; width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; font-size: 16px; padding: 12px 10px; min-height: 46px; border: 0; border-radius: 14px; background: var(--chip); color: var(--ink); font-family: inherit; }
 .ps-d .tn-dd input { background: var(--chip) !important; border: 0 !important; border-radius: 14px !important; }
@@ -9108,9 +9120,6 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rv-sh .rv-later { align-self: center; padding: 6px 12px; color: var(--muted); }
 
 /* 4.105.0 (Yann) : « Saisir le score » à côté de la date d'un match de poule : même pastille douce, l'accent dans le texte */
-.pl-wl { gap: 8px; flex-wrap: wrap; }
-.pl-when.pl-scb { color: var(--acc-ink, var(--gazon)); background: var(--chip); }
-.pl-when.pl-scb svg { width: 13px; height: 13px; }
 /* 4.105.0 : le plan d'Ace dans la feuille d'un match de poule */
 .tq-enc.pm-plan { padding: 14px; gap: 8px; }
 /* 4.105.0 : face-à-face d'un adversaire déjà programmé : « Ton match · date », puis le jour J « Le jouer en direct » et « Saisir le score » */
@@ -10395,6 +10404,23 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .bvl-h > svg.bvl-g { transform: scale(1.6); margin: 20px 0; }
 .bvl-t { display: block; font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
 .bvl-p { font-size: 16px; line-height: 1.45; margin: 6px 0 0; }
+/* 4.217.0 : une consigne « Selon le score » : la consigne, trois gestes, puis la preuve. Les écarts se règlent ici, pas par ceux de la feuille */
+.bvl-dt { display: flex; flex-direction: column; margin-top: 8px; }
+.bvl-dt .bvl-t { font-size: 26px; line-height: 1.15; }
+.bvl-st { list-style: none; margin: 6px 0 0; padding: 0; }
+.bvl-st li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.bvl-st li:first-child { border-top: 0; }
+.bvl-st li > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 800; color: var(--acc-ink); background: color-mix(in srgb, var(--gazon) 18%, transparent); }
+.bvl-st.ch li > i::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sheet .bvl-st b { display: block; font-size: 16.5px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.bvl-st small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.sheet .bvl-pt { font-size: 17px; line-height: 1.2; margin: 18px 0 10px; }
+.bvl-pq { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sheet .bvl-pq > b { font-size: 15.5px; line-height: 1.35; font-weight: 700; letter-spacing: 0; }
+.bvl-pq > small { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.bvl-pq .bvl-duo.big { padding: 0; gap: 10px; }
+.bvl-ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.bvl-ic svg { width: 24px; height: 24px; }
 .td-sec + .bvl-p { margin: 0 0 8px; }
 .bvl-w.cxb-w { margin: 0; padding: 0; border: 0; }
 .bvl-w .cxb-p { background: none; padding: 1px 0; text-align: left; font-size: 13px; color: var(--muted); }
@@ -10432,9 +10458,6 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .tm-role { position: relative; border: 0; color: color-mix(in srgb, var(--lk, var(--gazon)) 66%, var(--ink)); font-family: inherit; cursor: pointer; }
 .tm-role::after { content: ""; position: absolute; inset: -9px 0; }
 .tq-bb { margin: 14px 4px 0 6px; }
-.pl-u3 { display: flex; align-items: center; gap: 12px; }
-.pl-u3 > .pl-u2 { flex: 1; min-width: 0; }
-.pl-u3 + .pl-u3 { border-top: 1px solid var(--line); }
 .bvl-r .cbk-t, .bvl-r .cbk-t .rk-tag { white-space: nowrap; }
 .bvl-c > .tp-lock + .tp-foot { margin-top: 14px; }
 .bvl-in .gl-h > .eyebrow { display: none !important; }

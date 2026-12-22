@@ -56,3 +56,17 @@ test("le jeu contre Ace : 15, 30, 40, égalité, avantage ; un jour sauté ne ch
   const jours = ["2026-12-01", "2026-12-09", "2026-12-20"].map((d) => ({ d, id: "s1", ok: true })); assert.strictEqual(C.game(jours, "2026-12").me, "40", "les jours sautés ne coûtent rien");
   assert.strictEqual(C.game([1, 2, 3, 4].map((d) => ({ d: "2026-11-0" + d, id: "s1", ok: true })), "2026-12").gm, 0, "les jeux d'un autre mois ne comptent pas dans celui-ci");
 });
+
+test("le score, le côté et la suite du point sont possibles (retour d'un testeur : « 30-40, côté égalité »)", () => {
+  const N = ["0", "15", "30", "40"], aft = (a, b, w) => { if (w) a++; else b++; if (a > 3 && b < 3) return "jeu"; if (b > 3 && a < 3) return "jeu"; if (a >= 3 && b >= 3) return a === b ? "Égalité" : "av"; return N[a] + "-" + N[b]; };
+  C.LIST.forEach((s) => {
+    const sc = s.ctx.find((c) => /^(0|15|30|40)-(0|15|30|40)$/.test(c)); const dit = s.ctx.find((c) => /^Côté (égalité|avantage)/.test(c)), q = (s.q.match(/\b(0|15|30|40)-(0|15|30|40)\b/) || [])[0];
+    const side = s.cv && s.cv.side ? s.cv.side : null; if (dit && side) assert.strictEqual(/égalité/.test(dit), side === "eg", s.id + " : le terrain n'est pas du côté annoncé");
+    if (sc && q) assert.strictEqual(q, sc, s.id + " : la question et la pastille n'ont pas le même score");
+    if (!sc) return; const [a, b] = sc.split("-").map((x) => N.indexOf(x)), eg = (a + b) % 2 === 0;
+    if (dit) assert.strictEqual(/égalité/.test(dit), eg, s.id + " : " + sc + " ne se joue pas " + dit);
+    if (side) assert.strictEqual(side === "eg", eg, s.id + " : " + sc + " dessiné du mauvais côté");
+    const pz = P.P[s.id] && P.P[s.id].pz; if (!pz || pz[0] !== sc) return;
+    [1, 2].forEach((k) => { const ok = [true, false].some((w) => { const r = aft(a, b, w); return pz[k] === r || r === "jeu" || r === "av"; }); assert.ok(!pz[k] || ok, s.id + " : de " + sc + " à " + pz[k]); });
+  });
+});

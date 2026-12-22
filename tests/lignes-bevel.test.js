@@ -47,3 +47,15 @@ test("les conditions de la sortie : une seule lecture, l'accueil ne montre que c
 test("tes chances de monter ont une place : dans Ma montée", () => {
   const i = app.indexOf("V.projection = function"); assert.ok(app.slice(i, i + 4000).includes("sortieEtatHtml(c)"));
 });
+
+test("« Selon le score » : chaque repère et chaque plan B du brief d'Ace a ses trois gestes", () => {
+  const app = require("fs").readFileSync(require("path").join(__dirname, "../web/app.js"), "utf8");
+  const bloc = (a, b) => { const i = app.indexOf(a); assert.ok(i >= 0, a); return app.slice(i, app.indexOf(b, i)); };
+  const { SCO, SCO_B } = new Function(bloc("  var SCO = {", "  function scoSteps(") + "return { SCO: SCO, SCO_B: SCO_B };")();
+  const REP = new Function(bloc("  var REP_CONS = {", "  var REP_THEME_TR") + "return REP_CONS;")();
+  Object.keys(REP).concat("c-mental").forEach(k => { assert.ok(SCO[k], "repère sans gestes : " + k); assert.strictEqual(SCO[k][3].length, 3, k); });
+  const brief = bloc("  function cxBrief(", "  function cxBriefHtml("), pb = brief.slice(brief.indexOf('p = { lab: "Reste au contact"'), brief.indexOf('T3.push(Object.assign({ k: "Si ça part mal"'));
+  const labs = [...new Set([...pb.matchAll(/p = \{ lab: "([^"]+)"/g)].map(m => m[1]))];
+  assert.ok(labs.length >= 8, labs.join());
+  labs.forEach(l => { assert.ok(SCO_B[l], "plan B sans gestes : " + l); assert.strictEqual(SCO_B[l].length, 3, l); });
+});
