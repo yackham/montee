@@ -10362,7 +10362,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .tbh-t b { display: block; margin-top: 4px; font-size: 17px; line-height: 1.2; }
 .tbh-t .btn { flex: none; width: auto; padding: 0 20px; }
 
-/* 4.197.0 (Yann, 22/12/2026, « façon Bevel ») : la ligne d'info commune (bvRow) : libellé, info en grand, phrase courte, petit visuel calé sur le bord droit */
+/* 4.202.0 (Yann, 22/12/2026, « façon Bevel ») : la ligne d'info commune (bvRow) : libellé, info en grand, phrase courte, petit visuel calé sur le bord droit */
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
 .bvl-c > .eyebrow { align-self: flex-start; }
 .bvl-c > :is(.tp-top, .eyebrow) + .cb-r { border-top: 0; }

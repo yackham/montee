@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.201.0",
+    VERSION: "4.202.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -1037,7 +1037,7 @@
   function shPush(nx) {
     var cur = UI.sheet, L = UI.shStack = cur && cur === UI.shTop ? UI.shStack || [] : [];
     if (!cur || cur.lock || shKey(cur) === shKey(nx)) { if (!cur) UI.shStack = []; UI.shTop = nx; return; }
-    var ga = cur.k === "tp" && nx.k === "tp" && (TP_DET[cur.v] || {}).g; if (ga && (TP_DET[nx.v] || {}).g === ga) { UI.shTop = nx; return; } // 4.197.0 : les puces d'un même groupe se remplacent, la croix ferme d'un seul geste
+    var ga = cur.k === "tp" && nx.k === "tp" && (TP_DET[cur.v] || {}).g; if (ga && (TP_DET[nx.v] || {}).g === ga) { UI.shTop = nx; return; } // 4.202.0 : les puces d'un même groupe se remplacent, la croix ferme d'un seul geste
     var i = -1; L.forEach(function (x, j) { if (shKey(x) === shKey(nx)) i = j; });
     if (i >= 0) UI.shStack = L.slice(0, i); else L.push(cur);
     UI.shTop = nx;
@@ -2178,7 +2178,7 @@
   function evRowHtml(o) {
     var bar = o.bar ? '<span class="evr-bar"><i><u style="width:' + Math.min(100, Math.round(100 * o.bar[0] / Math.max(1, o.bar[1]))) + '%"></u></i><span><b>' + o.bar[0] + "</b> / " + o.bar[1] + "</span></span>" : "";
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
-      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : OB_NX) + "</a>"; // 4.197.0 (Yann, 22/12) : tes chances à la place de la flèche
+      (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : OB_NX) + "</a>"; // 4.202.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
   // La sortie du classement qui vient (même calcul que la carte Sortie) : « Projection 15/2 » et les points du bilan visé
   function evRelItem() {
@@ -10046,7 +10046,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         return a || b ? '<div class="ff-fm"><span class="form-dots">' + a + '</span><span class="lab2">Forme</span><span class="form-dots">' + b + "</span></div>" : ""; })() + "</div>";
     return { A: A, B: B, html: s, y12: since === y12, since: fdate(since) };
   }
-  // 4.197.0 (Yann, 22/12, maquette « façon Bevel » validée) : deux cartes de lignes ; chaque ligne ouvre SA carte de détail (la même qu'avant)
+  // 4.202.0 (Yann, 22/12, maquette « façon Bevel » validée) : deux cartes de lignes ; chaque ligne ouvre SA carte de détail (la même qu'avant)
   function ffStatsTab(D) {
     var her = D.her, lui = her ? "elle" : "lui", G = [], r1 = "", r2 = "", mine = D.mine || [], pre = "st-";
     var row = function (id, chip, body, o) { G.push({ id: id, title: o.title || o.lab, chip: chip, sub: D.name, body: body }); o.at = bvAt(pre, id); return bvRow(o); };
@@ -11276,7 +11276,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var w = watchOn(D.mine || []), hs = { secPts: 0, secWon: 0, firstIn: 0, firstWon: 0, pts: 0, n: 0 };
     (D.mine || []).forEach(function (m) { var h = m.serve && m.serve.him; if (!h || !h.pts) return; hs.n++; hs.secPts += h.secPts || 0; hs.secWon += h.secWon || 0; hs.firstIn += h.firstIn || 0; hs.firstWon += h.firstWon || 0; hs.pts += h.pts || 0; });
     var id = String(D.gkey || "x"), pc = D.od && D.od.p != null ? Math.round(D.od.p * 100) : null;
-    // 4.197.0 (UN SEUL PLAN) : service, échange et plan B viennent du brief d'Ace (cxBrief). Ici on n'ajoute que ce qu'il ne calcule pas : son service et les moments
+    // 4.202.0 (UN SEUL PLAN) : service, échange et plan B viennent du brief d'Ace (cxBrief). Ici on n'ajoute que ce qu'il ne calcule pas : son service et les moments
     var Br = cxBrief({ key: D.gkey, name: D.name, rank: lab(D.hi), tid: D.tid, his: hisT, noteDer: D.noteDer }, pc);
     var part = function (x) { return { kw: x.kw || x.lab, t: x.t + " " + x.s, tt: x.t, ts: x.s, z: x.z, whyL: x.why }; };
     var srv = part(Br.tiles[0]), rally = part(Br.tiles[1]), B = Object.assign(part(Br.tiles[2]), { trig: "Si tu es mené de 3 jeux" });
@@ -11303,7 +11303,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var kw = [rally.kw, ret.auto === "att2" ? ret.kw : srv.kw, mo[0] ? mo[0].t : ret.kw].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 3);
     return { known: known, kw: kw, srv: srv, ret: ret, rally: rally, mo: mo, B: B, hs: hs, F: F };
   }
-  // ===== 4.197.0 (Yann, 22/12, maquettes « façon Bevel » validées) : la ligne d'info commune à toute l'app.
+  // ===== 4.202.0 (Yann, 22/12, maquettes « façon Bevel » validées) : la ligne d'info commune à toute l'app.
   // Un libellé, l'info en grand, une phrase courte, un petit visuel calé à droite ; toucher ouvre le détail. Même ligne que les tendances de Courbes (.cb-r.cbk).
   // Tout écran qui veut ce format passe par bvRow (dans une carte bvCard) et les visuels bvRing, bvDots, bvBars, bvTiles, bvCols : jamais de ligne maison.
   var BV_OK = "var(--gazon)", BV_KO = "var(--terre)", BV_MUT = "color-mix(in srgb,var(--ink) 16%,transparent)";
@@ -11350,7 +11350,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return '<div class="tp-lock">' + (!M && key && acDeepUsed() < AC_DEEP_N ? '<div class="tp-mdm"><span class="eyebrow">Ton analyse du jour</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Chaque jour, Ace t\'offre une analyse complète : ce plan, ou l\'analyse d\'un de tes matchs' + (IOS ? ". Ta montre garde son match offert du mois" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
       : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (key ? "Ton analyse offerte du jour est prise" + (M && M.n ? " (le plan contre " + esc(M.n) + ")" : "") + ". La prochaine : demain." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>") + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
   }
-  // 4.197.0 (Yann, 22/12 : « assez chargé et coloré », « inspire-toi à fond de Bevel ») : l'onglet Plan de jeu. Une carte « Ton plan de match »,
+  // 4.202.0 (Yann, 22/12 : « assez chargé et coloré », « inspire-toi à fond de Bevel ») : l'onglet Plan de jeu. Une carte « Ton plan de match »,
   // une carte « Avant le match » ; chaque ligne ouvre son détail, rien n'est perdu.
   function tacPlanRows(D, T, x) {
     var key = D.gkey || "", fz = D.her ? feminize : null, who = D.first && D.first !== "Lui" ? D.first : "lui";
@@ -11601,7 +11601,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var hisT = D.hisT || { f: [], w: [], src: {} }, P = coachPlan(D, hisT, D.measured || {});
     D.planPicked = P.steps; planRemember(D.gkey, P.steps);
     var T3 = tacPlan(D, P, hisT);
-    // Widget « Prochain adversaire » et montre : la consigne n°1 du plan (4.197.0 : celle de l'échange, comme à l'écran et chez Ace)
+    // Widget « Prochain adversaire » et montre : la consigne n°1 du plan (4.202.0 : celle de l'échange, comme à l'écran et chez Ace)
     var lsx = S.lastScout; if (lsx && String(lsx.id) === String(route().split("/")[1]) && (lsx.tip !== T3.rally.kw || lsx.tipS !== T3.rally.t)) { lsx.tip = T3.rally.kw; lsx.tipS = T3.rally.t; save(); }
     // 3.55 (maquette A) : Le match › Ce qui se joue pour toi › Comment le battre › Lui en ce moment
     // 3.56 (maquettes 1-10) : Ton match du jour (objectifs), puis Ton plan de match ; le jour du match, l'enjeu se replie
@@ -13475,7 +13475,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<p class="small td-cap">La bande = là où tu te tiens d\'habitude ; pointillés : ta moyenne.</p>';
   }
 
-  // 4.197.0 (Yann, 22/12, maquettes « OUIIIIII ») : les lignes de Courbes qui n'avaient qu'une phrase ont leur chiffre et leur visuel (mêmes calculs que leur carte)
+  // 4.202.0 (Yann, 22/12, maquettes « OUIIIIII ») : les lignes de Courbes qui n'avaient qu'une phrase ont leur chiffre et leur visuel (mêmes calculs que leur carte)
   function cbViz(c, win, GP, stg, wkg, B) {
     var V = {}, on = function (k, f) { if (!B[k]) return; try { var z = f(); if (z) V[k] = z; } catch (e) {} };
     on("defend", function () {
@@ -13530,7 +13530,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         var K = !UI.cbRaw && TD_KEYS.indexOf(k) >= 0 && UI.cbK && UI.cbK[k];
         if (K && (K.roll || K.tone)) { fam += EW(k, cbKpi(k, K)); return; } // 4.116 : forme, mental, temps de jeu, service en tuiles tendance
         var Z = !UI.cbRaw && UI.cbV && UI.cbV[k];
-        if (Z) { fam += EW(k, bvRow(Object.assign({ lab: cbName(k), id: "cb-" + k, at: 'data-a="sheet" data-k="cbCard" data-v="' + k + '"' }, Z))); return; } // 4.197.0 (Yann, 22/12) : un chiffre et un petit visuel
+        if (Z) { fam += EW(k, bvRow(Object.assign({ lab: cbName(k), id: "cb-" + k, at: 'data-a="sheet" data-k="cbCard" data-v="' + k + '"' }, Z))); return; } // 4.202.0 (Yann, 22/12) : un chiffre et un petit visuel
         var r = UI.cbRaw || k === "bilan" || k === "chances" ? null : cbSum(k, B[k]);
         if (!r) { flush(); out += ED ? '<div class="edm-list" data-edm="courbes">' + EW(k, '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>", 1) + "</div>" : '<div class="cb-a" id="cb-' + k + '">' + B[k] + "</div>"; return; }
         fam += EW(k, '<button class="cb-r" id="cb-' + k + '" data-a="sheet" data-k="cbCard" data-v="' + k + '"><span class="cb-l"><small>' + esc(cbName(k)) + (r.plus ? ' <span class="cb-plus">Montée+</span>' : "") + "</small><b>" + esc(r.c) + "</b></span>" + (r.v ? '<span class="cb-v">' + r.v + "</span>" : "") + '<span class="chev">' + svg('<path d="M9 6l6 6-6 6"/>', 2.2) + "</span></button>");
@@ -14869,7 +14869,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (b.length >= 2) out.st = { v: b.filter(function (m) { return m.result === "V"; }).length, n: b.length }; }
     return out;
   }
-  // 4.197.0 (Yann, 22/12) : UN SEUL plan de match. L'écran, la montre et Ace lisent tous cxBrief ; ce qu'on sait de lui est relevé ici, pareil partout
+  // 4.202.0 (Yann, 22/12) : UN SEUL plan de match. L'écran, la montre et Ace lisent tous cxBrief ; ce qu'on sait de lui est relevé ici, pareil partout
   // (o.his et o.noteDer sont fournis par sa fiche ; sinon on les retrouve par son nom et sa fiche Ten'Up lue).
   function cxKnow(o) {
     if (o.his) return { his: o.his, der: o.noteDer || [] };
@@ -18328,7 +18328,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.119 (audit G8, Yann OK 8/12) : quand « Au service » dit déjà les jeux perdus sur double faute, pas de 2e ligne « Doubles fautes » qui redit la même chose
       var svx = found.filter(function (x) { return x.f[1] === "sv"; })[0]; if (svx && /double faute/.test((svx.el.querySelector(".sv2-h") || {}).textContent || "")) found = found.filter(function (x) { if (x.f[1] !== "df") return true; x.el.remove(); return false; });
       if (found.filter(function (x) { return x.f[0] === "d"; }).length < 3) return html; // un match simple garde sa fiche telle quelle
-      // 4.197.0 : « Tes moments clés » et « Points clés » disent le même chiffre : une seule ligne, qui ouvre les deux cartes
+      // 4.202.0 : « Tes moments clés » et « Points clés » disent le même chiffre : une seule ligne, qui ouvre les deux cartes
       var kpx = found.filter(function (x) { return x.f[1] === "kwpc"; })[0], mox = found.filter(function (x) { return x.f[1] === "mo"; })[0];
       if (kpx && mox) { kpx.el2 = mox.el; found = found.filter(function (x) { return x !== mox; }); }
       var open = (UI.mxOpen || {})[m.id] || {}, tx = function (e, sel) { var x = e && (sel ? e.querySelector(sel) : e); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
@@ -28156,7 +28156,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else if (ps && ps.steps && ps.steps.length) out.plan = ps.steps.slice(0, 3).map(function (x) { return { id: x.id, t: x.t, s: x.s || "", k: x.kind || "att", th: x.theme || "" }; });
     // 3.56 : tes objectifs de jeu (th « obj », k = catégorie) : avant le 1er point, puis un par changement de côté
     // 4.68.0 : le plan d'Ace préparé pour ce match (30 jours), après celui de sa fiche
-    var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { var tw = { "a-lui": "t-rally", "a-planb": "t-b" }[x.id]; // 4.197.0 : même plan des deux côtés, dit une fois
+    var ap = (S.acePlan || {})[k]; if (ap && ap.p && ap.p.length && ap.d >= E.iso(new Date(today().getTime() - 30 * 864e5))) out.plan = (out.plan || []).concat(ap.p.filter(function (x) { var tw = { "a-lui": "t-rally", "a-planb": "t-b" }[x.id]; // 4.202.0 : même plan des deux côtés, dit une fois
       return !(out.plan || []).some(function (y) { return y.t === x.t || (tw && y.id === tw); }); }));
     if (out.plan) { var j1 = out.plan.filter(function (x) { return x.id === "a-jeu1"; }); if (j1.length) out.plan = j1.concat(out.plan.filter(function (x) { return x.id !== "a-jeu1"; })); } // 4.92.0
     // 4.107.0 (Yann, 6/12 : « 1re au corps » deux fois sur la montre) : une consigne qui commence comme une autre déjà dans le plan n'y revient pas
@@ -29630,7 +29630,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.200.0", // 4.197 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.202.0", // 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29650,8 +29650,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.163 (Yann, 15/12/2026, maquettes validées sans bouton de secours) : la connexion Ten'Up rend la main tout de suite
       // 4.165 (Yann, 15/12/2026, piste C choisie) : le thème Terre battue devient Terre de nuit
       // 4.186 à 4.188 (Yann, 21 et 22/12/2026, maquettes validées : « je valide grave aussi le nouvel accueil »)
-      // 4.197 (Yann, 22/12/2026, « Tout coder ensemble ») : les lignes façon Bevel, un seul plan de match partout
-      { hero: true, title: "Montée 4.197", head: "Ton plan de jeu d'un coup d'œil", bub: "Touche une ligne, je t'explique\u00a0!", text: "Une ligne par consigne : l'essentiel en grand, un petit dessin, et tout le détail quand tu la touches. Même lecture dans les statistiques d'un face-à-face, la fiche d'un match et Courbes." },
+      // 4.202 (Yann, 22/12/2026, « Tout coder ensemble ») : les lignes façon Bevel, un seul plan de match partout
+      { hero: true, title: "Montée 4.202", head: "Ton plan de jeu d'un coup d'œil", bub: "Touche une ligne, je t'explique\u00a0!", text: "Une ligne par consigne : l'essentiel en grand, un petit dessin, et tout le détail quand tu la touches. Même lecture dans les statistiques d'un face-à-face, la fiche d'un match et Courbes." },
       { tag: "Mieux", tone: "vert", title: "Un seul plan, partout", text: "L'écran, Ace et ta montre te donnent maintenant exactement les mêmes consignes contre le même adversaire." },
       { hero: true, title: "Montée 4.200", head: "Tes partages, en plus beau", bub: "Tu partages\u00a0?", text: "Fais glisser pour choisir : posé sur ta photo, en story ou en carré. Et si tu ne veux pas afficher ton adversaire, touche « Masquer son nom »." },
       { tag: "Nouveau", tone: "rose", ios: 1, title: "Une capture ? Ace t'en fait une image", text: "Tu captures ton match, tes anneaux ou ta courbe : Ace te propose une belle image à partager. Jamais après une défaite, et ça se coupe dans Réglages › Affichage." },
@@ -31008,7 +31008,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.off = (S.off || []).concat([{ id: uid(), lab: o.lab || "Vacances", from: o.from, to: o.to }]); save(); UI.sheet = null; UI.offDraft = null; haptic("success"); toast("Indispo ajoutée."); render();
     },
     offDel: function (el) { S.off = (S.off || []).filter(function (o) { return o.id !== el.dataset.v; }); save(); render(); },
-    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); var sh = document.querySelector(".sheet"); if (sh) { sh.scrollTop = 0; var ch = sh.querySelector(".td-chips > .on"); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - (ch.parentNode.clientWidth - ch.offsetWidth) / 2; } }, // 4.197.0 : la puce choisie reste visible ; 4.176.2 (Yann) : une feuille s'ouvre en haut, même ouverte depuis une autre
+    sheet: function (el) { if (el.dataset.k === "sjSet") UI.sjSet = null; if (el.dataset.k === "mdm") { UI.mdStop = 0; UI.mdAb = null; } var nx = { k: el.dataset.k, v: el.dataset.v }; shPush(nx); UI.sheet = nx; render(); var sh = document.querySelector(".sheet"); if (sh) { sh.scrollTop = 0; var ch = sh.querySelector(".td-chips > .on"); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - (ch.parentNode.clientWidth - ch.offsetWidth) / 2; } }, // 4.202.0 : la puce choisie reste visible ; 4.176.2 (Yann) : une feuille s'ouvre en haut, même ouverte depuis une autre
     folKeepOk: function () {
       var keep = UI.folKeep || folActive(), out = Object.keys(S.follow || {}).filter(function (k) { return keep.indexOf(k) < 0; });
       S.folPause = S.folPause || {}; out.forEach(function (k) { S.folPause[k] = S.follow[k]; delete S.follow[k]; }); UI.folKeep = null; UI.sheet = null; save(); syncNative(); render();
