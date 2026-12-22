@@ -15193,7 +15193,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function cxPlanWatch(key, lui, tete, o) {
     if (!key) return; try {
       var pt = function (x) { return x ? { t: htmlTxt(x.t).trim(), s: htmlTxt(x.d).trim() } : null; };
-      var a = o && o.bE ? { t: o.bE.t.replace(/\.$/, ""), s: o.bE.s } : pt(lui), b = pt(tete), P = [], E3 = o && o.e3; // 4.147.0 : la montre dit la consigne du terrain « Échange » du brief if (E3) P.push(E3.brief ? { id: "a-jeu1", t: E3.w1.t.replace(/\.$/, ""), s: "Jeu 2 : " + lc1(E3.w2.t), k: "att", th: "start" } : { id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
+      var a = o && o.bE ? { t: o.bE.t.replace(/\.$/, ""), s: o.bE.s } : pt(lui), b = pt(tete), P = [], E3 = o && o.e3; // 4.147.0 : la montre dit la consigne du terrain « Échange » du brief
+      if (E3) P.push(E3.brief ? { id: "a-jeu1", t: E3.w1.t.replace(/\.$/, ""), s: "Jeu 2 : " + lc1(E3.w2.t), k: "att", th: "start" } : { id: "a-jeu1", t: "1re au corps, 2 premiers jeux", s: "Jeu 2 : pareil, sauf à 30-30, extérieur des deux côtés.", k: "att", th: "start" });
       if (a) P.push({ id: "a-lui", t: a.t, s: a.s, k: "att", th: "start" }); if (b) P.push({ id: "a-tete", t: b.t, s: b.s, k: "tet", th: "mental" });
       if (E3) { P.push({ id: "a-planb", t: "Plan B", s: E3.pb.t + " " + E3.pb.s, k: "att", th: "planb" }); // 4.92.0 : ce qu'Ace te rappelle (veille, téléphone en direct, après le match)
         var am0 = S.aceMemo && S.aceMemo[key] && S.aceMemo[key].am, amOk = am0 && (S.aceMemo[key].od || "") === (o.d || ""); // 4.99.0 : l'avant-match garde sa chose à retenir
