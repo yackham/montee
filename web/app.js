@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.214.0",
+    VERSION: "4.215.1",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -27297,7 +27297,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     g.fillStyle = ink; g.font = "800 " + ts + "px " + SF; shvSp(g, "-3px"); y += st ? 40 : 30;
     if (V.pSeg) { y += ts * .95; var xs = X - 4; V.pSeg.forEach(function (sg) { g.fillStyle = sg[1] === "v" ? ok : sg[1] === "d" ? ko : mut; g.fillText(sg[0], xs, y); xs += g.measureText(sg[0]).width; }); g.fillStyle = ink; } else
     V.pTitle.forEach(function (l) { var fs = ts; g.font = "800 " + fs + "px " + SF; while (g.measureText(l).width > MW && fs > 60) { fs -= 6; g.font = "800 " + fs + "px " + SF; } y += ts * .95; g.fillText(l, X - 4, y); }); shvSp(g, "0px");
-    g.fillStyle = mut; g.font = "600 " + (st ? 42 : 36) + "px " + F; y += st ? 66 : 54; var sb = V.sub; while (g.measureText(sb).width > MW && sb.length > 10) sb = sb.slice(0, -2); if (sb !== V.sub) sb = sb.replace(/\s+\S*$/, "") + "…"; g.fillText(sb, X, y);
+    g.fillStyle = mut; g.font = "600 " + (st ? 42 : 36) + "px " + F; y += st ? 92 : 74; /* 4.215.1 (Yann, 22/12) : la date ne touche plus le titre */ var sb = V.sub; while (g.measureText(sb).width > MW && sb.length > 10) sb = sb.slice(0, -2); if (sb !== V.sub) sb = sb.replace(/\s+\S*$/, "") + "…"; g.fillText(sb, X, y);
     if (V.cup) { y += st ? 40 : 28; var cs = st ? 40 : 34, ch = st ? 84 : 72; g.font = "800 " + cs + "px " + F; var cw = g.measureText(V.cup).width + ch + 40; g.fillStyle = "rgba(212,230,74,.16)"; shvRR(g, X, y, cw, ch, ch / 2); g.fill(); shvCup(g, X + 22, y + (ch - cs * 1.1) / 2, cs * 1.1, ba); g.fillStyle = ba; g.fillText(V.cup, X + ch, y + ch / 2 + cs * .36); y += ch - (st ? 10 : 20); }
     y += st ? 76 : 50;
     V.rounds.forEach(function (r, i) {
@@ -27333,10 +27333,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var O = Object.assign({ bg: "", ace: true }, S.shvO || {}), ed = shvEdOf(O), sfc = SHV_SURF[O.bg]; // 4.200.0 : « Personnaliser » vaut aussi pour une victoire
     if (!shvEdBg(g, W, H, ed)) { if (sfc) shvCourt(g, W, H, O.bg); else { g.fillStyle = bg; g.fillRect(0, 0, W, H); } }
     if (sfc || ed) { mut = "rgba(255,255,255,.78)"; dim = "rgba(255,255,255,.55)"; }
-    var y = st ? (hd ? 240 : 420) : 118; // 9:16 sans titre : le score descend vers le centre
+    var y = st ? (hd ? 240 : 420) : 104; /* 4.215.1 : en carré, tout est un peu resserré pour que la bulle d'Ace respire */ // 9:16 sans titre : le score descend vers le centre
     g.fillStyle = acc; g.font = "800 34px " + F; shvSp(g, "7px"); g.fillText(String(V.eb || (V.perf ? "PERF" : "VICTOIRE")).toUpperCase(), X, y); shvSp(g, "0px");
     if (hd) {
-      var hs = st ? 150 : 128, l2 = hd[1].join(""); g.font = "800 " + hs + "px " + F; shvSp(g, "-4px");
+      var hs = st ? 150 : 112, l2 = hd[1].join(""); g.font = "800 " + hs + "px " + F; shvSp(g, "-4px");
       var big = Math.max(g.measureText(hd[0]).width, g.measureText(l2).width); if (big > MW) { hs = Math.floor(hs * MW / big); g.font = "800 " + hs + "px " + F; }
       g.fillStyle = ink; y += hs * 1.05; g.fillText(hd[0], X - 4, y); y += hs * .98;
       var hx = X - 4; hd[1].forEach(function (t, k) { g.fillStyle = k === 1 ? ba : ink; g.fillText(t, hx, y); hx += g.measureText(t).width; }); shvSp(g, "0px");
@@ -27363,7 +27363,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       y = py + ph2;
     } else {
       // le tableau de score : un set gagné s'écrit clair, un set perdu s'écrit gris
-      var sets = (V.sets || []).slice(0, 3), rh = st ? 190 : 160, ns = sets.length, cw = st ? 150 : 132, fs = st ? 124 : 108;
+      var sets = (V.sets || []).slice(0, 3), rh = st ? 190 : 142, ns = sets.length, cw = st ? 150 : 132, fs = st ? 124 : 108;
       g.fillStyle = "rgba(255,255,255,.06)"; shvRR(g, X, py, MW, rh * 2 + 40, 64); g.fill();
       g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(X + 54, py + 20 + rh, MW - 108, 3);
       [[V.me, 0, null], [V.opp && V.opp.n, 1, V.opp && V.opp.rk]].forEach(function (r, i) {
@@ -27381,10 +27381,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if ((V.pills || []).length) { y += st ? 44 : 32; var px = X; g.font = "800 40px " + F;
       V.pills.forEach(function (pp) { var tw = g.measureText(pp[0]).width + 68; if (px + tw > X + MW) return; g.fillStyle = shvHex(pp[1], .16); shvRR(g, px, y, tw, 92, 46); g.fill(); g.fillStyle = pp[1]; g.fillText(pp[0], px + 34, y + 60); px += tw + 22; }); y += 92; }
     // Ace et sa phrase, au-dessus du pied
-    var fy = H - (st ? 150 : 90), ar = st ? 150 : Math.max(80, Math.min(112, (fy - 110 - y - 40) / 2)), acy = fy - 110 - ar;
+    var fy = H - (st ? 150 : 90), ar = st ? 150 : Math.max(80, Math.min(92, (fy - 110 - y - 40) / 2)), acy = fy - 110 - ar;
     if (O.ace) {
     shvAce(g, X + ar, acy, ar);
-    var bx = X + ar * 2 + 34, bw = W - X - bx; g.font = "800 " + (st ? 50 : 44) + "px " + F; var ls = shvWrap(g, V.say || "", bw - 72).slice(0, 4), lh = st ? 62 : 54, bh = ls.length * lh + 64, by = Math.max(y + 24, acy - bh / 2); // la bulle à côté d'Ace, jamais sur les pastilles
+    var bx = X + ar * 2 + 34, bw = W - X - bx; g.font = "800 " + (st ? 50 : 44) + "px " + F; var ls = shvWrap(g, V.say || "", bw - 72).slice(0, 4), lh = st ? 62 : 54, bh = ls.length * lh + 64, by = Math.max(y + 44, acy - bh / 2); // la bulle à côté d'Ace, jamais sur les pastilles
     g.fillStyle = ink; shvRR(g, bx, by, bw, bh, 44); g.fill(); g.beginPath(); g.moveTo(bx + 10, by + bh - 50); g.lineTo(bx - 22, by + bh + 4); g.lineTo(bx + 58, by + bh - 4); g.fill();
     g.fillStyle = "#16181C"; ls.forEach(function (l, k) { g.fillText(l, bx + 36, by + 32 + lh * .78 + k * lh); });
     }
