@@ -99,7 +99,7 @@
       var ln = String(lic || "").replace(/\D/g, ""); if (ln) body.numeroLicence = Number(ln);
       return fetch(url, { method: "POST", credentials: "include", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
         tried.push(r.status);
-        if (r.status === 401 || r.status === 403) throw new Error("auth");
+        if (r.status === 401) throw new Error("auth");
         if (!r.ok) return step(i + 1);
         return r.json().then(function (j) {
           var hits = listOf(j);
@@ -202,7 +202,7 @@
         return r.text();
       }); };
       return fetch(location.origin + "/api/back/v2/profil/inscriptions-tournois", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth");
+        if (r.status === 401) throw new Error("auth");
         if (!r.ok) return null; return r.json().catch(function () { return null; });
       }).catch(function (e) { if (String(e && e.message) === "auth") throw e; return null; }).then(function (j) {
         if (j && Array.isArray(j.tournois)) return { api: j };
@@ -246,20 +246,20 @@
     if (KIND === "favs" || KIND === "favSet" || KIND === "favDel") {
       // 4.11 : tes favoris Ten'Up ; après un ajout ou un retrait, on relit la liste pour vérifier
       var jV = function (u, o) { return fetch(location.origin + u, Object.assign({ credentials: "include", headers: { "Accept": "application/json", "Content-Type": "application/json" } }, o || {})).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } }); };
+        if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } }); };
       var preV = KIND === "favSet" ? jV("/api/back/v1/profil/favoris/" + encodeURIComponent(String(A.t || "").replace(/^\D+_?/, "")), { method: "POST" })
         : KIND === "favDel" ? jV("/api/back/v1/profil/favoris/" + encodeURIComponent(A.fid || ""), { method: "DELETE" }) : Promise.resolve();
       return preV.then(function () { return jV("/api/back/v1/profil/favoris"); }).then(function (j) { return ok({ list: favsMap(j), at: Date.now() }); }).catch(err);
     }
     // 4.11.6 : on lit comme la page « Mes disponibilités » : GET v3 (sans le juge-arbitre), à défaut le flux RSC de la page
     var dzPageGet = function (u, h, js) { return fetch(location.origin + u, { credentials: "include", headers: h }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return js ? r.json() : r.text(); }).then(function (t) { var pg = dzPageFrom(t); if (!pg) throw new Error("page"); return pg; }); };
+      if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return js ? r.json() : r.text(); }).then(function (t) { var pg = dzPageFrom(t); if (!pg) throw new Error("page"); return pg; }); };
     var dzPageRead = function (num) { return dzPageGet("/api/back/v3/tournois/" + num + "/disponibilites?recupererJugeArbitre=false", { "Accept": "application/json" }, true)
       .catch(function (e) { if (e && e.message === "auth") throw e; return dzPageGet("/user/mes-inscriptions/" + num + "/disponibilites", { "RSC": "1" }); }); };
     if (KIND === "dispos") {
       // 4.6.0 (relevés de Yann, 25/11/2026) : tes créneaux habituels (profil) et tes dispos jour par jour sur les dates du tournoi
       var numD = String(A.t || "").replace(/^\D+_?/, ""), jD = function (u) { return fetch(location.origin + u, { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
+        if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); }); };
       // 4.11.6 (relevé sur le Ten'Up de Yann, 26/11) : la page Ten'Up lit tes créneaux et tes changements exacts (GET v3, voir dzPageRead) ;
       // l'adresse « …/disponibilites?dateDebut » se trompe sur les jours modifiés (vide alors que la page affiche 16 h – 21 h). On lit donc comme la page.
       return jD("/api/back/v2/profil/disponibilites").then(function (pf) {
@@ -275,7 +275,7 @@
     if (KIND === "profDispo" || KIND === "profDispoSave") {
       // 4.10 : tes créneaux habituels (profil Ten'Up) ; l'enregistrement est relu aussitôt pour vérifier
       var jP = function (u, o) { return fetch(location.origin + u, Object.assign({ credentials: "include", headers: { "Accept": "application/json", "Content-Type": "application/json" } }, o || {})).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) return r.text().then(function (t) { throw new Error("http " + r.status + " " + t.slice(0, 160)); }); return r.status === 204 ? null : r.json(); }); };
+        if (r.status === 401) throw new Error("auth"); if (!r.ok) return r.text().then(function (t) { throw new Error("http " + r.status + " " + t.slice(0, 160)); }); return r.status === 204 ? null : r.json(); }); };
       var idP = function () { return A.idCrm ? Promise.resolve(A.idCrm) : jP("/api/back/v2/profil/disponibilites").then(function (pf) { var p = ((pf && (pf.personnes || pf.utilisateurs)) || [])[0] || {}; var id = p.idCrm || (p.personne && p.personne.idCrm); if (!id) throw new Error("profil introuvable"); return id; }); };
       var readP = function (id) { return jP("/api/back/v1/profil/disponibilites?idCrms=" + encodeURIComponent(id)).then(function (j) { var m = profMap(j); if (!m) throw new Error("profil vide"); return m; }); };
       if (KIND === "profDispo") return idP().then(readP).then(function (m) { m.at = Date.now(); return ok(m); }).catch(err);
@@ -292,7 +292,7 @@
       // 4.6.0 : le même envoi que la page Ten'Up (PUT, relevé le 25/11/2026), puis relecture des mêmes dates pour vérifier
       var numS = String(A.t || "").replace(/^\D+_?/, "");
       return fetch(location.origin + "/api/back/v1/tournois/" + numS + "/disponibilites", { method: "PUT", credentials: "include", headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(A.body) }).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) return r.text().then(function (t) { throw new Error("http " + r.status + " " + t.slice(0, 160)); });
+        if (r.status === 401) throw new Error("auth"); if (!r.ok) return r.text().then(function (t) { throw new Error("http " + r.status + " " + t.slice(0, 160)); });
         // 4.11.6 : relu comme la page Ten'Up (voir « dispos »)
         return dzPageRead(numS).then(function (pg) { return ok({ days: dzPageDays(pg, A.from, A.to), src: "page", at: Date.now(), raw: dispoRaw({ generales: pg.gen, particulieres: pg.par }) }); }, function () {
           return fetch(location.origin + "/api/back/v1/tournois/" + numS + "/disponibilites?dateDebut=" + A.from + "&dateFin=" + A.to, { credentials: "include", headers: { "Accept": "application/json" } }).then(function (x) { return x.json(); })
@@ -330,7 +330,7 @@
     if (KIND === "inscrits") {
       // 4.6.0 : les inscrits d'une épreuve (adresse relevée sur le padel le 24/11/2026, même API Ten'Up pour le tennis : à vérifier)
       return fetch(location.origin + "/api/back/v1/tournois/" + encodeURIComponent(A.t) + "/epreuves/" + encodeURIComponent(A.e) + "/joueurs-inscrits", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json();
+        if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json();
       }).then(function (j) { var m = inscritsMap(j); if (!m) throw new Error("format"); m.at = Date.now(); return ok(m); }).catch(err);
     }
     if (KIND === "rencontre") {
@@ -359,7 +359,7 @@
       var sE = function (x) { return x == null ? "" : String(x).trim(); };
       return (A.ids || []).slice(0, 16).reduce(function (ch, id) { return ch.then(function () {
         return fetch(Be + encodeURIComponent(id), { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
-          if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) return null; return r.json(); }).then(function (j) {
+          if (r.status === 401) throw new Error("auth"); if (!r.ok) return null; return r.json(); }).then(function (j) {
           if (!j || typeof j !== "object" || j.error) return; var ins = j.installation || {}, co = j.correspondant || {};
           outE[id] = { lieu: { nom: sE(ins.nom || ins.libelle), adr: [sE(ins.adresse), sE(ins.adresse2)].filter(Boolean).join(", "), cp: sE(ins.codePostal), ville: sE(ins.ville), lat: ins.latitude || null, lng: ins.longitude || null },
             cor: co && (co.nom || co.tel || co.email) ? { n: [sE(co.prenom), sE(co.nom)].filter(Boolean).join(" "), tel: sE(co.tel), mail: sE(co.email) } : null };
@@ -432,7 +432,7 @@
         var now = new Date(), y0 = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear();
         // 4.145.1 (testeur : « je ne retrouve plus mes épreuves par équipe ») : une lecture du palmarès ratée (session Ten'Up expirée, 401)
         // donnait un palmarès vide, donc « aucune équipe » enregistré à la place des tiennes. Maintenant, un palmarès illisible est une erreur.
-        var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("palmarès illisible (" + r.status + ")"); return r.json(); }).then(function (j) { if (!j || typeof j !== "object") throw new Error("palmarès illisible"); return j; }); };
+        var one = function (y) { return fetch(location.origin + "/api/back/v1/personnes/" + id + "/palmares/tennis?millesime" + (y ? "=" + y : "") + "&mobile=false", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) { if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("palmarès illisible (" + r.status + ")"); return r.json(); }).then(function (j) { if (!j || typeof j !== "object") throw new Error("palmarès illisible"); return j; }); };
         return Promise.all([one(0), one(y0 - 1)]).then(function (L) { var ms = []; L.forEach(function (p) { ms = ms.concat((p && (p.matchs || p.matches)) || []); }); return ms; });
       };
       // 4.183.4 (capture de Yann 19/12 : « Victoire undefined pts, nul undefined… ») : le barème d'un championnat
@@ -484,7 +484,9 @@
         q.filter(function (t) { return !t.dn; }).forEach(function (t) { if (!q.some(function (x) { return x.k === "dn" && x.d === t.d; })) q.push({ k: "dn", d: t.d }); });
         q.push({ k: "root" });
         return { id: String(c.id), nom: c.nom || "", dates: c.dates, last: c.last, opp: (c.opp || []).filter(function (o) { return o && o.c && dayN(o.d) != null; }),
-          ent: (known || []).some(function (k) { return k && k.e; }) ? 1 : 0, q: q, seen: {}, conf: {}, ck: [], done: {}, alt: {}, ak: [], cov: {}, fb: null, fw: null, best: null, d0: null, n: 0, nF: 0, fin: false, ms: 0 };
+          ent: (known || []).some(function (k) { return k && k.e; }) ? 1 : 0,
+          // 4.205.0 : tes jours dont la feuille de match t'a déjà trouvé (une feuille jouée ne change plus) : pas relus
+          kn: (known || []).filter(function (k) { return k && k.t && k.q && k.days && k.days.length; }).map(function (k) { return { q: k.q, t: k.t, days: k.days }; }), q: q, seen: {}, conf: {}, ck: [], done: {}, alt: {}, ak: [], cov: {}, fb: null, fw: null, best: null, d0: null, n: 0, nF: 0, fin: false, ms: 0 };
       };
       var scan = function (cs, club, code) {
         code = code ? String(code) : "";
@@ -565,6 +567,12 @@
           var ids = isMine(det); if (!ids.length) return Promise.resolve();
           // 3.72 (Yann, responsable sportif) : mode « club » : on garde TOUTES les équipes du club de chaque poule lue, sans chercher la tienne
           if (cs.all) { ids.forEach(function (t) { var k = cs.id + "~" + t; if (!cs.cl[k]) cs.clk.push(k); cs.cl[k] = pick(det, ids, cx, t); }); return Promise.resolve(); }
+          (cs.kn || []).forEach(function (k) {
+            var t = ids.filter(function (x) { return String(x) === String(k.t); })[0]; if (t == null || String(k.q) !== String(cx.q)) return;
+            var ds = myDays.filter(function (x) { return !cs.done[x] && k.days.indexOf(iso(x)) >= 0; }); if (!ds.length) return;
+            var kk = String(t); if (!cs.conf[kk]) { cs.conf[kk] = { o: pick(det, ids, cx, t), days: [] }; cs.ck.push(kk); }
+            ds.forEach(function (x) { cs.done[x] = 1; cs.conf[kk].days.push(x); });
+          });
           return chk(det, ids, cx).then(function () {
             if (allDone()) { cs.fin = true; return; }
             if (cs.ent) return;
@@ -845,7 +853,7 @@
       var jR = function (u, post) {
         var o = { credentials: "include", method: post ? "POST" : "GET", headers: { "Accept": "application/json" } };
         if (post) { o.headers["Content-Type"] = "application/json"; o.body = "{}"; }
-        return fetch(location.origin + u, o).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+        return fetch(location.origin + u, o).then(function (r) { if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); });
       };
       var oneR = function (id) {
         var tryP = function (i) { if (i >= preR.length) return Promise.resolve(null); return jR(preR[i] + id + "/profil-joueur").then(function (p) { return { b: preR[i] + id, p: p }; }, function (e) { if (e && e.message === "auth") throw e; return tryP(i + 1); }); };
@@ -867,7 +875,7 @@
       var j = function (u, post) {
         var o = { credentials: "include", method: post ? "POST" : "GET", headers: { "Accept": "application/json" } };
         if (post) { o.headers["Content-Type"] = "application/json"; o.body = "{}"; }
-        return fetch(location.origin + u, o).then(function (r) { if (r.status === 401 || r.status === 403) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); });
+        return fetch(location.origin + u, o).then(function (r) { if (r.status === 401) throw new Error("auth"); if (!r.ok) throw new Error("http " + r.status); return r.json(); });
       };
       var tries = []; ids.forEach(function (id) { pres.forEach(function (p) { tries.push(p + id); }); });
       var step = function (i) {
@@ -876,14 +884,14 @@
         return j(b + "/palmares/tennis?millesime&mobile=false").then(function (pal) {
           // 3.47 : ses 3 saisons précédentes (son niveau sur la durée, son ancien classement), 6 s max chacune
           var now = new Date(), y0 = now.getMonth() >= 8 ? now.getFullYear() + 1 : now.getFullYear(), d0 = ((pal && (pal.matchs || pal.matches)) || []).map(function (m) { return String(m.date || m.dateMatch || ""); }).sort().pop() || "";
-          var past = function (y) { return Promise.race([j(b + "/palmares/tennis?millesime=" + y + "&mobile=false"), new Promise(function (_, rej) { setTimeout(function () { rej(new Error("t")); }, 6000); })]).then(function (pp) { var ms = (pp && (pp.matchs || pp.matches)) || []; var dd = ms.map(function (m) { return String(m.date || m.dateMatch || ""); }).sort().pop() || ""; return ms.length && dd !== d0 ? { y: y, raw: ms, cl: palClOf(pp) } : null; }).catch(function () { return null; }); };
-          return Promise.all([j(b + "/profil-joueur").catch(function () { return null; }), j(b + "/simulation-classement", true).catch(function () { return null; }), Promise.all([1, 2, 3].map(function (k) { return past(y0 - k); })), A.kid ? j(b + "/bilan-classement", true).catch(function () { return null; }) : null]).then(function (r) {
+          var past = function (y) { return Promise.race([j(b + "/palmares/tennis?millesime=" + y + "&mobile=false"), new Promise(function (_, rej) { setTimeout(function () { rej(new Error("t")); }, 6000); })]).then(function (pp) { var ms = (pp && (pp.matchs || pp.matches)) || []; var dd = ms.map(function (m) { return String(m.date || m.dateMatch || ""); }).sort().pop() || ""; return ms.length && dd !== d0 ? { y: y, raw: ms, cl: palClOf(pp) } : null; }).catch(function () { ko++; return null; }); }, ko = 0;
+          return Promise.all([j(b + "/profil-joueur").catch(function () { return null; }), j(b + "/simulation-classement", true).catch(function () { return null; }), A.np ? null : Promise.all([1, 2, 3].map(function (k) { return past(y0 - k); })), A.kid ? j(b + "/bilan-classement", true).catch(function () { return null; }) : null]).then(function (r) {
             var p = r[0] || {}, ct = p.classementTennis || {}, club = "";
             (function walk(o, d) { if (!o || d > 3 || club) return; Object.keys(o).forEach(function (k) { var v = o[k]; if (club) return; if (/club/i.test(k) && typeof v === "string" && v.length < 80) club = v; else if (/club/i.test(k) && v && typeof v === "object" && (v.nom || v.libelle)) club = v.nom || v.libelle; else if (v && typeof v === "object" && !Array.isArray(v)) walk(v, d + 1); }); })(p, 0);
             var sim = r[1] || {};
             return { id: A.id, fiche: ficheOf(p), profil: { prenom: p.prenom || A.prenom, nom: p.nom || A.nom, sexe: p.sexe || p.genre || A.sexe || "", age: p.age || A.age || null, club: club || A.club || "",
               lic: p.numeroLicence || A.licence || "", classement: (ct.dernierClassement && ct.dernierClassement.libelle) || A.rank || "", meilleur: ct.meilleurClassement && ct.meilleurClassement.libelle || "", meilleurAn: bestYear(ct.meilleurClassement) },
-              raw: (pal && (pal.matchs || pal.matches)) || [], past: (r[2] || []).filter(Boolean), sim: simOf(sim),
+              raw: (pal && (pal.matchs || pal.matches)) || [], past: A.np ? undefined : (r[2] || []).filter(Boolean), pastSkip: A.np ? 1 : undefined, pastKo: ko || undefined, at: Date.now(), sim: simOf(sim), // 4.205.0 : A.np = ses saisons passées ont été lues il y a moins d'une semaine
               // 4.15 (lot 4) : le profil de ton enfant : sa simulation et son bilan complets, lus comme les tiens (même calage)
               simulation: A.kid ? sim : undefined, bilan: A.kid ? r[3] : undefined };
           });
@@ -961,12 +969,12 @@
       var o = { credentials: "include", method: method || "GET", headers: { "Accept": "application/json" } };
       if (method === "POST") { o.headers["Content-Type"] = "application/json"; o.body = "{}"; }
       return fetch(url, o).then(function (r) {
-        if (r.status === 401 || r.status === 403) throw new Error("auth");
+        if (r.status === 401) throw new Error("auth");
         if (!r.ok) throw new Error("http " + r.status);
         return r.json();
       });
     }
-    var DIAG = { path: location.pathname, cands: [], probes: [], search: null };
+    var DIAG = { path: location.pathname, cands: [], probes: [], search: null }, PROF = {}; // PROF : le profil lu pour reconnaître le joueur, pas redemandé ensuite
     // Cherche l'identifiant Ten'Up du joueur : on rassemble les nombres candidats présents
     // dans la page, puis on demande à Ten'Up lequel correspond à un profil joueur.
     function findId() {
@@ -986,7 +994,7 @@
       function probe(i) {
         if (i >= cands.length) return Promise.reject(new Error("next"));
         var id = cands[i];
-        return fetch(base + id + "/profil-joueur", { credentials: "include", headers: { "Accept": "application/json" } }).then(function (r) {
+        return fetch(base + id + "/profil-joueur", { credentials: "include", soft: 1, headers: { "Accept": "application/json" } }).then(function (r) {
           DIAG.probes.push(id.slice(0, 3) + "…:" + r.status);
           if (!r.ok) throw 0;
           return r.json();
@@ -994,7 +1002,7 @@
           var ok = p && (p.numeroLicence || p.nom || p.prenom);
           if (ok && lic && p.numeroLicence && String(p.numeroLicence).replace(/\s/g, "").toUpperCase() !== lic.toUpperCase()) ok = false;
           if (!ok) throw 0;
-          return id;
+          PROF[id] = p; return id;
         }).catch(function (e) { if (e && e.message === "next") throw e; return probe(i + 1); });
       }
       // Repli : la recherche Ten'Up par nom, puis le numéro de licence pour reconnaître le bon joueur
@@ -1037,20 +1045,20 @@
           return { y: y, d0: d0, n: ms.filter(function (m) { return !m.wo; }).length, v: v, cl: clOf(pal), wl: wl, keys: Object.keys(pal || {}).slice(0, 12), raw: ms };  // 3.47 : le détail de toutes les saisons (face-à-face sur plusieurs années, comparaison à date égale)
         }).catch(function () { return null; });
       };
-      // 4.108.1 : relance en arrière-plan (LITE) : la saison passée seule (les 9 autres ne bougent plus ; l'app garde celles qu'elle a).
+      // 4.108.1 : relance en arrière-plan (LITE) : aucune saison passée (l'app garde celles qu'elle a) ; 4.205.0 : la dernière est relue à l'ouverture, une fois par semaine.
       // Avant, 15 requêtes et 10 saisons de matchs à chaque relance de nuit : lecture plus longue, résumé lourd, mémoire.
       // 4.121.0 (audit P4, Yann : « on peut pas envoyer 12 requêtes d'un coup ») : 1re vague = l'essentiel (palmarès, profil, bilan,
       // simulation, compte) + la saison passée ; les saisons closes que l'app a déjà (SKIP) ne sont plus relues ; les autres suivent 3 par 3.
       var skip = {}; (SKIP || []).forEach(function (y) { skip[y] = 1; });
       var olds = LITE ? [] : [2, 3, 4, 5, 6, 7, 8, 9, 10].filter(function (k) { return !skip[y0 - k]; });
-      var last1 = season(y0 - 1), wave1 = [];
+      var last1 = LITE || skip[y0 - 1] ? Promise.resolve(null) : season(y0 - 1), wave1 = [];
       var seasonsP = function () { return Promise.all(wave1).catch(function () {}).then(function () {
         var out = [], i = 0, next = function () { if (i >= olds.length) return Promise.resolve(); var g = olds.slice(i, i + 3); i += 3; return Promise.all(g.map(function (k) { return season(y0 - k); })).then(function (r) { out = out.concat(r); return next(); }); };
         return Promise.all([last1, next()]).then(function (r) { return [r[0]].concat(out); });
       }); } /* 4.0.4 (Davy) : 10 saisons, comme la liste « Tes saisons » */;
       return Promise.all(wave1 = [
         j(b + "/palmares/tennis?millesime&mobile=false"),
-        j(b + "/profil-joueur").catch(function () { return null; }),
+        PROF[id] || j(b + "/profil-joueur").catch(function () { return null; }),
         j(b + "/bilan-classement", "POST").catch(function () { return null; }),
         j(b + "/simulation-classement", "POST").catch(function () { return null; }),
         // Son compte : club et photo (la photo est réduite ici, dans la page Ten'Up, avec sa session)
@@ -1464,6 +1472,54 @@
   // 3.47 : page de maintenance / file d'attente Ten'Up : on le dit au lieu de « Ten'Up n'a pas répondu »
   var MAINT = "var __mt = (document.title || \"\") + \" \" + Array.prototype.map.call(document.querySelectorAll(\"h1,h2\"), function (e) { return e.innerText; }).slice(0, 3).join(\" \");\n" +
     "if (/maintenance|mise à jour du site|file d'attente|queue-it|service (momentanément )?indisponible/i.test(__mt) || /maintenance/i.test(location.pathname)) return \"MONTEE-ERR maintenance\";\n";
+  // 4.205.0 (Yann, 22/12 : peser moins sur Ten'Up) : au premier refus (429, 403 ou page de blocage), plus aucune demande ne part dans cette
+  // lecture ; deux réponses « indisponible » (502 à 504) l'arrêtent aussi. Avant : 28 demandes refusées d'affilée pour 14 joueurs.
+  // Un 403 en JSON peut viser une seule fiche : il faut le 2e, et on vérifie que ce n'est pas la session (401) avant de parler de refus.
+  function guardFetch(G, F) {
+    return function (u, o) {
+      if (G.why) return Promise.reject(new Error("arrêt"));
+      return F(u, o).then(function (r) {
+        var st = r.status;
+        if (st === 429) G.why = "refus";
+        else if (st >= 502 && st <= 504) { if (++G.l >= 2 && !G.why) G.why = "lent"; }
+        else if (st === 403) return (r.clone ? r.clone() : r).text().catch(function () { return ""; }).then(function (t) {
+          var js = /^\s*[{\[]/.test(t) && !/captcha|datadome/i.test(t);
+          if (!js) G.why = "refus"; else if (!(o && o.soft) && ++G.j >= 2 && !G.why) { G.why = "refus"; G.chk = 1; }
+          return r;
+        });
+        return r;
+      });
+    };
+  }
+  // Ce que rend une lecture arrêtée : une erreur claire. Jamais une réponse à trous qui effacerait ce que l'app connaît, sauf G.keep
+  // (joueurs suivis déjà lus en entier, écriture déjà faite) ou ton palmarès lu alors que Ten'Up est seulement lent.
+  function guardEnd(G, F, s, own) {
+    s = String(s); if (!G.why) return s;
+    var end = function () {
+      if (s.indexOf("MONTEE1{") === 0 && (G.keep || (own && G.why === "lent"))) return s.replace("MONTEE1{", "MONTEE1{\"stop\":\"" + G.why + "\"" + (s.charAt(8) === "}" ? "" : ","));
+      return "MONTEE-ERR " + (G.why === "auth" ? "connecte-toi à Ten'Up" : G.why === "lent" ? "lent : Ten'Up est indisponible" : "refus : Ten'Up limite les lectures");
+    };
+    if (!G.chk) return end();
+    return F(location.origin + "/api/back/v1/profil/notifications", { credentials: "include" }).then(function (r) { if (r.status === 401) G.why = "auth"; return end(); }, end);
+  }
+  function guarded(body, own) {
+    return "var __g = { why: \"\", l: 0, j: 0 }, __f0 = (typeof window !== \"undefined\" ? window : globalThis).fetch, fetch = (" + guardFetch.toString() + ")(__g, __f0);\n" +
+      "return await (" + guardEnd.toString() + ")(__g, __f0, await (async function () {\n" + body + "\n})(), " + (own ? 1 : 0) + ");";
+  }
+  // 4.205.0 : app fermée, quoi lire et quand. Ton palmarès : une fois par jour, après un match prévu et le matin de la sortie (moments) ;
+  // la poule (et les tableaux guettés) : 8 h ; les joueurs suivis et prochains adversaires : 12 h. Un refus : pause. Un seul calcul,
+  // pour le script de fond et pour l'app qui dit au téléphone quand se réveiller.
+  // o = { now, own, pool, fol : dernières lectures ; nPool, nFol : combien à relire ; mo : [moments] ; until : fin de la pause }
+  function bgPlan(o) {
+    var t = o.now, H = 36e5, L = [], mo = o.mo || [], own = o.own || 0;
+    if ((o.until || 0) > t) return { stop: 1, next: o.until };
+    var due = function (at, h) { return t + 6e5 >= (at || 0) + h * H; }; // 10 min de marge : le téléphone n'est jamais à l'heure pile
+    var r = { own: due(own, 24) || mo.some(function (m) { return m <= t && m > own; }), pool: !!o.nPool && due(o.pool, 8), fol: !!o.nFol && due(o.fol, 12) };
+    L.push(own + 24 * H); if (o.nPool) L.push((o.pool || 0) + 8 * H); if (o.nFol) L.push((o.fol || 0) + 12 * H);
+    mo.forEach(function (m) { if (m > t) L.push(m); });
+    r.next = r.own || r.pool || r.fol ? t : Math.min.apply(null, L);
+    return r;
+  }
   // 4.163.0 (Yann, 15/12) : fenêtre de connexion = une petite vérification « session ouverte ? » (2 s, 8 s max par essai),
   // la même que Vitre ; la lecture se fait ensuite dans l'app (refresh), plus dans la page Ten'Up affichée.
   function connectCheck() {
@@ -1478,22 +1534,31 @@
       "return /F[ée]licitations/i.test(b) && /inscription[^.]{0,60}(valid[ée]e|enregistr[ée]e|prise en compte)/i.test(b) ? \"MONTEE-INS\" : \"MONTEE-NO\"; })()";
   }
   function nativeScript(licence, knownId, who, skip) {
-    return MAINT + "return await new Promise(function (r) { " + src(tenupFetch) + "(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", false, " + JSON.stringify(skip || []) + "); });";
+    return MAINT + guarded("return await new Promise(function (r) { " + src(tenupFetch) + "(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", false, " + JSON.stringify(skip || []) + "); });", 1);
   }
-  // 3.43.2 : relance en arrière-plan (iPhone), en alternance (Yann) : ton palmarès au plus toutes les 12 h,
-  // les autres relances servent à relire tes joueurs suivis (10 au plus, 5 à la fois, 6 s max chacun).
-  // Le moment de ta dernière relecture est gardé dans le stockage de la page Ten'Up (à défaut : une heure sur deux).
-  function nativeScriptBg(licence, knownId, who, fol) {
+  // Relance en arrière-plan : ton palmarès (LITE), ou tes joueurs (poule, suivis), selon bgPlan. 14 joueurs au plus : le premier seul, puis 3 à la fois.
+  // Les dernières lectures sont gardées dans le stockage de la page Ten'Up ; O = ce que l'app sait (own, pool, fol, mo, until, n).
+  // Chaque joueur : { id, hit, w: prioritaire, p: poule ou tableau guetté }. « next » dit au téléphone quand relire ; avant, il ne charge rien.
+  function nativeScriptBg(licence, knownId, who, fol, O) {
     var base = "var simOf = " + simOf.toString() + ";\nvar v2Search = " + v2Search.toString() + ";\nvar ficheOf = " + ficheOf.toString() + ";\nvar bestYear = " + bestYear.toString() + ";\nvar __fetch = (" + tenupFetch.toString().replace("__SV__", VERSION) + ");\nvar __query = (" + tenupQuery.toString() + ");\n";
-    return MAINT + base + "var F = " + JSON.stringify(fol || []) + ", LK = \"montee_bg_own\", last = -1;\n" +
-      "try { last = +(localStorage.getItem(LK) || 0); } catch (e) {}\n" +
-      "var ownDue = !F.length || (last < 0 ? Math.floor(Date.now() / 3600000) % 2 === 0 : Date.now() - last > 12 * 3600000);\n" +
-      "if (ownDue) { var main = await new Promise(function (r) { __fetch(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", true); });\n" +
-      "  if (String(main).indexOf(\"MONTEE1\") === 0) { try { localStorage.setItem(LK, String(Date.now())); } catch (e) {} }\n  return main; }\n" +
-      "var t0 = Date.now(), o = { folOnly: true, fol: [] };\nF.sort(function () { return Math.random() - 0.5; }); F.sort(function (a, b) { return (b.w ? 1 : 0) - (a.w ? 1 : 0); });\n" +
-      "var one = function (f) { return Promise.race([__query(\"player\", f.hit), new Promise(function (r) { setTimeout(function () { r(\"\"); }, 6000); })]).then(function (q) { q = String(q || \"\"); if (q.indexOf(\"MONTEE1\") === 0) o.fol.push({ id: f.id, d: JSON.parse(q.slice(7)) }); }).catch(function () {}); };\n" +
-      "for (var i = 0; i < F.length && i < 14 && Date.now() - t0 < 15000; i += 5) { await Promise.all(F.slice(i, Math.min(i + 5, 14)).map(one)); }\n" +
-      "return \"MONTEE1\" + JSON.stringify(o);";
+    var body = base + "if (P.own) { var main = await new Promise(function (r) { __fetch(" + JSON.stringify(licence || "") + ", \"native\", r, " + JSON.stringify(knownId || "") + ", " + JSON.stringify(who || null) + ", true); });\n" +
+      "  if (String(main).indexOf(\"MONTEE1\") === 0 && (!__g.why || __g.why === \"lent\")) lset(\"own\", Date.now());\n  return main; }\n" +
+      "var t0 = Date.now(), o = { folOnly: true, at: t0, fol: [] }, G = F.filter(function (f) { return f.p ? P.pool : P.fol; }), hd = G.filter(function (f) { return f.w; }), tl = G.filter(function (f) { return !f.w; }), k = tl.length ? lget(\"i\") % tl.length : 0;\n" +
+      "G = hd.concat(tl.slice(k), tl.slice(0, k)).slice(0, 14); lset(\"i\", k + Math.max(0, G.length - hd.length));\n" +
+      "var one = function (f) { return Promise.race([__query(\"player\", Object.assign({}, f.hit, { np: 1 })), new Promise(function (r) { setTimeout(function () { r(\"\"); }, 6000); })]).then(function (q) { q = String(q || \"\"); if (!__g.why && q.indexOf(\"MONTEE1\") === 0) o.fol.push({ id: f.id, d: JSON.parse(q.slice(7)) }); }).catch(function () {}); };\n" +
+      "for (var i = 0; i < G.length && !__g.why && Date.now() - t0 < 15000; i += i ? 3 : 1) await Promise.all(G.slice(i, i + (i ? 3 : 1)).map(one));\n" +
+      "if (o.fol.length) { __g.keep = 1; if (P.pool) lset(\"pool\", t0); if (P.fol) lset(\"fol\", t0); }\n" +
+      "return o.fol.length || __g.why ? \"MONTEE1\" + JSON.stringify(o) : \"MONTEE-ERR Ten'Up n'a pas répondu\";";
+    return MAINT + "var F = " + JSON.stringify(fol || []) + ", O = " + JSON.stringify(O || {}) + ", bgPlan = " + bgPlan.toString() + ";\n" +
+      "var lget = function (k) { try { return +(localStorage.getItem(\"montee_bg_\" + k) || 0) || 0; } catch (e) { return 0; } }, lset = function (k, v) { try { localStorage.setItem(\"montee_bg_\" + k, String(v)); } catch (e) {} };\n" +
+      "var plan = function () { var z = { now: Date.now(), mo: O.mo, nPool: F.filter(function (f) { return f.p; }).length, nFol: F.filter(function (f) { return !f.p; }).length, until: Math.max(O.until || 0, lget(\"until\")) }; [\"own\", \"pool\", \"fol\"].forEach(function (k) { z[k] = Math.max(O[k] || 0, lget(k)); }); return bgPlan(z); };\n" +
+      "var P = plan(); if (P.stop || !(P.own || P.pool || P.fol)) return \"MONTEE-ERR rien à lire [next:\" + Math.round(P.next) + \"]\";\n" +
+      "var R = await (async function () {\n" + guarded(body, 1) + "\n})(), ok = R.indexOf(\"MONTEE1\") === 0, why = /^MONTEE-ERR (refus|lent) /.exec(R) || /^MONTEE1\\{\"stop\":\"(refus|lent)\"/.exec(R);\n" +
+      // 1er refus : 6 h ; s'il recommence : 24 h ; Ten'Up en panne : 1 h
+      "if (why) { var n = why[1] === \"refus\" ? Math.max(O.n || 0, lget(\"n\")) + 1 : 0; if (n) lset(\"n\", n); lset(\"until\", Date.now() + (n > 1 ? 24 : n ? 6 : 1) * 3600000); } else if (ok) { lset(\"n\", 0); lset(\"until\", 0); O.n = 0; O.until = 0; }\n" +
+      "if (!ok && !why) return R;\n" +
+      "var nx = Math.max(Math.round(plan().next), Date.now() + 1800000);\n" +
+      "return ok ? R.replace(\"MONTEE1{\", \"MONTEE1{\\\"next\\\":\" + nx + \",\") : R + \" [next:\" + nx + \"]\";";
   }
   function script(licence, mode, origin, who) {
     return "(function(){" + src(tenupFetch) + "(" + JSON.stringify(licence || "") + "," + JSON.stringify(mode) + "," + JSON.stringify(origin || "") + ",\"\"," + JSON.stringify(who || null) + ");})();";
@@ -1501,7 +1566,7 @@
   // Requête ponctuelle (recherche, fiche joueur) pour l'app : corps d'une fonction async
   function queryScript(kind, args) {
     var t = src(tenupQuery), i = t.lastIndexOf(";\n(");
-    return MAINT + t.slice(0, i) + ";\nreturn await (" + t.slice(i + 3) + "(" + JSON.stringify(kind) + ", " + JSON.stringify(args || {}) + ");";
+    return MAINT + guarded(t.slice(0, i) + ";\n" + (/Save$|^fav(Set|Del)$/.test(kind) ? "__g.keep = 1;\n" : "") + "return await (" + t.slice(i + 3) + "(" + JSON.stringify(kind) + ", " + JSON.stringify(args || {}) + ");");
   }
   function bookmarklet(licence, origin, who) {
     return "javascript:" + encodeURIComponent(script(licence, "overlay", origin, who));
@@ -1698,7 +1763,7 @@
   // 3.74.1 : départements indiqués dans le nom d'un championnat (« … - 25/90 », « CD57-… », « … (90) ») ; null si aucun
   function champDeps(n) { n = String(n || ""); var m = n.match(/-\s*(\d{2}[AB]?(?:\s*\/\s*\d{2}[AB]?)*)\s*$/) || n.match(/^CD\s*(\d{2})\b/i) || n.match(/\((\d{2})\)\s*$/); return m ? m[1].split(/\s*\/\s*/) : null; }
   function doublesCount(payload) { return payload.raw ? fromRaw(payload.raw).filter(function (m) { return m.dbl; }).length : 0; }
-  var api = { profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, youthMax: youthMax, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, epStFrom: epStFrom, epStMerge: epStMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, connectCheck: connectCheck, insDoneCheck: insDoneCheck, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
+  var api = { bgPlan: bgPlan, profPlan: profPlan, slotsMinus: slotsMinus, profMap: profMap, slotsMerge: slotsMerge, weekGen: weekGen, weekSame: weekSame, tourGen: tourGen, jaNameFrom: jaNameFrom, ageTxt: ageTxt, youthOnly: youthOnly, youthMax: youthMax, seniorsPlus: seniorsPlus, cardsFrom: cardsFrom, cardMap: cardMap, ficheMap: ficheMap, epMerge: epMerge, epStFrom: epStFrom, epStMerge: epStMerge, favsMap: favsMap, nameSex: nameSex, nameRange: nameRange, lieuMap: lieuMap, tuInfos: tuInfos, dispoLimFrom: dispoLimFrom, dispoDays: dispoDays, dzPageFrom: dzPageFrom, dzPageDays: dzPageDays, dispoRaw: dispoRaw, genMap: genMap, dzMapping: dzMapping, dzGenSlots: dzGenSlots, dzBody: dzBody, dzSame: dzSame, tsMap: tsMap, inscritsMap: inscritsMap, champDeps: champDeps, ficheOf: ficheOf, queryScript: queryScript, nativeScriptBg: nativeScriptBg, connectCheck: connectCheck, insDoneCheck: insDoneCheck, tenupQuery: tenupQuery, v2Search: v2Search, fromRaw: fromRaw, kindOf: kindOf, orientSets: orientSets, nativeScript: nativeScript, VERSION: VERSION, doublesCount: doublesCount, doublesRows: doublesRows, isDouble: isDouble, script: script, bookmarklet: bookmarklet, decode: decode, rows: rows, official: official, normRank: normRank };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteeTenup = api;
 })(this);

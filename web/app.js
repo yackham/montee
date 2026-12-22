@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.204.0",
+    VERSION: "4.205.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -2386,7 +2386,7 @@
   }
   // Leurs fiches relues à l'ouverture (6 h) : gratuit, ton prochain adversaire ; Montée+, tous (la nuit, c'est le téléphone qui relit)
   function paRefresh() {
-    if (!NATIVE || !S.tenup.linked || S.tenup.expired || offline() || UI.paBusy) return;
+    if (!NATIVE || !S.tenup.linked || S.tenup.expired || offline() || UI.paBusy || tuHold()) return;
     var L = paList(); if (!isSup()) L = L.slice(0, 1);
     var todo = L.filter(function (o) { var sc = (S.scout || {})[o.id]; return o.hit && o.hit.id && !(UI.psBusy && Object.keys(UI.psBusy).length) && (!sc || !sc.rows || Date.now() - (sc.got || sc.ts || 0) > 6 * 3600e3); });
     if (!todo.length) return; UI.paBusy = true;
@@ -2504,7 +2504,7 @@
   function insRefresh(force) {
     if (SK) return Promise.resolve(); // 4.15 : ses inscriptions restent dans son compte Ten'Up
     if (!NATIVE || !S.tenup || !S.tenup.linked || S.tenup.expired || UI.insBusy) return Promise.resolve();
-    if (!force && S.insAt && Date.now() - S.insAt < 3 * 36e5) return Promise.resolve();
+    if (!force && (tuHold() || (S.insAt && Date.now() - S.insAt < 3 * 36e5))) return Promise.resolve();
     UI.insBusy = true;
     return tenupQuery("inscriptions", {}).then(function (r) {
       UI.insBusy = false;
@@ -2942,7 +2942,7 @@
   }
   function tzWatchT(n) { var W = S.tzWatch || {}, o = null; Object.keys(W).forEach(function (id) { var f = W[id].found; if (!o && f && tuNum(f.id) === n) o = f; }); return o; }
   // Daily, au réveil de l'app : la recherche des 12 mois sert aussi aux tournois guettés
-  function tzWatchWake() { if (Object.keys(S.tzWatch || {}).some(function (id) { return !S.tzWatch[id].found; })) tzPrev(); }
+  function tzWatchWake() { if (!tuHold() && Object.keys(S.tzWatch || {}).some(function (id) { return !S.tzWatch[id].found; })) tzPrev(); }
   function tzPrevHtml() {
     if (!UI.tzBusy) tzPrev(); var D = S.tzPv, P = tzPrefs(), q = P.cp + "/" + P.km + "/" + P.wk;
     if (!D || D.q !== q) return "";
@@ -3404,7 +3404,7 @@
   }
   // 3.47.3 (Yann) : les adversaires à venir du tableau — on lit leur fiche Ten'Up en arrière-plan (fiche absente ou > 3 jours)
   function trOppSync(t) {
-    if (!NATIVE) return; UI.toTried = UI.toTried || {};
+    if (!NATIVE || tuHold()) return; UI.toTried = UI.toTried || {};
     // 4.21.1 (Yann) : un match prévu APRÈS la prochaine sortie : sa fiche (et sa simulation Ten'Up) est relue chaque jour, pour savoir à temps
     // s'il jouera déjà à son nouveau classement ce jour-là (rkUp). Adversaire choisi dans « Tes adversaires » : sa fiche se lit avec son id (poolHit).
     var relI = E.iso(E.nextRelease(today()));
@@ -3445,7 +3445,7 @@
   }
   function syMini(short) {
     if (!NATIVE || !S.tenup.linked) return "";
-    var at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0), run = !!UI.loading, err = (S.tenup.fails || 0) > 0, old = !at || Date.now() - at > 864e5;
+    var at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0), run = !!UI.loading, err = (S.tenup.fails || 0) > 0 || (tuHold() || {}).why === "refus", old = !at || Date.now() - at > 864e5;
     var txt = run ? "échange avec Ten'Up…" : err ? "échec · réessayer" : !at ? "pas encore lu" : (old ? "lu " : "à jour ") + syWhen(at);
     if (short) return '<span class="hd-sy hd-sy1' + (run ? " run" : err ? " err" : "") + '" data-a="syTap" data-k="me" data-v="" role="button" aria-label="Actualiser tes matchs Ten\'Up (' + esc(txt) + ')">' + (run ? RALLY : svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', 2.4)) + "</span>"; // 4.161 : sur la ligne du moment fort, la flèche seule
     return '<span class="hd-sy' + (run ? " run" : err ? " err" : old ? " old" : "") + '" data-a="syTap" data-k="me" data-v="" role="button" aria-label="Actualiser tes matchs Ten\'Up">' + (run ? RALLY : "<i></i>") + txt + (run ? "" : '<span class="hd-syr">' + svg('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', 2.4) + "</span>") + "</span>";
@@ -3453,7 +3453,7 @@
   function syPill(k, v) {
     if (!NATIVE) return "";
     var at = 0, run = false, err = false, lab = "À jour", what = "tes matchs Ten'Up";
-    if (k === "me") { if (!S.tenup.linked) return ""; at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0); run = !!UI.loading; err = (S.tenup.fails || 0) > 0; }
+    if (k === "me") { if (!S.tenup.linked) return ""; at = S.tenup.lastAuto || (S.tenup.lastImport ? E.parseDate(S.tenup.lastImport).getTime() : 0); run = !!UI.loading; err = (S.tenup.fails || 0) > 0 || (tuHold() || {}).why === "refus"; }
     else if (k === "pool") {
       var t = tourOf(v), L = t ? (t.pool || []).filter(function (x) { return !x.res && (x.tid || x.hit); }) : []; if (!t || (t.pool || []).length < 2 || !L.length) return "";
       at = syMin(L.map(function (x) { var sc = x.tid && (S.scout || {})[String(x.tid)]; return sc && sc.got ? sc.got : x.psAt; })); run = !!(UI.psBusy && UI.psBusy[t.id]); lab = "Poule"; what = "les fiches de tes adversaires de poule";
@@ -3513,13 +3513,23 @@
   }
   function syMomentsPush() {
     if (!NATIVE || !S.tenup.linked || !Tenup || !Tenup.setState) return;
-    var m = syMoments().join(","); if (m === UI.syMomK) return; UI.syMomK = m;
-    try { var pr = Tenup.setState({ moments: m }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    bgSend(null);
+  }
+  // 4.205.0 : ce que le téléphone lit app fermée, et quand (T.bgPlan, le même calcul que le script de fond). F = les joueurs à relire (syncNative).
+  function bgSend(st) {
+    var F = UI.bgF; if (!F || !T.bgPlan) return;
+    var mo = syMoments(), gotOf = function (f) { var sc = (S.scout || {})[f.id]; return Math.max((sc && sc.got) || 0, ((S.follow || {})[f.id] || {}).at || 0); };
+    var old = function (p) { return syMin(F.filter(function (f) { return !!f.p === p; }).map(gotOf).filter(Boolean)); }, h = tuHold();
+    var O = { own: S.tenup.okAt || S.tenup.lastAuto || 0, pool: old(true), fol: old(false), mo: mo, until: h ? h.until : 0, n: (S.tenup.hold || {}).n || 0 };
+    var nP = F.filter(function (f) { return f.p; }).length, due = Math.round(T.bgPlan(Object.assign({ now: Date.now(), nPool: nP, nFol: F.length - nP }, O)).next);
+    var k = [mo.join(","), O.own, O.pool, O.fol, O.until, F.length].join("|"); if (!st && k === UI.syMomK) return; UI.syMomK = k;
+    var a = { script: T.nativeScriptBg(S.profile.licence || "", S.tenup.id || "", tenupWho(), F, O), moments: mo.join(","), due: String(due) }; if (st) a.state = JSON.stringify(st);
+    try { var pr = Tenup.setState(a); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
   }
   // Accueil, Activité : tes matchs relus à l'ouverture s'ils ont plus de 2 h (comme au réveil de l'appli)
   function syAutoMe() {
     if (SK) { kidAuto(); return; } // 4.15 : sur son profil, c'est sa fiche qu'on relit
-    if (!NATIVE || !S.tenup.linked || S.tenup.expired || UI.loading || offline()) return;
+    if (!NATIVE || !S.tenup.linked || S.tenup.expired || UI.loading || offline() || tuHold()) return;
     if (!UI.owTried) { UI.owTried = 1; setTimeout(oppWarm, 2500); } // 4.2.3 : lecture étendue des adversaires, une fois par ouverture
     var at = S.tenup.lastAuto || 0; if ((Date.now() - at < 2 * 3600e3 && !syDue(at)) || (UI.syMeTry && Date.now() - UI.syMeTry < 120e3)) return;
     UI.syMeTry = Date.now(); setTimeout(function () { nativeRefresh(true).then(function () { var r0 = route().split("/")[0]; if (r0 === "" || r0 === "palmares") render(); }); }, 0);
@@ -3545,15 +3555,16 @@
   function poolSync(t) {
     if (!NATIVE || !t.pool || t.pool.length < 2) return;
     UI.psBusy = UI.psBusy || {}; UI.psTry = UI.psTry || {};
-    if (UI.psBusy[t.id]) return;
-    var force = !t.poolAt || Date.now() - t.poolAt > 2 * 3600e3, now = Date.now();
+    if (UI.psBusy[t.id] || (t.poolAt && tuHold())) return;
+    // 4.205.0 : passées 2 h, on ne relit que les fiches qui ont vraiment plus de 2 h (celle d'un joueur suivi vient peut-être d'être lue) ; toucher la pastille relit tout
+    var ask = !t.poolAt, force = ask || Date.now() - t.poolAt > 2 * 3600e3, now = Date.now(), at2 = function (x) { var sc = x.tid && (S.scout || {})[String(x.tid)]; return Math.max((sc && sc.pv === SC_V && sc.got) || 0, x.tid ? 0 : x.psAt || 0); };
     // À relire : sa fiche manque, date d'une ancienne version ou de plus de 6 h, ou sa simulation manque sur la ligne de poule.
     // Une lecture ratée est retentée (1 min 30 plus tard, 3 fois par session au plus).
     var mem = (t.pool || []).filter(function (x) {
       var h = poolHit(x); if (!h) return false;
       var k = String(x.tid || h.id), tr = UI.psTry[k];
       if (tr && (tr.n >= 3 || now - tr.at < 90e3)) return false;
-      return force || !x.sim || (x.tid ? !scoutFresh(x.tid) : !(x.psAt && now - x.psAt < SC_TTL));
+      return (force && (ask || now - at2(x) > 2 * 3600e3)) || !x.sim || (x.tid ? !scoutFresh(x.tid) : !(x.psAt && now - x.psAt < SC_TTL));
     });
     if (!mem.length) return;
     UI.psBusy[t.id] = 1; if (force) { t.poolAt = now; save(); }
@@ -4188,12 +4199,12 @@
   function retryOk(k, force) { var T0 = UI.tryAt || (UI.tryAt = {}); if (!force && T0[k] && Date.now() - T0[k] < 10 * 60e3) return false; T0[k] = Date.now(); return true; }
   function teamsRefresh(force) {
     if (SK) return; // 4.15
-    if (!NATIVE || !S.tenup.linked || UI.tmBusy) return;
+    if (!NATIVE || !S.tenup.linked || UI.tmBusy || (!force && tuHold())) return;
     var t = S.teams, live = t && myTeams().some(function (c) { return (c.renc || []).some(tmLive); });
     if (!force && t && t.qv === 9 && Date.now() - t.at < (live ? 10 * 60e3 : 6 * 3600e3)) return; if (!retryOk("teams", force)) return; // qv : relecture forcée quand la lecture change (3.50.1 ; 4 = 3.55, la bonne équipe ; 5 = 3.58.1, le club d'en face ; 6 = 3.62, ton nom sur la feuille de match ; 7 = 3.68, recherche découpée en plusieurs lectures ; 8 = 3.74.2, feuilles de match enfin lues)
     UI.tmBusy = true;
     // 3.68 : les poules où tes équipes ont déjà été trouvées sont relues en premier (une lecture courte suffit le plus souvent)
-    var known = {}; ((t && t.champs) || []).forEach(function (c) { if (!c.none && !c.err && c.path && c.path.q && c.me && c.me.mine) { var k = String(c.cid || c.id); (known[k] = known[k] || []).push(Object.assign({ dn: c.div || "" }, c.path)); } });
+    var known = {}; ((t && t.champs) || []).forEach(function (c) { if (!c.none && !c.err && c.path && c.path.q && c.me && c.me.mine) { var k = String(c.cid || c.id); (known[k] = known[k] || []).push(Object.assign({ dn: c.div || "" }, c.path, c.me.sure && c.me.days ? { t: c.me.mine, days: c.me.days } : {})); } });
     var args = { club: (t && t.club && t.club.code) || S.tenup.clubCode || "", pid: (t && t.pid) || "", nomClub: (t && t.club && t.club.nom) || "", lic: S.profile.licence || "", nm: S.profile.name || "", known: known };
     var calls = 0, done = function () { UI.tmBusy = false; var rt = route(); if (rt === "" || rt.indexOf("tournoi") === 0 || rt.indexOf("equipe") === 0 || rt.indexOf("rencontre") === 0 || rt.indexOf("reglages") === 0) render(); };
     var go = function (job) {
@@ -4649,7 +4660,7 @@
   }
   function clubRefresh(force) {
     if (SK) return; // 4.15
-    if (!NATIVE || !S.tenup.linked || UI.clubBusy || UI.tmBusy || !(clubOn() || kpAuto())) return;
+    if (!NATIVE || !S.tenup.linked || UI.clubBusy || UI.tmBusy || !(clubOn() || kpAuto()) || (!force && tuHold())) return;
     // 3.74.1 (rapport de Davy : lecture coupée après 10 appels, app fermée ou mise en veille) : une lecture inachevée est gardée
     // (S.clubJob, 6 h au plus) et reprise là où elle s'était arrêtée à la prochaine ouverture de l'onglet.
     var J = S.clubJob && Date.now() - S.clubJob.at < 6 * 3600e3 ? S.clubJob : null; if (!J) S.clubJob = null;
@@ -5490,7 +5501,7 @@
       save(); render(); return true;
     }, function () { UI.kidBusy = null; UI.loading = false; render(); return false; });
   }
-  function kidAuto() { if (SK && !UI.kidBusy && Date.now() - ((SK.tenup || {}).lastAuto || 0) > 6 * 3600e3) setTimeout(function () { kidSync(true); }, 300); }
+  function kidAuto() { if (SK && !UI.kidBusy && !tuHold() && Date.now() - ((SK.tenup || {}).lastAuto || 0) > 6 * 3600e3) setTimeout(function () { kidSync(true); }, 300); }
   function kidGo(id) {
     var k = kidOf(id); if (!k) return;
     if (kidLocked(k)) { UI.sheet = null; go("soutenir"); toast("Avec Montée+, suis jusqu'à " + KID_MAX + " enfants ou proches."); return; }
@@ -6997,7 +7008,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         if (r.res || !r.alt || r.alt.length !== 2) return;
         r.alt.forEach(function (x, j) {
           var o = r.alt[1 - j]; if (!x.tid || !x.hit || ids.length >= 4) return;
-          ids.push({ id: String(x.tid), hit: x.hit, w: 1 });
+          ids.push({ id: String(x.tid), hit: x.hit, w: 1, p: 1 });
           st.push({ id: String(x.tid), t: t.id, n: trNm(x.name), vs: o.name || "", lab: trLab(i), from: t.from ? E.iso(new Date(E.parseDate(t.from).getTime() - 3 * 864e5)) : "" });
         });
       });
@@ -7780,10 +7791,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       B.sync = '<a class="row" href="#/tenup" style="background:var(--card);border-radius:20px;text-decoration:none"><span class="badge ' + (maint || fl ? "ko" : "ok") + '">' + (maint || fl ? I.warn : I.tenup) + '</span><span class="grow"><span class="t">' + stT + '</span><span class="s">' + stS + "</span></span>" + I.next + "</a>";
     }
     // 4.53 (audit P8, Yann OK 1/12) : Ten'Up en panne ou en maintenance : on le dit tout en haut, et on rassure (tes données sont là) ; plus en bas dans « À faire »
-    if (S.tenup.linked && !tuOut && !offline() && (S.tenup.fails > 0 || (S.tenup.maintAt && Date.now() - S.tenup.maintAt < 6 * 3600e3)) && s.indexOf("<!--TUDOWN-->") >= 0) {
+    var hd8 = (tuHold() || {}).why === "refus"; // 4.205.0 : même ligne, sans « réparer » : il n'y a rien à réparer
+    if (S.tenup.linked && !tuOut && !offline() && (hd8 || S.tenup.fails > 0 || (S.tenup.maintAt && Date.now() - S.tenup.maintAt < 6 * 3600e3)) && s.indexOf("<!--TUDOWN-->") >= 0) {
       var mt8 = S.tenup.maintAt && Date.now() - S.tenup.maintAt < 6 * 3600e3, fl8 = S.tenup.fails || 0;
-      s = s.replace("<!--TUDOWN-->", '<a class="row tu-down" href="#/tenup" style="background:var(--card);border-radius:20px;text-decoration:none"><span class="badge ko">' + I.warn + '</span><span class="grow"><span class="t">' + (mt8 ? "Ten'Up est en maintenance" : "Ten'Up ne répond pas") + '</span><span class="s">' +
-        (S.tenup.lastImport ? "Tes matchs et tes chiffres sont là, à jour du " + esc(fdate(S.tenup.lastImport).replace(/\.$/, "")) + ". " : "Tes matchs et tes chiffres sont là. ") + (fl8 >= 2 && !mt8 ? "Touche pour réparer la connexion." : "Montée réessaie toute seule.") + "</span></span>" + I.next + "</a>");
+      s = s.replace("<!--TUDOWN-->", '<a class="row tu-down" href="#/tenup" style="background:var(--card);border-radius:20px;text-decoration:none"><span class="badge ko">' + I.warn + '</span><span class="grow"><span class="t">' + (hd8 ? "Ten'Up limite les lectures" : mt8 ? "Ten'Up est en maintenance" : "Ten'Up ne répond pas") + '</span><span class="s">' +
+        (S.tenup.lastImport ? "Tes matchs et tes chiffres sont là, à jour du " + esc(fdate(S.tenup.lastImport).replace(/\.$/, "")) + ". " : "Tes matchs et tes chiffres sont là. ") + (hd8 ? "Montée réessaie toute seule " + tuHoldWhen() + "." : fl8 >= 2 && !mt8 ? "Touche pour réparer la connexion." : "Montée réessaie toute seule.") + "</span></span>" + I.next + "</a>");
       B.sync = "";
     }
     s = s.replace("<!--TUDOWN-->", "");
@@ -9048,6 +9060,23 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       tqNext();
     });
   }
+  // 4.205.0 (Yann, 22/12) : Ten'Up refuse (« limite les lectures ») : les lectures automatiques s'arrêtent 6 h, puis 24 h si ça recommence ;
+  // Ten'Up lent ou en panne : 1 h. « Actualiser » lit quand même, tout de suite : un essai par toucher (un refus après ce toucher arrête la suite).
+  // La pause appartient à TON compte (SP quand le profil de ton enfant est ouvert). S.tenup.hold = { at, until, why, n }.
+  function tuT() { return ((SK ? SP : S) || {}).tenup || {}; }
+  function tuHold() { var h = tuT().hold; return h && h.until > Date.now() ? h : null; }
+  function tuBlocked(ask) { var h = tuHold(); return !!h && !(ask && TQ_USER > h.at); }
+  function tuHoldSet(why) {
+    var t = tuT(), h = t.hold || {}, now = Date.now(), on = h.until > now;
+    if (on && h.why === "refus") { h.at = now; save(); return; } // refusé pendant la pause (ton essai) : elle ne s'allonge pas
+    var n = why === "refus" ? (h.n || 0) + 1 : h.n || 0;
+    t.hold = { at: now, why: why, n: n, until: now + (why === "refus" ? (n > 1 ? 24 : 6) : 1) * 36e5 }; save();
+  }
+  function tuHoldClear() { var t = tuT(); if (t.hold) { delete t.hold; save(); } }
+  function tuHoldWhen() { var h = tuHold(); if (!h) return "tout à l'heure"; var d = new Date(h.until), H = d.getMinutes() ? (d.getHours() + 1) % 24 : d.getHours(); return (new Date(h.until + (d.getMinutes() ? 36e5 : 0)).getDate() !== new Date().getDate() ? "demain " : "") + "vers " + H + " h"; }
+  function tuHoldMsg() { var h = tuHold(); return (h && h.why === "lent" ? "Ten'Up est indisponible pour l'instant" : "Ten'Up limite les lectures pour l'instant") + ". Montée réessaie toute seule " + tuHoldWhen() + "."; }
+  // Sa fiche a déjà ses saisons passées, lues il y a moins d'une semaine (et pendant cette saison) : on ne les redemande pas
+  function scPastOk(id) { var sc = (S.scout || {})[String(id)], y = function (t) { var d = new Date(t); return d.getFullYear() + (d.getMonth() >= 8 ? 1 : 0); }; return !!(sc && sc.pv === SC_V && sc.pastAt && Date.now() - sc.pastAt < 7 * 864e5 && y(sc.pastAt) === y(Date.now())); }
   var TQ_DIRECT = /^(tournois|fiche|fiches|favs|search|searchMany|player|ranks|inscrits|eqFiches)$/; // lectures seules, sans page ni écran Ten'Up
   function tenupQuery(kind, args) {
     if (!NATIVE || !Tenup || !Tenup.query) return Promise.resolve({ error: "web" });
@@ -9055,6 +9084,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (SK && /^(dispoSave|dispos|equipes|favs|inscriptions|profDispo|profDispoSave|tournois)$/.test(kind)) return Promise.resolve({ error: "Pas sur le profil de " + (kidCur() || {}).prenom + " : reviens sur le tien." });
     // 4.22.1 (audit perfs) : une même lecture déjà dans la file (même joueur, même recherche…) n'est pas relancée une 2e fois :
     // les écrans qui la demandent en même temps (adversaires, poule, suivis…) reçoivent le même résultat. Les écritures ne sont jamais regroupées.
+    if (kind === "player" && args && args.id && !args.kid && scPastOk(args.id)) args = Object.assign({}, args, { np: 1 });
     var rk = /Save$/.test(kind) ? "" : kind + "|" + JSON.stringify(args || {});
     var pri = tqUser() || kind === "search" || (kind === "searchMany" && args && args.list && args.list.length === 1);
     if (rk && TQ_PEND[rk]) {
@@ -9064,10 +9094,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.80.1 (Yann : « gagner les 5 s d'ouverture ») : une lecture seule passe d'abord en direct (iPhone : comme en arrière-plan ; Android : rien ne change pour l'instant),
     // la page Ten'Up cachée complète reste le secours. Jamais pour une écriture (dispos, favoris…).
     var direct = TQ_DIRECT.test(kind) ? 1 : 0;
-    var pr = tenupSerial(function () { return Tenup.query({ script: T.queryScript(kind, args), direct: direct }); }, pri, rk).then(function (r) {
+    var pr = tenupSerial(function () { if (tuBlocked(pri)) return { data: "MONTEE-ERR pause" }; return Tenup.query({ script: T.queryScript(kind, args), direct: direct }); }, pri, rk).then(function (r) {
       var pl = T.decode((r && r.data) || "");
       if (!pl) { tenupFail(""); return { error: "Ten'Up n'a pas répondu" }; }
       if (pl.error && /maintenance/.test(pl.error)) { tenupFail(pl.error); return { error: "Ten'Up est en maintenance : réessaie plus tard" }; }
+      var hw = /^(refus|lent|pause)\b/.exec(pl.error || ""); if (hw) { if (hw[1] !== "pause") tuHoldSet(hw[1]); return { error: tuHoldMsg(), hold: 1 }; }
+      if (!pl.error) tuHoldClear();
       return pl;
     }, function (e) { return { error: String((e && e.message) || e) }; });
     if (rk) { TQ_PEND[rk] = pr; pr.then(function () { delete TQ_PEND[rk]; }); }
@@ -12350,7 +12382,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // Compare la fiche relue à la précédente : montée, nouveaux matchs (dont contre ton niveau), série
   function folUpdate(id, notify) {
     var f = (S.follow || {})[id], sc = (S.scout || {})[id]; if (!f || !sc) return null;
-    var now = folSnap(sc), old = f.snap || now, news = null; if (!f.snap) { f.snap = now; f.rank = now.rank || f.rank; f.at = Date.now(); return null; }
+    var now = folSnap(sc), old = f.snap || now, news = null; if (!f.snap) { f.snap = now; f.rank = now.rank || f.rank; f.at = sc.got || Date.now(); return null; }
     var _x = 0, me = curIdx() < 0 ? 0 : curIdx();
     var ri = E.idx(T.normRank(now.rank)), ro = E.idx(T.normRank(old.rank));
     var fresh = playedOf(sc.rows || []).filter(function (m) { return m.date && m.date > (old.last || ""); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -12358,7 +12390,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (ri != null && ro != null && ri > ro) news = { k: "up", tag: "↑ " + now.rank, t: "Monté " + now.rank + " (il était " + old.rank + ")" };
     else if (ri != null && ro != null && ri < ro) news = { k: "dn", tag: "↓ " + now.rank, t: "Descendu " + now.rank };
     else if (fresh.length) news = { k: "nw", tag: "a joué", t: M.what, lvl: M.lvl }; else if (now.streak && now.streak.n >= 3) news = { k: now.streak.r === "V" ? "nw" : "dn", tag: now.streak.n + " " + now.streak.r + " de suite", t: "" };
-    f.snap = now; f.rank = now.rank || f.rank; f.at = Date.now();
+    f.snap = now; f.rank = now.rank || f.rank; f.at = sc.got || Date.now();
     if (news && (news.k === "up" || news.lvl || fresh.length)) { f.news = news; f.newsAt = Date.now(); f.seen = false; }
     // 4.44.2 (Yann, 30/11 : notif reçue 2 fois) : déjà annoncé par la vérification en arrière-plan (folMark) → pas une 2e fois
     var told = M.k === "up" ? f.nRank && E.idx(T.normRank(f.nRank)) != null && E.idx(T.normRank(f.nRank)) >= ri : !M.m || (f.nLast && M.m.date <= f.nLast);
@@ -12380,7 +12412,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function folRefresh(force) {
     if (SK) return; // 4.15
     if (!NATIVE) return;
-    if (UI.folBusy) return;
+    if (UI.folBusy || (!force && tuHold())) return;
     var fa = folActive(), ids = Object.keys(S.follow || {}).filter(function (id) { return fa.indexOf(id) >= 0 && (force || Date.now() - (S.follow[id].at || 0) > 4 * 3600e3); })
       .sort(function (a, b) { return (S.follow[a].at || 0) - (S.follow[b].at || 0); }).slice(0, 12), chain = Promise.resolve(), any = false;
     if (!ids.length || !retryOk("fol", force)) return; UI.folBusy = true; if (route() === "faf") render(); // 3.67 : la pastille tourne
@@ -12404,7 +12436,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       S.scout[id] = { at: E.iso(today()), hit: { id: hit.id, idp: hit.idp, nom: hit.nom, prenom: hit.prenom, rank: hit.rank, club: hit.club, sexe: hit.sexe || "" }, profil: r.profil, sim: r.sim, fiche: r.fiche || {}, rows: rows };
       S.scout[id].ts = keepTs && old.ts ? old.ts : Date.now();
       // 3.66.1 : lue avec ses saisons passées et son meilleur classement (version 2), et quand (pour la relire en poule au bout de 6 h)
-      if (Array.isArray(r.past)) { S.scout[id].pv = SC_V; S.scout[id].got = Date.now(); }
+      if (Array.isArray(r.past)) { S.scout[id].pv = SC_V; S.scout[id].got = r.at || Date.now(); if (!r.pastKo) S.scout[id].pastAt = S.scout[id].got; }
+      else if (r.pastSkip && old.pv) { S.scout[id].pv = old.pv; S.scout[id].got = r.at || Date.now(); if (old.pastAt) S.scout[id].pastAt = old.pastAt; } // 4.205.0 : ses saisons passées, relues une fois par semaine
       // 3.48.10 (Davy) : un « Joueur ANONYME » dont on ouvre la fiche : on retient son vrai nom et on le remet sur tes matchs contre lui
       try { var pf = r.profil || {}, full = [pf.prenom, pf.nom].filter(Boolean).join(" ").trim(); if (full && !isAnon(full)) { S.oppNames = S.oppNames || {}; S.oppNames[id] = full;
         S.matches.forEach(function (m) { if (String(m.oid || "") === id && isAnon(m.opp)) { if (m.oppTenup == null) m.oppTenup = m.opp; m.opp = full; } }); } } catch (e) {}
@@ -12413,7 +12446,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 3.66.1 : une saison passée pas relue cette fois (6 s dépassées, relance en arrière-plan qui ne les lit pas) : on garde l'ancienne.
       // Avant, la relecture d'un joueur suivi effaçait ses saisons passées : plus de trace de sa descente, donc plus de bouclier.
       if (old.past && old.past.length) { var nP = S.scout[id].past || [], ys = nP.map(function (x) { return x.y; }); S.scout[id].past = nP.concat(old.past.filter(function (x) { return ys.indexOf(x.y) < 0; })).sort(function (a, b) { return b.y - a.y; }); }
-      if (!Array.isArray(r.past) && old.pv) { S.scout[id].pv = old.pv; S.scout[id].got = old.got; }
+      if (!Array.isArray(r.past) && !r.pastSkip && old.pv) { S.scout[id].pv = old.pv; S.scout[id].got = old.got; }
       poolApplyAll(id, r); // 3.66.1 : sa fiche ouverte (ou relue) met aussi à jour la grille « le bon moment » de ta poule
       // On garde les 10 fiches consultées le plus récemment (à l'heure près, pas seulement au jour), jamais celle qu'on vient d'ouvrir
       var tsOf = function (k) { var x = S.scout[k]; return x.ts || new Date(x.at).getTime(); };
@@ -17788,6 +17821,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.57 (audit parcours T3, T4) : un message par cause, sans code d'erreur brut
   function tuErrMsg(r, search) {
     if (tuMaint(r)) return TU_MAINT;
+    if (r && r.hold) return r.error;
     if (r && r.error === "web") return "Disponible dans l'appli Android ou iPhone.";
     if (offline()) return (jk("off", true) ? "Pas de réseau. Même la balle passe mieux le filet. " + (search ? "La recherche" : "La fiche") : "Pas de réseau : " + (search ? "la recherche" : "la fiche")) + " Ten'Up reviendra avec la connexion.";
     if (!S.tenup.linked) return "Connecte ton compte Ten'Up (Réglages › Ten'Up) pour " + (search ? "chercher un joueur." : "lire sa fiche.");
@@ -17943,6 +17977,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.0.4 : de quoi calculer son niveau réel comme sur sa fiche (meilleur classement, saisons passées)
     if (r.profil) S.anPal[m.id].profil = { classement: r.profil.classement || "", meilleur: r.profil.meilleur || "", meilleurAn: r.profil.meilleurAn || "" };
     if (r.past && r.past.length) { try { S.anPal[m.id].past = r.past.slice(0, 2).map(function (x) { return { y: x.y, cl: x.cl || "", rows: T.rows({ raw: x.raw }).filter(function (q) { return q.ok !== false && q.date; }).map(function (q) { return { date: q.date, result: q.result, oppRank: q.oppRank, wo: !!q.wo, score: q.score || "" }; }) }; }).filter(function (x) { return x.rows.length; }); } catch (e) {} }
+    else if (r.pastSkip) { var scP = ((S.scout || {})[String(hit.id)] || {}).past; if (scP && scP.length) S.anPal[m.id].past = scP.slice(0, 2).map(function (x) { return { y: x.y, cl: x.cl || "", rows: x.rows.map(function (q) { return { date: q.date, result: q.result, oppRank: q.oppRank, wo: !!q.wo, score: q.score || "" }; }) }; }); }
     var tsA = function (k) { var x = S.anPal[k]; return x.ts || new Date(x.at).getTime(); };
     // 4.2.3 : on garde le palmarès de tous tes adversaires des 12 derniers mois (lecture étendue), plus les 20 plus récents des autres
     var inW = {}; try { (ctx().proj.matches || []).forEach(function (x) { inW[x.id] = 1; }); } catch (e) {}
@@ -18124,7 +18159,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return out;
   }
   function oppWarm() {
-    if (!NATIVE || UI.owBusy || !S.tenup.linked || S.tenup.expired || offline()) return;
+    if (!NATIVE || UI.owBusy || !S.tenup.linked || S.tenup.expired || offline() || tuHold()) return;
     var first = !UI.owRan; UI.owRan = 1;
     var L = []; try { L = warmTodo(); } catch (e) {}
     if (!L.length) { if (!S.owDone) { S.owDone = Date.now(); save(); if (first) render(); } return; }
@@ -18134,7 +18169,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     L.forEach(function (x) {
       chain = chain.then(function () {
         if (!UI.owBusy) return;
-        if ((S.tenup.fails || 0) > 0) { UI.owBusy = false; show(); return; } // Ten'Up en panne : on arrête, on réessaiera à la prochaine ouverture
+        if ((S.tenup.fails || 0) > 0 || tuHold()) { UI.owBusy = false; show(); return; } // Ten'Up en panne : on arrête, on réessaiera à la prochaine ouverture
         return anFetch(x.m, true, x.again).then(function () {
           UI.owProg.d++;
           var er = UI.anErr && UI.anErr[x.m.id]; if (er && /introuvable|Plusieurs|incomplet/.test(er)) { S.anMiss = S.anMiss || {}; S.anMiss[x.m.id] = Date.now(); } // une panne Ten'Up n'est pas un « introuvable »
@@ -18146,7 +18181,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     chain.then(function () { var full = !!UI.owBusy; UI.owBusy = false; UI.owProg = null; if (full) S.owDone = S.owDone || Date.now(); save(); show(); }, function () { UI.owBusy = false; UI.owProg = null; });
   }
   // la toute première lecture des niveaux de tes adversaires n'est pas finie : les chiffres qui en dépendent attendent
-  function owWait() { return !!(NATIVE && !S.owDone && S.tenup.linked && !S.tenup.expired && !((S.tenup.fails || 0) > 0) && !offline() && (UI.owBusy || !UI.owRan)); }
+  function owWait() { return !!(NATIVE && !S.owDone && S.tenup.linked && !S.tenup.expired && !((S.tenup.fails || 0) > 0) && !tuHold() && !offline() && (UI.owBusy || !UI.owRan)); }
   // L'essentiel du match en une phrase, la même que la réponse d'Ace (le tie-break qui a tout décidé, sinon le verdict du match)
   function anAceKey(m, W) { var T = [], t = null; try { t = cxTbAce(m, W, T); } catch (e) {}
     var f = t && T[0] ? T[0] : W.why && W.why.say ? "<b>" + esc(W.why.say) + "</b>" : W.say ? "<b>" + esc(W.say) + "</b>" : "";
@@ -26440,6 +26475,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       if (Array.isArray(pl.skipped)) { // 4.121.0 : relecture de la page (pas la relance de nuit) : saisons lues ou déjà gardées
         var sy = {}; pl.seasons.concat(pl.skipped.map(function (y) { return { y: y }; })).forEach(function (x) { if (x && x.y) sy[x.y] = 1; });
         S.tenup.seasY = Object.keys(sy).map(Number); if (!pl.skipped.length) S.tenup.seasAllAt = Date.now();
+        var yL = Math.max.apply(null, pl.seasons.map(function (x) { return x.y || 0; }).concat(0)); if (yL && pl.skipped.indexOf(yL) < 0 && pl.skipped.every(function (y) { return y < yL; })) { S.tenup.seasLastY = yL; S.tenup.seasLastAt = Date.now(); }
       }
     }
     S.tenup = Object.assign({}, S.tenup, { lastImport: E.iso(today()), official: T.official(pl), sample: pl.sample || null, id: pl.id, who: pr.nom ? { nom: String(pr.nom), prenom: String(pr.prenom || "") } : (S.tenup || {}).who });
@@ -27393,7 +27429,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function seasSkip() {
     var t = S.tenup || {}; if (!t.seasAllAt || Date.now() - t.seasAllAt > 30 * 864e5 || !Array.isArray(t.seasY)) return [];
     var n = new Date(), y0 = n.getMonth() >= 8 ? n.getFullYear() + 1 : n.getFullYear();
-    return t.seasY.filter(function (y) { return y <= y0 - 2; });
+    return t.seasY.filter(function (y) { return y <= y0 - 2 || (y === y0 - 1 && t.seasLastY === y && Date.now() - (t.seasLastAt || 0) < 7 * 864e5); }); // 4.205.0 : la dernière saison close, une fois par semaine
   }
   function nativeScript() { return T.nativeScript(S.profile.licence || "", S.tenup.id || "", tenupWho(), seasSkip()); }
   function tenupKeys() {
@@ -27419,7 +27455,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var lo = t.from ? E.iso(new Date(E.parseDate(t.from).getTime() - 7 * 864e5)) : "";
       poolSt.push({ id: t.id || "", t: t.name || "", lo: lo, seen: (t.poolX || []).map(function (g) { return npKey(g.date, g.a, g.b); }).filter(Boolean),
         mem: t.pool.map(function (x) { var q = null; if (!x.res) { try { q = trP(x.rankNow || x.rank, x.tid, x.name); } catch (e) {} } return { id: x.tid ? String(x.tid) : "", n: trNm(x.name), p: q == null ? null : q }; }) });
-      t.pool.forEach(function (x) { if (!x.res && x.tid && x.hit && poolIds.length < 6 && !poolIds.some(function (y) { return y.id === String(x.tid); })) poolIds.push({ id: String(x.tid), hit: x.hit, w: 1 }); });
+      t.pool.forEach(function (x) { if (!x.res && x.tid && x.hit && poolIds.length < 6 && !poolIds.some(function (y) { return y.id === String(x.tid); })) poolIds.push({ id: String(x.tid), hit: x.hit, w: 1, p: 1 }); });
     });
     var y0 = today().getMonth() >= 8 ? today().getFullYear() + 1 : today().getFullYear(), rec = null, isV = function (m) { return m.result === "V"; };
     for (var yy = y0 - 8; yy < y0; yy++) { var nv = seasonPlayed(yy).filter(isV).length; if (nv && (!rec || nv > rec.n)) rec = { n: nv, y: yy }; }
@@ -27432,9 +27468,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       paSt[o.id] = { n: paName(o), r: sn ? sn.rank : o.rank || "", last: sn ? sn.last : "", w: paWhen(o).replace(/^[^·]*· /, "") };
       if (!bgIds.some(function (w) { return w.id === o.id; })) bgIds.push({ id: o.id, hit: o.hit, w: 1 }); }); } catch (e) {}
     st.pa = paSt;
-    var bgScript = T.nativeScriptBg ? T.nativeScriptBg(S.profile.licence || "", S.tenup.id || "", tenupWho(), bgIds.concat(folIds.filter(function (id) { return !bgIds.some(function (w) { return w.id === id; }); }).map(function (id) { return { id: id, hit: S.follow[id].hit }; }))) : nativeScript();
-    var mo = syMoments().join(","); UI.syMomK = mo; // 4.5.0 (B1)
-    Tenup.setState({ state: JSON.stringify(st), script: bgScript, moments: mo }).catch(function () {});
+    UI.bgF = bgIds.concat(folIds.filter(function (id) { return !bgIds.some(function (w) { return w.id === id; }); }).map(function (id) { return { id: id, hit: S.follow[id].hit }; }));
+    bgSend(st); // 4.5.0 (B1) : avec les moments utiles
     scheduleReleaseNotif();
     try { scheduleOuvNotif(); } catch (e) {}
     try { lmNotif(); } catch (e) {} // 4.17 : les montées du club
@@ -27897,6 +27932,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function tenupFail(why) {
     S.tenup.fails = (S.tenup.fails || 0) + 1; S.tenup.failAt = Date.now();
     if (/maintenance/.test(why || "")) S.tenup.maintAt = Date.now();
+    if (!offline() && (S.tenup.fails >= 2 || /maintenance/.test(why || ""))) tuHoldSet("lent");
     save();
     if (S.tenup.fails >= 2 || /maintenance/.test(why || "")) tenupRepair();
   }
@@ -27905,9 +27941,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var MAINT_MSG = "Ten'Up est en maintenance. Montée réessaiera tout seul tout à l'heure.";
   function handleNativeResult(data, quiet, pull) {
     var pl = T.decode(data || "");
-    if (pl && !pl.error) { S.tenup.linked = true; S.tenup.expired = false; S.tenup.fails = 0; S.tenup.maintAt = 0; importPayload(pl, { quiet: quiet || pull, pull: pull }); return true; }
+    if (pl && !pl.error) { S.tenup.linked = true; S.tenup.expired = false; S.tenup.fails = 0; S.tenup.maintAt = 0;
+      if (pl.stop) tuHoldSet(pl.stop); else tuHoldClear();
+      if (!pl.folOnly) { S.tenup.okAt = Date.parse(pl.at) || Date.now(); S.tenup.lastAuto = Math.max(S.tenup.lastAuto || 0, S.tenup.okAt); } // lu app fermée il y a peu : pas relu à l'ouverture
+      importPayload(pl, { quiet: quiet || pull, pull: pull }); return true; }
     // Session Ten'Up perdue (page de connexion au lieu de Ten'Up) : on rouvre directement la connexion
     var why = String((pl && pl.error) || data || "");
+    if (/^(refus|lent|pause)\b/.test(why)) { if (!/^pause/.test(why)) tuHoldSet(/^\w+/.exec(why)[0]); try { syMomentsPush(); } catch (e) {} if (pull) toast(tuHoldMsg()); else if (!quiet) { UI.importError = tuHoldMsg(); render(); } return false; }
     if (/maintenance/.test(why)) { tenupFail(why); if (pull) toast(MAINT_MSG); else if (!quiet) { UI.importError = MAINT_MSG; render(); } return false; }
     if (!/connecte-toi|ouvre d'abord|tenup\.fft\.fr|auth/i.test(why)) tenupFail(why);
     if (/connecte-toi|ouvre d'abord|tenup\.fft\.fr|auth/i.test(why) && UI.frJust && Date.now() - UI.frJust < 120e3) { // 4.163.0 : connecté il y a moins de 2 min : on ne rouvre pas la connexion en boucle
@@ -27969,8 +28009,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (SK) return quiet && !pull ? Promise.resolve() : kidSync(false); // 4.15 : sur son profil, « relire » relit SA fiche (jamais ton palmarès chez lui)
     if (!NATIVE || UI.loading) return Promise.resolve();
     if (!S.tenup.linked || S.tenup.expired) { if (pull) { toast("Connecte-toi à Ten'Up sur la page qui s'ouvre."); nativeConnect(); } return Promise.resolve(); }
+    var ask = pull || !quiet; if (ask) TQ_USER = Date.now(); else if (tuHold()) return Promise.resolve();
     UI.loading = true; if (!quiet && !pull) render();
-    return tenupSerial(function () { return Tenup.refresh({ script: nativeScript() }); }).then(function (r) {
+    return tenupSerial(function () { return tuBlocked(ask) ? { data: "MONTEE-ERR pause" } : Tenup.refresh({ script: nativeScript() }); }).then(function (r) {
       UI.loading = false; S.tenup.lastAuto = Date.now(); save();
       if (!handleNativeResult(r && r.data, quiet, pull) && (quiet || pull)) render();
       setTimeout(function () { insRefresh(!!pull); }, 400);
@@ -28833,7 +28874,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (HC_OK && !hcOn()) hcStatus().then(function (st) { if (st && st.hr) { if (!S.hrV) { S.hrV = 1; save(); hcLoad(365, true).then(function () { try { if (hcLink(365)) save(); } catch (e) {} hrBackfill(); }); } else hrBackfill(); } });
     if (UI.hcWait) setTimeout(function () { hcStatus().then(function (st) { if (st && !st.granted && UI.hcWait) { UI.hcWait = false; UI.hcDenied = true; if (route().indexOf("sante") === 0) render(); } }); }, 1500);
     try { var ta = Tenup.takeAction(); if (ta && ta.then) ta.then(function (r) { if (r && r.action) widgetAction(r.action); }).catch(function () {}); } catch (e) {}
-    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && r.data) handleNativeResult(r.data, true); annTry(true); }).catch(function () {}).then(function () {
+    Tenup.takePending().then(function (r) { folMark(r && r.state); if (r && +r.stop > Date.now() && !tuHold()) { S.tenup.hold = { at: 0, why: "refus", n: 1, until: +r.stop }; save(); } /* refus vu app fermée */ if (r && r.data) handleNativeResult(r.data, true); annTry(true); }).catch(function () {}).then(function () {
       // Après une mise à jour de l'appli, on resynchronise tout de suite : les nouvelles règles
       // (type de compétition, sens des scores…) s'appliquent à tout le palmarès sans attendre.
       var fresh = S.syncedVersion !== CONFIG.VERSION;
@@ -29707,7 +29748,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var B = UI.bgSt; if (B.wait) return "";
     // 3.69 : journal des passages (iPhone et Android) : « heure|résultat », pour savoir POURQUOI peu de notifications arrivent
     var LG = (B.log || []).map(function (x) { var q = String(x).split("|"); return { t: +q[0] * 1000, r: q[1] || "" }; }).filter(function (x) { return x.t > 0; }).reverse();
-    var RL = { rien: "rien de nouveau", deconnecte: "Ten'Up déconnecté : reconnecte-toi", timeout: "Ten'Up trop lent, réessayé plus tard", "timeout-page": "Ten'Up n'a pas répondu à temps", "direct-ko": "lecture directe refusée, page Ten'Up essayée", "direct-ko:session": "session Ten'Up introuvable : ouvre Montée", "direct-ko:connexion": "Ten'Up demande de se reconnecter (relu à l'ouverture)", "direct-ko:delai": "Ten'Up n'a pas répondu à temps", "direct-ko:reseau": "pas de réseau", "direct-ko:moteur": "lecture impossible", "direct-ko:autre": "lecture refusée par Ten'Up", "coupe:direct": "vérification coupée net (lecture)", "coupe:page": "vérification coupée net (page Ten'Up)", "timeout-lecture": "lecture de Ten'Up trop longue", maintenance: "Ten'Up en maintenance", erreur: "erreur de lecture", interrompu: "arrêté par le téléphone (temps écoulé)", "sans-lecture": "rien à lire pour l'instant" };
+    var RL = { rien: "rien de nouveau", deconnecte: "Ten'Up déconnecté : reconnecte-toi", timeout: "Ten'Up trop lent, réessayé plus tard", "timeout-page": "Ten'Up n'a pas répondu à temps", "direct-ko": "lecture directe refusée, page Ten'Up essayée", "direct-ko:session": "session Ten'Up introuvable : ouvre Montée", "direct-ko:connexion": "Ten'Up demande de se reconnecter (relu à l'ouverture)", "direct-ko:delai": "Ten'Up n'a pas répondu à temps", "direct-ko:reseau": "pas de réseau", "direct-ko:moteur": "lecture impossible", "direct-ko:autre": "lecture refusée par Ten'Up", "coupe:direct": "vérification coupée net (lecture)", "coupe:page": "vérification coupée net (page Ten'Up)", "timeout-lecture": "lecture de Ten'Up trop longue", maintenance: "Ten'Up en maintenance", refus: "Ten'Up limite les lectures : pause", lent: "Ten'Up indisponible : pause d'une heure", erreur: "erreur de lecture", interrompu: "arrêté par le téléphone (temps écoulé)", "sans-lecture": "rien à lire pour l'instant" };
     var ok = IOS ? B.refresh === "available" : true, lastT = B.last ? B.last * 1000 : LG.length ? LG[0].t : 0, last = lastT ? new Date(lastT) : null, h = last ? Math.round((Date.now() - lastT) / 3600e3) : null;
     var when = last ? (h < 1 ? "il y a moins d'une heure" : h < 48 ? "il y a " + h + " h" : "le " + fdate(E.iso(last))) : "jamais pour l'instant";
     var tips = [];
@@ -29745,13 +29786,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var lv = np("lvl"), LV = { ess: "Tes matchs, ta poule et ton classement, rien d'autre.", norm: "En plus, 3 autres par semaine au plus (copains, jalons…) : on garde les plus importantes.", tout: "Tout ce que tu as activé, sans limite." };
     s += '<h2 class="nf-gh">Combien</h2><div class="nf-grp nf-lv' + (S.notif ? "" : " off") + '"><div class="seg">' + [["ess", "L'essentiel"], ["norm", "Normal"], ["tout", "Tout"]].map(function (o) { return '<button data-a="npLvl" data-v="' + o[0] + '" class="' + (lv === o[0] ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + '</div><small>' + LV[lv] + "</small></div>";
     s += bgStatusHtml();
-    s += '<p class="small nf-ft">Montée lit Ten\'Up quand ton téléphone le permet (toutes les quelques heures) : un match homologué peut arriver un peu après sa publication.</p>';
+    s += '<p class="small nf-ft">App fermée, Montée lit Ten\'Up quand il y a quelque chose à attendre : après tes matchs prévus, le matin du classement, quand ta poule joue. Sinon, une fois par jour pour toi et deux pour tes joueurs suivis.</p>';
     return s + "</div>";
   };
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.204.0", // 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.205.0", // 4.205 : lectures de Ten'Up allégées ; 4.204 : la réponse en grand (accueil, bilan, service, matériel, profil) ; 4.203 : les écrans d'équipe en lignes, une rencontre = une seule page, la convocation dit la bonne action ; 4.202 : plan de jeu, statistiques, match et Courbes en lignes (une info, un petit visuel, le détail au toucher), un seul plan écran / Ace / montre ; 4.200 : partage redessiné, proposé après une capture (iPhone) ; 4.191 : le coup du jour se joue ; 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
