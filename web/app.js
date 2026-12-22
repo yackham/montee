@@ -13836,18 +13836,24 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (!APM_TZ || APM_TZ.k !== k || APM_TZ.L !== L) { var A = tzShown(), N = A.filter(function (v) { return v.km != null; }).sort(function (a, b) { return a.km - b.km; })[0]; APM_TZ = { k: k, L: L, n: A.length, near: N ? { km: Math.round(N.km), from: N.t.from } : null }; }
     return APM_TZ;
   }
+  function apmMedals(G) { // trois badges obtenus, de familles et de dessins différents si possible
+    var L = [].concat(G.mois, G.saison, G.rec), got = L.filter(function (b) { return b.p >= 1; }), O = [];
+    var add = function (list, ok) { list.forEach(function (b) { if (O.length < 3 && O.indexOf(b) < 0 && O.every(function (o) { return ok(o, b); })) O.push(b); }); };
+    add(got, function (o, b) { return o.fam !== b.fam && o.ic !== b.ic; }); add(got, function (o, b) { return o.ic !== b.ic; }); add(got, function () { return true; }); if (!O.length) add(L, function (o, b) { return o.fam !== b.fam; });
+    return '<span class="apm-v apm-md" aria-hidden="true">' + O.map(function (b) { return bdMedal(b.fam, b.ic, b.p, 62); }).join("") + "</span>";
+  }
   function apmHtml(c) {
     var IL = (window.MonteeIll || {}).apm; if (!IL) return "";
     var tile = function (cls, at, vis, eb, v, sub) { var a = at.indexOf("href=") === 0; return { cls: cls, h: function (x) { return "<" + (a ? "a" : "button") + ' class="card apm-c ' + cls + x + '" ' + at + ">" + vis + '<span class="apm-t"><span class="apm-eb">' + eb + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span></" + (a ? "a" : "button") + ">"; } }; };
     var r = bag().filter(function (x) { return x.main; })[0] || bag()[0], T = [];
-    if (!r) T.push(tile("apm-tall apm-say", 'href="#/raquette/new"', IL.raquette(), "Ton matériel", "Ajoute ta raquette", ""));
+    if (!r) T.push(tile("apm-tall apm-say", 'href="#/raquette/new"', IL.cordes(), "Ton matériel", "Ajoute ta raquette", ""));
     else {
       var st = racketStatus(r), lim = st.type === "mono" || st.breakAvg ? wearRef(st) : 0;
       var w = st.level === "broken" ? ["Cassé", "Dis-le quand c'est recordé"] : !st.known ? ["À dater", "Quand l'as-tu recordée ?"] : [fmtHours(st.min), st.level === "change" ? "de jeu. À recorder" : lim && st.min < lim ? "de jeu. À changer vers " + fmtHours(lim) : "de jeu sur ce cordage"];
-      T.push(tile("apm-tall", 'href="#/raquette/' + r.id + '"', IL.raquette(), "Ton cordage", w[0], w[1]));
+      T.push(tile("apm-tall", 'href="#/raquette/' + r.id + '"', IL.cordes(st.known ? Math.min(1, st.min / wearRef(st)) : 0), "Ton cordage", w[0], w[1]));
     }
     if (window.COUPS) { var n = cqLearnt(); T.push(tile("", 'data-a="sheet" data-k="cqc"', IL.carnet(), "Ton carnet", n ? plural(n, "coup") : "Tactique", n ? "appris" : "")); }
-    var G = badgesData(); T.push(tile("", 'href="#/badges"', IL.coupe(), "Badges", G.sDone + " sur " + G.sN, "cette saison"));
+    var G = badgesData(); T.push(tile("", 'href="#/badges"', apmMedals(G), "Badges", G.sDone + " sur " + G.sN, "cette saison"));
     var Z = apmTz(); T.push(!Z ? tile("apm-wide apm-say", 'href="#/trouver"', IL.carte(), "Tournois", "Trouve le prochain", "Près de chez toi, calé sur ta saison") :
       tile("apm-wide", 'href="#/trouver"', IL.carte(), "Tournois", Z.n ? Z.n + (tzPrefs().km <= 60 ? " près de toi" : " pour toi") : "Rien d'ouvert", Z.n ? (Z.near ? (Z.n > 1 ? "Le plus proche à " : "À ") + Z.near.km + " km, " + esc(fdate(Z.near.from).replace(/ \d{4}$/, "")) : "") : "Élargis la distance ou les dates"));
     if (c.proj.status !== "top") { var k0 = Math.min(Math.max(c.cur, 0), E.MAX_CALC - 2); T.push(tile("", 'data-a="goSimu"', IL.marches([k0, k0 + 1, k0 + 2].map(function (i) { return esc(lab(i)); })), "Simulateur", "Et si…", "")); }

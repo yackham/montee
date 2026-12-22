@@ -20,7 +20,7 @@ test("la mosaïque attend la fin du 1er jour et ne va pas sur le profil d'un enf
 test("les dessins : identifiants de dégradés uniques, même affichés deux fois", () => {
   const g = {}; new Function("window", "self", fs.readFileSync(path.join(__dirname, "../web/illus.js"), "utf8")).call(g, g, g);
   const D = (g.MonteeIll || globalThis.MonteeIll || {}).apm; assert.ok(D);
-  const all = ["raquette", "carte", "carnet", "coupe", "pieces"].flatMap(k => [D[k](), D[k]()]).concat(D.marches(["15/2", "15/1", "15"])).join("");
+  const all = ["cordes", "carte", "carnet", "pieces"].flatMap(k => [D[k](), D[k]()]).concat(D.marches(["15/2", "15/1", "15"])).join("");
   const ids = [...all.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   assert.strictEqual(new Set(ids).size, ids.length);
   [...all.matchAll(/url\(#([^)]+)\)/g)].forEach(m => assert.ok(ids.includes(m[1]), "dégradé absent : " + m[1]));

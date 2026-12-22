@@ -10417,16 +10417,16 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .apm-wide { grid-column: span 2; } .apm-wide .apm-t { right: 47%; } .apm-wide .apm-t b { font-size: 24px; }
 .apm-say .apm-t b { font-size: 21px; }
 .apm-v { position: absolute; display: block; }
-.apm-rk { width: 100%; right: 0; bottom: 0; } .apm-ct { width: 84%; right: 0; bottom: 0; } .apm-cu { width: 112px; right: 6px; bottom: 6px; }
+.apm-rk { width: 100%; right: 0; bottom: 0; } .apm-ct { width: 84%; right: 0; bottom: 0; }
 .apm-st { width: 138px; max-width: 92%; right: 10px; bottom: 0; } .apm-eu { width: 122px; max-width: 92%; right: 4px; bottom: 2px; }
+.apm-md { right: 10px; bottom: 12px; display: flex; } .apm-md svg { width: 58px; height: 58px; margin-left: -13px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .28)); } .apm-md svg:nth-child(2) { transform: translateY(-7px); }
 .apm-map { width: 60%; height: 100%; right: 0; top: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%); mask-image: linear-gradient(90deg, transparent, #000 42%); }
 .apm-l0 { fill: color-mix(in srgb, #5B9E78 20%, var(--card)); } .apm-l1 { fill: color-mix(in srgb, #5B9E78 38%, var(--card)); }
 .apm-l2 { fill: none; stroke: color-mix(in srgb, #5B9BD6 60%, var(--card)); stroke-width: 9; } .apm-l3 { fill: none; stroke: color-mix(in srgb, var(--ink) 16%, var(--card)); stroke-width: 2.4; }
 .apm-r1 { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1; stroke-dasharray: 3 4; }
-.apm-bed { fill: color-mix(in srgb, var(--ink) 7%, transparent); } .apm-str { stroke: color-mix(in srgb, var(--ink) 42%, transparent); }
 .apm-tx { font: 800 12.5px var(--font); fill: #fff; text-anchor: middle; }
 .apm-arc { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
-@media (max-width: 350px) { .apm-wide .apm-t { right: 44%; } .apm-wide .apm-t b { font-size: 21px; } .apm-map { width: 46%; } .apm-cu { width: 90px; } }
+@media (max-width: 350px) { .apm-wide .apm-t { right: 44%; } .apm-wide .apm-t b { font-size: 21px; } .apm-map { width: 46%; } .apm-md { right: 8px; } .apm-md svg { width: 50px; height: 50px; } }
 
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
