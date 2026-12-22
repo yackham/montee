@@ -5438,10 +5438,10 @@
       '<path d="M25 62Q36 38 58 46M69 44Q80 18 100 22" stroke="' + DW_G + '" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/>' + X.slice(0, n).map(function (x, i) { return dwBall(x + 21, 91 - H[i], 11); }).join(""));
   }
   function dwPool(k) { // 4.217.0 : les trois zones d'une poule : le tableau de score, le jour choisi, le jour à trouver
-    var g = "color-mix(in srgb,var(--ink) 13%,transparent)", h = "color-mix(in srgb,var(--ink) 26%,transparent)", R = function (x, y, w, z, r, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + z + '" rx="' + r + '" fill="' + f + '"/>'; };
+    var g = "var(--dw-g)", h = "var(--dw-h)", t = "var(--dw-t)", R = function (x, y, w, z, r, f) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + z + '" rx="' + r + '" fill="' + f + '"/>'; };
     if (k === "res") return dwSvg(58, 44, R(2, 5, 46, 34, 8, g) + R(9, 13, 14, 5, 2.5, h) + R(9, 26, 14, 5, 2.5, h) + R(28, 11, 7, 9, 2.5, BV_OK) + R(38, 11, 7, 9, 2.5, BV_OK) + R(28, 24, 7, 9, 2.5, h) + R(38, 24, 7, 9, 2.5, h) + dwBall(49, 36, 7));
-    var cal = R(6, 7, 40, 34, 8, g) + R(6, 7, 40, 10, 5, h) + R(14, 3, 3.5, 8, 1.75, h) + R(34.5, 3, 3.5, 8, 1.75, h), d = function (n) { return [0, 1, 2, 3, 4, 5].map(function (i) { return i === n ? "" : '<circle cx="' + (15 + i % 3 * 11) + '" cy="' + (24 + (i / 3 | 0) * 9.5) + '" r="2" fill="' + h + '"/>'; }).join(""); };
-    return dwSvg(58, 44, k === "prog" ? '<g transform="translate(11 0)">' + cal + d(5) + dwBall(37, 33.5, 7) + "</g>" : cal + d(-1) + '<circle cx="46" cy="33" r="9.5" fill="var(--card)"/><circle cx="46" cy="33" r="7.5" fill="none" stroke="' + BV_OK + '" stroke-width="2.4"/><path d="M46 29v4.300l2.800 1.700" fill="none" stroke="' + BV_OK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+    var cal = R(6, 7, 40, 34, 8, g) + R(6, 7, 40, 10, 5, t) + R(14, 3, 3.5, 8, 1.75, t) + R(34.5, 3, 3.5, 8, 1.75, t), d = function (n) { return [0, 1, 2, 3, 4, 5].map(function (i) { return i === n ? "" : '<circle cx="' + (15 + i % 3 * 11) + '" cy="' + (24 + (i / 3 | 0) * 9.5) + '" r="2" fill="' + h + '"/>'; }).join(""); };
+    return dwSvg(58, 44, k === "prog" ? '<g transform="translate(11 0)">' + cal + d(5) + dwBall(37, 33.5, 7) + "</g>" : cal + d(-1) + '<circle cx="46" cy="33" r="9.5" fill="var(--dw-c)"/><circle cx="46" cy="33" r="7.5" fill="none" stroke="' + BV_OK + '" stroke-width="2.4"/><path d="M46 29v4.300l2.800 1.700" fill="none" stroke="' + BV_OK + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
   }
   function dwBench() {
     var X = [36, 70, 104];
@@ -10340,9 +10340,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       rows.map(function (r) { return '<div class="ffd-r"><span>' + rkTag(ffRk(r.L)) + (r.L === me ? "<small>toi</small>" : r.L === hi ? "<small>lui</small>" : "") + "</span>" + cell(r.a, "me") + cell(r.b, "him") + "</div>"; }).join("") + '<span class="ffd-k">Un rond par match. Plein : gagné. Vide : perdu.</span></div>';
   }
   // Le mini visuel de la ligne : la balle penche vers celui qui gagne le plus, à classement égal (d : écart de réussite, de -1 à 1)
+  // La balance (Yann, 22/12 : « la balance c'est bien ») : la planche penche vers celui qui gagne plus, la balle roule de son côté ; à plat = jeu égal
   function bvTug(d) {
-    var x = 56 - Math.max(-1, Math.min(1, d / .5)) * 40;
-    return '<svg class="bvl-g" width="112" height="42" viewBox="0 0 112 42"><path d="M4 13H56" stroke="' + BV_OK + '" stroke-width="7" stroke-linecap="round"/><path d="M56 13H108" stroke="' + BV_KO + '" stroke-width="7" stroke-linecap="round"/>' + dwBall(x, 13, 10) + '<text x="1" y="39" font-size="12.5">Toi</text><text x="111" y="39" text-anchor="end" font-size="12.5">Lui</text></svg>';
+    var w = d >= .15 ? -1 : d <= -.15 ? 1 : 0, g = "color-mix(in srgb,var(--ink) 20%,transparent)", a = w * Math.round(8 + 6 * Math.min(1, (Math.abs(d) - .15) / .35));
+    var t = function (x, y, who, on) { return '<text x="' + x + '" y="60" text-anchor="' + y + '" font-size="12.5" style="font-weight:' + (on ? 800 : 600) + ";fill:var(--" + (on ? "ink" : "muted") + ')">' + who + "</text>"; };
+    return '<svg class="bvl-g" width="116" height="64" viewBox="0 0 116 64"><path d="M58 36l-10 17h20z" fill="' + g + '"/><g transform="rotate(' + a + ' 58 33)"><rect x="8" y="30" width="100" height="6" rx="3" fill="' + g + '"/>' + (w ? '<rect x="' + (w < 0 ? 8 : 58) + '" y="30" width="50" height="6" rx="3" fill="' + (w < 0 ? BV_OK : BV_KO) + '"/>' : "") + dwBall(58 + w * 28, 20, 10) + "</g>" + t(8, "start", "Toi", w < 0) + t(108, "end", "Lui", w > 0) + "</svg>";
   }
   function ffCrossCard(D) {
     return '<div class="card ff-cx"><span class="eyebrow">Vos matchs croisés</span><span class="small">Les mêmes adversaires, joués par vous deux. Touche une ligne pour les scores.</span>' + D.common.slice(0, 5).map(function (x) {
@@ -14568,7 +14570,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else L.push(p.margin >= 0 ? { k: "hold", ok: true, ic: I.check, t: "Rester " + me + " : <b>assuré</b>, " + plural(p.margin, "pt") + " d'avance" } : { k: "hold", ok: false, ic: I.warn, t: "Rester " + me + " : <b>menacé</b>, " + plural(-p.margin, "pt") + " de retard" });
     return L;
   }
-  // 4.208 : « Ma montée » : tes chances (ou ton cap avec Ace quand cette sortie est hors d'atteinte), puis les conditions
+  // 4.208 : « Ma montée » : tes chances, ou ton cap avec Ace quand cette sortie est hors d'atteinte (les conditions : routeHtml)
   function sortieEtatHtml(c) {
     var row = "", r = null; try { r = chancesCalc(c); } catch (e) { r = null; }
     if (r && r.up.length) {
@@ -14580,8 +14582,44 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       else if (r.wait) row = bvRow({ lab: lb, big: WAIT_P });
       else { var pc = Math.round(r.p * 100); row = bvRow({ lab: lb, big: bvNum(pc, "%"), sub: "avec " + mn, at: at, vis: bvRing(pc, pc >= 50 ? BV_OK : BV_KO, "") }); }
     }
-    var L = sortieConds(c).map(function (x) { return '<span class="pj-cr' + (x.ok ? "" : " ko") + '"><i>' + x.ic + "</i><span>" + x.t + "</span></span>"; }).join("");
-    return row || L ? '<div class="card bvl-c pj-et">' + row + (L ? '<div class="pj-cs">' + L + "</div>" : "") + "</div>" : "";
+    return row ? '<div class="card bvl-c pj-et">' + row + "</div>" : "";
+  }
+  // 4.217.0 (Yann, 22/12, maquette A « escalier + étapes reliées ») : le haut de « Ma montée » : le petit escalier, ce qu'il reste à faire, le jour où ça tombe.
+  // « Ça fout un peu la pression s'il me reste 1 jour » : quand la sortie est hors d'atteinte (relOut, le même calcul que l'accueil), la route vise l'échéance du cap.
+  function routeOf(c) {
+    var p = c.proj, down = p.status === "descente", ok = p.status === "montee", cur = c.cur < 0 ? 0 : c.cur, dJ = Math.max(0, Math.round((p.release - today()) / 864e5));
+    var ro = null; if (!down && !ok) try { ro = relOut(c); } catch (e) {}
+    var far = !!ro, rel = far ? (ro.cp && ro.cp.rel > p.release ? ro.cp.rel : null) : p.release, hb = down ? p.here : p.next, win = p.next.winAtLevel, to = cur + 1;
+    if (ok) { hb = p.steps.filter(function (x) { return x.calc === p.projected; })[0] || hb; to = p.projected; win = true; }
+    if (far && rel) try { var q = E.project(allMatches(), c.cur, c.sex, Object.assign({}, c.opts, { release: rel })); hb = q.next; win = hb.winAtLevel; } catch (e) {}
+    return { down: down, ok: ok, far: far, n: ro ? ro.n : 0, rel: rel, dJ: dJ, hb: hb, win: win, to: Math.min(to, E.MAX_CALC), cur: cur, miss: Math.max(0, hb.norme - hb.total), out: far ? Math.max(0, p.next.total - hb.total) : 0 };
+  }
+  function routeHtml(c) {
+    var p = c.proj, R = routeOf(c), hb = R.hb, me = c.cur < 0 ? "NC" : lab(R.cur), goal = R.down ? lab(R.cur) : lab(R.to), tag = function (t) { return '<span class="rk-tag">' + esc(t) + "</span>"; };
+    var bt = (hb.bonusCh || 0) + (hb.bonusDbl || 0) + (hb.bonusSD || 0), conds = sortieConds(c), keep = conds.filter(function (x) { return x.k === "keep"; })[0], hold = conds.filter(function (x) { return x.k === "hold"; })[0];
+    var st = function (cls, ic, t, sub, num, bar) {
+      var tg = cls === "fin" ? "div" : "button";
+      return "<" + tg + ' class="rte-s ' + cls + '"' + (tg === "button" ? ' data-a="sheet" data-k="mmBilan" data-v="' + (R.down ? "keep" : "up") + '"' : "") + "><i>" + ic + '</i><span class="grow"><b>' + t + "</b>" + (bar == null ? "" : '<span class="rte-b"><i style="width:' + bar + '%"></i></span>') + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + (num ? "<em>" + num + "</em>" : "") + "</" + tg + ">";
+    };
+    var left = (R.miss ? 1 : 0) + (R.down || R.win ? 0 : 1), pc = hb.norme ? Math.min(100, Math.round(100 * hb.total / hb.norme)) : 0;
+    var pts = (c.cur < 0 && !hb.n ? "Aucune victoire pour l'instant" : plural(hb.counted.length, "victoire") + (bt ? " · +" + bt + " de bonus" : "")) + (R.out ? " · " + plural(R.out, "pt sort", "pts sortent") + " d'ici là" : "");
+    var s = '<div class="card rte"><div class="rte-t"><div class="grow"><span class="k">' + (R.far ? "Rien ne presse" : R.dJ === 0 ? "Aujourd'hui" : R.dJ === 1 ? "Demain" : "Dans " + R.dJ + " jours") + "</span><h2>" +
+      (R.ok ? "Tu passes " : R.down ? "Pour rester " : plural(left || 1, "étape") + " pour passer ") + tag(goal) + "</h2></div>" + dwRoute(R.down ? lab(R.cur - 1) : me, goal, R.ok, R.down) + '</div><div class="rte-l">';
+    s += st(R.miss ? "" : "dn", R.miss ? svg('<path d="M12 5v14M5 12h14"/>', 2.2) : I.check, R.miss ? "Prendre " + plural(R.miss, "pt") : "Tu as les points", pts, hb.total + " / " + hb.norme, R.miss ? pc : null);
+    if (keep) s += st("", I.warn, "Le plus court chemin", keep.t.replace(/^[^:]* : /, ""));
+    else if (!R.down) s += st(R.win ? "dn" : "", R.win ? I.check : ILL_CUP, (R.win ? "Un " + esc(goal) + " battu" : "Battre un " + esc(goal) + " ou mieux"), R.win ? "La condition FFT est remplie" : "Il t'en faut une", R.win ? "" : "0 / 1");
+    s += st("fin", ILL_FLAG, (R.rel ? "Le " + esc(chRelLab(R.rel)) + ", tu " : "Ensuite, tu ") + (R.down ? "restes " : "passes ") + tag(goal),
+      R.far ? (R.n ? "Avec tes matchs prévus, le " + esc(chRelLab(p.release)) + " est trop juste" : "Aucun match prévu d'ici le " + esc(chRelLab(p.release))) : !R.ok && R.dJ <= 7 ? "Sinon, prochaine sortie le " + esc(chRelLab(E.nextRelease(p.release))) : "");
+    s += "</div>";
+    var ft = R.down ? { ic: I.warn, ok: false, t: "Sinon tu passes " + tag(lab(R.cur - 1)) + ", et tu peux remonter dès la sortie suivante" } : c.cur < 0 && p.status === "entree" ? { ic: I.check, ok: true, t: "Tu entres au classement à " + tag("40") + " le " + esc(chRelLab(p.release)) } : c.cur < 0 ? { ic: I.check, ok: true, t: "Un match homologué suffit pour entrer à " + tag("40") } : R.ok ? null : hold;
+    return s + (ft ? '<div class="pj-cr rte-f' + (ft.ok ? "" : " ko") + '"><i>' + ft.ic + "</i><span>" + ft.t + "</span></div>" : "") + "</div>";
+  }
+  var ILL_CUP = svg('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4.5c0 3 1.500 4.500 3.700 4.700M16 5h3.500c0 3-1.500 4.500-3.700 4.700M12 13v4M8.500 20h7"/>', 2), ILL_FLAG = svg('<path d="M6 21V4M6 5h11l-2.500 3.500L17 12H6"/>', 2);
+  // Le petit escalier : ta marche et celle que tu vises, la balle là où tu es (en haut quand c'est gagné, ou quand il s'agit de rester)
+  function dwRoute(a, b, up, stay) {
+    var g = "color-mix(in srgb,var(--ink) 16%,transparent)", top = up || stay, t = function (x, y, v, f) { return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="13" font-weight="800" fill="' + f + '">' + esc(v) + "</text>"; };
+    return dwSvg(128, 92, '<rect x="2" y="66" width="38" height="24" rx="7" fill="' + g + '"/><rect x="44" y="48" width="38" height="42" rx="7" fill="' + g + '"/><rect x="86" y="' + (top ? 34 : 24) + '" width="40" height="' + (top ? 56 : 66) + '" rx="7" fill="var(--gazon)"/>' + t(63, 74, a, "var(--ink)") + t(106, top ? 60 : 50, b, "var(--card)") +
+      dwBall(top ? 106 : 63, top ? 20 : 34, 12) + (stay ? "" : '<path d="' + (up ? "M66 40q6-20 22-22" : "M76 20q8-14 22-7") + '" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>'));
   }
   function bonusHtml(hb, c) {
     var B = bonusData(hb, c); if (!B.tot && !B.ind.length && !B.dbl.length) return "";
@@ -14623,21 +14661,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   V.projection = function () {
     var c = ctx(), p = c.proj;
     if (p.status === "top") return '<div class="screen">' + topbar("Projection") + '<p class="lead">Les joueurs numérotés sont classés au concours des meilleurs bilans : pas de simulation possible.</p></div>';
-    var cur = c.cur < 0 ? 0 : c.cur, nx = p.next;
-    // 4.68 (Yann, 1/12, maquette A validée) : plus de doublon avec « Ton classement » de l'accueil : le haut tient en 3 repères
-    // (bilan, ce qui manque, la sortie) puis une ligne victoires · bonus ; tout ouvre la feuille « Ton bilan au … »
-    var hb = p.status === "descente" ? p.here : nx, kB = p.status === "descente" ? "keep" : "up";
-    var dJ = Math.max(0, Math.round((p.release - today()) / 864e5)), relS = p.release.getDate() + (p.release.getDate() === 1 ? "er" : "") + " " + MOIS[p.release.getMonth()];
-    var rep = function (t, v) { return '<button class="pj-rep" data-a="sheet" data-k="mmBilan" data-v="' + kB + '"><small>' + t + "</small><b>" + v + "</b></button>"; };
-    var miss = Math.max(0, hb.norme - hb.total);
-    var mid = p.status === "montee" ? rep("Tu montes", '<span class="rk-tag">' + esc(lab(p.projected)) + "</span>") :
-      miss ? rep("Il manque", '<em class="' + (p.status === "descente" ? "ko" : "ac") + '">' + miss + "</em><i>pts</i>") :
-      p.needWin ? rep("Il manque", "1<i>victoire</i>") : rep("Norme", '<em class="ac">atteinte</em>');
-    var bt = (hb.bonusCh || 0) + (hb.bonusDbl || 0) + (hb.bonusSD || 0);
-    var s = '<div class="screen">' + topbar("", "Sortie du " + flong(p.release)) + '<div class="card pj-reps">' +
-      rep(p.status === "descente" ? "Pour rester " + esc(lab(cur)) : "Ton bilan", hb.total + "<i>/ " + hb.norme + "</i>") + mid + rep("Sortie · J-" + dJ, esc(relS)) +
-      '<button class="pj-rsub" data-a="sheet" data-k="mmBilan" data-v="' + kB + '"><span>' + plural(hb.counted.length, "victoire comptée", "victoires comptées") + (hb.counted.length < hb.n ? " sur " + hb.n : "") + (bt ? " · dont <b>+" + bt + "</b> de bonus" : "") + "</span>" + I.next + "</button></div>";
-
+    var hb = p.status === "descente" ? p.here : p.next;
+    var s = '<div class="screen">' + topbar("", "Sortie du " + flong(p.release)) + routeHtml(c);
     s += sortieEtatHtml(c);
     // 3.73 (Yann, maquettes validées) : « Ma montée » : projection, Et si… et bon moment sur une seule page, en 3 onglets
     var tab = ["pistes", "etsi", "quand"].indexOf(UI.mmTab) >= 0 ? UI.mmTab : "pistes";
