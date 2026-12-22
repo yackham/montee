@@ -4927,7 +4927,6 @@
       s += '<h2 class="tm-gh">' + esc(cap1(dayLab(String(nx.d).slice(0, 10))) + " · contre " + tmNm(oN)) + '</h2><div class="blk tz-blk tz-c">' +
         tmLieuLine((T[nx.dom] || T[dom ? me : opp] || {}).lieu, dom ? "Lieu · à domicile" : "Lieu · chez " + esc(tmNm(oN))) + tmCorLine(T[opp], c) + "</div>";
     }
-    s += tmRegHtml(c);
     var O = (c.teams || []).filter(function (t) { return t.id !== me; });
     s += '<h2 class="tm-gh">Les correspondants de la poule</h2><div class="card ctc"><span class="eyebrow">' + plural(O.length, "équipe") + "</span>" + O.map(function (t) {
       var o = T[t.id] || {}, C = o.cor, v = esc(String(c.id) + "|" + t.id), tel = C && C.tel ? esc(String(C.tel).replace(/\s/g, "")) : "";
@@ -4935,7 +4934,7 @@
         (tel ? '<a class="ct-b" href="sms:' + tel + '" aria-label="SMS au correspondant de ' + esc(tmNm(t.nom)) + '">' + SMS_IC + '</a><a class="ct-b" href="tel:' + tel + '" aria-label="Appeler le correspondant de ' + esc(tmNm(t.nom)) + '">' + CALL_IC + "</a>" : C && C.mail ? '<a class="ct-b" href="mailto:' + esc(C.mail) + '" aria-label="Écrire au correspondant de ' + esc(tmNm(t.nom)) + '">' + I.mail + "</a>" : "") + "</div>";
     }).join("") + "</div>";
     if (!busy && NATIVE && tmCorHid(c)) s += '<button class="btn soft" data-a="nativeConnect">' + I.link + " Me reconnecter à Ten'Up</button>";
-    return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>";
+    return s + '<p class="kp-note kp-pn">Lu sur Ten\'Up avec ta connexion ' + esc(agoLab(I0.at)) + ", gardé sur ton téléphone. Touche une équipe pour son mail et son lieu.</p>" + tmRegHtml(c); // 4.215.0 (Yann, 22/12) : le règlement en dernier, les correspondants servent plus souvent
   }
   // 4.183.4 : barème d'un championnat par équipe (« Victoire 3 pts, nul 2, défaite 1. »). Ten'Up peut ne pas le donner :
   // on n'écrit alors que ce qu'on connaît, jamais « undefined ».
