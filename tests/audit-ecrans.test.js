@@ -85,7 +85,7 @@ test("agenda : une indispo de plusieurs jours dit son début, sa fin et sa duré
 test("en face : une seule lecture pour la page du championnat et la rencontre", () => {
   assert.ok(/arFace\(/.test(fn("arHtml")) && /arFace\(/.test(fn("eqFaceLine")) && /eqFaceLine\(/.test(view("equipe")));
   assert.ok(!/ar-hd/.test(fn("arFaceHtml")) && /arAll/.test(fn("arFaceHtml")), "4 joueurs, les autres au toucher");
-  assert.ok(/nameCase\(q\.n\)/.test(fn("arFaceHtml")) && !/kpShort/.test(fn("arFaceHtml")), "le nom complet (Yann, 22/12)");
+  assert.ok(/nmHtml\(q\.n\)/.test(fn("arFaceHtml")) && !/kpShort/.test(fn("arFaceHtml")), "le nom complet (Yann, 22/12)");
   const inf = fn("tmPratHtml"); assert.ok(inf.lastIndexOf("tmRegHtml(c)") > inf.indexOf("Les correspondants de la poule"), "le règlement en dernier");
 });
 test("notifications : « Combien » en premier, avant le choix une par une", () => {

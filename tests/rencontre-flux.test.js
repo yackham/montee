@@ -8,20 +8,21 @@ test("Ce qui arrive : la rencontre s'ouvre, l'adversaire n'est plus retiré", ()
   assert.ok(!/if \(z\.team\) parts\.shift\(\)/.test(app), "l'adversaire reste en deuxième ligne");
 });
 // kpGoHtml exécutée pour de vrai, avec des aides réduites au nécessaire
-const go = new Function("kpMiss", "kpMissTx", "kpNmS", "esc", "kpAllAsk", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, String, X => !!X.ask);
-const btns = h => (h.match(/<button[^>]*>[^<]*/g) || []).map(b => ({ off: / disabled/.test(b), main: /btn primary/.test(b), act: (b.match(/data-a="(\w+)"/) || [])[1], k: (b.match(/data-k="(\w+)"/) || [])[1], t: b.replace(/<[^>]*>/, "") }));
-test("joueurs manquants : convocation grisée et message", () => {
+const go = new Function("kpMiss", "kpMissTx", "kpNm", "kpNmH", "kpNmT", "esc", "kpAllAsk", fn("kpGoHtml") + "; return kpGoHtml;")(X => X.miss || 0, X => "Il te manque " + X.miss + " joueur", p => p.n, p => p.n, p => p.n, String, X => !!X.ask);
+const btns = h => (h.match(/<button[^>]*>(?:<span>)?[^<]*/g) || []).map(b => ({ off: / disabled/.test(b), main: /btn primary/.test(b), act: (b.match(/data-a="(\w+)"/) || [])[1], k: (b.match(/data-k="(\w+)"/) || [])[1], t: b.replace(/<[^>]*>/g, "") }));
+test("joueurs manquants : alerte, et on peut convoquer quand même (Yann, 23/12)", () => {
   const h = go({}, {}, { no: [], miss: 1 }, "501|1", true), b = btns(h);
-  assert.deepEqual(b.map(x => [x.t, x.off]), [["Envoyer la convocation", true]]);
+  assert.deepEqual(b.map(x => [x.t, x.off]), [["Convoquer quand même", false]]);
   assert.ok(/Il te manque 1 joueur/.test(h));
 });
 test("un aligné pas dispo : le remplacer d'abord, convoquer quand même dessous", () => {
   const X = { no: [{ id: 1, n: "Paul" }], swap: { o: { id: 1, n: "Paul" }, i: { id: 2, n: "Hugo" } } };
-  assert.deepEqual(btns(go({}, {}, X, "501|1", true)).map(x => [x.t, x.main, x.act]), [["Remplacer Paul", true, "kpSwap"], ["Convoquer quand même", false, "sheet"]]);
+  assert.deepEqual(btns(go({}, {}, X, "501|1", true)).map(x => [x.t, x.main, x.act]), [["Remplacer Paul", true, "kpSwap"], ["Convoquer quand même", true, "sheet"]]);
   assert.equal(btns(go({}, {}, { no: X.no }, "501|1", true))[0].k, "kpCompo", "personne pour le remplacer : la compo s'ouvre");
 });
-test("compo en règle : un seul bouton, actif", () => {
-  assert.deepEqual(btns(go({}, {}, { no: [] }, "501|1", true)).map(x => [x.t, x.off, x.k]), [["Envoyer la convocation", false, "kpConv"]]);
+test("compo en règle : un seul bouton, actif ; compo changée : retour à celle d'Ace", () => {
+  assert.deepEqual(btns(go({}, {}, { no: [], ov: true }, "501|1", true)).map(x => [x.t, x.act]), [["Convoquer l'équipe", "sheet"], ["Reprendre la compo d'Ace", "kpReset"]]);
+  assert.deepEqual(btns(go({}, {}, { no: [] }, "501|1", true)).map(x => [x.t, x.off, x.k]), [["Convoquer l'équipe", false, "kpConv"]]);
 });
 test("à domicile, pas d'itinéraire vers son propre club", () => {
   assert.ok(/o\.home \? "" [^:]*:[^:]*:[\s\S]{0,40}Itinéraire : |o\.home \? ""[\s\S]{0,90}Itinéraire : /.test(fn("kpMsg")));
@@ -77,4 +78,13 @@ test("Ils montent : ni montée ni descente, une phrase et pas de 0, 0 et 0", () 
 });
 test("fiche joueur : le dernier score n'est plus répété dans la carte des chances", () => {
   assert.ok(/entre vous/.test(fn("ffOddsCard")) && !/ff-last[^\n]*lm\.score/.test(fn("ffOddsCard")));
+});
+// La compo d'Ace (Yann, 23/12) : les dispos, puis le niveau d'en face, puis le temps de jeu
+test("compo d'Ace : le niveau d'en face et le temps de jeu départagent les dispos", () => {
+  const pick = (Y, O, N) => new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", fn("kpPick") + "; return kpPick;")(() => p => N[p.n] || 0, () => ({ A: O.map(k => ({ r: k, nR: 1 })), B: [] }), () => ({}), { idx: x => x }, { normRank: x => x }, p => p.n, () => false)({}, {}, Y, 3, p => p.k);
+  const Y = [10, 9, 8, 7, 6].map(k => ({ n: "j" + k, k })), nm = x => x.L.map(p => p.n).join();
+  assert.equal(nm(pick(Y, [10, 9, 8], {})), "j10,j9,j8", "face à du solide, les meilleurs");
+  assert.equal(nm(pick(Y, [8, 7, 6], {})), "j8,j7,j6", "face à plus faible, on équilibre");
+  assert.ok(!/j10/.test(nm(pick(Y, [9, 8, 7], { j10: 5, j9: 1, j8: 1, j7: 1 }))), "le n° 1 déjà appelé 5 fois souffle");
+  assert.equal(pick(Y.slice(0, 2), [9, 8, 7], {}).L.length, 2, "jamais complétée avec un joueur pas dispo");
 });
