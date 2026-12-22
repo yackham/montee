@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.216.2",
+    VERSION: "4.216.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -20317,11 +20317,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // ---------- 3.30 : le détail « Ton service » ----------
   V.victoires = function () {
-    var c = ctx(), s = '<div class="screen">' + topbar("Tes victoires", winLab(c, "12 derniers mois"));
+    // 4.216.3 (testeur, 22/12 : « 23 matchs 61 % ou 22 matchs 64 % ? ») : ces chiffres suivent la période du classement (du 5 janv. au 4 janv. pour la sortie de janvier),
+    // pas l'année civile du récap « Ton année ». Le début de la période est écrit en toutes lettres.
+    var c = ctx(), s = '<div class="screen">' + topbar("Tes victoires", winLab(c, "Période de ton classement"));
+    var wf = c.proj && c.proj.release ? E.minus12Months(E.parseDate(E.iso(c.proj.release))) : null, wfL = wf ? "depuis le " + dN(wf) + " " + MOIS[wf.getMonth()] + " " + wf.getFullYear() : "sur 12 mois";
     var w12 = (c.proj.matches || []).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date; });
     if (!w12.length) return s + vidDraw(((window.MonteeIll || {}).co ? MonteeIll.vig("records").replace(/<rect width="56"[^>]*>/, "") : ""), "Ta première victoire ira ici", "Tes plus belles perfs et tes adversaires battus sur 12 mois.", '<button class="btn soft" data-a="newMatch">Ajouter un match</button>') + "</div>";
     var nv = w12.filter(function (m) { return m.result === "V"; }).length, nd = w12.length - nv, pv = nv / w12.length, cur = c.cur < 0 ? 0 : c.cur;
-    s += '<div class="card vi-hero">' + ring3(pv, "var(--gazon)", 100, 10, Math.round(pv * 100) + "\u202f%") + '<span><b>' + nv + " V · " + nd + ' D</b><span class="small">sur 12 mois · ' + plural(w12.length, "match", "matchs") + "</span></span></div>";
+    s += '<div class="card vi-hero">' + ring3(pv, "var(--gazon)", 100, 10, Math.round(pv * 100) + "\u202f%") + '<span><b>' + nv + " V · " + nd + ' D</b><span class="small">' + wfL + " · " + plural(w12.length, "match", "matchs") + "</span></span></div>";
     // Mois par mois
     var mo = [], d0 = today(); d0.setDate(1);
     for (var k = 11; k >= 0; k--) { var dm = new Date(d0); dm.setMonth(dm.getMonth() - k); mo.push({ key: E.iso(dm).slice(0, 7), m: dm.getMonth(), v: 0, d: 0 }); }

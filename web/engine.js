@@ -458,7 +458,7 @@
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,
     history: history, nextRelease: nextRelease, windowMatches: windowMatches, doublesBonus: doublesBonus, champBonuses: champBonuses, woFix: woFix,
-    parseScore: parseScore, iso: iso, parseDate: d, plus12Months: plus12Months, leaveDate: leaveDate, lastDay: lastDay, releaseDiff: releaseDiff, ciblePlan: ciblePlan, CIBLE_PH: CIBLE_PH
+    parseScore: parseScore, iso: iso, parseDate: d, plus12Months: plus12Months, minus12Months: minus12Months, leaveDate: leaveDate, lastDay: lastDay, releaseDiff: releaseDiff, ciblePlan: ciblePlan, CIBLE_PH: CIBLE_PH
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonteeEngine = api;
