@@ -29,3 +29,21 @@ test("le reste du plan : une icône par sujet, et le gratuit garde la 1re consig
   assert.strictEqual(new Set(L).size, 8);
   assert.strictEqual(d.free(it).length, 3); assert.deepStrictEqual(X(false).free(it).map((x) => x.t), ["a", "c"]);
 });
+// 22/12/2026 (Yann, maquettes validées) : carte Sortie allégée, Ma montée, Ton bilan, Points à défendre
+test("les conditions de la sortie : une seule lecture, l'accueil ne montre que ce qui manque", () => {
+  const mk = (proj, cur) => new Function("E", "I", "lab", "esc", "plural", "effRank", "protWhy", "pistes", "easiest", "pisteLabel", "c", corps("sortieConds") + "\n  }\nreturn sortieConds(c);")(
+    { MAX_CALC: 20 }, { check: "ok", cross: "x", warn: "!" }, (i) => "R" + i, String, (n, s) => n + " " + s + "s", () => "R" + cur, () => "après ta montée", () => ({ goal: "keep" }), () => ({ k: 2 }), () => "2 victoires", { cur, proj });
+  const etat = (L) => L.map((x) => x.k + (x.ok ? "+" : "-")).join(" ");
+  assert.equal(etat(mk({ status: "maintien", next: { winAtLevel: true }, margin: 274 }, 5)), "win+ hold+");
+  assert.equal(etat(mk({ status: "maintien", next: { winAtLevel: false }, margin: 10 }, 5)), "win- hold+");
+  assert.equal(etat(mk({ status: "maintien", next: { winAtLevel: true }, margin: -3 }, 5)), "win+ hold-");
+  assert.equal(etat(mk({ status: "descente", next: { winAtLevel: true }, margin: -90 }, 5)), "keep-");
+  assert.equal(etat(mk({ status: "maintien", kept: true, next: { winAtLevel: true }, margin: -9 }, 5)), "win+ hold+");
+  assert.equal(etat(mk({ status: "maintien", next: { winAtLevel: false }, margin: 0 }, 0)), "win- hold+");
+  assert.equal(mk({ status: "top" }, 20).length, 0);
+  assert.match(app, /sortieConds\(c\)\.filter\(function \(x\) \{ return !x\.ok; \}\)/);
+  assert.equal(app.split("il en faut une</b>").length, 2, "la condition FFT est écrite à deux endroits");
+});
+test("tes chances de monter ont une place : dans Ma montée", () => {
+  const i = app.indexOf("V.projection = function"); assert.ok(app.slice(i, i + 4000).includes("sortieEtatHtml(c)"));
+});
