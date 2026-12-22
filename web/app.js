@@ -21446,10 +21446,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     return cqEnc("La règle à retenir", b, '<p class="cq-rule">' + esc(s.rule) + "</p>" + (why ? '<details class="cpt-pq"><summary>Pourquoi ?</summary>' + why + "</details>" : ""));
   }
   // « Ton jeu contre Ace » : un coup du jour = un point (COUPS.game, pur). Un jour sauté ne change rien au score.
-  function cqGameHtml(ok, fresh) {
-    var G = COUPS.game(cqState().log, E.iso(today()).slice(0, 7)), n = fresh ? " cpt-n" : "", num = function (v, who) { return "<strong" + (n && (ok ? who === "me" : who === "ace") ? ' class="' + n.trim() + '"' : "") + ">" + v + "</strong>"; };
+  function cqGameHtml(fresh) {
+    var L0 = cqState().log, ym = E.iso(today()).slice(0, 7), G = COUPS.game(L0, ym), td = E.iso(today()), P0 = fresh ? COUPS.game(L0.filter(function (x) { return x.d !== td; }), ym) : null;
+    var num = function (who) { var v = G.won === who ? "Jeu" : G[who], o = P0 ? P0[who] : v; return "<strong>" + (o !== v ? '<i class="cpt-o" aria-hidden="true">' + o + '</i><i class="cpt-n">' + v + "</i>" : v) + "</strong>"; }; // l'ancien score laisse la place au nouveau
     var nx = G.won ? (G.won === "me" ? "Jeu pour toi ! Demain, un nouveau jeu commence." : "Jeu pour Ace. Demain, on repart à zéro.") : G.gp === "me" ? "Demain, balle de jeu pour toi." : G.gp === "ace" ? "Demain, balle de jeu pour Ace. Tiens bon." : G.me === "40" && G.ace === "40" ? "Demain, on joue à égalité." : "Demain, on joue à " + (G.me === G.ace ? G.me + " partout" : G.me + "-" + G.ace) + ".";
-    return cqEnc("Ton jeu contre Ace", "Jeux du mois : " + G.gm + "-" + G.ga, '<div class="cpt-sc"><div>' + num(G.won === "me" ? "Jeu" : G.me, "me") + "<small>Toi</small></div><em>–</em><div>" + num(G.won === "ace" ? "Jeu" : G.ace, "ace") + '<small>Ace</small></div></div><p class="cpt-dm">' + nx + '</p><p class="cpt-xp">Un coup par jour, un point. Un jour sauté ne te fait rien perdre.</p>');
+    return cqEnc("Ton jeu contre Ace", "Jeux du mois : " + G.gm + "-" + G.ga, '<div class="cpt-sc"><div>' + num("me") + "<small>Toi</small></div><em>–</em><div>" + num("ace") + '<small>Ace</small></div></div><p class="cpt-dm">' + nx + '</p><p class="cpt-xp">Un point par jour. Un jour sauté ne coûte rien.</p>');
   }
   function cqSheet() {
     var C = cqToday(); if (!C) return null;
@@ -21457,7 +21458,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var sub = th + (t.src === "opp" && t.o ? " · pour ton match " + (dGap(t.o.day) === 0 ? "d'aujourd'hui" : dGap(t.o.day) === 1 ? "de demain" : "de " + JOURS[E.parseDate(t.o.day).getDay()]) : t.src === "jeu" ? " · tiré de tes points à travailler" : " · 30 secondes");
     var out = { title: "Le coup du jour", sub: sub, cls: "cpt", body: cqPoint(s, him, "cqAns", ai) }; if (!a || cqPlaying(s)) return out;
     var re = UI.cqp && UI.cqp.k === s.id && UI.cqp.re, fr = cqFresh(s);
-    out.body += '<div class="cpt-r' + fr + '">' + cqVerdict(s, a.a) + cqGameHtml(a.ok, fr && !re) +
+    out.body += '<div class="cpt-r' + fr + '">' + cqVerdict(s, a.a) + cqGameHtml(fr && !re) +
       cqRule(s, "Carte " + cqLearnt() + " sur " + COUPS.LIST.length, t.nq ? '<p class="cq-p"><b>Tes notes sur ' + esc(him) + " :</b> « " + esc(t.nq) + " »</p>" : "") +
       (cqHas(s) && (a.ok || re) ? cqReplay(s) : "") + (t.o ? (a.n ? '<p class="cq-hint">Dans ta fiche contre ' + esc(him) + ".</p>" : '<button class="cpt-s" data-a="cqNote">Ajouter à ma fiche contre ' + esc(him) + "</button>") : "") +
       '<button class="linkbtn lk-ic cq-bk" data-a="sheet" data-k="cqc">' + I.book + "Ton carnet tactique</button></div>";

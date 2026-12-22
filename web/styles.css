@@ -10299,7 +10299,6 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 
 /* 4.191.0 (Yann, 22/12/2026, maquette jouable) : le coup du jour se joue. Court à la hauteur qui reste, point animé, résultat, jeu contre Ace */
 .sheet.big.cpt { padding-bottom: calc(16px + var(--sab)); }
-.sheet.cpt > .sh-head + .small { margin-top: -16px; }
 .sheet.cpt .sh-body { gap: 10px; }
 .sheet.cpt :is(.cq-ctx, .cq-q, .cqx, .cpt-c) { margin: 0; }
 .sheet.cpt .cpt-r > * { margin-top: 0; }
@@ -10334,10 +10333,13 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .cpt-pq .cq-p { margin-top: 0; }
 .cpt-r.in > * { animation: cptIn .45s cubic-bezier(.2, .8, .2, 1) both; }
 .cpt-r.in > :nth-child(2) { animation-delay: .1s; } .cpt-r.in > :nth-child(3) { animation-delay: .2s; } .cpt-r.in > :nth-child(n+4) { animation-delay: .3s; }
+.cpt-sc strong { display: grid; justify-items: center; } .cpt-sc strong i { grid-area: 1 / 1; font-style: normal; }
+.cpt-o { opacity: 0; animation: cptO .25s ease .8s both; }
 .cpt-n { animation: cptN .5s cubic-bezier(.34, 1.56, .64, 1) .8s both; }
 @keyframes cptIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes cptO { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px); } }
 @keyframes cptN { from { opacity: 0; transform: translateY(14px) scale(.7); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cpt-r.in > *, .cpt-n { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cpt-r.in > *, .cpt-n, .cpt-o { animation: none; } }
 .sheet.cpt .sh-body > :is(.cpt-c, .cpt-r) { animation: none; } /* le court ne refait pas son arrivée quand le point part */
 
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
