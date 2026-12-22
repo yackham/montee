@@ -1,4 +1,4 @@
-// 4.197.0 (Yann, 22/12/2026, « Tout coder ensemble ») : une ligne d'info commune (bvRow) et un seul plan de match (écran, Ace, montre).
+// 4.202.0 (Yann, 22/12/2026, « Tout coder ensemble ») : une ligne d'info commune (bvRow) et un seul plan de match (écran, Ace, montre).
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8"), css = fs.readFileSync(path.join(__dirname, "../web/styles.css"), "utf8");
 const corps = (nom) => { const i = app.indexOf("\n  function " + nom + "("); assert.ok(i > 0, nom + " introuvable"); return app.slice(i, app.indexOf("\n  }\n", i)); };

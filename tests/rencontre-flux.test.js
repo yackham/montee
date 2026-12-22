@@ -1,4 +1,4 @@
-// 4.199.0 (Yann, 22/12/2026) : les flux d'équipe. Une rencontre s'ouvre sur la même page partout, notre équipe d'abord et l'adversaire
+// 4.203.0 (Yann, 22/12/2026) : les flux d'équipe. Une rencontre s'ouvre sur la même page partout, notre équipe d'abord et l'adversaire
 // ensuite, et le bouton de convocation dit la bonne action.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const app = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");

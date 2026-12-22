@@ -29,7 +29,7 @@ test("notification du quiz : à un autre moment que le coup du jour, seulement s
   assert.match(APP, /var QZ_IDS = \[2610, 2611, 2612, 2613, 2614, 2615, 2616\]/);
 });
 test("Quoi de neuf 4.162 : chercher partout, puis le quiz, la montre, le capitaine", () => {
-  assert.match(APP, /v: "4\.(16[2-9]|1[7-9]\d)\.\d+",/);
+  assert.match(APP, /v: "4\.(16[2-9]|1[7-9]\d|[2-9]\d\d)\.\d+",/);
   assert.match(APP, /var PHARES = IOS \? \["pj191", "tc170", "cn169", "jm167", "sb171"\] : \["pj191", "tc170", "cn169", "ia168", "jm167"\]/); // 4.191 : le coup du jour jouable en tête ; 4.174 : la grosse version (tournoi cible, carnet, écran verrouillé, Siri, widget quiz)
   assert.match(APP, /hero: true, title: "Montée 4\.174"/);
   assert.match(APP, /k === "fd161"/);
