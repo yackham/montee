@@ -5410,37 +5410,27 @@ html .toast.tk-hasace.shr-ban { top: calc(var(--sat) + 12px); bottom: auto; widt
 .ch-c .btn.soft { background: var(--chip); }
 .ch-o .grow { flex: 1; }
 
-/* ===== 3.65 : les scènes du bilan du coach (une fois à l'ouverture) ===== */
-.co-scn { margin: -6px -6px 4px; border-radius: 16px; overflow: hidden; line-height: 0; }
-.co-scn .ilx { width: 100%; height: auto; display: block; }
-
-.co-scn .ilx .draw{stroke-dasharray:4 6;animation:ilDraw 5s ease-out 1 both}
-.co-scn .ilx .fly{offset-rotate:0deg;animation:ilFly 5s cubic-bezier(.3,.1,.3,1) 1 both}
-.co-scn .ilx .pop{transform-box:fill-box;transform-origin:center;animation:ilPop 5s ease-out 1 both}
-.co-scn .ilx .pop2{transform-box:fill-box;transform-origin:center;animation:ilPop 5s ease-out 1 both;animation-delay:.12s}
-.co-scn .ilx .wave{transform-box:fill-box;transform-origin:left center;animation:ilWave 1.6s ease-in-out infinite}
-.co-scn .ilx .rise{transform-box:fill-box;transform-origin:bottom;animation:ilRise 5s ease-out 1 both}
-.co-scn .ilx .ring{animation:ilRing 5s ease-out 1 both}
-
-.co-scn .ilx .flip{transform-box:fill-box;transform-origin:center;animation:ilFlip 5s ease-in-out 1 both}
-.co-scn .ilx .fade{animation:ilFade 5s ease-out 1 both}
+/* ===== Les dessins de « Le compétiteur que tu es » (ILL.co, illus.js), animés une fois à l'ouverture. 4.204.0 : posés sur la carte, à droite du texte ===== */
+.co-hero { position: relative; overflow: hidden; min-height: 176px; display: flex; flex-direction: column; justify-content: center; }
+.co-hero > :not(.co-scn, .eyebrow) { max-width: 49%; }
+.co-scn { position: absolute; right: 0; bottom: 0; width: 52%; line-height: 0; }
+.co-scn .coi { position: static; width: 100%; height: auto; }
+.coi-a { fill: none; stroke: color-mix(in srgb, var(--ink) 60%, transparent); stroke-width: 2.4; stroke-linecap: round; }
+.coi-n { fill: none; stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1.6; }
+.coi-s { fill: none; stroke: color-mix(in srgb, var(--ink) 80%, var(--card)); stroke-width: 7; stroke-linecap: round; }
+.coi-l { fill: none; stroke: color-mix(in srgb, var(--ink) 40%, transparent); stroke-width: 1.8; }
+.coi-g { fill: color-mix(in srgb, var(--ink) 16%, var(--card)); }
+.coi-t { font: 800 30px var(--font); fill: #fff; text-anchor: middle; }
+.coi-r { font: 800 17px var(--font); fill: #fff; text-anchor: middle; }
+.coi-w { fill: color-mix(in srgb, var(--ink) 9%, #FFFDF8); }
+.coi-h { fill: none; stroke: color-mix(in srgb, var(--ink) 20%, #fff); stroke-width: 11; }
+.co-scn .draw{stroke-dasharray:.5 5.6;animation:ilDraw 5s ease-out 1 both}
+.co-scn .pop{transform-box:fill-box;transform-origin:center;animation:ilPop 5s ease-out 1 both}
+.co-scn .rise{transform-box:fill-box;transform-origin:bottom;animation:ilRise 5s ease-out 1 both}
 @keyframes ilDraw{0%{stroke-dashoffset:260;opacity:0}5%{opacity:1}35%,100%{stroke-dashoffset:0}}
-@keyframes ilFly{0%{offset-distance:0%;opacity:0}6%{opacity:1}36%{offset-distance:100%}42%{offset-distance:100%;transform:translateY(-5px)}48%,100%{offset-distance:100%;transform:none}}
 @keyframes ilPop{0%,38%{transform:scale(0);opacity:0}48%{transform:scale(1.25);opacity:1}56%,100%{transform:scale(1);opacity:1}}
-@keyframes ilWave{0%,100%{transform:skewY(0)}50%{transform:skewY(-6deg)}}
 @keyframes ilRise{0%{transform:scaleY(0)}30%,100%{transform:scaleY(1)}}
-@keyframes ilRing{0%{stroke-dashoffset:var(--len)}40%,100%{stroke-dashoffset:0}}
-@keyframes ilPetal{0%{transform:scale(0);opacity:0}30%,100%{transform:scale(1);opacity:1}}
-@keyframes ilFlip{0%,30%{transform:scaleY(1)}36%{transform:scaleY(0)}42%,100%{transform:scaleY(1)}}
-@keyframes ilFade{0%,40%{opacity:0}55%,100%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.co-scn .ilx *{animation:none!important}}
-
-.co-scn .ilx .drawL{stroke-dasharray:640;animation:ilDrawL 5s ease-out 1 both}
-@keyframes ilDrawL{0%{stroke-dashoffset:640}45%,100%{stroke-dashoffset:0}}
-.co-scn .ilx .knock{transform-box:fill-box;transform-origin:bottom center;transform:rotate(24deg);animation:ilKnock 5s ease-out 1 both}
-@keyframes ilKnock{0%,34%{transform:rotate(0)}42%,100%{transform:rotate(24deg)}}
-.co-scn .ilx .sway{transform-box:view-box;transform-origin:165px 22px;animation:ilSway 3.2s ease-in-out infinite}
-@keyframes ilSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.co-scn *{animation:none!important}}
 
 /* 3.66 (Yann, maquettes F3 + J2) : fleur du profil en éventail + pulsation du point fort ; jauge du détail qui se remplit */
 .cp-fl .pt { transform-box: view-box; transform-origin: 50% 50%; }
@@ -7890,7 +7880,7 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root:root:root[data-theme="nuit"] { --line: color-mix(in srgb, var(--ink) 14%, transparent); }
 :root:root:root[data-theme="terre"], :root:root:root[data-skin="retro"] { --line: color-mix(in srgb, var(--ink) 16%, transparent); }
 /* Pastilles « À recorder » et ligne « toi » de la poule : un ton plus franc sur les cartes des thèmes sombres */
-:root[data-theme="nuit"] :is(.mt-st, .rf-st .mt-st, .mt-grid .mt-st) { color: color-mix(in srgb, var(--c) 45%, var(--ink)); }
+:root[data-theme="nuit"] :is(.mt-st, .rf-st .mt-st, .mt-grid .mt-st) { color: var(--ink); }
 :root[data-theme="nuit"] .pl-r.me :is(.pl-tb, .pl-pt) { color: color-mix(in srgb, var(--ink) 82%, transparent); }
 :root[data-theme="nuit"] .mt-c.hot .mt-st { background: rgba(0,0,0,.2); color: var(--ink); }
 
@@ -10460,6 +10450,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .bvl-in .gl-h > .eyebrow { display: none !important; }
 .bvl-in :is(.p b, .ff-band .rk-tag) { font-size: inherit; letter-spacing: 0; } /* « .sheet b » (20 px) ne grossit pas les phrases des cartes */
 
+:root { --us2: #B48A00; --us3: #D9701A; --us4: #C4281C; } :root[data-theme="nuit"] { --us2: #F0CB3C; --us3: #F29A4B; --us4: #F0605A; } /* 4.204.0 : usure du cordage (jaune, orange, rouge) */
 /* 4.204.0 (Yann, 22/12/2026, maquettes validées) : l'accueil et quatre écrans avec « la réponse en grand » */
 .bvh-l { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .bvh-b { display: block; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
@@ -10487,8 +10478,11 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .bvl-r .cb-l > .bvh-hd { display: flex; align-items: center; width: max-content; white-space: nowrap; gap: 7px; margin-bottom: 2px; font-size: 13px; color: var(--muted); }
 .bvh-hd .cp-ib { width: 24px; height: 24px; border-radius: 8px; }
 .bvh-hd > b { font-size: 15.5px; font-weight: 700; color: var(--ink); }
-.bvh-hd > :is(em, i) { font-style: normal; font-weight: 700; font-size: 13px; }
-.bvh-hd > i { font-size: 11px; }
+.bvh-c { position: relative; }
+.bvh-r { position: absolute; right: 0; top: 14px; height: 24px; display: flex; align-items: center; gap: 6px; }
+.bvl-c > .bvh-c:first-child .bvh-r { top: 2px; }
+.bvh-r > :is(em, i) { font-style: normal; font-weight: 700; font-size: 13px; }
+.bvh-r > i { font-size: 11px; }
 .bvh-hd .ok { color: var(--gazon); } .bvh-hd .ko { color: var(--terre); }
 .bvh-c .bvl-v { align-self: flex-end; padding-bottom: 3px; }
 .bvh-fw svg { display: block; }
@@ -10559,6 +10553,10 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 .apm-l2 { fill: none; stroke: color-mix(in srgb, #5B9BD6 60%, var(--card)); stroke-width: 9; } .apm-l3 { fill: none; stroke: color-mix(in srgb, var(--ink) 16%, var(--card)); stroke-width: 2.4; }
 .apm-r1 { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: color-mix(in srgb, var(--ink) 26%, transparent); stroke-width: 1; stroke-dasharray: 3 4; }
 .apm-tx { font: 800 12.5px var(--font); fill: #fff; text-anchor: middle; }
+.sea { position: static; background: var(--chip); }
+.sea-m { fill: none; stroke: color-mix(in srgb, var(--ink) 78%, var(--card)); stroke-width: 6; stroke-linecap: round; }
+.sea-w { fill: none; stroke: color-mix(in srgb, var(--ink) 62%, transparent); stroke-width: 2; }
+.sea-f { fill: color-mix(in srgb, var(--ink) 10%, transparent); }
 .apm-arc { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
 @media (max-width: 350px) { .apm-wide .apm-t { right: 44%; } .apm-wide .apm-t b { font-size: 21px; } .apm-map { width: 46%; } .apm-md { right: 8px; } .apm-md svg { width: 50px; height: 50px; } }
 
