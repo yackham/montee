@@ -1,7 +1,8 @@
-version: 4.179
-La grosse mise à jour : Montée t'emmène jusqu'au jour J.
-• Tes équipes : j'y joue, je la gère, je la suis. Avant chaque rencontre, l'avant-match : lieu, correspondants, compo et convocation.
-• Ton tournoi cible, avec un plan semaine par semaine.
-• Ton jour de match sur l'écran verrouillé, Siri, les widgets, et la montre aux formats FFT.
-• Ace lit ce que tu lui écris et tient son carnet sur toi.
-• Cherche partout en tirant l'écran, et le thème Terre de nuit.
+version: 4.215
+Montée fait peau neuve.
+• Nouvel accueil : le lundi avec Ace, « Aujourd'hui » sous tes anneaux, tes raccourcis en bas.
+• Chaque jour, une analyse complète d'Ace offerte.
+• La réponse en grand sur tes écrans, une ligne par sujet.
+• Équipes : la compo sait qui est dispo, les joueurs d'en face dès la page du championnat.
+• Tes indispos d'un tournoi en calendrier.
+• Une capture d'écran ? Montée te propose un partage propre.
