@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.191.0",
+    VERSION: "4.192.0",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -7196,6 +7196,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // jamais le jour d'un match ni le soir d'une défaite (le lendemain au plus tôt).
   function pmoFaf(name) { var k = nameKey(name), v = 0, d = 0; knownMatches(false).forEach(function (m) { if (m.opp && !isAnon(m.opp) && nameKey(m.opp) === k && !m.wo) { if (m.result === "V") v++; else if (m.result === "D") d++; } }); return { v: v, d: d }; }
   function pmoCard(o) {
+    if (o.gift) return '<div class="card pmo"><div class="pmo-h"><span class="eyebrow">' + esc(o.ey) + '</span><button class="pmo-x" data-a="plusMomLater" data-t="' + o.type + '" aria-label="Plus tard">' + I.cross + "</button></div>" +
+      '<div class="pmo-free">' + o.free + "</div>" +
+      '<div class="pmo-paid"><div class="pmo-ph"><b>Ton plan complet</b><span class="pmo-tag pmo-gift">Offert par Ace</span></div>' +
+      ["<b>Ton service</b> · où servir sur les points qui comptent", "<b>Son service</b> · où te placer pour le retour", "<b>L'échange</b> · le schéma qui le gêne", "<b>Le plan B</b> · quoi changer si tu es mené"].map(function (l, i) { return '<div class="pmo-l"><span class="pmo-n">' + (i + 1) + "</span><span>" + l + "</span></div>"; }).join("") +
+      '<span class="pmo-foot">Chaque jour, Ace t\'offre une analyse complète. Aujourd\'hui, c\'est ton plan pour demain. Tous les plans, à chaque match : avec <span class="cp-plus">Montée+</span>.</span></div>' +
+      '<div class="pmo-cta"><button class="btn balle pmo-go" data-a="mdmVeille" data-v="' + esc(o.gift) + '">Ouvrir mon plan complet</button><button class="linkbtn pmo-later" data-a="plusMomLater" data-t="' + o.type + '">Plus tard</button></div></div>';
     return '<div class="card pmo"><div class="pmo-h"><span class="eyebrow">' + esc(o.ey) + '</span><button class="pmo-x" data-a="plusMomLater" data-t="' + o.type + '" aria-label="Plus tard">' + I.cross + "</button></div>" +
       '<div class="pmo-free"><span class="pmo-tag">Gratuit</span>' + o.free + "</div>" +
       '<div class="pmo-paid"><div class="pmo-ph"><b>' + esc(o.pt) + '</b><span class="cp-plus">Montée+</span></div>' +
@@ -7214,11 +7220,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (G.length >= 3) lines.push("Contre " + who + ", tu gagnes <b>" + nv(G) + " matchs sur " + G.length + "</b> cette saison.");
     if (W1.length >= 2) lines.push("Quand tu prends le 1er set contre eux, tu gagnes <b>" + nv(W1) + " fois sur " + W1.length + "</b>.");
     if (L1.length >= 2) lines.push("Après un 1er set perdu contre eux, tu renverses <b>" + nv(L1) + " match" + (nv(L1) > 1 ? "s" : "") + " sur " + L1.length + "</b>.");
-    if (lines.length < 2) return null;
+    // 4.190.0 (Yann, 21/12, « donner envie sans frustrer ») : la veille d'un match, si le match offert du mois n'est pas pris, Ace l'ouvre pour celui-là
+    var gift = acDeepUsed() < AC_DEEP_N && !!pl.id;
+    if (lines.length < 2 && !gift) return null;
     var f = pmoFaf(pl.name), pts = 0; try { pts = E.BAREME.win(o - cur); } catch (e) {}
     var free = (pl.p != null ? '<div class="pmo-big"><b>' + pl.p + ' %</b><span>de chances</span></div><div class="pmo-bar"><i style="width:' + Math.max(3, Math.min(100, pl.p)) + '%"></i></div>' : "") +
       '<span class="pmo-s">' + (pts ? "+" + pts + " pts si tu gagnes. " : "") + (f.v + f.d ? "Vos face-à-face : " + f.v + " – " + f.d + "." : "Vous ne vous êtes jamais affrontés.") + "</span>";
-    return { type: "veille", k: "veille:" + pl.day + ":" + nameKey(pl.name), ey: "Demain · " + pl.name + (pl.rank ? " · " + pl.rank : ""), free: free, pt: "Ton échauffement mental", lines: lines, foot: "Tes chances restent gratuites. Montée+ ajoute ce que <b>toi</b> tu fais dans ce genre de match.", cta: "Préparer mon match" };
+    return { type: "veille", k: "veille:" + pl.day + ":" + nameKey(pl.name), ey: "Demain · " + pl.name + (pl.rank ? " · " + pl.rank : ""), free: free, pt: "Ton échauffement mental", lines: lines, foot: "Tes chances restent gratuites. Montée+ ajoute ce que <b>toi</b> tu fais dans ce genre de match.", cta: "Préparer mon match", gift: gift ? pl.id : "" };
   }
   function pmoRev() {
     var lz = S.matches.filter(function (m) { return !m.dbl && !m.wo && m.opp && !isAnon(m.opp) && (m.result === "V" || m.result === "D") && m.date; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
@@ -7588,6 +7596,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<div class="wx-sp"></div>' + (k === 1 ? '<p class="wx-note">Calcul indicatif d\'après le barème FFT. Seul le classement officiel fait foi.</p>' : "") +
       (last ? arrRdv(c) : '<div class="ob-cta"><button class="btn primary" data-a="arrNext">Suite</button></div>') + "</div>";
   };
+  // 4.190.0 : la veille d'un match, le plan offert du mois passe avant la carte de la semaine (sinon on ne la voyait presque jamais)
+  function pmoGiftHtml(c) {
+    if (!PLUS_LOCK() || !S.onboarded || mdmOf()) return "";
+    var o = null; try { o = pmoVeille(c); } catch (e) { return ""; }
+    if (!o || !o.gift) return "";
+    var M = S.plusMom || {}; if (((M.snz || {})[o.type] || 0) > Date.now()) return "";
+    return pmoCard(o);
+  }
   function plusMomentHtml(c) {
     if (!PLUS_LOCK() || !S.onboarded || !S.matches.length) return "";
     if (plans().some(function (x) { return dGap(x.day) === 0; })) return ""; // jamais le jour d'un match
@@ -7692,7 +7708,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     else { // 4.41 (Yann, 28/11) : anneaux, Ce qui arrive, puis Ton classement (carte Sortie + Points à défendre), Aujourd'hui (séance + À faire), Cette semaine à la fin
       var hero0 = heroHtml(c, spH.indexOf("Montée détectée") >= 0), fr1 = freshStart(); var amQ = false, cqH = fr1 ? "" : cqHomeHtml(); amQ = cqH.indexOf('data-k="am"') >= 0; sjH = fr1 ? "" : tdTiles(amQ ? "" : cqH, sjHomeHtml()); if (amQ) sjH = '<div class="card td3 tdy">' + cqH + "</div>" + sjH; sjH = (fr1 ? "" : tbHomeHtml()) + sjH; var qzH = fr1 ? "" : qzHomeHtml(); // 4.99.0 : le coup du jour suit la séance dans « Aujourd'hui » // 4.93.0 (Yann, maquette validée le 4/12) : l'accueil grandit : tant qu'aucun match n'est annoté (1er jour), pas de séance du jour, de « Cette semaine » ni de « Réorganiser »
       // 4.53 (audit R3, Yann OK 1/12) : en gratuit, tes anneaux d'abord, puis un seul moment Montée+ (le lundi avec Ace, sinon la proposition du moment)
-      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c, !!wkH0)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
+      var lk0 = PLUS_LOCK(), rd0 = relDayHtml(c), gs0 = rd0 ? "" : goalSortieHtml(c), fp0 = fpasHtml(c), top0 = (fp0 || fr1 ? "" : freshHtml(c)) + courbesRings(c) + fp0 + recHomeHtml(c) + (fr1 ? "" : ahHome(c, !!wkH0)) + rd0 + gs0 + (lk0 ? (rd0.indexOf("mp-pill") >= 0 ? "" : pmoGiftHtml(c) || wkH0 || plusMomentHtml(c)) : wkH0); // 4.55.1 (Yann, 1/12) : les anneaux en tête aussi en Montée+, même la semaine de sortie
       // 4.188.0 (Yann, 21/12, maquette validée) : « Aujourd'hui » juste sous les anneaux ; le jour d'un match, « Ce qui arrive » garde la 1re place
       var jdm = plans().some(function (x) { return dGap(x.day) === 0; }), secA = "<!--U:arrive-->" + combatHtml(c) + tourHomeHtml() + planHomeHtml() + "<!--/U-->", secT = "<!--U:today--><!--TODAY--><!--/U-->";
       s += "<!--TUDOWN-->" + watchInHtml() + top0 + trialCardHtml() + homeBack(c, hero0) + (jdm ? secA + secT : secT + secA) + "<!--U:classement-->" + (hero0 ? '<h2 class="h3sec">Ton classement</h2>' + hero0 : "") + "<!--DEF--><!--/U-->"; // 4.116 (Yann, 8/12) : chaque section est une carte que l'on retire ou déplace en direct (homeUnits)
@@ -11264,7 +11280,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   var TP_IC = { srv: '<path d="M4 20C8 14 11 11 15 9"/><circle cx="18" cy="6.5" r="3"/>', ret: '<path d="M20 12H6M11 7l-5 5 5 5"/>', rally: '<path d="M4 18c4-10 12-10 16 0"/><circle cx="20" cy="18" r="1.5"/>', time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', b: '<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8"/><path d="M4 3v5h5"/>' };
   function tpSec(ic, h, src, body) { return '<div class="tp-sec"><span class="tp-ic">' + svg(TP_IC[ic], 2) + '</span><div class="grow"><div class="tp-h"><small>' + esc(h) + '</small><span class="tp-src">' + esc(src) + "</span></div>" + body + "</div></div>"; }
   function tacPlanCard(D, T, tug, reps) {
-    var key = D.gkey || "", mdm = PLUS_LOCK() && mdmOpen(key), lock = PLUS_LOCK() && !mdm; // 3.57 (P3) : le match Montée+ du mois ouvre le plan
+    var key = D.gkey || "";
+    // 4.190.0 : ouvert depuis la carte de la veille (« Ouvrir mon plan complet ») : le match offert du mois est pris pour lui
+    if (PLUS_LOCK() && key && UI.mdmAuto && acDeepUsed() < AC_DEEP_N && route() === "joueur/" + UI.mdmAuto) { S.mdm = { m: monthKey(), d: E.iso(today()), k: key, n: D.name || D.first || "", at: E.iso(today()) }; UI.mdmAuto = null; save(); }
+    var mdm = PLUS_LOCK() && mdmOpen(key), lock = PLUS_LOCK() && !mdm; // 3.57 (P3) : le match Montée+ du mois ouvre le plan
     if (!lock && isSup()) trialSeen("plan", key);
     var s = '<div class="card tp-card"><div class="tp-top"><span class="eyebrow id-pill c-acc">Ton plan de match</span><span class="ch-plus">' + (mdm ? "Ton match du mois" : "Montée+") + "</span></div>" + (tug || "") +
       '<b class="tp-idea">' + esc(T.idea) + '</b><div class="tp-kw">' + T.kw.map(function (k) { return "<span>" + esc(k) + "</span>"; }).join("") + "</div>";
@@ -11276,8 +11295,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (lock) {
       // 3.57 (P2) : on lit les rubriques, seul le contenu est flou ; (P3) le match du mois s'ouvre d'un geste
       var M = mdmOf(), nm = D.name || D.first || "", nx = esc(fdate(mdmNext()));
-      var off = !M && key ? '<div class="tp-mdm"><span class="eyebrow">Ton match Montée+ du mois</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Un match par mois : le plan complet et le suivi de tes objectifs' + (IOS ? ", et ta montre a son match offert" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
-        : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (M ? "Ton match offert de ce mois est pris" + (M.n ? " (" + esc(M.n) + ")" : "") + ". Le prochain : le " + nx + "." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
+      var off = !M && key && acDeepUsed() < AC_DEEP_N ? '<div class="tp-mdm"><span class="eyebrow">Ton analyse du jour</span><b>Ouvre le plan complet pour ce match. C\'est offert.</b><span class="small">Chaque jour, Ace t\'offre une analyse complète : ce plan, ou l\'analyse d\'un de tes matchs' + (IOS ? ". Ta montre garde son match offert du mois" : "") + '.</span><button class="btn balle" data-a="mdmUse" data-k="' + esc(key) + '" data-n="' + esc(nm) + '">Ouvrir' + (D.first && D.first !== "Lui" ? " pour " + esc(D.first) : " pour ce match") + '</button><button class="linkbtn" data-a="goSoutenirComp">ou tout ouvrir : 1 mois gratuit ›</button></div>'
+        : '<div class="tp-mdm"><b>Le plan complet est dans Montée+</b><span class="small">' + (key ? "Ton analyse offerte du jour est prise" + (M && M.n ? " (le plan contre " + esc(M.n) + ")" : "") + ". La prochaine : demain." : "Ton service, son service, l'échange, les moments et le plan B, chacun avec sa preuve.") + "</span>" + plusCta() + "</div>";
       s += '<div class="tp-lock">' + off + "</div>"; // 4.54.0 (Yann, 1/12) : plus de plan flouté sous un voile, on dit ce qu'il contient
     }
     else s += body;
@@ -12633,10 +12652,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // ---------- 3.57 (Yann, offre Montée+ P3) : ton match Montée+ du mois ----------
   // Sans Montée+ : 1 match par mois avec le plan complet (et le suivi de ses objectifs). La montre garde son match offert du mois.
   function monthKey(d) { d = d || today(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
-  function mdmOf() { var M = S.mdm; return M && M.m === monthKey() ? M : null; }
+  function mdmOf() { var M = S.mdm; return M && M.d === E.iso(today()) ? M : null; } // 4.190.0 : le plan complet offert compte comme l'analyse du jour
   function mdmOpen(key) { var M = mdmOf(); return !!(M && key && M.k === key); }
   function mdmMatch(m) { var M = S.mdm; return !!(M && M.n && m && m.date && m.date.slice(0, 7) === M.m && m.opp && nameKey(m.opp) === nameKey(M.n)); }
-  function mdmNext() { var t = today(); return new Date(t.getFullYear(), t.getMonth() + 1, 1); }
+  function mdmNext() { var t = today(); return new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1); } // 4.190.0 : demain
 
   // 3.57 (Yann, offre Montée+ P1) : la page Montée+ parle de TES matchs, rangée par moment.
   // Non abonné : les titres se lisent, seul le chiffre clé est flouté. Abonné : la même liste, ouverte, avec des liens.
@@ -12672,10 +12691,55 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     out += row({ ic: "prof", ey: "Le point pour ton prof", t: "Ton mois en un message", s: "Tes matchs, tes chiffres, tes séances : envoyé par Messages, WhatsApp ou Mail." });
     return { html: out, n: n, has: has, pl: pl, rows: RM, cp: cp, ch: ch };
   }
+  // 4.190.0 (Yann, 21/12, maquette « Ton mois offert, avec tes dates ») : ce que l'essai couvre dans TON agenda (même liste que l'Agenda : friseItems),
+  // 3 rendez-vous au plus avant le rappel de fin d'essai : un tournoi (une fois), la sortie du classement, un match.
+  function supTrialDates(until) {
+    var L = [], seenT = {}, td = E.iso(today()), lim = E.iso(until); try { L = friseItems(); } catch (e) { return []; }
+    var out = [];
+    L.filter(function (z) { return z.d && z.d > td && z.d < lim && !z.todo && !z.dim && !z.bd && !z.tw && !z.team; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (z) {
+      if (out.length >= 3) return;
+      var d = E.parseDate(z.d), lab = JOURS[d.getDay()].slice(0, 3) + ". " + dN(d) + " " + MOIS[d.getMonth()];
+      if (z.rel) { if (!out.some(function (x) { return x.rel; })) out.push({ d: d, lab: lab, rel: 1, t: "Sortie du classement", s: "Ace te donne ton plan pour la sortie d'après" }); return; }
+      if (z.t) { if (seenT[z.t.id]) return; seenT[z.t.id] = 1; out.push({ d: d, lab: lab, t: esc(z.t.name || "Ton tournoi"), s: z.t.fmt === "poule" ? "Ton plan complet pour chaque match de ta poule" : "Ace prépare chaque tour" + (IOS ? ", ta montre te suit" : "") }); return; }
+      if (z.pl) out.push({ d: d, lab: lab, t: "Contre " + esc(String(z.pl.name || "ton adversaire")), s: "Ton plan complet, avec le plan B" });
+    });
+    return out;
+  }
   function supPerMonth(pr) { var n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", ".")); return n ? (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " €" : ""; }
+  // 4.190.0 (Yann, 22/12) : le haut de la page Montée+ façon Bevel. Les illustrations reprennent les vrais rendus (plan, anneau, montre, éditions) ;
+  // le chiffre de l'anneau = plusRows().ch (le même calcul que le comparatif), sinon pas de chiffre.
+  function pbvTop(ch) {
+    var F = [
+      ['<div class="pbv-plan"><div><i>1</i>Service : sur son revers</div><div><i>2</i>Échange : long croisé</div><div><i>3</i>Plan B : s\'il te lit</div></div>', "Ton plan de match complet", "Avant chaque match, Ace te dit comment le battre."],
+      ['<div class="pbv-ring" style="--p:' + (ch ? Math.round(ch.p * 100) : 100) + '%"><i>' + (ch ? Math.round(ch.p * 100) + " %" : "Cap") + "</i></div>", ch && ch.down ? "Tes chances de te maintenir" : "Tes chances de monter", ch ? "Ce qu'il te faut pour " + esc(lab(ch.target)) + ", match par match." : "Ce qu'il te faut avant la sortie, match par match."]
+    ];
+    if (IOS) F.push(['<div class="pbv-watch"><span>2e set</span><b>5-3</b><span>Service gagnant</span></div>', "Ta montre à chaque match", "Le score au poignet, le débrief d'Ace après."]);
+    F.push(['<div class="pbv-gold">Or</div><div class="pbv-gold pbv-pri"></div>', "Tes partages en édition", "Or, Prisme, Nuit étoilée pour les grands jours."],
+      ['<div class="pbv-ace">' + coBall("sup:pbv", "joie", "xl") + "</div>", "Toutes les analyses d'Ace", "Chaque match lu, chaque conseil, sans compter."]);
+    return '<div class="pbv-top"><div class="pbv-glow" aria-hidden="true"></div><div class="pbv-ace pbv-big">' + coBall("sup:hero", "joie", "xl") + '</div><h1 class="pbv-h">Ace en entier.<br>Pour monter.</h1><p class="pbv-sub">Ton classement, tes chances et tes poules restent gratuits.</p></div>' +
+      '<div class="pbv-rail" role="list" aria-label="Ce que Montée+ ajoute">' + F.map(function (f) { return '<div class="pbv-f" role="listitem"><div class="pbv-ill" aria-hidden="true">' + f[0] + "</div><b>" + f[1] + "</b><span>" + f[2] + "</span></div>"; }).join("") + "</div>" +
+      '<div class="pbv-dots" aria-hidden="true">' + F.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" +
+      '<button class="linkbtn pbv-more" data-a="pbvCmp">Gratuit et Montée+ en détail ›</button>';
+  }
+  // Les avantages défilent seuls toutes les 3,5 s (pas si l'iPhone réduit les animations) et s'arrêtent dès que le joueur touche la bande.
+  (function () {
+    var still = function () { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    var step = function (r) { var f = r.firstElementChild; return f ? f.offsetWidth + 12 : 250; };
+    setInterval(function () {
+      var r = document.querySelector(".pbv-rail"); if (!r || document.hidden || r.dataset.hold || still()) return;
+      var nx = r.scrollLeft + step(r); if (nx > r.scrollWidth - r.clientWidth + 4) nx = 0;
+      r.scrollTo({ left: nx, behavior: "smooth" });
+    }, 3500);
+    document.addEventListener("touchstart", function (e) { var r = e.target && e.target.closest && e.target.closest(".pbv-rail"); if (r) r.dataset.hold = "1"; }, { passive: true, capture: true });
+    document.addEventListener("scroll", function (e) {
+      var r = e.target; if (!r || !r.classList || !r.classList.contains("pbv-rail")) return;
+      var i = Math.round(r.scrollLeft / step(r)), d = r.parentNode.querySelectorAll(".pbv-dots i");
+      for (var k = 0; k < d.length; k++) d[k].className = k === i ? "on" : "";
+    }, true);
+  })();
   V.soutenir = function () {
     supPrices();
-    var s = '<div class="screen">' + topbar("Montée+");
+    var s = '<div class="screen' + (isSup() ? "" : " pbv-scr") + '">' + topbar(isSup() ? "Montée+" : "");
     var price = function (p) { return (UI.supPrices && UI.supPrices[p.id]) || p.price; };
     var R = plusRows(isSup());
     if (isSup()) {
@@ -12697,33 +12761,40 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // puis « En plus, avec Montée+ ». Plus de pastilles de preuve ni de « chiffres cachés ».
     // 4.100.13 (Yann, 4/12, piste B « Le comparatif ») : la page dit d'abord que Montée reste gratuite, puis compare Gratuit / Montée+
     // ligne à ligne avec les vraies limites du code ; un seul choix de formule, l'essai en 3 étapes, un seul bouton fixe, sans onglets.
-    s += '<div class="card sup-hero spc-hero id-dock">' + acePeek("") + coBall("sup:hero", "joie") + '</span><span class="eyebrow id-pill c-acc">Montée+' + (S.profile.name ? " · pour " + esc(S.profile.name) : "") + '</span><b class="spc-h">Montée reste gratuite. Montée+ va plus loin.</b><span class="small">Tout ce qui sert à jouer reste gratuit. Montée+ ajoute Ace en entier' + (IOS ? ", ta montre à chaque match" : "") + " et les habillages.</span></div>";
+    // 4.190.0 (Yann, 22/12, maquette façon Bevel validée « Ok pour la page des offres + ») : Ace en grand sur un halo, 5 avantages illustrés
+    // qui défilent seuls (pbvTick), puis les 2 formules et le bouton fixe ; le comparatif reste plus bas, derrière « Gratuit et Montée+ en détail ».
+    s += pbvTop(R.ch);
     var ok = '<i class="spc-ok" aria-label="Oui">✓</i>', no = '<i class="spc-no" aria-label="Non">–</i>', ch = R.ch;
     var CMP = [
       ["Ton classement et ta projection", ok, ok],
       ["Tes chances contre chaque adversaire", ok, ok],
       ["Tes épreuves, ta poule, tes équipes", ok, ok],
       ["Ton plan de match", "L'idée et 3 mots clés", "Complet, avec le plan B"],
-      ["Les analyses d'Ace", "3 par mois", "Toutes"]
+      ["Les analyses d'Ace", "1 par jour, plan compris", "Toutes"]
     ];
     if (IOS) CMP.push(["Ta montre en match", "1 par mois", "Chaque match"]);
     CMP.push(["Tes chances de " + (ch && ch.down ? "te maintenir" : "monter"), no, ch ? esc(Math.round(ch.p * 100) + " % pour " + lab(ch.target)) : ok]);
     CMP.push(["Ton cap avant la sortie", no, ok], ["Ton profil de compétiteur", no, ok], ["Joueurs suivis", "3", String(FOL_MAX)], ["Profils d'enfants ou de proches", String(KID_FREE), String(KID_MAX)], ["Habillages", "3", "Les 12"]);
-    s += '<div class="card spc-card"><div class="spc-tab" role="table" aria-label="Gratuit et Montée+"><div class="spc-r spc-hd" role="row"><span role="columnheader"></span><span role="columnheader">Gratuit</span><span role="columnheader" class="spc-p">Montée+</span></div>' +
+    var cmpHtml = '<div class="card spc-card" id="pbv-cmp"><div class="spc-tab" role="table" aria-label="Gratuit et Montée+"><div class="spc-r spc-hd" role="row"><span role="columnheader"></span><span role="columnheader">Gratuit</span><span role="columnheader" class="spc-p">Montée+</span></div>' +
       CMP.map(function (r, i) { return '<div class="spc-r' + (i === CMP.length - 1 ? " spc-last" : "") + '" role="row"><span role="rowheader">' + esc(r[0]) + '</span><span role="cell">' + r[1] + '</span><span role="cell" class="spc-p">' + r[2] + "</span></div>"; }).join("") + "</div>" +
       '<details class="mo-g sup-all" data-mo="plusD"' + (UI.moOpen && UI.moOpen.plusD ? " open" : "") + '><summary class="mo-s"><span class="mo-t"><b>Le détail, avec tes matchs</b></span><span class="mo-c">' + I.next + '</span></summary><div class="pw-list">' + R.html + "</div></details></div>";
     var pick = UI.supPick || (CONFIG.PRODUCTS.filter(function (p) { return p.best; })[0] || CONFIG.PRODUCTS[0]).id;
     UI.supPick = pick;
     s += '<div class="spc-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.map(function (p) {
       var on = pick === p.id, pm = p.id === "plus_saison" ? supPerMonth(price(p)) : "";
-      return '<button class="spc-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="spc-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><i>" + (p.best ? "Recommandé" : "Le plus souple") + "</i><b>" + esc(p.name) + "</b><strong>" + esc(price(p)) + "</strong><small>" + esc(p.per) + (pm ? " · " + esc(pm) + "/mois" : "") + "</small></button>";
+      return '<button class="spc-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="spc-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><i>" + (p.best ? "Recommandé" : "Le plus souple") + "</i><b>" + esc(p.name) + "</b><strong>" + esc(price(p)) + "</strong><small>" + esc(p.per) + (pm ? " · " + esc(pm) + "/mois" : "") + (pm && parseFloat(pm.replace(",", ".")) < 2 ? "<br>moins qu'une balle neuve" : "") + "</small></button>";
     }).join("") + "</div>";
     var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0], tr = supTrial(cur.id);
     if (tr) {
       var t0 = today(), tEnd = (function (d) { d.setMonth(d.getMonth() + 1); return d; })(new Date(t0.getTime())) /* 4.86.2 : l'essai d'1 mois des stores = 1 mois calendaire (3 déc. → 3 janv.), pas 30 jours */, tWarn = new Date(tEnd.getTime() - 3 * 864e5);
       var dl = function (d) { return esc(fdate(d).replace(/ \d{4}$/, "")); };
-      s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + esc(price(cur)) + " si tu continues</b></div></div></div>";
+      var TD = supTrialDates(tWarn);
+      if (TD.length) s += '<div class="card spc-dates"><div class="blk-h"><span class="eyebrow">Ton mois offert, avec tes dates</span><span class="small">' + plural(TD.length, "rendez-vous", "rendez-vous") + "</span></div>" +
+        [{ d: t0, t: "Tout est ouvert", s: "", on: 1 }].concat(TD, [{ d: tWarn, t: "Montée te prévient", s: "", off: 1 }, { d: tEnd, t: esc(price(cur)) + " si tu continues", s: "Rien si tu arrêtes avant", off: 1 }]).map(function (x) {
+          return '<div class="spc-dr' + (x.on ? " on" : x.off ? " off" : "") + '"><i aria-hidden="true"></i><small>' + (x.on ? "Aujourd'hui" : esc(x.lab || fdate(x.d).replace(/ \d{4}$/, ""))) + "</small><span><b>" + x.t + "</b>" + (x.s ? "<em>" + esc(x.s) + "</em>" : "") + "</span></div>"; }).join("") + "</div>";
+      else s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + esc(price(cur)) + " si tu continues</b></div></div></div>";
     }
+    s += cmpHtml;
     if (STORE) {
       s += '<p class="small plus-legal">' + (!IOS ? (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       s += '<p class="small plus-legal spc-links"><button class="linkbtn" data-a="supRestore">Restaurer mes achats</button> · <a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
@@ -12801,13 +12872,26 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<span class="' + (j === ti && ti !== ci ? "tg" : j === ci ? "me" : "") + '" style="height:' + h(j).toFixed(1) + "%;--d:" + (0.3 + j * 0.12).toFixed(2) + 's"><b>' + esc(lab(k)) + "</b>" + (j === ci ? "<small>" + (ti !== ci ? "aujourd'hui" : "toi") + "</small>" : j === ti ? "<small>objectif</small>" : "") + "</span>"; }).join("") +
       '<i class="rc-jb' + (ti !== ci ? " jump" : "") + '"></i></div>';
   }
+  // 4.189.5 (Yann, 22/12, maquette « trois stories en éventail » validée) : l'illustration de la carte « Ton année » (dessin fixe, seule l'année change)
+  function rcFan(year) {
+    var bg = '<svg viewBox="0 0 56 96">';
+    var ball = function (x, y, k) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><circle r="10" fill="#D4E64A"/><path d="M-7.2 -6.8Q-.5 0 -7.2 6.8M7.2 -6.8Q.5 0 7.2 6.8" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></g>'; };
+    var cv = "M-2 78C8 78 10 60 20 62S32 30 42 26S52 40 60 34";
+    return '<span class="rc-fan" aria-hidden="true">' +
+      '<span class="l">' + bg + '<g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3"><path d="M9 12H47V84H9ZM15 12V84M41 12V84M15 30H41M15 66H41M28 30V66"/><path d="M5 48H51" stroke-width="2"/></g>' + ball(20, 24, .5) + "</svg></span>" +
+      '<span class="r">' + bg + '<path d="' + cv + ' L58 96 L-2 96Z" fill="#8FC1F5" fill-opacity=".28"/><path d="' + cv + '" fill="none" stroke="#B9DAFB" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="26" r="4" fill="#D4E64A"/></svg></span>' +
+      "<span>" + bg + '<path d="M-4 66H60M28 66V100" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.4"/>' +
+      [6, 15.2, 24.4, 33.6, 42.8].map(function (x, i) { return '<rect x="' + x + '" y="6" width="7.4" height="1.8" rx=".9" fill="#fff" fill-opacity="' + (i ? ".45" : "1") + '"/>'; }).join("") +
+      '<text x="28" y="42" text-anchor="middle" font-weight="800" font-size="22" letter-spacing="-.8" fill="#fff">' + year + "</text>" + ball(28, 66, 1.2) + "</svg></span></span>";
+  }
+  // 4.189.5 (Yann, 22/12) : carte éphémère : les jours qui restent avant qu'elle parte (REC_TO inclus)
+  function recLeft(year) { var n = dGap((year + 1) + "-" + REC_TO); return n > 0 ? "Encore " + plural(n, "jour", "jours") : "Dernier jour"; }
   function recHomeHtml(c) {
     if (!recOn() || UI.kid) return "";
     var P = null; try { P = yearPeriod(recYear()); } catch (e) { return ""; }
     if (!P || P.ms.length < 3) return "";
-    var tiles = ["var(--balle)", "var(--gazon)", "var(--terre)", "var(--chip)"].map(function (b) { return '<i style="background:' + b + '"></i>'; }).join("");
-    return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
-      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
+    return '<a class="card rc-entry" href="#/recap">' + rcFan(P.year) + '<span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
+      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ",<br>" + plural(P.v, "victoire", "victoires") + '</span><span class="rc-left">' + I.clock + recLeft(P.year) + "</span></span>" + I.next + "</a>";
   }
   // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
   // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
@@ -14883,7 +14967,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<span class="small ace-is2">Gratuit, et tout reste dans ton téléphone.</span><button class="btn primary" data-a="aceIntro" data-v="go">On fait connaissance</button><button class="linkbtn" data-a="aceIntro">Plus tard</button></div>';
   }
   // ---- La discussion : questions proposées, réponses faites de tes chiffres (pas de texte libre en V1, rien ne sort du téléphone) ----
-  // 4.191.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
+  // 4.192.0 (capture de Yann, 22/12) : deux tuiles « Ta poule », et « INDIVIDUELS 2027 - SENIORS 3S - 90 » affiché brut. Une poule se nomme par sa catégorie : « Seniors », « +35 ans ».
   function pouNom(n) {
     n = String(n || "").replace(/[\u00a0\s]+/g, " ").trim();
     var a = /(\d{1,2}(?:\s*[\/-]\s*\d{1,2})?)\s*ans\b/i.exec(n) || /\+\s*(\d{2})\b/.exec(n);
@@ -15084,30 +15168,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.54.0 (Yann, 1/12, règle 5 « Ace ne vend pas ») : dans une réponse d'Ace, plus de carte de vente ni de bouton d'essai :
   // un petit « + » en bas de la réponse, qui dit ce qu'il peut faire de plus. Le toucher ouvre la page Montée+.
   function acLock(t, id) { if (isSup()) return ""; return '<button class="acl-mini" data-a="goSoutenirComp" aria-label="Avec Montée+ : ' + esc(htmlTxt(t)) + '"><i aria-hidden="true">+</i><span>' + t + "</span></button>"; }
-  // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois.
+  // 4.67.0 (Yann, 1/12 : « le gratuit a l'info, le payant l'info poussée ») : en gratuit, 3 analyses complètes offertes par mois (1 par jour depuis 4.190.0).
   // Le constat et le 1er conseil restent sans limite ; Ace demande avant d'en utiliser une. Compteur local, remis à zéro le 1er du mois.
-  var AC_DEEP_N = 3;
-  function acMo() { return E.iso(today()).slice(0, 7); }
-  function acDeepUsed() { var mo = acMo(); return (S.aceDeep || []).filter(function (x) { return x.mo === mo; }).length; }
+  // 4.190.0 (Yann, 22/12, carte « 1 analyse par jour ») : les infos restent libres ; UNE analyse d'Ace par jour en gratuit, au choix :
+  // l'analyse complète d'une réponse OU le plan complet d'un adversaire (S.mdm du jour). Un seul compteur, remis à zéro chaque jour.
+  var AC_DEEP_N = 1;
+  function acMo() { return E.iso(today()); }
+  function acDeepUsed() { var mo = acMo(); return (S.aceDeep || []).filter(function (x) { return x.mo === mo; }).length + (mdmOf() ? 1 : 0); }
   function acDeepKey(q) { var a = /^ask:/.test(q || "") && (UI.aceAsks || {})[q.slice(4)]; return a ? "ask:" + askNorm(a).trim() : q; }
   function acDeepHas(q) { var k = acDeepKey(q); return (S.aceDeep || []).some(function (x) { return x.k === k; }); }
   function acDeep() { return isSup() || !!UI.acDeepOn; }
-  function acDeepDots(n) { var h = ""; for (var i = 0; i < AC_DEEP_N; i++) h += i < n ? '<i class="on">✓</i>' : "<i></i>"; return '<span class="acq-d" aria-hidden="true">' + h + "</span>"; }
-  function acDeepMoN(d) { var t = today(); return CX_MOIS[(t.getMonth() + (d || 0)) % 12]; }
   // à la place du cadenas : l'offre (il en reste) ou le mois épuisé (le constat reste, la date du retour, Montée+ en une ligne)
   function acDeepBox(lkT) {
     if (isSup()) return "";
     if (!UI.acCurQ) return acLock(lkT, "cx");
     var u = acDeepUsed(), left = AC_DEEP_N - u, what = String(lkT).replace(/^[\s\S]*?<\/b>\s*:\s*/, "");
     what = what.charAt(0).toUpperCase() + what.slice(1);
-    if (left > 0) return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Je te la fais ? ' + what + '</p><div class="acq-r"><button class="btn soft small acd-btn" data-a="aceDeep" data-v="' + esc(UI.acCurQ) + '">Oui, vas-y</button>' + acDeepDots(u) + "<small>" + (u ? u + (u > 1 ? " faites" : " faite") + " · il t’en reste " + left : AC_DEEP_N + " offertes ce mois-ci") + "</small></div></div>";
-    return '<div class="acq"><span class="acd-h">L’analyse complète</span><p>Tes ' + AC_DEEP_N + " analyses de " + acDeepMoN() + " sont faites. Le constat et le 1er conseil restent là pour chaque match. Les " + AC_DEEP_N + " suivantes arrivent le <b>1er " + acDeepMoN(1) + '</b>.</p><div class="acq-r">' + acDeepDots(AC_DEEP_N) + "<small>" + AC_DEEP_N + " sur " + AC_DEEP_N + " faites · retour le 1er " + acDeepMoN(1) + "</small></div>" + acLock("<b>Avec Montée+</b>, je te la fais après chaque match. 1 mois offert.", "cx") + "</div>";
+    if (left > 0) return '<div class="acq"><span class="acd-h">Ton analyse du jour</span><p>Je te la fais ? ' + what + '</p><div class="acq-r"><button class="btn soft small acd-btn" data-a="aceDeep" data-v="' + esc(UI.acCurQ) + '">Oui, vas-y</button><small>1 offerte par jour, ou ton plan complet</small></div></div>';
+    // 4.190.0 (Yann, 22/12, façon Bevel) : l'analyse du jour est prise : un encart clair, ce qui reste libre, quand elle revient, Montée+
+    return '<div class="acq acq-bv"><span class="acq-chip">Ton analyse du jour est faite</span><b class="acq-h">Ace a encore à te dire</b><p>Tes chiffres, le constat et son 1er conseil restent là. Ta prochaine analyse complète arrive <b>demain</b>. Avec Montée+, Ace te la fait à chaque match.</p><button class="btn balle acq-cta" data-a="goSoutenirComp">Découvrir Montée+</button></div>';
   }
   // en pied d'une analyse offerte : où il en est, et que c'est illimité avec Montée+
   function acDeepFt() {
     if (isSup() || !UI.acDeepOn) return "";
     var u = acDeepUsed(), left = AC_DEEP_N - u;
-    return '<div class="acq-ft">' + acDeepDots(u) + "<small>Analyse offerte · " + (left > 0 ? "il t’en reste " + left + " en " + acDeepMoN() : "la dernière de " + acDeepMoN()) + '</small><button class="acq-go" data-a="goSoutenirComp">Illimitée avec Montée+ ›</button></div>';
+    return '<div class="acq-ft"><small>Ton analyse offerte du jour · la prochaine demain</small><button class="acq-go" data-a="goSoutenirComp">Illimitée avec Montée+ ›</button></div>';
   }
   function acIc(k) { var ic = acSvg(k); return ic ? '<i class="aci aci-' + k + '" aria-hidden="true">' + ic + "</i>" : ""; }
   function acRow(o) {
@@ -15619,7 +15704,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var obH = ob && (acDeep() || !more) ? '<div class="wbl-ob"><span>Objectif</span><b>' + ob + "</b></div>" : "";
     if (obH && UI.cxK && CX_OBJ[UI.cxK]) cxObjSet(UI.cxK, ob);
     var lk = more || (ob && !obH) ? acDeepBox(lkT || "<b>La suite de ton plan</b> : " + (more ? plural(more, "conseil") + " de plus" : "") + (ob && !obH ? (more ? " et " : "") + "ton objectif" : "") + ".") : "";
-    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>"; }
+    // 4.190.0 (Yann, 22/12) : l'encart de limite sort de la carte de réponse (pas de carte dans la carte), posé juste après
+    var out = lk.indexOf("acq-bv") >= 0 ? lk : ""; if (out) lk = "";
+    return '<div class="acd wp-wbl"><div class="wbl"><div class="wbl-h"><b>' + h + "</b></div>" + sh.join("") + obH + "</div>" + lk + acDeepFt() + "</div>" + out; }
   function cxSeason() { var from = E.iso(new Date(today().getTime() - 365 * 864e5)); return knownMatches(false).filter(function (m) { return !m.wo && (m.result === "V" || m.result === "D") && m.date >= from; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); }
   function cxTb(x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }
   function cxTag(m) { var st = setsTb(m.score), v = m.result === "V", t = st.length >= 3 ? "3 sets" : st.some(cxTb) ? "tie-break" : "net"; return '<span class="wpt ' + (v ? "g" : t === "net" ? "r" : "y") + '">' + t + "</span>"; }
@@ -16566,7 +16653,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   function aceWhen(t, prev) { var d = new Date(t), hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); if (prev && hm === aceWhen(prev).slice(-5)) return ""; return (!prev && E.iso(d) === E.iso(today()) ? "Aujourd'hui " : "") + hm; }
   function aceTile(x, hot) { return '<button class="ace-tile' + (x[1] === hot ? " hot" : "") + '" data-a="aceQ" data-v="' + esc(x[1]) + '"><i' + (x[6] ? ' class="aci-' + x[6] + '"' : "") + (x[8] ? ' style="color:' + x[8] + '"' : "") + ">" + (x[6] ? acSvg(x[6]) : I[x[5]] || I.spark) + "</i><b>" + esc(x[3]) + "</b><small>" + esc(x[4]) + "</small>" + (x[7] && !isSup() ? '<span class="ace-plt">Montée+</span>' : "") + "</button>"; }
-  // 4.191.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
+  // 4.192.0 (Yann, 22/12 : « j'adore cette page », trop cachée) : 4 sujets de la page « Tous les sujets » après chaque réponse, un par famille à tour de rôle, ceux jamais ouverts d'abord.
   // En gratuit, une fois les analyses offertes prises, seulement les sujets qui donnent une info (rien à débloquer).
   function aceTilesFor(Q, skip) {
     var noA = !isSup() && acDeepUsed() >= AC_DEEP_N, by = {}, out = [];
@@ -16634,6 +16721,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
       s += '<div class="ace-oth"><span class="ace-k">' + (tl.free && tl.l.length ? "Toujours gratuit" : "Parler d'autre chose") + '</span><button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button></div>' + (tl.l.length ? '<div class="ace-grid">' + tl.l.map(function (x) { return aceTile(x); }).join("") + "</div>" : "");
     }
+    // 4.190.0 (Yann, 22/12 : jamais deux cartes mises en avant par écran) : l'encart de limite ne reste que sur le dernier échange du fil
+    var nBv = s.split('class="acq acq-bv"').length - 1, kBv = 0;
+    if (nBv > 1) s = s.replace(/class="acq acq-bv"/g, function (m) { return ++kBv < nBv ? 'class="acq acq-bv acq-old"' : m; });
     return s + askBar() + "</div></div>";
   }
   // Ma montée : le détail du bilan dans une feuille (avant : deux longues listes en bas de page)
@@ -19837,14 +19927,18 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // et ce qu'on garde sur l'image ; l'aperçu change en direct, le choix est retenu (S.shvO) pour les partages suivants. Les logos des stores restent toujours.
     tuSync: function () { return tusSheet(); },
     shvPerso: function () {
-      var V = UI.shv; if (!V || !shvIsDA(V)) return null; var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), cur = SHV_SURF[O.bg] ? O.bg : "", f = UI.shvF === "916" ? "916" : "45";
+      var V = UI.shv; if (!V || !shvIsDA(V)) return null; var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), ed = shvEdOf(O), cur = ed ? "" : SHV_SURF[O.bg] ? O.bg : "", f = UI.shvF === "916" ? "916" : "45";
+      if (myPhoto() && (!UI.shvPh || UI.shvPh.src0 !== myPhoto())) { var im = new Image(); im.src0 = myPhoto(); im.onload = function () { if (UI.sheet && /^shv/.test(UI.sheet.k)) render(); }; im.src = myPhoto(); UI.shvPh = im; }
       var NM = { "": "Série", gazon: "Gazon", terre: "Terre", dur: "Dur", indoor: "Indoor" }, CK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-      var sw = function (k) { var sf = SHV_SURF[k || shvSurfOf(V)], on = k === cur; return '<button class="shp-sw' + (on ? " on" : "") + '" data-a="shvBg" data-v="' + k + '" aria-pressed="' + on + '"><span class="shp-dot" style="background:linear-gradient(170deg,' + sf[0] + "," + sf[2] + ')">' + (on ? CK : "") + "</span>" + NM[k] + "</button>"; };
+      var sw = function (k) { var sf = SHV_SURF[k || shvSurfOf(V)], on = !ed && k === cur; return '<button class="shp-sw' + (on ? " on" : "") + '" data-a="shvBg" data-v="' + k + '" aria-pressed="' + on + '"><span class="shp-dot" style="background:linear-gradient(170deg,' + sf[0] + "," + sf[2] + ')">' + (on ? CK : "") + "</span>" + NM[k] + "</button>"; };
       var tg = function (k, l, sub) { return '<label class="row shp-row"><span class="grow"><span class="t">' + l + "</span>" + (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + '</span><input type="checkbox" role="switch" data-a="shvOpt" data-v="' + k + '"' + (O[k] ? " checked" : "") + ' aria-label="' + l + '"></label>'; };
       var hasT = !!((V.big && V.big.length && (V.bigLab || V.big.length > 1)) || (V.stats && V.stats.length)), opts = (V.say ? tg("ace", "Ace et sa phrase") : "") + (V.rows && V.rows.length ? tg("rows", "Les matchs", plural(V.rows.length, "ligne", "lignes")) : "") + (hasT ? tg("tiles", "Les chiffres", V.big ? V.big.map(function (b, i) { return b[0] + ((V.bigLab || [])[i] ? " " + V.bigLab[i] : ""); }).join(" · ") : "") : "");
       return { title: "Personnaliser", hd: '<button class="go-pill shp-ok" data-a="sheet" data-k="shv">OK</button>',
         body: '<img class="shv-img shp-img' + (f === "916" ? " st" : "") + '" alt="Aperçu de l\'image partagée" src="' + shvDraw(V, f).toDataURL("image/png") + '">' +
-          '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow">Fond</span><span class="small">' + (cur ? NM[cur] : "Celui de la série") + '</span></div><div class="shp-sws">' + ["", "gazon", "terre", "dur", "indoor"].map(sw).join("") + "</div></div>" +
+          '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow">Fond</span><span class="small">' + (ed ? SHV_ED[ed][0] : cur ? NM[cur] : "Celui de la série") + '</span></div><div class="shp-sws">' + ["", "gazon", "terre", "dur", "indoor"].map(sw).join("") + "</div></div>" +
+          // 4.190.0 (Yann, 21/12, maquette validée « fais les 4 ») : les éditions Montée+ pour les grands jours ; les 5 fonds gratuits restent
+          '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow shp-edh">Éditions <span class="cp-plus">Montée+</span></span><span class="small">pour les grands jours</span></div><div class="shp-sws">' +
+          Object.keys(SHV_ED).filter(function (k) { return k !== "photo" || myPhoto(); }).map(function (k) { var on = ed === k; return '<button class="shp-sw' + (on ? " on" : "") + '" data-a="shvBg" data-v="' + k + '" aria-pressed="' + on + '"><span class="shp-dot" style="background:' + SHV_ED[k][1] + '">' + (on ? CK : "") + "</span>" + SHV_ED[k][0] + "</button>"; }).join("") + "</div></div>" +
           (opts ? '<div class="blk shp-blk"><div class="blk-h"><span class="eyebrow">Sur l\'image</span><span class="small">les logos des stores restent</span></div>' + opts + "</div>" : "") };
     },
     badge: function (v) { return badgeSheet(v); }, // 3.59 : un badge, ouvert // 3.59 (Yann) : tous les matchs d'un face-à-face
@@ -26535,6 +26629,39 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     indoor: ["#4B3A8C", "#352870", "#21184A", "190,140,255", .30, "10,5,30"],
     dur: ["#2C5A9E", "#1F4683", "#12305C", "130,190,255", .30, "5,15,40"]
   };
+  // 4.190.0 : éditions Montée+ des partages « affiche » : [nom, pastille de la feuille]. Or et Prisme teintent l'image (la luminance reste : textes lisibles),
+  // Ta photo la met en fond sous un voile sombre, Nuit étoilée = un ciel de nuit. Sans Montée+ (fin d'abonnement), l'image revient au fond de la série.
+  var SHV_ED = {
+    or: ["Or", "linear-gradient(135deg,#F6E3A1,#C9962E 45%,#FFF1BE 60%,#9C6B16)"],
+    prisme: ["Prisme", "conic-gradient(from 200deg,#8FE3FF,#C7A6FF,#FFB3D9,#FFE59A,#9CF2C8,#8FE3FF)"],
+    photo: ["Ta photo", "radial-gradient(circle at 50% 38%,#d9d2c6 0 18%,transparent 19%),radial-gradient(ellipse at 50% 100%,#d9d2c6 0 42%,#6d7a86 43%)"],
+    etoile: ["Nuit étoilée", "radial-gradient(circle at 30% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#fff 0 1.5px,transparent 2.5px),linear-gradient(170deg,#0E1B33,#000)"]
+  };
+  function shvEdOf(O) { return isSup() && O && SHV_ED[O.bg] && (O.bg !== "photo" || myPhoto()) ? O.bg : ""; }
+  function shvEdBg(g, W, H, ed) {
+    if (ed === "etoile") {
+      var lg = g.createLinearGradient(0, 0, W * .3, H); lg.addColorStop(0, "#10213F"); lg.addColorStop(1, "#02040A"); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+      var r = 7; for (var i = 0; i < 160; i++) { r = (r * 9301 + 49297) % 233280; var x = r / 233280 * W; r = (r * 9301 + 49297) % 233280; var y = r / 233280 * H; r = (r * 9301 + 49297) % 233280; var z = r / 233280;
+        g.fillStyle = "rgba(255,255,255," + (.25 + z * .6).toFixed(2) + ")"; g.beginPath(); g.arc(x, y, .8 + z * 2.6, 0, 6.3); g.fill(); }
+      return true;
+    }
+    if (ed === "photo") {
+      var im = UI.shvPh; if (!im || !im.complete || !im.naturalWidth) return false;
+      var k = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * k, ih = im.naturalHeight * k; g.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih);
+      var vg = g.createLinearGradient(0, 0, 0, H); vg.addColorStop(0, "rgba(0,0,0,.62)"); vg.addColorStop(.5, "rgba(0,0,0,.48)"); vg.addColorStop(1, "rgba(0,0,0,.78)"); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      return true;
+    }
+    return false;
+  }
+  function shvEdFinish(g, W, H, ed) {
+    if (ed !== "or" && ed !== "prisme") return;
+    g.save(); var lg = g.createLinearGradient(0, 0, W, H);
+    if (ed === "or") { lg.addColorStop(0, "#F6E3A1"); lg.addColorStop(.35, "#C9962E"); lg.addColorStop(.6, "#FFF1BE"); lg.addColorStop(1, "#9C6B16"); }
+    else { ["#8FE3FF", "#C7A6FF", "#FFB3D9", "#FFE59A", "#9CF2C8"].forEach(function (c, i) { lg.addColorStop(i / 4, c); }); }
+    g.globalCompositeOperation = "color"; g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "soft-light"; var sh = g.createLinearGradient(0, 0, W, H * .8); [0, .2, .32, .44, .6, .78, 1].forEach(function (p, i) { sh.addColorStop(p, i % 2 ? "rgba(255,255,255,.7)" : "rgba(0,0,0,.2)"); }); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+    g.restore();
+  }
   var SHP_IC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l6-6M13 4l7 7-6 6-7-7z"/></svg>';
   function shvIsDA(V) { var sty = V.stys ? (V.stys.indexOf(UI.shvS) >= 0 ? UI.shvS : V.stys[0]) : V.sty; return !/^(balle|tableau|parcours|matchs|classement|win|ace)$/.test(sty || ""); }
   function shvSurfOf(V) {
@@ -26574,8 +26701,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var W = 1080, H = fmt === "916" ? 1920 : 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var g = cv.getContext("2d"), F = SHV_F, X = 80, MW = W - 2 * X, ink = "#FFFFFF", mut = "rgba(255,255,255,.72)", YB = "#D4E64A";
     // 4.143.0 (Yann, 9/12, « Personnaliser » à la Bevel) : fond (la série ou une surface de court) et éléments à montrer, choisis dans la feuille
-    var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), bg = SHV_SURF[O.bg] ? O.bg : shvSurfOf(V);
-    shvCourt(g, W, H, bg);
+    var O = Object.assign({ bg: "", ace: true, rows: true, tiles: true }, S.shvO || {}), bg = SHV_SURF[O.bg] ? O.bg : shvSurfOf(V), ed = shvEdOf(O);
+    if (!shvEdBg(g, W, H, ed)) shvCourt(g, W, H, bg);
     g.textBaseline = "alphabetic"; g.textAlign = "left";
     var top = fmt === "916" ? 200 : 72; shvLogo(g, X, top);
     var y = top + 136; g.fillStyle = YB; shvSp(g, "4px"); g.font = "800 28px " + F; g.fillText(shvFit(g, String(V.eb || "").toUpperCase(), MW), X, y); shvSp(g, "0px");
@@ -26635,6 +26762,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       g.fillStyle = "#fff"; g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw2, bh, [34, 34, 34, 10]); else g.rect(bx, by, bw2, bh); g.fill();
       g.fillStyle = "#14161A"; sl.forEach(function (l, i) { g.fillText(l, bx + 30, by + 52 + i * 42); });
     }
+    shvEdFinish(g, W, H, ed);
     g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.85)"; g.font = "700 26px " + F; g.fillText(V.cta || "Calcule ta montée", W - X, fy - (badgesOk() ? 82 : 40));
     if (badgesOk()) { g.textAlign = "left"; drawBadges(g, W - X, fy, 64); } else { g.fillStyle = mut; g.font = "700 26px " + F; g.fillText("App Store · Google Play · " + SITE_URL, W - X, fy); g.textAlign = "left"; }
     return cv;
@@ -29109,7 +29237,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
 
   // ---------- Quoi de neuf (une fois par version) ----------
   var NOTES = {
-    v: "4.189.3", // 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
+    v: "4.190.0", // 4.190 : une analyse d'Ace par jour, page Montée+ façon Bevel, éditions de partage ; 4.189 : nouvel accueil (lundi avec Ace, Aujourd'hui sous les anneaux, tie-break), dispos dans la compo, joueurs d'en face ; 4.182 : « Dans ta tête », 1 min 20 avec Ace avant d'entrer sur le court, 4 coachs ; 4.177 : tes équipes en 3 rôles, couleurs par thème ; 4.172 : le quiz du jour se répond depuis un widget ; 4.171 : Siri, Centre de contrôle, bouton Action, montre ; 4.170 : ton tournoi cible, un plan semaine par semaine jusqu'au jour J ; 4.169 : le carnet d'Ace (« Toi et Ace » › Mon carnet sur toi) ; 4.168 : Ace comprend ce que tu écris (IA de l'iPhone, Montée+) ; 4.167 : le jour de match sur l'écran verrouillé (iPhone) ; 4.166 : les 7 formats FFT sur la montre et l'iPhone (point décisif, sets à 3, 4 ou 5 jeux) ; 4.165.2 : quiz du jour avec son propre interrupteur, ton année lisible sur petit écran, corrections de l'audit ; 4.165 : Terre battue devient Terre de nuit ; 4.164 : la recherche comme sur l'iPhone (barre en bas, tirer pour chercher) ; 4.163 : retour dans l'app dès la connexion Ten'Up, 1re lecture en étapes ; 4.162 : chercher partout, retour qui rouvre le menu, ton année 2026 en images (4.161) ; 4.160 : quiz du jour, montre façon Bevel, capitaine dès le 1er jour, cordage v3 ; 4.153 : coup du jour animé, situations justes, brief et échauffement d'Ace, Ace guerrier sur la montre, couleurs par thème ; 4.145 : partages nouvelle tenue, Personnaliser, Ace propose de partager, mise à jour Ten'Up en étapes, check-up cordage v2, rappel de clôture ; 4.135 : accueil à ta façon, profil d'abord dans Courbes, niveau plus juste, montée acquise, passage à vide ; 4.131 : 4.131 : ton jour de match en une carte, la charge de jeu nuancée, Ace lit la courbe de ton bilan, ta carte du mois, ta séance pour ton match ; 4.126 : le check-up de ton cordage, un mono se joue 10 à 12 h ; 4.121 : le Quoi de neuf qui défile, avec Ace ; 4.120 : la Séance du jour façon Bevel ; 4.119 : tes tendances façon Bevel, la fiche d'une tendance, l'accueil et les Courbes modifiés en direct ; 4.114 : le plan de ta semaine, Ton prochain pas sur tes matchs, un seul calcul ; 4.113 : intégration de main (carte du lundi 4.109) ; 4.112 : ton profil de compétiteur en tête des Courbes ; 4.111 : le rendez-vous d'Ace (notifications) ; 4.110 : un seul chantier, carnet À revoir et tie-break du dimanche ; 4.109 : le débrief d'Ace après un match à la montre ; 4.105 : les matchs programmés (score par sets depuis la poule, feuille de match, face-à-face, accueil) ; 4.104 : partager sa poule (classement ou mes matchs) ; 4.103.1 : « Enregistrer l'image » dans la feuille de partage iOS ; 4.103 : service gagnant et ace distingués sur la montre ; 4.101 : « Comment ? » de la montre partout (fiche, Courbes, Ace, partage) ; 4.100 : la tête avec Ace (7 moments, ton chantier de tête lu dans tes chiffres) ; 4.99 : le coup du jour et ton carnet tactique, les tournois pas encore sur Ten'Up ; 4.97 : 4.97 (ex-4.89) : ta routine entre les points avec Ace, et sur la montre ; perdu ou battu, débrief de victoire, attitude sur 5 ; 4.86 : la montre aux couleurs de ton thème, façon Bevel (iOS) ; 4.84 : reprendre à la montre un match lancé au téléphone ; 4.83 : la montre compte, le téléphone suit en direct (iOS) ; 4.81 : ton ressenti au changement de côté ; 4.77 : l'abandon en cours de match ; 4.76 : la montre (iOS seulement) ; 4.73 : un seul parcours de match avec Ace, fin de match fêtée, têtes d'Ace du ressenti ; 4.70-4.72 : partage victoire, perf, montée, saison avec Ace ; jeux du mode match gardés ; tie-break au score final ; 4.69 : écran Sortie sans doublon, feuille « Ton bilan au … » ; 4.68 : Ace se souvient, devance, mené ou devant au score, montre (reset du 3-3, ressenti) ; 4.67 : 3 analyses complètes offertes par mois ; 4.64 : Ace te dit à quel moment le match s'est joué ; 4.59 : ton tournoi en story ; 4.58 : Ton prochain combat et Ils jouent avec toi (audit face à Ten'Up, Yann 1/12) ; 4.56 : Ace coach à chaque moment
     pages: [
       // 4.101 (Yann, 5/12/2026 : « plus de trous dans la raquette ») : ce que tu notes sur ta montre sert partout
       // 4.104 (Yann, 5/12/2026, maquette validée) : partager sa poule, enregistrer l'image
@@ -29132,6 +29260,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       { hero: true, title: "Montée 4.189", head: "Ton accueil se réveille", bub: "On se voit lundi\u00a0!", text: "Le lundi, je t'accueille en grand avec ta semaine. « Aujourd'hui » passe juste sous tes anneaux : le quiz et ta série, le coup du jour, ta séance, et le tie-break contre moi le dimanche." },
       { tag: "Nouveau", tone: "vert", title: "Ta compo sait qui est dispo", text: "Sur chaque ligne : dispo, pas dispo ou pas répondu. Si un joueur a dit non, Ace te propose son remplaçant. Et avant la 1re journée, « En face » montre les joueurs de la saison dernière quand Ten'Up les a gardés." },
       // 4.182 (Yann, 18/12/2026, « je valide le principe », « go ») : « Dans ta tête », l'avant-match d'Ace en 4 coachs
+      // 4.190 (Yann, 21/12/2026, « fais les 4 ») : le plan complet du mois offert la veille, l'essai avec tes dates, les éditions de partage
+      { hero: true, title: "Montée 4.190", head: "Une analyse d'Ace, chaque jour", bub: "Celle-là, elle est pour toi\u00a0!", text: "Tes chiffres restent tous libres. Et chaque jour, Ace t'offre une analyse complète : le plan contre ton adversaire de demain, ou la lecture d'un de tes matchs." },
+      { tag: "Nouveau", tone: "vert", title: "Des partages en édition spéciale", text: "Or, Prisme, Ta photo, Nuit étoilée : avec Montée+, tes plus beaux partages changent de tenue. Les fonds de toujours restent là pour tous." },
       { hero: true, title: "Montée 4.182", head: "Dans ta tête, avant d'entrer", bub: "Mets tes écouteurs\u00a0!", text: "Le jour de ton match, sur la carte de l'accueil : 1 min 20 avec Ace dans les oreilles. On respire, tu revois ton entrée de match, ton mot, ton chantier, et tu entres sur le court." },
       { tag: "Nouveau", tone: "rose", title: "4 coachs, Ace te conseille", text: "Ace Guerrier pour un match serré, Ace Patron quand tu es favori, Ace Stratège contre mieux classé, Ace Zen quand le trac monte. Ace choisit selon tes chances, tu peux en prendre un autre." },
       // 4.177 (Yann, 16/12/2026, maquettes et planche des couleurs validées) : 3 rôles par équipe, compo suivante, couleurs par thème
@@ -30536,7 +30667,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         rows: MS.map(shvMRow), say: ser ? "Je ne lâche plus rien." : "Un badge de plus dans la vitrine.",
         text: "Badge Montée : « " + (ser ? "Série de " + MS.length : b.t) + " »" + (b.x > 1 ? ", obtenu " + b.x + " fois" : "") + ". " + plural(G.got, "badge") + " à mon actif." }); },
     shvFmt: function (el) { UI.shvF = el.dataset.v; render(); },
-    shvBg: function (el) { S.shvO = Object.assign({}, S.shvO || {}, { bg: el.dataset.v }); save(); haptic("light"); render(); },
+    shvBg: function (el) { if (SHV_ED[el.dataset.v] && !isSup()) { UI.sheet = null; UI.supFrom = "partage-edition"; go("soutenir"); return; } S.shvO = Object.assign({}, S.shvO || {}, { bg: el.dataset.v }); save(); haptic("light"); render(); },
     shvSty: function (el) { UI.shvS = el.dataset.v; render(); },
     shvGo: function () { shvSend(); },
     avShare: function (el) {
@@ -31062,6 +31193,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     goSoutenirComp: function () { UI.supFrom = "profil"; go("soutenir"); },
     goSoutenir: function () { UI.menu = false; go("soutenir"); },
+    pbvCmp: function () { var c = document.getElementById("pbv-cmp"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); haptic("light"); },
     supPick: function (el) { UI.supPick = el.dataset.v; var y = window.scrollY; render(); window.scrollTo(0, y); haptic("light"); },
     supBuy: function () {
       if (!STORE || UI.supBusy) return;
@@ -31076,7 +31208,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     },
     trialHide: function () { if (S.trial) { S.trial.hide = 1; save(); } render(); },
     trialPlus: function () { UI.sheet = null; go("soutenir"); },
-    mdmUse: function (el) { S.mdm = { m: monthKey(), k: el.dataset.k || "", n: el.dataset.n || "", at: E.iso(today()) }; save(); haptic("success"); var y = window.scrollY; render(); window.scrollTo(0, y); toast("Ton plan complet est ouvert pour ce match."); },
+    mdmVeille: function (el) { UI.mdmAuto = el.dataset.v || ""; if (!UI.mdmAuto) return; go("joueur/" + encodeURIComponent(UI.mdmAuto));
+      var n = 0, f = function () { var e = document.querySelector(".tp-card"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++n < 12) setTimeout(f, 400); }; setTimeout(f, 500); },
+    mdmUse: function (el) { S.mdm = { m: monthKey(), d: E.iso(today()), k: el.dataset.k || "", n: el.dataset.n || "", at: E.iso(today()) }; save(); haptic("success"); var y = window.scrollY; render(); window.scrollTo(0, y); toast("Ton plan complet est ouvert pour ce match."); },
     plusManage: function () { if (Tenup && Tenup.storeManage) Promise.resolve(Tenup.storeManage()).catch(function () {}); },
     supRestore: function () {
       toast("Recherche de tes achats…");
