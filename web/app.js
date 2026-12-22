@@ -4145,13 +4145,14 @@
     // dessous, décaler et saisir le score, quel que soit le jour. L'appel reste dans « Infos pratiques » (ctcHtml).
     var prow = function (z) {
       var x = z.x, wt = oppWait(x.tid), p = wt ? null : trP(x.rankNow || x.rank, x.tid, x.name), g = trGain(x.rankNow || x.rank), gap = x.day ? dGap(x.day) : null, d = x.day && E.parseDate(x.day), due = gap != null && gap <= 0;
-      var day = !x.day ? "Pas encore de date" : (gap === 0 ? "Aujourd'hui" : gap === 1 ? "Demain" : gap === -1 ? "Hier" : cap1(JOURS[d.getDay()])) + (x.time ? " " + coHour(x.time) : "");
+      var day = !x.day ? "Pas encore de date" : (gap === 0 ? "Aujourd'hui" : gap === 1 ? "Demain" : gap === -1 ? "Hier" : cap1(JOURS[d.getDay()]).slice(0, 3) + ".\u00a0" + d.getDate() + (d.getDate() === 1 ? "er" : "") + "\u00a0" + MOIS[d.getMonth()]) + (x.time ? " " + coHour(x.time) : "");
       var sub = [day, hostLab(x), wt ? WAIT_P : "", g > 0 ? "+" + g + "\u00a0pts" : ""].filter(Boolean).join(" · ");
-      return '<div class="plr"><button class="plr-d' + (d ? "" : " plr-fx") + '" data-a="plSched" data-i="' + z.i + '" aria-label="' + (d ? "Décaler le match du " + d.getDate() + " " + MOIS[d.getMonth()] : "Fixer la date du match") + '"><small>' + (d ? MOIS[d.getMonth()] : "Fixer") + "</small><b>" + (d ? d.getDate() : CAL_IC) + "</b></button>" +
-        '<button class="plr-n" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(x.name)) + (x.rank ? ' <span class="muted">·</span> ' + rkTag(x.rank) : "") + "</b><small>" + sub + "</small></button>" +
+      // 4.217.0 (Yann, 22/12 : « on va prendre le B ») : deux vrais boutons sous le nom ; sans date, écrire à l'adversaire reste à portée
+      return '<div class="plr"><button class="plr-n" data-a="trRound" data-k="pool" data-i="' + z.i + '"><b>' + esc(trNm(x.name)) + (x.rank ? ' <span class="muted">·</span> ' + rkTag(x.rank) : "") + "</b><small>" + sub + "</small></button>" +
         (p != null ? '<span class="bvl-ball" role="img" aria-label="' + p + ' % de chances">' + oddsBall(p / 100, 50) + "</span>" : "") +
-        '<div class="plr-a">' + (d ? '<button data-a="plSched" data-i="' + z.i + '">' + CAL_IC + "Décaler</button>" : x.tel ? '<button data-a="trSms" data-v="' + z.i + '">' + SMS_IC + "Lui écrire</button>" : "") +
-        '<button' + (due ? ' class="on"' : "") + ' data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button></div></div>";
+        '<div class="plr-a"><button data-a="plSched" data-i="' + z.i + '">' + CAL_IC + (d ? "Décaler" : "Fixer la date") + "</button>" +
+        '<button' + (due ? ' class="on"' : "") + ' data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button>" +
+        (!d && x.tel ? '<button class="plr-w" data-a="trSms" data-v="' + z.i + '" aria-label="Lui écrire">' + SMS_IC + "</button>" : "") + "</div></div>";
     };
     if (!fz) {
       var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
