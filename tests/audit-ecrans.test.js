@@ -69,3 +69,10 @@ test("championnat terminé : « terminé » dit, le calendrier et ses coches gar
   const v = view("equipe");
   assert.ok(/c\.cloture \? "terminé"/.test(v) && /rows \+= ROW\("ca"/.test(v) && /!\(fin && !P\.length\)/.test(v));
 });
+
+test("agenda : une seule case de date par jour, l'indispo toujours à part", () => {
+  const f = new Function("obDay", fn("evDays") + "; return evDays;")(d => "[" + d + "]");
+  const h = f([{ d: "2027-01-02", h: "a" }, { d: "2027-01-03", h: "b" }, { d: "2027-01-03", h: "c" }, { d: "2027-01-03", h: "x", off: true }, { d: "2027-01-05", h: "e" }]);
+  assert.equal((h.match(/agd-g/g) || []).length, 1); assert.ok(h.startsWith("a<div") && /\[2027-01-03\].*bc<\/div><\/div>xe$/.test(h));
+  assert.ok(/evDays\(ev\)/.test(app) && /evDays\(/.test(view("agEquipes")), "les deux agendas, une seule fonction");
+});

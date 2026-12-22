@@ -2176,6 +2176,12 @@
     return '<a class="ob-ev evr evr-' + o.ty + (o.dim ? " dim" : "") + '" href="' + o.href + '"' + pmAttr(o.pm) + ">" + obDay(o.d) + '<span class="grow"><span class="evr-et">' + evIc(o.ty) + "<span>" + esc(o.eye) + "</span></span><b>" + evTitle(o) + "</b>" +
       (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + (o.al ? '<small class="evr-al">' + esc(o.al) + "</small>" : "") + bar + "</span>" + (o.p != null ? '<span class="bvl-ball">' + oddsBall(o.p / 100, 46) + "</span>" : o.dis ? '<span class="bvl-ball" role="img" aria-label="' + o.dis[0] + " dispos sur " + o.dis[1] + '">' + bvRing(100 * o.dis[0] / o.dis[1], BV_OK, o.dis[0] + "/" + o.dis[1]) + "</span>" : OB_NX) + "</a>"; // 4.193.0 (Yann, 22/12) : tes chances à la place de la flèche
   }
+  // 4.213.0 (Yann, 22/12) : l'agenda, une date par jour. Plusieurs rendez-vous le même jour : une seule case, puis une frise avec un point par ligne.
+  // L : [{ d, h (la ligne), off (indispo : toujours seule, avec sa case hachurée) }], déjà trié
+  function evDays(L) {
+    var G = []; L.forEach(function (x) { var g = G[G.length - 1]; if (g && !x.off && !g.off && g.d === x.d) g.L.push(x.h); else G.push({ d: x.d, off: x.off, L: [x.h] }); });
+    return G.map(function (g) { return g.L.length < 2 ? g.L[0] : '<div class="ob-ev agd-g"><div class="agd-c" aria-hidden="true">' + obDay(g.d) + '</div><div class="agd-l">' + g.L.join("") + "</div></div>"; }).join("");
+  }
   // 4.204.0 (Yann, 22/12, maquette validée) : le prochain rendez-vous de Ce qui arrive, quand il tombe en grand
   function evBigHtml(o) {
     var g = dGap(o.d), x = E.parseDate(o.d), big = g === 0 ? "Aujourd'hui" : g === 1 ? "Demain" : cap1(JOURS[x.getDay()]) + " " + dN(x) + " " + MOIS[x.getMonth()];
@@ -24970,14 +24976,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       // 4.41 (Yann, 28/11) : la même ligne que Ce qui arrive (evRowHtml) : étiquette de type, titre, détail ; la sortie avec sa barre
       var ev = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).map(function (z) { return { d: z.d, h: evRowHtml(obEv(z)) }; });
       rel.filter(function (d) { return d.slice(0, 7) === mk; }).forEach(function (d) { ev.push({ d: d, h: evRel(d, R1) }); });
-      offs.filter(function (o) { return o.from.slice(0, 7) === mk || (k === 0 && o.from < mk); }).forEach(function (o) { ev.push({ d: o.from < td ? td : o.from, h: agRowHtml(o) }); }); // 4.42 : la période, avec son étiquette
+      offs.filter(function (o) { return o.from.slice(0, 7) === mk || (k === 0 && o.from < mk); }).forEach(function (o) { ev.push({ d: o.from < td ? td : o.from, h: agRowHtml(o), off: agK(o) === "off" }); }); // 4.42 : la période, avec son étiquette
       var nm = L.filter(function (z) { return z.match && z.d.slice(0, 7) === mk; }).length, nEq = L.filter(function (z) { return z.ty === "eq" && z.d.slice(0, 7) === mk; }).length, nT = L.filter(function (z) { return z.d.slice(0, 7) === mk; }).length; nM += nm; // nEq : les rencontres d'une équipe que tu gères ou suis (4.187.0 : le mois disait « rien de prévu »)
       var al = A.filter(function (a) { return a.m === mk; }).map(function (a) { return '<div class="ob-al ' + a.c + '"><i>' + (a.c === "w" ? "!" : "→") + "</i><span><b>" + esc(a.t) + "</b> " + (lock ? "" : esc(a.s)) + "</span></div>"; }).join(""); // 4.54.0 : en gratuit, le titre de l'alerte en clair, sans flou ni étiquette
-      ev.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+      ev.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.off ? 1 : 0) - (b.off ? 1 : 0); }); // le même jour : l'indispo après, pour garder les rendez-vous ensemble
       var rl1 = rel.filter(function (d) { return d.slice(0, 7) === mk; }); if (!al && ev.length === rl1.length && rl1.length < 2) { vide.push({ m: m0.getMonth(), rel: rl1[0] }); continue; }
       flush();
       s += '<div class="ob-mo"><span>' + cap1(MOIS_L[m0.getMonth()]) + "</span><span>" + (nm ? (nm < nT ? plural(nm, "date", "dates") + " à toi · " + plural(nT - nm, "autre") : plural(nm, "date prévue", "dates prévues")) : nEq ? plural(nEq, "rencontre") : "rien de prévu") + "</span></div>" +
-        '<div class="card ob-c ob-cl">' + (ev.length ? ev.map(function (x) { return x.h; }).join("") : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + al + "</div>";
+        '<div class="card ob-c ob-cl agd">' + (ev.length ? evDays(ev) : '<span class="ob-s" style="padding:12px 0">Rien de prévu pour l\'instant.</span>') + al + "</div>";
     }
     flush();
     if (lock && A.length) s += '<div class="ob-btns"><button class="btn soft small" data-a="goSoutenirComp">Tes alertes en détail avec Montée+</button></div>';
@@ -25006,8 +25012,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (f) L = L.filter(function (z) { return f === "j" ? z.match : z.mine === (f === "g" ? 1 : 2); });
     var M = []; L.forEach(function (z) { var k = z.d.slice(0, 7), g = M.filter(function (x) { return x.k === k; })[0]; if (!g) M.push(g = { k: k, L: [] }); g.L.push(z); });
     return s + M.map(function (g) { var j = g.L.filter(function (z) { return z.match; }).length, d = E.parseDate(g.k + "-01");
-      return '<div class="ob-mo"><span>' + cap1(MOIS_L[d.getMonth()]) + "</span><span>" + (j && j < g.L.length ? j + " où tu joues · " : "") + plural(g.L.length, "rencontre") + '</span></div><div class="card ob-c ob-cl">' +
-        g.L.map(function (z) { var o = obEv(z); o.dis = null; o.al = z.mq ? "Il manque " + plural(z.mq, "joueur") : ""; return evRowHtml(o); }).join("") + "</div>"; }).join("") + "</div>";
+      return '<div class="ob-mo"><span>' + cap1(MOIS_L[d.getMonth()]) + "</span><span>" + (j && j < g.L.length ? j + " où tu joues · " : "") + plural(g.L.length, "rencontre") + '</span></div><div class="card ob-c ob-cl agd">' +
+        evDays(g.L.map(function (z) { var o = obEv(z); o.dis = null; o.al = z.mq ? "Il manque " + plural(z.mq, "joueur") : ""; return { d: z.d, h: evRowHtml(o) }; })) + "</div>"; }).join("") + "</div>";
   };
   function obEv(z) {
     var ty = z.ty || "li", t = String(z.title || ""), eye = { po: "Poule", to: "Tournoi", eq: z.lab || (z.gere ? "Équipe que tu gères" : "Ton équipe"), li: "Match" }[ty] || "Match", parts = t.split(" · ");
