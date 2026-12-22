@@ -69,7 +69,7 @@
     },
     {
       "chemin": "scripts/recette/regles.js",
-      "empreinte": "f63cd571cbd5748d"
+      "empreinte": "c2a528042cea0d68"
     },
     {
       "chemin": "scripts/recette/rapport.js",
@@ -81,7 +81,7 @@
     },
     {
       "chemin": "scripts/recette/LISEZMOI.md",
-      "empreinte": "8a6ea2ad7af6730a"
+      "empreinte": "8900d164118622cd"
     }
   ]
 }

@@ -15,7 +15,7 @@ window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'ios',registerPlugin
 
 function etatDemo(sit) {
   if (sit === "premier") return null;
-  const v = require("../../package.json").version;
+  const v = require("../contrastes/lib.js").notesV(); // la page « Quoi de neuf » est déjà vue
   if (sit === "vide") return { v: 1, profile: { name: "Julien", sex: "H", rank: "30/2", licence: "" }, matches: [], rackets: [], trainings: [], tenup: { lastImport: null }, onboarded: true, aceSeen: 1, arrSeen: 1, revDone: 1, seenNotes: v, prefs: {} };
   delete require.cache[require.resolve("../contrastes/st2.js")];
   const st = require("../contrastes/st2.js")("toi"); st.aceSeen = 1; st.arrSeen = 1; st.revDone = 1; st.seenNotes = v;
