@@ -12812,12 +12812,14 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       [6, 15.2, 24.4, 33.6, 42.8].map(function (x, i) { return '<rect x="' + x + '" y="6" width="7.4" height="1.8" rx=".9" fill="#fff" fill-opacity="' + (i ? ".45" : "1") + '"/>'; }).join("") +
       '<text x="28" y="42" text-anchor="middle" font-weight="800" font-size="22" letter-spacing="-.8" fill="#fff">' + year + "</text>" + ball(28, 66, 1.2) + "</svg></span></span>";
   }
+  // 4.189.5 (Yann, 22/12) : carte éphémère : les jours qui restent avant qu'elle parte (REC_TO inclus)
+  function recLeft(year) { var n = dGap((year + 1) + "-" + REC_TO); return n > 0 ? "Encore " + plural(n, "jour", "jours") : "Dernier jour"; }
   function recHomeHtml(c) {
     if (!recOn() || UI.kid) return "";
     var P = null; try { P = yearPeriod(recYear()); } catch (e) { return ""; }
     if (!P || P.ms.length < 3) return "";
     return '<a class="card rc-entry" href="#/recap">' + rcFan(P.year) + '<span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
-      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ",<br>" + plural(P.v, "victoire", "victoires") + '</span><span class="s">En images, à partager<br>jusqu\'au 5 janvier</span></span>' + I.next + "</a>";
+      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ",<br>" + plural(P.v, "victoire", "victoires") + '</span><span class="rc-left">' + I.clock + recLeft(P.year) + "</span></span>" + I.next + "</a>";
   }
   // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
   // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
