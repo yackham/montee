@@ -10361,6 +10361,13 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 
 /* 4.202.0 (Yann, 22/12/2026, « façon Bevel ») : la ligne d'info commune (bvRow) : libellé, info en grand, phrase courte, petit visuel calé sur le bord droit */
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
+/* 4.206.0 : séance du jour en lignes, fiche d'un adversaire */
+.sjr-v { width: 52px; height: 52px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; background: var(--chip); } .sjr-v svg { width: 52px; height: 52px; display: block; }
+.sjx .sjc { background: transparent; padding: 14px 0 0; box-shadow: none; } .sjx .sjc-tt > b { display: none; }
+.sheet .bvl-in .dbf-m b { font-size: inherit; line-height: inherit; font-weight: 700; }
+.dbf-chx .card.chx { background: transparent !important; border: 0; box-shadow: none !important; border-radius: 0; padding: 16px 0 0; }
+@media (max-width: 360px) { .bvl-tw { width: 72px; } }
+.oa-go { width: 100%; margin-top: 14px; } .oa-g { color: var(--gazon) !important; font-weight: 700; }
 .bvl-c > .eyebrow { align-self: flex-start; }
 .bvl-c > :is(.tp-top, .eyebrow) + .cb-r { border-top: 0; }
 .bvl-r { width: 100%; gap: 14px !important; color: var(--ink); text-decoration: none; }

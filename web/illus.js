@@ -193,6 +193,14 @@ return '<path d="M124 44V154M86 156H162" class="coi-s"/><path d="M52 48H196" cla
         '<path d="M122 34V-8" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M124-8L154 2L124 13z" fill="#FF7FB0"/>' +
         et(56, 53, 10.5, 3, "#FF7FB0", "#5a0f2e") + et(88, 84, 12.5, 2, "#FFD93B", "#4a3500") + et(28, 111, 15, 1, "#FF8A3D", "#4a1a00"); }); }
   };
+  // 4.206.0 (Yann, 22/12) : les petites vignettes des étapes d'une séance (plots, tableau de score, gourde et serviette)
+  function sjSv(h) { return '<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="13" fill="color-mix(in srgb,var(--ink) 7%,transparent)"/>' + h + "</svg>"; }
+  function sjBl(x, y, q) { return '<circle cx="' + x + '" cy="' + y + '" r="' + q + '" fill="#D4E64A"/><path d="M' + (x - q * .75) + " " + (y - q * .6) + "q" + q * .7 + " " + q * .6 + " 0 " + q * 1.25 + "M" + (x + q * .75) + " " + (y - q * .6) + "q-" + q * .7 + " " + q * .6 + " 0 " + q * 1.25 + '" stroke="#fff" stroke-width="1.3" fill="none"/>'; }
+  ILL.sj = {
+    plots: function () { return sjSv('<path d="M8 41h36" stroke="color-mix(in srgb,var(--ink) 22%,transparent)" stroke-width="2.5" stroke-linecap="round"/><path d="M12 40l5-15h2l5 15zM30 40l5-15h2l5 15z" fill="#EC8F5E"/><path d="M14.4 33h7.2M32.4 33h7.2" stroke="#fff" stroke-width="2.6"/><path d="M12 19q7-11 14-4t14-3" stroke="color-mix(in srgb,var(--ink) 40%,transparent)" stroke-width="1.8" stroke-dasharray="2 3" fill="none" stroke-linecap="round"/>' + sjBl(41, 12, 5)); },
+    score: function () { return sjSv('<rect x="8" y="12" width="36" height="24" rx="5" fill="#2F6B4F"/><path d="M26 12v24" stroke="#fff" stroke-opacity=".35" stroke-width="1.6"/><g font-size="16" font-weight="800" fill="#fff" font-family="Figtree" text-anchor="middle"><text x="17" y="30">6</text><text x="35" y="30">4</text></g><path d="M15 36v8M37 36v8" stroke="color-mix(in srgb,var(--ink) 35%,transparent)" stroke-width="2.6" stroke-linecap="round"/>' + sjBl(26, 42, 5)); },
+    calme: function () { return sjSv('<rect x="13" y="17" width="13" height="27" rx="4.5" fill="#6FB7E8"/><rect x="16" y="10" width="7" height="6" rx="2" fill="#3C7FB3"/><path d="M13 27h13" stroke="#fff" stroke-opacity=".6" stroke-width="2.4"/><path d="M31 25q0-3 3-3h6q3 0 3 3v19H31z" fill="#E3D2B4"/><path d="M31 38h12M31 34h12" stroke="#EC8F5E" stroke-width="2"/>'); }
+  };
   ILL.vig = function (k) { return V[k] ? V[k]() : ""; };
   root.MonteeIll = ILL;
 })(this);

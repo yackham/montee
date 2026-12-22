@@ -1037,6 +1037,7 @@
   function shPush(nx) {
     var cur = UI.sheet, L = UI.shStack = cur && cur === UI.shTop ? UI.shStack || [] : [];
     if (!cur || cur.lock || shKey(cur) === shKey(nx)) { if (!cur) UI.shStack = []; UI.shTop = nx; return; }
+    if (cur.k === "sjEx" && nx.k === "sjEx") { UI.shTop = nx; return; } // les étapes d'une même séance se remplacent
     var ga = cur.k === "tp" && nx.k === "tp" && (TP_DET[cur.v] || {}).g; if (ga && (TP_DET[nx.v] || {}).g === ga) { UI.shTop = nx; return; } // 4.202.0 : les puces d'un même groupe se remplacent, la croix ferme d'un seul geste
     var i = -1; L.forEach(function (x, j) { if (shKey(x) === shKey(nx)) i = j; });
     if (i >= 0) UI.shStack = L.slice(0, i); else L.push(cur);
@@ -13713,28 +13714,34 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var zt = ci.zone ? (ci.zone.hi >= 99 ? "plus de " + ci.zone.lo + " h" : ci.zone.lo + " à " + ci.zone.hi + " h") : "";
     return { pill: ["Grosse semaine", "var(--terre)"], t: h + ", surtout à l'entraînement. " + (zt ? "Tes meilleurs résultats arrivent plutôt après " + zt + " la semaine d'avant : si" : "Si") + " les jambes tirent, une séance plus courte " + av.toLowerCase() + "." };
   }
-  function tempsHtml(tj) { // 4.41 (Yann) : sous « Cette semaine », la carte s'appelle Temps de jeu
+  // Tes 8 dernières semaines en petites barres, avec la ligne de ton habitude (la carte ouvre le détail daté)
+  function tempsMini(T) {
+    var V = T.W.map(function (a) { return a.m + a.t; }), mx = Math.max(T.avg * 1.15, Math.max.apply(null, V)) || 1, H = 44, y = (H - T.avg / mx * H).toFixed(1);
+    return '<svg class="bvl-g bvl-tw" width="112" height="46" viewBox="0 0 112 46">' + V.map(function (v, i) { var h = v ? Math.max(4, v / mx * H) : 3; return '<rect x="' + (i * 14 + 2) + '" y="' + (H - h).toFixed(1) + '" width="10" height="' + h.toFixed(1) + '" rx="' + (v ? 3 : 1.5) + '" fill="' + (v ? BV_OK : BV_MUT) + '"/>'; }).join("") +
+      (T.avg ? '<path d="M0 ' + y + "H112" + '" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>' : "") + "</svg>";
+  }
+  // 4.41 (Yann) : sous « Cette semaine », la carte s'appelle Temps de jeu. 4.206.0 (Yann, 22/12, maquette validée) : des lignes, la réponse en grand
+  function tempsHtml(tj) {
     var T = tempsWeeks(), cur = T.W[7], tot = cur.m + cur.t, avg = T.avg;
     if (!tot && !avg) return "";
-    var habit = function () { var m = Math.round(T.avgM), t = Math.round(T.avgT); return [t ? plural(t, "séance", "séances") : "", m ? plural(m, "match", "matchs") : ""].filter(Boolean).join(" et "); };
-    var top;
+    var at = 'data-a="sheet" data-k="tempsH" aria-label="Temps de jeu, voir le détail"', hab = avg ? "D'habitude " + fmtDur(Math.round(avg)) : "", rows = "";
     if (!tot) {
-      // Semaine vide : pas de reproche, la dernière fois et l'habitude
+      // Semaine vide : pas de reproche, l'habitude et la dernière fois
+      rows = bvRow({ lab: "Temps de jeu", big: bvNum(0, "h cette semaine"), sub: hab, vis: tempsMini(T), at: at });
       var last = Object.keys(T.by).filter(function (k) { return k <= E.iso(today()); }).sort().pop(), la = last ? T.by[last] : null;
-      top = '<div class="tj3-empty"><span class="tj3-ic">' + tball(22) + '</span><span><b>Pas encore joué cette semaine</b>' +
-        (la ? "<small>Dernière fois : <b>" + esc(dayLab(last)) + "</b>, " + fmtDur(la.min) + " " + (la.m && la.t ? "de jeu" : la.m ? "de match" : "d'entraînement") + "</small>" : "") + "</span></div>";
+      var lm = la && la.m ? allMatches().filter(function (m) { return m.id && m.date === last && !m.wo; })[0] : null;
+      if (la) rows += bvRow({ lab: "Dernière fois", big: bvBig(esc(cap1(dayLab(last)))), sub: fmtDur(la.min) + " " + (la.m && la.t ? "de jeu" : la.m ? "de match" : "d'entraînement"), href: lm ? "#/match/" + encodeURIComponent(lm.id) : "" });
     } else {
-      var dow = (today().getDay() + 6) % 7 + 1, exp = avg * dow / 7, r = exp ? tot / exp : 1, pc = avg ? Math.round(tot * 100 / avg) : 100;
+      var dow = (today().getDay() + 6) % 7 + 1, exp = avg * dow / 7, r = exp ? tot / exp : 1;
       var pill = !avg ? "" : r >= 1.3 ? ["au-dessus de ton rythme", "var(--gazon)"] : r >= 0.85 ? ["dans ton rythme", "var(--gazon)"] : ["un peu en dessous", "var(--bleu3)"];
       // 4.118 (Yann, 8/12, maquette v4 validée) : la charge de jeu vit ici (plus de carte à part) et elle nuance :
       // en plein tournoi, beaucoup de matchs n'est pas un excès ; sinon « Grosse semaine », un repère et un conseil au conditionnel, jamais un ordre
-      var ch = tj ? tjCharge() : null; if (ch) pill = ch.pill;
-      top = '<div class="tj3-top"><span><span class="eyebrow">' + (tj ? "Temps de jeu · cette semaine" : "Cette semaine") + '</span><b class="tj3-v">' + fmtDur(Math.round(tot)) + "</b>" + (avg ? '<span class="small tj3-hb">sur ' + fmtDur(Math.round(avg)) + " d'habitude</span>" : "") + "</span>" + (pill ? '<span class="tj3-pill" style="color:' + pill[1] + ";background:color-mix(in srgb," + pill[1] + ' 16%,transparent)">' + pill[0] + "</span>" : "") + "</div>" +
-        (ch ? '<span class="tj3-why">' + esc(ch.t) + "</span>" : "");
+      var ch = tj ? tjCharge() : null;
+      rows = bvRow({ lab: "Temps de jeu", big: bvNum(fmtDur(Math.round(tot)), "cette semaine"), sub: hab + (pill && !ch ? (hab ? ", " : "") + pill[0] : ""), vis: tempsMini(T), at: at });
+      if (ch) rows += bvRow({ lab: "Ta charge", big: bvBig(esc(ch.pill[0])), sub: esc(ch.t) });
+      rows += bvRow({ lab: "Ce que tu as fait", big: bvBig([cur.nm ? plural(cur.nm, "match", "matchs") : "", cur.nt ? plural(cur.nt, "entraînement") : ""].filter(Boolean).join(" et ")), sub: cur.nm && cur.nt ? fmtDur(Math.round(cur.m)) + " de match, " + fmtDur(Math.round(cur.t)) + " d'entraînement" : "" });
     }
-    var foot = !tot ? (avg ? '<span class="tj3-lg"><span><i style="background:var(--gazon)"></i>matchs</span>' + (SK ? "" : '<span><i style="background:var(--balle)"></i>entraînements</span>') + '</span><span class="tj3-f">D\'habitude, <b>' + fmtDur(Math.round(avg)) + "</b> par semaine" + (habit() ? " : " + habit() : "") + ".</span>" : "") :
-      '<span class="tj3-lg"><span><i style="background:var(--gazon)"></i>' + plural(cur.nm, "match", "matchs") + (cur.nm ? " · " + fmtDur(Math.round(cur.m)) : "") + '</span>' + (SK ? "" : '<span><i style="background:var(--balle)"></i>' + plural(cur.nt, "entraînement") + (cur.nt ? " · " + fmtDur(Math.round(cur.t)) : "") + "</span>") + "</span>";
-    return '<button class="card tj3" data-a="sheet" data-k="tempsH" aria-label="Temps de jeu, voir le détail">' + top + tempsChart(T) + foot + "</button>";
+    return bvCard("", rows);
   }
   function classementHtml(c) {
     var d = {}; try { d = widgetData(); } catch (e) {}
@@ -18202,12 +18209,17 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }).join("");
   }
   // 3.55 (Yann, maquette C) : après une défaite, la prochaine occasion de rejouer (match prévu, sinon ton épreuve en cours)
-  function nextOccHtml(m) {
+  function nextOcc() { // une seule lecture : la carte « Prochaine occasion » et la ligne du débrief
     var pl = plans().filter(function (x) { return dGap(x.day) >= 0; })[0];
-    if (pl) return '<a class="card hx-next" href="#/' + (pl.id ? "joueur/" + encodeURIComponent(pl.id) : "palmares") + '"><span class="grow"><span class="eyebrow">Prochaine occasion</span><b>' + esc(pl.name || "Ton prochain match") + "</b><span class=\"small\">" + esc(dayLab(pl.day)) + (pl.rank ? " · un " + esc(pl.rank) : "") + (pl.p != null ? " · tes chances " + pl.p + " %" : "") + '</span></span><span class="go-pill">Préparer →</span></a>';
+    if (pl) { var tp = pl.tour && tourOf(pl.tour); return { href: "#/" + (pl.id ? "joueur/" + encodeURIComponent(pl.id) : "palmares"), t: pl.name || "Ton prochain match", who: pl.name || "", day: dayLab(pl.day), rank: pl.rank || "", p: pl.p != null ? pl.p : null, comp: tp && tp.name || "" }; }
     var t = null; try { t = toursAll().filter(function (x) { return !tourOver(x) && tourNext(x); })[0]; } catch (e) {}
-    if (t) { var r = tourNext(t); return '<a class="card hx-next" href="#/tournoi/' + encodeURIComponent(t.id) + '"><span class="grow"><span class="eyebrow">Prochaine occasion</span><b>' + esc(t.name || "Ton épreuve") + "</b><span class=\"small\">" + esc(r && r.day ? dayLab(r.day) : "prochain tour") + (r && r.rank ? " · un " + esc(r.rank) : "") + '</span></span><span class="go-pill">Préparer →</span></a>'; }
-    return "";
+    if (!t) return null;
+    var r = tourNext(t), op = r && r.opp && r.opp.name ? r.opp : null, p = null; try { p = op ? trRoundP(r) : null; } catch (e) {}
+    return { href: "#/tournoi/" + encodeURIComponent(t.id), t: t.name || "Ton épreuve", who: op ? trNm(op.name) : "", day: r && r.day ? dayLab(r.day) : "prochain tour", rank: op ? trRk(r) || "" : "", p: p, comp: t.name || "Ton épreuve", tour: 1 };
+  }
+  function nextOccHtml(m) {
+    var o = nextOcc(); if (!o) return "";
+    return '<a class="card hx-next" href="' + o.href + '"><span class="grow"><span class="eyebrow">Prochaine occasion</span><b>' + esc(o.t) + '</b><span class="small">' + esc(o.day) + (o.rank ? " · un " + esc(o.rank) : "") + (!o.tour && o.p != null ? " · tes chances " + o.p + " %" : "") + '</span></span><span class="go-pill">Préparer →</span></a>';
   }
   // 3.55 (Yann, maquettes B et C) : « Raconte-le » et « Tes chiffres » pas encore remplis, regroupés en lignes ; une fois remplis, leurs cartes reviennent
   function toCompleteHtml(m) {
@@ -18516,7 +18528,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (official) s += officialCardHtml(m, pts, anA) + shareB;
     // 3.55 (Yann, ordre de la fiche validé) : résultat, puis pourquoi / ce que tu gardes, puis à compléter, puis le contexte
     // 4.70.0 (Yann, maquette A) : « Ton match, jeu par jeu » juste sous le score, avant Ace (un testeur ne le trouvait pas, caché sous la carte d'Ace)
-    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), midH = isNew ? "" : analyseHtml(mA, official || m.result === "V" || m.result === "D") + /* 4.99.4 : un match saisi à la main a la même carte en tête (4.71) : « Pour ton classement » n'y est plus redit */ (m.result === "D" ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
+    var playH = isNew ? "" : wpHtml(mA) + glHtml(mA), dbfOn = /class="card kw dbf"/.test(playH), midH = isNew ? "" : (dbfOn && anA && !anA.anon && !anA.items.length && !anA.weight ? "" /* le débrief dit déjà le match : pas de carte sans rien à dire */ : analyseHtml(mA, official || m.result === "V" || m.result === "D")) + /* 4.99.4 : un match saisi à la main a la même carte en tête (4.71) : « Pour ton classement » n'y est plus redit */ (m.result === "D" && !dbfOn ? nextOccHtml(mA) : "") + toCompleteHtml(mA);
     if (!isNew && (S.anNew || []).indexOf(m.id) >= 0) { S.anNew = S.anNew.filter(function (x) { return x !== m.id; }); save(); }
     if (official) s += playH + (isNew ? "" : lossAceHtml(m) + winAceHtml(m) + matchChangeHtml(m) + jkMatch(m)) + midH;
     if (!isNew && official) s += hcMatchLine(m) + hrMatchCard(m);
@@ -22108,6 +22120,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     }
     return c + "</div>";
   }
+  // 4.206.0 (Yann, 22/12, maquette validée) : une ligne par exercice, avec l'heure, ce qu'il faut réussir et son dessin ; toucher ouvre sa fiche complète
+  function sjAtLab(b) { return Math.floor(b.at / 60) + ":" + ("0" + (b.at % 60)).slice(-2); }
+  function sjRowVis(b, P) {
+    var I0 = window.MonteeIll, rich = b.how && (b.k === "ax" || b.k === "ch");
+    if (rich && b.how.z !== "") return '<span class="sjr-v">' + sjCourt(b.how.z, b.np || 2, 1) + "</span>";
+    var k = b.k === "warm" ? "plots" : b.k === "cool" ? "calme" : b.k === "game" || b.k === "fin" ? "score" : "";
+    return '<span class="sjr-v">' + (k && I0 && I0.sj ? I0.sj[k]() : sjVig(P, 1)) + "</span>";
+  }
+  function sjRowsHtml(P, c) {
+    var DF = sjDefs(), df = P.blocks.filter(function (b) { return b.df; }), d0 = df[0] && df[0].df;
+    return bvCard("", P.blocks.map(function (b, i) {
+      return bvRow({ lab: sjAtLab(b) + " · " + fmtDur(b.min) + (b.nw && b.how ? " · nouveau pour toi" : ""), big: bvBig(esc(b.t)), sub: b.k === "cool" ? "Échanges lents, puis étirements" : b.obj ? (b.k === "warm" ? "" : "Réussi si : ") + esc(b.k === "warm" ? b.obj : lc1(b.obj)) : "", vis: sjRowVis(b, P), at: 'data-a="sheet" data-k="sjEx" data-v="' + i + '"' });
+    }).join("") + bvRow({ lab: (DF.gage ? "Défis et gages" : "Défis") + (c.mode === "duo" && DF.on && S.sjMate ? " · avec " + sjMate() : ""), big: bvBig(!DF.on ? "Sans défi" : df.length ? plural(df.length, "défi") + " dans la séance" : "Pas de défi aujourd'hui"), sub: DF.on && d0 ? esc(d0.t.replace(/\.$/, "")) + (d0.gage ? ". Gage : " + esc(lc1(d0.gage.t)) : "") : "Touche pour régler", at: 'data-a="sheet" data-k="sjDef" data-v="1"' }));
+  }
+  function sjExDet(v) {
+    var P = sjBuild(sjCfg()), i = Math.max(0, Math.min(P.blocks.length - 1, +v || 0)), b = P.blocks[i];
+    var chips = '<div class="td-chips">' + P.blocks.map(function (x, k) { return '<button class="td-chip' + (k === i ? " on" : "") + '" data-a="sheet" data-k="sjEx" data-v="' + k + '"' + (k === i ? ' aria-current="true"' : "") + ">" + sjAtLab(x) + "</button>"; }).join("") + "</div>";
+    return { title: b.t, sub: "Étape " + (i + 1) + " sur " + P.blocks.length, cls: "sjx", body: chips + sjCardHtml(b, i, P) };
+  }
   // L'heure de la séance du jour : celle que tu as choisie, sinon ton créneau habituel
   function sjTime(c) { var A = S.sjAt; return A && A.d === E.iso(today()) && A.t ? A.t : c.sl && c.sl.time ? String(c.sl.time).slice(0, 5) : ""; }
   function sjWhenTxt(t) { if (!t) return "Aujourd'hui · heure ?"; var h0 = +t.split(":")[0]; return (h0 >= 17 ? "Ce soir" : h0 >= 12 ? "Cet après-midi" : "Ce matin") + " · " + Outils.heure(t); }
@@ -22135,9 +22166,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (grp) { var rb0 = P.blocks.filter(function (x) { return x.rot; })[0]; s += sjRotCard(P) || '<div class="sj-wait">' + svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 2.2) + "<span>" + sjWaitTxt(P.grp.n, P.grp.c, rb0 && rb0.rot) + "</span></div>"; }
     s += '<div class="sjb-sec"><b>Ton programme</b><button class="sjb-mod" data-a="sheet" data-k="sjSet" data-v="1">' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', 2.2) + " Modifier</button></div>";
     s += '<div class="sj-mini" aria-hidden="true">' + P.blocks.map(function (b) { return '<i style="flex:' + b.min + ";background:" + gcol(b.cat) + '"></i>'; }).join("") + "</div>";
-    var DF = sjDefs();
-    s += '<div class="sj-dfl"><span class="small">' + (DF.on ? (DF.gage ? "Défis et gages pour le perdant" : "Défis, sans gage") : "Sans défis") + (c.mode === "duo" && DF.on ? " · avec " + esc(sjMate()) : "") + '</span><button class="linkbtn" data-a="sheet" data-k="sjDef" data-v="1">Régler</button></div>';
-    s += P.blocks.map(function (b, i) { return sjCardHtml(b, i, P); }).join("");
+    s += sjRowsHtml(P, c);
     s += sjAtHtml(P) + sjDrawHtml(P) + sjRotHtml(P);
     s += '<button class="linkbtn sj-nx" data-a="sheet" data-k="sjNext" data-v="1">Tes prochaines séances ' + I.next + "</button>";
     var w = sjWatchOk() && !grp, dv = w && UI.sjDev !== "phone" ? "watch" : "phone";
@@ -23880,26 +23909,41 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var Y = W.why; if (!Y) return "";
     var won = m.result === "V", K = W.P.key, D = wpDebriefOf(m, W), B = D.B;
     var X = wpBeat(m, W), verdict = X ? '<span class="wpt kw-vt' + (X.cl ? " " + X.cl : "") + '">' + X.tag + "</span>" + X.t : Y.key ? "<b>" + esc(Y.say.replace(/, surtout.*$/, "").replace(/\.$/, "")) + "</b>" + (/, surtout/.test(Y.say) ? esc(Y.say.slice(Y.say.indexOf(", surtout"))) : ".") : "<b>" + esc(W.say) + "</b> " + esc(W.facts);
-    var rows = function (L) { return L.map(function (r) { return acRow({ l: esc(r.l), s: esc(r.s || ""), v: esc(r.v), bar: r.bar, cl: r.cl, sheet: r.sheet }); }).join(""); };
-    var enc = function (h, n, cl, body) { return '<div class="kp-enc dbf-enc"><div class="kp-eh"><span>' + h + '</span><span class="wpt ' + cl + '">' + n + "</span></div>" + body + "</div>"; };
+    // 4.206.0 (Yann, 22/12, maquette validée) : le verdict seul dans la carte d'Ace, puis « Ce qui a fait le match » et « Pour le prochain match » en lignes
+    var rowV = function (r, lab) { // un visuel tiré de la valeur : part (« 63 % », « 1/10 ») = anneau, petit nombre = points, sinon la valeur passe dans la phrase
+      var c = r.cl === "r" ? BV_KO : BV_OK, t = String(r.v || "").replace(/[\s\u00a0\u202f]/g, " "), q = /^(\d+) ?%$/.exec(t), f = /^(\d+) ?(?:\/|sur) ?(\d+)$/.exec(t), n = /^(\d+) /.exec(t), vis = "", x = "";
+      if (q) vis = bvRing(+q[1], c, q[1] + "%"); else if (f && +f[2]) vis = bvRing(Math.round(f[1] * 100 / f[2]), c, f[1] + "/" + f[2]);
+      else { x = r.v; if (n && +n[1] > 0 && +n[1] <= 5) { vis = ""; for (var k = 0, L = []; k < +n[1]; k++) L.push(r.cl === "r" ? "D" : "V"); vis = bvDots(L); } }
+      return bvRow({ lab: lab, big: bvBig(esc(r.l)), sub: [x, r.s].filter(Boolean).map(esc).join(" · "), vis: vis, at: 'data-a="sheet" data-k="' + r.sheet[0] + '" data-v="' + esc(r.sheet[1]) + '"' });
+    };
     var s = '<div class="card kw dbf"><div class="wp-h"><span class="eyebrow">Le débrief d\'Ace</span><span class="small">' + plural(W.P.n, "point") + " à la montre</span></div>" +
       '<div class="kw-say">' + coBall("wy:" + m.id, won ? "joie" : "reflexion", "sm") + "<p>" + verdict + "</p></div>" + iaReciHtml(m, W); // 4.168.0 : ton récit, lu par Ace
-    if (D.good.length) s += enc(won ? "Ce qui t'a fait gagner" : "Tes points forts", D.good.length, "g", rows(D.good));
-    if (D.bad.length) s += enc(won ? "À surveiller" : "Ce qui t'a coûté", D.bad.length, "r", rows(D.bad));
     // 4.118 (audit G1, fil rouge) : le chantier suivi juge le match ; l'objectif du prochain match = celui du chantier (comme les conseils du jour)
     var FC = null; try { var C0 = chOf(m), G0 = C0 && !C0.done && WP_GOAL[C0.id], A0 = G0 && G0.of(W.P); if (A0) FC = { C: C0, g: G0, a: A0 }; } catch (e) {}
     if (B && FC) { B = Object.assign({}, B, { chk: null, goal: FC.g, fc: FC }); }
     else if (B) { var FR0 = null; try { FR0 = filRouge(); } catch (e) {} if (FR0 && FR0.m === m && FR0.g) B = Object.assign({}, B, { goal: FR0.g }); } // l'objectif du prochain match = le fil rouge, partout le même
-    if (B && (B.drill || B.goal || B.chk)) {
-      var w = "";
-      if (B.fc) w += '<div class="dbf-ck"><span class="wpt ' + (B.fc.a.ok ? "g" : "") + '">Ton chantier</span><p>' + esc(B.fc.C.c.t) + ". Objectif : " + esc(B.fc.g.l) + ". Ce match : " + esc(B.fc.a.v) + (B.fc.a.ok ? ", tenu." : ", pas encore.") + "</p></div>";
-      if (B.fc && B.drill && B.fix && B.fix.id !== B.fc.C.id) B = Object.assign({}, B, { drill: [B.drill[0], B.drill[1]], keepCh: 1 });
-      if (B.chk) w += '<div class="dbf-ck"><span class="wpt ' + (B.chk.ok ? "g" : "") + '">' + (B.chk.ok ? "Objectif tenu" : "Objectif pas encore") + "</span><p>Au match d'avant : " + esc(B.chk.g.l) + ". Cette fois : " + esc(B.chk.a.v) + ".</p></div>";
-      if (B.drill) w += '<div class="dbf-w"><p>' + (B.keepCh ? "<b>On garde le même chantier.</b> Ce match ajoute un point : " + esc(lc1(B.fix.t.replace(/\.$/, ""))) + ". " + esc(B.drill[0]) + " : " + esc(lc1(B.drill[1])) : "<b>" + esc(B.drill[0]) + ".</b> " + esc(B.drill[1])) + "</p>" + (B.mind ? '<p class="dbf-m"><b>Dans la tête :</b> ' + esc(lc1(B.mind.t)) + "</p>" : "") + "</div>";
-      if (B.goal) w += '<div class="dbf-ob"><span>Ton objectif au prochain match<b>' + esc(cap1(B.goal.l)) + "</b></span><i>Relu à ta montre</i></div>";
-      s += '<div class="kp-enc dbf-enc"><div class="kp-eh"><span>À travailler</span><span class="wpt y">Cette semaine</span></div>' + w + "</div>";
-    }
     s += '<div class="dbf-ft"><button class="kw-go" data-a="ace" data-v="mx:pourquoi:' + esc(m.id) + '">On en parle</button><button class="dbf-dg" data-a="sheet" data-k="wpl" data-v="' + esc(m.id) + ':all">Les chiffres</button></div></div>';
+    var facts = D.good.map(function (r, i) { return rowV(r, won ? "Ce qui t'a fait gagner" : i ? "Ton autre force" : "Ta force"); }).concat(D.bad.map(function (r, i) { return rowV(r, won ? "À surveiller" : i ? "Et aussi" : "Ce qui t'a coûté"); }));
+    if (facts.length) s += bvCard("Ce qui a fait le match", facts.join(""));
+    // Pour le prochain match : le travail, l'objectif (avec la relecture du précédent et ton chantier) et la prochaine occasion ; le détail dans une feuille à puces
+    var nx = "", pre = "dbn:" + m.id + ":", G = [], chx = "";
+    if (B && B.fc && B.drill && B.fix && B.fix.id !== B.fc.C.id) B = Object.assign({}, B, { keepCh: 1 });
+    if (B && B.drill) {
+      G.push({ id: "w", title: B.drill[0], chip: "À travailler", sub: "À travailler cette semaine", body: '<div class="dbf-w"><p>' + (B.keepCh ? "<b>On garde le même chantier.</b> Ce match ajoute un point : " + esc(lc1(B.fix.t.replace(/\.$/, ""))) + ". " : "") + esc(B.drill[1]) + "</p>" + (B.mind ? '<p class="dbf-m"><b>Dans la tête :</b> ' + esc(lc1(B.mind.t)) + "</p>" : "") + "</div>" });
+      nx += bvRow({ lab: "À travailler cette semaine", big: bvBig(esc(B.drill[0])), sub: esc(B.drill[1].replace(/( :|\. )[\s\S]*$/, "").replace(/\.$/, "")), at: bvAt(pre, "w") });
+    }
+    if (B && (B.goal || B.chk)) {
+      var gb = B.goal ? '<div class="dbf-w"><p>Ta montre te le rappelle avant le match, et ton débrief le relit après.</p></div>' : "", ck = B.fc ? [B.fc.a.ok, "Ton chantier", B.fc.C.c.t + ". Ce match : " + B.fc.a.v + (B.fc.a.ok ? ", tenu." : ", pas encore.")] : B.chk ? [B.chk.ok, B.chk.ok ? "Objectif tenu" : "Objectif pas encore", "Au match d'avant : " + B.chk.g.l + ". Cette fois : " + B.chk.a.v + "."] : null;
+      if (ck) gb += '<div class="dbf-ck"><span class="wpt ' + (ck[0] ? "g" : "") + '">' + esc(ck[1]) + "</span><p>" + esc(ck[2]) + "</p></div>";
+      var gt = B.goal ? cap1(B.goal.l) : B.chk.ok ? "Objectif tenu" : "Objectif pas encore tenu";
+      if (!PLUS_LOCK() || mdmMatch(m)) chx = chHtml(m, false); // la courbe de ton chantier vit dans le détail de l'objectif
+      G.push({ id: "g", title: gt, chip: "Ton objectif", sub: B.goal ? "Ton objectif au prochain match" : "L'objectif du match d'avant", raw: '<div class="bvl-in">' + gb + "</div>" + (chx ? '<div class="dbf-chx">' + chx + "</div>" : "") });
+      nx += bvRow({ lab: B.goal ? "Ton objectif" : "L'objectif du match d'avant", big: bvBig(esc(gt)), sub: B.goal ? "Relu à ta montre" : "Cette fois : " + esc(B.chk.a.v), at: bvAt(pre, "g") });
+    }
+    if (G.length) bvGroup(pre, G);
+    W.chIn = !!chx;
+    if (!won) { var oc = nextOcc(); if (oc) nx += bvRow({ lab: "Prochaine occasion", big: bvBig(esc(cap1(oc.day) + (oc.who ? " · " + oc.who : ""))), sub: esc(oc.comp || (oc.rank ? "Un " + oc.rank : "")), vis: oc.p != null ? '<span class="bvl-ball">' + oddsBall(oc.p / 100, 46) + "</span>" : "", href: oc.href }); }
+    if (nx) s += bvCard("Pour le prochain match", nx);
     // Les points et les points clés : rangés dans « Pour creuser » (une ligne à toucher)
     var d = Math.abs(Y.gap);
     s += '<div class="card kw kwpc-c" data-sum="' + esc("Tu en gagnes " + K.all.pct + " %, " + K.ord.pct + " % sur les autres") + '"><div class="wp-h"><span class="eyebrow">Points clés</span></div>' + kwEnc("Les points", "", kwSplit(Y.me, Y.him)) + wpKeyBars(K, d >= 3 ? plural(d, "point") + " d'écart" : "comme les autres", Y.key) + "</div>";
@@ -23967,7 +24011,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function wpHtml(m) {
     var W = wpOf(m); if (!W) return "";
     var lk = PLUS_LOCK() && !mdmMatch(m); // 4.31.0 (Yann : « que le gratuit ne se dise pas que j'abuse ») : ce match en entier est gratuit ; Montée+ = tes matchs dans le temps
-    var s = (lk ? "" : chHtml(m, false)) + (W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "") + flCardHtml(m) + wpHowHtml(m, W) + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
+    var why0 = W.why ? wpWhyHtml(m, W) + wpKeyHtml(m, W) : "", s = (lk || W.chIn ? "" : chHtml(m, false)) + why0 + flCardHtml(m) + wpHowHtml(m, W) + '<div class="card wp"><div class="wp-h"><span class="eyebrow">Ton match, point par point</span><span class="small">' + plural(W.P.n, "point") + '</span></div>' + (W.why ? "" : '<b class="sv2-h">' + W.head + "</b>") + wpCurve(W.P); // 4.30.0 : la courbe du match, gratuite
     s += (W.why ? "" : wpBilanHtml(m)) + wpMoreRow(m); // 4.109.0 : avec le débrief d'Ace en tête, Mon bilan n'est plus répété ici ; 4.31.0 : le bilan d'Ace d'abord, les chiffres (jeux, lignes, sections) dans la feuille
     var hL = wpHist(m, 6); if (!lk && hL.length >= 3) s += '<div class="wp-h wp-h2"><span class="eyebrow">Ton service, match après match</span><span class="small">' + hL.length + ' matchs</span></div>' + wpTrend(hL, m) + '<button class="acr" data-a="ace" data-v="mx:pareil:' + esc(m.id) + '"><span class="acr-l"><b>C\'est pareil sur mes derniers matchs ?</b><small>ce qui revient, ce qui progresse</small></span>' + WP_GO + '</button>';
     var chL = lk ? chHtml(m, true) : ""; s += chL; // 4.49.0 : le chantier, en gratuit : son nom, le suivi avec Montée+ (un seul encart, avec « c'est pareil »)
@@ -25035,7 +25079,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   };
   function sheetHtml() {
     DET.kids = DET_KIDS; DET.kidAdd = DET_KIDADD; // 4.15
-    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.cibleGo = DET_CIBLEGO; DET.cibleWk = DET_CIBLEWK; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.carnet = DET_CARNET; DET.myProps = DET_MYP; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
+    DET.mdg = DET_MDG; DET.goals = DET_GOALS; DET.tz = DET_TZ; DET.cibleGo = DET_CIBLEGO; DET.cibleWk = DET_CIBLEWK; DET.tzf = DET_TZF; DET.dz = DET_DZ; DET.hb = DET_HB; DET.hbd = DET_HBD; DET.hbt = DET_HBT; DET.dza = DET_DZA; hbDragInit(); DET.itin = DET_ITIN; DET.mdm = DET_MDM; DET.tp = DET_TP; DET.sjEx = sjExDet; DET.wpl = DET_WPL; DET.chx = DET_CHX; DET.aceplus = DET_ACEPLUS; DET.cxm = DET_CXM; DET.ahd = DET_AHD; DET.carnet = DET_CARNET; DET.myProps = DET_MYP; DET.wpr = DET_WPR; DET.wpp = DET_WPP; DET.plusPrev = DET_PP; DET.trialEnd = DET_TRIAL; DET.mmBilan = DET_MMB; // 3.73 // 3.56 (déclarés avant DET) ; 3.57 : le récap de l'essai
     var d = DET[UI.sheet.k] && DET[UI.sheet.k](UI.sheet.v);
     if (!d) { UI.sheet = null; return ""; }
     // 4.82 : d.lock = feuille à choix obligatoire (pas de croix, ni voile, ni glisser, ni retour) ; d.foot = boutons fixés en bas
@@ -25323,29 +25367,31 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var on = (S.oppNotes || {})[key] || {}, IL = window.MonteeIll;
     var s = '<div class="screen">' + topbar(name, ms[0].oppRank ? "Classé " + ms[0].oppRank + " au dernier match" : "");
     var prep = null; try { prep = coAdvPrep(key); } catch (e) {}
-    // 4.2 (Yann, piste A + B validée le 23/11/2026) : le score sur un court vu de dessus, Ace posé sur la carte avec sa phrase
-    var oh = '<div class="card opp-head"><span class="grow"><span class="eyebrow id-pill c-dur">Face-à-face</span>' +
-      fcCourt(v, d, name) +
-      '<span class="small fc-sub">' + plural(ms.length, "match", "matchs") + " contre lui" + (v === d && v >= 1 && jk("f-belle") ? " · la belle s'annonce" : "") + "</span><!--FAFACE--></span></div>";
-    s += dockAce(oh, "adv", (prep ? [prep] : []).concat(coAdvTips(key, ms)), "<!--FAFACE-->", "vs:" + key); // 3.73 ; 3.75 : « Prépare-moi le match » d'abord
+    // 4.206.0 (Yann, 22/12, maquette validée) : le même en-tête que la fiche joueur (balle de chances, « Préparer le match »), puis « Toi contre lui » en lignes
+    var o0 = coMatchFind("vs:" + key) || {}, st0 = prep ? coStake(o0) : { p: null }, od0 = null; try { od0 = prep ? oppChance(o0.rank, o0.tid, o0.name) : null; } catch (e) {}
+    var pl0 = ms.filter(function (m) { return (m.result === "V" || m.result === "D") && !m.wo; }), last0 = pl0[0], rev0 = last0 && last0.result === "D";
+    var wait0 = prep && oppWait(o0.tid), pH = wait0 ? CH_WAIT : prep ? '<div class="row1"><div class="ff-ring ff-ball">' + oddsBall(st0.p / 100, 92) + '</div><div><span class="ff-k">Tes chances' + (o0.d ? " " + esc(dayLab(o0.d)) : " aujourd'hui") + '</span><span class="h">' + esc(od0 && od0.head || (st0.p >= 60 ? "À ta portée" : st0.p >= 40 ? "Match ouvert" : "Un coup à jouer")) + "</span>" + (st0.g > 0 ? '<span class="ff-k oa-g">+' + st0.g + " pts si tu gagnes</span>" : "") + "</div></div>" : "";
+    s += '<div class="card ff-odds ff-o2"><div class="ff-oh"><span class="eyebrow id-pill ' + (rev0 ? 'c-terre">La revanche' : 'c-dur">Le match') + '</span><span class="ff-last">' + plural(ms.length, "match", "matchs") + " entre vous</span></div>" + pH +
+      '<button class="btn primary oa-go" data-a="ace" data-v="vs:' + esc(key) + '">Préparer le match</button></div>';
+    if (pl0.length) {
+      var y0 = pl0[pl0.length - 1].date, tip0 = coAdvTips(key, ms)[0], sub0 = pl0.length > 1 && y0 ? "Depuis " + MOIS_L[E.parseDate(y0).getMonth()] + " " + y0.slice(0, 4) : "";
+      s += bvCard("Toi contre lui", bvRow({ lab: "Vos matchs", big: bvBig(plural(v, "victoire") + ", " + plural(d, "défaite")), sub: sub0, vis: bvDots(pl0.slice(0, 6).reverse().map(function (m) { return m.result; })) }) +
+        bvRow({ lab: "La dernière fois" + (last0.date ? " · " + fdate(last0.date) : ""), big: bvBig(esc(last0.score || (last0.result === "V" ? "Victoire" : "Défaite"))), sub: tip0 && rev0 ? esc(tip0.t.replace(/^<b>[\s\S]*?<\/b>\s*/, "")) : last0.result === "V" ? "Tu l'as battu" : "Il t'a battu", vis: bvSets(last0.score), at: bvAt("adv:" + key + ":", "last") }));
+      bvGroup("adv:" + key + ":", [{ id: "last", title: "La dernière fois", sub: last0.date ? fdate(last0.date) : "", body: lastTimeCard(last0) }]);
+    }
     // 3.93 (Yann, partage) : un match prévu contre lui = l'avant-match se partage en image (tes chances, vos matchs, ce qu'il rapporte)
     var avP = plans().filter(function (x) { return x.name && nameKey(x.name) === key && dGap(x.day) >= 0; })[0];
     if (avP) s += '<button class="go-pill mp-shm" data-a="avShare" data-v="' + esc(key) + '">' + I.share + " Partager l'avant-match</button>";
-    // Le vrai plus de Montée : sa saison, tes chances, ton plan de jeu. Bien en vue, juste sous le score.
-    var first = name.split(" ")[0]; if (/\.$/.test(first) || first.length < 3) first = name; // 4.4.2 : « J. » venu de Ten'Up → « J. Lefèvre »
-    s += '<button class="card insight plan-cta" data-a="fafKnown" data-v="' + esc(key) + '"><span class="eyebrow">' + (NATIVE ? "Sa saison sur Ten\'Up" : "Face-à-face") + '</span>' +
-      '<span class="pc-h">' + esc(d > v ? "Prépare ta revanche contre " + first : v > d ? "Garde l\'avantage sur " + first : "Prépare ton prochain match contre " + first) + "</span>" +
-      '<span class="pc-l">' + ["Tes chances de le battre", "Son vrai niveau et sa forme", "Ton plan de jeu contre lui"].map(function (t) { return '<span>' + I.check + esc(t) + "</span>"; }).join("") + "</span>" +
-      '<span class="pc-go">Voir sa fiche ' + I.next + "</span></button>";
+    var ficheR = bvRow({ lab: NATIVE ? "Sa saison sur Ten'Up" : "Face-à-face", big: bvBig("Lire sa fiche"), sub: "Son vrai niveau, sa forme et ton plan contre lui", at: 'data-a="fafKnown" data-v="' + esc(key) + '"' });
     var hT0 = hisTraits([key], null), mS0 = mergeSig(watchSignals(ms), {}, "montre", "scores"), sjC = sonJeuCard(key, hT0, mS0), sjE = /class="card sj2 empty"/.test(sjC);
     // 4.2 (Yann, allègement validé le 23/11/2026) : tant que rien n'est noté, ta note et son jeu tiennent en deux lignes dans une seule carte
-    if (sjE && !(on.text || "").trim() && UI.onOpen !== key) s += '<h2>Ce que tu sais de lui</h2><div class="card fk-c">' +
-      '<button class="fk-r" data-a="onOpen" data-v="' + esc(key) + '"><span class="grow"><b>Ses habitudes, son style</b><small>Ex. : gaucher, adore la diagonale revers</small></span><span class="fk-go">Écrire ' + I.next + "</span></button>" +
-      '<a class="fk-r" href="#/jeu/' + encodeURIComponent(key) + '"><span class="grow"><b>Son jeu : forces et faiblesses</b><small>Rend ton plan de jeu précis · 30 s</small></span><span class="fk-go">Noter ' + I.next + "</span></a></div>";
+    if (sjE && !(on.text || "").trim() && UI.onOpen !== key) s += bvCard("Mieux le connaître",
+      bvRow({ lab: "Son jeu", big: bvBig("Tu l'as déjà vu jouer ?"), sub: "3 réponses pour un plan plus précis", href: "#/jeu/" + encodeURIComponent(key) }) +
+      bvRow({ lab: "Ta note", big: bvBig("Écrire ce que tu sais de lui"), sub: "Ex. : gaucher, adore la diagonale revers", at: 'data-a="onOpen" data-v="' + esc(key) + '"' }) + ficheR);
     else s += '<h2>Sa fiche · toujours valable</h2><div class="form"><div class="field"><label for="o-note">Ce qu\'il faut retenir sur lui</label><textarea id="o-note" data-on="' + esc(key) + '" placeholder="Ex. : gaucher, adore la diagonale revers, craque sur les balles hautes">' + esc(on.text || "") + '</textarea><span class="small">Ses habitudes, son style, ce qui marche contre lui. Ce qui s\'est passé lors d\'un match va dans le retour de ce match.</span></div></div>';
     var P0 = coachPlan({ mine: ms, reperes: [] }, hT0, mS0);
-    if (P0.steps.length) { planRemember(key, P0.steps); s += lastTimeCard(ms[0], P0) + coachCard(P0, false); }
-    if (!sjE || (on.text || "").trim() || UI.onOpen === key) s += sjC;
+    if (P0.steps.length) { planRemember(key, P0.steps); s += coachCard(P0, false); } // « La dernière fois » s'ouvre depuis « Toi contre lui »
+    if (!sjE || (on.text || "").trim() || UI.onOpen === key) s += sjC + bvCard("", ficheR);
     s += "<h2>Vos matchs et tes retours</h2><div class=\"list\">" + ms.map(function (m) {
       var hist = !m.id; // 3.55 : un match d'une saison passée s'ouvre aussi (histPromote)
       return mItemHtml(m, { href: hist ? false : null, extra: esc(m.comp || ""), tag: hist ? '<span class="tag">saison passée</span>' : "", after: noteHtml(m.note) }); // 4.116 : la ligne de match commune
