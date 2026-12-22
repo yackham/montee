@@ -12871,13 +12871,26 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       return '<span class="' + (j === ti && ti !== ci ? "tg" : j === ci ? "me" : "") + '" style="height:' + h(j).toFixed(1) + "%;--d:" + (0.3 + j * 0.12).toFixed(2) + 's"><b>' + esc(lab(k)) + "</b>" + (j === ci ? "<small>" + (ti !== ci ? "aujourd'hui" : "toi") + "</small>" : j === ti ? "<small>objectif</small>" : "") + "</span>"; }).join("") +
       '<i class="rc-jb' + (ti !== ci ? " jump" : "") + '"></i></div>';
   }
+  // 4.189.5 (Yann, 22/12, maquette « trois stories en éventail » validée) : l'illustration de la carte « Ton année » (dessin fixe, seule l'année change)
+  function rcFan(year) {
+    var bg = '<svg viewBox="0 0 56 96">';
+    var ball = function (x, y, k) { return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')"><circle r="10" fill="#D4E64A"/><path d="M-7.2 -6.8Q-.5 0 -7.2 6.8M7.2 -6.8Q.5 0 7.2 6.8" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></g>'; };
+    var cv = "M-2 78C8 78 10 60 20 62S32 30 42 26S52 40 60 34";
+    return '<span class="rc-fan" aria-hidden="true">' +
+      '<span class="l">' + bg + '<g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.3"><path d="M9 12H47V84H9ZM15 12V84M41 12V84M15 30H41M15 66H41M28 30V66"/><path d="M5 48H51" stroke-width="2"/></g>' + ball(20, 24, .5) + "</svg></span>" +
+      '<span class="r">' + bg + '<path d="' + cv + ' L58 96 L-2 96Z" fill="#8FC1F5" fill-opacity=".28"/><path d="' + cv + '" fill="none" stroke="#B9DAFB" stroke-width="2.4" stroke-linecap="round"/><circle cx="42" cy="26" r="4" fill="#D4E64A"/></svg></span>' +
+      "<span>" + bg + '<path d="M-4 66H60M28 66V100" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.4"/>' +
+      [6, 15.2, 24.4, 33.6, 42.8].map(function (x, i) { return '<rect x="' + x + '" y="6" width="7.4" height="1.8" rx=".9" fill="#fff" fill-opacity="' + (i ? ".45" : "1") + '"/>'; }).join("") +
+      '<text x="28" y="42" text-anchor="middle" font-weight="800" font-size="22" letter-spacing="-.8" fill="#fff">' + year + "</text>" + ball(28, 66, 1.2) + "</svg></span></span>";
+  }
+  // 4.189.5 (Yann, 22/12) : carte éphémère : les jours qui restent avant qu'elle parte (REC_TO inclus)
+  function recLeft(year) { var n = dGap((year + 1) + "-" + REC_TO); return n > 0 ? "Encore " + plural(n, "jour", "jours") : "Dernier jour"; }
   function recHomeHtml(c) {
     if (!recOn() || UI.kid) return "";
     var P = null; try { P = yearPeriod(recYear()); } catch (e) { return ""; }
     if (!P || P.ms.length < 3) return "";
-    var tiles = ["var(--balle)", "var(--gazon)", "var(--terre)", "var(--chip)"].map(function (b) { return '<i style="background:' + b + '"></i>'; }).join("");
-    return '<a class="card rc-entry" href="#/recap"><span class="rc-tiles" aria-hidden="true">' + tiles + '</span><span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
-      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ", " + plural(P.v, "victoire", "victoires") + " : ton année en images" + '</span><span class="s">Jusqu\'au 5 janvier · à partager en story</span></span>' + I.next + "</a>";
+    return '<a class="card rc-entry" href="#/recap">' + rcFan(P.year) + '<span class="grow"><span class="eyebrow">Ton année ' + P.year + "</span>" +
+      '<span class="t">' + plural(P.ms.length, "match", "matchs") + ",<br>" + plural(P.v, "victoire", "victoires") + '</span><span class="rc-left">' + I.clock + recLeft(P.year) + "</span></span>" + I.next + "</a>";
   }
   // 4.161.0 (Yann, 15/12 : « le bouton partager n'est que sur la 1re page ? ») : chaque page se partage en image de story (1080 × 1920),
   // dessinée ici sur le même modèle que l'écran. t = avancement de l'animation (1 = image finie), pour pouvoir en faire une vidéo ensuite.
