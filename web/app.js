@@ -10058,7 +10058,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (mine.length) {
       var mv = mine.filter(function (m) { return m.result === "V"; }).length, l0 = mine[0], ns = setsOf(l0.score || "").length;
       r1 += row("h2h", "Rencontres", fcCourt(mv, mine.length - mv, String(D.name || "").split(" ")[0] || cap1(lui)) + '<div class="h2h-rows">' + mine.map(function (m) { return mItemHtml(m, { cls: "flat", extra: esc(m.comp || "") }); }).join("") + "</div>",
-        { lab: "Vos rencontres", big: bvNum(mv + " – " + (mine.length - mv)), sub: (mine.length > 1 ? "La dernière : " + (l0.result === "V" ? "gagnée" : "perdue") : l0.result === "V" ? "Gagné" : "Perdu") + (ns > 1 ? " en " + ns + " sets" : "") + (l0.date ? " le " + esc(fdate(l0.date)) : ""), vis: bvTiles(mv, mine.length - mv) });
+        // Yann, 22/12 : le bilan est déjà dans les cases de droite ; à gauche, le score de la dernière rencontre
+        { lab: "Vos rencontres", big: l0.score ? bvBig(esc(l0.score)) : bvNum(mv + " – " + (mine.length - mv)), sub: (mine.length > 1 ? "La dernière : " + (l0.result === "V" ? "gagnée" : "perdue") : l0.result === "V" ? "Gagné" : "Perdu") + (ns > 1 && !l0.score ? " en " + ns + " sets" : "") + (l0.date ? " le " + esc(fdate(l0.date)) : ""), vis: bvTiles(mv, mine.length - mv) });
     } else r1 += bvRow({ lab: "Vos rencontres", big: bvBig("Jamais joué"), sub: D.common.length ? "Vous avez des adversaires en commun" : "Pas encore d'adversaire en commun cette saison" });
     var fc = ffForceCard(D);
     if (fc) {
