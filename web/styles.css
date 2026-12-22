@@ -8655,9 +8655,8 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rt-mine input::placeholder { color: var(--muted); opacity: 1; }
 /* 4.89.0 (Yann, maquettes validées le 3/12) : « Perdu ou battu ? » (pastille au-dessus du verdict, même rendu que .wpt) et ta note d'attitude sur 5 */
 .kw-say .wpt.kw-vt { display: flex; width: fit-content; margin: 2px 0 8px; }
-.acd.at .at-q { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
-.acd.at .rt-ch { margin-bottom: 6px; }
-.acd.at .at-n { margin: 8px 0 0; color: var(--muted); }
+.at-in { padding: 10px 0 4px; }
+.at-in .at-q { margin: 0 0 10px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
 /* 4.92.0 (Yann, maquette validée le 4/12) : « Je te le rappelle » (où arrive chaque rappel) et ce que tu as vu, noté après le match */
 .acr-v .rm-w { font-size: 12.5px; font-weight: 700; color: var(--ink); }
 .qa .an-seen { width: 100%; height: 44px; border: 0; border-radius: 14px; padding: 0 14px; margin: 0 0 12px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
@@ -9625,10 +9624,6 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 @keyframes cxbBob { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
 @keyframes cxbGl { 0%, 62%, 100% { transform: translateY(0); } 70% { transform: translateY(-14px); } 78% { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .cxb-ace, .cxb-ace .ac-lun { animation: none; } }
-.acd.cxb-all { border: 0; display: flex; flex-direction: row; padding: 14px 16px; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--ink); font: inherit; }
-.cxb-all b { display: block; font-size: 15px; font-weight: 800; }
-.cxb-all small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.cxb-all svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 /* 4.147.0 (Yann, 9/12 : « soucis d'accessibilité en thème clair ») : en Lin, les puces de la conversation se détachent de la page (carte + ombre douce)
    et « Voir sa fiche » ne ressemble plus à un bouton désactivé */
 :root:not([data-theme]) .ace-f button, :root[data-theme="lin"] .ace-f button { background: var(--card); box-shadow: 0 1px 2px rgba(60, 40, 10, .10), 0 4px 12px -4px rgba(60, 40, 10, .16); }
@@ -10364,6 +10359,14 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .bvl-rk .rk-tag { font-size: 24px; font-weight: 800; }
 .bvl-v { flex: none; display: flex; justify-content: flex-end; align-items: center; max-width: 128px; }
 .bvl-v .cxb-c { width: 54px; height: 67px; }
+.cxr-q .acq, .cxr-q .acq-ft { margin: 0; padding: 0; border-top: 0; }
+.cx-ri { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.cx-ri svg { width: 22px; height: 22px; }
+.cx-ri .d { fill: currentColor; fill-opacity: .2; }
+.bvl-h .cx-ri { width: 64px; height: 64px; border-radius: 20px; }
+.bvl-h .cx-ri svg { width: 34px; height: 34px; }
+/* le bilan d'Ace posé dans une carte de la fiche du match : à plat, jamais une carte dans la carte */
+.fm-bl .bvl-c { padding: 0; margin-top: 22px; background: none !important; box-shadow: none !important; border: 0; border-radius: 0; }
 :is(.bvl-v, .bvl-h) .cxb-bg { fill: color-mix(in srgb, var(--ink) 9%, var(--card)); }
 .bvl-g { flex: none; display: block; overflow: visible; }
 .bvl-g text { font-weight: 700; fill: var(--ink); }
