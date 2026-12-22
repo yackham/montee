@@ -74,7 +74,7 @@
     raquette: function () { return vb("q", "#2B7350", "#16432E", '<g transform="translate(14 4) scale(.38) rotate(28 30 62)">' + ILL.racket("noir").replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</g>" + vball("q", 41, 42, 6)); },
     revanche: function () { return vb("v", "#F7E3D8", "#EBC7B2", '<rect x="12" y="9" width="28" height="36" rx="3" fill="#FFFDF8" stroke="#121212" stroke-width="2"/><path d="M17 18h18M17 24h18M17 30h12" stroke="#121212" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><path d="M12 9h28v6H12z" fill="#B04A22"/>' + vball("v", 40, 41, 8)); }
   };
-  // 4.198.0 (Yann, 22/12, maquette « mosaïque » validée) : les dessins des tuiles « À portée de main » (bas de l'accueil).
+  // (Yann, 22/12, maquette « mosaïque » validée) : les dessins des tuiles « À portée de main » (bas de l'accueil).
   // Couleurs qui suivent le thème : classes .apm-* dans styles.css. Chaque dessin a ses propres dégradés (id unique).
   var APM_N = 0;
   function apm(cls, box, draw, slice) {
