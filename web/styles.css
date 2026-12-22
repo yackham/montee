@@ -487,7 +487,7 @@ button.rec { border: none; font: inherit; color: inherit; text-align: left; curs
 .sh-head b { font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
 .sh-head .iconbtn svg { width: 16px; height: 16px; }
 .sheet > .sh-head + .small { margin-top: -11px; padding-right: 44px; } /* 4.22.1 puis 4.217.0 (Yann, 22/12 : « moins espacés ») : le sous-titre collé au titre */
-.sheet > .sh-head:has(+ .small) > .iconbtn { margin-bottom: -9px; } /* la croix, plus haute que le titre, n'écarte plus le sous-titre */
+.sheet > .sh-head:has(+ .small) > :is(.iconbtn, .tq-hm) { align-self: flex-start; margin-bottom: -9px; } /* la croix, plus haute que le titre, n'écarte plus le sous-titre */
 .sh-body { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
 .sh-body h3 { font-size: 14px; font-weight: 700; margin: 6px 0 -2px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
 .sh-body .list { background: var(--card); border-radius: 18px; }
@@ -7477,7 +7477,7 @@ button.pdj.pdj2 { padding-bottom: 16px; gap: 8px; }
 .kp-ace > .cbl-b { flex: none; }
 .kp-ace b { display: block; font-size: 15.5px; } .kp-ace p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .kp-blk { padding: 2px 16px 12px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.kp-blk .kp-r { border-bottom: 1px solid var(--line); }
+.kp-blk .kp-r { border-bottom: 1px solid var(--line); } .kp-blk > .kp-r:last-child { border-bottom: 0; }
 .kp-s { flex: none; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; font-size: 12.5px; font-weight: 800; color: var(--muted); }
 .kp-sl { cursor: pointer; }
 .kp-sl select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
@@ -10225,7 +10225,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
 /* 4.187.0 (Yann, 21/12) : la compo dit qui est dispo, sur chaque ligne */
 .kp-avp { flex: none; margin-left: auto; padding: 5px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 800; white-space: nowrap; color: var(--muted); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .kp-avp.y { color: var(--n-ok, var(--gazon)); background: color-mix(in srgb, var(--gazon) 14%, transparent); }
-.kp-avp.n { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--terre) 14%, transparent); }
+.kp-avp.n { color: var(--n-ko, var(--terre)); background: color-mix(in srgb, var(--terre) 11%, transparent); }
 .kp-ko, .kp-ace p .kp-ko { display: inline; font-size: inherit; font-weight: 700; color: var(--n-ko, var(--terre)); }
 .kp-swp { margin-top: 10px; min-height: 36px; padding: 0 14px; }
 /* 4.189 : petits écrans (iPhone SE, 320 px) : aucun mot coupé, aucune tuile qui sort de sa carte */
@@ -10651,12 +10651,27 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .eqd-face { display: block; width: 100%; padding: 14px 0 2px; margin-top: 14px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; text-align: left; color: var(--ink); }
 .eqn-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .eqn-h .grow { flex: 1; min-width: 0; } .eqn-h b { display: block; font-size: 15px; } .eqn-h small { display: block; font-size: 13px; color: var(--muted); } .eqn-h svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
 .eqn-k { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; font-weight: 700; } .eqn-k i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
-.eqn-g { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); row-gap: 5px; } .eqn-g u { height: 12px; border-radius: 6px; } .eqn-g em { grid-row: 2; font-style: normal; font-size: 12px; font-weight: 800; text-align: center; white-space: nowrap; }
-@media (max-width: 360px) { .eqn-g em { font-size: 11px; letter-spacing: -.02em; } }
-.eqn-g .me, .eqn-k .me { grid-row: 1; background: var(--act); } .eqn-g .eux, .eqn-k .eux { grid-row: 3; background: var(--n-ko, var(--terre)); }
+.eqn-k .me { background: var(--act); } .eqn-k .eux { background: var(--n-ko, var(--terre)); }
+.eqt { display: block; width: 100%; height: auto; } .eqt .me { fill: var(--act); } .eqt .eux { fill: var(--n-ko, var(--terre)); } .eqt rect { opacity: .12; } .eqt .off { opacity: .3; }
+.eqt path { fill: none; stroke: var(--card); stroke-width: 1.3; } .eqt text { fill: var(--ink); font-size: 12px; font-weight: 800; text-anchor: middle; } .eqt .nb { fill: var(--card); font-size: 11px; } .eqt .nb.of { fill: var(--ink); }
+.eqv { display: block; margin-top: 12px; } .eqv b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; } .eqv.ok b { color: var(--n-ok, var(--gazon)); } .eqv.ko b { color: var(--n-ko, var(--terre)); } .eqv small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.kp-why { display: grid; gap: 8px; margin: 14px 0 4px; } .kp-why > div { display: flex; gap: 10px; font-size: 14px; line-height: 1.4; color: var(--muted); } .kp-why b { display: inline; font-size: inherit; color: var(--ink); }
+.kp-why i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: var(--act); color: var(--card); } .kp-why i svg { width: 11px; height: 11px; }
+:root:root:root:root:root:root:root:root:root:root:root:root button.ar-al { background: var(--n-ko, var(--terre)) !important; color: var(--card) !important; box-shadow: none !important; } .ar-hd .linkbtn { white-space: nowrap; }
+.ar-tr { margin: 14px 0 12px; }
 .eqn-nx { padding: 4px 16px 14px; } .eqn-nx > .kp-compo:first-child { border-top: 0; margin-top: 0; }
 .nm-fit { white-space: nowrap; } .nm-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eqs-l > :last-child { border-bottom: 0; }
+/* 4.218.0 : le règlement du championnat, une réponse en grand et son dessin */
+.rgl-m { display: flex; gap: 6px; } .rgl-m > span { display: flex; } .rgl-m > span:has(.rgl-b + .rgl-b) { margin-left: 4px; }
+.rgl-b { width: 15px; height: 15px; border-radius: 50%; background: var(--act); } .rgl-b + .rgl-b { margin-left: -5px; opacity: .55; }
+.rgl-o { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; margin-top: 5px; } .rgl-t { width: 14px; height: 2px; margin: 0 5px; border-radius: 1px; background: var(--line); }
+.rgl-s { display: flex; gap: 5px; } .rgl-s > span { min-width: 30px; height: 36px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; font-weight: 800; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rgl-s > .on, .rgl-d > .on { background: color-mix(in srgb, var(--act) 20%, transparent); }
+.rgl-j { display: flex; gap: 5px; color: var(--act); }
+.rgl-w .cb-l { width: 100%; flex: 1; }
+.rgl-d { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 7px 0 4px; } .rgl-d > span { padding: 7px 0 6px; border-radius: 12px; text-align: center; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rgl-d b { display: block; font-size: 17px; line-height: 1.15; font-weight: 800; color: var(--ink); } .rgl-d small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); } .rgl-d > .off { background: none; } .rgl-d > .off b { color: var(--muted); font-weight: 600; }
 /* 4.20.1 (Yann, 24/11 puis 26/11 : « je veux plus ça ») : PLUS AUCUN CONTOUR sur les boutons, tuiles, puces et choix.
    Règle commune, à garder en dernier : un bouton secondaire ou un choix sélectionné se montre par un FOND DOUX TEINTÉ
    de sa couleur (comme les pastilles du 26/11), jamais par un trait, un liseré ou un anneau.
