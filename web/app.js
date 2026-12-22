@@ -16919,7 +16919,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var noA = !isSup() && acDeepUsed() >= AC_DEEP_N, by = {}, out = [];
     Q.forEach(function (x) { if (skip(x) || (x[7] && !isSup()) || (noA && x[0] !== "now" && x[1] !== "next" && x[1] !== "win")) return; var g = x[1] === "next" ? "feed" : x[0]; if (/^(feed|now|match|toi|long)$/.test(g) && (g !== "feed" || x[1] === "next")) (by[g] = by[g] || []).push(x); });
     [0, 1].forEach(function (seen) { for (var i = 0; i < 12; i++) ["feed", "now", "match", "toi", "long"].forEach(function (g) { var x = (by[g] || []).filter(function (y) { return !!UI.aceVis[y[1]] === !!seen; })[i]; if (x) out.push(x); }); });
-    return { l: out.slice(0, out.length > 3 ? 4 : out.length > 1 ? 2 : 0), free: noA };
+    var n = out.length > 3 ? 4 : out.length > 1 ? 2 : 0;
+    return { l: out.slice(0, n), r: out.slice(n), free: noA }; // r : les sujets restants, en questions rapides qui défilent (Yann, 22/12)
   }
   // L'écran d'Ace : les sujets en tuiles, puis une réponse en gros texte, ses chiffres et les suites (maquette v2 validée)
   function aceHtml() {
@@ -16970,7 +16971,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         s += "</div>";
       });
       UI.ace.q = q; UI.acCurQ = null; UI.acDeepOn = false;
-      var more = [], tl = { l: [] };
+      var more = [], tl = { l: [], r: [] };
       if (an && lastQ && lastQ[1] === q) {
         more = an.f.map(function (f) { return f[1] === "?ask" ? '<button data-a="aceAskEx" data-v="' + esc(f[0]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[3] ? '<button data-a="sheet" data-k="' + esc(f[3][0]) + '" data-v="' + esc(f[3][1] || "") + '"><i>↳</i>' + esc(f[0]) + "</button>" : f[2] ? '<button data-a="coachGo" data-h="' + esc(f[2]) + '"><i>↳</i>' + esc(f[0]) + "</button>" : '<button data-a="aceQ" data-v="' + esc(f[1]) + '"><i>↳</i>' + esc(f[0]) + (f[4] === "plus" && !isSup() ? ' <span class="ch-plus ace-fp">+</span>' : "") + "</button>"; });
         Q = coQs(c);
@@ -16978,7 +16979,9 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         tl = aceTilesFor(Q, function (x) { return x[1] === q || (x[1] === "next" && ((nxK && nxK === q.slice(3)) || (nxP && nxO.t === nxP.t && nxO.d === nxP.d))) || an.f.some(function (f) { return f[1] === x[1]; }); });
         var seenM = {}; more = more.filter(function (h) { var k = h.replace(/<[^>]*>/g, "").replace(/^↳/, "").trim().toLowerCase(); if (seenM[k]) return false; seenM[k] = 1; return true; }); // chaque suggestion une seule fois
       }
-      s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }) ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f">' + more.join("") + "</div>" : "");
+      var mxF = !!an && an.f.some(function (f) { return /^mx:/.test(f[1] || ""); }), inT = {}; T.forEach(function (t) { inT[t.q] = 1; });
+      if (!mxF) tl.r.filter(function (x) { return !inT[x[1]]; }).slice(0, 6).forEach(function (x) { more.push('<button data-a="aceQ" data-v="' + esc(x[1]) + '"><i>↳</i>' + esc(x[2]) + "</button>"); });
+      s = s.replace("%%MORE%%", more.length ? '<span class="ace-k">' + (mxF ? "On creuse ?" : "Tu peux aussi me demander") + '</span><div class="ace-f ace-rail">' + more.join("") + "</div>" : "");
       s += '<div class="ace-oth"><span class="ace-k">' + (tl.free && tl.l.length ? "Toujours gratuit" : "Parler d'autre chose") + '</span><button class="ace-all" data-a="aceQ" data-v="">Tous les sujets ›</button></div>' + (tl.l.length ? '<div class="ace-grid">' + tl.l.map(function (x) { return aceTile(x); }).join("") + "</div>" : "");
     }
     // 4.190.0 (Yann, 22/12 : jamais deux cartes mises en avant par écran) : l'encart de limite ne reste que sur le dernier échange du fil
