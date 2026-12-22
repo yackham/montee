@@ -8604,6 +8604,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .rt-sh small { color: var(--muted); font-size: 12.5px; text-align: right; }
 .chips.rt-ch { display: grid; gap: 6px; }
 .rt-ch .chip { padding: 0 6px; min-height: 40px; line-height: 1.15; overflow-wrap: anywhere; }
+:root[data-skin="moquette"] .acd .chips.rt-ch .chip.on { color: var(--ink) !important; }
 .rt-mine { display: flex; gap: 6px; margin: -4px 0 12px; }
 .rt-mine input { flex: 1; min-width: 0; height: 40px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--chip); color: var(--ink); font: inherit; font-size: 16px; }
 .rt-mine input::placeholder { color: var(--muted); opacity: 1; }
@@ -10606,7 +10607,6 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 
 /* 4.208.0 (Yann, 22/12, « Vert doux ») : une puce choisie a le même style sur tous les écrans, fond d'accent doux et texte de la même couleur */
 :root :is(.chip, .card.qa .chip, .tw-chips .chip, .chips.sc .chip.w, .pal-f button, .jj-c, .pj-lv button, .tq-pill, .tq-day, .sj-chip, .td-chip, .kp-rb, .crr-chips button, .lc-chips button).on { box-shadow: none !important; background: color-mix(in srgb, var(--gazon) 22%, transparent) !important; color: color-mix(in srgb, var(--gazon) 40%, var(--ink)) !important; }
-:root[data-skin="moquette"] .rt-ch .chip.on { color: var(--ink) !important; }
 :root .tz-k .chip.on .tz-n { background: transparent; color: inherit; }
 
 /* 3. Boutons et puces au repos : plus d'anneau, un fond doux pour rester des boutons */
