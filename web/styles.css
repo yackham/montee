@@ -2128,7 +2128,7 @@ button.card.tj3 { font: inherit; color: var(--ink); border: 0; text-align: left;
 .tj3-ch { position: relative; display: flex; gap: 6px; align-items: flex-end; }
 .tj3-c { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; opacity: .5; }
 .tj3-c.on { opacity: 1; } .tj3-c i { display: block; width: 100%; } .tj3-c i:first-child { border-radius: 6px 6px 0 0; } .tj3-c i:last-child { border-radius: 0 0 6px 6px; } .tj3-c i:only-child { border-radius: 6px; }
-.tj3-c i.tj3-e { border: 1.5px dashed var(--muted); border-radius: 7px; box-sizing: border-box; opacity: .7; }
+.tj3-c i.tj3-e { border-radius: 7px; background: color-mix(in srgb, var(--muted) 26%, transparent); }
 .tj3-avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--muted); pointer-events: none; }
 .tj3-al { position: absolute; right: 0; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--card); padding-left: 4px; }
 .tj3-lb { display: flex; gap: 6px; margin-top: 6px; } .tj3-lb span { flex: 1; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; } .tj3-lb span.on { color: var(--ink); }
@@ -10301,6 +10301,7 @@ html:root .kp-compo.kp-nx .kp-go.kp-go.kp-go.kp-go.kp-go.kp-go.kp-go { /* plus f
   .pj-rep { padding: 10px 8px; }
   .pj-rep small { font-size: 11.5px; letter-spacing: -.01em; }
   .pj-rep b { font-size: 16px; } .pj-rep b i { font-size: 11.5px; margin-left: 2px; }
+  .ar-vs { gap: 8px; } .ar-vs .t b { font-size: 15px; } .ar-cd b { font-size: 26px; } .ar-cd small { font-size: 11.5px; letter-spacing: 0; }
   .rr-v { font-size: 62px; } .rr-v em { font-size: 28px; } .rr-p { margin-top: 6px; padding: 4px 10px; font-size: 12.5px; }
   .card.sv-hero { gap: 10px; padding: 16px 14px; } .sv-hero > svg { flex: none; width: 140px; height: auto; } .sv-hv > b { font-size: 36px; }
   .hd-ft:not(.hd-ft3) { grid-template-columns: .82fr 1.18fr; }
