@@ -70,8 +70,9 @@ test("en risque de descente, pas de piste de montée en tête", () => {
 // défaut « tournoi » (plus de TR_KIND hérité de l'écran d'avant), et TR_KIND seulement pour les 3 résultats saisis.
 test("victoire à venir : une seule règle (sans bonus), pas de calcul parallèle", () => {
   const def = (n) => { const i = SRC.indexOf("  function " + n + "("); return SRC.slice(i, SRC.indexOf("\n", i)); };
-  assert.ok(/kind: kind \|\| "tournoi"/.test(def("trGain")), "trGain : défaut tournoi");
-  assert.ok(/kind: kind \|\| "tournoi"/.test(def("gainVs")), "gainVs : défaut tournoi");
+  // 4.216 : trGain et gainVs passent par winGain, le seul calcul du gain (bilan de l'enjeu : rester ou monter)
+  assert.ok(/kind: kind \|\| "tournoi"/.test(def("winGain")), "winGain : défaut tournoi");
+  assert.ok(/return winGain\(/.test(def("trGain")) && /return winGain\(/.test(def("gainVs")), "trGain et gainVs : un seul calcul");
   assert.ok(!/kind: kind \|\| TR_KIND|kind: TR_KIND/.test(SRC), "plus de TR_KIND implicite dans un calcul de gain");
   const withKind = SRC.match(/(trGain|gainVs)\([^()]*(\([^()]*\))?[^()]*,\s*TR_KIND\)/g) || [];
   assert.strictEqual(withKind.length, 3, "TR_KIND seulement pour les 3 résultats saisis : " + withKind.join(" | "));

@@ -10,7 +10,7 @@ function load(ms, rank, kind) {
   const cur = E.idx(rank), opts = { today: new Date(TODAY) };
   const ctx = () => ({ cur: cur, sex: "H", opts: opts, proj: E.project(ms, cur, "H", opts) });
   const T = { normRank: (r) => String(r || "").trim() };
-  return new Function("E", "T", "ctx", "today", "allMatches", "rkOn", "trNm", grab("trAllWin") + "return trAllWin;")(
+  return new Function("E", "T", "ctx", "today", "allMatches", "rkOn", "trNm", "var lab = E.label;" + grab("stakeOf") + grab("trAllWin") + "return trAllWin;")(
     E, T, ctx, () => new Date(TODAY), () => ms, (x) => x.rank, (n) => n);
 }
 const sumGain = (ms, rank, kind, ranks) => ranks.reduce((a, r) => a + E.simulateWin(ms, E.idx(rank), "H", E.idx(r), { today: new Date(TODAY), kind: kind }).gain, 0);
@@ -28,8 +28,10 @@ test("le gain de « tout gagner » = un seul calcul, pas la somme des gains un p
   assert.ok(A);
   assert.strictEqual(A.n, 3);
   const vrai = E.project(ms.concat(R.map((r, i) => ({ id: "_t" + i, date: E.iso(TODAY), result: "V", oppRank: r, kind: "champ" }))), E.idx("15/2"), "H", { today: new Date(TODAY) });
-  assert.strictEqual(A.after, vrai.next.total);
-  assert.ok(A.gain < sumGain(ms, "15/2", "champ", R), "la somme un par un surestime (quota)");
+  // 4.216 : ce joueur est menacé de descente, la carte compte dans le bilan qui le garde 15/2 (stakeOf), comme l'accueil
+  assert.ok(A.keep); assert.strictEqual(A.after, vrai.here.total);
+  const un = (r) => { const x = E.simulateWin(ms, E.idx("15/2"), "H", E.idx(r), { today: new Date(TODAY), kind: "champ" }); return x.after.here.total - x.before.here.total; };
+  assert.ok(A.gain < R.reduce((a, r) => a + un(r), 0), "la somme un par un surestime (quota)");
 });
 test("le détail s'additionne exactement au gain, bonus championnat compris", () => {
   const A = load(joueur(), "15/2")(poule(["15/3", "15/2", "15/1"]));
@@ -72,7 +74,7 @@ function loadNote(ms, rank) {
   const cur = E.idx(rank), opts = { today: new Date(TODAY) };
   const ctx = () => ({ cur: cur, sex: "H", opts: opts, proj: E.project(ms, cur, "H", opts) });
   const T = { normRank: (r) => String(r || "").trim() };
-  return new Function("E", "T", "ctx", "today", "allMatches", "rkOn", "trNm", "var TR_KIND = 'champ', TR_COMP = 'Indivs';" + grab("trAllWin") + grab("gainVs") + grab("poolBonusNote") + "return { note: poolBonusNote, all: trAllWin, gainVs: gainVs };")(
+  return new Function("E", "T", "ctx", "today", "allMatches", "rkOn", "trNm", "var TR_KIND = 'champ', TR_COMP = 'Indivs';" + "var lab = E.label;" + grab("stakeOf") + grab("stakeDiff") + grab("winGain") + grab("trAllWin") + grab("gainVs") + grab("poolBonusNote") + "return { note: poolBonusNote, all: trAllWin, gainVs: gainVs };")(
     E, T, ctx, () => new Date(TODAY), () => ms, (x) => x.rank, (n) => n);
 }
 test("frise de la poule : la case = la victoire sans bonus ; bonus et total dits une seule fois, comme la carte", () => {
