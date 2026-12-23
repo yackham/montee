@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.219.3",
+    VERSION: "4.219.4",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6007,7 +6007,7 @@
   // 4.218.0 (Yann, 23/12) : la compo recommandée par Ace, dans l'ordre : 1. les dispos (seulement ceux qui ont dit oui) ; 2. les classements, au plus
   // près des joueurs les plus souvent vus en face ; 3. le temps de jeu, pour ne pas appeler 5 fois le n° 1 et une seule fois le dernier.
   // 4.219.2 (Yann, 23/12 : « Patrick fait 4 simples et 4 doubles », « faire jouer tout le monde ») : la série entière d'un coup (E.teamPlan), simples et
-  // doubles comptés ensemble, et le double ouvert à tous ceux qui sont là. Le niveau = les chances de gagner contre leurs meilleurs, le calcul du verdict.
+  // doubles comptés ensemble. 4.219.4 (Yann, 23/12) : autant de joueurs que de simples, les doubles pris parmi eux, personne ne vient juste pour un double. Le niveau = les chances de gagner contre leurs meilleurs, le calcul du verdict.
   function kpCalls(c, r) { // le nombre de fois où chacun a joué, ou est déjà placé dans la compo d'une rencontre d'avant
     var R0 = kpRost(c, c.me.mine).P, N = {}, K = kpOf(c); Object.keys(R0).forEach(function (k) { N[k] = R0[k].nR; });
     kpUp(c).forEach(function (q) { var s0 = q.d < r.d && ((K && K.cp) || {})[q.id]; if (s0 && s0.s) s0.s.forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
@@ -6061,7 +6061,7 @@
     var Z = kpPlan(c, r), of = function (id) { return Y.filter(function (p) { return p.id === id; })[0]; }, L = Z.x.s.map(of).filter(Boolean), D = Z.x.d.map(function (q) { return q.map(of); });
     var out = Y.filter(function (p) { return L.indexOf(p) < 0 && !D.some(function (q) { return q.indexOf(p) >= 0; }); }), nJ = Y.length - out.length, ser = (Z.nJ ? "Je pars de ce qui a déjà été joué. " : "") + (Z.nU > 1 ? "Je prépare tes " + Z.nU + " rencontres à venir ensemble, simples et doubles compris. " : ""), gone = Z.O ? eqGone(arFace(c, kpOpp(c, r), true)) : "";
     var tj = !out.length ? "Tous ceux qui ont dit oui jouent." : out.map(function (p) { var k = Z.n(p); return (kpMe(p) ? "Tu souffles" : kpNmT(p) + " souffle") + (k ? " et joue" + (kpMe(p) ? "s " : " ") + plural(k, "match") + " sur les autres" : "") + "."; }).join(" ");
-    return { L: L, D: D, why: [["Dispos", Y.length === nJ ? (nJ > 1 ? "Les " + nJ + " qui ont dit oui jouent." : "Un seul joueur a dit oui.") : Y.length + " joueurs ont dit oui, " + nJ + " jouent, en simple ou en double."], ["Niveau", Z.O ? "Des chances de gagner calculées contre leurs meilleurs, match par match." + (gone ? " " + gone : "") : "Leurs joueurs ne sont pas encore connus, je pars des mieux classés."], ["Temps de jeu", ser + tj]] };
+    return { L: L, D: D, why: [["Dispos", Y.length === nJ ? (nJ > 1 ? "Les " + nJ + " qui ont dit oui jouent." : "Un seul joueur a dit oui.") : Y.length + " joueurs ont dit oui, " + nJ + " jouent." + (D.length && L.length >= D.length * 2 ? (D.length > 1 ? " Les doubles se jouent" : " Le double se joue") + " entre eux : personne ne se déplace juste pour un double." : "")], ["Niveau", Z.O ? "Des chances de gagner calculées contre leurs meilleurs, match par match." + (gone ? " " + gone : "") : "Leurs joueurs ne sont pas encore connus, je pars des mieux classés."], ["Temps de jeu", ser + tj]] };
   }
   // les trois critères d'Ace, expliqués (rencontre et feuille de compo)
   function kpWhyHtml(X) { return X.why && !X.ov ? '<div class="kp-why">' + X.why.map(function (w) { return '<div><i aria-hidden="true">' + I.check + "</i><span><b>" + w[0] + ".</b> " + w[1] + "</span></div>"; }).join("") + "</div>" : ""; }
@@ -6106,6 +6106,14 @@
     else if (f.def) ace.push("Ten'Up ne donne pas le format de cette division : je pars sur 3 simples et 1 double, le format habituel.");
     return { day: day, slots: slots, D: D, ace: ace, rest: rest, o: o, oR: oR, f: f, P: P, ov: !!ov, at: at, no: noD, swap: swap, why: pick && pick.L.length === need ? pick.why : null, free: Y.filter(function (p) { return sel.indexOf(p) < 0; }).length };
   }
+  // 4.219.4 (Yann, 23/12 : « y'a tout le monde et pas ceux qui sont vraiment dispos », « choisir par défaut parmi les 3 convoqués ») : les paires d'un
+  // double, d'abord entre joueurs de simple, puis avec un joueur dispo en plus. Un « pas dispo » n'est jamais proposé ; la paire déjà choisie reste visible
+  function kpPairs(P, sel, av, cur) {
+    var ok = P.filter(function (p) { return av[p.id] === 1 || sel.indexOf(p) >= 0 && av[p.id] !== 0; }), G = [[], [], []];
+    for (var a = 0; a < ok.length; a++) for (var b = a + 1; b < ok.length; b++) G[(sel.indexOf(ok[a]) < 0) + (sel.indexOf(ok[b]) < 0)].push([ok[a], ok[b]]);
+    var on = G.some(function (L) { return L.some(function (q) { return q.indexOf(cur[0]) >= 0 && q.indexOf(cur[1]) >= 0; }); });
+    return [{ t: "Ton choix", L: on ? [] : [cur] }, { t: "Tes joueurs de simple", L: G[0] }, { t: "Avec un joueur en plus", L: G[1] }, { t: "Avec deux joueurs en plus", L: G[2] }].filter(function (g) { return g.L.length; });
+  }
   function kpCompoSheet(v) {
     var x = String(v || "").split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
     if (!c || !r || kpLock(r)) return null;
@@ -6123,11 +6131,10 @@
     };
     var R0 = kpRost(c, me).P;
     var dbl = function (pr, i) {
-      var du = ((R0[pr[0].id] || {}).du || {})[pr[1].id], ps = [];
-      for (var a = 0; a < P.length; a++) for (var b = a + 1; b < P.length; b++) ps.push([P[a], P[b]]);
+      var du = ((R0[pr[0].id] || {}).du || {})[pr[1].id], ps = kpPairs(P, sel, av, pr);
       var cur = pr[0].id + "|" + pr[1].id, cur2 = pr[1].id + "|" + pr[0].id;
       return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ") + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
-        ps.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</select></label>";
+        ps.map(function (g) { return '<optgroup label="' + g.t + '">' + g.L.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></label>";
     };
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
     var pvA = al.length || kpRenc(c, o.id).some(tmDone) ? null : kpPrevRost(c, o.id), pvL = pvA ? pvA.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); }) : [];
@@ -6216,9 +6223,11 @@
   // une compo changée à la main : le simple i devient ce joueur (échangé s'il était déjà ailleurs)
   function kpSetSlot(cid, i, pid) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!c || !r) return; if (kpLocked(r)) return;
-    var X = kpPropose(c, r), ids = X.slots.map(function (s) { return s.p && !s.wait ? s.p.id : ""; }), j = ids.indexOf(pid);
+    var X = kpPropose(c, r), ids = X.slots.map(function (s) { return s.p && !s.wait ? s.p.id : ""; }), j = ids.indexOf(pid), old = ids[i], D = X.D.map(function (pr) { return [pr[0].id, pr[1].id]; });
+    // 4.219.4 (Yann, 23/12) : le remplaçant prend aussi son double, pour que le joueur sorti ne se déplace pas juste pour ça (un 4e pour le double : « D »)
+    if (j < 0 && old && !D.some(function (q) { return q.indexOf(pid) >= 0; })) D = D.map(function (q) { return q.map(function (id) { return id === old ? pid : id; }); });
     if (j >= 0) ids[j] = ids[i]; ids[i] = pid;
-    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: ids.filter(Boolean), d: X.D.map(function (pr) { return [pr[0].id, pr[1].id]; }) }; save();
+    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: ids.filter(Boolean), d: D }; save();
   }
   function kpSetDbl(cid, i, val) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!c || !r) return; if (kpLocked(r)) return;
