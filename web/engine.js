@@ -466,8 +466,9 @@
         return PD.map(function (D) { var c = z[D.key]; if (c == null) { if (O) { c = 0; for (var i = 0; i < O.length; i++) c += O[i].w * tieSum(A[i], D.x[i]); c = -Math.min(.7, c); } else c = A + D.x; z[D.key] = c; } return c - D.b; });
       }) };
     });
-    // l'écart d'un joueur à sa part : simples, doubles, et le total qui compte double
-    var pen = function (id, s, d) { var n = need[id], a = cnt[id].s + s - n.s, b = cnt[id].d + d - n.d; return .02 * (a * a + b * b + 2 * (a + b) * (a + b)); };
+    // l'écart d'un joueur à sa part : simples, doubles, et le total qui compte double. Et un match de plus coûte d'autant plus qu'on en a déjà
+    // beaucoup (Yann, 23/12) : celui qui ne vient qu'une fois joue aussi le double, avant celui qui en est à son 6e match
+    var pen = function (id, s, d) { var n = need[id], a = cnt[id].s + s - n.s, b = cnt[id].d + d - n.d, t = cnt[id].s + s + cnt[id].d + d; return .02 * (a * a + b * b + 2 * (a + b) * (a + b)) + .015 * t * t; };
     var put = function (o, v) { o.S.L.forEach(function (p) { cnt[p.id].s += v; }); o.D.L.forEach(function (q) { cnt[q[0].id].d += v; cnt[q[1].id].d += v; }); };
     var idle = function (q, o) { return q.Y.filter(function (_, i) { return !((o.S.m | o.D.m) >> i & 1); }).length * .1; }; // venu pour rien
     var best = function (q) { // la meilleure compo d'une rencontre, les autres étant posées

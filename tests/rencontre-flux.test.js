@@ -90,6 +90,7 @@ test("compo d'Ace : la série est partagée, simples et doubles ensemble", () =>
     const R = serie(days, K, O), L = EN.teamPlan(R, 3, 1), N = tally(R, L);
     L.forEach((o, i) => { const ok = days[i].split(""); assert.equal(o.s.length, 3); assert.equal(o.d.length, 1); assert.equal(new Set(o.s).size, 3); assert.notEqual(o.d[0][0], o.d[0][1]); o.s.concat(o.d[0]).forEach(p => assert.ok(ok.includes(p), "seulement ceux qui ont dit oui")); });
     Object.keys(N).forEach(p => { const m = N[p].s + N[p].d; assert.ok(m >= N[p].n * .66 && m <= N[p].n * 1.5 + .5, p + " : " + m + " matchs pour " + N[p].n + " dispos"); assert.ok(N[p].d < 4); });
+    assert.deepEqual([N.G.s, N.G.d], [1, 1], "une seule dispo : simple et double, avant celui qui en a déjà 5");
     assert.ok(Math.abs(N.C.s + N.C.d - N.D.s - N.D.d) <= 2, "même classement : la place dans la liste ne décide plus");
     L.forEach((o, i) => assert.equal(new Set(o.s.concat(o.d[0])).size, days[i].length > 4 ? 5 : days[i].length, "ceux qui viennent jouent tous quand il y a la place"));
   }
