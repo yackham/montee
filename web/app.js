@@ -18134,7 +18134,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         gO.ms.map(function (x) { var m = x.m; return mItemHtml(m, { cls: "flat", extra: (x.h ? fmtDur(x.h) + " d'entraînement avant" : "pas d'entraînement avant") + " · " + chBall(Math.round(x.p * 100)) }); }).join("") +
         '<span class="small">Chances : calculées sur l\'écart entre ton classement et celui de l\'adversaire le jour du match, comme ailleurs dans Montée.</span></div>';
       var nOld = ms12.length - msT.length, few = [gA, gB].filter(function (g) { return g.ms.length < 5; });
-      var dT = E.parseDate(t1), t1L = dN(dT) + " " + MOIS[dT.getMonth()].replace(/\.$/, "") + (dT.getFullYear() !== t.getFullYear() ? " " + dT.getFullYear() : "");
+      var dT = E.parseDate(t1), t1L = dN(dT) + " " + MOIS[dT.getMonth()] + (dT.getFullYear() !== t.getFullYear() ? " " + dT.getFullYear() : "");
       var cl0 = Math.round(gA.dl * 10) / 10;
       Z.te = { t: "En match", s: !gA.ms.length ? "pas encore de match après une semaine d'entraînement" : !lead ? "pas d'écart net, avec ou sans entraînement" : lead === "a" ? (gA.dl >= 0.5 ? "tu gagnes " + nV(gA.dl) + " de plus que prévu" : "tu fais mieux qu'après une semaine sans") : "mieux sans entraînement, pour l'instant",
         r: gA.ms.length ? '<b class="' + (!lead ? "" : cl0 > 0 ? "pos" : cl0 < 0 ? "neg" : "") + '">' + f1(gA.dl) + "</b>" : "" };
@@ -20623,7 +20623,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // Doubles fautes, match par match (du plus ancien au plus récent)
     var L = ws.list.slice(0, 8).reverse(), mx = Math.max(3, Math.max.apply(null, L.map(function (x) { return x.df; })));
     var dfH = '<div class="card sv-df"><div class="sv-dfh"><span><b style="color:' + svCol("df", ws.df) + '">' + dfS(ws.df) + '</b> <span class="small">par match</span></span>' + (H ? '<span class="small">tes adversaires : ' + dfS(H.df) + "</span>" : "") + "</div>" +
-      '<div class="sv-dfb">' + L.map(function (x) { var dd = E.parseDate(x.date); return '<a href="#/match/' + x.id + '"><b>' + x.df + '</b><i style="height:' + Math.max(4, x.df / mx * 70).toFixed(0) + "px;background:" + (x.df > SV_GAUGE.df[0] ? "var(--terre)" : x.df <= SV_GAUGE.df[1] ? "var(--gazon)" : "var(--bleu3)") + '"></i><small>' + (dd ? dd.getDate() + "/" + (dd.getMonth() + 1) : "") + "</small></a>"; }).join("") + "</div></div>";
+      (L.length < 2 ? "" : '<div class="sv-dfb">' + L.map(function (x) { var dd = E.parseDate(x.date); return '<a href="#/match/' + x.id + '"><b>' + x.df + '</b><i style="height:' + Math.max(4, x.df / mx * 70).toFixed(0) + "px;background:" + (x.df > SV_GAUGE.df[0] ? "var(--terre)" : x.df <= SV_GAUGE.df[1] ? "var(--gazon)" : "var(--bleu3)") + '"></i><small>' + (dd ? dd.getDate() + "/" + (dd.getMonth() + 1) : "") + "</small></a>"; }).join("") + "</div>") + "</div>";
     var rc = function (v, k, l, sub) { var col = svCol(k, v); return '<div class="card sv-rc">' + ring3((v || 0) / 100, col, 76, 7, pctS(v)) + "<b>" + l + '</b><span class="small">' + sub + "</span></div>"; };
     var bpH = '<div class="sv-rcs">' + rc(ws.bpSaved, "bpSaved", "Sauvées", ws.bpF ? ws.bpS + " sur " + ws.bpF : "pas encore assez") + rc(ws.bpWon, "bpWon", "Converties", ws.bpC ? ws.bpW + " sur " + ws.bpC : "pas encore assez") + "</div>";
     // 4.103.0 (Yann, 5/12) : le geste → compte les services gagnants (1re / 2e balle) ; les aces en plus, sur les matchs où la montre les a demandés

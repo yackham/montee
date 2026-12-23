@@ -2681,7 +2681,7 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 
 /* 3.42.4 : contrastes des thèmes Montée+ (Yann) */
 /* Feuilles : Indoor et Nocturne gardent leurs couleurs (plus le gris de Nuit) */
-:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, color-mix(in srgb, var(--card) 85%, #fff 6%) 96px, var(--bg) 236px); }
+:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--card) 93%, #fff), #000 7%) 0, color-mix(in srgb, color-mix(in srgb, var(--card) 93%, #fff), #000 7%) 96px, var(--bg) 236px); } /* 4.219 : couleur pleine (avant 91 %) : le titre collant, posé dessus, dessinait un bandeau plus clair */
 :root[data-theme="nuit"][data-skin] .sheet .card { background: color-mix(in srgb, var(--card) 80%, #fff 8%); }
 :root[data-skin="nocturne"] .sheet { --muted: #B0B7DE; } /* 4.49.0 : le gris des lignes (détail d'un mois) reste lisible sur la carte plus claire des feuilles (AA) */
 /* Rétro : le chiffre de l'objectif sur le panneau vert */
@@ -3857,7 +3857,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .co-wlg i.b { background: color-mix(in srgb, var(--ink) 35%, transparent); } .co-wlg i.r { background: var(--terre); } :root[data-theme="nuit"] .co-wlg i.r { background: var(--n-ko, #EE6F55); } .co-wlg i.n { width: 2px; height: 14px; background: var(--ink); border-radius: 1px; }
 .co-wr small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: -1px; }
 .co-wf { gap: 10px; }
-.sheet .sh-body > .card { background: var(--card) !important; box-shadow: inset 0 0 0 1px var(--line) !important; padding: 16px 16px !important; border-radius: 20px; }
+.sheet .sh-body > .card { background: var(--card) !important; box-shadow: none !important; padding: 16px 16px !important; border-radius: 20px; }
 /* 3.48.7 : palmarès d'une saison */
 .ss2-g { cursor: pointer; } .ss2-g:active rect { opacity: .7; }
 .sz-k { display: flex; gap: 8px; margin-bottom: 6px; } .sz-k span { background: var(--chip); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); font-weight: 700; } .sz-k b { font-size: 17px; color: var(--ink); } .sz-k b.g { color: var(--gazon); } .sz-k b.r { color: var(--terre); }
@@ -10355,6 +10355,8 @@ button.go-b { cursor: pointer; }
 .go-tx { font-size: 15px; line-height: 1.45; }
 @keyframes goUp { from { transform: scaleY(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
+:root[data-theme="nuit"] .sheet .sh-body > .card { background: color-mix(in srgb, var(--card) 94%, #fff) !important; } .sheet .te2 .te-h { color: var(--ink); font-size: 18px; } .sheet .te2 .ch-how b { font-size: inherit; color: var(--ink); } .sheet .te2 .te2-note { padding: 0; } /* 4.219 : pas de contour, un seul alignement */
+:root[data-theme="nuit"] .sheet .te2-b { background: color-mix(in srgb, #fff 7%, transparent); }
 .evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
 .qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
 .pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }
