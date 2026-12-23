@@ -111,6 +111,8 @@ test("verdict d'Ace : même règle des deux côtés, les meilleurs présents jou
   assert.equal(v(I(["30/1", "30/1", "40", "40", "40"]), F(H), f), "ko", "trois 40 contre des 30/3 et 30/4 : pas équilibré");
   assert.equal(v(I(["30/1", "30/1", "40", "40", "40"], .7), F(H), f), "ko");
   assert.equal(v(I(me, .7), F(S), f), "eq");
+  assert.equal(v(I(["30", "30/1", "30/1"]), F(S), f), "eqa", "mêmes meilleurs classements : jamais un avantage");
+  assert.equal(v(I(["15/5", "30/1", "30/1"]), F(S), f), "hab", "un échelon de mieux sur un simple : léger");
   assert.equal(v(I(["15/3", "15/5", "30"], .7), F(["15/3", "15/5", "30"]), f), "eq", "deux équipes identiques");
   assert.equal(v(I(["15/2", "15/4", "15/5"]), F(["15/3", "15/5", "30"]), f), "top");
   assert.equal(v(I(["30/2", "30/3", "30/4"]), F(["15/3", "15/5", "30"]), f), "ko");

@@ -5061,18 +5061,19 @@
     var S0 = X && X.slots && X.slots.length ? X.slots.filter(function (z) { return z.p && !z.wait; }).map(function (z) { return z.p; }) : [], ok = S0.length && S0.length === X.slots.length;
     return { own: ok ? "Ta compo" : "Ton équipe", sel: ok ? S0 : null, my: ok ? S0.map(function (p) { return { k: X.at(p), p: 1 }; }) : eqMine(c, r), D: ok ? X.D.map(function (pr) { return (X.at(pr[0]) + X.at(pr[1])) / 2; }) : null };
   }
-  function eqPaper(my, F, f, myD) { // my : [{ k, p }] ; « top » avantage même contre leurs meilleurs, « hab » avantage, « eq », « eqm » équilibré mais leurs meilleurs passent devant, « ko »
+  function eqPaper(my, F, f, myD) { // my : [{ k, p }] ; l'avantage se gagne contre leurs meilleurs, jamais en
+    // misant sur leurs absences (Yann, 23/12 : « je vois pas pourquoi j'ai un léger avantage ») : « top », « hab » (léger), « eq », « eqa » équilibré, pour toi s'il en manque, « eqm » leurs meilleurs passent devant, « ko »
     var B = eqFoe(F, f.ns), A = E.teamDist(my, f.ns); if (!B || !A) return null; if (!B.length) return "peu";
     var up = F.A.concat(F.B).map(function (q) { return E.idx(T.normRank(q.r)); }).filter(function (k) { return k != null; }).sort(function (a, b) { return b - a; }).slice(0, f.ns);
     var u = E.teamOdds(A, B, f.ns, f.nd || 0, myD), m = E.teamOdds(A, [{ L: up, w: 1 }], f.ns, f.nd || 0, myD);
-    return u >= .6 ? (m >= .6 ? "top" : "hab") : u > .4 ? (m <= .4 ? "eqm" : "eq") : "ko";
+    return u <= .4 ? "ko" : m >= .7 ? "top" : m >= .58 ? "hab" : m <= .4 ? "eqm" : u >= .6 ? "eqa" : "eq";
   }
   function eqPaperHtml(v, own, o, exp) { // own : « Ton équipe » (championnat) ou « Ta compo » (rencontre) ; exp : le risque d'une compo sans les meilleurs
     if (!v && !exp) return ""; var nm = esc(o.nm); // 4.218.0 (Yann, 23/12) : l'analyse d'Ace, dans sa bulle
-    var t = { top: [own + " est meilleure sur le papier", "L'avantage reste de ton côté, même si " + nm + " aligne ses meilleurs."], hab: ["Léger avantage pour " + own.toLowerCase(), "Avec leurs meilleurs joueurs, " + nm + " peut réduire l'écart."],
-      eq: ["Équilibré sur le papier", "Les classements se tiennent : les matchs serrés feront la différence."], eqm: ["Équilibré sur le papier", "Mais si leurs meilleurs joueurs viennent, " + nm + " passe devant."],
+    var t = { top: [own + " est meilleure sur le papier", "L'avantage reste de ton côté, même si " + nm + " aligne ses meilleurs."], hab: ["Léger avantage pour " + own.toLowerCase(), "Un peu mieux classée, même contre leurs meilleurs."],
+      eq: ["Équilibré sur le papier", "Les classements se tiennent : les matchs serrés feront la différence."], eqa: ["Équilibré sur le papier", "Vos meilleurs se valent. L'avantage est pour toi s'il leur en manque."], eqm: ["Équilibré sur le papier", "Mais si leurs meilleurs joueurs viennent, " + nm + " passe devant."],
       peu: ["Trop tôt pour comparer", "Pas assez de joueurs connus en face pour se prononcer."], ko: [nm + " est mieux classée sur le papier", "Match par match, l'avantage est de leur côté."] }[v] || ["Compo exposée", ""], ok = v === "top" || v === "hab";
-    if (v === "eqm" || v === "peu") v = "eq";
+    if (v === "eqa" || v === "eqm" || v === "peu") v = "eq";
     return '<span class="eqv ' + (ok ? "ok" : v || "ko") + '">' + coBall("eqv", exp || v === "ko" ? "concentree" : ok ? "joie" : "reflexion", "sm") + '<span class="eqv-t"><b>' + t[0] + "</b><small>" + (exp || t[1]) + "</small></span></span>";
   }
   // 4.219.1 (Yann, 23/12 : « la légende est imposante… afficher le détail dans une modale ») : une ligne sous le titre, le détail ici
