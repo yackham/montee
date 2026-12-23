@@ -456,7 +456,9 @@
         I.forEach(function (i) { add(need, i, "s", S0 / I.length); add(need, i, "d", D0 / I.length); add(cnt, i, "s", fs[i] || 0); add(cnt, i, "d", fd[i] || 0); }); return null;
       }
       var Y = r.Y.slice().sort(function (a, b) { return b.k - a.k; }).slice(0, 9), m = Math.min(ns, Y.length), SL = [], PD = pairs(Y), memo = {}, top = Y.length ? Y[0].k : 0; if (!m) return null;
-      Y.forEach(function (p) { add(need, p.id, "s", m / Y.length); add(need, p.id, "d", PD[0].L.length * 2 / Y.length); add(cnt, p.id, "s", 0); });
+      // r.all : tous ceux qui ont dit oui, quand Y est réduit aux joueurs choisis par le capitaine (la part de chacun ne change pas)
+      Y.forEach(function (p) { add(need, p.id, "s", 0); add(cnt, p.id, "s", 0); }); var A0 = r.all && r.all.length ? r.all : Y.map(function (p) { return p.id; });
+      A0.forEach(function (id) { add(need, id, "s", m / A0.length); add(need, id, "d", PD[0].L.length * 2 / A0.length); add(cnt, id, "s", 0); });
       (function go(i, used, L) { if (L.length === m) { SL.push({ m: used, L: L }); return; } if (Y.length - i < m - L.length) return; go(i + 1, used | 1 << i, L.concat(Y[i])); go(i + 1, used, L); })(0, 0, []);
       PD.forEach(function (D) { D.dk = D.L.map(function (q) { return (q[0].k + q[1].k) / 2; }).sort(function (a, b) { return b - a; }); D.key = D.dk.join(); D.b = D.L.reduce(function (x, q) { return x + (r.duo ? Math.min(2, r.duo(q[0].id, q[1].id)) * .01 : 0); }, 0); });
       // même calcul que tieWin, simples et doubles préparés à part (jusqu'à 47 000 compos par rencontre)

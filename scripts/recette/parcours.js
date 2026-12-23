@@ -178,4 +178,10 @@ module.exports.push(
   { nom: "Poule : programmer un match chez soi", situations: ["plus", "gratuit"], etapes: [
     { aller: "tournoi/tpool" }, a("plSched"), { attend: { feuille: "Programmer le match" } }, a("plHost", "me"), a("natPick"), a("plSchedSave"),
     { attend: { feuille: null } }] },
+  // 4.219.5 (Yann, 23/12) : la frise de Montée+ cachait « Programmés » et « À programmer »
+  { nom: "Poule : les cartes sont là avec la frise de Montée+", situations: ["plus"], etapes: [
+    { aller: "tournoi/tpool" }, { attend: { texte: /Quand jouer chacun[\s\S]*Les résultats[\s\S]*Programmés[\s\S]*À programmer/i } }] },
+  { nom: "Poule : retirer la date d'un match", situations: ["plus", "gratuit"], etapes: [
+    { aller: "tournoi/tpool" }, { touche: { sel: '.pl-m[data-k="prog"] [data-a="plSched"]' } }, { attend: { feuille: "Programmer le match" } }, a("plSchedClear"),
+    { attend: { feuille: null, pas: /Programmés/i } }, { etat: "s => s.tours.find(t => t.id === 'tpool').pool.every(x => x.res || !x.day)" }] },
 );

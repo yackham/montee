@@ -4128,8 +4128,8 @@
     // 3.74.7 (maquette poule-matchs validée par Yann) : « Les résultats » à plat, tes matchs d'abord (pastille V/D), puis les autres (date), du plus récent au plus ancien
     var played = games.slice().sort(function (a, b) { return ((b.me ? 1 : 0) - (a.me ? 1 : 0)) || (String(b.date || "") > String(a.date || "") ? 1 : String(b.date || "") < String(a.date || "") ? -1 : 0); });
     var lead = function (gm) { if (gm.me) { var v = gm.w === "a"; return '<span class="pl-lead"><span class="pl-ok ' + (v ? "v" : "d") + '" aria-label="' + (v ? "Victoire" : "Défaite") + '">' + (v ? "V" : "D") + "</span></span>"; } var dd = gm.date && E.parseDate(String(gm.date).slice(0, 10)); return '<span class="pl-lead">' + (dd && !isNaN(dd) ? '<span class="pl-dt">' + dd.getDate() + "<br>" + MOIS[dd.getMonth()] + "</span>" : "") + "</span>"; };
-    // 3.75.0 : quand la frise est là (Montée+ et une projection lisible), elle remplace « Programmés / À programmer »
-    var fz = !PLUS_LOCK() && poolTiming(t).length > 0;
+    // la frise (Montée+ et une projection lisible) dit QUAND jouer chacun. 4.219.5 (Yann, 23/12 : « j'ai pas les blocs qu'on avait revus ensemble ») : elle ne
+    // remplace plus « Programmés » et « À programmer » (règle de la 3.75.0, qui cachait les cartes validées le 22/12) ; les cartes sont toujours là
     s += poolTimingHtml(t);
     var todo = (t.pool || []).map(function (x, i) { return { x: x, i: i }; }).filter(function (z) { return !z.x.res; });
     // 4.217.0 (Yann, 22/12 : « sépare les résultats des programmés et des à programmer … une petite illustration (subtile) par zone ») : une carte par zone, jamais vide
@@ -4157,10 +4157,8 @@
         '<button' + (due ? ' class="on"' : "") + ' data-a="trSc" data-k="pool" data-i="' + z.i + '">' + PEN_IC + "Saisir le score</button>" +
         (!d && x.tel ? '<button class="plr-w" data-a="trSms" data-v="' + z.i + '" aria-label="Lui écrire">' + SMS_IC + "</button>" : "") + "</div></div>";
     };
-    if (!fz) {
-      var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
-      s += zone("prog", "Programmés", sched, prow) + zone("todo", "À programmer", open, prow);
-    }
+    var sched = todo.filter(function (z) { return z.x.day; }).sort(function (a, b) { return a.x.day < b.x.day ? -1 : 1; }), open = todo.filter(function (z) { return !z.x.day; });
+    s += zone("prog", "Programmés", sched, prow) + zone("todo", "À programmer", open, prow);
     return s;
   }
   // 4.26.0 (Yann) : « Modifier la poule » dans une feuille (gabarit des feuilles : titre, sous-titre, liste, action en bas)
@@ -5240,7 +5238,7 @@
   function kpIPlay(c, r) {
     var K = kpOf(c), rl = kpRole(c);
     if (rl === "j") { var v = K && K.nj ? K.nj[r.id] : null; return v === 1 || v === 0 ? v : null; }
-    if (rl === "joue") { var cp = K && K.cp ? K.cp[r.id] : null, pid = kpPid(); if (cp && pid && (cp.s || []).length) return cp.s.concat([].concat.apply([], cp.d || [])).map(String).indexOf(pid) >= 0 ? 1 : 0; }
+    if (rl === "joue") { var cp = K && K.cp ? K.cp[r.id] : null, pid = kpPid(); if (cp && pid && (cp.s || []).length) return cp.s.concat([].concat.apply([], kpDblOk(cp))).map(String).indexOf(pid) >= 0 ? 1 : 0; }
     return null;
   }
   // l'étiquette d'une rencontre de ton équipe (agenda, Ce qui arrive) et son type de couleur
@@ -6017,7 +6015,22 @@
   // feuille de match Ten'Up, même si une autre était prévue ; tant que Ten'Up ne l'a pas, la compo prévue reste affichée, en lecture seule.
   function kpLock(r) { return tmDone(r) || tmLive(r) && !!(r.c1 || r.c2) || String(r.d).slice(0, 10) < E.iso(today()); }
   function kpLocked(r) { if (r && kpLock(r)) { toast("Rencontre jouée : la compo ne se modifie plus."); return true; } return false; }
-  function kpPrevu(c, r) { var K = kpOf(c) || {}; return (K.cp || {})[r.id] || (K.snt || {})[r.id] || null; }
+  function kpPrevu(c, r) { var K = kpOf(c) || {}, x = (K.cp || {})[r.id]; return x ? { s: x.s || [], d: kpDblOk(x) } : (K.snt || {})[r.id] || null; }
+  // 4.219.5 (Yann, 23/12 : « j'ai cru me voir intégré à un double, je n'étais ni en dispo ni en indispo ») : changer un simple figeait aussi le double d'Ace,
+  // même si les réponses changeaient ensuite. cp[r].dm dit d'où vient le double : 1 = choisi par le capitaine (gardé tel quel), 2 = parti dans la convocation
+  // (gardé tant que la paire est dispo), 0 = d'Ace, donc refait à chaque fois parmi les joueurs de simple. Sans dm (avant la 4.219.5) : gardé
+  // seulement entre joueurs de simple qui n'ont pas dit non. kpDblKeep : le double enregistré tient-il ? av : les réponses
+  function kpDblKeep(x, av) {
+    var ids = [].concat.apply([], x.d || []); if (!ids.length) return false;
+    return x.dm === 1 || x.dm === 2 && ids.every(function (id) { return av[id] === 1; }) || x.dm == null && ids.every(function (id) { return (x.s || []).indexOf(id) >= 0 && av[id] !== 0; });
+  }
+  // le double enregistré, une fois la rencontre jouée : jamais une paire d'Ace périmée, avec quelqu'un qui n'est pas en simple
+  function kpDblOk(x) { return (x.d || []).filter(function (q) { return x.dm || q.every(function (id) { return (x.s || []).indexOf(id) >= 0; }); }); }
+  // dans une compo du capitaine, ceux parmi qui Ace fait le double : ses joueurs de simple, d'abord ceux qui ont dit oui, puis sans réponse
+  function kpDblFrom(S1, av, nd) {
+    var L = [function (id) { return av[id] === 1; }, function (id) { return av[id] !== 0; }].map(function (f) { return S1.filter(f); }).filter(function (q) { return q.length >= 2 * nd; });
+    return L[0] || S1;
+  }
   function kpPreHtml(c, r) {
     var x = kpMng(c) && kpPrevu(c, r); if (!x) return ""; var P = kpPl(c), day = String(r.d).slice(0, 10), of = function (id) { return P.filter(function (p) { return p.id === id; })[0]; }, row = function (l, h) { return '<div class="ar-r"><span class="kp-s">' + l + '</span><span class="grow">' + h + "</span></div>"; };
     var S1 = (x.s || []).map(of).filter(Boolean).sort(function (a, b) { return kpAt(b, day) - kpAt(a, day); }), D = (x.d || []).map(function (q) { return q.map(of); }).filter(function (q) { return q[0] && q[1]; }); if (!S1.length) return "";
@@ -6046,15 +6059,18 @@
       var L = fdm(q), sd = q.a === me ? "a" : "b", av = kpAv(c, q.id), ids = function (m) { return (m[sd] || []).map(idOf); }, x = kpPrevu(c, q);
       return { Y: P.filter(function (p) { return av[p.id] !== 0; }).map(function (p) { return { id: p.id, k: 0 }; }), fix: L ? { s: [].concat.apply([], L.filter(function (m) { return !m.dbl; }).map(ids)), d: L.filter(function (m) { return m.dbl; }).map(ids) } : { s: x.s || [], d: x.d || [] } };
     }), n0 = R.length;
+    var own = {};
     U.forEach(function (q) {
-      var ov = (K.cp || {})[q.id] || kpSent(c, q), av = kpAv(c, q.id), day = String(q.d).slice(0, 10), rs = kpRest(c, q), Y = P.filter(function (p) { return av[p.id] === 1 && !(rs && rs.p === p); }).map(function (p) { return { id: p.id, k: kpAt(p, day) }; });
-      var O = ov ? [] : eqTop(arFace(c, kpOpp(c, q), true), f.ns);
+      var cp = (K.cp || {})[q.id], ov = cp || kpSent(c, q), av = kpAv(c, q.id), day = String(q.d).slice(0, 10), rs = kpRest(c, q), Y = P.filter(function (p) { return av[p.id] === 1 && !(rs && rs.p === p); }).map(function (p) { return { id: p.id, k: kpAt(p, day) }; });
+      var auto = cp && f.ns && f.nd && !kpDblKeep(cp, av) && (cp.s || []).length > 1, O = ov && !auto ? [] : eqTop(arFace(c, kpOpp(c, q), true), f.ns);
+      // simples du capitaine, double d'Ace : la compo se cherche seulement parmi ses joueurs, la part de chacun reste celle de tous les dispos
+      if (auto) { var Fr = kpDblFrom(cp.s, av, f.nd); own[q.id] = cp.s; R.push({ Y: P.filter(function (p) { return Fr.indexOf(p.id) >= 0; }).map(function (p) { return { id: p.id, k: kpAt(p, day) }; }), all: Y.map(function (p) { return p.id; }), O: O.length ? O : null }); return; }
       R.push(ov ? { Y: Y, fix: { s: ov.s || [], d: ov.d || [] } } : { Y: Y, O: O.length ? O : null });
     });
     var DU = {}; P.forEach(function (p) { var du = (R0[String(p.id)] || {}).du || {}; Object.keys(du).forEach(function (k) { if (du[k].w) DU[p.id + "|" + k] = du[k].w; }); });
     var key = JSON.stringify([f.ns, f.nd, R, DU]), M = KP_PLAN[c.id];
     if (!M || M.key !== key) { R.forEach(function (x) { x.duo = function (a, b) { return DU[a + "|" + b] || 0; }; }); M = KP_PLAN[c.id] = { key: key, L: E.teamPlan(R, f.ns, f.nd) }; }
-    var N = {}; U.forEach(function (q, i) { var x = M.L[n0 + i] || R[n0 + i].fix || { s: [], d: [] }; x.s.concat(x.d.reduce(function (a, b) { return a.concat(b); }, [])).forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
+    var N = {}; U.forEach(function (q, i) { var x = M.L[n0 + i] || R[n0 + i].fix || { s: [], d: [] }; (own[q.id] || x.s).concat(x.d.reduce(function (a, b) { return a.concat(b); }, [])).forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
     return { x: M.L[n0 + U.indexOf(r)] || R[n0 + U.indexOf(r)].fix || { s: [], d: [] }, n: function (p) { return N[p.id] || 0; }, nU: U.length, nJ: n0, O: R[n0 + U.indexOf(r)].O };
   }
   function kpPick(c, r, Y, need) {
@@ -6079,7 +6095,7 @@
     if (ov) for (var h = 0; h < miss; h++) slots.push({ none: true }); // compo changée à la main : la place vide reste visible
     // le double : choisi avec les simples de toute la série (kpPlan)
     var D = [];
-    if (ov && ov.d) D = ov.d.map(function (pr) { return pr.map(function (id) { return P.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); }).filter(function (pr) { return pr.length === 2; });
+    if (ov) D = (kpDblKeep(ov, av) || !f.ns || !f.nd ? ov.d || [] : kpPlan(c, r).x.d).map(function (pr) { return pr.map(function (id) { return P.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); }).filter(function (pr) { return pr.length === 2; });
     else if (pick) D = pick.D.map(function (q) { return q.slice(); });
     // 4.88.4 (règlements sportifs FFT 2026, art. 107-2 : « les paires de double sont désignées dans l'ordre du classement officiel ») :
     // avec 2 doubles, la paire la plus forte au jour de la rencontre joue le double 1, que la compo vienne d'Ace ou du capitaine
@@ -6133,7 +6149,7 @@
     var dbl = function (pr, i) {
       var du = ((R0[pr[0].id] || {}).du || {})[pr[1].id], ps = kpPairs(P, sel, av, pr);
       var cur = pr[0].id + "|" + pr[1].id, cur2 = pr[1].id + "|" + pr[0].id;
-      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ") + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
+      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ") + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : pr.some(function (p) { return av[p.id] == null; }) ? "en attente de " + (pr.every(function (p) { return av[p.id] == null; }) ? "leurs réponses" : kpMe(pr[0]) && av[pr[0].id] == null || kpMe(pr[1]) && av[pr[1].id] == null ? "ta réponse" : "la réponse de " + kpNmT(av[pr[0].id] == null ? pr[0] : pr[1])) : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
         ps.map(function (g) { return '<optgroup label="' + g.t + '">' + g.L.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></label>";
     };
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
@@ -6227,7 +6243,7 @@
     // 4.219.4 (Yann, 23/12) : le remplaçant prend aussi son double, pour que le joueur sorti ne se déplace pas juste pour ça (un 4e pour le double : « D »)
     if (j < 0 && old && !D.some(function (q) { return q.indexOf(pid) >= 0; })) D = D.map(function (q) { return q.map(function (id) { return id === old ? pid : id; }); });
     if (j >= 0) ids[j] = ids[i]; ids[i] = pid;
-    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: ids.filter(Boolean), d: D }; save();
+    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: ids.filter(Boolean), d: D, dm: (K.cp[r.id] || {}).dm === 1 ? 1 : 0 }; save();
   }
   function kpSetDbl(cid, i, val) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!c || !r) return; if (kpLocked(r)) return;
@@ -6235,7 +6251,7 @@
     // 4.88.4 : un joueur ne joue qu'un double ; s'il était dans l'autre paire, il échange sa place avec celui qui sort (comme les simples)
     var out = old.filter(function (id) { return nw.indexOf(id) < 0; });
     D.forEach(function (pr, k) { if (k === i) return; for (var z = 0; z < 2; z++) if (nw.indexOf(pr[z]) >= 0) { var sw = out.filter(function (id) { return pr.indexOf(id) < 0; })[0]; if (sw) { pr[z] = sw; out.splice(out.indexOf(sw), 1); } } });
-    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return s.p.id; }), d: D }; save();
+    var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return s.p.id; }), d: D, dm: 1 }; save();
   }
 
   // ——— e5 · La convocation WhatsApp : les joueurs de simple et ceux du double, jamais de remplaçant
@@ -6320,7 +6336,7 @@
   function kpSend(cid, wa) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
     msgSend((UI.kpTxt || {})[cid] || (c && r ? kpMsg(c, r) : ""), wa);
-    if (c && r) try { var X = kpPropose(c, r), K = kpGet(c); if (!X.ov && !kpMiss(X)) { K.snt = K.snt || {}; K.snt[r.id] = { s: X.slots.map(function (z) { return z.p.id; }), d: X.D.map(function (q) { return [q[0].id, q[1].id]; }) }; save(); } } catch (e) {}
+    if (c && r) try { var X = kpPropose(c, r), K = kpGet(c); if (X.ov) { var x0 = K.cp[r.id]; if (x0.dm !== 1 && X.D.length) { x0.d = X.D.map(function (q) { return [q[0].id, q[1].id]; }); x0.dm = 2; save(); } } else if (!kpMiss(X)) { K.snt = K.snt || {}; K.snt[r.id] = { s: X.slots.map(function (z) { return z.p.id; }), d: X.D.map(function (q) { return [q[0].id, q[1].id]; }) }; save(); } } catch (e) {}
   }
   // un message pour un groupe WhatsApp (convocation, montées du club) : ouvert dans WhatsApp, ou copié
   function msgSend(t, wa) {
@@ -7221,11 +7237,13 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var x = t.pool[UI.plSched];
     return '<div class="sheet-bg" role="button" aria-label="Fermer" data-a="plSchedClose"></div><div class="sheet tq-sheet" role="dialog" aria-modal="true" aria-label="Programmer le match"><span class="sheet-grab"></span>' +
       tqHead("Programmer le match", trNm(x.name), "plSchedClose") +
-      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqWhenRow(t, x.day, x.time, 'id="ps-day"', 'id="ps-time"').replace(/<\/div>$/, x.day ? '<button class="tq-clr" data-a="plSchedClear" aria-label="Retirer la date">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 2.6) + "</button></div>" : "</div>") + "</div>" +
+      '<div class="tq-enc">' + (t.kind === "champ" ? tqHostRow(UI.plHost != null ? UI.plHost : x.host || "", "plHost") : "") + tqWhenRow(t, x.day, x.time, 'id="ps-day"', 'id="ps-time"') + "</div>" +
       '<span class="small">Montée te le rappelle la veille au soir' + (x.tid ? ", avec ton plan de jeu" : "") + ".</span>" +
-      // 4.147.0 (Yann : « deux liens l'un sous l'autre, ça prend de la place ») : « Retirer la date » devient la croix de la ligne Date et heure, un seul lien sous le bouton
       '<button class="btn primary" data-a="plSchedSave">' + svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4) + "Enregistrer</button>" +
-      '<button class="linkbtn lk-ic" data-a="trSc" data-k="pool" data-i="' + UI.plSched + '" style="align-self:center;margin-top:-6px">' + PEN_IC + "Déjà joué ? Saisir le résultat</button>" + "</div>"; // 4.105.0
+      // 4.147.0 (Yann : « deux liens l'un sous l'autre, ça prend de la place »), 4.219.5 (Yann, 23/12 : « j'ai pas une possibilité franche de retirer la date ») :
+      // date enregistrée = deux vrais boutons côte à côte (la croix de la ligne ne se voyait pas) ; sans date, le seul lien du résultat (4.105.0)
+      (x.day ? '<div class="ps-two"><button class="btn soft" data-a="plSchedClear">' + svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M9.5 13.5l5 4M14.5 13.5l-5 4"/>', 2) + 'Retirer la date</button><button class="btn soft" data-a="trSc" data-k="pool" data-i="' + UI.plSched + '">' + PEN_IC + "Saisir le score</button></div>"
+        : '<button class="linkbtn lk-ic" data-a="trSc" data-k="pool" data-i="' + UI.plSched + '" style="align-self:center;margin-top:-6px">' + PEN_IC + "Déjà joué ? Saisir le résultat</button>") + "</div>";
   }
   // 4.105.0 (Yann : « cette entrée dans l'agenda devrait mener à une feuille de match ») : la feuille d'un match de poule.
   // Rien de neuf dedans : le gabarit des feuilles de saisie (tq-enc / tqRow), les chances et les points de la poule (trP, trGain),
@@ -33000,7 +33018,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpSwap: function (el) { // 4.187.0 : le remplaçant proposé par Ace prend la place (simple et double) de celui qui a dit non
       var x = el.dataset.v.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0]; if (!r || kpLocked(r)) return;
       var X = kpPropose(c, r), K = kpGet(c), sw = function (id) { return String(id) === x[2] ? X.swap.i.id : id; }; if (!X.swap || String(X.swap.i.id) !== x[3]) return;
-      K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return sw(s.p.id); }), d: X.D.map(function (pr) { return pr.map(function (p) { return p.id; }); }).map(function (pr) { return pr.map(String).indexOf(String(X.swap.i.id)) >= 0 ? pr : pr.map(sw); }) };
+      K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return sw(s.p.id); }), d: X.D.map(function (pr) { return pr.map(function (p) { return p.id; }); }).map(function (pr) { return pr.map(String).indexOf(String(X.swap.i.id)) >= 0 ? pr : pr.map(sw); }), dm: (K.cp[r.id] || {}).dm === 1 ? 1 : 0 };
       if (UI.kpTxt) delete UI.kpTxt[x[0] + "|" + x[1]]; save(); haptic("medium"); render(); },
     kpReset: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c || kpLocked((c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0])) return; var K = kpGet(c); if (K.cp) delete K.cp[x[1]]; if (K.snt) delete K.snt[x[1]]; delete (UI.kpTxt || {})[el.dataset.v]; save(); render(); },
     kpPollCp: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var U = kpPollU(c), i = +x[1], t = i < U.length ? kpPollOpt(c, U[i]) : "Aucune de ces dates"; kpCopy(t, function () { UI.kpCp = { id: String(c.id), i: i }; haptic("light"); render(); }); },
