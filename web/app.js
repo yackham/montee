@@ -22149,6 +22149,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 4.160.0 (Yann, 15/12/2026, maquette quiz-carte-v3 validée : « parfaiiiiit ») : LE QUIZ DU JOUR. Une question par jour, au niveau choisi
   // (Facile / Costaud / Expert), réponses en 3 pastilles sur l'accueil, puis la bonne réponse et SA SOURCE (règle de Yann : jamais une question
   // dont la réponse n'est pas écrite telle quelle dans une source officielle : règles ITF 2026, appliquées par la FFT, ou palmarès officiel de Roland-Garros).
+  // 4.218.1 (Yann, 23/12) : niveaux refaits. Expert = des cas de jeu où l'instinct se trompe, Costaud = les règles moins connues.
   // Familles validées : Règles et Histoire (« ce qui est public est public » : vrais champions permis ici). Série douce : 1 jour sauté par semaine ne la casse pas.
   // Les questions sont dans quiz.js (générées, chacune avec sa source) ; « Ton classement » (validée le 15/12, 10 h 28) prend ton échelon.
   var QZ_LV = ["", "Facile", "Costaud", "Expert"];

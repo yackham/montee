@@ -584,8 +584,8 @@ struct QuizView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<min(answers.count, idx.count), id: \.self) { i in
                         Button(intent: QuizAnswerIntent(day: d, pick: idx[i])) {
-                            Text(answers[i]).font(.system(size: 12.5, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity).padding(.vertical, 9).background(Capsule().fill(chip))
+                            Text(answers[i]).font(.system(size: 12.5, weight: .bold)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, minHeight: 32).padding(.vertical, 2).padding(.horizontal, 6).background(Capsule().fill(chip))
                         }.buttonStyle(.plain)
                     }
                 }

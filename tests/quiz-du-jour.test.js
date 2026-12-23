@@ -16,6 +16,14 @@ test("chaque question : id unique, source connue, 3 réponses distinctes, explic
     assert.ok(x.w && x.q, x.id);
   });
 });
+// 4.218.1 (Yann, 23/12/2026 : « franchement nul pour un niveau expert et même costaud »)
+test("niveaux : Expert = des cas de jeu, jamais « qui a gagné en telle année » ; textes courts", () => {
+  const an = l => Z.Q.filter(x => x.l === l && /^h[mw]\d{4}$/.test(x.id)).length;
+  assert.strictEqual(an(3), 0); assert.ok(an(2) <= 15, "trop d'années en Costaud");
+  assert.ok(Z.Q.filter(x => x.l === 3 && x.f === "Règles").length >= 30);
+  ["r29", "r13", "r14"].forEach(id => assert.strictEqual(Z.Q.find(x => x.id === id).l, 1, id));
+  Z.Q.forEach(x => { assert.ok(x.q.length <= 90, x.id + " question trop longue"); x.a.forEach(a => assert.ok(a.length <= 27, x.id + " réponse trop longue : " + a)); assert.ok(!/—| : \?$/.test(x.q + "|" + x.w) && !/ : \?$/.test(x.q), x.id); });
+});
 test("palmarès : la bonne réponse de chaque année est bien dans l'explication", () => {
   Z.Q.filter(x => /^h[mw]\d{4}$/.test(x.id)).forEach(x => assert.ok(x.w.indexOf(x.id.slice(2)) > 0 && x.w.indexOf(x.a[0].split(" ").pop()) >= 0, x.id));
 });
