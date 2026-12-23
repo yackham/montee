@@ -1,5 +1,7 @@
 // Double trait (Yann, 23/12/2026 : « pourquoi j'ai deux séparateurs ») : deux traits horizontaux, de deux éléments différents, à moins de 16 px l'un de
 // l'autre sans rien entre les deux. Un trait = une bordure du haut ou du bas seule (une bordure sur les côtés dessine une case, pas un séparateur).
+// Trait en trop sous le dernier élément (même jour) : une bordure du bas alors que plus rien ne suit dans la carte ou la feuille.
+// Cadre vide : une illustration dont Ace a été retiré (« Ace une seule fois par écran ») et où il ne reste rien.
 async function doublesTraits(page, racine = "#app") {
   return page.evaluate(sel => {
     const T = [], alpha = c => { const m = /rgba?\(([^)]+)\)|\/\s*([\d.]+)\s*\)/.exec(c); if (c === "transparent") return 0; const v = m && m[1] ? m[1].split(/[ ,/]+/) : null; return v ? (v[3] == null ? 1 : +v[3]) : m && m[2] ? +m[2] : 1; };
@@ -10,7 +12,15 @@ async function doublesTraits(page, racine = "#app") {
     });
     T.sort((a, b) => a.y - b.y); const f = [];
     T.forEach((a, i) => { for (let j = i + 1; j < T.length && T[j].y - a.y < 16; j++) { const b = T[j]; if (b.e === a.e || Math.min(a.r, b.r) - Math.max(a.l, b.l) < 100) continue; f.push("double trait entre " + nom(a.e) + " et " + nom(b.e) + " (" + Math.round(b.y - a.y) + " px)"); } });
-    return [...new Set(f)].slice(0, 4);
+    const vu = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 1 && s.visibility !== "hidden" && +s.opacity > .1 && !/^(absolute|fixed)$/.test(s.position); };
+    const carte = e => { const s = getComputedStyle(e); return e.matches(".sheet, .card") || parseFloat(s.borderTopLeftRadius) >= 10 && alpha(s.backgroundColor) > .03; };
+    T.filter(t => Math.abs(t.y - t.e.getBoundingClientRect().bottom) < .5 && !t.e.matches("input, textarea, select, .sh-head") && !carte(t.e)).forEach(({ e }) => {
+      for (let q = e; q && q.parentElement; q = q.parentElement) {
+        for (let n = q.nextSibling; n; n = n.nextSibling) if (n.nodeType === 3 ? n.textContent.trim() : n.nodeType === 1 && vu(n)) return;
+        if (carte(q.parentElement)) { f.push("trait sous le dernier élément : " + nom(e) + " dans " + nom(q.parentElement)); return; } }
+    });
+    document.querySelectorAll(sel + " .cbl-b.ace-off").forEach(e => { const b = e.closest('[class*="-ill"], [class*="-ace"]'), r = b && (b.closest('[class*="-ill"]') || b).getBoundingClientRect(), c = b && (b.closest('[class*="-ill"]') || b); if (c && r.height > 60 && !c.innerText.trim() && !c.querySelector("svg, img, canvas")) f.push("cadre vide : " + nom(c)); });
+    return [...new Set(f)].slice(0, 6);
   }, racine);
 }
 module.exports = { doublesTraits };

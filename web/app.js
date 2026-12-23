@@ -13377,12 +13377,12 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // le chiffre de l'anneau = plusRows().ch (le même calcul que le comparatif), sinon pas de chiffre.
   function pbvTop(ch) {
     var F = [
-      ['<div class="pbv-plan"><div><i>1</i>Service : sur son revers</div><div><i>2</i>Échange : long croisé</div><div><i>3</i>Plan B : s\'il te lit</div></div>', "Ton plan de match complet", "Avant chaque match, Ace te dit comment le battre."],
+      ['<div class="pbv-plan"><div><i>1</i>Service : sur son revers</div><div><i>2</i>Échange : long croisé</div><div><i>3</i>Plan B : s\'il te lit</div></div>', "Ton plan complet", "Avant chaque match, Ace te dit comment le battre."],
       ['<div class="pbv-ring" style="--p:' + (ch ? Math.round(ch.p * 100) : 100) + '%"><i>' + (ch ? Math.round(ch.p * 100) + " %" : "Cap") + "</i></div>", ch && ch.down ? "Tes chances de te maintenir" : "Tes chances de monter", ch ? "Ce qu'il te faut pour " + esc(lab(ch.target)) + ", match par match." : "Ce qu'il te faut avant la sortie, match par match."]
     ];
     if (IOS) F.push(['<div class="pbv-watch"><span>2e set</span><b>5-3</b><span>Service gagnant</span></div>', "Ta montre à chaque match", "Le score au poignet, le débrief d'Ace après."]);
     F.push(['<div class="pbv-gold">Or</div><div class="pbv-gold pbv-pri"></div>', "Tes partages en édition", "Or, Prisme, Nuit étoilée pour les grands jours."],
-      ['<div class="pbv-ace">' + coBall("sup:pbv", "joie", "xl") + "</div>", "Toutes les analyses d'Ace", "Chaque match lu, chaque conseil, sans compter."]);
+      ['<div class="pbv-ace">' + coBall("sup:pbv", "reflexion", "xl") + "</div>", "Toutes les analyses d'Ace", "Chaque match lu, chaque conseil, sans compter."]);
     return '<div class="pbv-top"><div class="pbv-glow" aria-hidden="true"></div><div class="pbv-ace pbv-big">' + coBall("sup:hero", "joie", "xl") + '</div><h1 class="pbv-h">Ace en entier.<br>Pour monter.</h1><p class="pbv-sub">Ton classement, tes chances et tes poules restent gratuits.</p></div>' +
       '<div class="pbv-rail" role="list" aria-label="Ce que Montée+ ajoute">' + F.map(function (f) { return '<div class="pbv-f" role="listitem"><div class="pbv-ill" aria-hidden="true">' + f[0] + "</div><b>" + f[1] + "</b><span>" + f[2] + "</span></div>"; }).join("") + "</div>" +
       '<div class="pbv-dots" aria-hidden="true">' + F.map(function (_, i) { return "<i" + (i ? "" : ' class="on"') + "></i>"; }).join("") + "</div>" +
@@ -15060,7 +15060,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 4.88.0 (Yann, maquette M6 validée le 3/12) : sur l'accueil, Ace parle en haut (barre) : les cartes de classement (Tu montes, la sortie) n'ont plus sa tête, leur texte reste
     if (sc.querySelector(".ace-hd .cbl-b")) Array.prototype.forEach.call(sc.querySelectorAll(".card.hero .h3-ace, .card.hero .ace-peek"), function (el) { el.classList.add("ace-off"); });
     Array.prototype.forEach.call(sc.querySelectorAll(".cbl-b"), function (el) {
-      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".wkh-sc, .tbh-s, .mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ded-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo")) return; // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
+      if ((el.classList.contains("xs") && !el.closest(".bo-ace, .wbl-h")) || el.closest(".wkh-sc, .tbh-s, .mmo-det, .tcar, .ace-hd, .hd-dr, .pdj-h, .emp-ill, .trf-ace, .ded-ace, .rate-row, .dx-feel, .dx-say, .kw-say, .kw-mo, .pbv-ill")) return; // 4.219.2 : .pbv-ill, l'illustration d'une carte Montée+ (sans lui, le cadre restait vide). // 4.73.0 : têtes du ressenti (un choix, pas Ace qui parle) ; 4.93.2 : les autres écrans du match suivent la règle, « Mon bilan » (.wbl-h) aussi ; exceptions de Yann (4/12) : Ace garde sa tête là où il explique (bulle du match en direct, Pourquoi tu as perdu/gagné, Tes moments clés)
       var pk = el.closest(".ace-peek");
       if (keep ? el === keep : !seen) { seen = true; return; }
       if (pk) { pk.classList.add("ace-off"); var cd = pk.closest(".card"); if (cd) cd.classList.add("ace-gone"); }
