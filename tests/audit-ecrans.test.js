@@ -67,7 +67,7 @@ test("Ta saison par équipes : seulement les championnats où tu as joué, le d�
 
 test("championnat terminé : « terminé » dit, le calendrier et ses coches gardés, jamais d'effectif à choisir", () => {
   const v = view("equipe");
-  assert.ok(/c\.cloture \? "terminé"/.test(v) && /rows \+= ROW\("ca"/.test(v) && /!\(fin && !P\.length\)/.test(v));
+  assert.ok(/clubDone\(c\) \? "terminé"/.test(v) && /rows \+= ROW\("ca"/.test(v) && /!\(fin && !P\.length\)/.test(v));
 });
 
 test("agenda : une seule case de date par jour, l'indispo toujours à part", () => {

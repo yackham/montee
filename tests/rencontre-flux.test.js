@@ -81,10 +81,65 @@ test("fiche joueur : le dernier score n'est plus répété dans la carte des cha
 });
 // La compo d'Ace (Yann, 23/12) : les dispos, puis le niveau d'en face, puis le temps de jeu
 test("compo d'Ace : le niveau d'en face et le temps de jeu départagent les dispos", () => {
-  const pick = (Y, O, N) => new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", fn("kpPick") + "; return kpPick;")(() => p => N[p.n] || 0, () => ({ A: O.map(k => ({ r: k, nR: 1 })), B: [] }), () => ({}), { idx: x => x }, { normRank: x => x }, p => p.n, () => false)({}, {}, Y, 3, p => p.k);
+  const pick = (Y, O, N) => new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", "kpFmt", fn("eqTop") + fn("kpPick") + "; return kpPick;")(() => p => N[p.n] || 0, () => ({ A: O.map(k => ({ r: k, nR: 1 })), B: [] }), () => ({}), Object.assign({}, require("../web/engine.js"), { idx: x => x }), { normRank: x => x }, p => p.n, () => false, () => ({ ns: 3, nd: 1 }))({}, {}, Y, 3, p => p.k);
   const Y = [10, 9, 8, 7, 6].map(k => ({ n: "j" + k, k })), nm = x => x.L.map(p => p.n).join();
   assert.equal(nm(pick(Y, [10, 9, 8], {})), "j10,j9,j8", "face à du solide, les meilleurs");
-  assert.equal(nm(pick(Y, [8, 7, 6], {})), "j8,j7,j6", "face à plus faible, on équilibre");
+  const w = nm(pick(Y, [8, 7, 6], {})); assert.ok(!/j10/.test(w) && /j9|j8/.test(w), "face à plus faible, l'avantage sans le n° 1 : " + w);
   assert.ok(!/j10/.test(nm(pick(Y, [9, 8, 7], { j10: 5, j9: 1, j8: 1, j7: 1 }))), "le n° 1 déjà appelé 5 fois souffle");
   assert.equal(pick(Y.slice(0, 2), [9, 8, 7], {}).L.length, 2, "jamais complétée avec un joueur pas dispo");
+});
+
+// 4.219.1 (Yann, 23/12) : la convocation donne les joueurs qu'on peut rencontrer, ceux de la saison dernière compris
+test("convocation : les joueurs possibles d'en face, avec leur saison", () => {
+  const q = (n, r, nR) => ({ n, r, nR });
+  const msg = F => new Function("F", `
+    var T = { normRank: x => x }, E = { idx: x => x.length }, UI = {}, MOIS = [];
+    var cap1 = x => x, nameCase = x => x, plural = (n, w) => n + " " + w + (n > 1 ? "s" : ""), lab = x => x, kpRk = x => x, kpNmMsg = p => p.n, tmNm = x => x, kpTeamNm = () => "TC Exemple 1", kpDay = () => "dim. 3 janv.", kpHm = x => x, tmOrd = x => x, tmAddr = () => "", tmInfoOf = () => null, tmRegOf = () => null, kpJ = () => 1, kpAv = () => ({});
+    var kpCv = () => ({ rdv: "8 h 45", deb: "9 h" }), kpPropose = () => ({ o: { id: 2, nm: "US Plaine 1", t: {}, home: true }, at: () => 1, slots: [{ p: { n: "Hugo" } }], D: [], P: [], oR: { al: [], P: {} } }), arFace = () => F;
+    ${fn("kpMsg")}; return kpMsg({ me: { mine: 1 } }, { id: 9, d: "2027-01-03", a: 1, b: 2, dom: 1 });`)(F);
+  const old = msg({ A: [], nA: 0, B: [q("Paul Martin", "30", 3), q("Léo Petit", "30/1", 1)], nB: 4 });
+  assert.match(old, /\*En face\* : US Plaine 1\.\nJoueurs possibles, vus la saison dernière \(classements de l'époque\) :\n- Paul Martin · 30 · 3 fois\n- Léo Petit · 30\/1 · 1 fois\n\nConfirmez/);
+  const two = msg({ A: [q("Paul Martin", "30", 1)], nA: 1, B: [q("Léo Petit", "30/1", 1)], nB: 1 });
+  assert.match(two, /Ils ont aligné à leur 1re rencontre :\n- Paul Martin · 30\nPossibles aussi, vus la saison dernière/);
+  assert.match(msg({ A: [], nA: 0, B: [], nB: 0 }), /\*En face\* : US Plaine 1\.\n\nConfirmez/, "personne de connu : rien d'inventé");
+});
+// 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale », « bien pondéré ») : le verdict d'Ace
+test("verdict d'Ace : même règle des deux côtés, les meilleurs présents jouent", () => {
+  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x }), f = { ns: 3, nd: 1 };
+  const I = (l, p) => l.map(r => ({ k: E.idx(r), p: p == null ? 1 : p })), F = l => ({ A: [], nA: 0, B: l.map((r, k) => ({ r, rc: {} })), nB: 5 });
+  const H = ["30", "30/1", "30/1", "30/3", "30/3", "30/4", "30/4", "40"], S = ["30", "30/1", "30/1", "30/2", "30/3", "30/3"], me = ["30", "30/1", "30/1", "30/1", "30/2", "30/4", "40", "NC"];
+  assert.equal(v(I(["30/1", "30/1", "40", "40", "40"]), F(H), f), "ko", "trois 40 contre des 30/3 et 30/4 : pas équilibré");
+  assert.equal(v(I(["30/1", "30/1", "40", "40", "40"], .7), F(H), f), "ko");
+  assert.equal(v(I(me, .7), F(S), f), "eq");
+  assert.equal(v(I(["30", "30/1", "30/1"]), F(S), f), "eqa", "mêmes meilleurs classements : jamais un avantage");
+  assert.equal(v(I(["15/5", "30/1", "30/1"]), F(S), f), "hab", "un échelon de mieux sur un simple : léger");
+  assert.equal(v(I(["15/3", "15/5", "30"], .7), F(["15/3", "15/5", "30"]), f), "eq", "deux équipes identiques");
+  assert.equal(v(I(["15/2", "15/4", "15/5"]), F(["15/3", "15/5", "30"]), f), "top");
+  assert.equal(v(I(["30/2", "30/3", "30/4"]), F(["15/3", "15/5", "30"]), f), "ko");
+  assert.equal(v(I(["30", "30", "30"]), F(["30", "30"]), f), "peu", "deux joueurs connus : Ace ne se prononce pas");
+  assert.equal(v(I(["30", "30"]), F(["30", "30", "30"]), f), null);
+  const a = [15, 6, 4], b = [6, 6, 5];
+  assert.ok(Math.abs(E.tieWin(a, b, 3, 1) + E.tieWin(b, a, 3, 1) - 1) < 1e-9, "vu des deux côtés, le total fait 100 %");
+});
+test("présence d'un joueur : absent seulement s'il a laissé jouer un moins bien classé", () => {
+  const E = require("../web/engine.js"), p = E.teamPres([{ k: 8, rc: { a: 1 } }, { k: 6, rc: { a: 1, b: 1, c: 1 } }, { k: 2, rc: {} }]);
+  assert.ok(p[0] < .5 && p[1] > .8, "le n° 1 a manqué 2 rencontres, l'autre jamais");
+  assert.ok(Math.abs(p[2] - .7) < 1e-9, "le remplaçant dont on n'a pas eu besoin n'est pas compté absent");
+});
+test("ton équipe : sans réponse reste sans réponse, jamais déduit des présences passées (Yann, 23/12)", () => {
+  const mine = new Function("kpAv", "kpPl", "kpAt", fn("eqMine") + "; return eqMine;")(() => ({ a: 1, b: 0 }), () => ["a", "b", "c", "d"].map((id, i) => ({ id, R: { rc: i === 2 ? { x: 1, y: 1 } : {} } })), () => 5);
+  assert.deepEqual(mine({}, { id: 1, d: "2027-01-03" }).map(x => x.p), [1, 0, .7, .7]);
+});
+test("compo d'Ace : à temps de jeu égal, aucune autre compo n'a un meilleur verdict", () => {
+  const E = Object.assign({}, require("../web/engine.js"), { idx: x => x }), T = { normRank: x => x }; let F, f, seed = 7;
+  const verd = new Function("E", "T", fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, T);
+  const pick = new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", "kpFmt", fn("eqTop") + fn("kpPick") + "; return kpPick;")(() => () => 0, () => F, () => ({}), E, T, p => p.n, () => false, () => f);
+  const ri = (a, b) => { seed = seed * 16807 % 2147483647; return a + seed % (b - a + 1); }, note = { ko: 0, eqm: 1, eq: 2, eqa: 2, hab: 3, top: 4 };
+  for (let t = 0; t < 300; t++) {
+    const c = ri(2, 14), k = () => Math.max(-1, c + ri(-4, 4)); f = { ns: ri(3, 4), nd: ri(0, 1) };
+    const Y = Array.from({ length: ri(f.ns, 8) }, (_, i) => ({ n: "j" + i, k: k() })).sort((a, b) => b.k - a.k); F = { A: [], nA: 0, B: Array.from({ length: ri(f.ns, 8) }, () => ({ r: k(), rc: {} })), nB: 4 };
+    const V = L => note[verd(L.map(p => ({ k: p.k, p: 1 })), F, f)]; let mx = 0;
+    (function go(i, L) { if (L.length === f.ns) { mx = Math.max(mx, V(L)); return; } if (i < Y.length) { go(i + 1, L.concat(Y[i])); go(i + 1, L); } })(0, []);
+    assert.equal(V(pick({}, {}, Y, f.ns, p => p.k).L), mx, Y.map(p => p.k) + " contre " + F.B.map(q => q.r));
+  }
 });

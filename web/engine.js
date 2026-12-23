@@ -402,6 +402,40 @@
 
   // 4.2.3 : LA chance d'un joueur de niveau cur contre un adversaire de niveau o (échelons), partagée par l'app et les notifications
   function expWin(o, cur) { return 1 / (1 + Math.exp(0.75 * (o - (cur < 0 ? 0 : cur)))); }
+  // 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale ») : LA chance de gagner une rencontre par équipe. my, op : les classements
+  // alignés, le n° 1 contre le n° 1 ; chaque match au calcul commun (expWin), un double au niveau moyen de la paire ; un nul compte pour moitié.
+  // myD : les paires vraiment choisies (niveaux moyens), sinon les deux premiers, puis les deux suivants.
+  function tieWin(my, op, ns, nd, myD) {
+    var q = [], prs = function (L) { var r = []; for (var i = 0; i + 1 < L.length && r.length < nd; i += 2) r.push((L[i] + L[i + 1]) / 2); return r; }, D = [1], tot = 0;
+    for (var i = 0; i < ns; i++) q.push(expWin(op[i], my[i]));
+    var a = myD && myD.length ? myD : prs(my), b = prs(op); for (var d = 0; d < Math.min(a.length, b.length); d++) q.push(expWin(b[d], a[d]));
+    q.forEach(function (p) { var n = D.map(function (x) { return x * (1 - p); }).concat([0]); D.forEach(function (x, k) { n[k + 1] += x * p; }); D = n; });
+    D.forEach(function (x, k) { tot += 2 * k > q.length ? x : 2 * k === q.length ? x / 2 : 0; });
+    return tot;
+  }
+  // Les équipes qu'un club peut aligner : chaque joueur est là ou pas (p : sa présence, 1 = il a dit oui), et le capitaine aligne les ns
+  // meilleurs présents. La même règle des deux côtés, aucune compo supposée. P : [{ k : niveau, p }]. Retour : [{ L : niveaux, w : poids }], total 1.
+  function teamDist(P, ns) {
+    var Q = P.filter(function (x) { return x.k != null && x.p > 0; }).sort(function (a, b) { return b.k - a.k; }).slice(0, 14), M = {};
+    if (!ns || Q.length < ns) return null;
+    (function go(i, L, w) {
+      if (L.length === ns) { var key = L.join(); (M[key] = M[key] || { L: L, w: 0 }).w += w; return; }
+      if (Q.length - i < ns - L.length || w < 1e-5) return;
+      go(i + 1, L.concat(Q[i].k), w * Q[i].p); if (Q[i].p < 1) go(i + 1, L, w * (1 - Q[i].p));
+    })(0, [], 1);
+    var R = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 60), W = R.reduce(function (s, x) { return s + x.w; }, 0);
+    R.forEach(function (x) { x.w /= W; }); return W ? R : null;
+  }
+  // La chance de gagner la rencontre, toutes les équipes possibles des deux côtés jouées et pesées (A, B : deux teamDist)
+  function teamOdds(A, B, ns, nd, myD) {
+    return A.reduce(function (s, a) { return s + a.w * B.reduce(function (t, b) { return t + b.w * tieWin(a.L, b.L, ns, nd, myD); }, 0); }, 0);
+  }
+  // La présence de chaque joueur, lue sur les feuilles : on ne compte absent que s'il a laissé jouer un moins bien classé (sinon, le capitaine
+  // n'avait pas besoin de lui). Départ à 7 présences sur 10, qui pèse comme 2 rencontres. L : [{ k, rc : { rencontre: 1 }, g : ses rencontres possibles }]
+  function teamPres(L) {
+    var lo = {}; L.forEach(function (q) { if (q.k != null) Object.keys(q.rc || {}).forEach(function (r) { lo[r] = Math.min(lo[r] == null ? 99 : lo[r], q.k); }); });
+    return L.map(function (q) { var v = 0, n = 0; Object.keys(lo).forEach(function (r) { if ((q.rc || {})[r]) { v++; n++; } else if (lo[r] < q.k && (!q.g || q.g[r])) n++; }); return (v + 1.4) / (n + 2); });
+  }
   // la chance de gagner un set qui donne la chance p de gagner un match en 2 sets gagnants
   function setP(p) { var lo = 0, hi = 1; for (var k = 0; k < 30; k++) { var md = (lo + hi) / 2; if (md * md * (3 - 2 * md) < p) lo = md; else hi = md; } return (lo + hi) / 2; }
   // le verdict d'un groupe de matchs (v victoires, e attendues, n matchs) : Perf, Solidité, Mental, Endurance… dans l'app ET les notifications
@@ -453,7 +487,7 @@
   }
 
   var api = {
-    expWin: expWin, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
+    expWin: expWin, tieWin: tieWin, teamOdds: teamOdds, teamDist: teamDist, teamPres: teamPres, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,
