@@ -9021,7 +9021,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .pbv-watch { width: 92px; height: 112px; border-radius: 28px; background: #0d0f12; box-shadow: 0 0 0 5px #2a2d33; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff; }
 .pbv-watch b { font-size: 26px; color: #D4E64A; }
 .pbv-watch span { font-size: 11px; color: #9aa3ad; }
-.pbv-gold { width: 96px; height: 132px; border-radius: 16px; background: linear-gradient(135deg, #F6E3A1, #C9962E 45%, #FFF1BE 60%, #9C6B16); transform: rotate(-6deg); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); display: flex; align-items: flex-end; padding: 10px; color: #3b2a05; font-size: 15px; font-weight: 800; }
+.pbv-gold { width: 96px; height: 132px; border-radius: 16px; background: linear-gradient(135deg, #F6E3A1, #C9962E 45%, #FFF1BE 60%, #9C6B16); transform: translateX(-24px) rotate(-6deg); box-shadow: 0 10px 24px rgba(0, 0, 0, .3); display: flex; align-items: flex-end; padding: 10px; color: #3b2a05; font-size: 15px; font-weight: 800; }
 .pbv-gold.pbv-pri { position: absolute; transform: rotate(7deg) translate(34px, 6px); background: conic-gradient(from 200deg, #8FE3FF, #C7A6FF, #FFB3D9, #FFE59A, #9CF2C8, #8FE3FF); }
 .pbv-scr .spc-tiers { margin-top: 10px; }
 /* 4.190.0 (Yann, 22/12, façon Bevel) : non choisie = carte nette de la couleur des autres ; choisie = même carte, voile d'accent en haut et ombre colorée */
@@ -10665,7 +10665,11 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .agd .agd-l > .evr:last-child::after { background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0); }
 .agd .agd-l > .evr:not(:first-child)::before { content: ""; position: absolute; left: -38px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c); }
 .evr.ag-off .grow b { white-space: normal; }
-.agd > .ob-ev:not(:last-child) { border-bottom: 1px solid var(--line); }
+.agd > .ob-ev:not(:last-child, :has(+ .pa-l), :has(+ .evl-wt)) { border-bottom: 1px solid var(--line); } /* 4.219.2 : un seul trait avant tes adversaires, aucun avant « En attente » */
+/* 4.219.2 (Yann, 23/12) : « Tes prochains adversaires » sur la même grille que les autres lignes de Ce qui arrive (case de 42 px, texte, flèche) */
+.agd .card.pa-l .pa-av i { width: 42px; height: 42px; border-radius: 12px; font-size: 13.5px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.agd .card.pa-l .pa-tx b { font-size: 15.5px; } .agd .card.pa-l .pa-ch { display: flex; align-self: center; align-items: center; line-height: 0; margin: 0; opacity: 1; color: var(--muted); } .pa-l .pa-ch svg { width: 16px; height: 16px; }
+@media (max-width: 350px) { .agd .card.pa-l .pa-tx b { font-size: 14.5px; letter-spacing: -.01em; white-space: nowrap; } }
 /* 4.215.0 (Yann, 22/12) : « En face », le niveau puis les 4 plus alignés, un point par rencontre */
 .ar-pt { display: inline-flex; gap: 4px; flex: none; }
 .ar-pt i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); }

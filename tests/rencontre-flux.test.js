@@ -79,14 +79,72 @@ test("Ils montent : ni montée ni descente, une phrase et pas de 0, 0 et 0", () 
 test("fiche joueur : le dernier score n'est plus répété dans la carte des chances", () => {
   assert.ok(/entre vous/.test(fn("ffOddsCard")) && !/ff-last[^\n]*lm\.score/.test(fn("ffOddsCard")));
 });
-// La compo d'Ace (Yann, 23/12) : les dispos, puis le niveau d'en face, puis le temps de jeu
-test("compo d'Ace : le niveau d'en face et le temps de jeu départagent les dispos", () => {
-  const pick = (Y, O, N) => new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", "kpFmt", fn("eqTop") + fn("kpPick") + "; return kpPick;")(() => p => N[p.n] || 0, () => ({ A: O.map(k => ({ r: k, nR: 1 })), B: [] }), () => ({}), Object.assign({}, require("../web/engine.js"), { idx: x => x }), { normRank: x => x }, p => p.n, () => false, () => ({ ns: 3, nd: 1 }))({}, {}, Y, 3, p => p.k);
-  const Y = [10, 9, 8, 7, 6].map(k => ({ n: "j" + k, k })), nm = x => x.L.map(p => p.n).join();
-  assert.equal(nm(pick(Y, [10, 9, 8], {})), "j10,j9,j8", "face à du solide, les meilleurs");
-  const w = nm(pick(Y, [8, 7, 6], {})); assert.ok(!/j10/.test(w) && /j9|j8/.test(w), "face à plus faible, l'avantage sans le n° 1 : " + w);
-  assert.ok(!/j10/.test(nm(pick(Y, [9, 8, 7], { j10: 5, j9: 1, j8: 1, j7: 1 }))), "le n° 1 déjà appelé 5 fois souffle");
-  assert.equal(pick(Y.slice(0, 2), [9, 8, 7], {}).L.length, 2, "jamais complétée avec un joueur pas dispo");
+// La compo d'Ace (Yann, 23/12) : les dispos, puis le niveau d'en face, puis le temps de jeu, sur toute la série et simples et doubles ensemble
+const EN = require("../web/engine.js");
+const tally = (R, L) => { const N = {}; R.forEach(r => r.Y.forEach(p => { N[p.id] = N[p.id] || { s: 0, d: 0, n: 0 }; N[p.id].n++; })); L.forEach(o => { if (!o) return; o.s.forEach(i => N[i].s++); o.d.forEach(q => q.forEach(i => N[i].d++)); }); return N; };
+const serie = (days, K, O) => days.map(d => ({ Y: d.split("").map(id => ({ id, k: K[id] })), O: O ? [{ L: O, w: 1 }] : null }));
+test("compo d'Ace : la série est partagée, simples et doubles ensemble", () => {
+  // 7 joueurs, 5 rencontres, 3 à 5 dispos : le n° 1 de la liste faisait 4 simples et 4 doubles
+  const K = { A: 13, B: 11, C: 12, D: 12, E: 10, F: 11, G: 11 }, days = ["AEF", "BCDE", "BCE", "BCDF", "CDEG"];
+  for (const O of [null, [15, 14, 13], [13, 12, 11], [10, 9, 8]]) {
+    const R = serie(days, K, O), L = EN.teamPlan(R, 3, 1), N = tally(R, L);
+    L.forEach((o, i) => { const ok = days[i].split(""); assert.equal(o.s.length, 3); assert.equal(o.d.length, 1); assert.equal(new Set(o.s).size, 3); assert.notEqual(o.d[0][0], o.d[0][1]); o.s.concat(o.d[0]).forEach(p => assert.ok(ok.includes(p), "seulement ceux qui ont dit oui")); });
+    Object.keys(N).forEach(p => { const m = N[p].s + N[p].d; assert.ok(m >= N[p].n * .66 && m <= N[p].n * 1.5 + .5, p + " : " + m + " matchs pour " + N[p].n + " dispos"); assert.ok(N[p].d < 4); });
+    assert.deepEqual([N.G.s, N.G.d], [1, 1], "une seule dispo : simple et double, avant celui qui en a déjà 5");
+    assert.ok(Math.abs(N.C.s + N.C.d - N.D.s - N.D.d) <= 2, "même classement : la place dans la liste ne décide plus");
+    L.forEach((o, i) => assert.equal(new Set(o.s.concat(o.d[0])).size, days[i].length > 4 ? 5 : days[i].length, "ceux qui viennent jouent tous quand il y a la place"));
+  }
+});
+test("compo d'Ace : matchs joués et compo du capitaine comptent, sans jamais être changés", () => {
+  const K = { a: 10, b: 10, c: 10, d: 10 }, fix = { Y: [], fix: { s: ["a", "b", "c"], d: [["a", "b"]] } };
+  fix.Y = serie(["abcd"], K)[0].Y;
+  const L = EN.teamPlan([fix, ...serie(["abcd"], K, [10, 10, 10])], 3, 1);
+  assert.equal(L[0], null); assert.ok(L[1].s.includes("d") && L[1].d[0].includes("d"), "celui qui n'avait pas joué joue");
+  assert.deepEqual(EN.teamPlan(serie(["ab"], K), 3, 1)[0].s.length, 2, "jamais complétée avec un joueur pas dispo");
+  assert.equal(EN.teamPlan(serie([""], K), 3, 1)[0], null);
+});
+test("compo d'Ace : partager ne sacrifie pas la rencontre", () => {
+  let seed = 11; const ri = (a, b) => { seed = seed * 16807 % 2147483647; return a + seed % (b - a + 1); };
+  let sum = 0, n = 0;
+  for (let t = 0; t < 120; t++) {
+    const ns = ri(3, 4), nd = ri(1, 2), c = ri(4, 14), k = () => c + ri(-2, 2), J = Array.from({ length: 8 }, (_, i) => ({ id: "j" + i, k: k() })), O = Array.from({ length: ns }, k).sort((a, b) => b - a);
+    const R = Array.from({ length: 4 }, () => ({ Y: J.filter(() => ri(0, 3) > 0), O: [{ L: O, w: 1 }] })), L = EN.teamPlan(R, ns, nd);
+    R.forEach((r, i) => { if (!L[i] || r.Y.length < Math.max(ns, nd * 2)) return; const kk = id => J.find(p => p.id === id).k, top = r.Y.map(p => p.k).sort((a, b) => b - a), D = []; for (let z = 0; z < nd; z++) D.push((top[2 * z] + top[2 * z + 1]) / 2);
+      const best = Math.min(.7, EN.tieWin(top.slice(0, ns), O, ns, nd, D)), got = Math.min(.7, EN.tieWin(L[i].s.map(kk), O, ns, nd, L[i].d.map(q => (kk(q[0]) + kk(q[1])) / 2).sort((a, b) => b - a))); sum += best - got; n++; assert.ok(L[i].s.map(kk).every((x, z, a) => !z || a[z - 1] >= x), "ordre du classement"); });
+  }
+  assert.ok(sum / n < .12, "perte moyenne : " + (sum / n).toFixed(3));
+});
+test("compo d'Ace : tous les écrans lisent la même série, une convocation envoyée ne bouge plus", () => {
+  assert.match(fn("kpPropose"), /kpPick\(/); assert.match(fn("kpPick"), /kpPlan\(c, r\)/); assert.match(fn("kpPlan"), /E\.teamPlan\(/);
+  let K, av; const sent = () => new Function("kpOf", "kpAv", "kpFmt", fn("kpSent") + "; return kpSent;")(() => K, () => av, () => ({ ns: 3 }))({}, { id: 9 });
+  K = { snt: { 9: { s: ["a", "b", "c"], d: [["a", "d"]] } } }; av = { a: 1, b: 1, c: 1, d: 1 }; assert.ok(sent()); av.d = 0; assert.equal(sent(), null, "un convoqué dit non : Ace refait la compo");
+});
+
+test("en face : un fort joueur de l'an passé jamais revu pèse de moins en moins (Yann, 23/12)", () => {
+  const F = nA => ({ nA, nB: 5, A: nA ? ["30", "30/1", "30/1", "30/2"].map((r, i) => ({ r, rc: { a: 1 } })) : [], B: ["15/1", ...(nA ? [] : ["30", "30/1", "30/1"])].map(r => ({ r, rc: {} })) });
+  const top = new Function("E", "T", fn("eqFade") + fn("eqTop") + "; return eqTop;")(EN, { normRank: x => x }), v = new Function("E", "T", fn("eqFade") + fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(EN, { normRank: x => x });
+  const me = ["15/5", "30", "30/1"].map(EN.idx), od = [0, 1, 2, 3, 4].map(n => EN.teamOdds([{ L: me, w: 1 }], top(F(n), 3), 3, 1));
+  od.forEach((x, i) => assert.ok(!i || x > od[i - 1], od.map(y => y.toFixed(2)).join())); assert.equal(top(F(0), 3).length, 1, "avant la 1re rencontre : la saison passée telle quelle");
+  assert.ok(top(F(4), 3).some(x => x.L[0] === EN.idx("15/1")), "il reste possible");
+  const note = { ko: 0, eqm: 1, eq: 2, eqa: 2, hab: 3, top: 4 }, my = me.map(k => ({ k, p: 1 })); assert.ok(note[v(my, F(4), { ns: 3, nd: 1 })] > note[v(my, F(0), { ns: 3, nd: 1 })], "verdict et compo : le même calcul");
+  const gone = new Function("E", "T", "esc", fn("eqGone") + "; return eqGone;")(EN, { normRank: x => x }, x => x); assert.equal(gone(F(0)), ""); assert.match(gone(F(4)), /Leur 15\/1 .* en 4 rencontres/);
+});
+test("rencontre jouée avec une autre compo que prévu : la feuille de match fait foi, la suite est rééquilibrée", () => {
+  const ids = ["a", "b", "c", "d", "e"], P = ids.map(id => ({ id, n: id })), D = (s, d) => s.map(x => ({ dbl: false, a: [{ id: x, n: x }] })).concat([{ dbl: true, a: d.map(x => ({ id: x, n: x })) }]);
+  const plan = (sheet, done) => new Function("E", "sheet", "P", "done", `var KP_PLAN = {}, c = { id: 1, me: { mine: 1 } }, R = [1, 2, 3].map(i => ({ id: i, d: "2027-01-0" + i, a: 1, b: 9 })), all = { a: 1, b: 1, c: 1, d: 1, e: 1 };
+    var kpFmt = () => ({ ns: 3, nd: 1 }), kpPl = () => P, kpOf = () => ({ cp: { 1: { s: ["a", "b", "c"], d: [["a", "b"]] } } }), kpUp = () => done ? R.slice(1) : R, kpRost = () => ({ P: {} }), kpNk = x => x, tmDone = r => done && r.id === 1, kpLock = tmDone, kpRenc = () => R, kpF = id => id === 1 ? sheet : null, kpAv = () => all, kpAt = () => 10, kpRest = () => null, kpSent = () => null, eqTop = () => [], arFace = () => ({}), kpOpp = () => ({});
+    ${fn("kpPrevu")}; ${fn("kpPlan")}; var o = R.slice(1).map(r => kpPlan(c, r).x), N = {}; o.forEach(x => x.s.concat(x.d[0]).forEach(i => N[i] = (N[i] || 0) + 1)); return N;`)(EN, sheet, P, done);
+  const prev = plan(null, false), other = plan(D(["c", "d", "e"], ["d", "e"]), true), wait = plan(null, true);
+  assert.deepEqual(wait, prev, "feuille pas encore lue : la compo prévue compte en attendant");
+  assert.ok(prev.d + prev.e > prev.a + prev.b, "a et b prévus : d et e jouent plus ensuite"); assert.ok(other.a + other.b > other.d + other.e, "d et e ont joué à leur place : a et b reviennent " + JSON.stringify(other));
+});
+
+test("rencontre jouée : la compo, les dispos et la convocation ne se modifient plus", () => {
+  const lock = new Function("tmDone", "tmLive", "E", "today", fn("kpLock") + "; return kpLock;")(r => r.st === "T", r => r.d === "2027-01-10" && r.st !== "T", { iso: x => x }, () => "2027-01-10");
+  assert.equal(lock({ d: "2027-01-17" }), false); assert.equal(lock({ d: "2027-01-10" }), false, "le jour J, avant le premier score, on peut encore changer");
+  assert.equal(lock({ d: "2027-01-10", c1: 1 }), true); assert.equal(lock({ d: "2027-01-03" }), true, "passée, feuille pas encore sur Ten'Up"); assert.equal(lock({ d: "2027-01-10", st: "T" }), true);
+  ["kpSetSlot", "kpSetDbl"].forEach(f => assert.match(fn(f), /kpLocked\(r\)\) return/)); ["kpCompoSheet", "kpConvSheet"].forEach(f => assert.match(fn(f), /kpLock\(r\)\) return null/));
+  ["kpAvSet", "kpReset", "kpSwap"].forEach(a => assert.match(app.split("    " + a + ": function")[1].slice(0, 420), /kpLocked\(/));
 });
 
 // 4.219.1 (Yann, 23/12) : la convocation donne les joueurs qu'on peut rencontrer, ceux de la saison dernière compris
@@ -105,7 +163,7 @@ test("convocation : les joueurs possibles d'en face, avec leur saison", () => {
 });
 // 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale », « bien pondéré ») : le verdict d'Ace
 test("verdict d'Ace : même règle des deux côtés, les meilleurs présents jouent", () => {
-  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x }), f = { ns: 3, nd: 1 };
+  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqFade") + fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x }), f = { ns: 3, nd: 1 };
   const I = (l, p) => l.map(r => ({ k: E.idx(r), p: p == null ? 1 : p })), F = l => ({ A: [], nA: 0, B: l.map((r, k) => ({ r, rc: {} })), nB: 5 });
   const H = ["30", "30/1", "30/1", "30/3", "30/3", "30/4", "30/4", "40"], S = ["30", "30/1", "30/1", "30/2", "30/3", "30/3"], me = ["30", "30/1", "30/1", "30/1", "30/2", "30/4", "40", "NC"];
   assert.equal(v(I(["30/1", "30/1", "40", "40", "40"]), F(H), f), "ko", "trois 40 contre des 30/3 et 30/4 : pas équilibré");
@@ -129,17 +187,4 @@ test("présence d'un joueur : absent seulement s'il a laissé jouer un moins bie
 test("ton équipe : sans réponse reste sans réponse, jamais déduit des présences passées (Yann, 23/12)", () => {
   const mine = new Function("kpAv", "kpPl", "kpAt", fn("eqMine") + "; return eqMine;")(() => ({ a: 1, b: 0 }), () => ["a", "b", "c", "d"].map((id, i) => ({ id, R: { rc: i === 2 ? { x: 1, y: 1 } : {} } })), () => 5);
   assert.deepEqual(mine({}, { id: 1, d: "2027-01-03" }).map(x => x.p), [1, 0, .7, .7]);
-});
-test("compo d'Ace : à temps de jeu égal, aucune autre compo n'a un meilleur verdict", () => {
-  const E = Object.assign({}, require("../web/engine.js"), { idx: x => x }), T = { normRank: x => x }; let F, f, seed = 7;
-  const verd = new Function("E", "T", fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, T);
-  const pick = new Function("kpCalls", "arFace", "kpOpp", "E", "T", "kpNmT", "kpMe", "kpFmt", fn("eqTop") + fn("kpPick") + "; return kpPick;")(() => () => 0, () => F, () => ({}), E, T, p => p.n, () => false, () => f);
-  const ri = (a, b) => { seed = seed * 16807 % 2147483647; return a + seed % (b - a + 1); }, note = { ko: 0, eqm: 1, eq: 2, eqa: 2, hab: 3, top: 4 };
-  for (let t = 0; t < 300; t++) {
-    const c = ri(2, 14), k = () => Math.max(-1, c + ri(-4, 4)); f = { ns: ri(3, 4), nd: ri(0, 1) };
-    const Y = Array.from({ length: ri(f.ns, 8) }, (_, i) => ({ n: "j" + i, k: k() })).sort((a, b) => b.k - a.k); F = { A: [], nA: 0, B: Array.from({ length: ri(f.ns, 8) }, () => ({ r: k(), rc: {} })), nB: 4 };
-    const V = L => note[verd(L.map(p => ({ k: p.k, p: 1 })), F, f)]; let mx = 0;
-    (function go(i, L) { if (L.length === f.ns) { mx = Math.max(mx, V(L)); return; } if (i < Y.length) { go(i + 1, L.concat(Y[i])); go(i + 1, L); } })(0, []);
-    assert.equal(V(pick({}, {}, Y, f.ns, p => p.k).L), mx, Y.map(p => p.k) + " contre " + F.B.map(q => q.r));
-  }
 });

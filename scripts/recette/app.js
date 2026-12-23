@@ -21,6 +21,7 @@ function etatDemo(sit) {
   const st = require("../contrastes/st2.js")("toi"); st.aceSeen = 1; st.arrSeen = 1; st.revDone = 1; st.seenNotes = v;
   (st.matches || []).forEach(m => { if (m.tr) { m.tour = m.tr; delete m.tr; } }); // le jeu d'essai date d'avant le renommage
   st.tenup = Object.assign({}, st.tenup, { linked: true }); // relié à Ten'Up comme un vrai joueur (lectures simulées, rien ne sort)
+  if (sit === "poule") { st.plans = []; st.tours.find(t => t.id === "tpool").pool.push({ id: "pd1", tid: "demo1", name: "Julien Moreau", rank: "15/2" }); }
   if (sit === "enfant") { st.kids = [{ id: "k1", prenom: "Léo", rank: "30/2", sexe: "H" }]; st.kidOn = "k1"; }
   return st;
 }
@@ -37,6 +38,7 @@ module.exports = {
     enfant: "sur le profil de son enfant",
     horsligne: "joueur rempli, Montée+, sans réseau",
     sante: "joueur rempli, Montée+, Santé autorisée avec des séances de la montre",
+    poule: "joueur rempli, Montée+, un match de sa poule à programmer contre un joueur dont il a la fiche",
   },
   // Sélecteurs des règles (scripts/recette/regles.js)
   cfg: {
@@ -60,6 +62,7 @@ module.exports = {
   ecransDe(sit) {
     if (sit === "premier") return ["", "bienvenue"];
     if (sit === "sante") return ["", "sante", "sante/revue", "entrainement/new"]; // Santé autorisée : les écrans qui lisent les séances de la montre
+    if (sit === "poule") return ["", "joueur/demo1", "tournoi/tpool"];
     if (sit === "vide") return ["", "palmares", "courbes", "projection", "tournois", "faf", "coach", "saison", "moi", "seance", "materiel", "badges", "match/new"];
     if (sit === "enfant" || sit === "gratuit" || sit === "horsligne") return ["", "palmares", "courbes", "projection", "tournois", "faf", "coach", "saison", "moi", "reglages", "soutenir", "tournoi/tt1", "match/mgl1"];
     return this.ecrans;
