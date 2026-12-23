@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.219.2",
+    VERSION: "4.219.3",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -6126,7 +6126,7 @@
       var du = ((R0[pr[0].id] || {}).du || {})[pr[1].id], ps = [];
       for (var a = 0; a < P.length; a++) for (var b = a + 1; b < P.length; b++) ps.push([P[a], P[b]]);
       var cur = pr[0].id + "|" + pr[1].id, cur2 = pr[1].id + "|" + pr[0].id;
-      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + esc(pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ")) + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
+      return '<label class="kp-r kp-sl"><span class="kp-s">D' + (X.D.length > 1 ? i + 1 : "") + '</span><span class="grow"><b>' + kpNmH(pr[0]) + " · " + kpNmH(pr[1]) + "</b><small>" + (pr.some(function (p) { return av[p.id] === 0; }) ? '<span class="kp-ko">' + pr.filter(function (p) { return av[p.id] === 0; }).map(kpNmT).join(" et ") + (pr.every(function (p) { return av[p.id] === 0; }) ? " ne sont pas dispos" : " n'est pas dispo") + "</span>" : du ? plural(du.n, "double ensemble", "doubles ensemble") + (du.n === 1 ? (du.w ? ", gagné" : ", perdu") : ", " + plural(du.w, "gagné", "gagnés")) : "pas encore joué ensemble ici") + '</small></span><select data-kp="d" data-v="' + esc(cid) + '" data-i="' + i + '" aria-label="Changer le double">' +
         ps.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</select></label>";
     };
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });

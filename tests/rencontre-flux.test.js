@@ -188,3 +188,8 @@ test("ton équipe : sans réponse reste sans réponse, jamais déduit des prése
   const mine = new Function("kpAv", "kpPl", "kpAt", fn("eqMine") + "; return eqMine;")(() => ({ a: 1, b: 0 }), () => ["a", "b", "c", "d"].map((id, i) => ({ id, R: { rc: i === 2 ? { x: 1, y: 1 } : {} } })), () => 5);
   assert.deepEqual(mine({}, { id: 1, d: "2027-01-03" }).map(x => x.p), [1, 0, .7, .7]);
 });
+test("un nom déjà mis en forme n'est jamais échappé une 2e fois (Yann, 23/12 : « <span class= » à l'écran)", () => {
+  // kpNmH, kpNmT et nmHtml rendent du HTML : dans esc(), un toast ou une étiquette, le code s'affiche. On lit l'argument entier de chaque esc() et toast()
+  const bad = []; for (const m of app.matchAll(/\b(esc|toast)\(/g)) { let d = 1, j = m.index + m[0].length; while (d && j < app.length && j - m.index < 1500) { if (app[j] === "(") d++; else if (app[j] === ")") d--; j++; } const a = app.slice(m.index, j); if (/\b(kpNmH|kpNmT)\b|\bnmHtml\(/.test(a)) bad.push(app.slice(0, m.index).split("\n").length + " : " + a.slice(0, 90)); }
+  assert.deepEqual(bad, []);
+});
