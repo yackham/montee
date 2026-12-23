@@ -3905,7 +3905,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 
 .tm-tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; margin-right: 8px; background: color-mix(in srgb, #A78BFA 22%, transparent); color: #A78BFA; }
 .tm-tag.t { background: color-mix(in srgb, var(--balle) 22%, transparent); color: var(--ink); margin-right: 0; }
-.tm-off { opacity: .6; }
+.tm-off > .tk, .tm-off > .eqd-rk > :not(small) { opacity: .6; } .tm-off .t { font-weight: 600; } /* 4.219.1 : un championnat fini reste lisible, seuls ses dessins pâlissent */
 .tm-h { font-size: 28px; letter-spacing: -.02em; margin: 4px 4px 0; }
 .tm-sub { font-size: 14px; color: var(--muted); margin: -6px 4px 0; }
 .tm-ch { display: flex; justify-content: space-between; align-items: center; }
