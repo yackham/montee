@@ -110,8 +110,18 @@ test("compo d'Ace : autant de joueurs que de simples, les doubles pris parmi eux
 });
 test("compo changée à la main : le remplaçant prend aussi le double, un 4e joueur pour le double reste possible", () => {
   const P = id => ({ id }), run = (f, i, v) => { const K = {}; new Function("K", "P", `var tmFind = () => ({ id: 1, renc: [{ id: 2 }] }), kpLocked = () => false, save = () => {}, kpGet = () => K, kpPropose = () => ({ slots: ["a", "b", "c"].map(x => ({ p: P(x) })), D: [[P("a"), P("c")]] }); ${fn(f)}; ${f}("1|2", ${i}, "${v}");`)(K, P); return K.cp[2]; };
-  assert.deepEqual(run("kpSetSlot", 2, "d"), { s: ["a", "b", "d"], d: [["a", "d"]] }); assert.deepEqual(run("kpSetSlot", 1, "d"), { s: ["a", "d", "c"], d: [["a", "c"]] });
-  assert.deepEqual(run("kpSetDbl", 0, "a|e"), { s: ["a", "b", "c"], d: [["a", "e"]] });
+  assert.deepEqual(run("kpSetSlot", 2, "d"), { s: ["a", "b", "d"], d: [["a", "d"]], dm: 0 }); assert.deepEqual(run("kpSetSlot", 1, "d"), { s: ["a", "d", "c"], d: [["a", "c"]], dm: 0 });
+  assert.deepEqual(run("kpSetDbl", 0, "a|e"), { s: ["a", "b", "c"], d: [["a", "e"]], dm: 1 });
+});
+test("compo changée à la main : le double d'Ace reste parmi les joueurs de simple et suit les réponses (Yann, 23/12)", () => {
+  const { keep, from, ok } = new Function(fn("kpDblKeep") + fn("kpDblFrom") + fn("kpDblOk") + "; return { keep: kpDblKeep, from: kpDblFrom, ok: kpDblOk };")(), s = ["a", "b", "c"], av = { a: 1, b: 1, c: 1, e: 1, f: 0 };
+  assert.equal(keep({ s, d: [["x", "f"]] }, av), false, "ancien enregistrement : un sans réponse et un pas dispo, hors des simples"); assert.equal(keep({ s, d: [["a", "e"]] }, av), false, "ancien enregistrement, hors des simples");
+  assert.equal(keep({ s, d: [["a", "b"]] }, av), true); assert.equal(keep({ s, d: [["a", "b"]] }, { a: 1, b: 0 }), false);
+  assert.equal(keep({ s, d: [["a", "b"]], dm: 0 }, av), false, "double d'Ace : refait"); assert.equal(keep({ s, d: [["x", "e"]], dm: 1 }, av), true, "choix du capitaine : gardé");
+  assert.equal(keep({ s, d: [["a", "b"]], dm: 2 }, av), true, "convocation partie"); assert.equal(keep({ s, d: [["a", "b"]], dm: 2 }, { a: 1 }), false);
+  assert.deepEqual(from(s, { a: 1, b: 1 }, 1), ["a", "b"], "ceux qui ont dit oui d'abord"); assert.deepEqual(from(s, { a: 1, b: 0 }, 1), ["a", "c"], "jamais un « non » s'il y a mieux"); assert.deepEqual(from(s, { a: 1, b: 0, c: 0 }, 1), s);
+  assert.deepEqual(ok({ s, d: [["x", "a"]] }), []); assert.deepEqual(ok({ s, d: [["x", "a"]], dm: 1 }), [["x", "a"]]);
+  const K = { a: 10, b: 10, c: 10, d: 10 }, R = serie(["ab"], K); R[0].all = ["a", "b", "d"]; const o = EN.teamPlan(R, 3, 1)[0]; assert.deepEqual(o.d[0].slice().sort(), ["a", "b"]);
 });
 test("compo d'Ace : partager ne sacrifie pas la rencontre", () => {
   let seed = 11; const ri = (a, b) => { seed = seed * 16807 % 2147483647; return a + seed % (b - a + 1); };
@@ -143,7 +153,7 @@ test("rencontre jouée avec une autre compo que prévu : la feuille de match fai
   const ids = ["a", "b", "c", "d", "e"], P = ids.map(id => ({ id, n: id })), D = (s, d) => s.map(x => ({ dbl: false, a: [{ id: x, n: x }] })).concat([{ dbl: true, a: d.map(x => ({ id: x, n: x })) }]);
   const plan = (sheet, done) => new Function("E", "sheet", "P", "done", `var KP_PLAN = {}, c = { id: 1, me: { mine: 1 } }, R = [1, 2, 3].map(i => ({ id: i, d: "2027-01-0" + i, a: 1, b: 9 })), all = { a: 1, b: 1, c: 1, d: 1, e: 1 };
     var kpFmt = () => ({ ns: 3, nd: 1 }), kpPl = () => P, kpOf = () => ({ cp: { 1: { s: ["a", "b", "c"], d: [["a", "b"]] } } }), kpUp = () => done ? R.slice(1) : R, kpRost = () => ({ P: {} }), kpNk = x => x, tmDone = r => done && r.id === 1, kpLock = tmDone, kpRenc = () => R, kpF = id => id === 1 ? sheet : null, kpAv = () => all, kpAt = () => 10, kpRest = () => null, kpSent = () => null, eqTop = () => [], arFace = () => ({}), kpOpp = () => ({});
-    ${fn("kpPrevu")}; ${fn("kpPlan")}; var o = R.slice(1).map(r => kpPlan(c, r).x), N = { a: 0, b: 0, c: 0, d: 0, e: 0 }; o.forEach(x => x.s.concat(x.d[0]).forEach(i => N[i] = (N[i] || 0) + 1)); return N;`)(EN, sheet, P, done);
+    ${["kpDblKeep", "kpDblFrom", "kpDblOk", "kpPrevu", "kpPlan"].map(fn).join("")}; var o = R.slice(1).map(r => kpPlan(c, r).x), N = { a: 0, b: 0, c: 0, d: 0, e: 0 }; o.forEach(x => x.s.concat(x.d[0]).forEach(i => N[i] = (N[i] || 0) + 1)); return N;`)(EN, sheet, P, done);
   const prev = plan(null, false), other = plan(D(["c", "d", "e"], ["d", "e"]), true), wait = plan(null, true);
   assert.deepEqual(wait, prev, "feuille pas encore lue : la compo prévue compte en attendant");
   assert.ok(prev.d + prev.e > prev.a + prev.b, "a et b prévus : d et e jouent plus ensuite"); assert.ok(other.a + other.b > other.d + other.e, "d et e ont joué à leur place : a et b reviennent " + JSON.stringify(other));

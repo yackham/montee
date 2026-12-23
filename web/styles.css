@@ -5895,7 +5895,8 @@ button.acr, a.acr { cursor: pointer; }
 .fq-dn { position: absolute; top: 13px; width: 28px; height: 28px; margin-left: -14px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12.5px; background: var(--card); z-index: 1; }
 .fq-dn.v { box-shadow: inset 0 0 0 2px var(--gazon); color: var(--gazon); }
 .fq-dn.d, .fq-dn.q { box-shadow: inset 0 0 0 2px var(--fq-w); color: var(--fq-w); }
-.fq-dt { position: absolute; top: 18px; font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+/* fond de la carte : la ligne pointillée d'une sortie passe derrière le résultat, jamais au travers */
+.fq-dt { position: absolute; top: 18px; padding-right: 4px; background: var(--card); font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .fq-btn { width: 40px; height: 40px; border-radius: 20px; border: 0; background: var(--chip); color: var(--gazon); display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; font-weight: 800; font-size: 14px; line-height: 1; padding: 0; }
 .fq-btn svg { width: 18px; height: 18px; }
 .fq-btn small { font-size: 11px; font-weight: 700; }
@@ -9545,7 +9546,9 @@ html:root :is(.nv-next, .btn.mm-start) { background: #86CFA0 !important; color: 
 /* Le bas fixe des feuilles prend la teinte de la feuille dans les thèmes Montée+ sombres (il restait gris) */
 :root[data-theme="nuit"][data-skin] .sh-dock { background: var(--bg); }
 /* Lien d'action rare : vert, avec son icône */
-.tq-clr { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--chip); color: var(--muted); cursor: pointer; } .tq-clr svg { width: 14px; height: 14px; }
+/* 4.219.5 : « Programmer le match », retirer la date et saisir le score côte à côte */
+.ps-two { display: flex; gap: 8px; } .ps-two .btn { flex: 1; width: auto; min-width: 0; padding-inline: 8px; gap: 7px; font-size: 14.5px; white-space: nowrap; } .ps-two svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 350px) { .ps-two .btn { font-size: 13px; gap: 5px; } }
 .btn.primary svg { width: 18px; height: 18px; flex: none; }
 .linkbtn.lk-ic { display: inline-flex; align-items: center; gap: 6px; } .linkbtn.lk-ic svg { width: 16px; height: 16px; flex: none; }
 
@@ -10358,7 +10361,7 @@ button.go-b { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
 :root[data-theme="nuit"] .sheet .sh-body > .card { background: color-mix(in srgb, var(--card) 94%, #fff) !important; } .sheet .te2 .te-h { color: var(--ink); font-size: 18px; } .sheet .te2 .ch-how b { font-size: inherit; color: var(--ink); } .sheet .te2 .te2-note { padding: 0; } /* 4.219 : pas de contour, un seul alignement */
 :root[data-theme="nuit"] .sheet .te2-b { background: color-mix(in srgb, #fff 7%, transparent); }
-.evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
+.ob-ev + .ob-al { border-top: 0; } /* 4.219 : un seul trait avant le conseil de l'Agenda ; 4.219.5 (Yann, 23/12) : aussi après un jour à plusieurs dates */
 .qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
 .pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }
 @media (max-width: 350px) { .go-e { gap: 4px; } .go-e.sm .go-b > i b { font-size: 12px; } }
