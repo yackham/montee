@@ -529,7 +529,7 @@ body.locked .sheet, body.locked .sheet * { touch-action: pan-y; }
 .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: var(--card); border-radius: 22px; padding: 12px; }
 .theme { display: flex; flex-direction: column; align-items: stretch; border: 2px solid transparent; background: var(--chip); border-radius: 16px; padding: 0; overflow: hidden; font: inherit; color: var(--muted); cursor: pointer; opacity: .62; transition: opacity .15s; }
 .theme.on { border-color: var(--ink); color: var(--ink); opacity: 1; }
-.theme b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 8px 10px; text-align: left; border-top: 1px solid var(--line); }
+.theme b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 9px 8px 10px; text-align: left; border-top: 1px solid var(--line); } @media (max-width: 350px) { .theme b { font-size: 11.5px; letter-spacing: -.02em; padding: 9px 4px 10px 6px; } }
 .th-prev { position: relative; display: block; width: 100%; height: 92px; overflow: hidden; }
 .th-prev > * { position: absolute; display: block; margin: 0; }
 .th-prev .hh { left: 9px; right: 9px; top: 10px; height: 28px; border-radius: 8px; }

@@ -1406,7 +1406,7 @@
         hot.classList.add("hot"); cr.classList.add("spot");
         var ace = document.querySelector(".ace-hd"); if (ace) { ace.classList.add("wow"); setTimeout(function () { ace.classList.remove("wow"); }, 1000); }
         // 4.27.8 (tour des écrans) : la bulle d'Ace de l'en-tête dit la bonne nouvelle le temps du projecteur, au lieu d'une 2e bulle posée par-dessus
-        var say = cr.getAttribute("data-say") || "", hbS = document.querySelector(".hd-bub > span"), bub = null, hbOld = "";
+        var say = S.demo ? "Regarde ton anneau !" : cr.getAttribute("data-say") || "", hbS = document.querySelector(".hd-bub > span"), bub = null, hbOld = "";
         if (hbS) { hbOld = hbS.textContent; hbS.textContent = say; }
         else { bub = document.createElement("div"); bub.className = "wow-bub"; bub.textContent = say; document.body.appendChild(bub); }
         setTimeout(function () { var c2 = document.querySelector(".cr3.spot"); if (c2) { c2.classList.remove("spot"); Array.prototype.forEach.call(c2.querySelectorAll(".hot"), function (h) { h.classList.remove("hot"); }); } }, 2400);
@@ -15723,7 +15723,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bub = !!t && !noBub;
     UI.coHomeA = t ? ' data-a="' + (t.a ? t.a : t.v === "pa" ? "paOpen" : "ace") + '" data-v="' + esc(t.v || "") + '"' : ""; // 4.27.4 : la zone haute de la carte profil ouvre ce même conseil
     return '<button class="ace-hd' + (dot ? " new" : "") + '" data-a="' + (t && t.a ? t.a : t && t.v === "pa" ? "paOpen" : "ace") + '" data-v="' + (t ? esc(t.v) : "") + '" aria-label="Parler avec Ace, ton coach">' + '<span class="ace-bw">' + coBall("hd:" + (t ? t.id : ""), h.mood, "sm") + (dot && !bub ? '<span class="ace-dot"></span>' : "") + "</span></button>" +
-      (bub ? '<button class="hd-bub" data-a="' + (t.a ? t.a : t.v === "pa" ? "paOpen" : "ace") + '" data-v="' + esc(t.v || "") + '"><i aria-hidden="true"></i><span>' + esc(t.t) + "</span></button>" : "");
+      (bub ? '<button class="hd-bub" data-a="' + (t.a ? t.a : t.v === "pa" ? "paOpen" : "ace") + '" data-v="' + esc(t.v || "") + '"><i aria-hidden="true"></i><span>' + esc(S.demo ? "Touche-moi, j'ai un conseil" : t.t) + "</span></button>" : "");
   }
   // 3.82.1 (Yann, maquette M1 du tour du 23/11) : la phrase d'Ace a sa carte sous le Salut (avant : bulle coupée dans l'en-tête)
   // La présentation d'Ace, une seule fois
@@ -21856,10 +21856,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var G = sjGrps(), g = sjGrpCur(), U = UI.sjG || (UI.sjG = { add: "", lv: null, lvTxt: "" });
     var b = "";
     if (G.length > 1 || UI.sjGNew) b += '<div class="sj-dur">' + G.map(function (x) { return '<button class="sj-chip' + (x.id === g.id ? " on" : "") + '" data-a="sjGPick" data-v="' + esc(x.id) + '">' + esc(x.t) + "</button>"; }).join("") + "</div>";
-    if (G.length > 1) b += '<label class="mk-lbl" for="sjg-name">Nom du groupe</label><input class="input" id="sjg-name" data-a="sjGName" maxlength="24" value="' + esc(g.t) + '">';
+    if (G.length > 1) b += '<label class="mk-lbl" for="sjg-name">Nom du groupe</label><input class="input" id="sjg-name" aria-label="Nom du groupe" data-a="sjGName" maxlength="24" value="' + esc(g.t) + '">';
     var tu = sjTu(), enc = function (h, bl, body) { return '<div class="kp-enc"><div class="kp-eh"><span>' + h + "</span>" + (bl ? "<b>" + bl + "</b>" : "") + "</div>" + body + "</div>"; };
     if (!UI.sjgRkOnce) { UI.sjgRkOnce = 1; setTimeout(sjGRanks, 400); }
-    b += '<div class="sjg-in"><input class="input" id="sjg-add" data-a="sjGAddT" maxlength="40" placeholder="' + (tu ? "Prénom, ou nom sur Ten'Up" : "Ajouter un prénom") + '" value="' + esc(U.add) + '" enterkeyhint="done"><button class="btn primary small" id="sjg-go" data-a="sjGAdd">' + (tu && nameSplits(U.add).length ? "Chercher" : "Ajouter") + "</button></div>";
+    b += '<div class="sjg-in"><input class="input" id="sjg-add" aria-label="Ajouter un joueur" data-a="sjGAddT" maxlength="40" placeholder="' + (tu ? "Prénom, ou nom sur Ten'Up" : "Ajouter un prénom") + '" value="' + esc(U.add) + '" enterkeyhint="done"><button class="btn primary small" id="sjg-go" data-a="sjGAdd">' + (tu && nameSplits(U.add).length ? "Chercher" : "Ajouter") + "</button></div>";
     // 4.90 : les joueurs trouvés sur Ten'Up (même recherche que l'onglet Joueurs)
     if (U.busy) b += enc("Sur Ten'Up", "", '<span class="small sjt-wait">Recherche en cours…</span>');
     else if (U.err) b += '<div class="alert"><span class="badge ko">' + I.warn + "</span><span>" + esc(U.err) + "</span></div>";
@@ -23593,7 +23593,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         b += '<div class="sjg-names"><span class="sjg-p on me">' + CK + "Toi</span>" + mem.map(function (m) { var on = U.pres.indexOf(m.n) >= 0; return '<button class="sjg-p' + (on ? " on" : "") + '" data-a="sjPres" data-v="' + esc(m.n) + '" aria-pressed="' + on + '">' + (on ? CK : "") + esc(m.n) + "</button>"; }).join("") +
           U.inv.map(function (n) { return '<button class="sjg-p on inv" data-a="sjInvDel" data-v="' + esc(n) + '" aria-label="Retirer l\'invité ' + esc(n) + '">' + CK + esc(n) + "</button>"; }).join("") +
           '<button class="sjg-p add" data-a="sjInvAdd">+ Invité</button><button class="sjg-p add" data-a="sjGOpen">' + svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>', 2) + "Le groupe</button></div>";
-        if (U.invOpen) b += '<div class="sjg-in"><input class="input" id="sjg-inv" data-a="sjInvT" maxlength="16" placeholder="Prénom de l\'invité" value="' + esc(U.invTxt || "") + '"><button class="btn primary small" data-a="sjInvOk">Ajouter</button></div>';
+        if (U.invOpen) b += '<div class="sjg-in"><input class="input" id="sjg-inv" aria-label="Prénom de l\'invité" data-a="sjInvT" maxlength="16" placeholder="Prénom de l\'invité" value="' + esc(U.invTxt || "") + '"><button class="btn primary small" data-a="sjInvOk">Ajouter</button></div>';
         b += '<span class="small sjg-sum"><b>' + plural(U.n, "présent") + "</b>, toi compris. Montée fait les terrains et les équipes au hasard, sans reprendre les mêmes duos que les dernières fois.</span>";
         b += stp("c", "Terrains", "disponibles", U.c, 1, 6);
       } else {
