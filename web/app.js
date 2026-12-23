@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.219.1",
+    VERSION: "4.219.2",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5997,28 +5997,49 @@
   }
   // 4.218.0 (Yann, 23/12) : la compo recommandée par Ace, dans l'ordre : 1. les dispos (seulement ceux qui ont dit oui) ; 2. les classements, au plus
   // près des joueurs les plus souvent vus en face ; 3. le temps de jeu, pour ne pas appeler 5 fois le n° 1 et une seule fois le dernier.
-  // 4.219.1 : le niveau = les chances de gagner la rencontre contre leurs meilleurs, le même calcul que le verdict (eqTop, E.teamOdds). Dès que la compo
-  // est « meilleure sur le papier », les mieux classés soufflent. Une convocation de plus que le moins appelé coûte 10 points de chances.
+  // 4.219.2 (Yann, 23/12 : « Patrick fait 4 simples et 4 doubles », « faire jouer tout le monde ») : la série entière d'un coup (E.teamPlan), simples et
+  // doubles comptés ensemble, et le double ouvert à tous ceux qui sont là. Le niveau = les chances de gagner contre leurs meilleurs, le calcul du verdict.
   function kpCalls(c, r) { // le nombre de fois où chacun a joué, ou est déjà placé dans la compo d'une rencontre d'avant
     var R0 = kpRost(c, c.me.mine).P, N = {}, K = kpOf(c); Object.keys(R0).forEach(function (k) { N[k] = R0[k].nR; });
     kpUp(c).forEach(function (q) { var s0 = q.d < r.d && ((K && K.cp) || {})[q.id]; if (s0 && s0.s) s0.s.forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
     return function (p) { return N[String(p.id)] || N["n:" + kpNk(p.n)] || 0; };
   }
-  function kpPick(c, r, Y, need, at) {
-    if (!need || Y.length < need) return { L: Y.slice(0, need), why: null };
-    var n = kpCalls(c, r), F = arFace(c, kpOpp(c, r), true), mn = Math.min.apply(null, Y.map(n)), O = eqTop(F, need), nd = kpFmt(c).nd || 0, memo = {}, best = null, bc = 1e9;
-    if (!O.length) O = null;
-    var C = Y.slice(0, 12), top = at(Y[0]), lo = at(Y[Math.min(11, Y.length - 1)]), cost = function (L) { // L est déjà rangée du mieux au moins bien classé
-      var ks = L.map(at), q = ks.join(), m = L.reduce(function (s0, p) { return s0 + n(p) - mn; }, 0);
-      if (!O) return ks.reduce(function (s0, k) { return s0 + (top - k) / 4; }, 0) + m * 1.5;
-      if (memo[q] == null) memo[q] = E.teamOdds([{ L: ks, w: 1 }], O, need, nd);
-      // au-delà de « meilleure sur le papier » (70 %), plus fort ne change rien : les mieux classés soufflent
-      return m * .1 - Math.min(.7, memo[q]) + ks.reduce(function (s0, k) { return s0 + (k - lo) * (k - lo); }, 0) * 1e-6; };
-    (function go(i, L) { if (L.length === need) { var x = cost(L); if (x < bc - 1e-9) { bc = x; best = L.slice(); } return; } if (C.length - i < need - L.length) return; L.push(C[i]); go(i + 1, L); L.pop(); go(i + 1, L); })(0, []);
-    var nm = kpNmT, vb = function (p, t2, t1) { return kpMe(p) ? "Tu " + t2 : nm(p) + " " + t1; }, fois = function (k) { return k ? k + " fois" : "pas encore"; };
-    var out = Y.filter(function (p) { return best.indexOf(p) < 0; }).sort(function (a, b) { return n(b) - n(a) || at(b) - at(a); })[0], inn = best.slice().sort(function (a, b) { return n(a) - n(b); })[0], nb = Y.map(n), mx = Math.max.apply(null, nb);
-    var tj = out && n(out) > n(inn) ? vb(out, "as déjà joué ", "a déjà joué ") + fois(n(out)) + ", " + (kpMe(inn) ? "toi " : nm(inn) + " ") + fois(n(inn)) + ". " + vb(out, "souffles.", "souffle.") : !mx ? "Personne n'a encore joué, tout le monde part à égalité." : mx === mn ? "Tout le monde a joué autant." : "Les matchs restent partagés au mieux entre les dispos.";
-    return { L: best, why: [["Dispos", Y.length === need ? "Les " + need + " qui ont dit oui jouent." : Y.length + " joueurs ont dit oui, j'en prends " + need + "."], ["Niveau", O ? "Assez fort pour prendre l'avantage, match par match, sans user tes meilleurs pour rien." : "Leurs joueurs ne sont pas encore connus, je pars des mieux classés."], ["Temps de jeu", tj]] };
+  // une compo d'Ace déjà envoyée au groupe ne bouge plus, sauf si un convoqué dit non : une réponse pour une autre rencontre ne la refait pas
+  function kpSent(c, r) { var K = kpOf(c), x = K && K.snt && K.snt[r.id], av = kpAv(c, r.id); return x && x.s.length === (kpFmt(c).ns || 0) && x.s.concat(x.d.reduce(function (a, b) { return a.concat(b); }, [])).every(function (id) { return av[id] === 1; }) ? x : null; }
+  // garder le meilleur pour la rencontre décisive : adversaire du bas, une rencontre plus tard contre un des 2 premiers, assez de dispos
+  function kpRest(c, r) {
+    var me = c.me.mine, need = kpFmt(c).ns || 0, n = (c.teams || []).length, o = kpOpp(c, r), day = String(r.d).slice(0, 10), av = kpAv(c, r.id);
+    if (!need || n < 4 || !o.t.cl || o.t.cl <= n / 2 || ((kpOf(c) || {}).cp || {})[r.id] || kpSent(c, r)) return null;
+    var later = kpRenc(c, me).filter(function (x) { return !tmDone(x) && x.d > r.d; }).filter(function (x) { var t = tmOf(c, x.a === me ? x.b : x.a) || {}; return t.cl && t.cl <= 2; })[0]; if (!later) return null;
+    var Y = kpPl(c).filter(function (p) { return av[p.id] === 1; }).sort(function (a, b) { return kpAt(b, day) - kpAt(a, day); }), b = Y[0], rem = Y.slice(1, need + 1);
+    var oI = kpRost(c, o.id).al.map(function (x) { return E.idx(T.normRank(x)); }).filter(function (x) { return x != null; });
+    return oI.length && rem.length === need && kpAt(rem[need - 1], day) >= Math.max.apply(null, oI) && kpAv(c, later.id)[b.id] !== 0 ? { p: b, r: later } : null;
+  }
+  // les compos d'Ace pour toute la série : les rencontres jouées (feuilles de match) et les compos du capitaine comptent telles quelles
+  var KP_PLAN = {};
+  function kpPlan(c, r) {
+    var me = c.me.mine, f = kpFmt(c), P = kpPl(c), K = kpOf(c) || {}, U = kpUp(c), R0 = kpRost(c, me).P, W = {}; if (U.indexOf(r) < 0) U = U.concat(r);
+    P.forEach(function (p) { W["n:" + kpNk(p.n)] = p.id; }); P.forEach(function (p) { W[p.id] = p.id; });
+    var idOf = function (p) { var w = W[String(p.id)] || W["n:" + kpNk(p.n)]; return w == null ? "x:" + (p.id || kpNk(p.n)) : w; };
+    var R = kpRenc(c, me).filter(function (q) { return U.indexOf(q) < 0 && kpF(q.id); }).map(function (q) {
+      var L = kpF(q.id), sd = q.a === me ? "a" : "b", av = kpAv(c, q.id), ids = function (m) { return (m[sd] || []).map(idOf); };
+      return { Y: P.filter(function (p) { return av[p.id] !== 0; }).map(function (p) { return { id: p.id, k: 0 }; }), fix: { s: [].concat.apply([], L.filter(function (m) { return !m.dbl; }).map(ids)), d: L.filter(function (m) { return m.dbl; }).map(ids) } };
+    }), n0 = R.length;
+    U.forEach(function (q) {
+      var ov = (K.cp || {})[q.id] || kpSent(c, q), av = kpAv(c, q.id), day = String(q.d).slice(0, 10), rs = kpRest(c, q), Y = P.filter(function (p) { return av[p.id] === 1 && !(rs && rs.p === p); }).map(function (p) { return { id: p.id, k: kpAt(p, day) }; });
+      R.push(ov ? { Y: Y, fix: { s: ov.s || [], d: ov.d || [] } } : { Y: Y, O: (eqTop(arFace(c, kpOpp(c, q), true), f.ns)[0] || {}).L || null });
+    });
+    var DU = {}; P.forEach(function (p) { var du = (R0[String(p.id)] || {}).du || {}; Object.keys(du).forEach(function (k) { if (du[k].w) DU[p.id + "|" + k] = du[k].w; }); });
+    var key = JSON.stringify([f.ns, f.nd, R, DU]), M = KP_PLAN[c.id];
+    if (!M || M.key !== key) { R.forEach(function (x) { x.duo = function (a, b) { return DU[a + "|" + b] || 0; }; }); M = KP_PLAN[c.id] = { key: key, L: E.teamPlan(R, f.ns, f.nd) }; }
+    var N = {}; U.forEach(function (q, i) { var x = M.L[n0 + i] || R[n0 + i].fix || { s: [], d: [] }; x.s.concat(x.d.reduce(function (a, b) { return a.concat(b); }, [])).forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
+    return { x: M.L[n0 + U.indexOf(r)] || R[n0 + U.indexOf(r)].fix || { s: [], d: [] }, n: function (p) { return N[p.id] || 0; }, nU: U.length, O: R[n0 + U.indexOf(r)].O };
+  }
+  function kpPick(c, r, Y, need) {
+    var Z = kpPlan(c, r), of = function (id) { return Y.filter(function (p) { return p.id === id; })[0]; }, L = Z.x.s.map(of).filter(Boolean), D = Z.x.d.map(function (q) { return q.map(of); });
+    var out = Y.filter(function (p) { return L.indexOf(p) < 0 && !D.some(function (q) { return q.indexOf(p) >= 0; }); }), nJ = Y.length - out.length, ser = Z.nU > 1 ? "Je prépare tes " + Z.nU + " rencontres ensemble, simples et doubles compris. " : "";
+    var tj = !out.length ? "Tous ceux qui ont dit oui jouent." : out.map(function (p) { var k = Z.n(p); return (kpMe(p) ? "Tu souffles" : kpNmT(p) + " souffle") + (k ? " et joue" + (kpMe(p) ? "s " : " ") + plural(k, "match") + " sur les autres" : "") + "."; }).join(" ");
+    return { L: L, D: D, why: [["Dispos", Y.length === nJ ? (nJ > 1 ? "Les " + nJ + " qui ont dit oui jouent." : "Un seul joueur a dit oui.") : Y.length + " joueurs ont dit oui, " + nJ + " jouent, en simple ou en double."], ["Niveau", Z.O ? "Des chances de gagner calculées contre leurs meilleurs, match par match." : "Leurs joueurs ne sont pas encore connus, je pars des mieux classés."], ["Temps de jeu", ser + tj]] };
   }
   // les trois critères d'Ace, expliqués (rencontre et feuille de compo)
   function kpWhyHtml(X) { return X.why && !X.ov ? '<div class="kp-why">' + X.why.map(function (w) { return '<div><i aria-hidden="true">' + I.check + "</i><span><b>" + w[0] + ".</b> " + w[1] + "</span></div>"; }).join("") + "</div>" : ""; }
@@ -6027,28 +6048,17 @@
     var at = function (p) { return kpAt(p, day); }, by = function (a, b) { return at(b) - at(a); };
     var Y = P.filter(function (p) { return av[p.id] === 1; }).sort(by), Q = P.filter(function (p) { return av[p.id] == null; }).sort(by);
     var o = kpOpp(c, r), n = (c.teams || []).length, oR = kpRost(c, o.id), oI = oR.al.map(function (x) { return E.idx(T.normRank(x)); }).filter(function (x) { return x != null; }), oBest = oI.length ? Math.max.apply(null, oI) : null;
-    var ov = ((kpOf(c) || {}).cp || {})[r.id], rest = null, ace = [];
-    // garder le meilleur pour la rencontre décisive : adversaire du bas, une rencontre plus tard contre un des 2 premiers, assez de dispos
-    var later = kpRenc(c, me).filter(function (x) { return !tmDone(x) && x.d > r.d; }).filter(function (x) { var t = tmOf(c, x.a === me ? x.b : x.a) || {}; return t.cl && t.cl <= 2; })[0];
-    if (!ov && later && need && n >= 4 && o.t.cl && o.t.cl > n / 2 && Y.length > need && oBest != null) {
-      var b = Y[0], rem = Y.slice(1, need + 1);
-      if (rem.length === need && at(rem[need - 1]) >= oBest && kpAv(c, later.id)[b.id] !== 0) rest = { p: b, r: later };
-    }
-    var pick = ov ? null : kpPick(c, r, Y.filter(function (p) { return !rest || p !== rest.p; }), need, at);
+    var ov = ((kpOf(c) || {}).cp || {})[r.id], rest = ov ? null : kpRest(c, r), ace = [];
+    var pick = ov ? null : kpPick(c, r, Y.filter(function (p) { return !rest || p !== rest.p; }), need);
     var sel = ov && ov.s ? ov.s.map(function (id) { return P.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean) : pick.L.slice();
     sel.sort(by);
     var slots = sel.map(function (p) { return { p: p }; }), miss = need - slots.length;
     if (!ov && miss > 0) { var Qx = Q.slice(); if (miss === 1 && Qx.length >= 2) slots.push({ alt: Qx.slice(0, 2) }); else for (var i = 0; i < miss; i++) slots.push(Qx[i] ? { p: Qx[i], wait: true } : { none: true }); }
     if (ov) for (var h = 0; h < miss; h++) slots.push({ none: true }); // compo changée à la main : la place vide reste visible
-    // le double : le duo qui a déjà gagné ensemble parmi les 3 premiers, sinon les 2 premiers
-    var D = [], R0 = kpRost(c, me).P;
+    // le double : choisi avec les simples de toute la série (kpPlan)
+    var D = [];
     if (ov && ov.d) D = ov.d.map(function (pr) { return pr.map(function (id) { return P.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); }).filter(function (pr) { return pr.length === 2; });
-    else if (f.nd) {
-      var cand = sel.slice(0, 3), best = cand.length >= 2 ? [cand[0], cand[1]] : null, bs = -1;
-      for (var x1 = 0; x1 < cand.length; x1++) for (var x2 = x1 + 1; x2 < cand.length; x2++) { var du = ((R0[cand[x1].id] || {}).du || {})[cand[x2].id]; var sc = du ? du.w * 2 + du.n : -1; if (sc > bs) { bs = sc; best = [cand[x1], cand[x2]]; } }
-      if (best) D.push(best);
-      if (f.nd > 1) { var rs = sel.filter(function (p) { return best.indexOf(p) < 0; }); for (var k = 0; k + 1 < rs.length && D.length < f.nd; k += 2) D.push([rs[k], rs[k + 1]]); }
-    }
+    else if (pick) D = pick.D.map(function (q) { return q.slice(); });
     // 4.88.4 (règlements sportifs FFT 2026, art. 107-2 : « les paires de double sont désignées dans l'ordre du classement officiel ») :
     // avec 2 doubles, la paire la plus forte au jour de la rencontre joue le double 1, que la compo vienne d'Ace ou du capitaine
     D.forEach(function (pr) { pr.sort(by); }); if (D.length > 1) D.sort(function (u, w) { return (at(w[0]) + at(w[1])) - (at(u[0]) + at(u[1])); });
@@ -6197,7 +6207,7 @@
     var K = kpGet(c); K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return s.p.id; }), d: D }; save();
   }
 
-  // ——— e5 · La convocation WhatsApp : autant de convoqués que de simples, jamais de remplaçant
+  // ——— e5 · La convocation WhatsApp : les joueurs de simple et ceux du double, jamais de remplaçant
   var KP_NUM = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"];
   // le temps de route estimé (vol d'oiseau à 55 km/h de moyenne + 5 min, arrondi aux 5 min) : un seul calcul (Pars dans 30 min, convocation)
   function routeMin(km) { return km <= 3 ? 10 : Math.ceil((km / 55 * 60 + 5) / 5) * 5; }
@@ -6279,6 +6289,7 @@
   function kpSend(cid, wa) {
     var x = cid.split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
     msgSend((UI.kpTxt || {})[cid] || (c && r ? kpMsg(c, r) : ""), wa);
+    if (c && r) try { var X = kpPropose(c, r), K = kpGet(c); if (!X.ov && !kpMiss(X)) { K.snt = K.snt || {}; K.snt[r.id] = { s: X.slots.map(function (z) { return z.p.id; }), d: X.D.map(function (q) { return [q[0].id, q[1].id]; }) }; save(); } } catch (e) {}
   }
   // un message pour un groupe WhatsApp (convocation, montées du club) : ouvert dans WhatsApp, ou copié
   function msgSend(t, wa) {
@@ -6445,7 +6456,7 @@
         else s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Compo recommandée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
           X.slots.map(function (sl, i) { return row("S" + (i + 1), sl.p ? kpRkTag(sl.p) + " " + kpNmH(sl.p) : sl.alt ? kpNmH(sl.alt[0]) + " ou " + kpNmH(sl.alt[1]) : '<span class="ar-mut">À trouver</span>', sl.p ? [sl.p] : null, sl.none ? (X.free ? "Place vide" : "Personne de dispo") : sl.wait || sl.alt ? "Pas répondu" : ""); }).join("") +
           X.D.map(function (pr, i) { return row("D" + (X.D.length > 1 ? i + 1 : ""), kpNmH(pr[0]) + " + " + kpNmH(pr[1]), pr); }).join("") +
-          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX, kpAv(c, r.id)) + eqPaperHtml(eqPaper((Z = eqSide(c, r, X)).my, F, X.f, Z.D), Z.own, o, X.ov ? eqExpo(X, F, selX) : "") + "</div>" : "") +
+          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX.concat.apply(selX, X.D), kpAv(c, r.id)) + eqPaperHtml(eqPaper((Z = eqSide(c, r, X)).my, F, X.f, Z.D), Z.own, o, X.ov ? eqExpo(X, F, selX) : "") + "</div>" : "") +
           kpGoHtml(c, r, X, v, ok) + "</div>";
       }
     }
@@ -32943,7 +32954,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       var X = kpPropose(c, r), K = kpGet(c), sw = function (id) { return String(id) === x[2] ? X.swap.i.id : id; }; if (!X.swap || String(X.swap.i.id) !== x[3]) return;
       K.cp = K.cp || {}; K.cp[r.id] = { s: X.slots.filter(function (s) { return s.p && !s.wait; }).map(function (s) { return sw(s.p.id); }), d: X.D.map(function (pr) { return pr.map(function (p) { return p.id; }); }).map(function (pr) { return pr.map(String).indexOf(String(X.swap.i.id)) >= 0 ? pr : pr.map(sw); }) };
       if (UI.kpTxt) delete UI.kpTxt[x[0] + "|" + x[1]]; save(); haptic("medium"); render(); },
-    kpReset: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c); if (K.cp) delete K.cp[x[1]]; delete (UI.kpTxt || {})[el.dataset.v]; save(); render(); },
+    kpReset: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var K = kpGet(c); if (K.cp) delete K.cp[x[1]]; if (K.snt) delete K.snt[x[1]]; delete (UI.kpTxt || {})[el.dataset.v]; save(); render(); },
     kpPollCp: function (el) { var x = el.dataset.v.split("|"), c = tmFind(x[0]); if (!c) return; var U = kpPollU(c), i = +x[1], t = i < U.length ? kpPollOpt(c, U[i]) : "Aucune de ces dates"; kpCopy(t, function () { UI.kpCp = { id: String(c.id), i: i }; haptic("light"); render(); }); },
     kpPollGo: function (el) { var c = tmFind(el.dataset.v); if (!c) return; kpCopy(kpPollQ(c), function () { toast("Question copiée : colle-la dans le sondage."); setTimeout(function () { window.open(NATIVE ? "whatsapp://" : "https://web.whatsapp.com/", "_system"); }, 400); }); },
     kpRelance: function (el) {
