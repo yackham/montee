@@ -82,7 +82,7 @@ test("fiche joueur : le dernier score n'est plus répété dans la carte des cha
 // La compo d'Ace (Yann, 23/12) : les dispos, puis le niveau d'en face, puis le temps de jeu, sur toute la série et simples et doubles ensemble
 const EN = require("../web/engine.js");
 const tally = (R, L) => { const N = {}; R.forEach(r => r.Y.forEach(p => { N[p.id] = N[p.id] || { s: 0, d: 0, n: 0 }; N[p.id].n++; })); L.forEach(o => { if (!o) return; o.s.forEach(i => N[i].s++); o.d.forEach(q => q.forEach(i => N[i].d++)); }); return N; };
-const serie = (days, K, O) => days.map(d => ({ Y: d.split("").map(id => ({ id, k: K[id] })), O: O || null }));
+const serie = (days, K, O) => days.map(d => ({ Y: d.split("").map(id => ({ id, k: K[id] })), O: O ? [{ L: O, w: 1 }] : null }));
 test("compo d'Ace : la série est partagée, simples et doubles ensemble", () => {
   // 7 joueurs, 5 rencontres, 3 à 5 dispos : le n° 1 de la liste faisait 4 simples et 4 doubles
   const K = { A: 13, B: 11, C: 12, D: 12, E: 10, F: 11, G: 11 }, days = ["AEF", "BCDE", "BCE", "BCDF", "CDEG"];
@@ -107,7 +107,7 @@ test("compo d'Ace : partager ne sacrifie pas la rencontre", () => {
   let sum = 0, n = 0;
   for (let t = 0; t < 120; t++) {
     const ns = ri(3, 4), nd = ri(1, 2), c = ri(4, 14), k = () => c + ri(-2, 2), J = Array.from({ length: 8 }, (_, i) => ({ id: "j" + i, k: k() })), O = Array.from({ length: ns }, k).sort((a, b) => b - a);
-    const R = Array.from({ length: 4 }, () => ({ Y: J.filter(() => ri(0, 3) > 0), O })), L = EN.teamPlan(R, ns, nd);
+    const R = Array.from({ length: 4 }, () => ({ Y: J.filter(() => ri(0, 3) > 0), O: [{ L: O, w: 1 }] })), L = EN.teamPlan(R, ns, nd);
     R.forEach((r, i) => { if (!L[i] || r.Y.length < Math.max(ns, nd * 2)) return; const kk = id => J.find(p => p.id === id).k, top = r.Y.map(p => p.k).sort((a, b) => b - a), D = []; for (let z = 0; z < nd; z++) D.push((top[2 * z] + top[2 * z + 1]) / 2);
       const best = Math.min(.7, EN.tieWin(top.slice(0, ns), O, ns, nd, D)), got = Math.min(.7, EN.tieWin(L[i].s.map(kk), O, ns, nd, L[i].d.map(q => (kk(q[0]) + kk(q[1])) / 2).sort((a, b) => b - a))); sum += best - got; n++; assert.ok(L[i].s.map(kk).every((x, z, a) => !z || a[z - 1] >= x), "ordre du classement"); });
   }
@@ -117,6 +117,33 @@ test("compo d'Ace : tous les écrans lisent la même série, une convocation env
   assert.match(fn("kpPropose"), /kpPick\(/); assert.match(fn("kpPick"), /kpPlan\(c, r\)/); assert.match(fn("kpPlan"), /E\.teamPlan\(/);
   let K, av; const sent = () => new Function("kpOf", "kpAv", "kpFmt", fn("kpSent") + "; return kpSent;")(() => K, () => av, () => ({ ns: 3 }))({}, { id: 9 });
   K = { snt: { 9: { s: ["a", "b", "c"], d: [["a", "d"]] } } }; av = { a: 1, b: 1, c: 1, d: 1 }; assert.ok(sent()); av.d = 0; assert.equal(sent(), null, "un convoqué dit non : Ace refait la compo");
+});
+
+test("en face : un fort joueur de l'an passé jamais revu pèse de moins en moins (Yann, 23/12)", () => {
+  const F = nA => ({ nA, nB: 5, A: nA ? ["30", "30/1", "30/1", "30/2"].map((r, i) => ({ r, rc: { a: 1 } })) : [], B: ["15/1", ...(nA ? [] : ["30", "30/1", "30/1"])].map(r => ({ r, rc: {} })) });
+  const top = new Function("E", "T", fn("eqFade") + fn("eqTop") + "; return eqTop;")(EN, { normRank: x => x }), v = new Function("E", "T", fn("eqFade") + fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(EN, { normRank: x => x });
+  const me = ["15/5", "30", "30/1"].map(EN.idx), od = [0, 1, 2, 3, 4].map(n => EN.teamOdds([{ L: me, w: 1 }], top(F(n), 3), 3, 1));
+  od.forEach((x, i) => assert.ok(!i || x > od[i - 1], od.map(y => y.toFixed(2)).join())); assert.equal(top(F(0), 3).length, 1, "avant la 1re rencontre : la saison passée telle quelle");
+  assert.ok(top(F(4), 3).some(x => x.L[0] === EN.idx("15/1")), "il reste possible");
+  const note = { ko: 0, eqm: 1, eq: 2, eqa: 2, hab: 3, top: 4 }, my = me.map(k => ({ k, p: 1 })); assert.ok(note[v(my, F(4), { ns: 3, nd: 1 })] > note[v(my, F(0), { ns: 3, nd: 1 })], "verdict et compo : le même calcul");
+  const gone = new Function("E", "T", "esc", fn("eqGone") + "; return eqGone;")(EN, { normRank: x => x }, x => x); assert.equal(gone(F(0)), ""); assert.match(gone(F(4)), /Leur 15\/1 .* en 4 rencontres/);
+});
+test("rencontre jouée avec une autre compo que prévu : la feuille de match fait foi, la suite est rééquilibrée", () => {
+  const ids = ["a", "b", "c", "d", "e"], P = ids.map(id => ({ id, n: id })), D = (s, d) => s.map(x => ({ dbl: false, a: [{ id: x, n: x }] })).concat([{ dbl: true, a: d.map(x => ({ id: x, n: x })) }]);
+  const plan = (sheet, done) => new Function("E", "sheet", "P", "done", `var KP_PLAN = {}, c = { id: 1, me: { mine: 1 } }, R = [1, 2, 3].map(i => ({ id: i, d: "2027-01-0" + i, a: 1, b: 9 })), all = { a: 1, b: 1, c: 1, d: 1, e: 1 };
+    var kpFmt = () => ({ ns: 3, nd: 1 }), kpPl = () => P, kpOf = () => ({ cp: { 1: { s: ["a", "b", "c"], d: [["a", "b"]] } } }), kpUp = () => done ? R.slice(1) : R, kpRost = () => ({ P: {} }), kpNk = x => x, tmDone = r => done && r.id === 1, kpLock = tmDone, kpRenc = () => R, kpF = id => id === 1 ? sheet : null, kpAv = () => all, kpAt = () => 10, kpRest = () => null, kpSent = () => null, eqTop = () => [], arFace = () => ({}), kpOpp = () => ({});
+    ${fn("kpPrevu")}; ${fn("kpPlan")}; var o = R.slice(1).map(r => kpPlan(c, r).x), N = {}; o.forEach(x => x.s.concat(x.d[0]).forEach(i => N[i] = (N[i] || 0) + 1)); return N;`)(EN, sheet, P, done);
+  const prev = plan(null, false), other = plan(D(["c", "d", "e"], ["d", "e"]), true), wait = plan(null, true);
+  assert.deepEqual(wait, prev, "feuille pas encore lue : la compo prévue compte en attendant");
+  assert.ok(prev.d + prev.e > prev.a + prev.b, "a et b prévus : d et e jouent plus ensuite"); assert.ok(other.a + other.b > other.d + other.e, "d et e ont joué à leur place : a et b reviennent " + JSON.stringify(other));
+});
+
+test("rencontre jouée : la compo, les dispos et la convocation ne se modifient plus", () => {
+  const lock = new Function("tmDone", "tmLive", "E", "today", fn("kpLock") + "; return kpLock;")(r => r.st === "T", r => r.d === "2027-01-10" && r.st !== "T", { iso: x => x }, () => "2027-01-10");
+  assert.equal(lock({ d: "2027-01-17" }), false); assert.equal(lock({ d: "2027-01-10" }), false, "le jour J, avant le premier score, on peut encore changer");
+  assert.equal(lock({ d: "2027-01-10", c1: 1 }), true); assert.equal(lock({ d: "2027-01-03" }), true, "passée, feuille pas encore sur Ten'Up"); assert.equal(lock({ d: "2027-01-10", st: "T" }), true);
+  ["kpSetSlot", "kpSetDbl"].forEach(f => assert.match(fn(f), /kpLocked\(r\)\) return/)); ["kpCompoSheet", "kpConvSheet"].forEach(f => assert.match(fn(f), /kpLock\(r\)\) return null/));
+  ["kpAvSet", "kpReset", "kpSwap"].forEach(a => assert.match(app.split("    " + a + ": function")[1].slice(0, 420), /kpLocked\(/));
 });
 
 // 4.219.1 (Yann, 23/12) : la convocation donne les joueurs qu'on peut rencontrer, ceux de la saison dernière compris
@@ -135,7 +162,7 @@ test("convocation : les joueurs possibles d'en face, avec leur saison", () => {
 });
 // 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale », « bien pondéré ») : le verdict d'Ace
 test("verdict d'Ace : même règle des deux côtés, les meilleurs présents jouent", () => {
-  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x }), f = { ns: 3, nd: 1 };
+  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqFade") + fn("eqFoe") + fn("eqTop") + fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x }), f = { ns: 3, nd: 1 };
   const I = (l, p) => l.map(r => ({ k: E.idx(r), p: p == null ? 1 : p })), F = l => ({ A: [], nA: 0, B: l.map((r, k) => ({ r, rc: {} })), nB: 5 });
   const H = ["30", "30/1", "30/1", "30/3", "30/3", "30/4", "30/4", "40"], S = ["30", "30/1", "30/1", "30/2", "30/3", "30/3"], me = ["30", "30/1", "30/1", "30/1", "30/2", "30/4", "40", "NC"];
   assert.equal(v(I(["30/1", "30/1", "40", "40", "40"]), F(H), f), "ko", "trois 40 contre des 30/3 et 30/4 : pas équilibré");

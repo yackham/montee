@@ -405,13 +405,15 @@
   // 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale ») : LA chance de gagner une rencontre par équipe. my, op : les classements
   // alignés, le n° 1 contre le n° 1 ; chaque match au calcul commun (expWin), un double au niveau moyen de la paire ; un nul compte pour moitié.
   // myD : les paires vraiment choisies (niveaux moyens), sinon les deux premiers, puis les deux suivants.
+  function tieDist(my, op, n) { // la chance d'en gagner 0, 1, 2…, ligne par ligne
+    var D = [1]; for (var i = 0; i < n; i++) { var p = expWin(op[i], my[i]), N = D.map(function (x) { return x * (1 - p); }).concat([0]); D.forEach(function (x, k) { N[k + 1] += x * p; }); D = N; } return D;
+  }
+  function tiePairs(L, nd) { var r = []; for (var i = 0; i + 1 < L.length && r.length < nd; i += 2) r.push((L[i] + L[i + 1]) / 2); return r; }
+  function tieSum(A, B) { // simples et doubles réunis ; un nul compte pour moitié
+    var n = A.length + B.length - 2, t = 0; for (var i = 0; i < A.length; i++) for (var j = 0; j < B.length; j++) { var k = 2 * (i + j); if (k >= n) t += A[i] * B[j] * (k > n ? 1 : .5); } return t;
+  }
   function tieWin(my, op, ns, nd, myD) {
-    var q = [], prs = function (L) { var r = []; for (var i = 0; i + 1 < L.length && r.length < nd; i += 2) r.push((L[i] + L[i + 1]) / 2); return r; }, D = [1], tot = 0;
-    for (var i = 0; i < ns; i++) q.push(expWin(op[i], my[i]));
-    var a = myD && myD.length ? myD : prs(my), b = prs(op); for (var d = 0; d < Math.min(a.length, b.length); d++) q.push(expWin(b[d], a[d]));
-    q.forEach(function (p) { var n = D.map(function (x) { return x * (1 - p); }).concat([0]); D.forEach(function (x, k) { n[k + 1] += x * p; }); D = n; });
-    D.forEach(function (x, k) { tot += 2 * k > q.length ? x : 2 * k === q.length ? x / 2 : 0; });
-    return tot;
+    var a = myD && myD.length ? myD : tiePairs(my, nd), b = tiePairs(op, nd); return tieSum(tieDist(my, op, ns), tieDist(a, b, Math.min(a.length, b.length)));
   }
   // Les équipes qu'un club peut aligner : chaque joueur est là ou pas (p : sa présence, 1 = il a dit oui), et le capitaine aligne les ns
   // meilleurs présents. La même règle des deux côtés, aucune compo supposée. P : [{ k : niveau, p }]. Retour : [{ L : niveaux, w : poids }], total 1.
@@ -431,7 +433,7 @@
     return A.reduce(function (s, a) { return s + a.w * B.reduce(function (t, b) { return t + b.w * tieWin(a.L, b.L, ns, nd, myD); }, 0); }, 0);
   }
   // 4.219.2 (Yann, 23/12) : les compos de TOUTE la série choisies ensemble, simples et doubles. R : une ligne par rencontre { Y : ceux qui ont dit oui
-  // [{ id, k }], O : les niveaux de leurs meilleurs (ou null), fix : { s, d } une rencontre jouée ou une compo du capitaine, duo : (a, b) → victoires
+  // [{ id, k }], O : leurs équipes possibles, teamDist (ou null), fix : { s, d } une rencontre jouée ou une compo du capitaine, duo : (a, b) → victoires
   // ensemble }. Deux buts : gagner (jusqu'à 70 % de chances, « meilleure sur le papier ») et partager. Partager = chacun joue autant de simples et de
   // doubles que sa part quand il est là (3 simples pour 4 présents : 0,75 chacun) ; l'écart coûte au carré, et quelqu'un qui vient joue au moins un match.
   function teamPlan(R, ns, nd) {
@@ -455,9 +457,13 @@
       Y.forEach(function (p) { add(need, p.id, "s", m / Y.length); add(need, p.id, "d", PD[0].L.length * 2 / Y.length); add(cnt, p.id, "s", 0); });
       (function go(i, used, L) { if (L.length === m) { SL.push({ m: used, L: L }); return; } if (Y.length - i < m - L.length) return; go(i + 1, used | 1 << i, L.concat(Y[i])); go(i + 1, used, L); })(0, 0, []);
       PD.forEach(function (D) { D.dk = D.L.map(function (q) { return (q[0].k + q[1].k) / 2; }).sort(function (a, b) { return b - a; }); D.key = D.dk.join(); D.b = D.L.reduce(function (x, q) { return x + (r.duo ? Math.min(2, r.duo(q[0].id, q[1].id)) * .01 : 0); }, 0); });
+      // même calcul que tieWin, simples et doubles préparés à part (jusqu'à 47 000 compos par rencontre)
+      var O = m === ns && r.O, once = function (key, f) { return memo[key] || (memo[key] = f()); }, OP = O && O.map(function (o) { return tiePairs(o.L, nd); });
+      PD.forEach(function (D) { D.x = O ? once("d" + D.key, function () { return O.map(function (o, i) { return tieDist(D.dk, OP[i], Math.min(D.dk.length, OP[i].length)); }); }) : lost(D.dk, top); });
       return { Y: Y, SL: SL, PD: PD, C: SL.map(function (S1) {
-        var ks = S1.L.map(function (p) { return p.k; }), k0 = ks.join() + "|";
-        return PD.map(function (D) { var c = memo[k0 + D.key]; if (c == null) c = memo[k0 + D.key] = m < ns || !r.O ? lost(ks, top) + lost(D.dk, top) : -Math.min(.7, tieWin(ks, r.O, ns, nd, D.dk)); return c - D.b; });
+        var ks = S1.L.map(function (p) { return p.k; }), A = O ? O.map(function (o) { return tieDist(ks, o.L, ns); }) : lost(ks, top);
+        var z = once("s" + ks.join(), function () { return {}; });
+        return PD.map(function (D) { var c = z[D.key]; if (c == null) { if (O) { c = 0; for (var i = 0; i < O.length; i++) c += O[i].w * tieSum(A[i], D.x[i]); c = -Math.min(.7, c); } else c = A + D.x; z[D.key] = c; } return c - D.b; });
       }) };
     });
     // l'écart d'un joueur à sa part : simples, doubles, et le total qui compte double
