@@ -643,7 +643,7 @@ body.kb-open .tabbar { display: none; }
 .vf-line mark { background: var(--balle-soft); color: inherit; border-radius: 4px; padding: 0 3px; box-shadow: inset 0 -2px 0 var(--balle); }
 
 .btn.danger { color: var(--terre-dark); }
-:root[data-theme="nuit"] .btn.danger { background: color-mix(in srgb, var(--terre) 16%, var(--card)); } /* 4.219 : fond teinté de la carte, plus de brun terne en Dur, Moquette ou Vert */
+:root[data-theme="nuit"] .btn.danger { background: color-mix(in srgb, var(--terre) 12%, var(--card)); } /* 4.219 : fond teinté de la carte, plus de brun terne en Dur, Moquette ou Vert */
 .vf-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .vf-item:first-child { padding-top: 0; }
 .vf-line .nw, .vf-line mark { white-space: nowrap; }
@@ -4106,7 +4106,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .te2-b[disabled] { cursor: default; opacity: .7; }
 .te2-b.lead { box-shadow: inset 0 0 0 2px var(--gazon); }
 .te2-b.on { background: color-mix(in srgb, var(--gazon) 14%, var(--chip)); }
-.te2-b small { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.25; }
+.te2-b small { font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--ink) 30%, var(--muted)); line-height: 1.25; }
 .te2-b > span { font-size: 13px; font-weight: 650; }
 .te2-n { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .te2-n.pos { color: var(--gazon); } .te2-n.neg { color: var(--terre); }
@@ -10352,13 +10352,12 @@ button.go-b { cursor: pointer; }
 .go-d .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 54px; padding: 6px 4px; }
 .go-d .chip b { font-size: 15px; font-weight: 700; }
 @media (max-width: 350px) { .go-d .chip b { font-size: 13px; } .chips.go-d { gap: 6px; } }
-.go-d .chip small { font-size: 12.5px; font-weight: 500; opacity: .8; }
+.go-d .chip small { font-size: 12.5px; font-weight: 500; opacity: .8; } .go-d .chip.on small { opacity: 1; }
 .go-tx { font-size: 15px; line-height: 1.45; }
 @keyframes goUp { from { transform: scaleY(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
 :root[data-theme="nuit"] .sheet .sh-body > .card { background: color-mix(in srgb, var(--card) 94%, #fff) !important; } .sheet .te2 .te-h { color: var(--ink); font-size: 18px; } .sheet .te2 .ch-how b { font-size: inherit; color: var(--ink); } .sheet .te2 .te2-note { padding: 0; } /* 4.219 : pas de contour, un seul alignement */
 :root[data-theme="nuit"] .sheet .te2-b { background: color-mix(in srgb, #fff 7%, transparent); }
-:root[data-theme="nuit"] .sheet .te2-b small { color: color-mix(in srgb, var(--ink) 30%, var(--muted)); }
 .evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
 .qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
 .pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }

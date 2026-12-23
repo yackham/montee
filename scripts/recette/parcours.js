@@ -117,7 +117,7 @@ module.exports = [
     a("sjPause"), a("sjPause"), a("sjNext"), a("sjCnt", "1"), a("sjCnt", "1"), a("sjCnt", "-1"),
     ...[1, 2, 3, 4, 5, 6].map(() => ({ touche: { sel: '[data-a="sjNext"]' }, si: true })),
     { touche: { sel: '[data-a="sjMtPick"]', rang: 0 }, si: true }, { touche: { sel: '[data-a="sjMtPick"]', rang: 1 }, si: true }, { touche: { sel: '[data-a="sjMtOk"]' }, si: true },
-    ...[1, 2, 3, 4].map(() => ({ touche: { sel: '[data-a="sjNext"]' }, si: true })), { attend: { ecran: "#/seance/fin" } }, a("sjDone"), { attend: { ecran: "#/" } }] },
+    ...Array.from({ length: 14 }).map(() => ({ touche: { sel: '[data-a="sjNext"]' }, si: true })), { attend: { ecran: "#/seance/fin" } }, a("sjDone"), { attend: { ecran: "#/" } }] },
   { nom: "Séance de groupe : quitter en cours puis reprendre, puis arrêter", situations: ["plus"], etapes: [
     { aller: "seance" }, a("sheet", "1", "sjSet"), a("sjSetMode", "grp"), a("sjSetOk"), { attend: { feuille: null } }, { touche: { sel: '[data-a="sjGo"]' } },
     { attend: { ecran: "#/seance/live" } }, a("sjNext"), a("sjQuit"), { attend: { pas: "#/seance/live" } }, { aller: "seance/live" }, { attend: { ecran: "#/seance/live" } },
