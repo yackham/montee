@@ -1,8 +1,8 @@
-version: 4.215
+version: 4.219
 Montée fait peau neuve.
 • Nouvel accueil : le lundi avec Ace, « Aujourd'hui » sous tes anneaux, tes raccourcis en bas.
-• Chaque jour, une analyse complète d'Ace offerte.
-• La réponse en grand sur tes écrans, une ligne par sujet.
-• Équipes : la compo sait qui est dispo, les joueurs d'en face dès la page du championnat.
-• Tes indispos d'un tournoi en calendrier.
+• Ma montée : ton escalier et ta feuille de route jusqu'à la prochaine sortie.
+• Poules : résultats, matchs à programmer et à jouer, chacun à sa place.
+• Équipes : la compo sait qui est dispo et qui joue en face.
+• Ton année 2026 en images, à partager en story.
 • Une capture d'écran ? Montée te propose un partage propre.
