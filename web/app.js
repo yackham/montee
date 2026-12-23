@@ -5062,11 +5062,14 @@
     var S0 = X && X.slots && X.slots.length ? X.slots.filter(function (z) { return z.p && !z.wait; }).map(function (z) { return z.p; }) : [], ok = S0.length && S0.length === X.slots.length;
     return { own: ok ? "Ta compo" : "Ton équipe", sel: ok ? S0 : null, my: ok ? S0.map(function (p) { return { k: X.at(p), p: 1 }; }) : eqMine(c, r), D: ok ? X.D.map(function (pr) { return (X.at(pr[0]) + X.at(pr[1])) / 2; }) : null };
   }
+  // leurs meilleurs, ceux contre qui l'avantage se gagne : pour le verdict et pour la compo d'Ace
+  function eqTop(F, ns) { var L = F.A.concat(F.B).map(function (q) { return E.idx(T.normRank(q.r)); }).filter(function (k) { return k != null; }).sort(function (a, b) { return b - a; }).slice(0, ns);
+    return L.length === ns ? [{ L: L, w: 1 }] : [];
+  }
   function eqPaper(my, F, f, myD) { // my : [{ k, p }] ; l'avantage se gagne contre leurs meilleurs, jamais en
     // misant sur leurs absences (Yann, 23/12 : « je vois pas pourquoi j'ai un léger avantage ») : « top », « hab » (léger), « eq », « eqa » équilibré, pour toi s'il en manque, « eqm » leurs meilleurs passent devant, « ko »
     var B = eqFoe(F, f.ns), A = E.teamDist(my, f.ns); if (!B || !A) return null; if (!B.length) return "peu";
-    var up = F.A.concat(F.B).map(function (q) { return E.idx(T.normRank(q.r)); }).filter(function (k) { return k != null; }).sort(function (a, b) { return b - a; }).slice(0, f.ns);
-    var u = E.teamOdds(A, B, f.ns, f.nd || 0, myD), m = E.teamOdds(A, [{ L: up, w: 1 }], f.ns, f.nd || 0, myD);
+    var u = E.teamOdds(A, B, f.ns, f.nd || 0, myD), m = E.teamOdds(A, eqTop(F, f.ns), f.ns, f.nd || 0, myD);
     return u <= .4 ? "ko" : m >= .7 ? "top" : m >= .58 ? "hab" : m <= .4 ? "eqm" : u >= .6 ? "eqa" : "eq";
   }
   function eqPaperHtml(v, own, o, exp) { // own : « Ton équipe » (championnat) ou « Ta compo » (rencontre) ; exp : le risque d'une compo sans les meilleurs
@@ -5994,8 +5997,8 @@
   }
   // 4.218.0 (Yann, 23/12) : la compo recommandée par Ace, dans l'ordre : 1. les dispos (seulement ceux qui ont dit oui) ; 2. les classements, au plus
   // près des joueurs les plus souvent vus en face ; 3. le temps de jeu, pour ne pas appeler 5 fois le n° 1 et une seule fois le dernier.
-  // 4.219.1 : le niveau = les chances de gagner la rencontre (même calcul que le verdict) contre toutes leurs équipes possibles ; dès 65 %, plus fort
-  // ne rapporte rien : les meilleurs soufflent.  Une convocation de plus que le moins appelé coûte 10 points de chances. Rien de connu en face : les mieux classés.
+  // 4.219.1 : le niveau = les chances de gagner la rencontre contre leurs meilleurs, le même calcul que le verdict (eqTop, E.teamOdds). Dès que la compo
+  // est « meilleure sur le papier », les mieux classés soufflent. Une convocation de plus que le moins appelé coûte 10 points de chances.
   function kpCalls(c, r) { // le nombre de fois où chacun a joué, ou est déjà placé dans la compo d'une rencontre d'avant
     var R0 = kpRost(c, c.me.mine).P, N = {}, K = kpOf(c); Object.keys(R0).forEach(function (k) { N[k] = R0[k].nR; });
     kpUp(c).forEach(function (q) { var s0 = q.d < r.d && ((K && K.cp) || {})[q.id]; if (s0 && s0.s) s0.s.forEach(function (id) { N[id] = (N[id] || 0) + 1; }); });
@@ -6003,13 +6006,14 @@
   }
   function kpPick(c, r, Y, need, at) {
     if (!need || Y.length < need) return { L: Y.slice(0, need), why: null };
-    var n = kpCalls(c, r), F = arFace(c, kpOpp(c, r), true), mn = Math.min.apply(null, Y.map(n)), O = eqFoe(F, need), nd = kpFmt(c).nd || 0, memo = {}, best = null, bc = 1e9;
-    if (O && !O.length) O = null;
-    var C = Y.slice(0, 12), top = at(Y[0]), lo = at(C[C.length - 1]), cost = function (L) { // L est déjà rangée du mieux au moins bien classé
+    var n = kpCalls(c, r), F = arFace(c, kpOpp(c, r), true), mn = Math.min.apply(null, Y.map(n)), O = eqTop(F, need), nd = kpFmt(c).nd || 0, memo = {}, best = null, bc = 1e9;
+    if (!O.length) O = null;
+    var C = Y.slice(0, 12), top = at(Y[0]), lo = at(Y[Math.min(11, Y.length - 1)]), cost = function (L) { // L est déjà rangée du mieux au moins bien classé
       var ks = L.map(at), q = ks.join(), m = L.reduce(function (s0, p) { return s0 + n(p) - mn; }, 0);
       if (!O) return ks.reduce(function (s0, k) { return s0 + (top - k) / 4; }, 0) + m * 1.5;
       if (memo[q] == null) memo[q] = E.teamOdds([{ L: ks, w: 1 }], O, need, nd);
-      return m * .1 - Math.min(.65, memo[q]) + ks.reduce(function (s0, k) { return s0 + (k - lo) * (k - lo); }, 0) * .0015; };
+      // au-delà de « meilleure sur le papier » (70 %), plus fort ne change rien : les mieux classés soufflent
+      return m * .1 - Math.min(.7, memo[q]) + ks.reduce(function (s0, k) { return s0 + (k - lo) * (k - lo); }, 0) * 1e-6; };
     (function go(i, L) { if (L.length === need) { var x = cost(L); if (x < bc - 1e-9) { bc = x; best = L.slice(); } return; } if (C.length - i < need - L.length) return; L.push(C[i]); go(i + 1, L); L.pop(); go(i + 1, L); })(0, []);
     var nm = kpNmT, vb = function (p, t2, t1) { return kpMe(p) ? "Tu " + t2 : nm(p) + " " + t1; }, fois = function (k) { return k ? k + " fois" : "pas encore"; };
     var out = Y.filter(function (p) { return best.indexOf(p) < 0; }).sort(function (a, b) { return n(b) - n(a) || at(b) - at(a); })[0], inn = best.slice().sort(function (a, b) { return n(a) - n(b); })[0], nb = Y.map(n), mx = Math.max.apply(null, nb);
