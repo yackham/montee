@@ -343,8 +343,8 @@ input[role=switch]:checked::after { transform: translateX(20px); }
 .ill { display: block; width: 100%; height: auto; }
 .welcome-ill { margin: 4px -4px 0; }
 .card.empty .ill { max-width: 240px; margin: 0 auto 6px; }
-.card.empty .emp-ill { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 6px 0 8px; }
-.card.empty .emp-ill .cbl-b { margin: 0; }
+:is(.card.empty, .vdw) .emp-ill { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 6px 0 8px; }
+:is(.card.empty, .vdw) .emp-ill .cbl-b { margin: 0; }
 /* 4.24.4 (Yann, 27/11) : choix de la pause en rail, 4 mots courts tiennent à 320 px */
 /* 4.24.4 (Yann, 27/11, piste K3) : frise des équipes, ta part de la journée à droite de la 2e ligne, même look que l'effectif */
 .tf-r2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 18px; }
@@ -10355,6 +10355,7 @@ button.go-b { cursor: pointer; }
 .go-tx { font-size: 15px; line-height: 1.45; }
 @keyframes goUp { from { transform: scaleY(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
+.evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
 .qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
 .pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }
 @media (max-width: 350px) { .go-e { gap: 4px; } .go-e.sm .go-b > i b { font-size: 12px; } }
