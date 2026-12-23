@@ -5041,7 +5041,7 @@
     if (hA) s += '<rect class="me" width="' + W + '" height="' + hA + '" rx="12"/>' + side(my, "me", 16);
     s += '<rect class="eux" y="' + y + '" width="' + W + '" height="' + hB + '" rx="12"/>' + side(ex, "eux", y + 16);
     for (var i = 0; i < n; i += st) s += '<text x="' + x(hi - i).toFixed(1) + '" y="' + (hA + 17) + '">' + esc(E.label(hi - i)) + "</text>";
-    return '<span class="eqn-k">' + (hA ? '<span><i class="me"></i>' + (sel ? "Ta compo" : "Ton équipe") + "</span>" : "") + '<span><i class="eux"></i>' + (sel ? "Possibles en face" : "En face") + "</span></span>" + (av && hA ? '<span class="eqn-k eqp">' + [[2, "y", "Dispo"], [0, "n", "Pas dispo"], [1, "q", "Sans réponse"]].filter(function (z) { return my.some(function (q) { return q.a === z[0]; }); }).map(function (z) { return '<span><i class="eqp-' + z[1] + '"></i>' + z[2] + "</span>"; }).join("") + "</span>" : "") + '<svg class="eqt" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc((hA ? (sel ? "Ta compo, " : "Ton équipe, ") + arSpan(arRks(sel || P)) + ". " : "") + "En face, " + arSpan(F.rk)) + '">' + s + "</svg>";
+    return '<span class="eqn-k">' + (hA ? '<span><i class="me"></i>' + (sel ? "Ta compo" : "Ton équipe") + "</span>" : "") + '<span><i class="eux"></i>' + (sel ? "Possibles en face" : "En face") + '</span><button class="eqg-l" data-a="sheet" data-k="eqLeg" data-v="' + (sel ? "c" : "") + (av && hA ? "d" : "") + '">Légende</button></span>' + '<svg class="eqt" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc((hA ? (sel ? "Ta compo, " : "Ton équipe, ") + arSpan(arRks(sel || P)) + ". " : "") + "En face, " + arSpan(F.rk)) + '">' + s + "</svg>";
   }
   // 4.219.1 (Yann, 23/12 : « un truc bien pondéré », « la compo d'Ace optimale ») : UN SEUL calcul pour le verdict et pour la compo d'Ace, les chances
   // de gagner la rencontre match par match (E.teamOdds). Des deux côtés, le capitaine aligne les meilleurs présents (E.teamDist).
@@ -5075,6 +5075,13 @@
     if (v === "eqm" || v === "peu") v = "eq";
     return '<span class="eqv ' + (ok ? "ok" : v || "ko") + '">' + coBall("eqv", exp || v === "ko" ? "concentree" : ok ? "joie" : "reflexion", "sm") + '<span class="eqv-t"><b>' + t[0] + "</b><small>" + (exp || t[1]) + "</small></span></span>";
   }
+  // 4.219.1 (Yann, 23/12 : « la légende est imposante… afficher le détail dans une modale ») : une ligne sous le titre, le détail ici
+  function eqLegSheet(v) {
+    var b = function (c, off) { return '<svg class="eqt" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g class="' + (off ? "off" : "") + '"><circle class="' + c + '" cx="12" cy="12" r="10"/>' + (off ? "" : '<path d="M2.5 9q9.5 9 19 0"/>') + "</g></svg>"; }, d = function (k) { return '<svg class="eqt" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle class="eqp-' + k + '" cx="12" cy="12" r="4.5"/></svg>'; };
+    var sec = function (t, L) { return '<div class="kp-st">' + t + '</div><div class="tq-enc eqg">' + L.map(function (x) { return '<div class="eqg-r">' + x[0] + '<span class="grow"><b>' + x[1] + "</b><small>" + x[2] + "</small></span></div>"; }).join("") + "</div>"; };
+    return { title: "La légende", body: sec("Les balles", (/c/.test(v) ? [[b("me"), "Convoqué", "Dans la compo de cette rencontre"], [b("me", 1), "Pas convoqué pour le moment", "Dans ton équipe, mais pas dans la compo"]] : [[b("me"), "Ton équipe", "La compo n'est pas encore complète"]]).concat([[b("eux"), "Possible en face", "Vu sur leurs feuilles de match. Avec « ×2 », deux joueurs ont ce classement"]])) +
+      (/d/.test(v) ? sec("Les points : un par joueur", [[d("y"), "Dispo", "A dit oui pour cette rencontre"], [d("n"), "Pas dispo", "A dit non"], [d("q"), "Sans réponse", "Ace se fie à ses présences passées"]]) : "") };
+  }
   // combien de joueurs d'en face sont mieux classés que le n° 1 de la compo ; dit seulement s'il reste un meilleur joueur dehors
   function eqExpo(X, F, sel) {
     var ix = function (p) { return X.at(p); }, me = sel.length ? Math.max.apply(null, sel.map(ix)) : null;
@@ -5086,7 +5093,7 @@
     var o = kpOpp(c, r), F = arFace(c, o);
     if (!F.rk.length) return "";
     var Z = eqSide(c, r);
-    return '<button class="eqd-face" data-a="arFace" data-v="' + esc(c.id + "/" + r.id) + '"><span class="eqn-h"><span class="grow"><b>Les classements possibles</b><small>En face : ' + (F.A.length && F.B.length ? "vus cette saison ou la dernière" : F.A.length ? "vus cette saison" : "vus la saison dernière") + "</small></span>" + OB_NX + "</span>" + eqTerrain(kpPl(c), F, Z.sel, kpMng(c) ? kpAv(c, r.id) : null) + eqPaperHtml(eqPaper(Z.my, F, kpFmt(c), Z.D), Z.own, o) + "</button>";
+    return '<div class="eqd-face" data-a="arFace" data-v="' + esc(c.id + "/" + r.id) + '"><button class="eqn-h" data-a="arFace" data-v="' + esc(c.id + "/" + r.id) + '"><span class="grow"><b>Les classements possibles</b><small>En face : ' + (F.A.length && F.B.length ? "vus cette saison ou la dernière" : F.A.length ? "vus cette saison" : "vus la saison dernière") + "</small></span>" + OB_NX + "</button>" + eqTerrain(kpPl(c), F, Z.sel, kpMng(c) ? kpAv(c, r.id) : null) + eqPaperHtml(eqPaper(Z.my, F, kpFmt(c), Z.D), Z.own, o) + "</div>";
   }
   // Une rencontre dans le calendrier de l'équipe : le jour, l'adversaire, la journée, tes matchs, le score
   function eqRow(c, r, jj) {
@@ -20870,6 +20877,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     kpJo: function (v) { return kpJoSheet(v); },
     kpCompo: function (v) { return kpCompoSheet(v); },
     kpConv: function (v) { return kpConvSheet(v); },
+    eqLeg: function (v) { return eqLegSheet(v); }, // 4.219.1
     kpInv: function (v) { return kpInvSheet(v); }, // 4.95.1
     tmCo: function (v) { return tmCoSheet(v); }, // 4.175.0
     lmDef: function (v) { return lmDefSheet(v); }, // 4.14
