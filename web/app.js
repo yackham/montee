@@ -7399,6 +7399,20 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     S.plans = (S.plans || []).filter(function (x) { return x.id !== pl.id; }).concat([pl]);
     try { schedulePlanNotif(); } catch (e) {}
   }
+  // 4.219.2 (Yann, 23/12 : « je programme le match de là mais ça n'impacte pas la poule ») : ton match de poule pas encore joué contre ce joueur
+  function poolMatchOf(tid) {
+    var out = []; if (!tid) return null;
+    toursAll().filter(function (t) { return !tourOver(t) && !t.wait; }).forEach(function (t) { (t.pool || []).forEach(function (x, i) { if (!x.res && x.tid && String(x.tid) === String(tid)) out.push({ t: t, x: x, i: i }); }); });
+    return out.length === 1 ? out[0] : null; // dans deux poules à la fois : Montée ne devine pas
+  }
+  // un match homologué déjà programmé depuis sa fiche, sans date dans la poule : c'est le match de poule (sauf « Un autre match », pl.sep)
+  function poolAdopt() {
+    var ch = false; (S.plans || []).slice().forEach(function (pl) {
+      if (!pl || pl.tour || pl.sep || !pl.hom || !pl.day || dGap(pl.day) < 0) return; var o = poolMatchOf(pl.id); if (!o || o.x.day || (o.t.to && pl.day > o.t.to)) return;
+      o.x.day = pl.day; o.x.time = pl.time || ""; pl.tour = o.t.id; ch = true;
+    });
+    return ch;
+  }
   function trKeep() {
     var R = UI.trR; if (!R) return;
     document.querySelectorAll("[data-tr]").forEach(function (el) {
@@ -21361,7 +21375,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (J.step === "ask") {
       s += head("Tu le joues quand ?") +
         '<button class="jj-opt" data-a="jjNow"><i class="now">' + svg('<path d="M8 5v14l11-7z"/>', 2) + "</i><span><b>Maintenant</b><small>Ouvre le mode match</small></span></button>" +
-        '<button class="jj-opt" data-a="jjLater"><i>' + JJ_CAL + "</i><span><b>Plus tard</b><small>Choisis le jour du match</small></span></button>";
+        (poolMatchOf(J.id) ? '<button class="jj-opt" data-a="jjPool"><i>' + JJ_CAL + "</i><span><b>Votre match de poule</b><small>Choisis le jour, ta poule se met à jour</small></span></button>" : "") +
+        '<button class="jj-opt" data-a="jjLater"><i>' + JJ_CAL + "</i><span><b>" + (poolMatchOf(J.id) ? "Un autre match" : "Plus tard") + "</b><small>" + (poolMatchOf(J.id) ? "Hors de ta poule" : "Choisis le jour du match") + "</small></span></button>";
       return s + "</div>";
     }
     // 4.78.1 (Yann, 2/12 : « simplifie-moi cet écran avec un simple composant de sélection de date ») : plus de bande des 7 jours ni de
@@ -29610,6 +29625,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     syncWidgets(true); // un widget a pu être ajouté ou redimensionné
     qzTakeWidget(); // 4.172 : réponses au quiz données dans le widget
     setTimeout(folRefresh, 5000); // nouvelles des joueurs suivis, sans attendre ta prochaine synchro
+    try { if (poolAdopt()) { save(); render(); } } catch (e) {} // 4.219.2
     setTimeout(paRefresh, 7000); // 4.5.0 : tes prochains adversaires (après la poule et les suivis)
     setTimeout(function () { try { tzWatchWake(); } catch (e) {} }, 15000); // 4.99.0 : les tournois guettés (« Préviens-moi »), une fois par jour
     setTimeout(oppWarm, 1500); // 4.2.3 : lecture étendue des niveaux de tes adversaires
@@ -32693,6 +32709,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     jjAsk: function () { var id = route().split("/")[1]; UI.jj = { id: String(id), step: "ask" }; render(); },
     jjClose: function () { UI.jj = null; render(); },
     jjNow: function () { var id = UI.jj && UI.jj.id, pl = planOf(id); UI.jj = null; if (pl) UI.mmFmt = pl.fmt; A.mmOpen(); },
+    jjPool: function () { var o = UI.jj && poolMatchOf(UI.jj.id); UI.jj = null; if (o) A.plSched({ dataset: { t: o.t.id, i: o.i } }); else render(); }, // 4.219.2 : la feuille de la poule, le même enregistrement
     jjLater: function () { var pl = planOf(UI.jj.id); UI.jj = { id: UI.jj.id, step: "plan", day: pl ? pl.day : "", hom: pl ? pl.hom : true, fmt: pl ? pl.fmt : "full", other: false }; render(); },
     // 4.105.0 : un match programmé (face-à-face, accueil) : sa feuille de match, le mode match, la saisie du score
     progOpen: function (el) { var v = String(el.dataset.v || "").split("|"); if (v[0] === "plan") { A.jjEdit({ dataset: { id: v[1] } }); return; } var t = tourOf(v[0]); if (!t) return;
@@ -32707,7 +32724,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     jjSave: function () {
       jjKeep(); var J = UI.jj; if (!J || !J.day || dGap(J.day) < 0) return;
       var sc = (S.scout || {})[J.id], pr = (sc && sc.profil) || {}, ls = S.lastScout && S.lastScout.id === J.id ? S.lastScout : {};
-      var pl = { id: J.id, name: nameCase([pr.prenom, pr.nom].filter(Boolean).join(" ") || ls.name), rank: pr.classement || ls.rank || "", day: J.day, hom: J.hom, fmt: J.fmt, p: ls.p != null ? ls.p : null };
+      var pl = { id: J.id, name: nameCase([pr.prenom, pr.nom].filter(Boolean).join(" ") || ls.name), rank: pr.classement || ls.rank || "", day: J.day, hom: J.hom, fmt: J.fmt, p: ls.p != null ? ls.p : null }; if (poolMatchOf(J.id)) pl.sep = 1;
       S.plans = (S.plans || []).filter(function (x) { return x.id !== J.id; }).concat([pl]);
       save(); UI.jj = null; haptic("success"); render(); toast("Match programmé " + dayLab(J.day));
     },
