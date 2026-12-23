@@ -9,6 +9,10 @@ const st = require("./contrastes/st2.js")("toi"); st.aceSeen = 1; st.revDone = 1
 const jr = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); st.tz = st.tz || { cp: "90000", city: "Ville-Exemple", lat: 47.64, lng: 6.86, km: 40, wk: 8 };
 st.cible = { id: "8001", name: "Open du TC Exemple", from: jr(49), to: jr(56), club: "TC EXEMPLE", city: "VILLE-EXEMPLE", rg: "NC à 15/1", ep: "Simple Messieurs Senior", at: jr(0) };
 st.plans = (st.plans || []).concat([{ id: "9900123", name: "Paul MARTIN", rank: "15/4", day: jr(6), time: "" }]);
+// L'alerte « 3 week-ends de suite » de l'Agenda, sous un jour à plusieurs dates (Yann, 23/12 : deux traits avant l'alerte) : les 3 derniers samedis du
+// mois prochain, deux matchs le dernier
+{ const n = new Date(), f = new Date(n.getFullYear(), n.getMonth() + 2, 0, 12), sam = new Date(f.getTime() - (f.getDay() + 1) % 7 * 864e5), iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  [14, 7, 0, 0].forEach((k, i) => st.plans.push({ id: "990020" + i, name: ["Léo PETIT", "Noé GIRARD", "Théo MOREL", "Max FOURNIER"][i], rank: "15/4", day: iso(new Date(sam.getTime() - k * 864e5)), time: "" })); }
 const ROUTES = process.env.ECRANS ? process.env.ECRANS.split(",").map(x => x === "accueil" ? "" : x) : ["", "palmares", "courbes", "projection", "tournois", "trouver", "moi", "moi/fiche", "agenda-equipes", "coach", "saison", "faf", "seance", "materiel", "badges", "reglages", "reglages/apparence", "notifs", "profil", "donnees", "tenup", "simu", "carte", "soutenir", "dispos", "objectif", "recap", "service", "victoires", "gagner", "niveau", "competiteur", "chercher", "direct", "double", "match/mgl1", "tournoi/tt1", "tournoi/tpool", "equipe/301", "semaine", "bienvenue", "arrivee"];
 (async () => {
   const { b, p } = await L.open({ state: st }); await p.setViewportSize({ width: W, height: W < 380 ? 568 : 844 });
