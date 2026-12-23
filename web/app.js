@@ -5041,7 +5041,7 @@
     if (hA) s += '<rect class="me" width="' + W + '" height="' + hA + '" rx="12"/>' + side(my, "me", 16);
     s += '<rect class="eux" y="' + y + '" width="' + W + '" height="' + hB + '" rx="12"/>' + side(ex, "eux", y + 16);
     for (var i = 0; i < n; i += st) s += '<text x="' + x(hi - i).toFixed(1) + '" y="' + (hA + 17) + '">' + esc(E.label(hi - i)) + "</text>";
-    return '<span class="eqn-k">' + (hA ? '<span><i class="me"></i>' + (sel ? "Ta compo" : "Ton équipe") + "</span>" : "") + '<span><i class="eux"></i>' + (sel ? "Possibles en face" : "En face") + '</span><button class="eqg-l" data-a="sheet" data-k="eqLeg" data-v="' + (sel ? "c" : "") + (av && hA ? "d" : "") + '">Légende</button></span>' + '<svg class="eqt" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc((hA ? (sel ? "Ta compo, " : "Ton équipe, ") + arSpan(arRks(sel || P)) + ". " : "") + "En face, " + arSpan(F.rk)) + '">' + s + "</svg>";
+    return '<span class="eqn-k">' + (hA ? '<span><i class="me"></i>' + (sel ? "Ta compo" : "Ton équipe") + "</span>" : "") + '<span><i class="eux"></i>En face</span><button class="eqg-l" data-a="sheet" data-k="eqLeg" data-v="' + (sel ? "c" : "") + (av && hA ? "d" : "") + '">Légende</button></span>' + '<svg class="eqt" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc((hA ? (sel ? "Ta compo, " : "Ton équipe, ") + arSpan(arRks(sel || P)) + ". " : "") + "En face, " + arSpan(F.rk)) + '">' + s + "</svg>";
   }
   // 4.219.1 (Yann, 23/12 : « un truc bien pondéré », « la compo d'Ace optimale ») : UN SEUL calcul pour le verdict et pour la compo d'Ace, les chances
   // de gagner la rencontre match par match (E.teamOdds). Des deux côtés, le capitaine aligne les meilleurs présents (E.teamDist).
