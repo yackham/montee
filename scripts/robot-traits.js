@@ -1,6 +1,7 @@
 // Double trait (Yann, 23/12/2026 : « pourquoi j'ai deux séparateurs ») : deux traits horizontaux, de deux éléments différents, à moins de 16 px l'un de
 // l'autre sans rien entre les deux. Un trait = une bordure du haut ou du bas seule (une bordure sur les côtés dessine une case, pas un séparateur).
 // Trait en trop sous le dernier élément (même jour) : une bordure du bas alors que plus rien ne suit dans la carte ou la feuille.
+// Code affiché (Yann, 23/12/2026 : le nom d'un joueur en « <span class=… ») : une balise ou un caractère échappé visible dans le texte.
 // Cadre vide : une illustration dont Ace a été retiré (« Ace une seule fois par écran ») et où il ne reste rien.
 async function doublesTraits(page, racine = "#app") {
   return page.evaluate(sel => {
@@ -20,6 +21,8 @@ async function doublesTraits(page, racine = "#app") {
         if (carte(q.parentElement)) { f.push("trait sous le dernier élément : " + nom(e) + " dans " + nom(q.parentElement)); return; } }
     });
     document.querySelectorAll(sel + " .cbl-b.ace-off").forEach(e => { const b = e.closest('[class*="-ill"], [class*="-ace"]'), r = b && (b.closest('[class*="-ill"]') || b).getBoundingClientRect(), c = b && (b.closest('[class*="-ill"]') || b); if (c && r.height > 60 && !c.innerText.trim() && !c.querySelector("svg, img, canvas")) f.push("cadre vide : " + nom(c)); });
+    const code = /<\/?[a-z][a-z0-9]*(\s[^<>]*)?>|&(amp|lt|gt|quot|nbsp|#\d+);|\[object |\bundefined\b/i;
+    document.querySelectorAll(sel + " *").forEach(e => { if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(e.tagName)) return; for (const n of e.childNodes) if (n.nodeType === 3 && code.test(n.textContent)) f.push("code affiché : " + nom(e) + " « " + n.textContent.trim().slice(0, 50) + " »"); const a = e.getAttribute("aria-label"); if (a && code.test(a)) f.push("code dans l'étiquette vocale : " + nom(e) + " « " + a.slice(0, 50) + " »"); });
     return [...new Set(f)].slice(0, 6);
   }, racine);
 }
