@@ -26,6 +26,15 @@ module.exports = [
   { nom: "Je joue contre lui : maintenant, le mode match s'ouvre", situations: ["plus", "gratuit"], etapes: [
     { aller: "joueur/demo1" }, a("jjAsk"), { attend: { feuille: "joues quand" } }, a("jjNow"), { attend: { pas: "Tu le joues quand" } }] },
 
+  { nom: "Je joue contre lui : son match de poule, la poule est à jour, sans doublon", situations: ["poule"], etapes: [
+    { aller: "joueur/demo1" }, a("jjAsk"), { attend: { feuille: "joues quand" } }, a("jjPool"), { attend: { ecran: "#/tournoi/tpool", feuille: "Programmer" } },
+    a("natPick"), a("plSchedSave"), { attend: { feuille: null } },
+    { etat: "s => s.tours.find(t => t.id === 'tpool').pool.some(x => x.tid === 'demo1' && x.day) && s.plans.filter(p => p.id === 'demo1').length === 1" },
+    { aller: "joueur/demo1" }, { attend: { texte: "Poule" } }] },
+  { nom: "Je joue contre lui : un autre match, la poule ne bouge pas", situations: ["poule"], etapes: [
+    { aller: "joueur/demo1" }, a("jjAsk"), a("jjLater"), a("natPick"), a("jjSave"), { attend: { feuille: null } }, { aller: "" },
+    { etat: "s => s.plans.some(p => p.id === 'demo1' && !p.tour) && !s.tours.find(t => t.id === 'tpool').pool.some(x => x.tid === 'demo1' && x.day)" }] },
+
   // ——— Épreuves
   { nom: "Tournoi : saisir le résultat du 3e tour", situations: ["plus", "gratuit", "horsligne"], etapes: [
     { aller: "tournoi/tt1" }, { touche: "Changer l'adversaire, le jour ou l'heure" }, { attend: { feuille: "3e tour" } }, { ferme: true }, { attend: { feuille: null } }] },
