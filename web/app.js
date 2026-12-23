@@ -22103,7 +22103,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // 3.63 (Yann, 21/11) : la carte tient sur une ligne. Vignette, titre, une pastille par axe et « Détail ». ▶ lance tout de suite ;
     // le reste de la carte ouvre la séance (durée, exercices, partenaire) avant de lancer.
     var nb = P.blocks.length, w = sjWatchOk() && !grp;
-    var eb2 = eb + " · " + fmtDur(P.min) + (grp ? " · " + P.grp.n + " joueurs" : c.mode === "solo" ? " · seul" : " · à deux");
+    var eb2 = when ? eb : eb + " · " + fmtDur(P.min) + (grp ? " · " + P.grp.n + " joueurs" : c.mode === "solo" ? " · seul" : " · à deux");
     var axTxt = P.ax.map(function (id) { var g = goalOf(id); return g ? g.t : SJ_EX[id].t; }).join(", ");
     return tdTile("séance", ' href="#/seance"', sjVig(P), eb2, P.title, P.title + ". " + nb + " étapes : " + axTxt + ". Voir le détail",
       ' data-a="sjGo" aria-label="' + (w ? "Lancer la séance sur la montre" : grp ? "Lancer le minuteur du groupe" : "Lancer la séance") + '"', svg(w ? SJ_WATCH : '<path d="M8 5v14l11-7z"/>', 2.2));

@@ -6716,8 +6716,8 @@ span.wk-r > svg { display: none; }
 .card.hero, .card.cr3 { padding: var(--s5) var(--s4); }
 .h3sec, .screen > h2 { margin-top: var(--s5) !important; }
 /* Typo */
-.screen h1 { font-weight: 800; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; } /* 4.219 : tous les titres d'écran dans la même graisse */
-:is(.screen, .sheet) :is(p, small, .small, .lead, .s, .sub) { text-wrap: pretty; } /* 4.219 : plus de mot tout seul sur la dernière ligne */
+.screen h1 { font-weight: 800; letter-spacing: -.025em; line-height: 1.08; text-wrap-style: balance; } /* 4.219 : tous les titres d'écran dans la même graisse */
+:is(.screen, .sheet) :is(p, small, .small, .lead, .s, .sub) { text-wrap-style: pretty; } /* text-wrap-style et pas text-wrap, qui annulerait les « white-space: nowrap » */ /* 4.219 : plus de mot tout seul sur la dernière ligne */
 .h3sec, .fr-t b, .screen > h2, .tcar-hd b { font-size: 22px !important; letter-spacing: -.02em !important; }
 .eyebrow, .ace-k { letter-spacing: .06em; }
 /* Élévation : pas de liseré, une ombre douce */
