@@ -10358,6 +10358,7 @@ button.go-b { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
 :root[data-theme="nuit"] .sheet .sh-body > .card { background: color-mix(in srgb, var(--card) 94%, #fff) !important; } .sheet .te2 .te-h { color: var(--ink); font-size: 18px; } .sheet .te2 .ch-how b { font-size: inherit; color: var(--ink); } .sheet .te2 .te2-note { padding: 0; } /* 4.219 : pas de contour, un seul alignement */
 :root[data-theme="nuit"] .sheet .te2-b { background: color-mix(in srgb, #fff 7%, transparent); }
+:root[data-theme="nuit"] .sheet .te2-b small { color: color-mix(in srgb, var(--ink) 30%, var(--muted)); }
 .evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
 .qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
 .pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }
