@@ -9218,11 +9218,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function goStairs(from, to, at, goal, pick) {
     var n = to - from + 1, h = "";
     for (var r = from; r <= to; r++) {
-      var i = r - from, cls = "go-b" + (r === goal ? " goal" : r <= at ? " past" : r < goal ? " way" : ""), H = Math.round(44 + (n > 1 ? i / (n - 1) : 1) * 74);
+      var i = r - from, cls = "go-b" + (r === goal ? " goal" : r <= at ? " past" : r < goal ? " way" : ""), H = Math.round((pick ? 38 : 44) + (n > 1 ? i / (n - 1) : 1) * (pick ? 56 : 74));
       var x = '<i style="height:' + H + 'px;--i:' + i + '"><b>' + esc(lab(r)) + "</b></i>" + (r === at ? dwSvg(26, 26, dwBall(13, 13, 11)).replace("dw-il", "go-ball") : r === goal ? '<span class="go-fl">' + ILL_FLAG + "</span>" : "");
       h += pick && r > at ? '<button class="' + cls + '" data-a="goalRank" data-v="' + r + '" aria-pressed="' + (r === goal) + '" aria-label="Viser ' + esc(lab(r)) + '">' + x + "</button>" : '<span class="' + cls + '">' + x + "</span>";
     }
-    return '<div class="go-e' + (n > 5 ? " sm" : "") + '" style="--n:' + n + '">' + h + "</div>";
+    return '<div class="go-e' + (n > 5 ? " sm" : "") + (pick ? " go-pk" : "") + '" style="--n:' + n + '">' + h + "</div>";
   }
   V.objectif = function () {
     var c = ctx(), cur = c.cur < 0 ? 0 : c.cur, g = S.goal;
