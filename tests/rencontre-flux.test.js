@@ -88,3 +88,33 @@ test("compo d'Ace : le niveau d'en face et le temps de jeu départagent les disp
   assert.ok(!/j10/.test(nm(pick(Y, [9, 8, 7], { j10: 5, j9: 1, j8: 1, j7: 1 }))), "le n° 1 déjà appelé 5 fois souffle");
   assert.equal(pick(Y.slice(0, 2), [9, 8, 7], {}).L.length, 2, "jamais complétée avec un joueur pas dispo");
 });
+
+// 4.219.1 (Yann, 23/12) : la convocation donne les joueurs qu'on peut rencontrer, ceux de la saison dernière compris
+test("convocation : les joueurs possibles d'en face, avec leur saison", () => {
+  const q = (n, r, nR) => ({ n, r, nR });
+  const msg = F => new Function("F", `
+    var T = { normRank: x => x }, E = { idx: x => x.length }, UI = {}, MOIS = [];
+    var cap1 = x => x, nameCase = x => x, plural = (n, w) => n + " " + w + (n > 1 ? "s" : ""), lab = x => x, kpRk = x => x, kpNmMsg = p => p.n, tmNm = x => x, kpTeamNm = () => "TC Exemple 1", kpDay = () => "dim. 3 janv.", kpHm = x => x, tmOrd = x => x, tmAddr = () => "", tmInfoOf = () => null, tmRegOf = () => null, kpJ = () => 1, kpAv = () => ({});
+    var kpCv = () => ({ rdv: "8 h 45", deb: "9 h" }), kpPropose = () => ({ o: { id: 2, nm: "US Plaine 1", t: {}, home: true }, at: () => 1, slots: [{ p: { n: "Hugo" } }], D: [], P: [], oR: { al: [], P: {} } }), arFace = () => F;
+    ${fn("kpMsg")}; return kpMsg({ me: { mine: 1 } }, { id: 9, d: "2027-01-03", a: 1, b: 2, dom: 1 });`)(F);
+  const old = msg({ A: [], nA: 0, B: [q("Paul Martin", "30", 3), q("Léo Petit", "30/1", 1)], nB: 4 });
+  assert.match(old, /\*En face\* : US Plaine 1\.\nJoueurs possibles, vus la saison dernière \(classements de l'époque\) :\n- Paul Martin · 30 · 3 fois\n- Léo Petit · 30\/1 · 1 fois\n\nConfirmez/);
+  const two = msg({ A: [q("Paul Martin", "30", 1)], nA: 1, B: [q("Léo Petit", "30/1", 1)], nB: 1 });
+  assert.match(two, /Ils ont aligné à leur 1re rencontre :\n- Paul Martin · 30\nPossibles aussi, vus la saison dernière/);
+  assert.match(msg({ A: [], nA: 0, B: [], nB: 0 }), /\*En face\* : US Plaine 1\.\n\nConfirmez/, "personne de connu : rien d'inventé");
+});
+// 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale ») : le verdict d'Ace, contre leurs meilleurs et contre leurs équipes possibles
+test("verdict d'Ace : même calcul des deux côtés, et il ne tranche que si c'est net", () => {
+  const E = require("../web/engine.js"), v = new Function("E", "T", fn("eqPaper") + "; return eqPaper;")(E, { normRank: x => x });
+  const I = l => l.map(r => E.idx(r)), F = (l, w) => ({ A: [], nA: 0, B: l.map((r, k) => ({ r, nR: w ? w[k] : 3 })), nB: 5 }), f = { ns: 3, nd: 1 };
+  assert.equal(v(I(["15/3", "15/5", "30"]), F(["15/3", "15/5", "30"]), f), "eq", "deux équipes identiques");
+  assert.equal(v(I(["15/2", "15/4", "15/5"]), F(["15/3", "15/5", "30"]), f), "top");
+  assert.equal(v(I(["30/2", "30/3", "30/4"]), F(["15/3", "15/5", "30"]), f), "ko");
+  assert.equal(v(I(["30", "30/1", "30/1", "NC"]), F(["30", "30/1", "30/1", "30/2", "30/3", "30/3"]), f), "hab", "jamais « meilleure » quand les meilleurs se valent");
+  assert.equal(v(I(["30/1", "30/1", "40"]), F(["30", "30/1", "30/1", "30/3", "30/3", "30/4", "30/4", "40"]), f), "dep");
+  assert.equal(v(I(["30/1", "30/1", "40"]), F(["30", "30/1", "30/1", "30/3", "30/3", "30/4", "30/4", "40"], [5, 5, 5, 2, 2, 1, 1, 1]), f), "ko", "leurs meilleurs sont presque toujours là");
+  assert.equal(v(I(["30", "30", "30"]), F(["30", "30"]), f), "peu", "deux joueurs connus : Ace ne se prononce pas");
+  assert.equal(v(I(["30", "30"]), F(["30", "30", "30"]), f), null);
+  const a = I(["15/3", "30", "30/2"]), b = I(["15/5", "15/5", "30/1"]);
+  assert.ok(Math.abs(E.tieWin(a, b, 3, 1) + E.tieWin(b, a, 3, 1) - 1) < 1e-9, "vu des deux côtés, le total fait 100 %");
+});

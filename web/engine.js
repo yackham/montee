@@ -402,6 +402,31 @@
 
   // 4.2.3 : LA chance d'un joueur de niveau cur contre un adversaire de niveau o (échelons), partagée par l'app et les notifications
   function expWin(o, cur) { return 1 / (1 + Math.exp(0.75 * (o - (cur < 0 ? 0 : cur)))); }
+  // 4.219.1 (Yann, 23/12 : « une règle de calcul qui soit optimale ») : LA chance de gagner une rencontre par équipe. my, op : les classements
+  // alignés, le n° 1 contre le n° 1 ; chaque match au calcul commun (expWin), un double au niveau moyen de la paire ; un nul compte pour moitié.
+  // myD : les paires vraiment choisies (niveaux moyens), sinon les deux premiers, puis les deux suivants.
+  function tieWin(my, op, ns, nd, myD) {
+    var q = [], prs = function (L) { var r = []; for (var i = 0; i + 1 < L.length && r.length < nd; i += 2) r.push((L[i] + L[i + 1]) / 2); return r; }, D = [1], tot = 0;
+    for (var i = 0; i < ns; i++) q.push(expWin(op[i], my[i]));
+    var a = myD && myD.length ? myD : prs(my), b = prs(op); for (var d = 0; d < Math.min(a.length, b.length); d++) q.push(expWin(b[d], a[d]));
+    q.forEach(function (p) { var n = D.map(function (x) { return x * (1 - p); }).concat([0]); D.forEach(function (x, k) { n[k + 1] += x * p; }); D = n; });
+    D.forEach(function (x, k) { tot += 2 * k > q.length ? x : 2 * k === q.length ? x / 2 : 0; });
+    return tot;
+  }
+  // En face, aucune compo n'est supposée : toutes les équipes possibles sont jouées, chacune pesée par la fréquence de ses joueurs.
+  // P : [{ k : niveau, p : part des rencontres où on l'a vu }]. Retour : { best : contre leurs meilleurs, use : contre leurs équipes possibles } ou null.
+  function teamOdds(my, P, ns, nd, myD) {
+    my = my.slice().sort(function (a, b) { return b - a; }).slice(0, ns); P = P.slice().sort(function (a, b) { return b.k - a.k; });
+    if (!ns || my.length < ns || P.length < ns) return null;
+    var best = tieWin(my, P.slice(0, ns).map(function (x) { return x.k; }), ns, nd, myD), S = 0, W = 0;
+    var Q = P.length > 12 ? P.slice().sort(function (a, b) { return b.p - a.p; }).slice(0, Math.max(12, ns)).sort(function (a, b) { return b.k - a.k; }) : P;
+    (function go(i, L, o) {
+      if (L.length === ns) { S += o * tieWin(my, L, ns, nd, myD); W += o; return; }
+      if (Q.length - i < ns - L.length) return;
+      go(i + 1, L.concat(Q[i].k), o * Q[i].p / (1 - Q[i].p)); go(i + 1, L, o);
+    })(0, [], 1);
+    return { best: best, use: S / W };
+  }
   // la chance de gagner un set qui donne la chance p de gagner un match en 2 sets gagnants
   function setP(p) { var lo = 0, hi = 1; for (var k = 0; k < 30; k++) { var md = (lo + hi) / 2; if (md * md * (3 - 2 * md) < p) lo = md; else hi = md; } return (lo + hi) / 2; }
   // le verdict d'un groupe de matchs (v victoires, e attendues, n matchs) : Perf, Solidité, Mental, Endurance… dans l'app ET les notifications
@@ -453,7 +478,7 @@
   }
 
   var api = {
-    expWin: expWin, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
+    expWin: expWin, tieWin: tieWin, teamOdds: teamOdds, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,

@@ -5039,19 +5039,26 @@
     for (var i = 0; i < n; i += st) s += '<text x="' + x(hi - i).toFixed(1) + '" y="' + (hA + 17) + '">' + esc(E.label(hi - i)) + "</text>";
     return '<span class="eqn-k">' + (hA ? '<span><i class="me"></i>' + (sel ? "Ta compo" : "Ton équipe") + "</span>" : "") + '<span><i class="eux"></i>' + (sel ? "Possibles en face" : "En face") + '</span></span><svg class="eqt" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc((hA ? (sel ? "Ta compo, " : "Ton équipe, ") + arSpan(arRks(sel || P)) + ". " : "") + "En face, " + arSpan(F.rk)) + '">' + s + "</svg>";
   }
-  // 4.218.0 (Yann, 23/12, « mets en avant le fait que mon équipe est meilleure sur le papier ») : le classement moyen de ns joueurs de chaque côté.
-  // En face : leurs ns meilleurs vus (au mieux pour eux) et leur niveau habituel (chaque joueur compte autant de fois qu'il a joué).
-  function eqPaper(my, F, ns) {
-    var moy = function (L) { return L.reduce(function (a, k) { return a + k; }, 0) / L.length; }, nn = function (k) { return k != null; };
-    var O = F.A.concat(F.B).map(function (q) { return { k: E.idx(T.normRank(q.r)), n: q.nR || 1 }; }).filter(function (q) { return nn(q.k); }).sort(function (a, b) { return b.k - a.k; });
-    my = my.filter(nn).sort(function (a, b) { return b - a; }).slice(0, ns); if (!ns || my.length < ns || O.length < ns) return null;
-    var m = moy(my), hab = O.reduce(function (a, q) { return a + q.k * q.n; }, 0) / O.reduce(function (a, q) { return a + q.n; }, 0);
-    return m > moy(O.slice(0, ns).map(function (q) { return q.k; })) ? "top" : m >= hab + .5 ? "hab" : m > hab - .5 ? "eq" : "ko";
+  // 4.218.0 (Yann, 23/12, « mets en avant le fait que mon équipe est meilleure sur le papier »), règle refaite en 4.219.1 : les chances de gagner
+  // la rencontre (E.teamOdds), match par match, contre leurs meilleurs ET contre toutes les équipes qu'ils peuvent aligner. Ace ne tranche que si
+  // les deux disent pareil : « top » avantage même contre leurs meilleurs, « hab » avantage s'il en manque, « eq », « dep » ça dépend de qui vient, « ko ».
+  // En face, la fréquence vient des feuilles de cette saison, la saison dernière comptant comme une seule rencontre de plus.
+  function eqPaper(my, F, f, myD) {
+    var nn = function (k) { return k != null; }, cl = function (x) { return Math.max(.05, Math.min(.95, x)); }, nA = F.nA || 0;
+    var P = F.A.map(function (q) { return { k: E.idx(T.normRank(q.r)), p: cl(((q.nR || 1) + .5) / (nA + 1)) }; })
+      .concat(F.B.map(function (q) { return { k: E.idx(T.normRank(q.r)), p: cl(((q.nR || 1) + .5) / ((F.nB || 1) + 1) / (nA + 1)) }; })).filter(function (q) { return nn(q.k); });
+    if (P.length && P.length < f.ns) return "peu";
+    var o = E.teamOdds(my.filter(nn), P, f.ns, f.nd || 0, myD); if (!o) return null;
+    return o.best >= .6 ? "top" : o.best >= .4 ? (o.use >= .6 ? "hab" : "eq") : o.use >= .4 ? "dep" : "ko";
   }
+  // ton côté sur la page du championnat : tous tes joueurs sauf ceux qui ont dit non pour cette rencontre, classés au jour de la rencontre
+  function eqMine(c, r) { var av = kpAv(c, r.id); return kpPl(c).filter(function (p) { return av[p.id] !== 0; }).map(function (p) { return kpAt(p, String(r.d).slice(0, 10)); }); }
   function eqPaperHtml(v, own, o, exp) { // own : « Ton équipe » (championnat) ou « Ta compo » (rencontre) ; exp : le risque d'une compo sans les meilleurs
     if (!v && !exp) return ""; var nm = esc(o.nm); // 4.218.0 (Yann, 23/12) : l'analyse d'Ace, dans sa bulle
-    var t = { top: [own + " est meilleure sur le papier", "Mieux classée en moyenne, même si " + nm + " aligne ses meilleurs."], hab: [own + " est meilleure sur le papier", "Mieux classée que leur niveau habituel. Leurs meilleurs joueurs peuvent réduire l'écart."],
-      eq: ["Équilibré sur le papier", "Les classements se tiennent : les matchs serrés feront la différence."], ko: [nm + " est mieux classée sur le papier", "Leur niveau habituel est au-dessus, en moyenne."] }[v] || ["Compo exposée", ""], ok = v === "top" || v === "hab";
+    var t = { top: [own + " est meilleure sur le papier", "L'avantage reste de ton côté, même si " + nm + " aligne ses meilleurs."], hab: ["Léger avantage pour " + own.toLowerCase(), "Équilibré contre leurs meilleurs, à ton avantage s'il en manque."],
+      eq: ["Équilibré sur le papier", "Les classements se tiennent : les matchs serrés feront la différence."], dep: ["Tout dépend de qui vient en face", "Avec leurs meilleurs, " + nm + " est devant. S'il en manque, la rencontre est ouverte."],
+      peu: ["Trop tôt pour comparer", "Pas assez de joueurs connus en face pour se prononcer."], ko: [nm + " est mieux classée sur le papier", "Même s'il leur manque des joueurs, l'avantage est de leur côté."] }[v] || ["Compo exposée", ""], ok = v === "top" || v === "hab";
+    if (v === "dep" || v === "peu") v = "eq";
     return '<span class="eqv ' + (ok ? "ok" : v || "ko") + '">' + coBall("eqv", exp || v === "ko" ? "concentree" : ok ? "joie" : "reflexion", "sm") + '<span class="eqv-t"><b>' + t[0] + "</b><small>" + (exp || t[1]) + "</small></span></span>";
   }
   // combien de joueurs d'en face sont mieux classés que le n° 1 de la compo ; dit seulement s'il reste un meilleur joueur dehors
@@ -5064,7 +5071,7 @@
   function eqFaceLine(c, r) {
     var o = kpOpp(c, r), F = arFace(c, o);
     if (!F.rk.length) return "";
-    return '<button class="eqd-face" data-a="arFace" data-v="' + esc(c.id + "/" + r.id) + '"><span class="eqn-h"><span class="grow"><b>Les classements possibles</b><small>En face : ' + (F.A.length && F.B.length ? "vus cette saison ou la dernière" : F.A.length ? "vus cette saison" : "vus la saison dernière") + "</small></span>" + OB_NX + "</span>" + eqTerrain(kpPl(c), F) + eqPaperHtml(eqPaper(kpPl(c).map(function (p) { return kpAt(p, String(r.d).slice(0, 10)); }), F, kpFmt(c).ns), "Ton équipe", o) + "</button>";
+    return '<button class="eqd-face" data-a="arFace" data-v="' + esc(c.id + "/" + r.id) + '"><span class="eqn-h"><span class="grow"><b>Les classements possibles</b><small>En face : ' + (F.A.length && F.B.length ? "vus cette saison ou la dernière" : F.A.length ? "vus cette saison" : "vus la saison dernière") + "</small></span>" + OB_NX + "</span>" + eqTerrain(kpPl(c), F) + eqPaperHtml(eqPaper(eqMine(c, r), F, kpFmt(c)), "Ton équipe", o) + "</button>";
   }
   // Une rencontre dans le calendrier de l'équipe : le jour, l'adversaire, la journée, tes matchs, le score
   function eqRow(c, r, jj) {
@@ -6192,11 +6199,13 @@
     // 4.184.0 : l'ordre des matchs et le format des parties du règlement ajouté (PDF), pour ne plus se poser la question sur place
     var RGm = tmRegOf(c); if (RGm && (RGm.r.ordre || RGm.r.parties)) t += "\n\n" + [RGm.r.ordre ? "Ordre : " + RGm.r.ordre.join(", ") : "", RGm.r.parties ? "Parties : " + tmRegParties(RGm.r.parties) : ""].filter(Boolean).join("\n");
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
-    // leurs joueurs déjà alignés (feuilles Ten'Up de la saison) : nom, classement, nombre de rencontres ; les plus forts d'abord
-    var oP = Object.keys(X.oR.P).map(function (k) { return X.oR.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; });
+    // 4.219.1 (Yann, 23/12 : « il manque les joueurs qu'on peut potentiellement rencontrer ») : la même liste que « En face » (arFace) :
+    // ceux déjà alignés cette saison, puis ceux de la saison dernière, dits comme tels ; les plus forts d'abord, 8 lignes en tout
+    var F = arFace(c, o, true), li = function (q, nR) { return "- " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + (nR > 1 ? " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois") : ""); };
+    var LI = function (P, nR, n) { return P.slice(0, n).map(function (q) { return li(q, nR); }).join("\n") + (P.length > n ? "\n- et " + plural(P.length - n, "autre") : ""); }, nA = Math.min(8, F.A.length), nB = Math.max(3, 8 - nA);
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
-      (oP.length ? "\nIls ont aligné " + (X.oR.nR > 1 ? "sur " + X.oR.nR + " rencontres" : "à leur 1re rencontre") + " :\n" + oP.slice(0, 8).map(function (q) { return "- " + nameCase(q.n) + (q.r ? " · " + T.normRank(q.r) : "") + (X.oR.nR > 1 ? " · " + (q.nR > 1 ? q.nR + " fois" : "1 fois") : ""); }).join("\n") + (oP.length > 8 ? "\n- et " + plural(oP.length - 8, "autre") : "")
-        : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "");
+      (F.A.length ? "\nIls ont aligné " + (F.nA > 1 ? "sur " + F.nA + " rencontres" : "à leur 1re rencontre") + " :\n" + LI(F.A, F.nA, 8) : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "") +
+      (F.B.length ? "\n" + (F.A.length ? "Possibles aussi, vus" : "Joueurs possibles, vus") + " la saison dernière (classements de l'époque) :\n" + LI(F.B, F.nB, nB) : "");
     return t + "\n\nConfirmez-moi votre présence.\n\nSuivez vos résultats et ceux de l'équipe avec Montée (gratuit) : https://montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
@@ -6217,6 +6226,7 @@
     var x = String(v || "").split("|"), c = tmFind(x[0]), r = c && (c.renc || []).filter(function (y) { return String(y.id) === x[1]; })[0];
     if (!c || !r) return null;
     tmInfoLoad(c); // 4.176.2 (Yann) : l'adresse et la route viennent des fiches Ten'Up, lues dès l'ouverture
+    try { kpLoad([[c, [kpOpp(c, r).id]]]); arFace(c, kpOpp(c, r)); } catch (e) {} // leurs joueurs, lus dès l'ouverture comme sur la page de la rencontre
     var o = kpOpp(c, r), j = kpJ(c, r), cv = kpCv(c, r), cid = c.id + "|" + r.id, txt = (UI.kpTxt || {})[cid] || kpMsg(c, r);
     var hh = function (k, cur) { var s = ""; for (var m = 7 * 60; m <= 22 * 60; m += 15) { var h = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); s += '<option value="' + h + '"' + (h === cur ? " selected" : "") + ">" + kpHm(h) + "</option>"; } return '<select data-kp="' + k + '" data-v="' + esc(cid) + '" aria-label="' + (k === "rdv" ? "Heure du rendez-vous" : "Heure de début") + '">' + s + "</select>"; };
     var rel = E.nextRelease(today()), relOk = dGap(E.iso(rel)) >= 0 && String(r.d).slice(0, 10) >= E.iso(rel);
@@ -6404,7 +6414,7 @@
         else s += '<h2 class="tm-gh">Ta composition</h2><div class="card ar-cp"><div class="ar-hd"><span class="eyebrow">' + (X.ov ? "Ta compo" : "Compo recommandée par Ace") + '</span><button class="linkbtn" data-a="sheet" data-k="kpCompo" data-v="' + v + '">Modifier ›</button></div>' +
           X.slots.map(function (sl, i) { return row("S" + (i + 1), sl.p ? kpRkTag(sl.p) + " " + kpNmH(sl.p) : sl.alt ? kpNmH(sl.alt[0]) + " ou " + kpNmH(sl.alt[1]) : '<span class="ar-mut">À trouver</span>', sl.p ? [sl.p] : null, sl.none ? (X.free ? "Place vide" : "Personne de dispo") : sl.wait || sl.alt ? "Pas répondu" : ""); }).join("") +
           X.D.map(function (pr, i) { return row("D" + (X.D.length > 1 ? i + 1 : ""), kpNmH(pr[0]) + " + " + kpNmH(pr[1]), pr); }).join("") +
-          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX) + eqPaperHtml(eqPaper(selX.map(X.at), F, X.f.ns), "Ta compo", o, X.ov ? eqExpo(X, F, selX) : "") + "</div>" : "") +
+          (F.rk.length ? '<div class="ar-tr">' + eqTerrain(X.P, F, selX) + eqPaperHtml(eqPaper(selX.map(X.at), F, X.f, X.D.map(function (pr) { return (X.at(pr[0]) + X.at(pr[1])) / 2; })), "Ta compo", o, X.ov ? eqExpo(X, F, selX) : "") + "</div>" : "") +
           kpGoHtml(c, r, X, v, ok) + "</div>";
       }
     }
