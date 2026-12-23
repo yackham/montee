@@ -2389,7 +2389,7 @@
     var who = N.length ? N[0].o : L[0];
     var tx = N.length ? '<em class="pa-tag">' + (N.length > 1 ? N.length + " nouveaux" : "Nouveau") + "</em>" + esc(paShort(N[0].o, N[0].n))
       : "Rien de neuf · " + (L.length > 1 ? L.length + " adversaires suivis" : esc(paName(L[0])) + " suivi"); // 4.5.1 (Yann) : une seule ligne
-    return '<button class="card pa-l' + (N.length ? " pa-hot" : "") + '" data-a="paOpen"><span class="pa-av" aria-hidden="true"><i>' + esc(initials(paName(who))) + '</i></span><span class="pa-tx"><b>Tes prochains adversaires</b><span>' + tx + '</span></span><span class="pa-ch" aria-hidden="true">›</span></button>';
+    return '<button class="card pa-l' + (N.length ? " pa-hot" : "") + '" data-a="paOpen"><span class="pa-av" aria-hidden="true"><i>' + esc(initials(paName(who))) + '</i></span><span class="pa-tx"><b>Tes prochains adversaires</b><span>' + tx + '</span></span><span class="pa-ch" aria-hidden="true">' + I.next + "</span></button>";
   }
   // La feuille : figée à l'ouverture, puis ta visite devient la nouvelle référence (« depuis ta dernière visite »)
   // 4.12.0 : sa sortie du classement avant ton match (même calcul que la fiche et « Je le joue »)
