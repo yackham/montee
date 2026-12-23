@@ -14378,7 +14378,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     // tie-breaks d'affilée
     var tbs = []; sm.forEach(function (m) { setsOf(m.score).forEach(function (x, j) { if (isTb(x) || isSuperTb(x, j)) tbs.push(x[0] > x[1]); }); });
     var tr = 0; for (var j = 0; j < tbs.length && tbs[j] === tbs[0]; j++) tr++;
-    if (tr >= 3) out.push({ id: "tb-" + tbs[0] + tr, score: 15 + tr * 4, go: "courbes", text: tbs[0] ? tr + " jeux décisifs gagnés d'affilée : dans les fins serrées, tu es là." : tr + " jeux décisifs perdus d'affilée : les fins de set se jouent aussi à la tête." });
+    if (tr >= 3) out.push({ id: "tb-" + tbs[0] + tr, score: 15 + tr * 4, go: "courbes", text: tbs[0] ? tr + " jeux décisifs gagnés d'affilée : garde la même routine." : tr + " jeux décisifs perdus d'affilée : les fins de set se jouent aussi à la tête." });
     // forme
     // 4.109 : la forme = formeData (tes FORM_N derniers matchs contre ta saison), comme l'anneau Forme et la fiche « Ta forme ».
     // Avant : « ce mois-ci » (30 jours) ici, 6 derniers matchs ailleurs : Ace pouvait dire « En forme » quand l'anneau baissait.
@@ -15475,7 +15475,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var mr = function (q, min) { return q && q.n >= (min || 5) ? q.v / q.n : null; };
     if (!one && Mx) { var m3 = mr(Mx.three, 4), mt = mr(Mx.tight), mh = mr(Mx.hold), m1 = Mx.f1.n >= 5 ? Mx.f1.lost / Mx.f1.n : null;
       if (m3 != null && SIT_NORM.three - m3 >= .12) one = { t: "Conclus dans le 2e set", s: "Le 3e set ne te réussit pas : tes matchs en 3 sets, " + Mx.three.v + " gagnés sur " + Mx.three.n + "." };
-      else if (mt != null && SIT_NORM.tight - mt >= .12) one = { t: "À 5-5, ta routine complète", s: "Les fins de set serrées te coûtent : " + Mx.tight.v + " sets serrés gagnés sur " + Mx.tight.n + ". 15 secondes, une cible." };
+      else if (mt != null && SIT_NORM.tight - mt >= .12) one = { t: "À 5-5, ta routine complète", s: "Les sets à 7-5 ou 7-6 te coûtent : " + Mx.tight.v + " gagnés sur " + Mx.tight.n + ". 15 secondes, une cible." };
       else if (mh != null && SIT_NORM.hold - mh >= .12) one = { t: "Set gagné, rien n'est fait", s: "Après un 1er set gagné, tu as perdu " + (Mx.hold.n - Mx.hold.v) + " matchs sur " + Mx.hold.n + ". Le début du 2e set compte double." };
       else if (m1 != null && m1 - SIT_NORM.slow >= .12) one = { t: "Entre dans le match dès le 1er jeu", s: "Tu perds le 1er set dans " + Mx.f1.lost + " matchs sur " + Mx.f1.n + ". Échauffe-toi comme si tu étais déjà à 2-2." }; }
     if (!one) one = fav ? { t: "Joue pour gagner, pas pour ne pas perdre", s: "Tu pars favori : à 4-2, continue d'avancer. C'est quand on attend la faute que l'autre prend confiance." } : dog ? { t: "La pression est de son côté", s: "C'est lui qui a des points à perdre. Toi, joue tes coups jusqu'au bout." } : { t: "Un match ouvert se joue sur 5 ou 6 points", s: "À 30-30 et sur les balles de break : ta routine complète, une cible." };
@@ -16799,7 +16799,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
         cxIt("", "Dans la tête", "Une balle à la fois, pas le score.", "Interdit de compter « plus que deux jeux ». Ta seule question : où je joue la prochaine balle ?")], "Gagner le 1er jeu du set qui suit un set gagné");
       return cxR(A, X, cxAsk(["tb", "set3"])); },
     tb: function () { var S = cxSeason(), tw = 0, tn = 0, M = [], A = [], X = ""; S.forEach(function (m) { var h = 0; setsTb(m.score).forEach(function (x) { if (cxTb(x)) { tn++; h = 1; if (x[0] > x[1]) tw++; } }); if (h) M.push(m); });
-      A.push(tn >= 2 ? "En tie-break, tu en gagnes <b>" + tw + " sur " + tn + "</b> (12 mois)." + (tw * 2 > tn ? " Tu es plutôt solide quand ça se serre." : tw * 2 === tn ? " Moitié-moitié : un pile ou face, qu'on peut faire pencher de ton côté." : " C'est là que se jouent tes matchs serrés : c'est rentable de le travailler.") : "<b>Peu de tie-breaks cette saison.</b> Je te donne la méthode, tes chiffres suivront.");
+      A.push(tn >= 2 ? "En tie-break, tu en gagnes <b>" + tw + " sur " + tn + "</b> (12 mois)." + (finsV(tw, tn) > 0 ? " Tu es plutôt solide au jeu décisif." : !finsV(tw, tn) ? " Autour d'un sur deux : un pile ou face, qu'on peut faire pencher de ton côté." : " C'est là que se jouent tes matchs serrés : c'est rentable de le travailler.") : "<b>Peu de tie-breaks cette saison.</b> Je te donne la méthode, tes chiffres suivront.");
       if (M.length) X += acCard("Tes matchs avec un tie-break", M.slice(0, 5).map(function (m) { return cxRow(m, cxMS(m)); }).join(""));
       X += cxPlan("Ton tie-break", [cxIt("g", "Tes points de service", "1re balle à 80 %, au corps.", "Un mini-break perdu sur ton service se paie cher : la sécurité d'abord, l'ace plus tard."),
         cxIt("y", "Au retour", "Une seule règle : la balle dans le court.", "Profond, au centre. En tie-break, une faute directe au retour coûte plus cher qu'un retour moyen."),
@@ -17422,7 +17422,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       } else if (k[0] === "scout") {
         var it = d.seen.items; mood = "reflexion";
         A.push("Ce qu'un adversaire qui a bien préparé son match sait de toi, et comment il va jouer. <b>Prépare la parade.</b>");
-        XH += acSet("scout", "Ton rapport de scouting", it.map(function (x, i) { var pS = 100 * x.v / (x.n || 1); return { id: "s" + i, lab: x.good ? "Ce qu'il craint" : "Ce qu'il va chercher", chip: x.t, big: x.t, sub: esc(x.s), vis: bvRing(pS, x.good ? BV_OK : BV_KO, x.n > 9 ? Math.round(pS) + "%" : x.v + "/" + x.n), lk: !sup && i > 0, det: acP(esc(x.s) + " : " + x.v + " sur " + x.n + ".") }; })
+        XH += acSet("scout", "Ton rapport de scouting", it.map(function (x, i) { var pS = 100 * x.v / (x.n || 1); return { id: "s" + i, lab: x.mid ? "À l'équilibre" : x.good ? "Ce qu'il craint" : "Ce qu'il va chercher", chip: x.t, big: x.t, sub: esc(x.s), vis: bvRing(pS, x.good ? BV_OK : BV_KO, x.n > 9 ? Math.round(pS) + "%" : x.v + "/" + x.n), lk: !sup && i > 0, det: acP(esc(x.s) + " : " + x.v + " sur " + x.n + ".") }; })
           .concat(sup && d.seen.plan.length ? [{ id: "pl", lab: "Leur plan contre toi", big: d.seen.plan[0], sub: esc(d.seen.plan.slice(1).join(", ")), det: acP(d.seen.plan.map(esc).join(". ") + ".") }] : []));
         if (!sup) PL("<b>Le rapport complet et leur plan contre toi</b>.");
       }
@@ -19416,9 +19416,10 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var seen = [], nv = function (l) { return l.filter(function (m) { return m.result === "V"; }).length; };
     if (won1.length >= 5) seen.push({ k: "s1", v: nv(won1), n: won1.length, t: "Quand tu gagnes le 1er set", good: pct(won1) >= 80, s: pct(won1) >= 80 ? "tu ne lâches plus : il faut te presser tôt" : "on peut encore revenir sur toi" });
     if (lost1.length >= 5) seen.push({ k: "l1", v: nv(lost1), n: lost1.length, t: "Après un 1er set perdu", good: pct(lost1) >= 40, s: pct(lost1) >= 40 ? "tu reviens : rien n'est joué" : "tu renverses rarement : un bon départ suffit" });
-    if (three.length >= 5) seen.push({ k: "s3", v: nv(three), n: three.length, t: "En 3 sets", good: pct(three) >= 55, s: pct(three) >= 55 ? "t'emmener au bout ne fait pas peur" : "ils savent qu'il faut durer" });
-    var tb = ms.filter(function (m) { return setsOf(m.score).some(function (x) { return (x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7); }); });
-    if (tb.length >= 3) { var tw = 0, tn = 0; tb.forEach(function (m) { setsOf(m.score).forEach(function (x) { if ((x[0] === 7 && x[1] === 6) || (x[0] === 6 && x[1] === 7)) { tn++; if (x[0] === 7) tw++; } }); }); if (tn >= 5) seen.push({ k: "tb", v: tw, n: tn, t: "Dans les tie-breaks", good: tw / tn >= 0.55, s: tw / tn >= 0.55 ? "tu es solide quand ça se serre" : "tu laisses filer les fins de set" }); }
+    // 4.218.2 : « fins serrées » = 3es sets + tie-breaks (Courbes). Ici chacun est compté à part : même calcul (mentalData), même verdict (finsV), et le texte ne parle que de ce qui est compté
+    var f3 = finsV(nv(three), three.length), TBk = mentalData(ms).tb, fT = finsV(TBk.v, TBk.n);
+    if (three.length >= 5) seen.push({ k: "s3", v: nv(three), n: three.length, t: "En 3 sets", good: f3 >= 0, mid: !f3, s: f3 > 0 ? "t'emmener au bout ne fait pas peur" : f3 ? "ils savent qu'il faut durer" : "à l'équilibre, autour d'un sur deux" });
+    if (TBk.n >= 5) seen.push({ k: "tb", v: TBk.v, n: TBk.n, t: "Dans les tie-breaks", good: fT >= 0, mid: !fT, s: fT > 0 ? "tu es solide au jeu décisif" : fT ? "tu en perds plus que tu n'en gagnes" : "à l'équilibre, autour d'un sur deux" });
     var weakS = seen.filter(function (x) { return !x.good; }).sort(function (a, b) { return a.v / a.n - b.v / b.n; });
     var plan2 = weakS.slice(0, 2).map(function (x) { return { s1: "Prendre le 1er set", l1: "Prendre le 1er set", s3: "T'emmener en 3 sets", tb: "T'amener au tie-break" }[x.k]; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     seen.sort(function (a, b) { return (a.good ? 1 : 0) - (b.good ? 1 : 0); }); // ce qu'ils vont exploiter d'abord
