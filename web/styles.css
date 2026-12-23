@@ -10661,6 +10661,7 @@ button.lm-hero { display: block; width: 100%; padding: 16px 18px; border: 0; fon
 .agd .agd-l > .evr > .ob-d { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; } /* lue par VoiceOver, pas répétée à l'œil */
 .agd .agd-l > .evr::after { content: ""; position: absolute; left: -34px; width: 2px; top: 0; bottom: -1px; background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0 calc(50% + 10px), var(--agf) 0); }
 .agd .agd-l > .evr:first-child::after { top: 54px; background: var(--agf); }
+.agd .agd-g:has(> .agd-c small) .agd-l > .evr:first-child::after { top: 68px; } /* 4.219.1 : l'accueil écrit le mois dans la case */
 .agd .agd-l > .evr:last-child::after { background: linear-gradient(var(--agf) calc(50% - 10px), transparent 0); }
 .agd .agd-l > .evr:not(:first-child)::before { content: ""; position: absolute; left: -38px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c); }
 .evr.ag-off .grow b { white-space: normal; }

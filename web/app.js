@@ -2162,7 +2162,7 @@
     });
     // 3.50 : la prochaine rencontre de ton équipe (ou celle qui se joue), avec un picto équipe
     if (teamsOn()) myTeamsK().concat(clubTeams().filter(function (c) { return clubFol(c.id) && !clubDone(c); })).forEach(function (c) { var nx = tmNext(c); if (!nx) return; var me = c.me.mine, mt = tmOf(c, me) || {}, lv = tmLive(nx) && (nx.c1 || nx.c2);
-      var adp = !c.cl || !!kpOf(c); out.push({ d: nx.d, team: 1, mine: !adp ? 2 : kpPlays(c) ? 0 : kpFol(c) ? 2 : 1, gere: adp && !kpPlays(c) && !kpFol(c), lab: adp ? kpRencLab(c, nx).lab : "Équipe suivie", rl: adp ? kpRencLab(c, nx).rl : "s", live: lv, href: "#/rencontre/" + c.id + "/" + nx.id, title: kpRencTx(c, nx).t, sub: kpRencTx(c, nx).s, st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
+      var adp = !c.cl || !!kpOf(c); out.push({ d: nx.d, team: 1, mine: !adp ? 2 : kpPlays(c) ? 0 : kpFol(c) ? 2 : 1, gere: adp && !kpPlays(c) && !kpFol(c), lab: adp ? kpRencLab(c, nx).lab : "Équipe suivie", rl: adp ? kpRencLab(c, nx).rl : "s", live: lv, href: "#/rencontre/" + c.id + "/" + nx.id, title: kpRencTx(c, nx).t, sub: kpRencTx(c, nx).s, dr: lv ? null : [c, nx], st: lv ? nx.c1 + " – " + nx.c2 : mt.cl ? tmOrd(mt.cl) + " de la poule" : "" }); });
     plans().filter(function (x) { return dGap(x.day) >= 0 && !(x.tour && tourOf(x.tour)); }).forEach(function (pl) {
       out.push({ d: pl.day, time: pl.time, pl: pl, href: "#/joueur/" + encodeURIComponent(pl.id), title: (pl.name || "Ton adversaire") + (pl.rank ? " · " + pl.rank : ""), rk: pl.rank || "", sub: pl.hom ? "match homologué" : "match libre", st: pl.p != null ? pl.p + " %" : "" });
     });
@@ -2236,7 +2236,7 @@
     if (z.time) sub = Outils.heure(z.time) + (sub ? " · " + sub : "");
     if (z.live) sub = "En direct" + (sub ? " · " + sub : "");
     var pz = !z.team && !z.todo && !z.wait && /(?:^| )(\d+) %$/.exec(z.st || ""); // tes chances, déjà calculées par la frise
-    return (big ? evBigHtml : evRowHtml)({ d: z.d, p: pz ? +pz[1] : null, ty: ty, eye: eye, title: z.title, rk: z.rk, sub: sub, dim: z.dim, href: z.href, pm: z.pm });
+    return (big ? evBigHtml : evRowHtml)({ d: z.d, p: pz ? +pz[1] : null, ty: ty, eye: eye, title: (((z.k === "round" || z.k === "pool") && z.oid) || (z.pl && z.pl.name) ? "Contre " : "") + z.title, rk: z.rk, sub: sub, dis: z.dr ? evDispos(z.dr[0], z.dr[1]) : null, dim: z.dim, href: z.href, pm: z.pm });
   }
   // 4.106.4 (Yann, 6/12, maquette A) : ce qui n'a pas encore de date (poule pas reçue, matchs à programmer, tour à noter) ne se date plus du jour :
   // une partie « En attente » à part, en bas de Ce qui arrive et en tête de Ta saison. Le nom de l'épreuve en titre, ce qui manque dessous.
@@ -2287,13 +2287,16 @@
     if (back) {
       var B1 = L.filter(function (z) { return !z.bd && !z.todo && !z.rel && z.d && dGap(z.d) >= 0 && dGap(z.d) <= 1; })[0]; if (!B1) return "";
       var tg = '<span class="fr-back">' + (dGap(B1.d) ? "revenu pour demain" : "revenu pour aujourd'hui") + "</span>";
-      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b>' + tg + '</div><div class="card ob-cl evl">' + (function () { evMo = 1; try { return evFromFrise(B1); } finally { evMo = 0; } })() + "</div></div>";
+      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b>' + tg + '</div><div class="card ob-cl evl agd">' + (function () { evMo = 1; try { return evFromFrise(B1); } finally { evMo = 0; } })() + "</div></div>";
     }
     if (FR_LIST) {
-      var R = evRelItem(), W = L.filter(function (z) { return z.todo; }), D = L.filter(function (z) { return !z.bd && !z.todo; }).slice(0, 3);
+      var R = evRelItem(), W = L.filter(function (z) { return z.todo; }), D0 = L.filter(function (z) { return !z.bd && !z.todo; }), D = D0.filter(function (z, i) { return i < 3 || (i < 5 && z.d === D0[2].d); }); // 4.219.1 : le dernier jour montré n'est pas coupé en deux
+      // 4.219.1 (Yann, 23/12 : « il faut que les deux agendas soient similaires ») : les lignes, les cases de date, la frise d'un même jour et les dispos de l'Agenda (evDays).
+      // Le rendez-vous en grand (4.204.0) reste pour aujourd'hui et demain : le jour s'y lit en toutes lettres.
+      var big0 = D.length > 0 && dGap(D[0].d) <= 1;
       var wtA = W.length ? '<div class="evl-wt">En attente</div>' + W.map(wtRowHtml).join("") : ""; // sans nombre à droite (Yann, 6/12)
-      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl">' +
-        (function () { evMo = 1; try { return D.map(function (z, i) { return z.rel ? evRel(z.d, R && (!i || prefsOf("home").hidden.indexOf("tiles") < 0) ? Object.assign({}, R, { bar: null }) : R, !i) : evFromFrise(z, !i); }).join(""); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + CB + paLineHtml() + wtA + /* 4.204.0 : le prochain rendez-vous d'abord, le tournoi cible (plus loin) ensuite */ "</div></div>"; // 4.106.4 : tes adversaires suivent les dates, ce qui attend vient en dernier
+      return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><a class="fr-all" href="#/saison">Tout voir ' + I.next + '</a></div><div class="card ob-cl evl agd">' +
+        (function () { evMo = 1; try { var h = D.map(function (z, i) { return z.rel ? evRel(z.d, R && (!i || prefsOf("home").hidden.indexOf("tiles") < 0) ? Object.assign({}, R, { bar: null }) : R, !i && big0) : evFromFrise(z, !i && big0); }); return (big0 ? h.shift() : "") + evDays(h.map(function (x, i) { return { d: D[i + (big0 ? 1 : 0)].d, h: x }; })); /* 4.88.0 (Yann, maquette M8) : les points sont dans « Ton classement » juste dessous, plus de barre en double */ } finally { evMo = 0; } })() + CB + paLineHtml() + wtA + /* 4.204.0 : le prochain rendez-vous d'abord, le tournoi cible (plus loin) ensuite */ "</div></div>"; // 4.106.4 : tes adversaires suivent les dates, ce qui attend vient en dernier
     }
     return '<div class="fr"><div class="fr-t"><b>Ce qui arrive</b><span class="ob-frt"><button class="ob-calb' + (calChanged().length ? " dot" : "") + '" data-a="calOpen" aria-label="Ajouter tes dates à l\'agenda du téléphone">' + P_CAL_ADD + '<span>Agenda</span></button></span></div><div class="fr-s">' + L.map(FR_TICKETS ? tick : col).join("") + "</div>" + paLineHtml() + "</div>"; // 4.5.0 : « Tes prochains adversaires » sous la frise // 4.4.6 : « Mes épreuves » est dans la carte profil
   }
@@ -25305,8 +25308,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       '<button class="ch-act" data-a="psOpen"><span class="ch-aic">' + JJ_CAL + '</span><span><b>Programmer un match</b><small>Contre qui tu veux</small></span></button></div></div>';
     // 4.55.1 (Yann, 1/12) : plus de bulle d'Ace qui répète les alertes : chacune est dite une fois, dans son mois
     // 4.185 (Yann, 19/12 : « sur l'accueil je le vois bien mais pas sur la vue agenda ») : ton tournoi cible, la même ligne que dans Ce qui arrive
-    var CB = cibleRowHtml(); if (CB) s += '<div class="ob-mo"><span>Ton objectif</span><span></span></div><div class="card ob-c ob-cl">' + CB + "</div>";
-    var WL = frWait(); if (WL.length) s += '<div class="ob-mo"><span>En attente</span><span>' + plural(WL.length, "épreuve", "épreuves") + '</span></div><div class="card ob-c ob-cl evl">' + WL.map(wtRowHtml).join("") + "</div>";
+    var CB = cibleRowHtml(); if (CB) s += '<div class="ob-mo"><span>Ton objectif</span><span></span></div><div class="card ob-c ob-cl agd">' + CB + "</div>";
+    var WL = frWait(); if (WL.length) s += '<div class="ob-mo"><span>En attente</span><span>' + plural(WL.length, "épreuve", "épreuves") + '</span></div><div class="card ob-c ob-cl evl agd">' + WL.map(wtRowHtml).join("") + "</div>";
     // 4.203.0 (Yann, 22/12) : trier par rôle, seulement quand tu gères une équipe (« ne pas faire apparaître si le mec ne gère aucune équipe ») ; ton choix est gardé. Les alertes lisent toujours tout.
     var aF = (S.prefs || {}).agF || "", aH = [["", "Tout", 1], ["j", "Où je joue", L.some(function (z) { return z.match; })], ["g", "Gérées", L.some(function (z) { return z.mine === 1; })], ["s", "Suivies", L.some(function (z) { return z.mine === 2; })]].filter(function (x) { return x[2]; });
     var aFs = aH.length > 2 && L.some(function (z) { return z.mine === 1; }); if (!aFs) aF = ""; else if (!aH.some(function (x) { return x[0] === aF; })) aF = "";

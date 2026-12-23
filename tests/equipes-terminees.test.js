@@ -33,3 +33,8 @@ test("une seule règle : aucun écran ne relit la clôture de Ten'Up directement
   const rest = app.replace(line("clubClosed"), "").replace(fn("clubDone"), "");
   assert.deepEqual(rest.match(/\w+\.cloture\b/g), null);
 });
+test("l'accueil et l'Agenda : mêmes lignes, même frise, mêmes dispos", () => {
+  const f = fn("friseHtml"), s = (app.match(/  V\.saison = function[\s\S]*?\n  \};\n/) || [""])[0];
+  assert.ok(/class="card ob-cl evl agd"/.test(f) && /evDays\(h\.map/.test(f) && /evDays\(ev\)/.test(s));
+  assert.ok(/dis: z\.dr \? evDispos\(z\.dr\[0\], z\.dr\[1\]\)/.test(fn("evFromFrise")));
+});
