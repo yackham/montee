@@ -5050,10 +5050,11 @@
     var L = F.A.map(function (q) { return { k: k(q), rc: q.rc, g: gA }; }).concat(F.B.map(function (q) { return { k: k(q), rc: q.rc }; })).filter(function (q) { return q.k != null; }), p = E.teamPres(L);
     return L.length ? E.teamDist(L.map(function (q, i) { return { k: q.k, p: p[i] }; }), ns) || [] : null;
   }
-  // ton côté sur la page du championnat : « oui » joue, « non » ne joue pas, sans réponse selon ses présences ; classements au jour de la rencontre
+  // ton côté sur la page du championnat : « oui » joue, « non » ne joue pas ; sans réponse, il reste incertain (7 chances sur 10 pour tous, comme un
+  // joueur d'en face jamais vu absent), sans regarder ses présences passées (Yann, 23/12 : « je connais les joueurs de mon équipe »)
   function eqMine(c, r) {
-    var av = kpAv(c, r.id), P = kpPl(c), k = P.map(function (p) { return kpAt(p, String(r.d).slice(0, 10)); }), pr = E.teamPres(P.map(function (p, i) { return { k: k[i], rc: p.R && p.R.rc }; }));
-    return P.map(function (p, i) { return { k: k[i], p: av[p.id] === 1 ? 1 : av[p.id] === 0 ? 0 : pr[i] }; });
+    var av = kpAv(c, r.id);
+    return kpPl(c).map(function (p) { return { k: kpAt(p, String(r.d).slice(0, 10)), p: av[p.id] === 1 ? 1 : av[p.id] === 0 ? 0 : .7 }; });
   }
   // ton côté, le même sur la page du championnat et sur la rencontre : ta compo si elle est complète, sinon toute l'équipe selon les dispos
   function eqSide(c, r, X) {
@@ -5081,7 +5082,7 @@
     var b = function (c, off) { return '<svg class="eqt" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g class="' + (off ? "off" : "") + '"><circle class="' + c + '" cx="12" cy="12" r="10"/>' + (off ? "" : '<path d="M2.5 9q9.5 9 19 0"/>') + "</g></svg>"; }, d = function (k) { return '<svg class="eqt" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle class="eqp-' + k + '" cx="12" cy="12" r="4.5"/></svg>'; };
     var sec = function (t, L) { return '<div class="kp-st">' + t + '</div><div class="tq-enc eqg">' + L.map(function (x) { return '<div class="eqg-r">' + x[0] + '<span class="grow"><b>' + x[1] + "</b><small>" + x[2] + "</small></span></div>"; }).join("") + "</div>"; };
     return { title: "La légende", body: sec("Les balles", (/c/.test(v) ? [[b("me"), "Convoqué", "Dans la compo de cette rencontre"], [b("me", 1), "Pas convoqué pour le moment", "Dans ton équipe, mais pas dans la compo"]] : [[b("me"), "Ton équipe", "La compo n'est pas encore complète"]]).concat([[b("eux"), "Possible en face", "Vu sur leurs feuilles de match. Avec « ×2 », deux joueurs ont ce classement"]])) +
-      (/d/.test(v) ? sec("Les points : un par joueur", [[d("y"), "Dispo", "A dit oui pour cette rencontre"], [d("n"), "Pas dispo", "A dit non"], [d("q"), "Sans réponse", "Ace se fie à ses présences passées"]]) : "") };
+      (/d/.test(v) ? sec("Les points : un par joueur", [[d("y"), "Dispo", "A dit oui pour cette rencontre"], [d("n"), "Pas dispo", "A dit non"], [d("q"), "Sans réponse", "Pas encore de réponse claire pour cette rencontre"]]) : "") };
   }
   // combien de joueurs d'en face sont mieux classés que le n° 1 de la compo ; dit seulement s'il reste un meilleur joueur dehors
   function eqExpo(X, F, sel) {

@@ -126,3 +126,7 @@ test("présence d'un joueur : absent seulement s'il a laissé jouer un moins bie
   assert.ok(p[0] < .5 && p[1] > .8, "le n° 1 a manqué 2 rencontres, l'autre jamais");
   assert.ok(Math.abs(p[2] - .7) < 1e-9, "le remplaçant dont on n'a pas eu besoin n'est pas compté absent");
 });
+test("ton équipe : sans réponse reste sans réponse, jamais déduit des présences passées (Yann, 23/12)", () => {
+  const mine = new Function("kpAv", "kpPl", "kpAt", fn("eqMine") + "; return eqMine;")(() => ({ a: 1, b: 0 }), () => ["a", "b", "c", "d"].map((id, i) => ({ id, R: { rc: i === 2 ? { x: 1, y: 1 } : {} } })), () => 5);
+  assert.deepEqual(mine({}, { id: 1, d: "2027-01-03" }).map(x => x.p), [1, 0, .7, .7]);
+});
