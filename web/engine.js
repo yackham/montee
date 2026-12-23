@@ -413,19 +413,28 @@
     D.forEach(function (x, k) { tot += 2 * k > q.length ? x : 2 * k === q.length ? x / 2 : 0; });
     return tot;
   }
-  // En face, aucune compo n'est supposée : toutes les équipes possibles sont jouées, chacune pesée par la fréquence de ses joueurs.
-  // P : [{ k : niveau, p : part des rencontres où on l'a vu }]. Retour : { best : contre leurs meilleurs, use : contre leurs équipes possibles } ou null.
-  function teamOdds(my, P, ns, nd, myD) {
-    my = my.slice().sort(function (a, b) { return b - a; }).slice(0, ns); P = P.slice().sort(function (a, b) { return b.k - a.k; });
-    if (!ns || my.length < ns || P.length < ns) return null;
-    var best = tieWin(my, P.slice(0, ns).map(function (x) { return x.k; }), ns, nd, myD), S = 0, W = 0;
-    var Q = P.length > 12 ? P.slice().sort(function (a, b) { return b.p - a.p; }).slice(0, Math.max(12, ns)).sort(function (a, b) { return b.k - a.k; }) : P;
-    (function go(i, L, o) {
-      if (L.length === ns) { S += o * tieWin(my, L, ns, nd, myD); W += o; return; }
-      if (Q.length - i < ns - L.length) return;
-      go(i + 1, L.concat(Q[i].k), o * Q[i].p / (1 - Q[i].p)); go(i + 1, L, o);
+  // Les équipes qu'un club peut aligner : chaque joueur est là ou pas (p : sa présence, 1 = il a dit oui), et le capitaine aligne les ns
+  // meilleurs présents. La même règle des deux côtés, aucune compo supposée. P : [{ k : niveau, p }]. Retour : [{ L : niveaux, w : poids }], total 1.
+  function teamDist(P, ns) {
+    var Q = P.filter(function (x) { return x.k != null && x.p > 0; }).sort(function (a, b) { return b.k - a.k; }).slice(0, 14), M = {};
+    if (!ns || Q.length < ns) return null;
+    (function go(i, L, w) {
+      if (L.length === ns) { var key = L.join(); (M[key] = M[key] || { L: L, w: 0 }).w += w; return; }
+      if (Q.length - i < ns - L.length || w < 1e-5) return;
+      go(i + 1, L.concat(Q[i].k), w * Q[i].p); if (Q[i].p < 1) go(i + 1, L, w * (1 - Q[i].p));
     })(0, [], 1);
-    return { best: best, use: S / W };
+    var R = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 60), W = R.reduce(function (s, x) { return s + x.w; }, 0);
+    R.forEach(function (x) { x.w /= W; }); return W ? R : null;
+  }
+  // La chance de gagner la rencontre, toutes les équipes possibles des deux côtés jouées et pesées (A, B : deux teamDist)
+  function teamOdds(A, B, ns, nd, myD) {
+    return A.reduce(function (s, a) { return s + a.w * B.reduce(function (t, b) { return t + b.w * tieWin(a.L, b.L, ns, nd, myD); }, 0); }, 0);
+  }
+  // La présence de chaque joueur, lue sur les feuilles : on ne compte absent que s'il a laissé jouer un moins bien classé (sinon, le capitaine
+  // n'avait pas besoin de lui). Départ à 7 présences sur 10, qui pèse comme 2 rencontres. L : [{ k, rc : { rencontre: 1 }, g : ses rencontres possibles }]
+  function teamPres(L) {
+    var lo = {}; L.forEach(function (q) { if (q.k != null) Object.keys(q.rc || {}).forEach(function (r) { lo[r] = Math.min(lo[r] == null ? 99 : lo[r], q.k); }); });
+    return L.map(function (q) { var v = 0, n = 0; Object.keys(lo).forEach(function (r) { if ((q.rc || {})[r]) { v++; n++; } else if (lo[r] < q.k && (!q.g || q.g[r])) n++; }); return (v + 1.4) / (n + 2); });
   }
   // la chance de gagner un set qui donne la chance p de gagner un match en 2 sets gagnants
   function setP(p) { var lo = 0, hi = 1; for (var k = 0; k < 30; k++) { var md = (lo + hi) / 2; if (md * md * (3 - 2 * md) < p) lo = md; else hi = md; } return (lo + hi) / 2; }
@@ -478,7 +487,7 @@
   }
 
   var api = {
-    expWin: expWin, tieWin: tieWin, teamOdds: teamOdds, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
+    expWin: expWin, tieWin: tieWin, teamOdds: teamOdds, teamDist: teamDist, teamPres: teamPres, setP: setP, skillSt: skillSt, setsOf: setsOf, skillGroups: skillGroups,
     ECHELONS: ECHELONS, TOP: TOP, MAX_CALC: MAX_CALC, BAREME: BAREME,
     idx: idx, label: label, serie: serie, serieLabel: serieLabel, ajustement: ajustement,
     bilanAt: bilanAt, project: project, simulateWin: simulateWin, dropOuts: dropOuts,
