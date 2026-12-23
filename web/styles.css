@@ -343,8 +343,8 @@ input[role=switch]:checked::after { transform: translateX(20px); }
 .ill { display: block; width: 100%; height: auto; }
 .welcome-ill { margin: 4px -4px 0; }
 .card.empty .ill { max-width: 240px; margin: 0 auto 6px; }
-.card.empty .emp-ill { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 6px 0 8px; }
-.card.empty .emp-ill .cbl-b { margin: 0; }
+:is(.card.empty, .vdw) .emp-ill { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 6px 0 8px; }
+:is(.card.empty, .vdw) .emp-ill .cbl-b { margin: 0; }
 /* 4.24.4 (Yann, 27/11) : choix de la pause en rail, 4 mots courts tiennent à 320 px */
 /* 4.24.4 (Yann, 27/11, piste K3) : frise des équipes, ta part de la journée à droite de la 2e ligne, même look que l'effectif */
 .tf-r2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 18px; }
@@ -643,6 +643,7 @@ body.kb-open .tabbar { display: none; }
 .vf-line mark { background: var(--balle-soft); color: inherit; border-radius: 4px; padding: 0 3px; box-shadow: inset 0 -2px 0 var(--balle); }
 
 .btn.danger { color: var(--terre-dark); }
+:root[data-theme="nuit"] .btn.danger { background: color-mix(in srgb, var(--terre) 16%, var(--card)); } /* 4.219 : fond teinté de la carte, plus de brun terne en Dur, Moquette ou Vert */
 .vf-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .vf-item:first-child { padding-top: 0; }
 .vf-line .nw, .vf-line mark { white-space: nowrap; }
@@ -698,29 +699,8 @@ a.card { text-decoration: none; color: inherit; }
 .goal-feas { background: var(--balle-soft); gap: 6px; }
 .goal-feas b { font-size: 20px; letter-spacing: -.02em; }
 .goal-feas.hard, .goal-feas.far { background: var(--terre-soft); }
-.gstate { color: var(--gazon); }
 
 .lbl { font-size: 14px; font-weight: 600; margin-top: 6px; }
-.tl { position: relative; display: flex; flex-direction: column; gap: 14px; padding-left: 34px; }
-.tl::before { content: ""; position: absolute; left: 11px; top: 10px; bottom: 16px; width: 2px; background: var(--line); }
-.tl-i { position: relative; display: flex; flex-direction: column; gap: 6px; }
-.tl-d { position: absolute; left: -34px; top: 0; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); box-shadow: inset 0 0 0 2px var(--line); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; }
-.tl-d svg { width: 14px; height: 14px; }
-.tl-i.done .tl-d { background: var(--gazon); box-shadow: none; }
-.tl-i.next:first-of-type .tl-d, .tl-i.today + .tl-i .tl-d { background: var(--balle); box-shadow: 0 0 0 5px var(--balle-soft); }
-.tl-i.goal .tl-d { background: var(--panel); box-shadow: none; color: var(--hl); }
-.tl-i.keep .tl-d { box-shadow: inset 0 0 0 2px var(--terre); }
-.tl-i.today .tl-d { width: 14px; height: 2px; border-radius: 1px; left: -29px; top: 9px; background: var(--gazon); box-shadow: none; }
-.tl-w { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 24px; }
-.tl-i.today .tl-w { color: var(--gazon); line-height: 20px; }
-.tl-c { background: var(--card); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
-.tl-c b { font-size: 22px; letter-spacing: -.02em; }
-.tl-c span { font-size: 14px; color: var(--muted); line-height: 1.4; }
-.tl-i.today + .tl-i .tl-c { box-shadow: inset 0 0 0 2px var(--balle); }
-.tl-i.goal .tl-c { background: var(--panel); color: var(--on-panel); }
-.tl-i.goal .tl-c b { color: var(--hl); }
-.tl-i.goal .tl-c span { color: var(--sub); }
-.tl-i.keep .tl-c b { font-size: 17px; }
 .defend-al { gap: 10px; }
 .defend-al .eyebrow { color: var(--terre); }
 
@@ -1024,8 +1004,7 @@ body.glow::before { content: ""; position: absolute; left: 0; right: 0; top: 0; 
 .card.gplan .gp-i { background: color-mix(in srgb, var(--hero-ink) 10%, transparent); color: var(--hero-ink); }
 .card .card.terre, .card .card.balle { background: var(--chip); color: var(--ink); box-shadow: none; }
 .card .card.terre > span:first-child { color: var(--terre); } .card .card.balle > span:first-child { color: var(--gazon); }
-.goal-feas, .goal-feas.hard, .goal-feas.far { background: var(--card); box-shadow: inset 4px 0 0 var(--gazon); }
-.goal-feas.hard, .goal-feas.far { box-shadow: inset 4px 0 0 var(--terre); }
+.goal-feas, .goal-feas.hard, .goal-feas.far { background: var(--card); }
 .card.gplan .gp-r > span:last-child { color: color-mix(in srgb, var(--hero-ink) 72%, transparent); }
 .card.gplan .gp-r b { color: var(--hero-ink); }
 :root[data-theme="gazon"] .card.gplan .eyebrow, :root[data-theme="nuit"] .card.gplan .eyebrow { color: var(--hl); }
@@ -1564,7 +1543,7 @@ html.ios .screen.has-tabs { padding-bottom: calc(90px + max(8px, var(--sab) - 18
 :root[data-skin="indoor"] body.glow::before { background: none; }
 /* Nocturne : ciel étoilé, lune, projecteur */
 :root[data-skin="nocturne"] { background:
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M98 18a14 14 0 1 0 12 21 11 11 0 1 1-12-21z' fill='%23F4F7A8'/%3E%3C/svg%3E") no-repeat right 6px top calc(var(--sat) + 2px) / 64px 64px,
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cpath d='M98 18a14 14 0 1 0 12 21 11 11 0 1 1-12-21z' fill='%23F4F7A8'/%3E%3C/svg%3E") no-repeat right 118px top calc(var(--sat) + 2px) / 64px 64px,
   radial-gradient(70% 45% at 100% 0%, rgba(244,247,168,.16), transparent 70%),
   radial-gradient(1.2px 1.2px at 22px 34px, rgba(255,255,255,.85) 50%, transparent 51%) 0 0 / 190px 230px,
   radial-gradient(1px 1px at 120px 80px, rgba(255,255,255,.6) 50%, transparent 51%) 0 0 / 190px 230px,
@@ -2066,7 +2045,7 @@ a.card.ws3 { color: var(--ink); text-decoration: none; gap: 12px; }
 .sv-dfh { display: flex; justify-content: space-between; align-items: baseline; } .sv-dfh b { font-size: 26px; letter-spacing: -.03em; }
 .sv-dfb { display: flex; gap: 8px; align-items: flex-end; height: 104px; margin-top: 8px; }
 .sv-dfb a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; color: var(--ink); text-decoration: none; height: 100%; }
-.sv-dfb a b { font-size: 12px; } .sv-dfb i { width: 100%; border-radius: 6px; display: block; } .sv-dfb small { font-size: 11px; color: var(--muted); font-weight: 700; }
+.sv-dfb a b { font-size: 12px; } .sv-dfb a { max-width: 64px; } .sv-dfb i { width: 100%; border-radius: 6px; display: block; } .sv-dfb small { font-size: 11px; color: var(--muted); font-weight: 700; }
 .sv-rcs { display: flex; gap: 10px; } .card.sv-rc { flex: 1; align-items: center; gap: 6px; } .sv-rc b { font-size: 14px; }
 .sv-ml .row b { font-size: 13px; }
 .ws3-bl { align-items: flex-end; } .ws3-bl span { line-height: 1.2; min-width: 0; } .ws3-bl b { white-space: nowrap; }
@@ -2702,11 +2681,10 @@ body.kb .tabbar, body.kb .savebar, body.kb .gw-b { display: none !important; }
 
 /* 3.42.4 : contrastes des thèmes Montée+ (Yann) */
 /* Feuilles : Indoor et Nocturne gardent leurs couleurs (plus le gris de Nuit) */
-:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, #fff 6%) 0, color-mix(in srgb, var(--card) 85%, #fff 6%) 96px, var(--bg) 236px); }
+:root[data-theme="nuit"][data-skin] .sheet { background: linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--card) 93%, #fff), #000 7%) 0, color-mix(in srgb, color-mix(in srgb, var(--card) 93%, #fff), #000 7%) 96px, var(--bg) 236px); } /* 4.219 : couleur pleine (avant 91 %) : le titre collant, posé dessus, dessinait un bandeau plus clair */
 :root[data-theme="nuit"][data-skin] .sheet .card { background: color-mix(in srgb, var(--card) 80%, #fff 8%); }
 :root[data-skin="nocturne"] .sheet { --muted: #B0B7DE; } /* 4.49.0 : le gris des lignes (détail d'un mois) reste lisible sur la carte plus claire des feuilles (AA) */
 /* Rétro : le chiffre de l'objectif sur le panneau vert */
-:root[data-skin="retro"] .tl-i.goal .tl-c b, :root[data-skin="retro"] .tl-i.goal .tl-d { color: #F1E7D2; }
 
 
 
@@ -3453,6 +3431,7 @@ a.pl-g { text-decoration: none; color: inherit; }
 .rl2-ft { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rl2-ft .go-pill.right { margin-left: auto; }
 .h2h2 { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 18px; padding: 12px 14px; text-decoration: none; color: var(--ink); }
+.h2h2 .grow { flex: 1; min-width: 0; }
 .h2h2 .ini { width: 38px; height: 38px; border-radius: 19px; }
 .h2h2 b { display: block; font-size: 15px; } .h2h2 small { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 2px; }
 .h2h2 > svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
@@ -3654,7 +3633,7 @@ a.pl-g { text-decoration: none; color: inherit; }
 .gp2-mo { display: flex; gap: 6px; align-items: flex-end; height: 92px; }
 .gp2-mo > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
 .gp2-mo i { width: 100%; border-radius: 6px 6px 2px 2px; background: var(--balle); }
-.gp2-mo .n i { background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+.gp2-mo .n i { background: color-mix(in srgb, var(--balle) 30%, var(--card)); }
 .gp2-mo small { font-size: 12px; font-weight: 800; } .gp2-mo span { font-size: 11px; font-weight: 700; color: var(--muted); }
 .gp2-mo .c span { color: var(--ink); }
 /* 3.48 (Yann) : la revanche */
@@ -3878,7 +3857,7 @@ button.co-lk { width: 100%; background: none; border-left: 0; border-right: 0; b
 .co-wlg i.b { background: color-mix(in srgb, var(--ink) 35%, transparent); } .co-wlg i.r { background: var(--terre); } :root[data-theme="nuit"] .co-wlg i.r { background: var(--n-ko, #EE6F55); } .co-wlg i.n { width: 2px; height: 14px; background: var(--ink); border-radius: 1px; }
 .co-wr small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-weight: 600; margin-top: -1px; }
 .co-wf { gap: 10px; }
-.sheet .sh-body > .card { background: var(--card) !important; box-shadow: inset 0 0 0 1px var(--line) !important; padding: 16px 16px !important; border-radius: 20px; }
+.sheet .sh-body > .card { background: var(--card) !important; box-shadow: none !important; padding: 16px 16px !important; border-radius: 20px; }
 /* 3.48.7 : palmarès d'une saison */
 .ss2-g { cursor: pointer; } .ss2-g:active rect { opacity: .7; }
 .sz-k { display: flex; gap: 8px; margin-bottom: 6px; } .sz-k span { background: var(--chip); border-radius: 12px; padding: 8px 12px; font-size: 13px; color: var(--muted); font-weight: 700; } .sz-k b { font-size: 17px; color: var(--ink); } .sz-k b.g { color: var(--gazon); } .sz-k b.r { color: var(--terre); }
@@ -6737,7 +6716,8 @@ span.wk-r > svg { display: none; }
 .card.hero, .card.cr3 { padding: var(--s5) var(--s4); }
 .h3sec, .screen > h2 { margin-top: var(--s5) !important; }
 /* Typo */
-.screen h1 { letter-spacing: -.025em; line-height: 1.08; }
+.screen h1 { font-weight: 800; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; } /* 4.219 : tous les titres d'écran dans la même graisse */
+:is(.screen, .sheet) :is(p, small, .small, .lead, .s, .sub) { text-wrap: pretty; } /* 4.219 : plus de mot tout seul sur la dernière ligne */
 .h3sec, .fr-t b, .screen > h2, .tcar-hd b { font-size: 22px !important; letter-spacing: -.02em !important; }
 .eyebrow, .ace-k { letter-spacing: .06em; }
 /* Élévation : pas de liseré, une ombre douce */
@@ -7764,6 +7744,8 @@ body.has-acec.has-pill .screen { padding-bottom: calc(240px + var(--sab)); }
 :root[data-skin="retro"] { --field: #F0E3C8; }
 :root[data-theme="nuit"]:not([data-skin]) { --field: #18191D; }
 :root[data-skin="nocturne"] { --field: #080B1E; }
+/* 4.219 : sur une feuille claire (et sur la page), une puce au repos avait la couleur du fond : on ne voyait plus que c'était un bouton. Carte blanche dessous. */
+:root:not([data-theme="nuit"]) .sheet .td-chip:not(.on), :root:not([data-theme="nuit"]) :is(.sheet, .screen > .chips) .chip:not(.on):not(:is(.card, .kp-enc, .tq-enc) .chip) { background: var(--card); }
 /* Menu + : les tuiles Entraînement et Mes épreuves (couleur puce) se fondaient dans la feuille en thème clair */
 :root:not([data-theme="nuit"]) .sheet .mb-i { background: var(--card); box-shadow: 0 1px 2px rgba(40,25,10,.08), 0 3px 10px rgba(40,25,10,.06); }
 :root:not([data-theme="nuit"]) .sheet .mb.hi .mb-i { background: var(--balle); }
@@ -8449,12 +8431,13 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .dx-pl{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dx-pl.f{border-top:0;padding-top:0}.dx-pl i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:color-mix(in srgb,var(--n-info,#7FB0E8) 22%,transparent)}.dx-pl b{display:block;font-size:15px}.dx-pl small{display:block;font-size:13.5px;color:var(--muted);line-height:1.35;margin-top:2px}
 .dx-go{height:58px;border:0;border-radius:18px;font:inherit;font-weight:900;font-size:17px;background:var(--balle);color:var(--on-balle,#121212);box-shadow:0 6px 18px color-mix(in srgb,var(--balle) 35%,transparent)}
 .dx-go.soft{background:var(--card);color:var(--ink);box-shadow:none}
+:root[data-theme="nuit"] .sheet .dx-go.soft{background:color-mix(in srgb,var(--ink) 13%,var(--card))} /* 4.218 : en thème foncé, le second bouton se fondait dans son encart */
 .dx-mini{display:flex;flex-direction:column;gap:6px}.dx-mini small{font-size:13px;font-weight:700;color:var(--muted)}
 .dx-st{display:flex;align-items:center;justify-content:space-between;padding:6px 0}.dx-st+.dx-st{border-top:1px solid var(--line)}.dx-st b{font-size:17px}.dx-ctl{display:flex;align-items:center;gap:14px}.dx-ctl button{width:48px;height:48px;border-radius:15px;border:0;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);font-size:24px;font-weight:800}.dx-ctl em{font-style:normal;font-size:32px;font-weight:900;min-width:44px;text-align:center}
 .dx-res{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 .dx-res .t{font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1}
 .dx-res .t.v{color:var(--acc-ink,var(--gazon))}.dx-res .t.d{color:var(--ink)}
-.dx-res small{font-size:15px;font-weight:700;color:var(--muted)}
+.dx-res small{text-wrap:balance;font-size:15px;font-weight:700;color:var(--muted)}
 .dx-pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .dx-pills span{font-size:13.5px;font-weight:800;padding:5px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .dx-pills span.g{background:color-mix(in srgb,var(--n-ok,#6FC28F) 22%,transparent)}
@@ -8903,6 +8886,10 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .card.cr3, .card.as-c { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 6%, transparent), transparent 45%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
     linear-gradient(180deg, color-mix(in srgb, var(--ink) 22%, transparent), color-mix(in srgb, var(--ink) 3%, transparent) 60%) border-box; }
+/* 4.218 : en thème clair, ce relief (une touche d'encre en haut, un trait gris) rendait les cartes ternes : carte toute blanche, ombre douce */
+:root:not([data-theme="nuit"]) :is(.card.ahc, .ahc-l .ahc-i) { border-color: transparent; background: var(--card); }
+:root:not([data-theme="nuit"]) .ahc-l .ahc-i { box-shadow: 0 1px 2px rgba(60,40,20,.06), 0 6px 18px rgba(60,40,20,.07); }
+:root:not([data-theme="nuit"]) :is(.card.cr3, .card.as-c) { border-color: transparent; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--forme3) 14%, transparent), transparent 60%), var(--card); }
 .ahc-l .ahc-i { border-radius: 22px; padding: 16px 16px 12px; margin-top: 12px; }
 .ahc-l .ahc-i + .ahc-i { border-top: 0; }
 .ahc-f { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
@@ -8943,7 +8930,7 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 .td-r b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .td-cap { margin: 14px 0 0; }
 .td-th { padding: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
-.td-th b { font-weight: 700; }
+.td-r.td-th b { font-size: inherit; font-weight: 700; letter-spacing: 0; color: inherit; }
 .td-th i { font-style: normal; }
 /* 4.99.4 : fiche du match graduée, une ligne touchée déplie sa carte juste dessous */
 .cb-fam + .mx-open, .mx-open + .cb-fam { margin-top: 10px; }
@@ -9092,10 +9079,11 @@ a.d3-pill { color: var(--ink); text-decoration: none; }
 /* 4.102.0 (Yann, 5/12) : la feuille de demande d'avis (DET.rev) : Ace au-dessus, titre centré, texte dans un encart doux, boutons pleine largeur */
 .rv-sh .rv-ace { display: flex; justify-content: center; margin: 4px 0 6px; }
 .rv-sh .rv-ace .cbl-b { transform: scale(1.25); }
-.rv-sh .sh-head { justify-content: center; }
-.rv-sh .sh-head b { text-align: center; }
-.rv-sh .sh-head .iconbtn { position: absolute; right: 14px; top: 14px; } /* la croix dans le coin de la feuille, jamais sur le titre (320 px) */
-.rv-sh > .small { text-align: center; margin-bottom: 14px; }
+.sheet.rv-sh > .sh-head { position: static; justify-content: center; background: none; padding-top: 2px; } /* 4.218 : le titre collant (4.175.1) coupait Ace en deux et posait la croix sur le titre ; cette feuille courte ne défile pas */
+.sheet.rv-sh > .sh-head::before { content: none; }
+.rv-sh .sh-head b { text-align: center; text-wrap: balance; }
+.sheet.rv-sh > .sh-head > .iconbtn { position: absolute; right: 14px; top: 14px; margin: 0; } /* la croix dans le coin de la feuille, jamais sur le titre (320 px) */
+.sheet.rv-sh > .sh-head + .small { text-align: center; margin: 4px 0 14px; padding: 0; }
 .rv-sh .rv-p { margin: 0 0 18px; line-height: 1.5; font-size: 15px; background: var(--card); border-radius: 18px; padding: 14px 16px; }
 .rv-sh .rv-acts { display: flex; flex-direction: column; gap: 10px; }
 .rv-sh .rv-acts .btn { width: 100%; justify-content: center; min-height: 50px; font-size: 16px; }
@@ -10072,7 +10060,7 @@ body:has(.fd-scr) .mm-pill { display: none; }
 .bkf .pm-two .btn svg { width: 18px; height: 18px; }
 /* 4.175.1 (Yann, 16/12 : « quand le clavier est ouvert j'ai plus accès au bouton pour fermer ») : toutes les feuilles gardent leur titre et
    la croix en haut quand on fait défiler, et, clavier ouvert, la feuille tient dans la partie visible, juste au-dessus du clavier */
-.sheet > .sh-head { position: sticky; top: 0; z-index: 4; margin: 0 -18px; padding: 10px 18px 8px; background: inherit; }
+.sheet > .sh-head { position: sticky; top: 0; z-index: 4; margin: 0 -18px; padding: 10px 18px 8px; background: inherit; background-size: 100% calc(100% + 22px); background-position: 0 100%; } /* 4.218 : le dégradé recalé sur celui de la feuille (22 px de marge en haut), sinon un titre haut finissait par un trait plus clair */
 .sheet > .sh-head::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 26px; background: inherit; pointer-events: none; } /* le haut de la feuille (sa marge intérieure) reste couvert quand la liste passe dessous */
 /* 4.182.1 (Yann, 18/12 : « arrière-plan foireux derrière ») : le titre collant reprend le dégradé de la feuille dans sa propre boîte ; en Nuit le haut
    des feuilles reste donc uni sur 96 px (titre + croix toujours dedans) avant de foncer, sinon un bandeau plus clair se voyait sous le titre */
@@ -10339,6 +10327,40 @@ button.card.d4 { width: 100%; border: 0; font: inherit; color: var(--ink); text-
 .rte-b { display: block; height: 8px; margin: 8px 0 6px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--ink) 14%, transparent); }
 .rte-b i { display: block; height: 100%; border-radius: 4px; background: var(--gazon); }
 .rte-f { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* 4.219 : « Ton objectif » : un escalier d'échelons (la balle là où tu es, le drapeau sur la marche visée), puis la même feuille de route que Ma montée */
+.go-c .k { font-size: 14px; font-weight: 600; color: var(--muted); }
+.go-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.screen .go-c h1, .go-c h2 { margin: 4px 0 0; color: var(--ink); font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; }
+.go-c :is(h1, h2) .rk-tag { font-size: inherit; white-space: nowrap; }
+.go-st { flex: none; padding: 5px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--gazon) 40%, var(--ink)); background: color-mix(in srgb, var(--gazon) 20%, transparent); }
+.go-st.en-retard { color: color-mix(in srgb, var(--terre) 40%, var(--ink)); background: color-mix(in srgb, var(--terre) 20%, transparent); }
+.go-e { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: end; height: 156px; margin-top: 14px; }
+.go-b { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; -webkit-tap-highlight-color: transparent; }
+button.go-b { cursor: pointer; }
+.go-b > i { display: flex; justify-content: center; padding-top: 11px; border-radius: 12px; font-style: normal; background: color-mix(in srgb, var(--ink) 9%, transparent); transform-origin: bottom; animation: goUp .5s cubic-bezier(.2, .9, .3, 1.15) both; animation-delay: calc(var(--i) * 45ms); }
+.go-b > i b { font-size: 14px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.go-b.past > i { background: color-mix(in srgb, var(--ink) 17%, transparent); }
+.go-b.way > i { background: color-mix(in srgb, var(--gazon) 22%, transparent); }
+.go-b.goal > i { background: var(--gazon); color: var(--card); }
+.go-ball { position: static; display: block; margin: 0 auto 5px; order: -1; }
+.go-fl { order: -1; display: grid; place-items: center; height: 26px; margin-bottom: 4px; color: var(--gazon); }
+.go-fl svg { width: 22px; height: 22px; }
+.go-e.sm .go-b > i b { font-size: 13px; }
+.go-by { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.chips.go-d { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 10px; }
+.go-d .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 54px; padding: 6px 4px; }
+.go-d .chip b { font-size: 15px; font-weight: 700; }
+@media (max-width: 350px) { .go-d .chip b { font-size: 13px; } .chips.go-d { gap: 6px; } }
+.go-d .chip small { font-size: 12.5px; font-weight: 500; opacity: .8; }
+.go-tx { font-size: 15px; line-height: 1.45; }
+@keyframes goUp { from { transform: scaleY(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .go-b > i { animation: none; } }
+:root[data-theme="nuit"] .sheet .sh-body > .card { background: color-mix(in srgb, var(--card) 94%, #fff) !important; } .sheet .te2 .te-h { color: var(--ink); font-size: 18px; } .sheet .te2 .ch-how b { font-size: inherit; color: var(--ink); } .sheet .te2 .te2-note { padding: 0; } /* 4.219 : pas de contour, un seul alignement */
+:root[data-theme="nuit"] .sheet .te2-b { background: color-mix(in srgb, #fff 7%, transparent); }
+.evr + .ob-al { border-top: 0; } /* 4.219 : un seul trait entre la sortie et le conseil de l'Agenda */
+.qn-go { width: 260px; margin: 0 auto; } .qn-go .go-e { margin-top: 0; }
+.pl .rk-tag { margin-left: 2px; } .pl .rk-tag::before { margin-right: 4px; }
+@media (max-width: 350px) { .go-e { gap: 4px; } .go-e.sm .go-b > i b { font-size: 12px; } }
 @media (max-width: 350px) { .rte-t h2 { font-size: 20px; } .rte-t .dw-il { width: 104px; height: 75px; } .rte-s > .grow > b { font-size: 15px; } .rte-s { gap: 11px; } }
 .bvl-c { display: flex; flex-direction: column; gap: 0; }
 /* 4.217.0 : « Contre les mêmes classements », un rond par match (détail) */
