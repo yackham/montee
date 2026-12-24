@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.219.7",
+    VERSION: "4.219.8",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -13277,15 +13277,19 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   function moisOffert() { return supTrial("plus_saison"); }
   function supPrices() {
     if (!STORE || UI.supPrices) return;
-    UI.supPrices = {};
+    UI.supPrices = {}; UI.supFail = false;
     Promise.resolve(Tenup.storeProducts({ ids: CONFIG.PRODUCTS.map(function (p) { return p.id; }) })).then(function (r) {
       var was = moisOffert(), tri = Object.assign({}, S.supTri);
       // 4.80.0 : le store dit si ce joueur a VRAIMENT droit à un essai (offre configurée + jamais abonné) ; sinon on n'écrit pas « 1 mois offert »
       (r && r.products || []).forEach(function (p) { if (p.price) UI.supPrices[p.id] = p.price; if (typeof p.trial === "boolean") tri[p.id] = p.trial; });
       if (JSON.stringify(tri) !== JSON.stringify(S.supTri || {})) { S.supTri = tri; save(); }
-      UI.supReady = true; if (route() === "soutenir" || was !== moisOffert()) render();
-    }).catch(function () {});
+      UI.supFail = CONFIG.PRODUCTS.some(function (p) { return !UI.supPrices[p.id]; });
+      UI.supReady = true; if (UI.supAsk || route() === "soutenir" || was !== moisOffert()) { UI.supAsk = false; render(); }
+    }).catch(function () { UI.supFail = true; if (route() === "soutenir") render(); });
   }
+  // 4.219.8 (refus de Google sur Vitre, 24/12 : pesos et euros mélangés) : dans l'app, un prix vient TOUJOURS du store, dans la devise du joueur.
+  // Pas encore reçu = "" (jamais les tarifs en euros de CONFIG.PRODUCTS, qui ne servent qu'à l'aperçu web).
+  function supPrice(p) { return STORE ? (UI.supPrices && UI.supPrices[p.id]) || "" : p.price; }
   // ---------- 3.57 (Yann, offre Montée+ P4) : l'essai accompagné ----------
   // S.trial = { id, start, end (ms), renew, src: "store" (StoreKit) | "local" (achat vu ici), seen: {coach, comp}, plans: [clés], recapSeen, hide, notifAt }
   function trialInfo() {
@@ -13300,7 +13304,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     o.id = t.id; o.start = t.start; o.end = t.end; o.src = src; if (t.renew != null) o.renew = !!t.renew;
     S.trial = o; save(); trialNotif();
   }
-  function trialPrice(T) { var p = CONFIG.PRODUCTS.filter(function (x) { return x.id === T.id; })[0]; return p ? { pr: (UI.supPrices && UI.supPrices[p.id]) || p.price, per: p.id === "plus_saison" ? "pour la saison" : "pour le mois" } : null; }
+  function trialPrice(T) { var p = CONFIG.PRODUCTS.filter(function (x) { return x.id === T.id; })[0]; var pr = p ? supPrice(p) : ""; return pr ? { pr: pr, per: p.id === "plus_saison" ? "pour la saison" : "pour le mois" } : null; }
   // La promesse de la page Montée+ : prévenu 3 jours avant le 1er paiement
   function trialNotif() {
     var T = S.trial; if (!NATIVE || !LN || !T || !T.end || T.renew === false) return;
@@ -13350,7 +13354,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
       (tiles.length ? '<div class="tr-sts">' + tiles.join("") + "</div>" : '<span class="small">Pas encore de match depuis le début de l\'essai. Il te reste ' + plural(tr.left, "jour") + " pour essayer ton plan complet sur un vrai match.</span>") +
       (best ? '<div class="tr-best"><small>Ton plus beau match</small><b>' + esc(best.opp && !isAnon(best.opp) ? nameCase(best.opp) : "Un " + best.oppRank) + " · " + esc(best.oppRank) + (best.score ? " · " + esc(best.score) : "") + "</b></div>" : "");
     var P = trialPrice(T);
-    s += '<span class="tr-pay">' + (tr.renew === false ? "Tu as annulé : Montée+ reste ouvert jusqu'au <b>" + esc(fdate(tr.end)) + "</b>, puis rien n'est prélevé." : P ? "Le " + esc(fdate(tr.end)) + " : <b>" + esc(P.pr) + " " + P.per + "</b>" + (T.id === "plus_saison" ? ", soit " + esc(supPerMonth(P.pr)) + " par mois" : "") + ". Rien à faire pour continuer." : "") + "</span>";
+    s += '<span class="tr-pay">' + (tr.renew === false ? "Tu as annulé : Montée+ reste ouvert jusqu'au <b>" + esc(fdate(tr.end)) + "</b>, puis rien n'est prélevé." : P ? "Le " + esc(fdate(tr.end)) + " : <b>" + esc(P.pr) + " " + P.per + "</b>" + (T.id === "plus_saison" && supPerMonth(P.pr) ? ", soit " + esc(supPerMonth(P.pr)) + " par mois" : "") + ". Rien à faire pour continuer." : "") + "</span>";
     if (!inPage) s += '<button class="btn balle" data-a="sheetClose">' + (tr.renew === false ? "Fermer" : "Continuer avec Montée+") + '</button><div class="tr-btns"><button class="go-pill" data-a="trialPlus">Ce que Montée+ t\'ouvre ' + I.next + '</button>' + (STORE ? '<button class="go-pill" data-a="plusManage">Gérer ou annuler ' + I.next + "</button>" : "") + "</div>" +
       '<span class="small" style="text-align:center">« Gérer ou annuler » ouvre tes abonnements ' + (IOS ? "Apple" : "Google Play") + ". Tes données restent à toi, abonné ou non.</span>";
     return s + "</div>";
@@ -13413,7 +13417,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     });
     return out;
   }
-  function supPerMonth(pr) { var n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", ".")); return n ? (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " €" : ""; }
+  // 4.219.8 : le prix ramené au mois, seulement en euros et écrit comme le store écrit le prix (« 14,99 € » → « 1,25 € », « €14.99 » → « €1.25 ») ; autre devise : rien, jamais un « € » ajouté
+  function supPerMonth(pr) {
+    var s = String(pr || ""), m = /€|EUR/.test(s) && s.match(/^\D*(\d+(?:[.,]\d{1,2})?)\D*$/), n = m ? parseFloat(m[1].replace(",", ".")) : 0;
+    return n ? s.replace(m[1], (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", m[1].indexOf(".") >= 0 ? "." : ",")) : "";
+  }
   // 4.190.0 (Yann, 22/12) : le haut de la page Montée+ façon Bevel. Les illustrations reprennent les vrais rendus (plan, anneau, montre, éditions) ;
   // le chiffre de l'anneau = plusRows().ch (le même calcul que le comparatif), sinon pas de chiffre.
   function pbvTop(ch) {
@@ -13448,7 +13456,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   V.soutenir = function () {
     supPrices();
     var s = '<div class="screen' + (isSup() ? "" : " pbv-scr") + '">' + topbar(isSup() ? "Montée+" : "");
-    var price = function (p) { return (UI.supPrices && UI.supPrices[p.id]) || p.price; };
+    var price = supPrice;
     var R = plusRows(isSup());
     if (isSup()) {
       var tr = trialInfo(), vie = ((S.sup && S.sup.ids) || []).indexOf("plus_vie") >= 0; // 4.165.2 (audit 16/12) : l'achat à vie n'a pas d'abonnement à gérer
@@ -13490,25 +13498,25 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     UI.supPick = pick;
     s += '<div class="spc-tiers" role="radiogroup" aria-label="Formule">' + CONFIG.PRODUCTS.map(function (p) {
       var on = pick === p.id, pm = p.id === "plus_saison" ? supPerMonth(price(p)) : "";
-      return '<button class="spc-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="spc-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><i>" + (p.best ? "Recommandé" : "Le plus souple") + "</i><b>" + esc(p.name) + "</b><strong>" + esc(price(p)) + "</strong><small>" + esc(p.per) + (pm ? " · " + esc(pm) + "/mois" : "") + (pm && parseFloat(pm.replace(",", ".")) < 2 ? "<br>moins qu'une balle neuve" : "") + "</small></button>";
+      return '<button class="spc-t' + (on ? " on" : "") + '" data-a="supPick" data-v="' + p.id + '" role="radio" aria-checked="' + on + '"><span class="spc-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span><i>" + (p.best ? "Recommandé" : "Le plus souple") + "</i><b>" + esc(p.name) + "</b><strong>" + (esc(price(p)) || "…") + "</strong><small>" + esc(p.per) + (pm ? " · " + esc(pm) + "/mois" : "") + (pm && parseFloat(pm.replace(/[^\d,.]/g, "").replace(",", ".")) < 2 ? "<br>moins qu'une balle neuve" : "") + "</small></button>";
     }).join("") + "</div>";
-    var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0], tr = supTrial(cur.id);
+    var cur = CONFIG.PRODUCTS.filter(function (p) { return p.id === pick; })[0], tr = supTrial(cur.id), prC = price(cur), prW = !prC && !UI.supFail;
     if (tr) {
       var t0 = today(), tEnd = (function (d) { d.setMonth(d.getMonth() + 1); return d; })(new Date(t0.getTime())) /* 4.86.2 : l'essai d'1 mois des stores = 1 mois calendaire (3 déc. → 3 janv.), pas 30 jours */, tWarn = new Date(tEnd.getTime() - 3 * 864e5);
       var dl = function (d) { return esc(fdate(d).replace(/ \d{4}$/, "")); };
       var TD = supTrialDates(tWarn);
       if (TD.length) s += '<div class="card spc-dates"><div class="blk-h"><span class="eyebrow">Ton mois offert, avec tes dates</span><span class="small" style="white-space:nowrap">' + plural(TD.length, "rendez-vous", "rendez-vous") + "</span></div>" +
-        [{ d: t0, t: "Tout est ouvert", s: "", on: 1 }].concat(TD, [{ d: tWarn, t: "Montée te prévient", s: "", off: 1 }, { d: tEnd, t: esc(price(cur)) + " si tu continues", s: "Rien si tu arrêtes avant", off: 1 }]).map(function (x) {
+        [{ d: t0, t: "Tout est ouvert", s: "", on: 1 }].concat(TD, [{ d: tWarn, t: "Montée te prévient", s: "", off: 1 }, { d: tEnd, t: prC ? esc(prC) + " si tu continues" : "Ton abonnement commence", s: "Rien si tu arrêtes avant", off: 1 }]).map(function (x) {
           return '<div class="spc-dr' + (x.on ? " on" : x.off ? " off" : "") + '"><i aria-hidden="true"></i><small>' + (x.on ? "Aujourd'hui" : esc(x.lab || fdate(x.d).replace(/ \d{4}$/, ""))) + "</small><span><b>" + x.t + "</b>" + (x.s ? "<em>" + esc(x.s) + "</em>" : "") + "</span></div>"; }).join("") + "</div>";
-      else s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + esc(price(cur)) + " si tu continues</b></div></div></div>";
+      else s += '<div class="card"><span class="eyebrow">Ton essai, sans surprise</span><div class="spc-tl"><div class="on"><small>Aujourd\'hui</small><b>Tout est ouvert</b></div><div><small>' + dl(tWarn) + "</small><b>Montée te prévient</b></div><div><small>" + dl(tEnd) + "</small><b>" + (prC ? esc(prC) + " si tu continues" : "Ton abonnement commence") + "</b></div></div></div>";
     }
     s += cmpHtml;
     if (STORE) {
       s += '<p class="small plus-legal">' + (!IOS ? (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par Google Play à la fin de l'essai (annule avant, rien n'est prélevé). " : "Paiement par Google Play à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation avant la fin de la période, dans Google Play › Paiements et abonnements." : (tr ? "1 mois gratuit pour un premier abonnement, puis paiement par l'App Store à la fin de l'essai (annule au moins 24 h avant, rien n'est prélevé). " : "Paiement par l'App Store à la confirmation. ") + "L'abonnement se renouvelle automatiquement au même prix, sauf résiliation au moins 24 h avant la fin de la période, dans Réglages › ton nom › Abonnements.") + " Montée ne voit ni ta carte ni tes coordonnées.</p>";
       s += '<p class="small plus-legal spc-links"><button class="linkbtn" data-a="supRestore">Restaurer mes achats</button> · <a href="' + esc(IOS ? CONFIG.TERMS_URL : CONFIG.TERMS_URL_PLAY) + '" target="_blank" rel="noopener">Conditions</a> · <a href="' + esc(CONFIG.PRIVACY_URL) + '" target="_blank" rel="noopener">Confidentialité</a></p>';
       // Un seul bouton, fixé en bas (la barre de la page remplace les onglets : la classe sup-bar garde les pastilles de match à l'écart)
-      s += '<div class="sup-bar spc-dock"><button class="btn primary" data-a="supBuy"' + (UI.supBusy ? " disabled" : "") + ">" + (UI.supBusy ? "Un instant…" : tr ? "Essayer 1 mois offert" : "S'abonner · " + esc(cur.name)) + "</button><small>" +
-        (tr ? "puis " + esc(price(cur)) + " " + esc(cur.per) + " · 0 € si tu arrêtes avant le " + dl(tEnd) : esc(price(cur)) + " " + esc(cur.per) + " · résiliable à tout moment") + "</small></div>";
+      s += '<div class="sup-bar spc-dock"><button class="btn primary" data-a="supBuy"' + (UI.supBusy || prW ? " disabled" : "") + ">" + (UI.supBusy || prW ? "Un instant…" : !prC ? "Réessayer" : tr ? "Essayer 1 mois offert" : "S'abonner · " + esc(cur.name)) + "</button><small>" +
+        (!prC ? (prW ? "Le prix arrive de " + (IOS ? "l'App Store" : "Google Play") + "…" : (IOS ? "L'App Store" : "Google Play") + " ne donne pas le prix pour l'instant.") : tr ? "puis " + esc(prC) + " " + esc(cur.per) + " · gratuit si tu arrêtes avant le " + dl(tEnd) : esc(prC) + " " + esc(cur.per) + " · résiliable à tout moment") + "</small></div>";
     } else {
       s += '<div class="card soft"><span style="font-size:15px;line-height:1.45">Mets à jour Montée pour t\'abonner depuis l\'appli.</span></div>';
     }
@@ -19593,10 +19601,11 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   // 3.55 (Yann, maquette E) : écran Montée+ verrouillé = la valeur d'abord. Un 1er conseil offert, en clair, le reste flouté, puis l'essai.
   function trialLine() {
     var p = CONFIG.PRODUCTS.filter(function (x) { return x.id === "plus_saison"; })[0]; if (!p) return "";
-    var pr = (UI.supPrices && UI.supPrices[p.id]) || p.price, n = parseFloat(String(pr).replace(/[^\d,.]/g, "").replace(",", "."));
+    var pr = supPrice(p), pm = supPerMonth(pr);
+    if (!pr) { if (!UI.supPrices) UI.supAsk = true; supPrices(); return (moisOffert() ? "1 mois offert. " : "") + "Sans engagement."; }
     // 4.54.0 (Yann, 1/12 : donner envie sans réclamer) : une phrase simple, le prix facturé, puis ramené au mois
     // Le prix facturé reste le plus visible (règle des stores) : le prix au mois vient entre parenthèses
-    return (moisOffert() ? "1 mois offert, puis " : "") + pr.replace(/\s/g, " ") + " par an" + (n ? " (" + (Math.round(n / 12 * 100) / 100).toFixed(2).replace(".", ",") + " € par mois)" : "") + ". Sans engagement.";
+    return (moisOffert() ? "1 mois offert, puis " : "") + pr.replace(/\s/g, " ") + " par an" + (pm ? " (" + pm + " par mois)" : "") + ". Sans engagement.";
   }
   // 3.57 (Yann, offre Montée+ P2) : un seul bouton d'essai partout, à la couleur de la balle
   function plusCta(label) {
@@ -31274,7 +31283,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     if (k === "compl26") return nvc('<span style="display:flex;justify-content:center"><span style="width:150px;height:170px;border-radius:40px;background:#000;box-shadow:0 0 0 6px #23262C;position:relative;display:flex;align-items:center;justify-content:center"><span style="position:absolute;top:14px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:#D4E64A">Classement dans 12 j</span><b style="font-size:40px;letter-spacing:-.03em">10:09</b><span style="position:absolute;left:12px;top:30px;width:34px;height:34px;border-radius:17px;border:4px solid #D4E64A;border-left-color:#2A2D34;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;box-sizing:border-box">15/2</span><span style="position:absolute;right:12px;top:30px;width:38px;height:38px;border-radius:19px;background:#1F2127;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#D4E64A">−75</span><span style="position:absolute;left:12px;right:12px;bottom:14px;background:#15171B;border-radius:12px;padding:5px 8px;font-size:9.5px;font-weight:700;line-height:1.3"><span style="color:#D4E64A">SAM. 7</span><br>Théo Durand · 15/1</span></span></span>');
     if (k === "watch25") return nvc('<span style="display:flex;justify-content:center"><span style="width:150px;border-radius:38px;background:#000;box-shadow:0 0 0 6px #23262C;padding:14px 12px;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;opacity:.7"><span>0:48</span><span style="color:#E86A6A">♥ 142</span></span>' + [["Toi", "6 3", "30", "#D4E64A"], ["Lui", "4 2", "15", "#F2F3F5"]].map(function (x) { return '<span style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:13px">' + x[0] + '</b><b style="opacity:.55;font-size:14px">' + x[1] + '</b><b style="font-size:19px;color:' + x[3] + '">' + x[2] + "</b></span>"; }).join("") + '<span style="border:2px solid #E88A5E;color:#E88A5E;border-radius:11px;text-align:center;font-weight:800;font-size:12.5px;padding:4px 0">Faute</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><b style="background:#6FC28F;color:#0B2416;border-radius:12px;text-align:center;padding:10px 0;font-size:14px">Moi</b><b style="background:#2A2D34;border-radius:12px;text-align:center;padding:10px 0;font-size:14px">Lui</b></span></span></span>');
     if (k === "serve25") return nvc('<span class="nv-k" style="color:#6FC28F">AU SERVICE</span>' + [["69 %", "1res balles", "54 %"], ["2", "doubles fautes", "6"], ["8/9", "jeux tenus", "6/9"]].map(function (x, i) { return '<span style="display:flex;align-items:center"><b style="font-size:20px;color:#D4E64A;width:62px">' + x[0] + '</b><span style="flex:1;text-align:center;font-size:12.5px;opacity:.7">' + x[1] + '</span><b style="font-size:20px;width:62px;text-align:right;color:' + (i === 1 ? "#E88A5E" : "#F2F3F5") + '">' + x[2] + "</b></span>"; }).join(""));
-    if (k === "plus25") return nvc('<span class="nv-k" style="color:#D4E64A">MONTÉE+</span>' + [["Saison", "14,99 €", 1], ["Mensuel", "1,99 €", 0]].map(function (x) { return '<span style="display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:8px 12px;' + (x[2] ? "box-shadow:inset 0 0 0 2px #D4E64A;background:rgba(212,230,74,.12)" : "background:rgba(255,255,255,.06)") + '"><b style="font-size:14.5px">' + x[0] + '</b><b style="font-size:14.5px">' + x[1] + "</b></span>"; }).join(""));
+    if (k === "plus25") return nvc('<span class="nv-k" style="color:#D4E64A">MONTÉE+</span>' + [["Saison", "1 an", 1], ["Mensuel", "1 mois", 0]].map(function (x) { return '<span style="display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:8px 12px;' + (x[2] ? "box-shadow:inset 0 0 0 2px #D4E64A;background:rgba(212,230,74,.12)" : "background:rgba(255,255,255,.06)") + '"><b style="font-size:14.5px">' + x[0] + '</b><b style="font-size:14.5px">' + x[1] + "</b></span>"; }).join(""));
     if (k === "plan24") return nvc('<span class="nv-k" style="color:#D4E64A">MATCH À VENIR · SAM. 7</span><span style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;flex-direction:column"><b style="font-size:19px">Théo Durand</b><span style="font-size:12.5px;opacity:.7">15/1 · homologué · set classique</span></span><b style="font-size:26px;color:#D4E64A">58 %</b></span><span style="display:flex;gap:6px;flex-wrap:wrap">' + [["Demain", 0], ["Ven. 6", 0], ["Sam. 7", 1], ["Autre date…", 0]].map(function (x) { return '<i style="font-style:normal;font-size:12.5px;font-weight:800;border-radius:99px;padding:6px 11px;background:' + (x[1] ? "#D4E64A;color:#121212" : "rgba(255,255,255,.1)") + '">' + x[0] + "</i>"; }).join("") + "</span>");
     if (k === "pill24") return nvc('<span class="nv-k" style="color:#6FC28F">PENDANT LE CHANGEMENT DE CÔTÉ</span><span style="display:flex;align-items:center;gap:10px;background:#F2F3F5;color:#121212;border-radius:99px;padding:10px 14px;font-weight:800;font-size:14.5px"><i style="width:9px;height:9px;border-radius:5px;background:#E86A6A"></i><span style="flex:1">Match en cours · Théo</span><span>6-4 3-2</span><span style="opacity:.55">0:52</span></span><span style="font-size:12px;opacity:.7">Un tap sur la pastille et le mode match revient.</span>');
     if (k === "set24") return nvc('<span class="nv-k" style="color:#D4E64A">3E SET</span><span style="display:flex;gap:8px"><i style="font-style:normal;font-weight:800;font-size:14px;border-radius:12px;padding:9px 13px;background:#D4E64A;color:#121212">Set classique</i><i style="font-style:normal;font-weight:800;font-size:14px;border-radius:12px;padding:9px 13px;background:rgba(255,255,255,.1)">Super tie-break</i></span><span style="font-size:12.5px;opacity:.75">Par défaut, et modifiable à 1 set partout.</span>');
@@ -32573,6 +32582,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     supPick: function (el) { UI.supPick = el.dataset.v; var y = window.scrollY; render(); window.scrollTo(0, y); haptic("light"); },
     supBuy: function () {
       if (!STORE || UI.supBusy) return;
+      if (!UI.supPrices || !UI.supPrices[UI.supPick]) { if (UI.supFail) { UI.supPrices = null; render(); } return; } // 4.219.8 : jamais d'achat sans le prix du store à l'écran
       UI.supBusy = true; render();
       Promise.resolve(Tenup.storeBuy({ id: UI.supPick })).then(function (r) {
         UI.supBusy = false; r = r || {};
