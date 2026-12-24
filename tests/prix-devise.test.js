@@ -1,4 +1,4 @@
-// 4.219.6 (24/12/2026, refus de Google sur Vitre : « ₱965.00 par an, soit 80,42 € par mois ») : un prix d'abonnement vient du store, dans sa devise, ou ne s'affiche pas.
+// 4.219.8 (24/12/2026, refus de Google sur Vitre : « ₱965.00 par an, soit 80,42 € par mois ») : un prix d'abonnement vient du store, dans sa devise, ou ne s'affiche pas.
 const test = require("node:test"), assert = require("node:assert"), fs = require("fs"), path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "../web/app.js"), "utf8");
 const fn = (n) => { const i = src.indexOf("  function " + n + "("); assert.ok(i >= 0, n); return src.slice(i, src.indexOf("\n", src.indexOf("}", i)) + 1); };
