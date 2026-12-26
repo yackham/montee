@@ -25908,6 +25908,8 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
   }
   // la part hachurée de la barre « auj. » : ce qui sort à la sortie suivante
   function d3Hatch(x, pts) { return x.now && pts[1] && x.total > pts[1].total ? '<u class="d3hx" style="height:' + Math.round((x.total - pts[1].total) / x.total * 100) + '%"></u>' : ""; }
+  // 4.219.9 : le chiffre d'un mois passe juste au-dessus de la norme quand elle le barrerait (avant : un petit cadre de couleur derrière chaque chiffre)
+  function d3Up(x, mx, BH) { var d = x.norme / mx * BH - Math.max(6, x.total / mx * BH); return d > 0 && d < 21 ? "margin-bottom:" + Math.ceil(d) + "px;" : ""; }
   function d3Lab(x) { return x.now ? "auj." : MOIS[x.rel.getMonth()].replace(/\.$/, ""); }
   // 4.1.1 : LE bilan des prochaines sorties, sans nouveau match (Points à défendre, Ton calendrier) : victoires, relais et bonus
   function bilanSeries(c, calc, n) {
@@ -25947,7 +25949,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bars = pts.map(function (x, i) {
       // vert : les points pour monter ce mois-là ; gris : sous la norme, avec ce qui manque dessous
       var ok = !miss(x), lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total;
-      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + " pts" + (ok ? "" : ", il manque " + miss(x)) + '"><b style="color:' + (ok ? "var(--gazon)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + (ok ? "var(--gazon)" : "var(--muted)") + ";opacity:" + (ok ? (lostHere ? 1 : .4) : lostHere ? .55 : .3) + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + '</span><small class="d3gap">' + (x.now ? "" : ok ? "✓" : "−" + miss(x)) + "</small></button>";
+      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + " pts" + (ok ? "" : ", il manque " + miss(x)) + '"><b style="' + d3Up(x, mx, BH) + 'color:' + (ok ? "var(--gazon)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + (ok ? "var(--gazon)" : "var(--muted)") + ";opacity:" + (ok ? (lostHere ? 1 : .4) : lostHere ? .55 : .3) + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + '</span><small class="d3gap">' + (x.now ? "" : ok ? "✓" : "−" + miss(x)) + "</small></button>";
     }).join("");
     var line = '<i class="d3n" style="bottom:' + (nor / mx * BH + 38).toFixed(0) + 'px"></i>', leg = '<div class="d3leg"><i></i>bilan à ' + esc(L) + " · norme " + nor + " · en rouge : ce qui manque</div>";
     var gone = []; pts.slice(1).forEach(function (x) { x.diff.forEach(function (r) { if (r.k !== "adjust" && r.pts) gone.push({ r: r, rel: x.rel }); }); });
@@ -26011,7 +26013,7 @@ sec("En cours", on) + sec("À venir", soon) + sec("Liste d'attente", wait) + (tz
     var bars = pts.map(function (x, i) {
       // 3.49 (Yann) : la couleur dit où tu es par rapport à la norme (vert au-dessus, terre en dessous) ; un mois où rien ne bouge est estompé
       var lostHere = i === 0 || x.lost.length || x.total < pts[i - 1].total, low = x.total < x.norme && !isProt(x), col = (low ? "var(--terre)" : "var(--gazon)") + (lostHere ? "" : ";opacity:.4");
-      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + ' pts"><b style="color:' + (low ? "var(--terre)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + col + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + "</span></button>";
+      return '<button class="d3b" data-a="sheet" data-k="defend" data-v="' + i + '" aria-label="' + MOIS_L[x.rel.getMonth()] + " : " + x.total + ' pts"><b style="' + d3Up(x, mx, BH) + 'color:' + (low ? "var(--terre)" : "var(--ink)") + '">' + x.total + '</b><i style="height:' + Math.max(6, x.total / mx * BH).toFixed(0) + "px;background:" + col + '">' + d3Hatch(x, pts) + '</i><span>' + d3Lab(x) + "</span></button>";
     }).join("");
     // 3.78.1 (Yann) : la légende de la norme passe au-dessus du graphique : elle ne cache plus jamais la valeur d'un mois
     var line = '<i class="d3n" style="bottom:' + (nor / mx * BH + 20).toFixed(0) + 'px"></i>', leg = '<div class="d3leg"><i></i>bilan à ' + esc(b0.label) + " · norme " + nor + "</div>"; // 3.55 (audit R14) : dire de quel bilan on parle
