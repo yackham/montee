@@ -1,8 +1,5 @@
 version: 4.219
-Montée fait peau neuve.
-• Nouvel accueil : le lundi avec Ace, « Aujourd'hui » sous tes anneaux, tes raccourcis en bas.
-• Ma montée : ton escalier et ta feuille de route jusqu'à la prochaine sortie.
-• Poules : chaque match à sa place, à programmer depuis la fiche de l'adversaire.
-• Équipes : Ace prépare les compos de la saison selon les dispos.
-• Ton année 2026 en images, à partager en story.
-• Une capture d'écran ? Montée te propose un partage propre.
+Montée se prépare pour le classement du 5 janvier.
+• Montée+ : le prix s'affiche dans la monnaie de ton store.
+• Course du mois : la feuille explique l'écart avec ton bilan.
+• Petites corrections et finitions.
