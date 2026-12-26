@@ -5853,6 +5853,10 @@ button.acr, a.acr { cursor: pointer; }
 /* 3.75.0 : poule, frise du temps (maquette poule-matchs D validée par Yann) */
 :root { --fq-w: #B4501E; --fq-now: #6E7C0A; }
 :root[data-theme="nuit"] { --fq-w: #E88A5E; --fq-now: var(--balle); }
+/* Skins à cartes teintées (bleu, brique, vert) : l'orange des défaites et le vert du bouton choisi gardent le contraste AA. */
+:root[data-skin="dur"], :root[data-skin="moquette"], :root[data-skin="vert"] { --fq-w: #FFB894; }
+:root[data-skin="dur"] .fq-btn.on, :root[data-skin="moquette"] .fq-btn.on { color: #D6F8E2; }
+:root[data-skin="dur"] .fq-pv.warn, :root[data-skin="moquette"] .fq-pv.warn, :root[data-skin="vert"] .fq-pv.warn { color: #3A1A0C; }
 .fq-card .aj-sub { display: block; font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
 .fq { display: flex; flex-direction: column; }
 .fq-ax, .fq-r { display: grid; grid-template-columns: 74px minmax(0, 1fr) 40px; align-items: center; column-gap: 8px; }
