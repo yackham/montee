@@ -10,7 +10,7 @@
     SHORTCUT_URL: "",
     // Adresse pour les retours des joueurs (laisser vide pour masquer l'entrée)
     CONTACT_EMAIL: "studioyackham@gmail.com",
-    VERSION: "4.219.10",
+    VERSION: "4.219.11",
     // Fonctions mises en pause pour la version de test (à rallumer une fois l'app publiée)
     // Achats intégrés « Soutenir Montée » : mêmes identifiants dans App Store Connect et la Play Console
     PRODUCTS: [
@@ -5099,7 +5099,7 @@
     var ix = function (p) { return X.at(p); }, me = sel.length ? Math.max.apply(null, sel.map(ix)) : null;
     if (me == null || !X.P.some(function (p) { return sel.indexOf(p) < 0 && ix(p) > me; })) return "";
     var L = F.A.concat(F.B).filter(function (q) { var k = E.idx(T.normRank(q.r)); return k != null && k > me; }); if (!L.length) return "";
-    return (F.B.length && !F.A.length ? "La saison dernière, " : "") + (L.length > 1 ? L.length + " joueurs d'en face étaient" : "un joueur d'en face était") + " mieux classé" + (L.length > 1 ? "s" : "") + " que ton n° 1, jusqu'à " + esc(arRks(L)[0]) + ".";
+    return (L.length > 1 ? L.length + " joueurs possibles en face sont" : "Un joueur possible en face est") + " mieux classé" + (L.length > 1 ? "s" : "") + " que ton n° 1, jusqu'à " + esc(arRks(L)[0]) + ".";
   }
   function eqFaceLine(c, r) {
     var o = kpOpp(c, r), F = arFace(c, o);
@@ -5368,11 +5368,33 @@
   function kpSx(c) { var n = String((c && [c.nom, c.div].filter(Boolean).join(" ")) || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); if (/mixte/.test(n)) return ""; var f = /dame|femme|feminin|fille/.test(n), h = /messieur|homme|masculin|garcon/.test(n); return f && !h ? "F" : h && !f ? "H" : ""; }
   function kpSxOk(sx, x) { if (!sx || !x) return true; x = String(x).trim().charAt(0).toUpperCase(); return !(x === "F" || x === "H" || x === "M") || (x === "F" ? "F" : "H") === sx; }
   function kpMe(p) { var pid = kpPid(); return !!pid && String(p.id) === pid; }
-  // Classement aujourd'hui : le tien (profil), sa fiche Ten'Up si elle est lue, sinon celui de sa dernière feuille de match
+  // Classement aujourd'hui, le même pour ton équipe et pour celle d'en face : le tien (profil), sinon le plus récent entre sa fiche Ten'Up
+  // (ouverte dans Joueurs, ou lue par kpRkLoad) et sa dernière feuille de match
   function kpRk(p) {
     if (kpMe(p)) { var i = curIdx(); return i >= 0 ? lab(i) : p.r || ""; }
-    var sc = (S.scout || {})[String(p.id)], r = sc && ((sc.profil && sc.profil.classement) || (sc.hit && sc.hit.rank));
-    return T.normRank(r || p.r || "") || "";
+    return T.normRank(sjPlRk(String(p.id), kpRkSrc(p)) || p.r || "") || "";
+  }
+  function kpRkSrc(p) { // [jour, classement] : sa fiche ouverte dans Joueurs, sa dernière feuille
+    var sc = (S.scout || {})[String(p.id)], r = sc && ((sc.profil && sc.profil.classement) || (sc.hit && sc.hit.rank)), rd = p.rd || (p.R || {}).rd;
+    return [r ? [String(sc.at || "").slice(0, 10), r] : null, rd && p.r ? [String(rd).slice(0, 10), p.r] : null];
+  }
+  // son classement date-t-il de la dernière sortie ?
+  function kpRkOk(p) {
+    var relI = E.iso(relOnOrBefore(today())), h = (((S.lm || {}).P || {})[String(p.id)] || {}).h || {};
+    return kpMe(p) || Object.keys(h).some(function (k) { return k >= relI && h[k] && h[k][1]; }) || kpRkSrc(p).some(function (o) { return o && o[0] >= relI; });
+  }
+  // 4.219.11 (Yann, 27/12 : « les classements sont pas à jour avec les classements actuels ») : les fiches pas lues depuis la dernière sortie,
+  // 10 par appel, rangées dans S.lm.P comme pour Ils montent (lmStore) : une seule lecture par joueur et par sortie, quel que soit l'écran
+  function kpRkNeed(P) {
+    var relI = E.iso(relOnOrBefore(today())), Q = (S.lm || {}).P || {}, Tr = UI.kpRkTried || {};
+    return P.filter(function (p) { var q = Q[p.id]; return !/^[nm]:/.test(p.id) && !kpRkOk(p) && !(Tr[p.id] && Date.now() - Tr[p.id] < 6e5) && !(q && q.miss && Date.now() - q.miss < 3 * 864e5) && !(q && q.at && lmPer(q.at) >= relI); }).map(function (p) { return String(p.id); });
+  }
+  function kpRkLoad(P) {
+    if (!NATIVE || !S.tenup || !S.tenup.linked || UI.kpRkBusy || offline()) return;
+    var ids = kpRkNeed(P).slice(0, 10), Tr = UI.kpRkTried || (UI.kpRkTried = {}), rt = route(); if (!ids.length) return;
+    ids.forEach(function (id) { Tr[id] = Date.now(); }); UI.kpRkBusy = true;
+    var fin = function () { UI.kpRkBusy = false; if (route() === rt) render(); }; // le rendu demande la suite s'il en reste
+    tenupQuery("ranks", { ids: ids }).then(function (x) { if (lmStore(x, ids)) save(); fin(); }, fin);
   }
   function kpIdx(p) { var i = E.idx(T.normRank(kpRk(p))); return i == null ? -1 : i; }
   // Sa sortie du prochain classement : la même fonction que la fiche et « Je le joue » (rkMoveOf) ; pour toi, ta projection (ctx)
@@ -6153,9 +6175,9 @@
         ps.map(function (g) { return '<optgroup label="' + g.t + '">' + g.L.map(function (q) { var k = q[0].id + "|" + q[1].id; return '<option value="' + esc(k) + '"' + (k === cur || k === cur2 ? " selected" : "") + ">" + esc(kpNmS(q[0]) + " · " + kpNmS(q[1])) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></label>";
     };
     var al = X.oR.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); });
-    var pvA = al.length || kpRenc(c, o.id).some(tmDone) ? null : kpPrevRost(c, o.id), pvL = pvA ? pvA.al.map(function (x) { return T.normRank(x); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); }) : [];
+    var pvA = al.length || kpRenc(c, o.id).some(tmDone) ? null : kpPrevRost(c, o.id), pvL = pvA ? arFace(c, o, true).rk : [];
     if (!al.length) setTimeout(function () { try { if (!kpRenc(c, o.id).some(tmDone)) kpPrevLoad(c, o); } catch (e) {} }, 0);
-    var face = pvL.length ? "la saison dernière, " + esc(o.nm) + " alignait " + pvL.slice(0, 6).join(", ") + "." : al.length ? esc(o.nm) + " a aligné " + al.slice(0, 6).join(", ") + " sur " + (X.oR.nR > 1 ? "ses " + X.oR.nR + " rencontres" : "sa rencontre") + "." : (kpRenc(c, o.id).some(tmDone) ? (UI.kpBusy ? "Je lis leurs feuilles de match…" : "Leurs feuilles de match ne sont pas lisibles pour l'instant.") : "Pas encore de rencontre jouée de leur côté.");
+    var face = pvL.length ? esc(o.nm) + " peut aligner " + pvL.slice(0, 6).join(", ") + ", avec ses joueurs de la saison dernière." : al.length ? esc(o.nm) + " a aligné " + al.slice(0, 6).join(", ") + " sur " + (X.oR.nR > 1 ? "ses " + X.oR.nR + " rencontres" : "sa rencontre") + "." : (kpRenc(c, o.id).some(tmDone) ? (UI.kpBusy ? "Je lis leurs feuilles de match…" : "Leurs feuilles de match ne sont pas lisibles pour l'instant.") : "Pas encore de rencontre jouée de leur côté.");
     var rel = E.nextRelease(today()), relNote = dGap(E.iso(rel)) >= 0 && day >= E.iso(rel) ? "ordre au " + dN(E.parseDate(day)) + " " + MOIS[E.parseDate(day).getMonth()] + ", classement du " + JOURS[rel.getDay()] + " " + dN(rel) : "ordre au classement du jour";
     var chip = function (p, k, lab0) { var a = av[p.id], on = k === "1" ? a === 1 : k === "0" ? a === 0 : a == null; return '<button class="' + (on ? "on " + (k === "1" ? "y" : k === "0" ? "n" : "q") : "") + '" data-a="kpAvSet" data-v="' + esc(cid + "|" + p.id + "|" + k) + '" aria-pressed="' + on + '">' + lab0 + "</button>"; };
     var Qn = P.filter(function (p) { return av[p.id] == null && !kpMe(p); });
@@ -6293,7 +6315,7 @@
     var LI = function (P, nR, n) { return P.slice(0, n).map(function (q) { return li(q, nR); }).join("\n") + (P.length > n ? "\n- et " + plural(P.length - n, "autre") : ""); }, nA = Math.min(8, F.A.length), nB = Math.max(3, 8 - nA);
     t += "\n\n*En face* : " + o.nm + (o.t.cl ? ", " + tmOrd(o.t.cl) + " de la poule" + (o.t.j ? ", " + plural(o.t.v || 0, "victoire") + " en " + o.t.j : "") : "") + "." +
       (F.A.length ? "\nIls ont aligné " + (F.nA > 1 ? "sur " + F.nA + " rencontres" : "à leur 1re rencontre") + " :\n" + LI(F.A, F.nA, 8) : al.length ? " Ils ont aligné " + al.slice(0, 5).join(", ") + "." : "") +
-      (F.B.length ? "\n" + (F.A.length ? "Possibles aussi, vus" : "Joueurs possibles, vus") + " la saison dernière (classements de l'époque) :\n" + LI(F.B, F.nB, nB) : "");
+      (F.B.length ? "\n" + (F.A.length ? "Possibles aussi, vus" : "Joueurs possibles, vus") + " la saison dernière :\n" + LI(F.B, F.nB, nB) : "");
     return t + "\n\nConfirmez-moi votre présence.\n\nSuivez vos résultats et ceux de l'équipe avec Montée (gratuit) : https://montee-tennis.fr";
   }
   // 4.95.1 (Yann, maquette validée le 4/12) : le capitaine invite son équipe sur Montée, message prêt pour le groupe WhatsApp.
@@ -6455,17 +6477,27 @@
   // 4.215.0 (Yann, 22/12) : ceux d'en face, une seule lecture pour la page du championnat et la rencontre : leurs feuilles de cette saison,
   // sinon (1re journée) celles de la saison dernière. { P : du mieux au moins bien classé, nR, rk : les classements, pv : saison dernière }
   // 4.218.0 (Yann, 22/12) : A = les joueurs vraiment alignés cette saison (feuilles de match), B = ceux de la saison passée pas encore revus
+  // 4.219.11 : r = son classement d'aujourd'hui (kpRk), pour la liste, les balles et le calcul d'Ace ; old : pas encore relu depuis la sortie
   function arFace(c, o, lu) { // lu : seulement ce qui est déjà lu, sans rien demander à Ten'Up
-    var rows = function (R) { return R ? Object.keys(R.P).map(function (k) { return R.P[k]; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; }) : []; };
+    var rows = function (R) { return R ? Object.keys(R.P).map(function (k) { var q = R.P[k]; q.old = !kpRkOk(q); q.r = kpRk(q); return q; }).filter(function (q) { return q.n; }).sort(function (a, b) { return (E.idx(T.normRank(b.r)) || 0) - (E.idx(T.normRank(a.r)) || 0) || b.nR - a.nR; }) : []; };
     var R = kpRost(c, o.id), A = rows(R), seen = {}, pv, B; A.forEach(function (q) { seen[q.id] = 1; seen[kpNk(q.n)] = 1; });
     if (!lu) try { kpPrevLoad(c, o); } catch (e) {}
     pv = kpPrevRost(c, o.id); B = rows(pv).filter(function (q) { return !seen[q.id] && !seen[kpNk(q.n)]; });
+    if (!lu) try { kpRkLoad(A.concat(B, kpPl(c))); } catch (e) {}
     return { A: A, nA: R.nR, B: B, nB: pv ? pv.nR : 0, y: pv ? kpPrevOf(c, o.id).y : "", rk: arRks(A.concat(B)) };
   }
   function arRks(P) { return P.map(function (q) { return T.normRank(q.r); }).filter(function (x, k, a) { return x && a.indexOf(x) === k; }).sort(function (a, b) { return (E.idx(b) || 0) - (E.idx(a) || 0); }); }
   function arSpan(rk) { return rk.length > 1 ? "de " + esc(rk[0]) + " à " + esc(rk[rk.length - 1]) : rk.length ? "tous " + esc(rk[0]) : ""; }
   // un point par rencontre jouée, plein quand le joueur y était (en face, et dans ta compo)
   function arDots(k, nR) { return nR < 2 ? "" : nR > 7 ? '<span class="n">' + k + " fois</span>" : '<span class="ar-pt" role="img" aria-label="' + k + " rencontre" + (k > 1 ? "s" : "") + " sur " + nR + '">' + Array.from({ length: nR }, function (_, i) { return "<i" + (i < k ? ' class="on"' : "") + "></i>"; }).join("") + "</span>"; }
+  // la phrase sous la liste : d'où viennent les classements affichés, et ceux que Ten'Up n'a pas donnés
+  function arRkNote(F) {
+    var P = F.A.concat(F.B).filter(function (q) { return q.r; }), O = P.filter(function (q) { return q.old; }), d = relOnOrBefore(today());
+    if (!P.length) return ""; if (!O.length) return "Classements du " + dN(d) + " " + MOIS_L[d.getMonth()] + ".";
+    if (UI.kpRkBusy) return "Montée relit leurs classements sur Ten'Up…";
+    if (O.length === P.length) return "Classements de leur dernière feuille de match.";
+    return "Classements du " + dN(d) + " " + MOIS_L[d.getMonth()] + ", sauf " + (O.length < 3 ? O.map(kpNmT).join(" et ") : O.length + " joueurs") + " : celui de " + (O.length > 1 ? "leur" : "sa") + " dernière feuille de match.";
+  }
   function arFaceHtml(F) { // la liste officielle d'abord, puis la liste potentielle ; un point par rencontre jouée
     var bloc = function (P, nR, lab, cut) {
       if (!P.length) return "";
@@ -6476,7 +6508,7 @@
         (nx ? '<button class="ar-mo" data-a="arAll">Voir ' + (nx > 1 ? "les " + nx + " autres" : "l'autre") + " ›</button>" : ""));
     };
     return bloc(F.A, F.nA, "Alignés cette saison", false) + bloc(F.B, F.nB, "Possibles, saison dernière", true) +
-      '<p class="kp-note kp-pn">' + (F.nA > 1 || F.B.length && F.nB > 1 ? "Un point plein = une rencontre jouée. " : "") + (F.A.length ? "« Cette saison » vient de leurs feuilles de match Ten'Up. " : "La liste officielle se remplit après chacune de leurs rencontres. ") + (F.B.length ? "Saison " + F.y + " : classements de l'époque, l'équipe a pu changer." : "") + "</p>";
+      '<p class="kp-note kp-pn">' + (F.nA > 1 || F.B.length && F.nB > 1 ? "Un point plein = une rencontre jouée. " : "") + (F.A.length ? "« Cette saison » vient de leurs feuilles de match Ten'Up. " : "La liste officielle se remplit après chacune de leurs rencontres. ") + (F.B.length ? "Depuis la saison " + F.y + ", l'équipe a pu changer. " : "") + arRkNote(F) + "</p>";
   }
   function arHtml(c, r, chLk) {
     var me = c.me.mine, o = kpOpp(c, r), day = String(r.d).slice(0, 10), g = dGap(day), hm = /T(\d{2}):(\d{2})/.exec(String(r.d || "")), hr = hm && hm[1] + hm[2] !== "0000" ? kpHm(hm[1] + ":" + hm[2]) : "", late = g < 0; // 4.203.0 : la date est passée et Ten'Up n'a pas encore le score
