@@ -176,7 +176,7 @@ test("convocation : les joueurs possibles d'en face, avec leur saison", () => {
     var kpCv = () => ({ rdv: "8 h 45", deb: "9 h" }), kpPropose = () => ({ o: { id: 2, nm: "US Plaine 1", t: {}, home: true }, at: () => 1, slots: [{ p: { n: "Hugo" } }], D: [], P: [], oR: { al: [], P: {} } }), arFace = () => F;
     ${fn("kpMsg")}; return kpMsg({ me: { mine: 1 } }, { id: 9, d: "2027-01-03", a: 1, b: 2, dom: 1 });`)(F);
   const old = msg({ A: [], nA: 0, B: [q("Paul Martin", "30", 3), q("Léo Petit", "30/1", 1)], nB: 4 });
-  assert.match(old, /\*En face\* : US Plaine 1\.\nJoueurs possibles, vus la saison dernière \(classements de l'époque\) :\n- Paul Martin · 30 · 3 fois\n- Léo Petit · 30\/1 · 1 fois\n\nConfirmez/);
+  assert.match(old, /\*En face\* : US Plaine 1\.\nJoueurs possibles, vus la saison dernière :\n- Paul Martin · 30 · 3 fois\n- Léo Petit · 30\/1 · 1 fois\n\nConfirmez/);
   const two = msg({ A: [q("Paul Martin", "30", 1)], nA: 1, B: [q("Léo Petit", "30/1", 1)], nB: 1 });
   assert.match(two, /Ils ont aligné à leur 1re rencontre :\n- Paul Martin · 30\nPossibles aussi, vus la saison dernière/);
   assert.match(msg({ A: [], nA: 0, B: [], nB: 0 }), /\*En face\* : US Plaine 1\.\n\nConfirmez/, "personne de connu : rien d'inventé");
